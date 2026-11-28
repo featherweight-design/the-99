@@ -10,6 +10,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
+import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { DeckSearchField } from "../decks/deck-filter-column";
 import { TilePrice } from "./tile-price";
 import { noteAppScroll } from "../../lib/ui/reveal";
@@ -579,7 +580,7 @@ function OfferedChip({ offered, promised, open, solo, friend, onToggle, onClose,
                     <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{t.promisedPop.line(tradeDay(new Date(p.at), zone ?? "UTC"))}</span>
                   </span>
                   {/* The Yes lives in Request history's Of you tab; the sheet closes as the page changes. */}
-                  <Link href="/friends/requests?tab=ofYou" onClick={onLeave} className="flex-none text-[12.5px] font-medium text-[color:var(--accent-text)] no-underline">{t.promisedPop.open}<PendingReporter href="/friends/requests" /></Link>
+                  <Link href="/friends/requests?tab=ofYou" onClick={() => { leaveDialogsForNavigation(); onLeave(); }} className="flex-none text-[12.5px] font-medium text-[color:var(--accent-text)] no-underline">{t.promisedPop.open}<PendingReporter href="/friends/requests" /></Link>
                 </div>
               ))}
               {offered.length ? <div className="mt-[10px]"><PopHeading>{t.offeredPop.title}</PopHeading></div> : null}
