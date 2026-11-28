@@ -28,7 +28,7 @@ import { recordFeedItem } from "./feed-write";
 import { isUuid } from "./rules";
 import { lockFriendshipQuery } from "./friendship-lock";
 import type { Tx } from "./spare-requests";
-import { loadFriendSpares } from "./spares";
+import { loadCommittedCopies, loadFriendSpares } from "./spares";
 import {
   TRADE_ROUND_MAX, TRADE_SIDE_MAX, cleanSides, isRound, isSeenAt, offerHeld, tradeOpenFloor, type TradeRole, type TradeSides, type TradeStatus,
 } from "./trade-rules";
@@ -63,25 +63,28 @@ export function sidesOf(role: TradeRole, cards: readonly StoredCard[]): TradeSid
  * The cards on the offer that are no longer spare, each as its receiver sees it. `theirs` go to the viewer, so they are
  * read as the viewer sees the friend's spares; `yours` go to the friend, so they are read as the friend sees the
  * viewer's (the share is the viewer's grant to the friend, and the friend's own read decides it, never the viewer's).
+ * A card whose every spare a Yes of its holder's already committed, to anyone, is gone too (accepted asks leave the
+ * trade), however stale the client that sent it; `fromRequestId` is the trade's own Yes, which never counts against it.
  */
-export async function goneCards(viewer: Party, friend: Party, sides: TradeSides): Promise<Set<string>> {
-  const goneFrom = async (receiverId: string, holderPublicId: string, ids: readonly string[]) => {
+export async function goneCards(viewer: Party, friend: Party, sides: TradeSides, fromRequestId: string | null = null): Promise<Set<string>> {
+  const goneFrom = async (receiverId: string, holderId: string, holderPublicId: string, ids: readonly string[]) => {
     if (ids.length === 0) return [];
+    const [spares, committed] = await Promise.all([loadFriendSpares(receiverId, ids), loadCommittedCopies(receiverId, holderId, fromRequestId)]);
     const offered = new Set(
-      (await loadFriendSpares(receiverId, ids)).filter((s) => s.friend.publicId === holderPublicId && s.spare > 0).map((s) => s.oracleId),
+      spares.filter((s) => s.friend.publicId === holderPublicId && s.spare > (committed[s.oracleId] ?? 0)).map((s) => s.oracleId),
     );
     return ids.filter((id) => !offered.has(id));
   };
   const [theirs, yours] = await Promise.all([
-    goneFrom(viewer.userId, friend.publicId, sides.theirs),
-    goneFrom(friend.userId, viewer.publicId, sides.yours),
+    goneFrom(viewer.userId, friend.userId, friend.publicId, sides.theirs),
+    goneFrom(friend.userId, viewer.userId, viewer.publicId, sides.yours),
   ]);
   return new Set([...theirs, ...yours]);
 }
 
 /** Is any card on the offer no longer spare (`goneCards`)? */
-export async function anyGone(viewer: Party, friend: Party, sides: TradeSides): Promise<boolean> {
-  return (await goneCards(viewer, friend, sides)).size > 0;
+export async function anyGone(viewer: Party, friend: Party, sides: TradeSides, fromRequestId: string | null = null): Promise<boolean> {
+  return (await goneCards(viewer, friend, sides, fromRequestId)).size > 0;
 }
 
 /** The pair's lock: every trade write between two people is decided one at a time, whoever writes it. */
@@ -123,11 +126,13 @@ export function ownPublicIdQuery(userId: string): SQL {
 export type TradeHead = {
   id: string; status: TradeStatus; round: number; proposerUserId: string; recipientUserId: string; offeredByUserId: string;
   proposerPublicId: string; recipientPublicId: string;
+  /** Make it a trade: the Yes this trade was made from (`goneCards` does not hold that Yes against it). */
+  fromRequestId: string | null;
 };
 
 /** A trade the viewer is party to, with both public ids, while the viewer and the other party are still friends. */
 export function tradeHeadQuery(viewerId: string, tradeId: string): SQL {
-  return sql`select htr.id, htr.status, htr.round, htr.proposer_user_id, htr.recipient_user_id, htr.offered_by_user_id,
+  return sql`select htr.id, htr.status, htr.round, htr.proposer_user_id, htr.recipient_user_id, htr.offered_by_user_id, htr.from_request_id,
       hpp.public_id as proposer_public_id, hrp.public_id as recipient_public_id
     from ${trades} htr
     join ${socialProfiles} hpp on hpp.user_id = htr.proposer_user_id
@@ -138,7 +143,7 @@ export function tradeHeadQuery(viewerId: string, tradeId: string): SQL {
 
 type HeadRow = {
   id: string; status: TradeStatus; round: number; proposer_user_id: string; recipient_user_id: string; offered_by_user_id: string;
-  proposer_public_id: string; recipient_public_id: string;
+  proposer_public_id: string; recipient_public_id: string; from_request_id: string | null;
 };
 
 async function loadHead(viewerId: string, tradeId: string): Promise<TradeHead | null> {
@@ -147,6 +152,7 @@ async function loadHead(viewerId: string, tradeId: string): Promise<TradeHead | 
   return {
     id: r.id, status: r.status, round: Number(r.round), proposerUserId: r.proposer_user_id, recipientUserId: r.recipient_user_id,
     offeredByUserId: r.offered_by_user_id, proposerPublicId: r.proposer_public_id, recipientPublicId: r.recipient_public_id,
+    fromRequestId: r.from_request_id ?? null,
   };
 }
 
@@ -268,7 +274,7 @@ export async function proposeTrade(
     }
   }
   const offer = { theirs: sides.theirs, yours };
-  if (await anyGone({ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }, offer)) {
+  if (await anyGone({ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }, offer, (fromRequestId as string | null) ?? null)) {
     return { ok: false, reason: "not-spare" };
   }
 
@@ -326,7 +332,7 @@ export async function counterTrade(
   // A counter must change the offer: an identical one would advance the round, push the friend and spend the round
   // cap for nothing. The round's cards are read outside the transaction; the statement's `roundSeen` refuses the
   // counter if a revise rewrote them since.
-  const [current, gone] = await Promise.all([loadRoundCards(tradeId, seenRound), anyGone(p.viewer, p.friend, sides)]);
+  const [current, gone] = await Promise.all([loadRoundCards(tradeId, seenRound), anyGone(p.viewer, p.friend, sides, head.fromRequestId)]);
   if (sameSides(sidesOf(p.role, current), sides)) return { ok: false, reason: "unchanged" };
   if (gone) return { ok: false, reason: "not-spare" };
   return inTradeTransaction(viewerId, p.friend.userId, async (tx): Promise<CounterOutcome> => {
@@ -383,8 +389,8 @@ export async function reviseTrade(
   const p = partiesOf(head, viewerId);
   // Only while Needs a look: the offer as it stands has a card that is no longer spare.
   const [oldGone, newGone] = await Promise.all([
-    loadRoundCards(tradeId, seenRound).then((cards) => anyGone(p.viewer, p.friend, sidesOf(p.role, cards))),
-    anyGone(p.viewer, p.friend, sides),
+    loadRoundCards(tradeId, seenRound).then((cards) => anyGone(p.viewer, p.friend, sidesOf(p.role, cards), head.fromRequestId)),
+    anyGone(p.viewer, p.friend, sides, head.fromRequestId),
   ]);
   if (!oldGone) return { ok: false, reason: "gone" };
   if (newGone) return { ok: false, reason: "not-spare" };
@@ -423,7 +429,7 @@ export async function answerTrade(
   const [head, cards] = await Promise.all([loadHead(viewerId, tradeId), answer === "yes" ? loadRoundCards(tradeId, seenRound) : null]);
   if (!head || head.round !== seenRound || head.offeredByUserId === viewerId) return { ok: false, reason: "gone" };
   const p = partiesOf(head, viewerId);
-  if (cards && (await anyGone(p.viewer, p.friend, sidesOf(p.role, cards)))) return { ok: false, reason: "not-spare" };
+  if (cards && (await anyGone(p.viewer, p.friend, sidesOf(p.role, cards), head.fromRequestId))) return { ok: false, reason: "not-spare" };
   return inTradeTransaction(viewerId, p.friend.userId, async (tx): Promise<TradeOutcome> => {
     const [row] = (await tx.execute<{ id: string; round: number; offered_by_user_id: string }>(
       answerTradeQuery(viewerId, tradeId, seenRound, seenAt, answer, now),

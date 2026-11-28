@@ -6,7 +6,7 @@ import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: { execute: vi.fn() } }));
-vi.mock("./spares", () => ({ loadFriendSpares: vi.fn(async () => []), loadFriendSpareList: vi.fn() }));
+vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []), loadFriendSpareList: vi.fn() }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn(), loadFriend: vi.fn() }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn() }));
 
@@ -14,7 +14,7 @@ import { db } from "../../db";
 import { loadPrices } from "../decks/price-query";
 import { isThirdPartyName } from "../person-name/brand";
 import { loadFriend, resolveFriend } from "./access";
-import { loadFriendSpareList, loadFriendSpares } from "./spares";
+import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
 import {
   loadOfferedTo, loadOwnSparesFor, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
@@ -56,6 +56,7 @@ beforeEach(() => {
   // Every card still spare by default: the viewer ("v") sees the friend's, the friend ("f") sees the viewer's.
   vi.mocked(loadFriendSpares).mockImplementation(async (receiver, ids) =>
     ids.map((id) => ({ oracleId: id, spare: 1, friend: { publicId: receiver === "v" ? PF : PV } })) as never);
+  vi.mocked(loadCommittedCopies).mockResolvedValue({});
   vi.mocked(loadPrices).mockResolvedValue({ prices: new Map(), newestAsOf: null } as never);
 });
 

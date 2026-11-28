@@ -39,3 +39,12 @@ export function isOffered(spare: number, min: number, kept: boolean): boolean {
 export function isUnder(spare: number, min: number, kept: boolean): boolean {
   return !kept && spare > 0 && spare < min;
 }
+
+/**
+ * The copies of a spare line a trade can still take (accepted asks leave the trade): its spares less those a Yes of the
+ * holder's already committed, to this reader or another friend (`FriendSpareLine.committed`). Zero means every copy is
+ * promised: the picker draws it committed, and the Wanted call-out and the trade press's Wants line leave it out.
+ */
+export function addableCopies(line: { spare: number; committed: number }): number {
+  return Math.max(0, line.spare - line.committed);
+}

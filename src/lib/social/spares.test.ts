@@ -1,9 +1,10 @@
 // The spares grant asks its whole question in one statement on the viewer: the friendship, the friend's
 // grant to a pod, the friend's own membership of it, and the viewer's. Only the emitted SQL can show all
 // four are there; `probe:social` proves the answers.
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { listSharedPods, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
+import { listSharedPods, committedQuery, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -109,7 +110,7 @@ describe("spareCount (Q12)", () => {
 });
 
 describe("spareLineOrder", () => {
-  const line = (name: string, onWishlist: boolean, oracleId = name) => ({ oracleId, name, imageUri: null, typeLine: "Creature", colorIdentity: [], spare: 1, onWishlist });
+  const line = (name: string, onWishlist: boolean, oracleId = name) => ({ oracleId, name, imageUri: null, typeLine: "Creature", colorIdentity: [], spare: 1, committed: 0, onWishlist });
 
   it("puts the viewer's wishlist cards first, then orders by name", () => {
     const lines = [line("Arcane Signet", false), line("Sol Ring", true), line("Birds of Paradise", false), line("Ghalta", true)];
@@ -118,5 +119,30 @@ describe("spareLineOrder", () => {
 
   it("breaks a name tie by id", () => {
     expect([line("Forest", false, "b"), line("Forest", false, "a")].sort(spareLineOrder).map((l) => l.oracleId)).toEqual(["a", "b"]);
+  });
+});
+
+describe("committedQuery (accepted asks leave the trade)", () => {
+  const { sql, params } = new PgDialect().sqlToQuery(committedQuery(VIEWER, "user_holder"));
+  const q = sql.replace(/\s+/g, " ");
+
+  it("joins the viewer's own friendship row to the holder, and the holder's to the asker, in the same statement", () => {
+    expect(q).toContain(`join "friend_links" cfl on cfl.user_id = $1 and cfl.friend_user_id = csr.holder_user_id`);
+    expect(q).toContain(`join "friend_links" cal on cal.user_id = csr.holder_user_id and cal.friend_user_id = csr.asker_user_id`);
+  });
+
+  it("counts every Yes the holder gave any friend, an ask or an offer, not yet cleared, by card, and never who it went to", () => {
+    expect(q).toContain("where csr.holder_user_id = $2 and csr.status = 'yes' and csr.asker_cleared_at is null");
+    expect(q).not.toMatch(/initiated_by|csr\.asker_user_id = \$/);
+    expect(q).toMatch(/^select csr\.oracle_id, sum\(csr\.copies\)::int as copies from/);
+    expect(q).toMatch(/group by csr\.oracle_id$/);
+    expect(params).toEqual([VIEWER, "user_holder"]);
+  });
+
+  it("leaves out only the exempt Yes (a trade's own, Make it a trade)", () => {
+    const ex = new PgDialect().sqlToQuery(committedQuery(VIEWER, "user_holder", "4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b"));
+    expect(ex.sql.replace(/\s+/g, " ")).toContain("and csr.asker_cleared_at is null and csr.id <> $3::uuid group by csr.oracle_id");
+    expect(ex.params).toEqual([VIEWER, "user_holder", "4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b"]);
+    expect(q).not.toContain("csr.id <>");
   });
 });

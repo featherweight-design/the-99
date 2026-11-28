@@ -25,6 +25,7 @@ import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
 import { faceOf, type OtherSide } from "./spare-requests";
 import { loadFriendSpareList, type FriendSpareLine } from "./spares";
+import { addableCopies } from "./spare-rules";
 import {
   canAct, compareRows, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
@@ -217,7 +218,7 @@ export async function loadTrade(
   const ids = [...new Set(rows.map((r) => r.oracle_id))];
   const [goneSet, prices] = await Promise.all([
     status === "open"
-      ? goneCards(viewer, friend, sidesOf(role, inRound(facts.round).map((r): StoredCard => ({ side: r.side, oracleId: r.oracle_id }))))
+      ? goneCards(viewer, friend, sidesOf(role, inRound(facts.round).map((r): StoredCard => ({ side: r.side, oracleId: r.oracle_id }))), head.from_request_id)
       : Promise.resolve(new Set<string>()),
     tradePrices(ids, store, now),
   ]);
@@ -252,7 +253,7 @@ export const TRADE_ROWS_READ = 200;
  * newest move first, so the cap only ever drops ended rows ahead of a trade still waiting on someone.
  */
 export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, now: Date): SQL {
-  return sql`select ${tradeColumns("ltr")},
+  return sql`select ${tradeColumns("ltr")}, ltr.from_request_id,
       greatest(ltr.created_at, lrd.offered_at, ltr.answered_at, ltr.ended_at, ltr.proposer_marked_at, ltr.recipient_marked_at) as at,
       coalesce((select json_agg(json_build_object('side', ltc.side, 'oracle_id', ltc.oracle_id, 'name', lc.name, 'image_uri', lc.image_uri) order by lc.name, ltc.oracle_id)
         from ${tradeCards} ltc join ${cards} lc on lc.oracle_id = ltc.oracle_id
@@ -268,7 +269,7 @@ export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, 
     limit ${TRADE_ROWS_READ}`;
 }
 
-type ListCols = TradeRowCols & FriendCols & { at: string | Date; cards: ListCard[] | string };
+type ListCols = TradeRowCols & FriendCols & { at: string | Date; cards: ListCard[] | string; from_request_id: string | null };
 type ListCard = { side: TradeRole; oracle_id: string; name: string; image_uri: string | null };
 
 /** The rows, sorted (`compareRows`), with Needs a look read for every open trade. */
@@ -286,7 +287,7 @@ async function listRows(viewerId: string, friendPublicId: string | null, now: Da
     await Promise.all(open.map(async (p) => {
       const stored = p.cards.map((c): StoredCard => ({ side: c.side, oracleId: c.oracle_id }));
       const friend: Party = { userId: p.r.friend_user_id, publicId: p.r.public_id };
-      goneByTrade.set(p.r.id, await goneCards(viewer, friend, sidesOf(sideOf(p.r, viewerId), stored)));
+      goneByTrade.set(p.r.id, await goneCards(viewer, friend, sidesOf(sideOf(p.r, viewerId), stored), p.r.from_request_id ?? null));
     }));
   }
   const out = parsed.map(({ r, facts, cards: cs }) => {
@@ -416,7 +417,8 @@ export async function loadTradePresses(viewerId: string, friendPublicIds: readon
     const facts = rows.filter((r) => r.public_id === id).map(factsOf);
     out[id] = {
       held: offerHeld(facts, viewerId, now),
-      wants: (lists[i]?.lines ?? []).filter((l) => l.onWishlist).map((l) => l.name),
+      // A card every copy of which a Yes already committed is not one this trade can give them (accepted asks leave the trade).
+      wants: (lists[i]?.lines ?? []).filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name),
       open: facts.filter((f) => { const s = tradeStatus(f, now); return s === "open" || s === "accepted"; }).length,
     };
   });
