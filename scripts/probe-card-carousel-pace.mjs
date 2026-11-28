@@ -212,8 +212,14 @@ async function runSurface(context, { label, path, trigger, ctx }, userId) {
   // not how many titles were drawn: a read the next page overtakes is never painted, so a run can skip a title and
   // still have registered every page.
   const titleNow = async () => (await page.locator("#card-modal-title").textContent())?.trim() ?? "";
-  const listNames = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((b) => b.textContent?.trim() ?? ""), trigger);
-  const posOf = (name) => listNames.findIndex((t) => t.includes(name));
+  // Each row by the name it holds. A deck row's trigger announces it ("View details for <name>"), matched whole; a
+  // collection row's label is its own, so its text is searched, and that text runs the cells together
+  // ("×1Abstruse Archaicnone free…"), so the first row holding the name is taken. -1 fails the check below.
+  const rowsNow = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((b) => ({ label: b.getAttribute("aria-label") ?? "", text: b.textContent ?? "" })), trigger);
+  const posOf = (name) => {
+    const whole = rowsNow.findIndex((r) => r.label === `View details for ${name}`);
+    return whole >= 0 ? whole : rowsNow.findIndex((r) => r.text.includes(name));
+  };
   const startName = await titleNow();
   const rb = await page.evaluate(() => ({ t: window.__pace.titles.length, g: window.__pace.longs.length }));
   const ra = actions.length;
@@ -235,6 +241,7 @@ async function runSurface(context, { label, path, trigger, ctx }, userId) {
   const swipes = perSwipe.filter((x) => x != null);
   check(open.ms != null && open.ms <= MAX_OPEN, `${label}: a press opens the details within ${MAX_OPEN}ms`, `${open.ms?.toFixed(0)}ms`);
   check(perSwipe.every((x) => x != null && x <= MAX_SWIPE), `${label}: every page lands the next card within ${MAX_SWIPE}ms`, JSON.stringify(perSwipe));
+  check(posOf(startName) >= 0 && posOf(endName) >= 0, `${label}: the rapid run's first and last cards are rows of the list`, `${rapid.from}, ${rapid.to}`);
   check(rapid.landed === RAPID, `${label}: every rapid page registers`, `${rapid.landed}/${RAPID}, ${rapid.from} to ${rapid.to}`);
   return { label, open: open.ms?.toFixed(0), median: median(swipes), max: swipes.length ? Math.max(...swipes) : null, rapid: `${rapid.landed}/${RAPID}` };
 }

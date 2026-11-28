@@ -579,7 +579,7 @@ export function CardDetailProvider({
   const inFlight = useRef<string | null>(null);
   // A card that arrived while a finger was on the details, painted at the lift (`cardDragLive`): painting it then
   // would remount the details mid-drag and lose the swipe. Its read's pending state stands until then, so a swipe
-  // made in the meantime pages on from it. Dropped when a newer read, a close or a back has overtaken it.
+  // made in the meantime pages on from it. At the lift it paints only if no newer read has started since (`latest`).
   const parked = useRef<{ request: number; paint: () => void } | null>(null);
   // The card actually on screen, which is not always the one that was asked for: a read the
   // reader is waiting on leaves the card they came from painted until it answers. Every
@@ -729,9 +729,19 @@ export function CardDetailProvider({
       };
       setFailed(false);
       if (hit) {
-        setPendingOracleId(null);
-        if (arrival) { setDoor(arrival.door); setComboFor(arrival.combo ? oracleId : null); }
-        show(hit);
+        const paint = () => {
+          if (arrival) { setDoor(arrival.door); setComboFor(arrival.combo ? oracleId : null); }
+          show(hit);
+        };
+        // A filed card asked for under a live drag waits for the lift like an arrival does (below), pending meanwhile.
+        if (cardDragLive() && shownRef.current !== null && shownRef.current !== oracleId) {
+          parked.current = { request, paint };
+          setPendingOracleId(oracleId);
+        } else {
+          parked.current = null;
+          setPendingOracleId(null);
+          paint();
+        }
       } else if (!standing) {
         setPendingOracleId(oracleId);
       }
@@ -1359,6 +1369,8 @@ export function CardDetailProvider({
   // swipe. Measured on Collection's rows view: each page re-rendered the whole list (~100ms of script on a
   // desktop, a long task per swipe) because the list's owner read the context for `openOracleId`.
   const [store] = useState(() => createCardDetailStore({ openOracleId, pendingOracleId: shownPending, sessionActive, revealing: leaving }));
+  // Set after the commit, so a selector reads the previous slice during it; `useSyncExternalStore` re-renders those
+  // readers synchronously, before paint.
   useLayoutEffect(() => {
     store.set({ openOracleId, pendingOracleId: shownPending, sessionActive, revealing: leaving });
   }, [store, openOracleId, shownPending, sessionActive, leaving]);

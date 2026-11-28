@@ -258,7 +258,8 @@ const NO_VIEW_HINT: ViewHint = { stored: null, wide: null };
  * THE URL, READ ONCE. The browser reads the address only to seed its state and for the arrival's `?card=`, both on
  * mount, and every later write is its own (`mirrorUrl`). But `useSearchParams` re-renders its caller on each of those
  * writes, a card's details paging included, so the wrapper alone subscribes and the body takes the first value
- * (`probe:carousel-pace`).
+ * (`probe:carousel-pace`). A body read of `search` after mount would see that stale first value: the arrival's
+ * `?card=` effect runs once (`deepLinked`), and nothing else may read it later.
  */
 export function CollectionBrowser(props: Omit<ComponentProps<typeof CollectionBrowserBody>, "search" | "refreshStale">) {
   const live = useSearchParams();
