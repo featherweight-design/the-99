@@ -44,7 +44,7 @@ Tokens (names only; Hugh sets values):
 
 ## Over a modal
 
-A modal holds the rest of the page `inert` (`useInertPage`), and a press on an inert element falls to the modal's scrim and closes it. The copy editor's three roots (the door pill in `provider.tsx`, the bar and tray root in `overlay.tsx`, the waiting notice) carry `inertExemptProps`, so the hold leaves them live and Edit copy works with a sheet such as the admin check-in preview open. The phone door is the pencil in the mobile header, which sits under every sheet's scrim; it cannot be pressed while a sheet is up, but a mode started before the sheet opens keeps working through the exempt Done bar. `node scripts/probe-checkin-edit-copy.mjs` (`pnpm probe:checkin-edit-copy`) proves it.
+A modal holds the rest of the page `inert` (`useInertPage`), and a press on an inert element falls to the modal's scrim and closes it. The copy editor's three roots (the door pill in `provider.tsx`, the bar and tray root in `overlay.tsx`, the waiting notice) carry `inertExemptProps`, so the hold leaves them live and Edit copy works with a sheet such as the admin check-in preview open. The admin preview renders outside the sticky filter bar in `feedback-list.tsx`, since that bar's z-1 stacking context held the sheet under the admin header and hid its title and close mark. The phone door is the pencil in the mobile header, which sits under every sheet's scrim; it cannot be pressed while a sheet is up, but a mode started before the sheet opens keeps working through the exempt Done bar. `node scripts/probe-checkin-edit-copy.mjs` (`pnpm probe:checkin-edit-copy`) proves it.
 
 ## Proof
 
