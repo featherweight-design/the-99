@@ -2007,8 +2007,13 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
 
   it("fetches the art of the cards five either side of the one opened, and no further (#3450)", async () => {
     stubMinWidth(false);
+    // The real jsdom Image, its src setter watched: the art wash beside the face listens on its own Images.
     const asked: string[] = [];
-    vi.stubGlobal("Image", class { set src(v: string) { asked.push(v); } });
+    const setSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!.set!;
+    vi.spyOn(HTMLImageElement.prototype, "src", "set").mockImplementation(function (this: HTMLImageElement, v: string) {
+      asked.push(v);
+      setSrc.call(this, v);
+    });
     try {
       const run = Array.from({ length: 13 }, (_, i) => ({ oracleId: `o-w${i}`, name: `Window ${i}`, imageUri: `https://img/w3450-${i}.jpg` }));
       render(
@@ -2022,7 +2027,7 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
       for (const i of [0, 1, 3, 4, 5, 6, 7]) expect(asked).toContain(`https://img/w3450-${i}.jpg`);
       for (const i of [8, 9, 12]) expect(asked).not.toContain(`https://img/w3450-${i}.jpg`);
     } finally {
-      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
     }
   });
 
