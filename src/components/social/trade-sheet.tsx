@@ -250,7 +250,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
   const [popOpen, setPopOpen] = useState<string | null>(null);
   const side = compose.side;
   const query = compose.query[side];
-  // Show more is per side and a new query starts it over (S8): the state holds the query it was counted under.
+  // Show more is per side and a new query starts it over (S8): `type` is the only writer of the query, and it resets that side here.
   const [more, setMore] = useState<{ them: number; you: number }>({ them: PAGE, you: PAGE });
   const stack = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
