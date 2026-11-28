@@ -196,6 +196,8 @@ export function DeckMenuSheet({
       panelRef={panelRef}
       bodyRef={bodyRef}
       header={head}
+      // C8: a drag from the head closes too, not only from the grabber; the step head's ‹ is a button, so `NO_DRAG` leaves it a press.
+      headerDrag
       footer={foot}
       panelClassName={PANEL}
       scrimClassName={SCRIM}
