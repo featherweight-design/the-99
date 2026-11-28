@@ -24,7 +24,7 @@ describe("the privacy line", () => {
 
   it("says what friends see under the default rules", () => {
     const el = line({ seeDecks: true, seeUnfinished: false });
-    expect(el.textContent).toBe("Friends can see your decks and their lists, except drafts and decks you’re building. Change this in Settings.");
+    expect(el.textContent).toBe(`${p.decksSeenBy.finished} ${p.decksSeenBy.change} ${p.decksSeenBy.settings}.`);
     const link = el.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/settings");
     expect(link.textContent).toBe("Settings");

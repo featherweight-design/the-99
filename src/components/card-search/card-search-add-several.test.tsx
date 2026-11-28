@@ -20,7 +20,7 @@ vi.mock("./search-layer", () => ({
     p.bodyEl && p.onAddSeveral
       ? createPortal(
           <button type="button" data-card-search-add-several="" onClick={p.onAddSeveral}>
-            Add several cards
+            {cardSearchCopy.addSeveral.lead}
           </button>,
           p.bodyEl,
         )
