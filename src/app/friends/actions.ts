@@ -25,7 +25,7 @@ import {
 } from "../../lib/social/friends";
 import { setCommander } from "../../lib/social/commander";
 import { addMembers, createPod, deletePod, leavePod, removeMember, renamePod, type LeaveOutcome } from "../../lib/social/pods";
-import { shareSparesWith } from "../../lib/social/spares";
+import { shareSparesWith, shareSparesWithFriend } from "../../lib/social/spares";
 import { cleanDisplayName, cleanPodName } from "../../lib/social/rules";
 import { invitePath, isInviteToken, originFrom } from "../../lib/social/client-rules";
 import {
@@ -318,5 +318,21 @@ export async function shareSparesWithAction(podId: unknown, on: unknown): Promis
   const written = await shareSparesWith(userId, podId, want);
   if (want && !written) return { ok: false, reason: "notMember" };
   refreshFriends();
+  return { ok: true, on: want };
+}
+
+export type ShareSparesWithFriendOutcome = { ok: true; on: boolean } | { ok: false; reason: "notFriend" };
+
+/**
+ * Share spares with one friend directly, or stop (Social R3 addendum, T4). Takes the friend's public id. Turning it ON
+ * refuses as `notFriend` for anyone not the reader's friend; turning it OFF always ends unshared, so the library's
+ * `false` there (already off) is done. The redraw is deferred with `after()`, so the response is not held on `/friends`.
+ */
+export async function shareSparesWithFriendAction(friendPublicId: unknown, on: unknown): Promise<ShareSparesWithFriendOutcome> {
+  const userId = await requireUserId();
+  const want = on === true;
+  const written = await shareSparesWithFriend(userId, friendPublicId, want);
+  if (want && !written) return { ok: false, reason: "notFriend" };
+  refreshFriendsLater();
   return { ok: true, on: want };
 }

@@ -1940,6 +1940,13 @@
       "when": 1795905622512,
       "tag": "0279_user_prefs_tuning_intro_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1795906984112,
+      "tag": "0280_friend_spare_shares",
+      "breakpoints": true
     }
   ]
 }

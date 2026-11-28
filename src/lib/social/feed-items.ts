@@ -5,7 +5,8 @@
  *
  * The persisted row never proves the friendship. Each read re-checks it:
  * - a TRADE MATCH ("Colin has a spare") stands only while Colin's spares are still shared with the viewer: the
- *   `spares.ts` grant (the friendship, a pod Colin shares spares with and is still in, the viewer in that pod);
+ *   `spares.ts` grant (the friendship, and Colin sharing spares with the viewer directly or with a pod Colin is
+ *   still in and the viewer is in too);
  * - any other item naming a friend stands only while the two are still friends.
  * - and a trade match stands only while Colin has NOT kept that card back (`spare_keep`, his `friend_user_id` and the
  *   row's `oracle_id`). Keeping a card back is his withdrawal of the offer, so it retracts the match. A later change
@@ -26,7 +27,7 @@
  * Friends count are each one statement.
  */
 import { sql, type SQL } from "drizzle-orm";
-import { feedDismissals, feedItems, friendLinks, podMembers, podSpareShares, socialProfiles, spareKeep, spareRequests, trades, userPrefs } from "../../db/schema";
+import { feedDismissals, feedItems, friendLinks, friendSpareShares, podMembers, podSpareShares, socialProfiles, spareKeep, spareRequests, trades, userPrefs } from "../../db/schema";
 import { openFloor } from "./spare-request-rules";
 import { tradeOpenFloor } from "./trade-rules";
 import { kindEnabledAt } from "../feed/kind-gate";
@@ -82,10 +83,15 @@ function standing(viewerId: string, now: Date, storeOn: boolean): SQL {
       and (fi.friend_user_id is null or (sp.public_id is not null and (
         (fi.kind = 'trade-match' and exists (
           select 1 from ${friendLinks} gl
-          join ${podSpareShares} gs on gs.user_id = gl.friend_user_id
-          join ${podMembers} gf on gf.pod_id = gs.pod_id and gf.user_id = gl.friend_user_id
-          join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = gl.user_id
-          where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id)
+          where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id
+            and (exists (
+              select 1 from ${friendSpareShares} ds
+              where ds.user_id = gl.friend_user_id and ds.friend_user_id = gl.user_id)
+            or exists (
+              select 1 from ${podSpareShares} gs
+              join ${podMembers} gf on gf.pod_id = gs.pod_id and gf.user_id = gl.friend_user_id
+              join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = gl.user_id
+              where gs.user_id = gl.friend_user_id)))
           and not exists (
             select 1 from ${spareKeep} sk
             where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id))

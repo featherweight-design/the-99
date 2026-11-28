@@ -4,8 +4,8 @@
  * one statement on the viewer:
  *
  * - the two are friends (the viewer's own `friend_links` row);
- * - the friend shares spares with a pod (`pod_spare_shares`) the friend is still a member of;
- * - the viewer is a member of that same pod.
+ * - and EITHER the friend shares spares with the viewer directly (`friend_spare_shares`, Social R3 addendum),
+ *   OR the friend shares with a pod (`pod_spare_shares`) the friend is still a member of and the viewer is in too.
  *
  * A spare is a copy no deck of the friend's, committed or draft, is asking for: `owned − hard − soft`
  * from the friend's own claim model, never restated here (Q12: a copy only in a draft is NOT spare).
@@ -16,11 +16,10 @@
  * Nothing here moves a card or asks for one (no borrowing, no cart change). It is served by
  * `GET /api/friend-spares`, uncached, so no cached key carries a friend's data.
  */
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
-import { cards, collectionItems, friendLinks, podMembers, podSpareShares, pods, socialProfiles, userDataStamps } from "../../db/schema";
+import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { resolveFriend, type Reader } from "./access";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
@@ -32,33 +31,55 @@ import { logEvent } from "../sentry/log-event";
 import { isOffered, isUnder, spareCount } from "./spare-rules";
 import { spareSettingsIn, type SpareSettings } from "./spare-settings";
 
-const viewerIn = alias(podMembers, "viewer_in");
-const friendIn = alias(podMembers, "friend_in");
+/**
+ * The friend on the viewer's own `friend_links` row (`friend_links.friend_user_id`) shares spares with the viewer
+ * DIRECTLY (Social R3 addendum, T4): their `friend_spare_shares` row naming the viewer. The row's foreign key is the
+ * friend's own link to the viewer, so it cannot outlive the friendship.
+ */
+function directGrantSql(viewerId: string) {
+  return sql`exists (select 1 from ${friendSpareShares} ds
+    where ds.user_id = ${friendLinks.friendUserId} and ds.friend_user_id = ${viewerId})`;
+}
 
 /**
- * The friends whose spares the viewer may see. Distinct by friend: sharing with two of the viewer's pods
- * is one grant. Apart so a test can render its SQL.
+ * The pod shares behind a grant: a `pod_spare_shares` row of the friend's for a pod the friend is still a member of
+ * and the viewer is a member of too. `select` is what each such share yields.
+ */
+function podGrantsSql(viewerId: string, select: SQL) {
+  return sql`select ${select} from ${podSpareShares} gs
+    join ${podMembers} gf on gf.pod_id = gs.pod_id and gf.user_id = gs.user_id
+    join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = ${viewerId}
+    join ${pods} gp on gp.id = gs.pod_id
+    where gs.user_id = ${friendLinks.friendUserId}`;
+}
+
+/** Either grant: a direct share, or a pod share (T4: the grants add up, so either one alone opens the spares). */
+function anyGrantSql(viewerId: string) {
+  return sql`(${directGrantSql(viewerId)} or exists (${podGrantsSql(viewerId, sql`1`)}))`;
+}
+
+/**
+ * The friends whose spares the viewer may see: one row per friend, however many ways they share. Apart so a test
+ * can render its SQL.
  */
 export function spareGrantorsQuery(viewerId: string, q: Reader = db) {
   return q
-    .selectDistinct({
+    .select({
       userId: friendLinks.friendUserId,
       publicId: socialProfiles.publicId,
       displayName: socialProfiles.displayName,
     })
     .from(friendLinks)
     .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
-    .innerJoin(podSpareShares, eq(podSpareShares.userId, friendLinks.friendUserId))
-    .innerJoin(friendIn, and(eq(friendIn.podId, podSpareShares.podId), eq(friendIn.userId, friendLinks.friendUserId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, podSpareShares.podId), eq(viewerIn.userId, viewerId)))
-    .where(eq(friendLinks.userId, viewerId))
+    .where(and(eq(friendLinks.userId, viewerId), anyGrantSql(viewerId)))
     .orderBy(asc(friendLinks.friendUserId));
 }
 
 /**
  * The same grant, with what a spare row draws of the friend (Social R2, plan `2026-10-15-social-r2.md` PR 2):
  * the face, through the friendship this statement already joins (D1), and the names of the pods the grant
- * holds through, `shares with {pod}`. One row per friend, its pods in name order.
+ * holds through, `shares with {pod}`, in name order. One row per friend. `pods` is EMPTY when the friend shares
+ * only directly (`direct`), so every reader of it must draw an empty list.
  */
 export function spareGrantDetailsQuery(viewerId: string, q: Reader = db) {
   return q
@@ -67,21 +88,14 @@ export function spareGrantDetailsQuery(viewerId: string, q: Reader = db) {
       publicId: socialProfiles.publicId,
       displayName: socialProfiles.displayName,
       ...commanderColumns,
-      pods: sql<string[]>`array_agg(${pods.name} order by ${pods.name}, ${pods.id})`,
+      direct: sql<boolean>`${directGrantSql(viewerId)}`,
+      pods: sql<string[]>`coalesce((${podGrantsSql(viewerId, sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
     })
     .from(friendLinks)
     .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
-    .innerJoin(podSpareShares, eq(podSpareShares.userId, friendLinks.friendUserId))
-    .innerJoin(friendIn, and(eq(friendIn.podId, podSpareShares.podId), eq(friendIn.userId, friendLinks.friendUserId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, podSpareShares.podId), eq(viewerIn.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, podSpareShares.podId))
     .leftJoin(commanderCard, eq(commanderCard.oracleId, socialProfiles.commanderOracleId))
     .leftJoin(facePrinting, faceJoin)
-    .where(eq(friendLinks.userId, viewerId))
-    .groupBy(
-      friendLinks.friendUserId, socialProfiles.publicId, socialProfiles.displayName,
-      commanderCard.oracleId, commanderCard.name, commanderCard.artCropUri, facePrinting.artCropUri,
-    )
+    .where(and(eq(friendLinks.userId, viewerId), anyGrantSql(viewerId)))
     .orderBy(asc(friendLinks.friendUserId));
 }
 
@@ -274,6 +288,44 @@ export async function shareSparesWith(viewerId: string, podId: unknown, on: bool
       .where(and(eq(podMembers.podId, podId), eq(podMembers.userId, viewerId)));
     return member !== undefined;
   });
+}
+
+/**
+ * Share spares with one friend directly, or stop (Social R3 addendum, T4). `friendPublicId` is the friend's public
+ * id, never a Clerk id; the statement that writes joins the viewer's own `friend_links` row to it, so a public id
+ * that is not the viewer's friend shares with nobody. The read takes that link FOR KEY SHARE (the lock the row's
+ * foreign key takes anyway), so a racing unfriend either waits and then cascades the committed share away, or wins
+ * and the re-read finds no link to insert from: refused, never a foreign-key error. No pod lock: an unfriend takes
+ * pods before links, and this takes only the link. Returns whether the viewer shares with that friend afterwards
+ * (on), or whether a share was removed (off).
+ */
+export async function shareSparesWithFriend(viewerId: string, friendPublicId: unknown, on: boolean): Promise<boolean> {
+  if (!isUuid(friendPublicId)) return false;
+  if (!on) {
+    const gone = await db.execute<{ friend_user_id: string }>(sql`
+      delete from ${friendSpareShares} ds
+      using ${socialProfiles} sp
+      where ds.user_id = ${viewerId} and ds.friend_user_id = sp.user_id and sp.public_id = ${friendPublicId}
+      returning ds.friend_user_id
+    `);
+    return gone.rows.length > 0;
+  }
+  const shared = await db.execute<{ friend_user_id: string }>(sql`
+    with friend as (
+      select fl.user_id, fl.friend_user_id from ${friendLinks} fl
+      join ${socialProfiles} sp on sp.user_id = fl.friend_user_id
+      where fl.user_id = ${viewerId} and sp.public_id = ${friendPublicId}
+      for key share of fl
+    ), written as (
+      insert into ${friendSpareShares} (user_id, friend_user_id)
+      select user_id, friend_user_id from friend
+      on conflict do nothing
+      returning friend_user_id
+    )
+    select friend_user_id from friend
+  `);
+  // Already shared reads as success; not a friend reads as failure.
+  return shared.rows.length > 0;
 }
 
 /** The pods the viewer shares spares with, among the pods they are still in. */
