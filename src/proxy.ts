@@ -3,6 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { isNavigation } from "./lib/navigation-request";
 import { resolveFlags, switchSnapshotState } from "./lib/flags/snapshot";
 import { SWITCHES_HEADER } from "./lib/flags/request";
+import { CLERK_UI_HEADER, drawsClerkChallenge } from "./lib/auth/clerk-ui";
 import { switchBits } from "./lib/flags/resolve";
 import { CLAIM_COOKIE, claimCookieOptions, mintClaimSecret } from "./lib/invites/claim-cookie";
 import { isQrToken } from "./lib/invites/rules";
@@ -83,8 +84,11 @@ export default clerkMiddleware(async (auth, req) => {
   // (`requestFlags`) and never from a second memo of its own. Stripped first, so no client can supply them.
   headers.delete(SWITCHES_HEADER);
   if (userId) headers.set(SWITCHES_HEADER, switchBits(env));
-  const pass = () => NextResponse.next({ request: { headers } });
   const path = req.nextUrl.pathname;
+  // Whether this document fetches Clerk's prebuilt UI, read by the root layout (`lib/auth/clerk-ui.ts`). Stripped first too.
+  headers.delete(CLERK_UI_HEADER);
+  if (drawsClerkChallenge(path)) headers.set(CLERK_UI_HEADER, "1");
+  const pass = () => NextResponse.next({ request: { headers } });
   // A newcomer's browser is handed its claim secret when it first loads the invite page, so a first Send code whose
   // response never arrives still leaves the cookie behind; `claimInvite` binds the presented secret. Only a real navigation hands one out, never a prefetch, so a
   // link the pointer passes over cannot race the page's own load with a second secret.

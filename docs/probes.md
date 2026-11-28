@@ -2609,6 +2609,16 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   pick in `card-detail-provider.tsx`'s `plate()` from the deck's card picks alone
   (`deckPickFor(deckPrintingPicks, deckId, deckOracleIds, s.oracleId)`, the code before the fix); both peek checks then
   fail at both widths.
+- `pnpm probe:clerk-ui-routes` (`E2E_AUDIT_USER_EMAIL`, `PROBE_BASE` on a local dev server) proves Clerk's prebuilt UI is
+  fetched only by the documents that draw Clerk's challenge for suspicious sign-ups (`lib/auth/clerk-ui.ts`, Hugh
+  2026-11-28), at 1300x900 and 390x844, from a network trace of each document load (requests to `/npm/@clerk/ui@`, the UI
+  preload link and script tag, Clerk's UI constructor): signed out, `/` and `/sign-in` load none of it; signed in, `/`,
+  `/decks` and `/collection` load none of it and keep the session, also across a reload; `/sign-up` and `/sso-callback`
+  fetch it, and a Clerk UI component mounts on `/sign-up`. A real challenge cannot be forced on the development instance,
+  so the bundle that draws it being loaded and working is what it proves. Needs an engine: the UI is fetched by Clerk's
+  script after the document loads. Read-only (a Clerk session, no app write). The mutations that fail it: the layout's
+  `prefetchUI` left off (the code before, so every route fetches the UI and the no-UI checks fail), and `prefetchUI={false}`
+  (the `/sign-up` and `/sso-callback` checks fail).
 - `pnpm probe:card-search` proves card search's reads (plan `2026-10-16-card-search.md`, PR A) against a real
   database: the ranked search puts a name starting with the query first, then a word starting with it, then any
   match, ties by name, at most 20; and the reader's signals are right for every case a row draws (owned summed
