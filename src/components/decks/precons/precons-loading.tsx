@@ -104,7 +104,7 @@ function PreconPickLoading({ entry }: { entry: "home" | "collection" }) {
     <div data-loading-screen className="flex min-w-0 flex-1 flex-col">
       <span role="status" className="sr-only">{preconsLoadingCopy.status}</span>
       <StallWatch />
-      <header className="flex flex-col gap-[4px] p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[22px_0_0]">
+      <header className="flex flex-col gap-[4px] p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[22px_16px_0] lg:px-0">
         <Link href={back} className="flex min-h-[32px] items-center self-start text-[13px] text-[color:var(--fg-muted)] no-underline md:text-[12.5px]">
           {entry === "collection" ? pickCopy.backCollection : pickCopy.backHome}
           <PendingReporter href={back} />
@@ -114,14 +114,14 @@ function PreconPickLoading({ entry }: { entry: "home" | "collection" }) {
         <p className="m-0 hidden max-w-[720px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)] md:block">{pickCopy.sub}</p>
       </header>
       <div aria-hidden className="anim-skeleton flex flex-1 flex-col">
-        <div className="p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[16px_0_0]">
+        <div className="p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[16px_16px_0] lg:px-0">
           <div className="flex flex-col gap-[10px] md:flex-row md:items-center">
             <span className={`${SHAPE} h-[44px] min-w-0 md:flex-1`} />
             <span className={`${SHAPE} h-[22px] w-[134px] flex-none pointer-coarse:h-[44px] pointer-coarse:w-[264px]`} />
           </div>
           <span className="m-[10px_0_0] flex h-[16px] items-center md:h-[17px]"><span className={`${BAR} h-[10px] w-[180px]`} /></span>
         </div>
-        <div className="flex flex-1 flex-col gap-[18px] overflow-hidden p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-0">
+        <div className="flex flex-1 flex-col gap-[18px] overflow-hidden p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0">
           <section className={`${PANEL} !mt-0 flex flex-col`}>
             <span className={`flex ${BAND_HEIGHT} items-center px-[14px] md:px-[16px] ${BAND_GROUND} ${BAND_RULE}`}>
               <span className={`${BAR} h-[17px] w-[64px]`} />
@@ -149,7 +149,7 @@ function PreconPickLoading({ entry }: { entry: "home" | "collection" }) {
       </div>
       <div
         aria-hidden
-        className="sticky bottom-[var(--tabbar-h)] z-20 border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] p-[10px_16px_12px] md:bottom-0 md:bg-[color:var(--surface-rail)] md:p-0"
+        className="sticky bottom-[var(--tabbar-h)] z-20 border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] p-[10px_16px_12px] md:bottom-0 md:bg-[color:var(--surface-rail)] md:p-[0_16px] lg:px-0"
       >
         <div className="flex flex-col gap-[8px] md:mx-auto md:h-[68px] md:max-w-[900px] md:flex-row md:items-center md:gap-[12px]">
           <span className="flex h-[13px] items-center justify-center md:flex-1 md:justify-start"><span className={`${BAR} h-[10px] w-[160px]`} /></span>
