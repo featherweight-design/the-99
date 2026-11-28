@@ -3462,7 +3462,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   Local servers only; it refuses the production and staging branches and writes only the About row, restored.
 - `pnpm probe:carousel-preload` proves a swipe through the phone's card details lands on art already loaded
   (#3450). At 390, with a touch pointer, it opens a card from the collection's rows view (which draws no card
-  art) and swipes forward five cards 700ms apart, with every card image held back 2500ms as on a slow phone
+  art) and swipes forward eight cards 700ms apart, past the window the open fetched, with every card image held back 2500ms as on a slow phone
   connection. On the frame each card becomes current, a new Image at the face's exact URL must report
   `complete` at once. With the art fetched only for the cards either side (the peeks), every card from the
   second swipe on fails. `PROBE_SWIPES`, `PROBE_GAP` and `PROBE_DELAY` vary it. Local servers only; it refuses

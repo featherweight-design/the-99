@@ -43,7 +43,7 @@ import { setDeckTokenPrinting } from "../../app/decks/token-actions";
 import { useDeckTokens } from "../decks/deck-tokens-context";
 import { cardCarouselCopy } from "../../lib/copy/card-carousel";
 import {
-  arrivalOf, focusableOpener, plateFor, preloadWindow, PRELOAD_REACH, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
+  arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
 } from "./card-detail-paging";
 import {
   CardDetailContext, cardDetailCopy, siblingCards,
@@ -1404,11 +1404,7 @@ export function CardDetailProvider({
   const nextSibling = paging && index < siblings.length - 1 ? plate(siblings[index + 1]) : null;
   // The art up to PRELOAD_REACH cards either side, fetched ahead so a swipe lands on art already loaded (#3450). The plate's
   // art, which is the printing each card's details will show when paged onto.
-  const preloadIndex = paging ? index : -1;
-  const preloadArts = preloadIndex < 0 ? [] : siblings
-    .slice(Math.max(0, preloadIndex - PRELOAD_REACH), preloadIndex + PRELOAD_REACH + 1)
-    .map((s) => plate(s)?.imageUri ?? null);
-  usePreloadArt(preloadWindow(preloadArts, preloadIndex < 0 ? -1 : Math.min(preloadIndex, PRELOAD_REACH)));
+  usePreloadArt(preloadWindow(siblings.length, paging ? index : -1, (at) => plate(siblings[at])?.imageUri));
   // Announced once the paged card has actually arrived, never on the first open (decision 8:
   // "First open announces nothing new"). `enterFrom` is null on a fresh open and on any card
   // change that is not a page (the combo block's partner swap, for one), so this effect is

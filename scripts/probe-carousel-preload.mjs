@@ -2,7 +2,7 @@
 //
 // At 390 with a touch pointer this opens a card from the collection's rows view (which draws no card art,
 // so nothing but the card details can have fetched a card's face) and swipes forward PROBE_SWIPES times
-// (default 5), one swipe every PROBE_GAP ms (default 700). Every card image is held back PROBE_DELAY ms
+// (default 8, past the first window, so the window must walk with the reader), one swipe every PROBE_GAP ms (default 700). Every card image is held back PROBE_DELAY ms
 // (default 2500) on its way to the page, a phone on a slow connection. On the frame each swiped-to card
 // becomes current, the probe asks the browser whether that card's face art is already complete: a new
 // Image at the face's exact URL reports `complete` at once only when the browser already holds it. With
@@ -22,7 +22,7 @@ import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const SWIPES = Number(process.env.PROBE_SWIPES ?? 5);
+const SWIPES = Number(process.env.PROBE_SWIPES ?? 8);
 const GAP = Number(process.env.PROBE_GAP ?? 700);
 const DELAY = Number(process.env.PROBE_DELAY ?? 2500);
 const SHOTS = "contact-sheets/carousel-preload-3450";
