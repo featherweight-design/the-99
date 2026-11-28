@@ -10,10 +10,12 @@ import {
   commanderThemeSupport,
   commanderThemeSupportCards,
   decks,
+  edhrecCache,
   formatStaples,
   identityComposition,
 } from "../../src/db/schema";
 import { INDEX_FINAL_PHASE, labelsOf, latestBuild, phaseOf } from "../../src/lib/catalog/builds";
+import { refreshRetiredEdhrecPages, type EdhrecPageRefresh } from "../../src/lib/edhrec/client";
 import { canonicalPair } from "../../src/lib/edhrec/pair";
 import { LEGAL_PAIR_FLOOR } from "../../src/lib/edhrec/pair-enumerate";
 import { roleTargetsPublishable } from "../../src/lib/edhrec/role-targets";
@@ -41,6 +43,12 @@ export type IndexSnapshot = {
   composition: (typeof identityComposition.$inferSelect)[];
   /** The newest index build's label fingerprint (`labelsOf`), read in the same snapshot. */
   labelFingerprint: string | null;
+  /**
+   * The source's cached EDHREC pages its own index has not retired: the build refreshed them from
+   * the pages it scored, or a live read fetched them since. Not a replaced table: `publish` lays
+   * them only over the target's rows this copy retires (`refreshRetiredEdhrecPages`).
+   */
+  cachePages: EdhrecPageRefresh[];
 };
 
 /**
@@ -133,6 +141,45 @@ const SUPPORT_KEY = ["commander_oracle_id"];
 const PAIR_KEY = ["commander_oracle_id", "partner_oracle_id"];
 
 
+/**
+ * The source's cached EDHREC pages its own index has not retired (`fetched_at >= computed_at`), as
+ * JSON text. A retired source page is older than the index the copy carries, so it is left out.
+ */
+export function sourceCachePages(tx: Pick<CopyTx, "select">) {
+  return tx
+    .select({ commanderOracleId: edhrecCache.commanderOracleId, pageJson: sql<string>`${edhrecCache.payload}::text` })
+    .from(edhrecCache)
+    .innerJoin(commanderSupport, sql`${commanderSupport.commanderOracleId} = ${edhrecCache.commanderOracleId}`)
+    .where(sql`${edhrecCache.fetchedAt} >= ${commanderSupport.computedAt}`);
+}
+
+/**
+ * Publish step 6. The copied `computed_at` retires every target page fetched before it, and the
+ * target's owners would each wait on live EDHREC for every commander they own. The source's
+ * unretired pages are that snapshot or newer, so they replace the target's retired rows, stamped
+ * with the copied `computed_at`. Update only: a commander only the target caches has no source
+ * page and still refetches on its next read.
+ *
+ * In a savepoint, and a failure is logged, never thrown: the refresh only saves the next reads a
+ * live fetch, so it never rolls back the index it follows. A failed statement would otherwise
+ * abort the whole publish transaction.
+ */
+export async function refreshTargetCache(
+  tx: Pick<CopyTx, "transaction">,
+  pages: EdhrecPageRefresh[],
+  log: (line: string) => void = console.log,
+): Promise<number> {
+  try {
+    const refreshed = await tx.transaction((sp) => refreshRetiredEdhrecPages(sp, pages));
+    log(`edhrec cache: ${refreshed} retired target pages refreshed from ${pages.length} source pages`);
+    return refreshed;
+  } catch (err) {
+    log(`edhrec cache: not refreshed (${err instanceof Error ? err.message : String(err)}); ` +
+      `the target's retired pages refetch on their next read`);
+    return 0;
+  }
+}
+
 export const indexCopySpec: CopySpec<IndexSnapshot> = {
   kind: "index",
   tables: [
@@ -155,6 +202,7 @@ export const indexCopySpec: CopySpec<IndexSnapshot> = {
     staples: await tx.select().from(formatStaples),
     composition: await tx.select().from(identityComposition),
     labelFingerprint: labelsOf((await latestBuild(tx, "index"))?.report ?? null),
+    cachePages: await sourceCachePages(tx),
   }),
   // The builders' own refusals, on what the snapshot holds: an index with no `ok` commander, role
   // targets reaching under ROLE_TARGET_FLOOR of the ok commanders or (when any pair is ok) of the ok
@@ -187,7 +235,7 @@ export const indexCopySpec: CopySpec<IndexSnapshot> = {
   describe: (s) =>
     `${s.support.length} commanders · ${s.supportCards.length} support cards · ${s.pairs.length} pairs · ` +
     `${s.pairCards.length} pair cards · ${s.themes.length} theme pages · ${s.themeCards.length} theme cards · ` +
-    `${s.staples.length} staples · ${s.composition.length} compositions`,
+    `${s.staples.length} staples · ${s.composition.length} compositions · ${s.cachePages.length} cached EDHREC pages`,
   // Before the dry-run return, so `--dry-run` reports a label mismatch or a theme wipe the real copy
   // would refuse. Both are checked again under the lock, in `publish`.
   targetRefusal: async (target, s) => (await targetLabelRefusal(target, s)) ?? (await targetThemeRefusal(target, s)),
@@ -256,5 +304,8 @@ export const indexCopySpec: CopySpec<IndexSnapshot> = {
     await insertAll(tx, formatStaples, s.staples);
     await tx.delete(identityComposition);
     await insertAll(tx, identityComposition, s.composition);
+
+    // 6 · The copied `computed_at` retires every target page fetched before it (Hugh's bug).
+    await refreshTargetCache(tx, s.cachePages);
   },
 };

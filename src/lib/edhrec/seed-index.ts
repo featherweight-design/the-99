@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   cards, commanderSupport, commanderSupportCards, commanderThemeSupport, commanderThemeSupportCards,
-  commanderPairSupport, commanderPairSupportCards, decks, identityComposition,
+  commanderPairSupport, commanderPairSupportCards, decks, edhrecCache, identityComposition,
 } from "../../db/schema";
 import { retirePersistedScoresIn } from "../recs/score-lock";
 import { choosePairs, LEGAL_PAIR_FLOOR, legalPairs, pairKey, type IndexPair } from "./pair-enumerate";
@@ -12,7 +12,10 @@ import {
 } from "./role-targets";
 import { readLabelRoleBasis } from "../labels/read";
 import { isCommanderCandidate } from "../recs/score";
-import { edhrecInit, fetchEdhrecThemeUncached, fetchEdhrecUncached, type EdhrecFetchResult } from "./client";
+import {
+  EDHREC_REFRESH_BATCH, edhrecInit, fetchEdhrecThemeUncached, fetchEdhrecUncached, refreshRetiredEdhrecPages,
+  type EdhrecFetchResult, type EdhrecPageRefresh,
+} from "./client";
 import {
   canonicalPair, fetchPair, toPairRows,
   type PairCardRow, type PairHeaderRow,
@@ -67,6 +70,26 @@ export type BuildIndexOptions = {
   themePages: ThemePass | "off";
   delayMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Refreshes the cached EDHREC pages this run retires, from the pages it scored (Hugh's bug: a
+   * build otherwise sends every cached commander to live EDHREC on its owner's next Commanders
+   * load). Absent, nothing is refreshed, which is the behavior before it existed. The job passes
+   * `CACHE_REFRESH`; tests and probes leave it out, so no default reaches the database.
+   */
+  cacheRefresh?: CacheRefresh;
+};
+
+export type CacheRefresh = {
+  /** The commanders `edhrec_cache` holds a row for, read once at the start of the run. */
+  loadCachedIds: () => Promise<Set<string>>;
+  /** Writes one batch; `refreshRetiredEdhrecPages` refreshes only rows still retired. */
+  write: (pages: EdhrecPageRefresh[]) => Promise<number>;
+};
+
+export const CACHE_REFRESH: CacheRefresh = {
+  loadCachedIds: async () => new Set(
+    (await db.select({ id: edhrecCache.commanderOracleId }).from(edhrecCache)).map((r) => r.id)),
+  write: (pages) => refreshRetiredEdhrecPages(db, pages),
 };
 
 export type ThemePass = {
@@ -153,6 +176,10 @@ export type BuildIndexResult = {
   themesUnresolved: number;
   /** True once `THEME_STOP_AFTER` theme pages in a row were unreachable: no theme was fetched after. */
   themesStopped: boolean;
+  /** Cached EDHREC pages this run retired and then refreshed from the page it scored. */
+  cachePagesRefreshed: number;
+  /** Pages in batches whose refresh write failed: those rows stay retired and refetch live. */
+  cachePagesFailed: number;
 };
 
 /**
@@ -488,6 +515,22 @@ export async function buildCommanderIndex(
   // support table that quietly lost a thousand commanders.
   console.log(`commander-index: ${commanders.length} commander-legal candidates`);
   const already = opts.loadAlreadyComputed ? await opts.loadAlreadyComputed() : new Set<string>();
+  // Only commanders already cached are refreshed, so the run holds at most one batch of pages.
+  const cachedIds = opts.cacheRefresh ? await opts.cacheRefresh.loadCachedIds() : new Set<string>();
+  let pendingPages: EdhrecPageRefresh[] = [];
+  const flushPages = async () => {
+    if (!opts.cacheRefresh || pendingPages.length === 0) return;
+    const batch = pendingPages;
+    pendingPages = [];
+    try {
+      r.cachePagesRefreshed += await opts.cacheRefresh.write(batch);
+    } catch (err) {
+      // not a fallback: a batch left unrefreshed stays retired and refetches live on its next
+      // read, exactly as every row did before this refresh existed. The index itself is written.
+      r.cachePagesFailed += batch.length;
+      console.error(`commander-index: ${batch.length} cached EDHREC pages not refreshed`, err);
+    }
+  };
 
   const r: BuildIndexResult = {
     commanders: 0, roleTargets: 0, pairRoleTargets: 0, labelFingerprint: null, cardRows: 0, degraded: 0, absent: 0,
@@ -495,6 +538,7 @@ export async function buildCommanderIndex(
     pairs: 0, pairCardRows: 0, pairsFailed: 0, pairsDegraded: 0, pairsUnresolved: 0,
     pairsSkipped: 0, legalPairs: null, pairRefusal: null,
     themePages: 0, themeCardRows: 0, themesDegraded: 0, themesFailed: 0, themesEmpty: 0, themesUnresolved: 0, themesStopped: false,
+    cachePagesRefreshed: 0, cachePagesFailed: 0,
   };
   let themeMisses = 0;
 
@@ -567,6 +611,13 @@ export async function buildCommanderIndex(
       // else is.
       writtenCommanders.push(commander.oracleId);
       r.commanders++;
+      // After the write, so the row's `computed_at` is the stamp the refresh copies. Batched, not
+      // in the write's transaction: a run that dies before a flush leaves those rows retired,
+      // which is where every row stood before this existed.
+      if (result.page !== undefined && cachedIds.has(commander.oracleId)) {
+        pendingPages.push({ commanderOracleId: commander.oracleId, pageJson: JSON.stringify(result.page) });
+        if (pendingPages.length >= EDHREC_REFRESH_BATCH) await flushPages();
+      }
       // The theme half never fails the commander it follows: a throw here is a theme failure,
       // counted apart, and the commander's own write and tallies stand.
       try {
@@ -591,6 +642,11 @@ export async function buildCommanderIndex(
       r.failed++;
       console.error(`commander-index: ${commander.name} failed`, err);
     }
+  }
+  await flushPages();
+  if (opts.cacheRefresh) {
+    console.log(`commander-index: ${r.cachePagesRefreshed} of ${cachedIds.size} cached EDHREC pages refreshed` +
+      (r.cachePagesFailed > 0 ? `, ${r.cachePagesFailed} failed` : ""));
   }
 
   // EVERY PERSISTED SCORE IS NOW STALE, so every one goes.

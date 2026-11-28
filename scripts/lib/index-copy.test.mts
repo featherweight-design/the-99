@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 // The spec's module reaches `src/db` through the builder's score clear; nothing here queries it.
 vi.mock("../../src/db", () => ({ db: {} }));
 
-const { indexCopySpec, labelledCards, labelRefusal, themeCopyRefusal } = await import("./index-copy");
+import { QueryBuilder } from "drizzle-orm/pg-core";
+
+const { indexCopySpec, labelledCards, labelRefusal, refreshTargetCache, sourceCachePages, themeCopyRefusal } =
+  await import("./index-copy");
 type Snapshot = Parameters<typeof indexCopySpec.floors>[0];
 
 const commander = (i: number, derived = true) =>
@@ -16,6 +19,7 @@ const whole = (): Snapshot => ({
   pairCards: [],
   themes: [],
   themeCards: [],
+  cachePages: [],
   staples: [{} as Snapshot["staples"][number]],
   composition: [],
   labelFingerprint: null,
@@ -160,5 +164,48 @@ describe("the index copy's label check under the lock", () => {
     };
     await expect(indexCopySpec.publish(tx as never, s)).rejects.toThrow(/different role sets/);
     expect(tx.execute).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the index copy's EDHREC cache refresh", () => {
+  const pages = [{ commanderOracleId: "00000000-0000-0000-0000-000000000001", pageJson: "{}" }];
+
+  it("reads only the source pages its own index has not retired", () => {
+    const { sql } = sourceCachePages(new QueryBuilder() as never).toSQL();
+    expect(sql).toContain('"edhrec_cache"."fetched_at" >= "commander_support"."computed_at"');
+    expect(sql).toContain('inner join "commander_support"');
+  });
+
+  it("refreshes in a savepoint, and a failure never fails the copy", async () => {
+    const statements: unknown[] = [];
+    const ok = { transaction: vi.fn(async (fn: (sp: unknown) => unknown) =>
+      fn({ execute: async (q: unknown) => { statements.push(q); return { rowCount: 1 }; } })) };
+    expect(await refreshTargetCache(ok as never, pages, () => {})).toBe(1);
+    expect(ok.transaction).toHaveBeenCalledTimes(1);
+    expect(statements).toHaveLength(1);
+
+    const lines: string[] = [];
+    const failing = { transaction: vi.fn(async () => { throw new Error("statement timeout"); }) };
+    expect(await refreshTargetCache(failing as never, pages, (l) => lines.push(l))).toBe(0);
+    expect(lines.join("\n")).toMatch(/not refreshed \(statement timeout\)/);
+  });
+
+  it("is publish's last step, with the snapshot's pages", async () => {
+    // A transaction that accepts every builder call and reads back nothing (no theme pages, no decks).
+    const empty = Object.assign([], { rows: [{ n: 0 }], rowCount: 0 });
+    const calls: string[] = [];
+    const chain: unknown = new Proxy(function () {}, {
+      get: (_t, key) => key === "then"
+        ? (resolve: (v: unknown) => void) => resolve(empty)
+        : (key === "transaction"
+          ? async (fn: (sp: unknown) => unknown) => {
+            calls.push("transaction");
+            return fn({ execute: async () => { calls.push("refresh"); return { rowCount: 1 }; } });
+          }
+          : chain),
+      apply: () => chain,
+    });
+    await indexCopySpec.publish(chain as never, { ...whole(), cachePages: pages });
+    expect(calls).toEqual(["transaction", "refresh"]);
   });
 });
