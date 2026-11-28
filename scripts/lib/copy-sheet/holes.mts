@@ -63,8 +63,9 @@ export function wordHoles(rows: readonly CopyRow[]): string[] {
 
 /**
  * Ratchet on the word-bearing holes left: real plurals (`n === 1 ? "card" : "cards"`, `plural(...)`), optional clauses
- * and nested templates, which a copywriter sees as `{hN}`. Measured 2026-11-28 at 594, then 593 once the deck toolbar's kept-count line (auto.keptNote) was removed. The count may only
- * fall: lowering it is a one-line edit here when a PR splits some into named keys. A new hole that hides words is a new
- * leaf shape to split instead (two keys, or the text inline).
+ * and nested templates, which a copywriter sees as `{hN}`. Measured 2026-11-28 at 594, then 593 once the deck
+ * toolbar's kept-count line was removed. The count may only fall:
+ * lowering it is a one-line edit here when a PR splits some into named keys. A new hole that hides words is a new leaf
+ * shape to split instead (two keys, or the text inline).
  */
 export const WORD_HOLE_BASELINE = 593;
