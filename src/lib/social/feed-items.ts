@@ -27,7 +27,8 @@
  * Friends count are each one statement.
  */
 import { sql, type SQL } from "drizzle-orm";
-import { feedDismissals, feedItems, friendLinks, friendSpareShares, podMembers, podSpareShares, socialProfiles, spareKeep, spareRequests, trades, userPrefs } from "../../db/schema";
+import { feedDismissals, feedItems, friendLinks, socialProfiles, spareKeep, spareRequests, trades, userPrefs } from "../../db/schema";
+import { spareGrantSql } from "./spares";
 import { openFloor } from "./spare-request-rules";
 import { tradeOpenFloor } from "./trade-rules";
 import { kindEnabledAt } from "../feed/kind-gate";
@@ -84,14 +85,7 @@ function standing(viewerId: string, now: Date, storeOn: boolean): SQL {
         (fi.kind = 'trade-match' and exists (
           select 1 from ${friendLinks} gl
           where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id
-            and (exists (
-              select 1 from ${friendSpareShares} ds
-              where ds.user_id = gl.friend_user_id and ds.friend_user_id = gl.user_id)
-            or exists (
-              select 1 from ${podSpareShares} gs
-              join ${podMembers} gf on gf.pod_id = gs.pod_id and gf.user_id = gl.friend_user_id
-              join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = gl.user_id
-              where gs.user_id = gl.friend_user_id)))
+            and ${spareGrantSql(sql`gl.user_id`, sql`gl.friend_user_id`)})
           and not exists (
             select 1 from ${spareKeep} sk
             where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id))

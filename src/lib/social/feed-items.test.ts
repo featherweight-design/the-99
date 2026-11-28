@@ -35,8 +35,8 @@ describe("storedFeedBranch", () => {
     expect(q).not.toMatch(/fi\.data ->> 'trade'\)::uuid|fi\.data ->> 'round'\)::int/);
   });
 
-  it("re-joins the live spare grant for a trade match: the friendship, then the friend's direct share or a pod share with both in that pod", () => {
-    expect(q).toContain(`(fi.kind = 'trade-match' and exists ( select 1 from "friend_links" gl where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id and (exists ( select 1 from "friend_spare_shares" ds where ds.user_id = gl.friend_user_id and ds.friend_user_id = gl.user_id) or exists ( select 1 from "pod_spare_shares" gs join "pod_members" gf on gf.pod_id = gs.pod_id and gf.user_id = gl.friend_user_id join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = gl.user_id where gs.user_id = gl.friend_user_id)))`);
+  it("re-joins the live spare grant for a trade match: the friendship, then spares.ts' own grant (a direct share, or a pod share with both in that pod)", () => {
+    expect(q).toContain(`(fi.kind = 'trade-match' and exists ( select 1 from "friend_links" gl where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id and (exists (select 1 from "friend_spare_shares" ds where ds.user_id = gl.friend_user_id and ds.friend_user_id = gl.user_id) or exists (select 1 from "pod_spare_shares" gs join "pod_members" gf on gf.pod_id = gs.pod_id and gf.user_id = gs.user_id join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = gl.user_id join "pods" gp on gp.id = gs.pod_id where gs.user_id = gl.friend_user_id)))`);
   });
 
   it("drops a trade match once the friend keeps that card back: a not-exists on spare_keep, aliased and qualified", () => {

@@ -32,31 +32,38 @@ import { isOffered, isUnder, spareCount } from "./spare-rules";
 import { spareSettingsIn, type SpareSettings } from "./spare-settings";
 
 /**
- * The friend on the viewer's own `friend_links` row (`friend_links.friend_user_id`) shares spares with the viewer
- * DIRECTLY (Social R3 addendum, T4): their `friend_spare_shares` row naming the viewer. The row's foreign key is the
- * friend's own link to the viewer, so it cannot outlive the friendship.
+ * The friend (`friend`, an account column) shares spares with the viewer (`viewer`) DIRECTLY (Social R3 addendum,
+ * T4): their `friend_spare_shares` row naming the viewer. The row's foreign key is the friend's own link to the
+ * viewer, so it cannot outlive the friendship.
  */
-function directGrantSql(viewerId: string) {
+function directGrantSql(viewer: SQL, friend: SQL) {
   return sql`exists (select 1 from ${friendSpareShares} ds
-    where ds.user_id = ${friendLinks.friendUserId} and ds.friend_user_id = ${viewerId})`;
+    where ds.user_id = ${friend} and ds.friend_user_id = ${viewer})`;
 }
 
 /**
  * The pod shares behind a grant: a `pod_spare_shares` row of the friend's for a pod the friend is still a member of
  * and the viewer is a member of too. `select` is what each such share yields.
  */
-function podGrantsSql(viewerId: string, select: SQL) {
+function podGrantsSql(viewer: SQL, friend: SQL, select: SQL) {
   return sql`select ${select} from ${podSpareShares} gs
     join ${podMembers} gf on gf.pod_id = gs.pod_id and gf.user_id = gs.user_id
-    join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = ${viewerId}
+    join ${podMembers} gv on gv.pod_id = gs.pod_id and gv.user_id = ${viewer}
     join ${pods} gp on gp.id = gs.pod_id
-    where gs.user_id = ${friendLinks.friendUserId}`;
+    where gs.user_id = ${friend}`;
 }
 
-/** Either grant: a direct share, or a pod share (T4: the grants add up, so either one alone opens the spares). */
-function anyGrantSql(viewerId: string) {
-  return sql`(${directGrantSql(viewerId)} or exists (${podGrantsSql(viewerId, sql`1`)}))`;
+/**
+ * The spares grant, the ONE statement of it: the friend shares with the viewer directly, or through a pod they are
+ * both in (T4: the grants add up, so either one alone opens the spares). It assumes the friendship: every caller
+ * joins its own `friend_links` row. Exported so the feed's trade-match read (`feed-items.ts`) states the same rule.
+ */
+export function spareGrantSql(viewer: SQL, friend: SQL) {
+  return sql`(${directGrantSql(viewer, friend)} or exists (${podGrantsSql(viewer, friend, sql`1`)}))`;
 }
+
+/** The viewer as a bound value and the friend as the select's `friend_links` column. */
+const grantSides = (viewerId: string) => [sql`${viewerId}`, sql`${friendLinks.friendUserId}`] as const;
 
 /**
  * The friends whose spares the viewer may see: one row per friend, however many ways they share. Apart so a test
@@ -71,7 +78,7 @@ export function spareGrantorsQuery(viewerId: string, q: Reader = db) {
     })
     .from(friendLinks)
     .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
-    .where(and(eq(friendLinks.userId, viewerId), anyGrantSql(viewerId)))
+    .where(and(eq(friendLinks.userId, viewerId), spareGrantSql(...grantSides(viewerId))))
     .orderBy(asc(friendLinks.friendUserId));
 }
 
@@ -88,14 +95,14 @@ export function spareGrantDetailsQuery(viewerId: string, q: Reader = db) {
       publicId: socialProfiles.publicId,
       displayName: socialProfiles.displayName,
       ...commanderColumns,
-      direct: sql<boolean>`${directGrantSql(viewerId)}`,
-      pods: sql<string[]>`coalesce((${podGrantsSql(viewerId, sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
+      direct: sql<boolean>`${directGrantSql(...grantSides(viewerId))}`,
+      pods: sql<string[]>`coalesce((${podGrantsSql(...grantSides(viewerId), sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
     })
     .from(friendLinks)
     .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
     .leftJoin(commanderCard, eq(commanderCard.oracleId, socialProfiles.commanderOracleId))
     .leftJoin(facePrinting, faceJoin)
-    .where(and(eq(friendLinks.userId, viewerId), anyGrantSql(viewerId)))
+    .where(and(eq(friendLinks.userId, viewerId), spareGrantSql(...grantSides(viewerId))))
     .orderBy(asc(friendLinks.friendUserId));
 }
 
@@ -319,7 +326,7 @@ export async function shareSparesWithFriend(viewerId: string, friendPublicId: un
     ), written as (
       insert into ${friendSpareShares} (user_id, friend_user_id)
       select user_id, friend_user_id from friend
-      on conflict do nothing
+      on conflict (user_id, friend_user_id) do nothing
       returning friend_user_id
     )
     select friend_user_id from friend
