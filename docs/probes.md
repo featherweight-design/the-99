@@ -3495,6 +3495,16 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   `complete` at once. With the art fetched only for the cards either side (the peeks), every card from the
   second swipe on fails. `PROBE_SWIPES`, `PROBE_GAP` and `PROBE_DELAY` vary it. Local servers only; it refuses
   the production and staging branches and writes only the About row, restored.
+- `pnpm probe:carousel-pace` proves the shared card details open and page at the pace of the finger (Hugh,
+  2026-11-28: a pause on every swipe, and fast swipes that did not register). It runs Collection > Cards rows and
+  grid and a deck's list at 390 with a touch pointer, and Collection rows at 1300 with ArrowRight. For each it times,
+  in the page, the press to the details title (bar 400ms), six reading-pace pages from the finger's lift or the key
+  to the next title (bar 90ms each), and ten pages 60ms apart, which must carry the card ten places down the list.
+  It fails with the fix reverted: every page re-rendered the whole list (about 95ms a page) and a swipe begun while
+  the previous card was still arriving was dropped (2 to 7 of 10). `PROBE_ONLY`, `PROBE_SWIPES`, `PROBE_RAPID`,
+  `PROBE_RAPID_GAP` and the two bars vary it; `PROBE_CPU=4` slows the page's CPU for measurement only (the bars are
+  set for an unthrottled run). Local servers only; it refuses the production and staging branches and writes only
+  the About row, restored.
 - `pnpm probe:near-combos` proves the near-combos reads (plan `2026-10-22-near-combos-backend.md`) against a real
   database, READ-ONLY. For every deck of one account (`PROBE_USER_ID`, default the account with the most decks) it
   prints how many combos `loadNearCombos` finds the deck one piece away from and where the top three's missing pieces

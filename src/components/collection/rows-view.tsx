@@ -5,6 +5,7 @@
 //   desktop: 52px 1fr 90px 150px 92px 18px   (qty · name · cost · type · set/rarity · chevron)
 // Rarity dot colors per §Rarity Dot Colors.
 
+import { memo } from "react";
 import { hasFrontFaceCost } from "../../lib/cards/faces";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { printedFaceName, printedNameOf } from "../../lib/collection/browse";
@@ -37,7 +38,7 @@ const RARITY_DOT: Record<BrowseListCard["rarity"], string> = {
   common: "var(--fg-muted)", uncommon: "var(--fg-body)", rare: "var(--accent)", mythic: "var(--warning)",
 };
 
-export function RowsView({
+export const RowsView = memo(function RowsView({
   cards,
   totalCards,
   onShowMore,
@@ -150,7 +151,7 @@ export function RowsView({
       )}
     </div>
   );
-}
+});
 
 /**
  * What a collection row says aloud: the cells (`CollectionRowCells`) draw cost pips, bracket marks, the rarity dot

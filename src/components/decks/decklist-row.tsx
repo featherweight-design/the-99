@@ -29,7 +29,7 @@ import { CountStepper } from "../ui/count-stepper";
 import { useBasicCount } from "./use-basic-count";
 import { isSpokenFor } from "../../lib/decks/shopping";
 import { BuyTag } from "./buy-tag";
-import { CardDetailTrigger, useCardDetail, useCardIntent, type Sibling } from "../cards/card-detail-context";
+import { CardDetailTrigger, useCardDetailActions, useCardIntent, type Sibling } from "../cards/card-detail-context";
 import { FoldedMarks, type FoldMark } from "../cards/folded-marks";
 import { ComboMark } from "../cards/combo-mark";
 import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
@@ -180,7 +180,7 @@ export function DecklistRow({
   readOnly = false,
   hideRemove = false,
 }: DecklistRowProps) {
-  const { open } = useCardDetail();
+  const { open } = useCardDetailActions();
   const wiring = useDeckRowWiring();
   useReportMissingWiring("DecklistRow", wiring === null && !readOnly);
 

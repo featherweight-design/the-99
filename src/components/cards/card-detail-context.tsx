@@ -4,7 +4,7 @@
 // `card-detail-provider.tsx`, which re-exports these; this file imports no action and loads no modal, so a surface that draws a
 // card name without the app's modal state can read it. Outside a provider `useCardDetail` throws and the `IfAny` forms are null.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
 import type { Finish, FoilFinish, PreferredPrinting } from "../../lib/collection/browse";
@@ -256,10 +256,89 @@ export type SheetFooter = (oracleId: string, layout: SheetFooterLayout, priced?:
 
 export const CardDetailContext = createContext<CardDetailContextValue | null>(null);
 
+/** The four fields that move as the reader pages: a new card, a read in flight, the session, the reveal. */
+export type CardDetailState = Pick<CardDetailContextValue, "openOracleId" | "pendingOracleId" | "sessionActive" | "revealing">;
+/** Everything else the provider hands out: callbacks and the deck it serves, none of which change on a page. */
+export type CardDetailActions = Omit<CardDetailContextValue, keyof CardDetailState>;
+
+/** The provider's moving state, held outside React context so a reader subscribes to the slice it draws. */
+export type CardDetailStore = {
+  get: () => CardDetailState;
+  set: (next: CardDetailState) => void;
+  subscribe: (listener: () => void) => () => void;
+};
+
+export function createCardDetailStore(initial: CardDetailState): CardDetailStore {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => state,
+    set: (next) => {
+      if (
+        next.openOracleId === state.openOracleId && next.pendingOracleId === state.pendingOracleId &&
+        next.sessionActive === state.sessionActive && next.revealing === state.revealing
+      ) return;
+      state = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}
+
+/**
+ * The provider's actions plus its store. Its value never changes while the reader pages, so a
+ * surface behind the modal (a collection list of hundreds of rows, a decklist) that reads only
+ * actions through `useCardDetailActions`, and its state through `useCardDetailSelect`, does not
+ * re-render on every swipe. `CardDetailContext` still carries the whole value for `useCardDetail`,
+ * which re-renders on every change exactly as it always has.
+ */
+export const CardDetailActionsContext = createContext<{ actions: CardDetailActions; store: CardDetailStore } | null>(null);
+
 export function useCardDetail(): CardDetailContextValue {
   const ctx = useContext(CardDetailContext);
   if (!ctx) throw new Error("useCardDetail must be used inside a CardDetailProvider");
   return ctx;
+}
+
+/**
+ * The provider's actions, without subscribing to the card on screen. Falls back to the whole value
+ * where only `CardDetailContext` is provided (a test's hand-built provider).
+ *
+ * The split hooks read the whole context only there. Read unconditionally, it subscribes the caller to
+ * every change of the whole value, a swipe included, which re-rendered every deck row on each page
+ * (`probe:carousel-pace`). `use`, unlike `useContext`, may sit behind the condition.
+ */
+function useSplitOrWhole() {
+  const split = useContext(CardDetailActionsContext);
+  const whole = split ? null : use(CardDetailContext);
+  return { split, whole };
+}
+
+export function useCardDetailActions(): CardDetailActions {
+  const { split, whole } = useSplitOrWhole();
+  const actions = split?.actions ?? whole;
+  if (!actions) throw new Error("useCardDetailActions must be used inside a CardDetailProvider");
+  return actions;
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * One slice of the moving state. The component re-renders only when `select`'s result changes, so
+ * `select` must return a primitive (an id, a boolean), never a fresh object.
+ */
+export function useCardDetailSelect<T extends string | number | boolean | null>(select: (state: CardDetailState) => T): T {
+  const { split, whole } = useSplitOrWhole();
+  if (!split && !whole) throw new Error("useCardDetailSelect must be used inside a CardDetailProvider");
+  const store = split?.store;
+  return useSyncExternalStore(
+    store?.subscribe ?? noSubscribe,
+    () => select(store ? store.get() : whole!),
+    () => select(store ? store.get() : whole!),
+  );
 }
 
 /** The provider when there is one, else null: for a row also drawn as an About specimen, outside any. */
@@ -294,13 +373,14 @@ export const INTENT_DELAY_MS = 100;
  * would start the same useless read; `:focus-visible` is what tells keyboard focus apart.
  */
 export function useCardIntent(oracleId: string, art?: string | null) {
-  // Never null: `useCardDetail` throws outside a provider, so a prefetch is always there.
-  return useIntentWith(useCardDetail().prefetch, oracleId, art)!;
+  // Never null: `useCardDetailActions` throws outside a provider, so a prefetch is always there.
+  return useIntentWith(useCardDetailActions().prefetch, oracleId, art)!;
 }
 
 /** `useCardIntent` where there may be no provider (a row also drawn as an About specimen): no handlers then. */
 export function useCardIntentIfAny(oracleId: string, art?: string | null) {
-  const handlers = useIntentWith(useCardDetailIfAny()?.prefetch ?? null, oracleId, art);
+  const { split, whole } = useSplitOrWhole();
+  const handlers = useIntentWith((split?.actions ?? whole)?.prefetch ?? null, oracleId, art);
   return handlers ?? {};
 }
 
@@ -343,10 +423,12 @@ export function useCardTrigger({ oracleId, siblings, door = false, imageUri, pre
   imageUri?: string | null;
   preview?: boolean;
 }) {
-  const { open, pendingOracleId } = useCardDetail();
-  const intent = useCardIntent(oracleId, imageUri);
+  // The actions and this trigger's own pending flag, not the whole value: a page of the carousel
+  // re-renders only the trigger whose card it touched, not every trigger on the surface.
+  const { open, prefetch } = useCardDetailActions();
+  const intent = useIntentWith(prefetch, oracleId, imageUri)!;
   const hover = usePreviewRow(preview ? imageUri : null);
-  const pending = pendingOracleId === oracleId;
+  const pending = useCardDetailSelect((s) => s.pendingOracleId === oracleId);
   const openFrom = (opener: HTMLElement) => open(oracleId, siblings, undefined, { door, art: imageUri, opener });
   return { intent, hover, pending, openFrom };
 }

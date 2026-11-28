@@ -5,7 +5,7 @@
 // chips + view + open card deep-link (READINESS #6).
 
 import { collectionPriceCopy } from "../../lib/copy/collection-price";
-import { useMemo, useState, useCallback, useEffect, useRef } from "react";
+import { memo, useMemo, useState, useCallback, useEffect, useRef, type ComponentProps } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_SORT_DIRECTION,
@@ -54,7 +54,7 @@ import { GridView } from "./grid-view";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { useStoredView } from "../ui/use-stored-view";
 import { NoResults } from "./no-results";
-import { useCardDetail } from "../cards/card-detail-provider";
+import { useCardDetailActions, useCardDetailSelect, type Sibling } from "../cards/card-detail-provider";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { serializeSortCookie, withStoredSort, type StoredSort } from "../../lib/collection/sort-options";
 import { PAGE_SIZE, parseBrowseParams } from "../../lib/collection/window";
@@ -254,7 +254,26 @@ export function availabilityChangeAnnouncement(
 export type ViewHint = { stored: ViewMode | null; wide: boolean | null; sort?: StoredSort | null };
 const NO_VIEW_HINT: ViewHint = { stored: null, wide: null };
 
-export function CollectionBrowser({
+/**
+ * THE URL, READ ONCE. The browser reads the address only to seed its state and for the arrival's `?card=`, both on
+ * mount, and every later write is its own (`mirrorUrl`). But `useSearchParams` re-renders its caller on each of those
+ * writes, a card's details paging included, so the wrapper alone subscribes and the body takes the first value
+ * (`probe:carousel-pace`). A body read of `search` after mount would see that stale first value: the arrival's
+ * `?card=` effect runs once (`deepLinked`), and nothing else may read it later.
+ */
+export function CollectionBrowser(props: Omit<ComponentProps<typeof CollectionBrowserBody>, "search" | "refreshStale">) {
+  const live = useSearchParams();
+  const [search] = useState(live);
+  // `useRouter` reads the layout router's context, which also changes on each of those writes: read here, the body
+  // keeps one stable callback.
+  const router = useRouter();
+  const refreshStale = useCallback(() => router.refresh(), [router]);
+  return <CollectionBrowserBody {...props} search={search} refreshStale={refreshStale} />;
+}
+
+const CollectionBrowserBody = memo(function CollectionBrowserBody({
+  search,
+  refreshStale,
   cards: rows,
   served: servedProp,
   ownedSets,
@@ -302,8 +321,11 @@ export function CollectionBrowser({
   findADeck?: FindADeckState | null;
   /** Own-both pairs the reader holds: the Two-card combos chip's figure. The pairs load when the view opens. */
   comboPairCount?: number;
+  /** The URL as it stood on mount (`CollectionBrowser`). */
+  search: Pick<URLSearchParams, "get">;
+  /** `router.refresh`, from `CollectionBrowser`. */
+  refreshStale: () => void;
 }) {
-  const search = useSearchParams();
   // A withheld row lacks only draw fields, which none of the filters, sorts, counts or options
   // below reads, so they take the list as it stands. The views take resolved rows alone.
   const cards = rows as BrowseListCard[];
@@ -372,13 +394,12 @@ export function CollectionBrowser({
   );
   // The modal itself lives in the page's CardDetailProvider, which fetches the card's
   // printings and oracle text on click. The browse list ships without them.
-  const {
-    open: openDetail,
-    openOracleId,
-    pendingOracleId,
-    setSiblings,
-    close: closeDetail,
-  } = useCardDetail();
+  // Actions and the pending id only. The open card moves on every swipe, and this component owns the whole
+  // list: reading it here re-rendered every row on every page. `OpenCardSync` below reads it instead.
+  const { open: openDetail } = useCardDetailActions();
+  // A row's pending mark answers the press that opens a card. Once the details are up, every page sets and clears
+  // the pending id again, behind the modal where no row is seen, so the list reads it only while nothing is open.
+  const pendingOracleId = useCardDetailSelect((s) => (s.openOracleId === null ? s.pendingOracleId : null));
   const [shown, setShown] = useState(PAGE_SIZE);
   // Where the latest press of Show more began (E9). Dropped by anything that is not a press: a filter, a search, a sort.
   const [revealFrom, setRevealFrom] = useState<number | null>(null);
@@ -665,10 +686,10 @@ export function CollectionBrowser({
   // reaches rows whose draw fields have not arrived keeps the rows already drawn on screen, the
   // list `aria-busy`, until they land: about one round trip, with no drawn waiting state.
   const wanted = useMemo(() => (sorted as CollectionRow[]).slice(0, shown), [sorted, shown]);
-  const router = useRouter();
-  const refreshStale = useCallback(() => router.refresh(), [router]);
   const { resolve } = useCollectionFields(served, wanted, refreshStale, savedToken);
-  const resolvedWanted = wanted.map(resolve);
+  // Memoized so the rows keep their identity across a render nothing in them moved for: the views are
+  // `memo`, so a render of this component that changed no row draws none of them again.
+  const resolvedWanted = useMemo(() => wanted.map(resolve), [wanted, resolve]);
   const complete = resolvedWanted.every((r) => r !== null);
   // The last rows drawn WHOLE, kept as drawn.
   const [held, setHeld] = useState<{ from: CollectionRow[]; rows: BrowseListCard[] }>(() => ({
@@ -738,52 +759,29 @@ export function CollectionBrowser({
   // `router.replace` would fetch an RSC payload identical to the one on screen.
   // Serialize the card param only when the open card is still in the current
   // result set; avoids a stale ?card= after a filter drops it.
-  const openInList = openOracleId !== null && siblingIds.includes(openOracleId);
-
-  // This list is a live filter of a larger one, so the order the modal pages
-  // through has to move with it: re-file it on every change, and close the modal
-  // outright when the card it is showing is no longer one of these results. Both
-  // fell out of the old modal for free, because it read the open card back out of
-  // `sorted` on every render and rendered nothing when it was not there.
-  //
-  // ONLY WHEN THE LIST MOVES. A card outside the list is also one the reader went to
-  // on purpose: the combo block's partner name opens its partner in this modal, and
-  // a partner is rarely in the filtered results — `q=mystical` does not hold
-  // Approach of the Second Sun. Closing on "not in the list" alone shut the modal
-  // the instant the partner opened, which is what a reader saw as the link closing
-  // everything. So the close fires when the RESULTS change and the open card is not
-  // among them, and never because the reader moved to another card.
-  //
-  // Compared by CONTENT, not by array: an art pick patches the list and hands back a
-  // new array with the same ids, and that is not the list moving.
   const listKey = siblingIds.join(",");
-  const lastListKey = useRef(listKey);
-  useEffect(() => {
-    const listMoved = lastListKey.current !== listKey;
-    lastListKey.current = listKey;
-    if (openOracleId === null) return;
-    if (openInList) setSiblings(siblings);
-    else if (listMoved) closeDetail();
-  }, [siblings, listKey, openOracleId, openInList, setSiblings, closeDetail]);
-
-  useEffect(() => {
-    const qs = serializeParams(
-      filters,
-      sort,
-      sortDirection,
-      view,
-      openInList ? openOracleId : null,
-      // The live URL, not the mount-time one: a param this component does not
-      // own can arrive after mount and must survive the next filter change.
-      window.location.search,
-      remembered.current,
-      combosSide ? { side: combosSide, newVariantId } : null,
-    );
-    mirrorUrl(`/collection${qs}`);
-  }, [filters, sort, sortDirection, view, openOracleId, openInList, combosSide, newVariantId]);
+  const mirror = useCallback(
+    (openId: string | null) => {
+      const qs = serializeParams(
+        filters,
+        sort,
+        sortDirection,
+        view,
+        openId,
+        // The live URL, not the mount-time one: a param this component does not
+        // own can arrive after mount and must survive the next filter change.
+        window.location.search,
+        remembered.current,
+        combosSide ? { side: combosSide, newVariantId } : null,
+      );
+      mirrorUrl(`/collection${qs}`);
+    },
+    [filters, sort, sortDirection, view, combosSide, newVariantId],
+  );
 
   return (
     <>
+      <OpenCardSync siblings={siblings} siblingIds={siblingIds} listKey={listKey} mirror={mirror} />
       <FilterBar
         colorOptions={colorOptions}
         shown={combosSide ? (comboShown ?? 0) : sorted.length}
@@ -891,4 +889,49 @@ export function CollectionBrowser({
       </HoverPreviewProvider>
     </>
   );
+});
+
+/**
+ * The two jobs that follow the card on screen: keep the modal's paging order and the URL in step with
+ * the list. A leaf of its own, so a swipe re-renders this and nothing else on the page.
+ */
+function OpenCardSync({ siblings, siblingIds, listKey, mirror }: {
+  siblings: readonly Sibling[];
+  siblingIds: readonly string[];
+  listKey: string;
+  mirror: (openId: string | null) => void;
+}) {
+  const { setSiblings, close: closeDetail } = useCardDetailActions();
+  const openOracleId = useCardDetailSelect((s) => s.openOracleId);
+  const openInList = openOracleId !== null && siblingIds.includes(openOracleId);
+
+  // This list is a live filter of a larger one, so the order the modal pages
+  // through has to move with it: re-file it on every change, and close the modal
+  // outright when the card it is showing is no longer one of these results. Both
+  // fell out of the old modal for free, because it read the open card back out of
+  // `sorted` on every render and rendered nothing when it was not there.
+  //
+  // ONLY WHEN THE LIST MOVES. A card outside the list is also one the reader went to
+  // on purpose: the combo block's partner name opens its partner in this modal, and
+  // a partner is rarely in the filtered results — `q=mystical` does not hold
+  // Approach of the Second Sun. Closing on "not in the list" alone shut the modal
+  // the instant the partner opened, which is what a reader saw as the link closing
+  // everything. So the close fires when the RESULTS change and the open card is not
+  // among them, and never because the reader moved to another card.
+  //
+  // Compared by CONTENT, not by array: an art pick patches the list and hands back a
+  // new array with the same ids, and that is not the list moving.
+  const lastListKey = useRef(listKey);
+  useEffect(() => {
+    const listMoved = lastListKey.current !== listKey;
+    lastListKey.current = listKey;
+    if (openOracleId === null) return;
+    if (openInList) setSiblings(siblings);
+    else if (listMoved) closeDetail();
+  }, [siblings, listKey, openOracleId, openInList, setSiblings, closeDetail]);
+
+  useEffect(() => {
+    mirror(openInList ? openOracleId : null);
+  }, [mirror, openOracleId, openInList]);
+  return null;
 }

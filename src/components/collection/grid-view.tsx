@@ -12,6 +12,7 @@
 //
 // Missing art → color-identity gradient (READINESS #4).
 
+import { memo } from "react";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { readCardPrice } from "../../lib/cards/copy-price";
@@ -59,7 +60,7 @@ const MAX_TILE_MARKS = 3;
  */
 export const GRID_EAGER_TILES = 4;
 
-export function GridView({
+export const GridView = memo(function GridView({
   cards,
   totalCards,
   onShowMore,
@@ -407,4 +408,4 @@ export function GridView({
     </div>
     </ArrivalOrder>
   );
-}
+});

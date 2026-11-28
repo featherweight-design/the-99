@@ -296,6 +296,41 @@ function springBack(band: HTMLElement) {
   setTimeout(done, 240);
 }
 
+// THE DRAGS UNDER A FINGER NOW, across every card's details on screen. A card's details are keyed by the card, so a card
+// that arrives mid-drag (a page's read landing while the reader is already swiping on) would remount them and take the
+// drag's listeners with it: the swipe never ends, and the next one starts from nothing (rapid swipes, `probe:carousel-pace`).
+// The provider holds an arrival while one is live (`cardDragLive`) and paints it once the finger lifts (`onCardDragFree`).
+// A drag whose end never arrives is dropped after DRAG_STALE_MS, and the held card paints then: a missed end cannot
+// hold every later arrival for good. A finger really held that long sees the card land under it, as before this registry.
+export const DRAG_STALE_MS = 30_000;
+const liveDrags = new Map<object, ReturnType<typeof setTimeout>>();
+const freeListeners = new Set<() => void>();
+function dragStarted(d: object) {
+  const prior = liveDrags.get(d);
+  if (prior !== undefined) clearTimeout(prior);
+  liveDrags.set(d, setTimeout(() => dragEnded(d), DRAG_STALE_MS));
+}
+function dragEnded(d: object | null) {
+  const timer = d ? liveDrags.get(d) : undefined;
+  if (!d || timer === undefined) return;
+  clearTimeout(timer);
+  liveDrags.delete(d);
+  if (liveDrags.size > 0) return;
+  // At once, ahead of the release's own page: the held card paints, and the page goes on from it.
+  for (const f of [...freeListeners]) f();
+}
+/** Whether a finger is dragging any card's details now. */
+export function cardDragLive(): boolean {
+  return liveDrags.size > 0;
+}
+/** Calls `f` each time the last live drag ends; returns the unsubscribe. */
+export function onCardDragFree(f: () => void): () => void {
+  freeListeners.add(f);
+  return () => {
+    freeListeners.delete(f);
+  };
+}
+
 /**
  * Pointer handling for the band and the sheet. Spread `onBandPointerDown` on the band,
  * `onSheetPointerDown` on the sheet, and `onClickCapture` on an ancestor of both: a drag that
@@ -311,13 +346,20 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
   const suppressClick = useRef(false);
   const detach = useRef<(() => void) | null>(null);
 
-  useEffect(() => () => detach.current?.(), []);
+  useEffect(
+    () => () => {
+      detach.current?.();
+      dragEnded(drag.current);
+    },
+    [],
+  );
 
   // Abandoned, not ended: an end reads the release and may page or snap; this puts the band and the
   // sheet back where they rest and stops listening.
   useEffect(() => {
     if (!options.disabled || !drag.current) return;
     if (drag.current.held) dropTilt(opts.current.tiltRef?.current);
+    dragEnded(drag.current);
     drag.current = null;
     detach.current?.();
     detach.current = null;
@@ -335,6 +377,7 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
   const end = useCallback((e: PointerEvent, cancelled: boolean) => {
     const d = drag.current;
     if (!d || e.pointerId !== d.pointerId) return;
+    dragEnded(drag.current);
     drag.current = null;
     detach.current?.();
     detach.current = null;
@@ -436,6 +479,7 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
       // its content, or a sideways drag that pages nothing in the full state. Dropped whole, so the
       // `touchmove` guard stops holding the scroller back for the rest of the gesture.
       if (d.pull && (d.axis === "x" || dy < 0)) {
+        dragEnded(drag.current);
         drag.current = null;
         detach.current?.();
         detach.current = null;
@@ -535,6 +579,7 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
         held: false,
       };
       drag.current = d;
+      dragStarted(d);
       // The hold (foil R2): on the card's own box alone, never a control, never at full, not under reduced motion (G7, G13).
       const host = opts.current.tiltRef?.current;
       const target = e.target instanceof Element ? e.target : null;
@@ -564,6 +609,7 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
         // multi-touch for the same reason, `lib/a11y/dialog.ts`): the pull is dropped whole, and
         // the sheet returns to its snap.
         if (ev.touches.length > 1) {
+          dragEnded(drag.current);
           drag.current = null;
           detach.current?.();
           detach.current = null;
@@ -575,6 +621,7 @@ export function useCardSheetGestures(options: CardSheetGestureOptions) {
           return;
         }
         if (touch.clientY - d.start.y < 0 && d.axis === null) {
+          dragEnded(drag.current);
           drag.current = null;
           detach.current?.();
           detach.current = null;
