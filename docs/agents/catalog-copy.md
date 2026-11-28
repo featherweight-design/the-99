@@ -79,7 +79,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   commander and pair headers, both card lists, `format_staples` and `identity_composition`,
   replaced EXACTLY in one transaction. Exact because `readIndexGeneration` keys on
   `max(computed_at)`: a row only the target held, dated later, would pin that maximum and stop the
-  copy retiring cached pages. Five rules sit inside that transaction:
+  copy retiring cached pages. Six rules sit inside that transaction:
 
   - **The target's `commander_scores` are cleared first**, by the builder's own clear
     (`clearPersistedScoresIn`, under `SCORE_INDEX_LOCK`), so no score outlives the index it was
@@ -107,6 +107,14 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
     pairs, the pairs reach `LEGAL_PAIR_FLOOR`, and
     `format_staples` is not empty (`index-copy.test.mts`). An empty composition is legitimate
     and is not a floor.
+  - **The target's retired `edhrec_cache` rows take the source's unretired pages** (Hugh's bug,
+    2026-11-28). The copied `computed_at` retires every target page fetched before it, so without
+    this every owner's next Commanders load refetched each owned commander from EDHREC live (10 to
+    27s). The source's pages fetched at or after its own `computed_at` are that snapshot or newer;
+    `refreshRetiredEdhrecPages` lays them over the target rows still retired, stamped with the
+    copied `computed_at`. UPDATE only and not a verified table: a commander only the target caches
+    has no source page and still refetches on its next read. The index build refreshes its own
+    cached rows the same way, from the pages it scored (`CACHE_REFRESH`).
 
   Measured on two scratch branches of staging: 3,382 commanders, 892,874 support cards, 1,717 pairs
   and 447,232 pair cards copied and verified in 84s at 2.1GB resident.

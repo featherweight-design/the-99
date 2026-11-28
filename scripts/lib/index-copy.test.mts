@@ -16,6 +16,7 @@ const whole = (): Snapshot => ({
   pairCards: [],
   themes: [],
   themeCards: [],
+  cachePages: [],
   staples: [{} as Snapshot["staples"][number]],
   composition: [],
   labelFingerprint: null,

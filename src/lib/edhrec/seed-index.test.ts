@@ -609,12 +609,86 @@ it("hands the role pass exactly the commanders it wrote, and no others", async (
   expect([...handed!.commanders]).toEqual(["g"]);
 });
 
+// Hugh's bug: a build retired every cached page and the next Commanders load refetched each one
+// live. The build now hands back the pages it scored, for cached commanders only, after the write.
+describe("cacheRefresh", () => {
+  const base = {
+    themePages: "off" as const,
+    loadPairs: async () => [],
+    deriveRoleTargets: async () => ({ written: 0, pairsWritten: 0, zeroWipes: 0, labelFingerprint: null, labelCoverage: 0 }),
+    loadNameIndex: async () => [{ oracleId: "s", name: "Sol Ring" }],
+    clearScores: async () => {},
+    delayMs: 0,
+  };
+
+  it("refreshes only cached commanders it wrote, with the page it scored, before scores clear", async () => {
+    const order: string[] = [];
+    const sent: { commanderOracleId: string; page: unknown }[][] = [];
+    const r = await buildCommanderIndex({
+      ...base,
+      loadCommanders: async () => [commander("A", "a"), commander("B", "b"), commander("C", "c")],
+      fetch: async (name: string) => ({ ...okResult(["Sol Ring"]), page: { from: name } }),
+      write: async (header) => { order.push(`write:${header.commanderOracleId}`); },
+      clearScores: async () => { order.push("clear"); },
+      cacheRefresh: {
+        loadCachedIds: async () => new Set(["a", "c"]),
+        write: async (pages) => { sent.push(pages); order.push("refresh"); return pages.length; },
+      },
+    });
+    expect(sent).toEqual([[
+      { commanderOracleId: "a", page: { from: "A" } },
+      { commanderOracleId: "c", page: { from: "C" } },
+    ]]);
+    expect(order.indexOf("refresh")).toBeLessThan(order.indexOf("clear"));
+    expect(r.cachePagesRefreshed).toBe(2);
+  });
+
+  it("batches at EDHREC_REFRESH_BATCH and survives a failed batch", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `x${i}`);
+    const sizes: number[] = [];
+    const r = await buildCommanderIndex({
+      ...base,
+      loadCommanders: async () => ids.map((id) => commander(id, id)),
+      fetch: async () => ({ ...okResult(["Sol Ring"]), page: {} }),
+      write: async () => {},
+      cacheRefresh: {
+        loadCachedIds: async () => new Set(ids),
+        write: async (pages) => {
+          sizes.push(pages.length);
+          if (sizes.length === 1) throw new Error("db down");
+          return pages.length;
+        },
+      },
+    });
+    expect(sizes).toEqual([25, 5]);
+    expect(r.commanders).toBe(30);
+    expect(r.cachePagesFailed).toBe(25);
+    expect(r.cachePagesRefreshed).toBe(5);
+  });
+
+  it("does not refresh a commander whose write failed", async () => {
+    const sent: unknown[] = [];
+    await buildCommanderIndex({
+      ...base,
+      loadCommanders: async () => [commander("A", "a")],
+      fetch: async () => ({ ...okResult(["Sol Ring"]), page: {} }),
+      write: async () => { throw new Error("write failed"); },
+      cacheRefresh: {
+        loadCachedIds: async () => new Set(["a"]),
+        write: async (pages) => { sent.push(...pages); return pages.length; },
+      },
+    });
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("pairRunProblem", () => {
   const run = (over: Partial<BuildIndexResult>): BuildIndexResult => ({
     commanders: 0, roleTargets: 0, pairRoleTargets: 0, labelFingerprint: null, cardRows: 0, degraded: 0, absent: 0,
     unresolved: 0, skipped: 0, failed: 0, pairs: 0, pairCardRows: 0, pairsFailed: 0,
     pairsDegraded: 0, pairsUnresolved: 0, pairsSkipped: 0, legalPairs: 1717, pairRefusal: null,
     themePages: 0, themeCardRows: 0, themesDegraded: 0, themesFailed: 0, themesEmpty: 0, themesUnresolved: 0, themesStopped: false,
+    cachePagesRefreshed: 0, cachePagesFailed: 0,
     ...over,
   });
 

@@ -1,6 +1,6 @@
 import "./lib/env.mjs";
 import {
-  alreadyComputedPairsSince, alreadyComputedSince, buildCommanderIndex, loadPairs, pairRunProblem, THEME_PASS,
+  alreadyComputedPairsSince, alreadyComputedSince, buildCommanderIndex, loadPairs, pairRunProblem, CACHE_REFRESH, THEME_PASS,
 } from "../src/lib/edhrec/seed-index";
 import { stampCatalogRefresh } from "../src/lib/cache/stamp-catalog";
 import { db } from "../src/db";
@@ -32,6 +32,7 @@ recordBuild(db, "index", async () => {
       loadPairs: () => loadPairs(),
       // The one caller that fetches theme pages for real (engine plan A3).
       themePages: THEME_PASS,
+      cacheRefresh: CACHE_REFRESH,
       loadAlreadyComputed: resumeSince ? () => alreadyComputedSince(resumeSince) : undefined,
       loadAlreadyComputedPairs: resumeSince ? () => alreadyComputedPairsSince(resumeSince) : undefined,
     });
