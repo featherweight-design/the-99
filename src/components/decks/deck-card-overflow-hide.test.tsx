@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { socialCopy } from "../../lib/copy/social";
 import type { DeckFriendsHide } from "./deck-card-overflow";
+import { stubViewport } from "../../test-utils/stub-viewport";
 import type { StatusPill } from "../../lib/decks/status";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 
@@ -30,6 +31,7 @@ function open(friends?: Hide, placement: "tile" | "header" = "tile") {
 const row = () => screen.getByRole("checkbox", { name: w.row });
 
 beforeEach(() => {
+  stubViewport(1300);
   setDeckHiddenFromFriendsAction.mockReset();
   setDeckHiddenFromFriendsAction.mockResolvedValue({ ok: true });
 });
@@ -41,13 +43,17 @@ describe("DeckCardOverflow — Hidden from friends", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 
+  // The who-sees-it group sits directly above Delete's own group, past one rule (decks addendum R1b, Q4).
   it("sits directly above Delete, on a tile and in the header", () => {
     for (const placement of ["tile", "header"] as const) {
       const { unmount } = render(
         <DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement={placement} friends={full({ hidden: false, statusPill: "Complete", prefs: DEFAULTS })} />,
       );
       fireEvent.click(screen.getByRole("button", { name: "Actions for Atraxa" }));
-      expect(row().nextElementSibling).toBe(screen.getByRole("button", { name: "Delete" }));
+      expect(row().nextElementSibling).toBeNull();
+      const rule = row().parentElement!.nextElementSibling!;
+      expect(rule).toHaveAttribute("role", "separator");
+      expect(rule.nextElementSibling!.firstElementChild).toBe(screen.getByRole("button", { name: "Delete" }));
       unmount();
     }
   });

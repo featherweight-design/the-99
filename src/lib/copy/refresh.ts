@@ -160,6 +160,8 @@ export const refreshCopy = {
        */
       exportFailed: 'Export failed. Try again.',
       trigger: (deckName: string) => `Actions for ${deckName}`,
+      /** The phone sheet's ‹ in a step (Move to, Rename, Delete): back to the sheet's rows, which name no single action. */
+      backToActions: 'Back to actions',
     },
 
     /**

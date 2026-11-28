@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { renameCopy } from "../../lib/copy/decks-builder";
 import { PrimaryButton } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -12,6 +12,13 @@ interface RenameFormProps {
   deckId: string;
   currentName: string;
   onDone: () => void;
+  /**
+   * In the deck menu's phone sheet (decks addendum `addendum-phone-menu-sheet`, P6): a visible `Deck name` label over a
+   * 48px field at 16px, and Cancel then Save, side by side at 48px.
+   */
+  sheet?: boolean;
+  /** The sheet's Cancel: back to the menu's rows, as Delete's Keep it is, rather than closing the sheet (`onDone`). */
+  onCancel?: () => void;
 }
 
 /**
@@ -23,13 +30,62 @@ interface RenameFormProps {
  * not about this form, and wiring it here would double-submit: blur lands before
  * the Save button's click.
  */
-export function RenameForm({ deckId, currentName, onDone }: RenameFormProps) {
+export function RenameForm({ deckId, currentName, onDone, sheet = false, onCancel }: RenameFormProps) {
   const { value, setValue, error, isPending, canSave, commit, cancel, onKeyDown } = useDeckRename(
     deckId,
     currentName,
     onDone,
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  const fieldId = useId();
+
+  if (sheet) {
+    const status = isPending ? renameCopy.saving : error ? renameCopy.retry : renameCopy.save;
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          commit();
+        }}
+        className="flex flex-col px-[6px] pt-[8px]"
+      >
+        <label htmlFor={fieldId} className="block font-mono text-[11px] leading-none tracking-[0.12em] text-[color:var(--fg-faint)] uppercase">
+          {renameCopy.fieldAria}
+        </label>
+        <TextField
+          ref={inputRef}
+          id={fieldId}
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={onKeyDown}
+          maxLength={DECK_NAME_MAX}
+          readOnly={isPending}
+          className="mt-[8px] h-[48px] w-full rounded-[10px] px-[14px] text-[16px] font-sans bg-[color:var(--bg)]"
+        />
+        {error && (
+          <p className="mt-[8px] mb-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
+            {error}
+          </p>
+        )}
+        <div className="mt-[14px] flex gap-[10px]">
+          <button
+            type="button"
+            onClick={onCancel ?? cancel}
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={isPending}
+            className="h-[48px] flex-1 rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[15px] font-medium text-[color:var(--fg)]"
+            style={{ cursor: isPending ? "default" : "pointer" }}
+          >
+            {renameCopy.cancel}
+          </button>
+          <PrimaryButton type="submit" disabled={!canSave} className="h-[48px] flex-1 rounded-[10px] text-[15px] font-medium">
+            <SteadyLabel hold={[renameCopy.saving, renameCopy.retry, renameCopy.save]}>{status}</SteadyLabel>
+          </PrimaryButton>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form

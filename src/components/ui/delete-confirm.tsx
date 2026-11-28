@@ -26,6 +26,7 @@ export function DeleteConfirm({
   onCancel,
   onConfirm,
   phoneTall = false,
+  sheet = false,
 }: {
   /** `PersonParts` when it names another reader (a friend): drawn marked. */
   heading: string | PersonParts;
@@ -40,8 +41,16 @@ export function DeleteConfirm({
   onConfirm: () => void;
   /** 44px buttons at 13px below `md`, for a pane a phone reader presses (the pods menu); 32px everywhere otherwise. */
   phoneTall?: boolean;
+  /**
+   * Inside the deck menu's phone sheet (decks addendum `addendum-phone-menu-sheet`, C6): the sheet's step head
+   * already names the deck, so the heading is not drawn, and the sentence and buttons take the sheet's sizes
+   * (14px body, 48px side-by-side buttons at radius 10).
+   */
+  sheet?: boolean;
 }) {
-  const size = phoneTall ? "h-[44px] text-[13px] md:h-[32px] md:text-[12.5px]" : "h-[32px] text-[12.5px]";
+  const size = sheet
+    ? "h-[48px] rounded-[10px] text-[15px] font-medium"
+    : `${phoneTall ? "h-[44px] text-[13px] md:h-[32px] md:text-[12.5px]" : "h-[32px] text-[12.5px]"} rounded-[6px]`;
   const cancel = useRef<HTMLButtonElement>(null);
 
   // Entering the pane replaces the control the reader pressed, so without this they are dropped on
@@ -61,25 +70,27 @@ export function DeleteConfirm({
       {/* `line-clamp-2` and `break-words`: the heading carries a name the reader chose, with no rule
           against an unbroken run, and the pane can hang inside a clipped box (the deck tile's art
           band). Two lines name anything a player can tell apart; three clipped the heading of a pane that exists to say WHICH thing is going. */}
+      {sheet ? null : (
       <p className="m-0 line-clamp-2 shrink-0 px-[12px] pt-[12px] font-display text-[14px] font-semibold break-words text-[color:var(--fg)]">
         <PersonText text={heading} />
       </p>
-      <div data-delete-confirm-body className="min-h-0 overflow-y-auto px-[12px] pt-[10px] pb-[12px]">
+      )}
+      <div data-delete-confirm-body className={sheet ? "px-[6px] pt-[8px]" : "min-h-0 overflow-y-auto px-[12px] pt-[10px] pb-[12px]"}>
       <div className="flex flex-col gap-[10px]">
       {/* `[overflow-wrap:anywhere]`: a body can name a person, and a name may be one unbroken run. */}
-      <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [overflow-wrap:anywhere]"><PersonText text={body} /></p>
+      <p className={`m-0 ${sheet ? "text-[14px]" : "text-[12.5px]"} leading-[1.5] text-[color:var(--fg-body)] [overflow-wrap:anywhere]`}><PersonText text={body} /></p>
       {error && (
         <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
           {error}
         </p>
       )}
-      <div className="flex gap-[8px]">
+      <div className={sheet ? "mt-[10px] flex gap-[10px]" : "flex gap-[8px]"}>
         <button
           ref={cancel}
           type="button"
           disabled={pending}
           onClick={onCancel}
-          className={`${size} flex-1 cursor-pointer rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[color:var(--fg-body)]`}
+          className={`${size} flex-1 cursor-pointer border border-solid border-[color:var(--border-strong)] bg-transparent font-sans ${sheet ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}
         >
           {cancelLabel}
         </button>
@@ -89,7 +100,7 @@ export function DeleteConfirm({
           type="button"
           disabled={pending}
           onClick={onConfirm}
-          className={`${size} flex-1 cursor-pointer rounded-[6px] border-none bg-[color:var(--danger)] font-sans font-semibold text-[color:var(--bg)]`}
+          className={`${size} flex-1 cursor-pointer border-none bg-[color:var(--danger)] font-sans ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
         >
           <SteadyLabel hold={[pendingLabel, confirmLabel]}>{pending && pendingLabel ? pendingLabel : confirmLabel}</SteadyLabel>
         </button>

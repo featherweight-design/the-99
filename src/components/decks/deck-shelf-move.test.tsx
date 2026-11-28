@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { folderCopy } from "../../lib/copy/folders";
+import { stubViewport } from "../../test-utils/stub-viewport";
 
 const { moveDeckAction, createFolderAction, refresh } = vi.hoisted(() => ({
   moveDeckAction: vi.fn(),
@@ -43,7 +44,10 @@ const moveRowName = () => {
 // The refusal is taken back on the next task, outside the action.
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
+// The header menu as the dropdown (768px and up): jsdom reports every min-width false, so without this it is
+// the phone sheet, which `deck-card-overflow.test.tsx` covers.
 beforeEach(() => {
+  stubViewport(1300);
   moveDeckAction.mockReset();
   createFolderAction.mockReset();
   refresh.mockReset();
