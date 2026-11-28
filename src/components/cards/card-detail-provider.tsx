@@ -1387,6 +1387,41 @@ export function CardDetailProvider({
   // link answers for this card (O2): a card the list no longer bills (the purchase took it off) draws neither link,
   // never Add to collection in Bought this card?'s place.
   const shoppingSlot = Boolean(card && door && receiptLinkRender);
+  // The action refreshes the page itself (`refresh()`), so every row, the art and the prices
+  // move to the new pick together.
+  const deckTokens = useDeckTokens();
+  const saveDeckPrinting = useCallback(
+    async (oracleId: string, p: PreferredPrinting) =>
+      deckId !== null && (await setDeckPrinting(deckId, oracleId, p)).ok,
+    [deckId],
+  );
+  // One of the deck's TOKENS (token printings TP2): the same picker, offering the printings the player holds
+  // of it (`loadTokenDetail`), with the deck's own pick. Only on the deck page itself, with the switch on, which
+  // is when the deck's tokens are in context.
+  const saveDeckTokenPrinting = useCallback(
+    async (oracleId: string, p: PreferredPrinting) =>
+      deckId !== null && (await setDeckTokenPrinting(deckId, oracleId, p)).ok,
+    [deckId],
+  );
+  const deckPrintingFor = (oracleId: string): DeckPrintingScope | undefined => {
+    const token = deckId !== null && deckTokens?.deckId === deckId && deckTokens.read.status === "ok"
+      ? deckTokens.read.tokens.find((t) => t.oracleId === oracleId && t.makers.length > 0)
+      : undefined;
+    if (token) return { pick: token.printingPick, save: (p) => saveDeckTokenPrinting(oracleId, p) };
+    if (deckPrintingPicks === null) return undefined;
+    const pick = deckPickFor(deckPrintingPicks, deckId, deckOracleIds, oracleId);
+    // The deck page: a card the deck holds picks for it.
+    if (deckId !== null) {
+      return (deckOracleIds ?? EMPTY_IDS).has(oracleId)
+        ? { pick, save: (p) => saveDeckPrinting(oracleId, p) }
+        : undefined;
+    }
+    // A deck surface with no deck write (the review screen, the update diff, E9): a picked card
+    // opens on the deck's printing, with no picker; an unpicked one is today's modal, which already
+    // shows the Collection's printing the deck falls back to.
+    return pick ? { pick } : undefined;
+  };
+
   // The desktop neighbor plates (handoff decision 2): the card either side of the one on
   // screen, or null at a list's end — same bound as `nextId`/`prevId` above, which read the
   // same positions to prefetch them.
@@ -1396,7 +1431,9 @@ export function CardDetailProvider({
     return plateFor(s, {
       viewed: viewPrintings?.[s.oracleId],
       read: readCard,
-      pick: readCard ? deckPickFor(deckPrintingPicks, deckId, deckOracleIds, s.oracleId) : null,
+      // The pick the neighbor's own details open on (`deckPrintingFor`): a card's from the deck's card picks, a
+      // token's from the deck's token read, so a peek of a picked token never draws the held default (#3439).
+      pick: readCard ? deckPrintingFor(s.oracleId)?.pick ?? null : null,
       wanted: browsePrintings ? readCard?.wishlist?.printingId : null,
     });
   };
@@ -1432,40 +1469,6 @@ export function CardDetailProvider({
     atEnd: announceAtEnd,
   });
 
-  // The action refreshes the page itself (`refresh()`), so every row, the art and the prices
-  // move to the new pick together.
-  const deckTokens = useDeckTokens();
-  const saveDeckPrinting = useCallback(
-    async (oracleId: string, p: PreferredPrinting) =>
-      deckId !== null && (await setDeckPrinting(deckId, oracleId, p)).ok,
-    [deckId],
-  );
-  // One of the deck's TOKENS (token printings TP2): the same picker, offering the printings the player holds
-  // of it (`loadTokenDetail`), with the deck's own pick. Only on the deck page itself, with the switch on, which
-  // is when the deck's tokens are in context.
-  const saveDeckTokenPrinting = useCallback(
-    async (oracleId: string, p: PreferredPrinting) =>
-      deckId !== null && (await setDeckTokenPrinting(deckId, oracleId, p)).ok,
-    [deckId],
-  );
-  const deckPrintingFor = (oracleId: string): DeckPrintingScope | undefined => {
-    const token = deckId !== null && deckTokens?.deckId === deckId && deckTokens.read.status === "ok"
-      ? deckTokens.read.tokens.find((t) => t.oracleId === oracleId && t.makers.length > 0)
-      : undefined;
-    if (token) return { pick: token.printingPick, save: (p) => saveDeckTokenPrinting(oracleId, p) };
-    if (deckPrintingPicks === null) return undefined;
-    const pick = deckPickFor(deckPrintingPicks, deckId, deckOracleIds, oracleId);
-    // The deck page: a card the deck holds picks for it.
-    if (deckId !== null) {
-      return (deckOracleIds ?? EMPTY_IDS).has(oracleId)
-        ? { pick, save: (p) => saveDeckPrinting(oracleId, p) }
-        : undefined;
-    }
-    // A deck surface with no deck write (the review screen, the update diff, E9): a picked card
-    // opens on the deck's printing, with no picker; an unpicked one is today's modal, which already
-    // shows the Collection's printing the deck falls back to.
-    return pick ? { pick } : undefined;
-  };
 
   return (
     <CardDetailContext.Provider value={value}>

@@ -2591,6 +2591,24 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   it fails closed: `PROBE_DB_BRANCH` must name the branch `DATABASE_URL` reports, and staging and production are refused by
   id. Mutation-checked four ways (the Replace's delete of upload printings, the precon re-derive, the writer's
   printing-of-token check, the reader's join on the token).
+- `pnpm probe:token-printing-persists` (`PROBE_TOKEN_FIXTURE`, `E2E_AUDIT_USER_EMAIL`, `PROBE_BASE` on a dev server
+  pointed at a SCRATCH branch made from local-dev) proves a deck's token printing pick survives the ways a player leaves
+  the page (#3439), at 1300x900 and 390x844: open a token's details from the deck's Tokens group, pick another held
+  printing, and the row repaints; after a reload the row and the details still show the pick, and so do they after a
+  link out of the deck and Back, and after a fresh in-app navigation back. The fixture is a deck token the audit account
+  holds two printings of, with distinct sets and numbers (`{ deckId, tokenId, name, def, alt }`, see the header). It
+  WRITES the one token's pick and puts the default back through the picker in a `finally`, asserting the cleanup.
+- `pnpm probe:token-peek-pick` (`PROBE_TOKEN_PEEK_FIXTURE`, the same environment) proves the token details carousel's
+  neighbor peeks draw the deck's pick for that token (#3439), at 1300x900 (the desktop neighbor plates) and 390x844 (the
+  phone peeks), by the Scryfall id in the art each peek paints: from one token's details, the next token's peek draws its
+  deck pick, not the printing it falls back to unpicked; a pick made in the sheet repaints the row behind it without a
+  reload; and from the neighbor's details, the first token's peek draws the new pick. Needs an engine: the peek's art is
+  swapped once the carousel reads the neighbor, after the sheet opens. The fixture is a deck making two tokens, each with
+  two held printings, the second already picked at its lesser one (`{ deckId, tokens: [...] }`, see the header). It
+  WRITES the first token's pick and puts the default back in a `finally`. The mutation that fails it: build the neighbor's
+  pick in `card-detail-provider.tsx`'s `plate()` from the deck's card picks alone
+  (`deckPickFor(deckPrintingPicks, deckId, deckOracleIds, s.oracleId)`, the code before the fix); both peek checks then
+  fail at both widths.
 - `pnpm probe:card-search` proves card search's reads (plan `2026-10-16-card-search.md`, PR A) against a real
   database: the ranked search puts a name starting with the query first, then a word starting with it, then any
   match, ties by name, at most 20; and the reader's signals are right for every case a row draws (owned summed
