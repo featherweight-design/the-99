@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
 import { DeckSearchField } from "../decks/deck-filter-column";
 import { TilePrice } from "./tile-price";
+import { noteAppScroll } from "../../lib/ui/reveal";
 import { matchesSearch } from "../../lib/collection/browse";
 import { formatCents } from "../../lib/cards/price-fact";
 import { sparesSearchCopy } from "../../lib/copy/social";
@@ -293,6 +294,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
       if (!at || !bar) return;
       if (at.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
         at.style.scrollMarginTop = `${bar.offsetHeight}px`;
+        noteAppScroll();
         at.scrollIntoView({ block: "start" });
       }
     });

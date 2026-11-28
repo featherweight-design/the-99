@@ -46,7 +46,7 @@ describe("TradeBox", () => {
 
 describe("the composing box holds one shape (addendum B1 to B3)", () => {
   it("draws the total and the store line with no card on either side", () => {
-    render(<TradeBox {...box({ state: "draft", fromThem: [], fromYou: [] })} />);
+    render(<TradeBox {...box({ state: "draft", fromThem: [], fromYou: [], prices: { store: "manapool", cents: {}, dated: { when: "Friday", behind: false } } })} />);
     expect(screen.getAllByTestId("trade-total").map((e) => e.textContent)).toEqual(["$0.00", "$0.00"]);
     expect(screen.getByTestId("trade-store").textContent).not.toBe("");
   });
