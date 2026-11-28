@@ -45,7 +45,7 @@ describe("Bring", () => {
     expect(first).toBeGreaterThanOrEqual(0);
     expect(apps).toBeGreaterThanOrEqual(0);
     expect(first).toBeLessThan(apps);
-    expect(within(section()).getByText(/Scan cards with your phone’s camera/)).toBeInTheDocument();
+    expect(html).toContain(landingCopy.bring.firstTimer.steps[1].rest);
     expect(screen.getAllByRole("button")).toHaveLength(4);
     for (const name of ["ManaBox", "Moxfield", "Archidekt", "Deckbox", collectionSources.another.name, collectionSources.list.name]) expect(within(section()).getByText(name)).toBeInTheDocument();
     expect(html).not.toMatch(/Start here/);
