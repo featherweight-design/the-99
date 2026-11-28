@@ -8,14 +8,20 @@ import { TASK_URLS } from "../lib/auth/session-tasks";
 
 // Hugh, 2026-10-12: managing the account opens Clerk's HOSTED page, and signing in is the app's own page at `/sign-in` (the
 // cutover, Small items 11). A redirect-mode button reaches the app's page only because the provider names it as `signInUrl`, so
-// that is pinned in the source. The prebuilt UI is fetched again (2026-11-14): Clerk's challenge for suspicious sign-ups is drawn
-// by it, and a sign-up with the UI held back can never show it.
+// that is pinned in the source. The prebuilt UI draws Clerk's challenge for suspicious sign-ups (2026-11-14), so the documents that
+// draw it fetch it, and no other document does (Hugh, 2026-11-28; `lib/auth/clerk-ui.ts`).
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (f: string) => readFileSync(join(HERE, f), "utf8");
 
 describe("Clerk's UI and the app's sign-in", () => {
-  it("fetches Clerk's prebuilt UI, which draws the sign-up challenge", () => {
-    expect(read("layout.tsx")).not.toMatch(/prefetchUI/);
+  it("fetches Clerk's prebuilt UI only on the documents that draw the sign-up challenge", () => {
+    const layout = read("layout.tsx");
+    expect(layout).toMatch(/<ClerkProvider[^>]*prefetchUI=\{clerkUI\}/);
+    expect(layout).toContain("const clerkUI = (await headers()).get(CLERK_UI_HEADER) === \"1\";");
+    // The proxy strips a client's copy before it marks the request, so no other document can ask for the UI.
+    expect(read("../proxy.ts")).toMatch(
+      /headers\.delete\(CLERK_UI_HEADER\);\s*if \(drawsClerkChallenge\(path\)\) headers\.set\(CLERK_UI_HEADER, "1"\);/,
+    );
   });
 
   it("sends Clerk's sign-in and sign-up to the app's own pages", () => {

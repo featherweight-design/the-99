@@ -3,6 +3,8 @@ import { ClerkProvider } from "@clerk/nextjs";
 import Shell from "../components/shell/shell";
 import { SIGN_IN_PATH, SIGN_UP_PATH } from "../components/public/links";
 import { TASK_URLS } from "../lib/auth/session-tasks";
+import { CLERK_UI_HEADER } from "../lib/auth/clerk-ui";
+import { headers } from "next/headers";
 import { resolveTheme } from "../lib/theme/server";
 import { preconnect, preload } from "react-dom";
 import { MANA_SPRITE_PATH } from "../lib/cards/mana-sprite";
@@ -32,6 +34,7 @@ export default async function RootLayout({
   // already in the chosen theme. A client-side read would paint Amonkhet first
   // and then swap, which is the flash the cookie exists to avoid.
   const theme = await resolveTheme();
+  const clerkUI = (await headers()).get(CLERK_UI_HEADER) === "1";
   // Every mana symbol, in one file, asked for in the head of every document: pips are drawn on most
   // routes and in the card modal that opens from all of them, and a symbol fetched only when its pip
   // painted showed an empty box first (Hugh, 2026-09-28). See `mana-sprite.ts`.
@@ -43,14 +46,13 @@ export default async function RootLayout({
   // images are plain `<img>`, which ride the credentialed connection, and a `crossorigin` preconnect opens the other pool.
   preconnect("https://cards.scryfall.io");
   return (
-    // Clerk's prebuilt UI is fetched (it was held back at 261KB over five files, Hugh 2026-10-12): the sign-up
-    // challenge for suspicious sign-ups (Clerk's bot protection) is drawn by that bundle, and a sign-up with no UI
-    // loaded can never show it. Nothing else here renders the UI; the app's own pages draw sign-in and sign-up.
-    // `signInUrl` and `signUpUrl` send every `<SignInButton mode="redirect">` to the app's own pages, with
+    // `prefetchUI`: Clerk's prebuilt UI (261KB over five files) is fetched only by a document that draws Clerk's challenge for
+    // suspicious sign-ups, `/sign-up` and `/sso-callback`, which the proxy marks (`lib/auth/clerk-ui.ts`, Hugh 2026-11-28).
+    // Nothing else renders the UI; the app's own pages draw sign-in and sign-up. `signInUrl` and `signUpUrl` send every `<SignInButton mode="redirect">` to the app's own pages, with
     // the page to come back to as `redirect_url` (the proxy hands `auth.protect()` the same two).
     // `taskUrls`: a session left pending by a session task goes to the app's `/sign-in/tasks/<key>`, which hands it to
     // Clerk's hosted task page; the app draws no task screens (`lib/auth/session-tasks.ts`).
-    <ClerkProvider signInUrl={SIGN_IN_PATH} signUpUrl={SIGN_UP_PATH} taskUrls={TASK_URLS}>
+    <ClerkProvider signInUrl={SIGN_IN_PATH} signUpUrl={SIGN_UP_PATH} taskUrls={TASK_URLS} prefetchUI={clerkUI}>
       {/* `suppressHydrationWarning`: the launch script below sets `data-launch` on this element while the document
           parses, so the attribute is in the DOM before React hydrates and in none of its markup. It is the one
           attribute written there, and only a cold start of the installed app writes it (`launch-detect.ts`). */}
