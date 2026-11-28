@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy } from "../../lib/copy/trades";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
+import { sparesSearchCopy } from "../../lib/copy/social";
 import { tradeDay } from "../../lib/social/when";
 import { TradeBox, type TradeBoxProps } from "./trade-tab";
 
@@ -40,6 +41,35 @@ describe("TradeBox", () => {
   it("names whose offer Counter counters", () => {
     render(<TradeBox {...box({ state: "theirs", fromThem: [{ oracleId: A, name: "Arcane Signet", imageUri: null }] })} />);
     expect(screen.getByTestId("trade-counter")).toHaveAttribute("aria-label", plain(tradeCopy.counterAria(COLIN)));
+  });
+});
+
+describe("the composing box holds one shape (addendum B1 to B3)", () => {
+  it("draws the total and the store line with no card on either side", () => {
+    render(<TradeBox {...box({ state: "draft", fromThem: [], fromYou: [] })} />);
+    expect(screen.getAllByTestId("trade-total").map((e) => e.textContent)).toEqual(["$0.00", "$0.00"]);
+    expect(screen.getByTestId("trade-store").textContent).not.toBe("");
+  });
+
+  it("draws no total for an empty side once the box is only being looked at", () => {
+    render(<TradeBox {...box({ state: "look", fromThem: [], fromYou: [] })} />);
+    expect(screen.queryByTestId("trade-total")).toBeNull();
+  });
+});
+
+describe("the picker's copy", () => {
+  it("puts thousands separators in the result line", () => {
+    expect(sparesSearchCopy.result(38, 2926)).toContain("2,926");
+  });
+
+  it("names the hidden picked cards, one or many", () => {
+    expect(tradeCopy.pick.hidden(["Ghalta"])).toBe("Not shown here: Ghalta, in the trade above.");
+    expect(tradeCopy.pick.hidden(["A", "B"])).toBe("Not shown here: 2 cards in the trade above.");
+  });
+
+  it("speaks the price in Add's name when there is one", () => {
+    expect(tradeCopy.addAria("Ghalta", "$14.50")).toBe("Add Ghalta, $14.50 to the trade");
+    expect(tradeCopy.addAria("Ghalta")).toBe("Add Ghalta to the trade");
   });
 });
 

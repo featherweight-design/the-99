@@ -7,6 +7,7 @@
 // There is no Apply. Ticking a filter re-filters immediately and Clear is the
 // only commitment control (README §5, READINESS "Live filtering — Closed").
 
+import { personAttrs, type PersonParts } from "../../lib/person-name";
 import { refreshCopy } from "../../lib/copy/refresh";
 import {
   type DeckFilters,
@@ -81,7 +82,7 @@ export function DeckSearchField({
   /** What the field searches, when it is not a deck list's. */
   placeholder?: string;
   /** The field's accessible name when it differs from the placeholder (the cart's compact `Search`, addendum R3 §2.3). */
-  label?: string;
+  label?: string | PersonParts;
   /** A search is on: the field takes the accent edge (the cart's `.fld.on`). */
   active?: boolean;
   /**
@@ -92,6 +93,8 @@ export function DeckSearchField({
   narrow?: boolean;
 }) {
   const column = size === "column";
+  // A name in the label (the picker's `Search Colin's spares`) marks the input `ph-no-capture` for PostHog.
+  const attrs = personAttrs({ "aria-label": label ?? placeholder }, column ? "text-[12.5px]" : "text-[16px]");
   return (
     <SearchField
       type="search"
@@ -100,12 +103,12 @@ export function DeckSearchField({
       onChange={(e) => onChange(e.target.value)}
       onClear={() => onChange("")}
       placeholder={placeholder}
-      aria-label={label ?? placeholder}
+      aria-label={attrs["aria-label"]}
       containerClassName={`${column ? "h-[34px] gap-[9px] rounded-[8px] px-[11px] py-0" : narrow ? "h-[44px] gap-[8px] rounded-[10px] px-[11px] py-0" : "h-[44px] gap-[9px] rounded-[10px] px-[12px] py-0"}${active ? " border-[color:var(--accent)]" : ""}`}
       leading={narrow ? <SearchIcon size={15} className="shrink-0 text-[color:var(--fg-faint)]" /> : undefined}
       // Narrow: the empty field's ✕ is out of the row, not held hidden, so its 24px and gap go to the text.
       clearClassName={narrow && value === "" ? "hidden" : undefined}
-      className={column ? "text-[12.5px]" : "text-[16px]"}
+      className={attrs.className}
     />
   );
 }

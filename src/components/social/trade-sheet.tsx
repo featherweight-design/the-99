@@ -10,6 +10,12 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
+import { DeckSearchField } from "../decks/deck-filter-column";
+import { TilePrice } from "./tile-price";
+import { matchesSearch } from "../../lib/collection/browse";
+import { formatCents } from "../../lib/cards/price-fact";
+import { sparesSearchCopy } from "../../lib/copy/social";
+import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg, useHydrated } from "../ui/hydrated-art";
@@ -29,7 +35,7 @@ import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
   reviseTradeAction, withdrawTradeAction,
 } from "../../app/friends/trade-actions";
-import { COMPOSING, TradeBox, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
+import { COMPOSING, TradeBox, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -43,9 +49,15 @@ export type TradeOpen =
 
 type Compose = {
   mode: "draft" | "askBack" | "counterDraft" | "revise"; theirs: string[]; yours: string[]; side: "them" | "you";
+  /** The picker's search, one per side (addendum S7): each side keeps its own, and both go when the sheet closes. */
+  query: { them: string; you: string };
   /** Make it a trade: the Yes card, which stays on the reader's side (the picker cannot take it out). */
   agreed?: string;
 };
+
+const NO_QUERY = { them: "", you: "" };
+/** Tiles drawn per side before Show more, and how many each press adds (addendum S8). */
+const PAGE = 60;
 
 const TILE_BOX = "relative block w-full overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
@@ -79,8 +91,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   const [view, setView] = useState<TradeView | null>(open.kind === "trade" ? open.view ?? null : null);
   const [loaded, setLoaded] = useState(open.kind !== "trade" || open.view != null);
   const [compose, setCompose] = useState<Compose | null>(
-    open.kind === "new" ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: [], side: open.first ? "you" : "them" }
-      : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId }
+    open.kind === "new" ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: [], side: open.first ? "you" : "them", query: NO_QUERY }
+      : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId, query: NO_QUERY }
       : null,
   );
   const fromRequestId = open.kind === "askBack" ? open.fromRequestId : null;
@@ -158,7 +170,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   const startCounter = (mode: "counterDraft" | "revise") => {
     if (!view) return;
     const ids = (cs: readonly TradeCard[]) => cs.map((c) => c.oracleId).filter((id) => !view.gone.includes(id));
-    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them" });
+    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them", query: NO_QUERY });
   };
 
   // The box's state and cards.
@@ -216,9 +228,9 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}
               onMark={() => view && void press("mark", () => markTradedAction(view.id))}
-              onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them" })} />
+              onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
             {compose ? (
-              <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares}
+              <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares} prices={boxPrices}
                 offered={offered} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} />
             ) : null}
           </>
@@ -229,22 +241,40 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   );
 }
 
-function Picker({ friend, compose, setCompose, theirSpares, yourSpares, offered, exclude, onOpen }: {
-  friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void;
+function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, offered, exclude, onOpen }: {
+  friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
   theirSpares: readonly FriendSpareLine[]; yourSpares: readonly FriendSpareLine[];
   offered: Readonly<Record<string, readonly OfferedTo[]>>; exclude: string | null; onOpen: (next: TradeOpen) => void;
 }) {
   const name = friend.displayName;
   const [popOpen, setPopOpen] = useState<string | null>(null);
   const side = compose.side;
+  const query = compose.query[side];
+  // Show more is per side and a new query starts it over (S8): the state holds the query it was counted under.
+  const [more, setMore] = useState<{ them: number; you: number }>({ them: PAGE, you: PAGE });
+  const stack = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
   // Own spares the friend wants come first (`loadOwnSparesFor` sorts them so; kept here should the order change).
   const mine = useMemo(() => [...yourSpares].sort((a, b) => Number(b.onWishlist) - Number(a.onWishlist)), [yourSpares]);
-  const wanted = mine.filter((l) => l.onWishlist).length;
   // Q9: another open offer of the reader's carries the card; the trade being countered is not "another".
   const alsoIn = (id: string) => (offered[id] ?? []).filter((o) => o.tradeId !== exclude);
-  const anyOffered = side === "you" && mine.some((l) => alsoIn(l.oracleId).length > 0);
-  const lines = side === "them" ? theirSpares : mine;
-  const picked = new Set(side === "them" ? compose.theirs : compose.yours);
+  const all = side === "them" ? theirSpares : mine;
+  // The Spares tab's matcher (`filterSpares`' search): a name, or the words of the front face's type line. Order holds, so
+  // Wanted first holds inside the results (S4).
+  const lines = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return q ? all.filter((l) => matchesSearch({ name: l.name, printedName: null, typeLine: l.typeLine }, q)) : all;
+  }, [all, query]);
+  const wanted = lines.filter((l) => l.onWishlist).length;
+  const anyOffered = side === "you" && lines.some((l) => alsoIn(l.oracleId).length > 0);
+  const pickedIds = side === "them" ? compose.theirs : compose.yours;
+  const picked = new Set(pickedIds);
+  const shownIds = new Set(lines.map((l) => l.oracleId));
+  // S6: a picked card the query hides stays in the box above; one line says so.
+  const hidden = query.trim() ? all.filter((l) => picked.has(l.oracleId) && !shownIds.has(l.oracleId)).map((l) => shortName(l.name)) : [];
+  const drawn = lines.slice(0, more[side]);
   const toggle = (id: string) => {
     if (id === compose.agreed) return;
     const key = side === "them" ? "theirs" : "yours";
@@ -252,68 +282,126 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, offered,
     const next = now.includes(id) ? now.filter((x) => x !== id) : now.length >= TRADE_SIDE_MAX ? now : [...now, id];
     setCompose({ ...compose, [key]: next });
   };
-  const count = (n: number) => <span className="ml-[6px] font-mono text-[11px] text-[color:var(--fg-faint)]">{n}</span>;
+  const type = (next: string) => {
+    setPopOpen(null);
+    setMore({ ...more, [side]: PAGE });
+    setCompose({ ...compose, query: { ...compose.query, [side]: next } });
+    // A new query puts the list's first row under the stuck switch and field, not wherever the scroll was (S8).
+    requestAnimationFrame(() => {
+      const at = anchor.current;
+      const bar = stack.current;
+      if (!at || !bar) return;
+      if (at.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
+        at.style.scrollMarginTop = `${bar.offsetHeight}px`;
+        at.scrollIntoView({ block: "start" });
+      }
+    });
+  };
+  // After Show more the press goes with the button, so focus lands on the first tile it added (the Collection's pattern).
+  const focusFrom = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusFrom.current === null) return;
+    list.current?.querySelectorAll<HTMLElement>('[data-testid="trade-pick-press"]')[focusFrom.current]?.focus();
+    focusFrom.current = null;
+  }, [drawn.length]);
+  const count = (n: number) => <span className="ml-[6px] font-mono text-[11px] text-[color:var(--fg-faint)]">{n.toLocaleString("en-US")}</span>;
+  const cents = prices.cents;
+  const searching = query.trim() !== "";
   return (
     <div data-testid="trade-picker" className="flex flex-col">
-      <div className="mt-[18px] flex">
-        <SegmentedSwitch kind="tabs" ariaLabel={t.pick.aria} fill value={side} onChange={(s) => { setPopOpen(null); setCompose({ ...compose, side: s }); }}
-          segments={[
-            { value: "them", label: <PersonText text={t.pick.theirs(name)} />, count: count(theirSpares.length), data: { "data-testid": "trade-pick-them" } },
-            { value: "you", label: t.pick.yours, count: count(yourSpares.length), data: { "data-testid": "trade-pick-you" } },
-          ]} />
+      {/* The switch and the field stick under the sheet's head (S8). One step under the Offered popover's z-10, so the
+          popover opens over them rather than behind. */}
+      <div ref={stack} data-testid="trade-pick-stack" className="sticky top-0 z-[5] -mx-[2px] mt-[18px] flex flex-col gap-[10px] bg-[color:var(--surface-raised)] px-[2px] pb-[10px] [border-bottom:1px_solid_var(--border)] shadow-[0_8px_16px_-10px_rgba(0,0,0,.7)]">
+        <div className="flex">
+          <SegmentedSwitch kind="tabs" ariaLabel={t.pick.aria} fill value={side} onChange={(s) => { setPopOpen(null); setCompose({ ...compose, side: s }); }}
+            segments={[
+              { value: "them", label: <PersonText text={t.pick.theirs(name)} />, count: count(theirSpares.length), data: { "data-testid": "trade-pick-them" } },
+              { value: "you", label: t.pick.yours, count: count(yourSpares.length), data: { "data-testid": "trade-pick-you" } },
+            ]} />
+        </div>
+        <div ref={fieldRef} data-testid="trade-pick-search">
+          <DeckSearchField size="sheet" narrow value={query} onChange={type} active={searching}
+            placeholder={sparesSearchCopy.search.placeholderCompact}
+            label={side === "them" ? t.pick.searchAria.them(name) : t.pick.searchAria.you} />
+        </div>
       </div>
-      {lines.length === 0 ? (
+      <div ref={anchor} />
+      {all.length === 0 ? (
         side === "them"
           ? <PanelEmpty title={<PersonText text={t.empty.theirsTitle(name)} />} body={<PersonText text={t.empty.theirsBody(name)} />} />
           : <PanelEmpty title={t.empty.yoursTitle} body={t.empty.yoursBody} />
       ) : (
         <>
-          <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
-            {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={t.pickTheirs(name)} />}
-          </p>
-          {side === "you" && (wanted > 0 || anyOffered) ? (
-            <ul data-testid="trade-pick-key" className="m-0 mt-[8px] flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-              {wanted ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fact)]"><SpareGlyph size={13} /></span>{t.key.wants}</li> : null}
-              {anyOffered ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fg-muted)]"><OfferedGlyph /></span>{t.key.offered}</li> : null}
-            </ul>
+          {searching ? (
+            <p data-testid="trade-pick-result" role="status" aria-live="polite" className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+              {sparesSearchCopy.result(lines.length, all.length)}
+            </p>
           ) : null}
-          <ul className="m-0 mt-[12px] grid list-none grid-cols-3 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-x-[12px]">
-            {lines.map((line, i) => {
-              const inTrade = picked.has(line.oracleId);
-              const want = side === "you" && line.onWishlist;
-              const also = side === "you" ? alsoIn(line.oracleId) : [];
-              const chips = [
-                want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null,
-                also.length ? (
-                  <OfferedChip key="o" offered={also} open={popOpen === line.oracleId} solo={!want} friend={friend}
-                    onToggle={() => setPopOpen(popOpen === line.oracleId ? null : line.oracleId)} onClose={() => setPopOpen(null)}
-                    onOpen={(id) => { setPopOpen(null); onOpen({ kind: "trade", id }); }} />
-                ) : null,
-              ].filter(Boolean);
-              return (
-                <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
-                  {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
-                  <span aria-hidden className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
-                    {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
-                      <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
-                    )}
-                  </span>
-                  <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade} aria-label={inTrade ? t.inAria(line.name) : t.addAria(line.name)}
-                    disabled={line.oracleId === compose.agreed}
-                    onClick={() => toggle(line.oracleId)}
-                    className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>
-                    {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}</>}
-                  </button>
-                  {chips.length ? (
-                    <div className="relative mt-[6px] flex min-w-0 gap-[4px]">
-                      {chips}
-                      {chips.length === 1 ? <span className="flex-1 basis-0" /> : null}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+          {hidden.length ? (
+            <p data-testid="trade-pick-hidden" className="m-0 mt-[6px] font-mono text-[11px] text-[color:var(--fg-muted)]">{t.pick.hidden(hidden)}</p>
+          ) : null}
+          {lines.length === 0 ? (
+            <PanelEmpty title={sparesSearchCopy.none.heading(query.trim())}
+              body={side === "them" ? <PersonText text={sparesSearchCopy.none.body(name)} /> : sparesSearchCopy.none.bodyOwn} />
+          ) : (
+            <>
+              <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+                {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={t.pickTheirs(name)} />}
+              </p>
+              {side === "you" && (wanted > 0 || anyOffered) ? (
+                <ul data-testid="trade-pick-key" className="m-0 mt-[8px] flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+                  {wanted ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fact)]"><SpareGlyph size={13} /></span>{t.key.wants}</li> : null}
+                  {anyOffered ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fg-muted)]"><OfferedGlyph /></span>{t.key.offered}</li> : null}
+                </ul>
+              ) : null}
+              <ul ref={list} className="m-0 mt-[12px] grid list-none grid-cols-3 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-x-[12px]">
+                {drawn.map((line, i) => {
+                  const inTrade = picked.has(line.oracleId);
+                  const want = side === "you" && line.onWishlist;
+                  const also = side === "you" ? alsoIn(line.oracleId) : [];
+                  const price = cents[line.oracleId] ?? null;
+                  const figure = price === null ? undefined : formatCents(price);
+                  const chips = [
+                    want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null,
+                    also.length ? (
+                      <OfferedChip key="o" offered={also} open={popOpen === line.oracleId} solo={!want} friend={friend}
+                        onToggle={() => setPopOpen(popOpen === line.oracleId ? null : line.oracleId)} onClose={() => setPopOpen(null)}
+                        onOpen={(id) => { setPopOpen(null); onOpen({ kind: "trade", id }); }} />
+                    ) : null,
+                  ].filter(Boolean);
+                  return (
+                    <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
+                      {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
+                      <span aria-hidden className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
+                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
+                          <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
+                        )}
+                        <TilePrice cents={price} />
+                      </span>
+                      <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade} aria-label={inTrade ? t.inAria(line.name, figure) : t.addAria(line.name, figure)}
+                        disabled={line.oracleId === compose.agreed}
+                        onClick={() => toggle(line.oracleId)}
+                        className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>
+                        {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}</>}
+                      </button>
+                      {chips.length ? (
+                        <div className="relative mt-[6px] flex min-w-0 gap-[4px]">
+                          {chips}
+                          {chips.length === 1 ? <span className="flex-1 basis-0" /> : null}
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+              {drawn.length < lines.length ? (
+                <GhostButton type="button" data-testid="trade-pick-more" className="mx-auto mt-[18px] px-[16px] py-[9px] text-[13px]"
+                  onClick={() => { focusFrom.current = drawn.length; setMore({ ...more, [side]: more[side] + PAGE }); }}>
+                  {collectionPlaceCopy.showMore(lines.length - drawn.length)}
+                </GhostButton>
+              ) : null}
+            </>
+          )}
         </>
       )}
     </div>

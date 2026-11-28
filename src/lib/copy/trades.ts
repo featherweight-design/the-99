@@ -103,14 +103,21 @@ export const tradeCopy = {
   lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so Yes waits until the trade changes.`,
   lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
   /** The picker. */
-  pick: { aria: "Spares to trade", theirs: (f: Name) => personText`${f}’s spares`, yours: "Your spares" },
+  pick: {
+    aria: "Spares to trade",
+    theirs: (f: Name) => personText`${f}’s spares`,
+    yours: "Your spares",
+    /** A picked card the search hides stays in the box above; the line under the result count says so. */
+    hidden: (names: readonly string[]) => (names.length === 1 ? `Not shown here: ${names[0]}, in the trade above.` : `Not shown here: ${names.length} cards in the trade above.`),
+    searchAria: { them: (f: Name) => personText`Search ${f}’s spares by name or type`, you: "Search your spares by name or type" },
+  },
   wantsListed: (f: Name, n: number) => personText`${n === 1 ? "One is" : `${n} are`} on ${f}’s wishlist, listed first.`,
   key: { wants: "wants it", offered: "already offered" },
   /** A picker tile's toggle: one press in, the same press out (aria-pressed). */
   addPress: "Add",
   inPress: "In the trade",
-  addAria: (card: string) => `Add ${card} to the trade`,
-  inAria: (card: string) => `${card} is in the trade. Select to take it out`,
+  addAria: (card: string, price?: string) => `Add ${card}${price ? `, ${price}` : ""} to the trade`,
+  inAria: (card: string, price?: string) => `${card}${price ? `, ${price}` : ""} is in the trade. Select to take it out`,
   onTheirWishlist: (f: Name) => personText`${f} wants it`,
   /** Q9: a spare may sit in two live offers; the picker says so before you send. */
   alsoOffered: (fs: readonly Name[]) => personText`Offered to ${joinNames(fs, " and ")}`,
