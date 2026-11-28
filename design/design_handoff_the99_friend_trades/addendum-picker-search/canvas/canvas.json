@@ -1,0 +1,123 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T19:40:00Z"
+ },
+ "title": "Trade picker search",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1500,
+   "title": "Main · calls and questions · R1"
+  },
+  "Play.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "▶ Prototype · type, switch sides, Add",
+   "is_interactive": true
+  },
+  "B7-Box-phone.dc.html": {
+   "x": 2150,
+   "y": 0,
+   "w": 2000,
+   "h": 900,
+   "title": "B7 · The box at one height, phone"
+  },
+  "B8-Box-desktop.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 2900,
+   "h": 1060,
+   "title": "B8 · The box at one height, desktop"
+  },
+  "B9-Tile-price.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 1878,
+   "h": 1400,
+   "title": "B9 · Each tile’s price"
+  },
+  "B1-Large-list.dc.html": {
+   "x": 1958,
+   "y": 1620,
+   "w": 1878,
+   "h": 1520,
+   "title": "B1 · A large list: 2,926 spares, search under the switch"
+  },
+  "B2-Query.dc.html": {
+   "x": 3916,
+   "y": 1620,
+   "w": 1878,
+   "h": 1600,
+   "title": "B2 · A query with results: “ally”"
+  },
+  "B3-No-results.dc.html": {
+   "x": 0,
+   "y": 3340,
+   "w": 1878,
+   "h": 1500,
+   "title": "B3 · No results"
+  },
+  "B4-Hidden-pick.dc.html": {
+   "x": 1958,
+   "y": 3340,
+   "w": 1878,
+   "h": 1600,
+   "title": "B4 · A picked card the query hides"
+  },
+  "B6-Scrolled.dc.html": {
+   "x": 3916,
+   "y": 3340,
+   "w": 1878,
+   "h": 1300,
+   "title": "B6 · Scrolled deep: switch and search stay; Show more after 60"
+  },
+  "B5-Switch-sides.dc.html": {
+   "x": 0,
+   "y": 5060,
+   "w": 3500,
+   "h": 1660,
+   "title": "B5 · The switch while a query is on: each side keeps its own"
+  },
+  "X1-Filters-in-sheet.dc.html": {
+   "x": 3580,
+   "y": 5060,
+   "w": 1100,
+   "h": 1440,
+   "title": "X1 · Not taken: Filters and Sort in the sheet"
+  },
+  "X2-Price-in-Add-row.dc.html": {
+   "x": 4760,
+   "y": 5060,
+   "w": 700,
+   "h": 760,
+   "title": "X2 · Not taken: the price beside Add"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Play.dc.html",
+  "B7-Box-phone.dc.html",
+  "B8-Box-desktop.dc.html",
+  "B9-Tile-price.dc.html",
+  "B1-Large-list.dc.html",
+  "B2-Query.dc.html",
+  "B3-No-results.dc.html",
+  "B4-Hidden-pick.dc.html",
+  "B6-Scrolled.dc.html",
+  "B5-Switch-sides.dc.html",
+  "X1-Filters-in-sheet.dc.html",
+  "X2-Price-in-Add-row.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
