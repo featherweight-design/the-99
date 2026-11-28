@@ -21,6 +21,12 @@ describe("logEvent", () => {
     expect(JSON.stringify(m.warn.mock.calls)).not.toMatch(/example|user_2N/);
   });
 
+  it("keeps the friend-spares timing: counts and milliseconds, no stripped attribute", () => {
+    const attrs = { source: "feed", friends: 6, cards: 3, ms: 410, grant_ms: 180, grant_max_ms: 40 };
+    logEvent("social.friend_spares", attrs);
+    expect(m.info).toHaveBeenCalledWith("social.friend_spares", attrs);
+  });
+
   it("never throws, even when the SDK does", () => {
     m.info.mockImplementationOnce(() => {
       throw new Error("boom");

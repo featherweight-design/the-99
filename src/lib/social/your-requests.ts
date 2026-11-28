@@ -59,7 +59,7 @@ export async function loadYourRequests(userId: string, _env: NodeJS.ProcessEnv, 
   const expiredCards = shown.filter(({ r, a }) => !r.cleared && requestState(a, now) === "expired").map(({ r }) => r.oracle_id);
   const sparesCards = [...new Set([...openCards, ...expiredCards, ...declinedCards])];
   const [spares, buy] = await Promise.all([
-    sparesCards.length === 0 ? Promise.resolve([]) : loadFriendSpares(userId, sparesCards),
+    sparesCards.length === 0 ? Promise.resolve([]) : loadFriendSpares(userId, sparesCards, "asks"),
     openCards.length === 0 ? Promise.resolve(null) : loadDeckBuyRows(userId),
   ]);
   const offered = new Set(spares.map((s) => offerKey(s.oracleId, s.friend.publicId)));

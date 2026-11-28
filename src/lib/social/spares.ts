@@ -28,6 +28,7 @@ import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
+import { logEvent } from "../sentry/log-event";
 import { isOffered, isUnder, spareCount } from "./spare-rules";
 import { spareSettingsIn, type SpareSettings } from "./spare-settings";
 
@@ -118,7 +119,13 @@ export { MAX_SPARES_BATCH } from "./client-rules";
  * grants inside it, so the authorization and the friend's rows are one snapshot: a friend whose grant is
  * absent at that instant reads as `null` and nothing of theirs is read.
  */
-export async function claimModelsFor(viewerId: string, friends: readonly string[], asked: readonly string[]) {
+export async function claimModelsFor(
+  viewerId: string,
+  friends: readonly string[],
+  asked: readonly string[],
+  /** Called with the milliseconds one friend's grant re-read took (timing only, `loadFriendSpares`). */
+  onGrantRead?: (ms: number) => void,
+) {
   type Read = { grant: GrantDetails; model: Awaited<ReturnType<typeof loadAvailability>>; settings: SpareSettings };
   const models: (Read | null)[] = new Array(friends.length);
   let next = 0;
@@ -128,7 +135,9 @@ export async function claimModelsFor(viewerId: string, friends: readonly string[
       models[i] = await db.transaction(async (tx) => {
         // The grant with its pods and face, read in the same snapshot as the model, so a row never names a
         // pod the share stopped reaching the viewer through before the friend's rows were read.
+        const grantStarted = performance.now();
         const grant = (await spareGrantDetailsQuery(viewerId, tx)).find((g) => g.userId === friend);
+        onGrantRead?.(performance.now() - grantStarted);
         if (!grant) return null;
         // The friend's own threshold and keeps (Settings' Spares, G3), in the same snapshot and only past its grant
         // check: they are the GRANTOR's settings, so a friend's choice never reaches another friend's rows.
@@ -140,6 +149,9 @@ export async function claimModelsFor(viewerId: string, friends: readonly string[
   return models;
 }
 
+/** Which read asked, for the timing log: Home's feed answers, Your requests, or any other caller. */
+export type SparesSource = "feed" | "asks" | "other";
+
 /**
  * The spare copies the viewer's friends hold of the named cards (the viewer's demand: their decks' buy
  * rows, and their wishlist once it exists). One grant read, then the friend's own claim model per
@@ -150,14 +162,28 @@ export async function claimModelsFor(viewerId: string, friends: readonly string[
  * by that friend. The stand-ins modal and the feed read through here; a friend's Spares tab reads every card through
  * `loadFriendSpareList`, which applies the same two calls, so they agree.
  */
-export async function loadFriendSpares(viewerId: string, oracleIds: readonly string[]): Promise<FriendSpare[]> {
+export async function loadFriendSpares(viewerId: string, oracleIds: readonly string[], source: SparesSource = "other"): Promise<FriendSpare[]> {
+  const started = performance.now();
   const asked = [...new Set(oracleIds.filter(isUuid))];
   if (asked.length === 0) return [];
   const grantors = await spareGrantorsQuery(viewerId);
   // One claim model per friend, at most CLAIM_MODELS_AT_ONCE side by side: measured at ~100ms each on a
   // staging copy (`measure:friend-spares`), so a handful of friends costs about one model, not their sum,
   // and a large pod queues behind the bound rather than taking the whole connection pool.
-  const models = await claimModelsFor(viewerId, grantors.map((g) => g.userId), asked);
+  const grantReads: number[] = [];
+  const models = await claimModelsFor(viewerId, grantors.map((g) => g.userId), asked, (ms) => grantReads.push(ms));
+  // Timing only (docs/agents/social.md, "Reading the friend-spares timing"): the grant re-read runs once per friend,
+  // so `grant_ms` is the cost of that repetition inside `ms`. Counts and milliseconds, nothing that names a person.
+  if (grantors.length > 0) {
+    logEvent("social.friend_spares", {
+      source,
+      friends: grantors.length,
+      cards: asked.length,
+      ms: Math.round(performance.now() - started),
+      grant_ms: Math.round(grantReads.reduce((sum, ms) => sum + ms, 0)),
+      grant_max_ms: Math.round(Math.max(0, ...grantReads)),
+    });
+  }
   const out: FriendSpare[] = [];
   // The sort reads the name as stored, before it is branded, so a name never leaves the read as a string.
   const rawName = new Map<string, string>();

@@ -458,7 +458,7 @@ async function answerDetails(userId: string, feed: HomeFeed, standalone: Readonl
   const views = [...(feed.lead ? [feed.lead] : []), ...feed.items];
   if (!views.some((v) => v.answer)) return feed;
   const noCards = [...new Set(views.flatMap((v) => (v.answer === "no" && v.card ? [v.card.oracleId] : [])))];
-  const spares = noCards.length === 0 ? [] : await loadFriendSpares(userId, noCards);
+  const spares = noCards.length === 0 ? [] : await loadFriendSpares(userId, noCards, "feed");
   return withAnswerDetails(feed, spares, standalone);
 }
 
