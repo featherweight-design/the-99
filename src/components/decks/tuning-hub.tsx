@@ -171,6 +171,9 @@ function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts 
   return { tool: "cuts", purpose: t.purpose, cost: t.cost, status: over, statusPhone: over, running: false, offer: true, inert: false };
 }
 
+/** The landing's "Tools" heading id, fixed so the Tuning intro's `Tools ↓` can scroll to it. */
+export const TUNING_TOOLS_HEAD_ID = "tuning-tools-head";
+
 export function TuningHub({
   deckId,
   tools,
@@ -178,6 +181,7 @@ export function TuningHub({
   request,
   onRequestAnswered,
   strategy,
+  intro,
 }: {
   deckId: string;
   tools: HubToolSpec[];
@@ -190,6 +194,9 @@ export function TuningHub({
   onRequestAnswered?: (nonce: number) => void;
   /** The Strategy box drawn above the tiles on the landing; it is handed the press that opens Suggested changes. */
   strategy?: (openSuggested: () => void) => ReactNode;
+  /** The how-to-tune intro, drawn first on the landing (Tuning intro R5c). It is handed whether a Suggested changes run
+   *  settled ok here (null while the first read is out) and the presses that open Proposed cuts and History. */
+  intro?: (hub: { suggestedRan: boolean | null; openCuts: () => void; openHistory: () => void }) => ReactNode;
 }) {
   // What is open, and how it was opened: a tile or a shortcut moves focus to the tool's heading,
   // a shortcut also brings the Tuning heading to the top, and a tab keeps focus on the tab row so
@@ -410,7 +417,7 @@ export function TuningHub({
   const openedTool = openTool;
   const otherToolsRef = useRef<HTMLDivElement>(null);
   const otherToolsLabelId = useId();
-  const toolsHeadId = useId();
+  const toolsHeadId = TUNING_TOOLS_HEAD_ID;
   useLayoutEffect(() => {
     const panel = toolRef.current;
     const section = sectionRef.current;
@@ -649,10 +656,15 @@ export function TuningHub({
         </>
       ) : (
         <div className="anim-gentle-in flex flex-col gap-[12px] md:gap-[14px]">
+          {intro?.({
+            suggestedRan: tiles ? tiles.seen?.suggested.okKey != null : null,
+            openCuts: () => open("cuts", { focus: true, scroll: true }),
+            openHistory: () => open("history", { focus: true, scroll: true }),
+          })}
           {strategy?.(() => open("suggested", { focus: true, scroll: true }))}
           <div role="group" aria-labelledby={toolsHeadId} className="flex flex-col gap-[10px]">
             {/* The bare head over the tiles: a diamond, the word and the count, with no box (R2-Tuning). */}
-            <h3 id={toolsHeadId} className="m-0 mt-[10px] flex items-center px-[2px] md:mt-[14px]"><BandTitle title={copy.toolsHead} count={String(views.length)} /></h3>
+            <h3 id={toolsHeadId} tabIndex={-1} className="m-0 mt-[10px] flex items-center px-[2px] md:mt-[14px]"><BandTitle title={copy.toolsHead} count={String(views.length)} /></h3>
             <div className="grid grid-cols-1 gap-[8px] md:grid-cols-2 md:gap-[10px]">
           {/* A tile can sit below the fold, and the tool opens in its place starting at the tab row:
               bring the hub's top into view, as a shortcut does (Hugh, 2026-10-11), smoothly unless the

@@ -48,6 +48,8 @@ import { retryable } from "../../lib/tuning/retry";
 import { loadOwnedCandidates } from "../../lib/tuning/owned-candidates";
 import { applyItem, setDismissed, undoItem } from "../../lib/tuning/verdicts";
 import { parseV2Wire, startTuningV2 } from "../../lib/tuning/v2/run";
+import { markTuningIntroSeen } from "../../lib/tuning/intro-seen";
+import { captureServerError } from "../../lib/sentry/capture";
 import { loadFocusCandidates, planFocusCandidates } from "../../lib/strategy/candidates";
 import { focusPack, loadAddCards, loadRunStrategy, strategyChips } from "../../lib/strategy/run";
 
@@ -262,6 +264,8 @@ export async function runTuning(
     return { ok: false, message: lockedCardsCopy.tuning.allLocked(await commanderName(head)) };
   }
 
+  markTuningIntroAfter(userId, "tuning.intro-seen");
+
   // The run and its ledger unit, held for the whole request: every settle below reaches the unit
   // by its own id, so a deck deleted mid-call (which cascades the run row away) still gets its bill.
   const run = { runId: started.runId, callId: started.callId };
@@ -435,7 +439,27 @@ async function runTuningV2(deckId: string, userId: string, env: NodeJS.ProcessEn
   const started = await startTuningV2({ deckId, userId, env, runId: requested, wire, request, zone });
   if (started.kind === "refused") return started.costs ? { ok: false, message: started.message, costs: started.costs } : { ok: false, message: started.message };
   if (started.kind === "confirm") return { ok: false, confirm: "same_request", runId: started.runId, at: started.at, refunded: started.refunded, units: started.units };
+  markTuningIntroAfter(userId, "tuning.intro-seen");
   after(() => started.work(() => revalidateDeck(deckId)));
+  return { ok: true };
+}
+
+/**
+ * The Tuning landing's how-to intro folds for good on the reader's first Suggested changes run (R5c G1). Written once
+ * the run holds its credit, after the response and outside `startRun`'s credit transaction: a failed mark is reported
+ * and nothing more, so it can never cost a credit or fail the run. Never revalidates: the landing reads the mark
+ * uncached on its next load, and the open panel stays as it is for this visit.
+ */
+function markTuningIntroAfter(userId: string, tag: string): void {
+  after(() => markTuningIntroSeen(userId).then(
+    () => undefined,
+    (error: unknown) => captureServerError(tag, error),
+  ));
+}
+
+/** The intro's Hide (R5c G1): folds it on every deck from the next load. The press has already folded this view. */
+export async function hideTuningIntro(): Promise<{ ok: true }> {
+  markTuningIntroAfter(await requireUserId(), "tuning.intro-hide");
   return { ok: true };
 }
 

@@ -56,6 +56,19 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined, updateTag: () =>
 // wait for them where the real server would have finished them.
 const later = vi.hoisted(() => ({ queue: [] as (() => Promise<unknown>)[] }));
 vi.mock("next/server", () => ({ after: (fn: () => Promise<unknown>) => { later.queue.push(fn); } }));
+// The Tuning intro's seen mark (R5c G1): written in after(), apart from the run, its failure reported and swallowed.
+const intro = vi.hoisted(() => ({ marks: [] as string[], fail: false, reported: [] as string[] }));
+vi.mock("../../lib/tuning/intro-seen", () => ({
+  markTuningIntroSeen: async (userId: string) => {
+    intro.marks.push(userId);
+    if (intro.fail) throw new Error("mark write failed");
+    return true;
+  },
+}));
+vi.mock("../../lib/sentry/capture", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/sentry/capture")>()),
+  captureServerError: (tag: string) => { intro.reported.push(tag); },
+}));
 vi.mock("../../db", () => ({
   db: {
     update: () => ({
@@ -187,6 +200,7 @@ import {
   applySuggestion,
   readTuningPanel,
   undoSuggestion,
+  hideTuningIntro,
   runTuning as runTuningRequest,
   saveDeckDescription,
   saveDeckHeader,
@@ -239,6 +253,9 @@ beforeEach(() => {
   calls.v2Enabled = true;
   calls.stateOpts = undefined;
   later.queue.length = 0;
+  intro.marks = [];
+  intro.fail = false;
+  intro.reported = [];
   v2.starts = [];
   v2.next = { kind: "started" };
   v2.worked = 0;
@@ -268,9 +285,12 @@ describe("runTuning returns before the model is called", () => {
     expect(calls.started).toBe(1);
     expect(calls.modelRequest).toBeUndefined();
     expect(calls.finished).toEqual([]);
-    expect(later.queue).toHaveLength(1);
+    // The run's work and the intro's seen mark, apart.
+    expect(later.queue).toHaveLength(2);
+    expect(intro.marks).toEqual([]);
     await Promise.all(later.queue.splice(0).map((f) => f()));
     expect(calls.modelRequest).toBeDefined();
+    expect(intro.marks).toEqual(["user_1"]);
   });
 
   it("schedules nothing when the run was refused before a unit was held", async () => {
@@ -738,6 +758,32 @@ describe("runTuning's 6-asked/5-kept slice, per list", () => {
     expect(patch.validationReport.drops).toHaveLength(6);
     expect(patch.validationReport.drops.every((d) => d.rule === "overCap")).toBe(true);
     expect(patch.validationReport.drops.map((d) => d.name)).toEqual(SIX.map((i) => `Add ${i}`));
+  });
+});
+
+describe("runTuning's Tuning intro mark", () => {
+  it("is written only once a run is reserved, never on a refusal", async () => {
+    calls.startKind = "allowance";
+    await runTuning(DECK, { anyway: true });
+    expect(intro.marks).toEqual([]);
+  });
+
+  it("is written outside the reservation: a failed mark is reported and costs the run nothing", async () => {
+    calls.startKind = "started";
+    calls.reachModel = true;
+    intro.fail = true;
+    await expect(runTuning(DECK, { anyway: true })).resolves.toEqual({ ok: true });
+    expect(calls.started).toBe(1);
+    expect(intro.marks).toEqual(["user_1"]);
+    expect(intro.reported).toEqual(["tuning.intro-seen"]);
+    expect(calls.modelRequest).toBeDefined();
+  });
+
+  it("is written by Hide without a run", async () => {
+    await expect(hideTuningIntro()).resolves.toEqual({ ok: true });
+    await Promise.all(later.queue.splice(0).map((f) => f()));
+    expect(intro.marks).toEqual(["user_1"]);
+    expect(calls.started).toBe(0);
   });
 });
 

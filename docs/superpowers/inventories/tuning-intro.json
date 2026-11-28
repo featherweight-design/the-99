@@ -1,0 +1,23 @@
+{
+  "feature": "Tuning intro: how to tune a deck, on the Tuning landing, and Log a game opening the Games view's log form (the folded line is in probe:tuning-intro's shots)",
+  "note": "Tuning hub addendum R5c. Read-only: neither row presses Hide, so nothing is written. Serve a scratch branch where the reader has no tuning_intro_seen_at mark, and set TUNING_INTRO_DECK to a deck the signed-in account owns.",
+  "out": "contact-sheets/tuning-intro",
+  "rows": [
+    {
+      "id": "landing-open",
+      "label": "/decks/[id] Tuning landing: the intro open above the strategy",
+      "view": "src/components/decks/tuning-intro.tsx",
+      "steps": [{ "goto": "/decks/${TUNING_INTRO_DECK}?tab=tuning", "wait": "[data-tuning-intro=open]", "settle": 3000 }]
+    },
+    {
+      "id": "games-log",
+      "label": "Log a game: the Games view with its log form open",
+      "view": "src/components/decks/games-panel.tsx",
+      "steps": [
+        { "goto": "/decks/${TUNING_INTRO_DECK}?tab=tuning", "wait": "[data-tuning-intro=open]", "settle": 2500 },
+        { "clickRole": "button", "name": "^Log a game ›$" },
+        { "wait": "[data-game-log-form]", "settle": 1500 }
+      ]
+    }
+  ]
+}

@@ -45,7 +45,8 @@ import { slotDeck } from "../../lib/bracket/slot";
 import { captureToolEvent } from "../../lib/analytics/posthog";
 import { useDeclaration } from "./use-declaration";
 import { useStrategyFocus } from "./use-strategy-focus";
-import { StrategyBlock } from "./strategy-block";
+import { StrategyBlock, strategyRingRows } from "./strategy-block";
+import { TuningIntro } from "./tuning-intro";
 import type { StrategyRead } from "@/lib/strategy/load";
 import type { StrategyKey } from "@/lib/strategy/score";
 import { RoleCounterStrip } from "./role-counter-strip";
@@ -334,6 +335,8 @@ interface BuilderShellProps {
    *  press, and its hub tile goes inert off 99 with a link to the tool that brings the deck back. Off, the panel and the
    *  hub are as shipped. */
   suggestedChangesV2?: boolean;
+  /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
+  tuningIntroSeen?: boolean;
   /** Try it's `?tool=` (discovery R2, E11), decided by the page from this reader's switches: the deck tool to land
    *  on. The page opens its tab; the shell opens its view and lands on its target. Null strips the parameter. */
   landing?: Pick<ToolLanding, "tool" | "target" | "moment" | "lands"> | null;
@@ -410,12 +413,15 @@ export function BuilderShell({
   gamePrefill = null,
   gameLanding = null,
   suggestedChangesV2 = false,
+  tuningIntroSeen = false,
   landing = null,
   landingRequest = null,
   nearCombos = null,
 }: BuilderShellProps) {
   // The table's log prefill (Rule 0 PR 8), held here because the Games panel remounts on every tab change.
   const [offeredPrefill, spendPrefill] = useHeldPrefill(gamePrefill);
+  // The Tuning intro's `Log a game ›`: the Games tab opens with its log form open, once.
+  const [openLog, setOpenLog] = useState(false);
   // The cross-deck Games view's landing, held here for the same reason: the panel remounts on every tab change, and the
   // ring is an arrival, not a property of the tab.
   const [landingGame, setLandingGame] = useState(gameLanding);
@@ -947,6 +953,14 @@ export function BuilderShell({
   // take two of the hundred, so its body is 98 and every figure below counts
   // toward that rather than a written-down 99.
   const bodySize = deckBodySize(deck.partner !== null);
+  // The Tuning intro's pictures, from this deck: two of its cards under the commander, and a card a run might swap in.
+  const introArt = useMemo(() => {
+    const art = cards.map((c) => c.imageUri ?? null).filter((u): u is string => u !== null);
+    return {
+      fan: { left: art[0] ?? null, right: art[1] ?? null, commander: deck.commander.imageUri ?? null },
+      pair: { out: art[2] ?? art[0] ?? null, in: suggestions.find((x) => x.imageUri)?.imageUri ?? null },
+    };
+  }, [cards, suggestions, deck.commander.imageUri]);
 
   // The draft's changed cards, as the rows ask about them: the move per row.
   // Null outside a draft, which is what makes every mark and every note absent
@@ -2088,6 +2102,22 @@ export function BuilderShell({
                     // tiles and first-read latch belong to the deck they were read for.
                     key={deck.id}
                     deckId={deck.id}
+                    intro={(hub) => (
+                      <TuningIntro
+                        initiallyOpen={!tuningIntroSeen}
+                        facts={{ built, bodySize, games: games.length, focused: strategyFocus.focus !== null, suggestedRan: hub.suggestedRan }}
+                        hasStrategy={strategy !== null}
+                        focus={strategyFocus.focus}
+                        ring={strategy ? strategyRingRows(strategy) : []}
+                        art={introArt}
+                        presses={{
+                          onDeck: () => setView("deck"),
+                          onCuts: hub.openCuts,
+                          onLogGame: () => { setOpenLog(true); setView("games"); },
+                          onHistory: hub.openHistory,
+                        }}
+                      />
+                    )}
                     strategy={strategy ? (openSuggested) => (
                       <StrategyBlock read={strategy} focus={strategyFocus.focus} refused={strategyFocus.refused} onPick={strategyFocus.setFocus} onOpenSuggested={openSuggested} />
                     ) : undefined}
@@ -2161,6 +2191,8 @@ export function BuilderShell({
                   onPrefillSpent={spendPrefill}
                   landingGameId={landingGame}
                   onLandingSpent={() => setLandingGame(null)}
+                  openLog={openLog}
+                  onOpenLogSpent={() => setOpenLog(false)}
                 />
               </div>
             ) : view === "versions" ? (

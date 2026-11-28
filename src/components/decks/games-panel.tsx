@@ -41,6 +41,10 @@ export interface GamesPanelProps {
   landingGameId?: string | null;
   /** The landing is spent once it has started: BuilderShell forgets it so the panel's next mount, from a tab change, does not ring again. */
   onLandingSpent?: () => void;
+  /** The Tuning intro's `Log a game ›`: the panel opens with its form open. Spent on mount, as the landing is, so a later
+   *  tab change opens the panel plain. */
+  openLog?: boolean;
+  onOpenLogSpent?: () => void;
 }
 
 type GameRecord = GameSummary["record"];
@@ -151,7 +155,7 @@ function deckCells(games: readonly DeckGame[], zone: string | null): SummaryCell
   ];
 }
 
-export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpenTuning, opponents, gameOpponents = null, prefill, onPrefillSpent, landingGameId = null, onLandingSpent }: GamesPanelProps) {
+export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpenTuning, opponents, gameOpponents = null, prefill, onPrefillSpent, landingGameId = null, onLandingSpent, openLog = false, onOpenLogSpent }: GamesPanelProps) {
   const zone = useZone();
   const [announcement, setAnnouncement] = useState("");
   // The table's prefill is held, and spent, by `BuilderShell` (a save or a Cancel in either form mount): this panel
@@ -185,6 +189,13 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
     const timer = setTimeout(() => setRinged(null), LANDING_RING_MS);
     return () => clearTimeout(timer);
   }, [ringed]);
+
+  // Held from the first render, as the landing is: the shell forgetting the press does not close the form.
+  const [logOpen] = useState(openLog);
+  useEffect(() => {
+    if (logOpen) onOpenLogSpent?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spent once, on mount, as the landing is.
+  }, [logOpen]);
 
   // Nothing on the page draws this record — only the live region says it — so it
   // is a ref rather than state: a re-render would tell no one anything new.
@@ -233,6 +244,7 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
               opponents={opponents}
               prefill={prefill}
               onPrefillSpent={onPrefillSpent}
+              initialOpen={logOpen}
             />
           </div>
         </div>
@@ -258,6 +270,7 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
         opponents={opponents}
         prefill={prefill}
               onPrefillSpent={onPrefillSpent}
+        initialOpen={logOpen}
         onAnnounce={setAnnouncement}
         onSaved={(isFirst, result) =>
           isFirst

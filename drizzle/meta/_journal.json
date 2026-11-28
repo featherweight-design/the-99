@@ -1933,6 +1933,13 @@
       "when": 1795832808284,
       "tag": "0278_account_mailboxes",
       "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1795905622512,
+      "tag": "0279_user_prefs_tuning_intro_seen",
+      "breakpoints": true
     }
   ]
 }

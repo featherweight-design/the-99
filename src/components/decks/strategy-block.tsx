@@ -2,7 +2,7 @@
 
 // The deck's strategy on the Tuning landing (handoff `design_handoff_the99_strategy_focus`, R2g): a ring of up to five strategies,
 // the legend that counts them and is the press for a free FOCUS pick, and one line under it. Drawn as a box above the tool tiles. No model call: the read is `loadDeckStrategy`, the pick is `setStrategyFocus`, held by the shell.
-import { useId, useRef } from "react";
+import { useRef } from "react";
 
 import { strategyFocusCopy as copy, strategyName } from "@/lib/copy/strategy-focus";
 import type { StrategyRead } from "@/lib/strategy/load";
@@ -23,6 +23,15 @@ const GROWTH_INK = "color-mix(in oklab, var(--accent-hover) 66%, white)";
 
 type Row = { key: StrategyKey; copies: number; outside: boolean };
 
+/** The box's heading id, fixed so the Tuning intro's `Choose ↓` can scroll to it. One block per page. */
+export const STRATEGY_HEADING_ID = "deck-strategy-heading";
+
+/** The ring's rows off a read: the top five, each with its pending growth. Empty unless the read is ok. */
+export function strategyRingRows(read: StrategyRead): RingRow[] {
+  if (read.strategy.state !== "ok") return [];
+  return read.strategy.axes.map((a) => ({ key: a.key, copies: a.copies, added: read.pending?.[a.key]?.added ?? 0 }));
+}
+
 const FOOT_PRESS = `${TOUCH_HIT_INLINE} w-fit font-mono text-[11.5px] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-4`;
 
 export function StrategyBlock({
@@ -42,12 +51,13 @@ export function StrategyBlock({
 }) {
   const { strategy, pending } = read;
   const name = focus ? strategyName(focus) : null;
-  const headingId = useId();
+  const headingId = STRATEGY_HEADING_ID;
   return (
     <DeckBox data-strategy-block aria-labelledby={headingId} className="!mt-0">
       <DeckBoxBand
         as="h3"
         id={headingId}
+        tabIndex={-1}
         title={copy.heading}
         count={strategy.state === "ok" ? copy.themes(strategy.axes.length) : undefined}
         aside={strategy.state === "ok" ? (
@@ -96,14 +106,14 @@ function Reading({
   // be outside: a press picks a row that is drawn.
   const sixth = read.focus && !read.focus.inTop && read.focus.key === focus ? read.focus : null;
   const rows: Row[] = sixth ? [...top, { key: sixth.key, copies: sixth.axis.copies, outside: true }] : top;
-  const ring: RingRow[] = top.map((r) => ({ key: r.key, copies: r.copies, added: pending?.[r.key]?.added ?? 0 }));
+  const ring = strategyRingRows(read);
 
   return (
     <>
       <div className="grid grid-cols-1 justify-items-center gap-[14px] px-[14px] py-[14px] md:grid-cols-[auto_minmax(0,380px)] md:items-center md:justify-center md:gap-[40px] md:px-[16px] md:py-[18px]">
         <figure className="m-0" aria-label={copy.ringLabel(top.map((r) => strategyName(r.key)))}>
-          <div className="md:hidden"><Ring size={RING.phone} rows={ring} focus={focus} /></div>
-          <div className="hidden md:block"><Ring size={RING.desktop} rows={ring} focus={focus} /></div>
+          <div className="md:hidden"><StrategyRing size={RING.phone} rows={ring} focus={focus} /></div>
+          <div className="hidden md:block"><StrategyRing size={RING.desktop} rows={ring} focus={focus} /></div>
         </figure>
         <Legend rows={rows} focus={focus} pending={pending} onPick={onPick} />
       </div>
@@ -112,7 +122,7 @@ function Reading({
   );
 }
 
-function Ring({ size, rows, focus }: { size: RingSize; rows: readonly RingRow[]; focus: StrategyKey | null }) {
+export function StrategyRing({ size, rows, focus }: { size: RingSize; rows: readonly RingRow[]; focus: StrategyKey | null }) {
   const arcs = ringArcs(rows, focus);
   const inset = (size.box - size.centre) / 2;
   return (
