@@ -1,6 +1,8 @@
 "use server";
 
 import { requireUserId } from "../lib/auth";
+import { chainArt, withChainArt } from "../lib/cards/chain-art";
+import { readerStoreForAction } from "../lib/stores/action-store";
 import {
   loadCardSignals,
   searchAllCards,
@@ -22,8 +24,14 @@ export async function searchAllCardsAction(query: unknown): Promise<CardSearchRo
   if (typeof query !== "string") return [];
   const hits = await searchAllCards(query);
   if (hits.length === 0) return [];
-  const signals = await loadCardSignals(userId, hits.map((h) => h.oracleId), { wishlist: true });
-  return withSignals(hits, signals);
+  const ids = hits.map((h) => h.oracleId);
+  // The art a hit is drawn with is the printing card details opens on (`chainArt`: the reader's own copy, else the
+  // opening printing), not `cards.image_uri`'s one arbitrary printing, so the thumbnail and the sheet it opens agree.
+  const [signals, art] = await Promise.all([
+    loadCardSignals(userId, ids, { wishlist: true }),
+    readerStoreForAction(userId).then((store) => chainArt(userId, null, ids, store)),
+  ]);
+  return withSignals(withChainArt(hits, art), signals);
 }
 
 /**

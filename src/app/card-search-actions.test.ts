@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stub = vi.hoisted(() => ({
   search: vi.fn(),
   signals: vi.fn(),
+  art: vi.fn(),
 }));
 vi.mock("../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../lib/card-search/search", async (importOriginal) => ({
@@ -11,6 +12,11 @@ vi.mock("../lib/card-search/search", async (importOriginal) => ({
   searchAllCards: stub.search,
   loadCardSignals: stub.signals,
 }));
+vi.mock("../lib/cards/chain-art", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/cards/chain-art")>()),
+  chainArt: stub.art,
+}));
+vi.mock("../lib/stores/action-store", () => ({ readerStoreForAction: async () => "manapool" }));
 
 const { searchAllCardsAction, cardSignalsAction } = await import("./card-search-actions");
 
@@ -19,6 +25,7 @@ const HIT = { oracleId: A, name: "Sol Ring", imageUri: null, flavorName: null };
 
 beforeEach(() => {
   stub.search.mockReset().mockResolvedValue([HIT]);
+  stub.art.mockReset().mockResolvedValue(new Map());
   stub.signals.mockReset().mockResolvedValue(new Map([[A, { owned: 2, decks: ["Ghalta"], wishlist: false }]]));
 });
 
@@ -31,6 +38,20 @@ describe("searchAllCardsAction", () => {
   it("lays the reader's own signals on the hits", async () => {
     expect(await searchAllCardsAction("sol")).toEqual([{ ...HIT, owned: 2, decks: ["Ghalta"], wishlist: false }]);
     expect(stub.signals).toHaveBeenCalledWith("user_1", [A], { wishlist: true });
+  });
+
+  it("draws a hit with the art card details opens on, not the catalog's one printing (chainArt)", async () => {
+    stub.search.mockResolvedValue([{ ...HIT, imageUri: "oracle-default.jpg" }]);
+    stub.art.mockResolvedValue(new Map([[A, "owned-printing.jpg"]]));
+    const [row] = await searchAllCardsAction("sol");
+    expect(row.imageUri).toBe("owned-printing.jpg");
+    // No deck in context: the sheet a search opens carries no deck pick, so the chain's deck is null.
+    expect(stub.art).toHaveBeenCalledWith("user_1", null, [A], "manapool");
+  });
+
+  it("keeps the catalog art for a hit the chain has none for", async () => {
+    stub.search.mockResolvedValue([{ ...HIT, imageUri: "oracle-default.jpg" }]);
+    expect((await searchAllCardsAction("sol"))[0].imageUri).toBe("oracle-default.jpg");
   });
 
   it("reads no signals when nothing matched", async () => {
