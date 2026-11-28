@@ -235,7 +235,7 @@ export const tradeCopy = {
     theirsTitle: (f: Name) => personText`${f} has no spares right now`,
     theirsBody: (f: Name) => personText`Their spares show here once ${f}’s decks leave copies free.`,
     listTitle: "No trades yet",
-    listBody: "Add cards from a friend’s Spares tab, press Trade where a deck shows a friend’s spare, or make it a trade after you say yes to a spare request.",
+    listBody: "Trades can be initiated from a friend’s “Spares” tab.",
   },
   feed: {
     /** Settings' News row. */

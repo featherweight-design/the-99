@@ -46,7 +46,7 @@ export const cardSearchCopy = {
   // O8). Through /copy-review: both KEEP, one wording at both widths (READINESS E7 cuts the desktop board's "save once").
   // The lead, then the faint aside after a middle dot.
   addSeveral: {
-    lead: "Add several cards",
+    lead: "Add cards",
     aside: "search or scan",
   },
 
@@ -84,7 +84,7 @@ export const cardSearchCopy = {
 // leave the page.
 export const askCopy = {
   /** The field's placeholder and its accessible name (the control, rail slot and sheet keep `cardSearchCopy.label`). */
-  placeholder: "Search cards, or ask a question",
+  placeholder: "Search cards or ask a question",
   starters: {
     heading: "Try asking",
     questions: ["Where can my spare cards go?", "How do I make my deck better?", "What can I build with my cards?", "What should I buy next?"],

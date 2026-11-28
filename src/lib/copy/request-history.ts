@@ -49,7 +49,7 @@ export const historyCopy = {
     waiting: "Waiting on you",
     mine: "Your requests",
     history: "Request history ›",
-    waitingEmpty: { title: "Nothing waiting on you", body: "Friend requests, and friends asking for your spares, land here." },
-    mineEmpty: { title: "Nothing open right now", body: "Ask a friend for a spare from Shopping or their Spares tab." },
+    waitingEmpty: { title: "Nothing waiting on you", body: "Friend requests, and friends asking for your spares, show up here." },
+    mineEmpty: { title: "No requests right now", body: "Ask a friend for a spare from Shopping or their Spares tab." },
   },
 } as const;

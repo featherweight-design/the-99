@@ -79,7 +79,7 @@ export const socialCopy = {
     // With friend decks on (`SOCIAL_FRIENDS_ENABLED`), the line follows the reader's own two Settings rules, and
     // `settings` is drawn as a link to /settings. Passed /copy-review.
     decksSeenBy: {
-      finished: "Friends can see your decks and their lists, except drafts and decks you’re building.",
+      finished: "Friends can see your decks, except ones in “Draft” or “Building” status.",
       all: "Friends can see all your decks and their lists.",
       none: "Friends can’t see your decks.",
       change: "Change this in",
@@ -162,7 +162,7 @@ export const socialCopy = {
       emptyTitle: (name: ThirdPartyName) => personText`${name} has no decks yet`,
       // Friend decks (handoff call 6, States): every tile opens the deck, and the tile shows a count, never a status.
       // Passed /copy-review: the head names the friend and the strip names the tab, so the line says only the order and the press.
-      line: "Newest first. Open one to see its list.",
+      line: "Newest first. Select one to see the deck list.",
       emptyBody: (name: ThirdPartyName) => personText`A deck ${name} shares shows here, with its whole list.`,
       /** The tile's press, named with what the tile shows, in its order. */
       tileAria: (deck: string | ThirdPartyName, commander: string | null, colour: string, cards: string): PersonParts =>
