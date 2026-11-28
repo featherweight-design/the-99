@@ -1,0 +1,25 @@
+{
+  "feature": "Token details carousel: the neighbor peek draws the deck's pick (#3439)",
+  "note": "Needs the probe:token-peek-pick fixture (a deck making two tokens, the second picked at its lesser printing), with TOKEN_PEEK_DECK set to the fixture file's deckId. Read-only.",
+  "out": "contact-sheets/token-peek-pick",
+  "rows": [
+    {
+      "id": "clue-open",
+      "label": "/decks/[id]: Clue's details open; the Construct peek draws the deck's pick",
+      "view": "src/components/cards/card-detail-provider.tsx",
+      "steps": [
+        { "goto": "/decks/${TOKEN_PEEK_DECK}", "wait": "#deck-tokens-heading", "settle": 1500 },
+        { "clickRole": "button", "name": "^Clue$", "settle": 3000 }
+      ]
+    },
+    {
+      "id": "construct-open",
+      "label": "/decks/[id]: Construct's details open (its own pick), Clue beside it",
+      "view": "src/components/cards/card-detail-provider.tsx",
+      "steps": [
+        { "goto": "/decks/${TOKEN_PEEK_DECK}", "wait": "#deck-tokens-heading", "settle": 1500 },
+        { "clickRole": "button", "name": "^Construct$", "settle": 3000 }
+      ]
+    }
+  ]
+}

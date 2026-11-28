@@ -99,6 +99,8 @@
     "probe:commander-carousel": "node scripts/probe-commander-carousel.mjs",
     "probe:tokens": "tsx scripts/probe-tokens.mts",
     "probe:token-printings": "tsx scripts/probe-token-printings.ts",
+    "probe:token-printing-persists": "node scripts/probe-token-printing-persists.mjs",
+    "probe:token-peek-pick": "node scripts/probe-token-peek-draws-pick.mjs",
     "probe:deck-tokens": "tsx scripts/probe-deck-tokens.mts",
     "probe:basic-quantity": "tsx scripts/probe-basic-quantity.mts",
     "probe:owned-support": "tsx scripts/probe-owned-support.mts",
