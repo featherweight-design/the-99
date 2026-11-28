@@ -234,7 +234,7 @@ export const tradeCopy = {
     theirsTitle: (f: Name) => personText`${f} has no spares right now`,
     theirsBody: (f: Name) => personText`Their spares show here once ${f}’s decks leave copies free.`,
     listTitle: "No trades yet",
-    listBody: "Trades can be initiated from a friend’s \"Spares\" tab.",
+    listBody: "Trades can be initiated from a friend’s “Spares” tab.",
   },
   feed: {
     /** Settings' News row. */

@@ -41,7 +41,7 @@ export const settingsCopy = {
     explain: "What friends see on your Decks tab.",
     see: { name: "Friends can see my decks", line: "Each deck’s name, commander, and whole list." },
     unfinished: { name: "Include drafts and decks I’m building", line: "Off: a deck shows once its list is full and committed." },
-    foot: "To keep one deck to yourself, select \"Hidden from friends\" in its ⋯ menu.",
+    foot: "To keep one deck to yourself, select “Hidden from friends” in its ⋯ menu.",
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
   // Cart on your wishlist (call 1): after Spares. The switch, the From row's deck picker (`wishlistDecksPanelCopy`) and the foot.
@@ -50,10 +50,10 @@ export const settingsCopy = {
     explain: "Friends see your wishlist, and their spares are matched against it.",
     sync: {
       name: "Keep my shopping on my wishlist",
-      line: "Cards in Shopping for all decks go on your Wishlist and automatically follow updates to the deck.",
+      line: "Cards in Shopping for all decks go on your wishlist and automatically follow updates to the deck.",
     },
     from: "From",
-    foot: "New decks are added automatically. You can opt-out specific decks from its ⋯ menu.",
+    foot: "New decks are added automatically. You can opt out specific decks from their ⋯ menu.",
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
 } as const;

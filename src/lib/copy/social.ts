@@ -76,7 +76,7 @@ export const socialCopy = {
     // With friend decks on (`SOCIAL_FRIENDS_ENABLED`), the line follows the reader's own two Settings rules, and
     // `settings` is drawn as a link to /settings. Passed /copy-review.
     decksSeenBy: {
-      finished: "Friends can see your decks, except ones in \"Draft\" or \"Build\" status.",
+      finished: "Friends can see your decks, except ones in “Draft” or “Building” status.",
       all: "Friends can see all your decks and their lists.",
       none: "Friends can’t see your decks.",
       change: "Change this in",
