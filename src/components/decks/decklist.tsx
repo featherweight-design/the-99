@@ -538,7 +538,7 @@ export function Decklist({
 
   // The toolbar's right slot while a draft exists. Needs both answers: a deck
   // with no version has no vN to count against, and a set with nothing in it has
-  // nothing to count. Null in either case, and the kept note keeps the slot.
+  // nothing to count. Null in either case, and the slot stays empty.
   const draftNote =
     pendingChanges.size > 0 && pendingVersion !== null
       ? deckVersioningCopy.pending.toolbarNote(pendingChanges.size, pendingVersion)

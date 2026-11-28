@@ -1421,7 +1421,7 @@ export function BuilderShell({
   // a receipt to hold open, and an undo would have to write `auto = true` back
   // across forty rows — the app re-claiming as its own the cards the player has
   // just declared theirs. The receipts are the tags leaving, the controls going
-  // absent, the kept note, and one spoken line.
+  // absent, and one spoken line.
   const handleKeepAllAuto = useCallback(() => {
     if (keepAllPending) return;
     startKeepAll(async () => {
