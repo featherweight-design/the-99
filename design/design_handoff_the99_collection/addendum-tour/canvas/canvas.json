@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T22:00:00Z"
+ },
+ "title": "Help walkthroughs: Collection, Friends, Deck",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 2420,
+   "title": "Main · the calls, questions and copy · R6"
+  },
+  "Collection.dc.html": {
+   "x": 0,
+   "y": 2540,
+   "w": 4020,
+   "h": 2960,
+   "title": "Collection tour · desktop and phone, every stop (approved)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Collection.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
