@@ -1141,6 +1141,13 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
     expect(calls.inputs).toBe(0);
     expect(calls.started).toBe(0);
     expect(later.queue).toEqual([]);
+    expect(intro.marks).toEqual([]);
+  });
+
+  it("writes the Tuning intro's seen mark once a v2 run has started", async () => {
+    expect(await press({ requestedCount: 5 })).toEqual({ ok: true });
+    expect(v2.starts).toHaveLength(1);
+    expect(intro.marks).toEqual(["user_1"]);
   });
 
   it.each([
