@@ -100,7 +100,7 @@ export function DeleteConfirm({
           type="button"
           disabled={pending}
           onClick={onConfirm}
-          className={`${size} flex-1 cursor-pointer border-none bg-[color:var(--danger)] font-sans ${sheet ? "" : "font-semibold "}text-[color:var(--bg)]`}
+          className={`${size} flex-1 cursor-pointer border-none bg-[color:var(--danger)] font-sans ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
         >
           <SteadyLabel hold={[pendingLabel, confirmLabel]}>{pending && pendingLabel ? pendingLabel : confirmLabel}</SteadyLabel>
         </button>
