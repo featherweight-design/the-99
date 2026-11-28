@@ -92,6 +92,24 @@ describe("About (the gate and the sheet retired, About visual PR 6b)", () => {
     expect(out?.headers.get("x-middleware-request-x-switches")).toBeNull();
   });
 
+  it("marks only the sign-up challenge's documents for Clerk's UI, and never a client's mark", async () => {
+    const mark = (res: NextResponse | undefined) => res?.headers.get("x-middleware-request-x-clerk-ui") ?? null;
+    for (const userId of ["user_1", null]) {
+      session.mockResolvedValue({ userId });
+      for (const path of ["/sign-up", "/sign-up?__clerk_ticket=t", "/sso-callback"]) {
+        expect(mark(await proxy(auth, request(path)))).toBe("1");
+        expect(mark(await proxy(auth, request(path, { "x-clerk-ui": "0" })))).toBe("1");
+      }
+      // A forged mark on any other document is stripped, so no client can fetch the UI there. Next forwards a deleted
+      // request header as absent from the override list, so the mark reads back null.
+      for (const path of ["/", "/sign-in", "/decks"]) {
+        const res = await proxy(auth, request(path, { "x-clerk-ui": "1" }));
+        expect(mark(res)).toBeNull();
+        expect(res?.headers.get("x-middleware-override-headers") ?? "").not.toContain("x-clerk-ui");
+      }
+    }
+  });
+
   it("leaves a signed-out reader to Clerk", async () => {
     session.mockResolvedValue({ userId: null });
     expectPassed(await proxy(auth, request("/")));

@@ -33,8 +33,7 @@ export default async function RootLayout({
   // Resolved on the server and written into the markup, so the first paint is
   // already in the chosen theme. A client-side read would paint Amonkhet first
   // and then swap, which is the flash the cookie exists to avoid.
-  const theme = await resolveTheme();
-  const clerkUI = (await headers()).get(CLERK_UI_HEADER) === "1";
+  const [theme, clerkUI] = await Promise.all([resolveTheme(), headers().then((h) => h.get(CLERK_UI_HEADER) === "1")]);
   // Every mana symbol, in one file, asked for in the head of every document: pips are drawn on most
   // routes and in the card modal that opens from all of them, and a symbol fetched only when its pip
   // painted showed an empty box first (Hugh, 2026-09-28). See `mana-sprite.ts`.
@@ -48,8 +47,9 @@ export default async function RootLayout({
   return (
     // `prefetchUI`: Clerk's prebuilt UI (261KB over five files) is fetched only by a document that draws Clerk's challenge for
     // suspicious sign-ups, `/sign-up` and `/sso-callback`, which the proxy marks (`lib/auth/clerk-ui.ts`, Hugh 2026-11-28).
-    // Nothing else renders the UI; the app's own pages draw sign-in and sign-up. `signInUrl` and `signUpUrl` send every `<SignInButton mode="redirect">` to the app's own pages, with
-    // the page to come back to as `redirect_url` (the proxy hands `auth.protect()` the same two).
+    // Nothing else renders the UI; the app's own pages draw sign-in and sign-up.
+    // `signInUrl` and `signUpUrl` send every `<SignInButton mode="redirect">` to the app's own pages, with the page to come back
+    // to as `redirect_url` (the proxy hands `auth.protect()` the same two).
     // `taskUrls`: a session left pending by a session task goes to the app's `/sign-in/tasks/<key>`, which hands it to
     // Clerk's hosted task page; the app draws no task screens (`lib/auth/session-tasks.ts`).
     <ClerkProvider signInUrl={SIGN_IN_PATH} signUpUrl={SIGN_UP_PATH} taskUrls={TASK_URLS} prefetchUI={clerkUI}>

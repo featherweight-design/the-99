@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SIGN_IN_PATH, SIGN_UP_PATH } from "../components/public/links";
@@ -17,11 +17,27 @@ describe("Clerk's UI and the app's sign-in", () => {
   it("fetches Clerk's prebuilt UI only on the documents that draw the sign-up challenge", () => {
     const layout = read("layout.tsx");
     expect(layout).toMatch(/<ClerkProvider[^>]*prefetchUI=\{clerkUI\}/);
-    expect(layout).toContain("const clerkUI = (await headers()).get(CLERK_UI_HEADER) === \"1\";");
-    // The proxy strips a client's copy before it marks the request, so no other document can ask for the UI.
-    expect(read("../proxy.ts")).toMatch(
-      /headers\.delete\(CLERK_UI_HEADER\);\s*if \(drawsClerkChallenge\(path\)\) headers\.set\(CLERK_UI_HEADER, "1"\);/,
-    );
+    expect(layout).toContain('headers().then((h) => h.get(CLERK_UI_HEADER) === "1")');
+    // The proxy's mark, and that it strips a client's copy, are pinned by behaviour in `proxy.test.ts`.
+  });
+
+  it("reaches the sign-up flow only by a document load, or from inside a document that has the UI", () => {
+    // Clerk reads `prefetchUI` once per document, so a soft navigation to a sign-up that draws its flow (a ticket, or
+    // `?google=missing`) would land without the UI that draws the challenge. Only `/sso-callback`, itself a document with the
+    // UI, hands off that way; every other in-app address for the sign-up is the bare, invite-only page.
+    const src = join(HERE, "..");
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) {
+          if (/["'`]\/sign-up\?|SIGN_UP_PATH\}\?|SIGN_UP_PATH \+ ["'`]\?/.test(readFileSync(p, "utf8"))) hits.push(relative(src, p));
+        }
+      }
+    };
+    walk(src);
+    expect(hits).toEqual(["components/sign-in/sso-callback.tsx"]);
   });
 
   it("sends Clerk's sign-in and sign-up to the app's own pages", () => {

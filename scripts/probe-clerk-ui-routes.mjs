@@ -16,7 +16,8 @@ import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
-const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
+// A `+clerk_test` address signs in by code; any other needs its password.
+const { E2E_AUDIT_USER_PASSWORD: PASSWORD } = EMAIL.includes("+clerk_test") ? {} : requireEnv(["E2E_AUDIT_USER_PASSWORD"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error(`probe:clerk-ui-routes refuses ${BASE}: a local dev server only.`);
 const WIDTHS = [{ width: 1300, height: 900, mobile: false }, { width: 390, height: 844, mobile: true }];
@@ -94,14 +95,15 @@ try {
       const s = await load(op, path);
       report(`${w} signed out ${path}: Clerk's UI fetched and its constructor in place`, s.requests > 0 && s.ctor, sawUI(s));
     }
-    // A Clerk UI component mounts on the sign-up's document: what draws the challenge works there.
+    // A Clerk UI component mounts on the sign-up's document: what draws the challenge works there. It must draw its card and
+    // title (`.cl-cardBox .cl-headerTitle`), so an error or an empty host does not count.
     await load(op, "/sign-up");
     const mounted = await op.evaluate(async () => {
       const host = document.createElement("div");
       document.body.appendChild(host);
       window.Clerk.mountWaitlist(host);
-      for (let i = 0; i < 100 && !host.querySelector("[class*='cl-']"); i++) await new Promise((r) => setTimeout(r, 100));
-      const ok = !!host.querySelector("[class*='cl-']");
+      for (let i = 0; i < 100 && !host.querySelector(".cl-cardBox .cl-headerTitle"); i++) await new Promise((r) => setTimeout(r, 100));
+      const ok = !!host.querySelector(".cl-cardBox .cl-headerTitle");
       window.Clerk.unmountWaitlist(host);
       host.remove();
       return ok;
