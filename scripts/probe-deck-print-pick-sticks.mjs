@@ -1,9 +1,10 @@
-// A printing picked in a deck's card details sticks, with no reload.
+// A printing picked in a deck's card details shows at once, without waiting for the pick's server write.
 //
 // Walked in a real browser at 1300x900 and 390x844: open a deck card that the account holds in two or
-// more printings, press a printing tile that is not the checked one, wait for the write to settle, and
-// check (1) the tile stays checked after the settle, (2) the deck row's art moved to the pick, and
-// (3) closing and reopening the details still shows the pick. Nothing reloads the page.
+// more printings, hold the `setDeckPrinting` action for HOLD_MS, press a printing tile that is not the
+// checked one, close the details and reopen them INSIDE the hold, and check (1) the tile is checked at
+// the press, (2) the reopened details still show the pick, and (3) the write then stores it. Nothing
+// reloads the page. It does not assert the deck rows' art (rows draw no img; see the PR).
 //
 // It finds its own fixture BY QUERY (a card the signed-in account holds in two or more printings with
 // art) and FAILS when there is none. It writes one deck under that account and deletes it in a `finally`.
