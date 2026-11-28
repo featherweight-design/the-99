@@ -31,14 +31,14 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
   // dimension reports itself rather than statuses alone.
 
   it("renders all six statuses whether or not any deck has them", () => {
-    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} autoFocusSearch={false} />);
+    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} />);
     for (const label of ["Draft", "Building", "Over", "Unresolved", refreshCopy.status.toBuy, "Complete"]) {
       expect(screen.getByRole("checkbox", { name: label })).toBeInTheDocument();
     }
   });
 
   it("shows no per-row counts", () => {
-    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} autoFocusSearch={false} />);
+    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} />);
     expect(screen.getByRole("checkbox", { name: "Draft" }).textContent).toBe("Draft");
   });
 
@@ -47,7 +47,7 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
     render(
       <DeckFilterSheet
         open
-        onDismiss={() => {}} autoFocusSearch={false}
+        onDismiss={() => {}}
         {...props({ filters: { ...EMPTY_FILTERS, statuses: ["Over"] }, onChange })}
       />,
     );
@@ -62,7 +62,7 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
     render(
       <DeckFilterSheet
         open
-        onDismiss={() => {}} autoFocusSearch={false}
+        onDismiss={() => {}}
         {...props({ filters: { ...EMPTY_FILTERS, statuses: ["Draft"] }, onChange })}
       />,
     );
@@ -74,7 +74,7 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
   // a `switch` rather than the old swatch's `checkbox`, so the phone and the
   // desktop stop disagreeing about what this filter even is.
   it("gives every colour pip an accessible name", () => {
-    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} autoFocusSearch={false} />);
+    render(<DeckFilterSheet open {...props()} onDismiss={() => {}} />);
     expect(screen.getByRole("switch", { name: "White" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Green" })).toBeInTheDocument();
   });
@@ -89,7 +89,6 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
       <DeckFilterSheet
         open
         onDismiss={() => {}}
-        autoFocusSearch={false}
         {...props({
           filters: {
             statuses: ["Draft"], states: ["pending"], colours: ["R"], played: "never",
@@ -100,14 +99,15 @@ describe("Deck filters — the sheet the chassis opens on the phone", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(onChange).toHaveBeenCalledWith(EMPTY_FILTERS);
+    // Search lives on the persistent row (STATES §6), so the sheet's Clear leaves it.
+    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, search: "krenko" });
   });
 });
 
 describe("DeckFilterSheet", () => {
   it("mounts nothing when closed", () => {
     const { container } = render(
-      <DeckFilterSheet {...props()} open={false} onDismiss={vi.fn()} autoFocusSearch={false} />,
+      <DeckFilterSheet {...props()} open={false} onDismiss={vi.fn()} />,
     );
     expect(container).toBeEmptyDOMElement();
   });
@@ -117,7 +117,7 @@ describe("DeckFilterSheet", () => {
     // layer loses: the bar covers the footer and Clear cannot be clicked at all.
     // Only a laid-out page shows that, which is why the class is asserted here.
     const { container } = render(
-      <DeckFilterSheet {...props()} open onDismiss={vi.fn()} autoFocusSearch={false} />,
+      <DeckFilterSheet {...props()} open onDismiss={vi.fn()} />,
     );
     expect(container.firstElementChild).toHaveClass("z-50");
   });
@@ -130,7 +130,7 @@ describe("DeckFilterSheet", () => {
         {...props({ shown: 3, onChange })}
         open
         onDismiss={onDismiss}
-        autoFocusSearch={false}
+
       />,
     );
     expect(screen.getByText("3 of 6 match")).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe("DeckFilterSheet", () => {
         {...props({ filters: { ...EMPTY_FILTERS, statuses: ["Draft"] }, onChange })}
         open
         onDismiss={onDismiss}
-        autoFocusSearch={false}
+
       />,
     );
     fireEvent.keyDown(document, { key: "Escape" });
@@ -161,7 +161,7 @@ describe("DeckFilterSheet", () => {
   // `deck-sort-menu.test.tsx` covers the surviving one.
   it("singularises its dismiss button", () => {
     render(
-      <DeckFilterSheet {...props({ shown: 1 })} open onDismiss={vi.fn()} autoFocusSearch={false} />,
+      <DeckFilterSheet {...props({ shown: 1 })} open onDismiss={vi.fn()} />,
     );
     expect(screen.getByRole("button", { name: refreshCopy.filters.sheetDismiss(1) })).toBeInTheDocument();
   });
@@ -173,7 +173,7 @@ describe("DeckFilterSheet", () => {
         {...props({ filters: { ...EMPTY_FILTERS, statuses: ["Over"] }, onChange })}
         open
         onDismiss={vi.fn()}
-        autoFocusSearch={false}
+
       />,
     );
     fireEvent.click(screen.getByRole("checkbox", { name: "Draft" }));
@@ -197,7 +197,6 @@ describe("DeckFilterSheet mounting", () => {
         shown={3}
         total={9}
         onDismiss={() => {}}
-        autoFocusSearch={false}
       />,
     );
     expect(container).toBeEmptyDOMElement();
@@ -221,7 +220,7 @@ describe("DeckFilterSheet drag-to-dismiss", () => {
         shown={3}
         total={9}
         onDismiss={onDismiss}
-        autoFocusSearch={false}
+
       />,
     );
     const handle = document.querySelector('[role="dialog"] [aria-hidden]')!;

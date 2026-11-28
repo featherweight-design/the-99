@@ -1,0 +1,89 @@
+{
+  "feature": "Walk fixes 2026-11-28: past-game seats, phone Decks search on the row, Help me choose banner crop, How it's playing footer, friend wishlist ghosts, friend tabs while loading",
+  "note": "Needs a SCRATCH branch off local-dev, migrated, seeded by scripts/seed-trade-sheet-fixture.mts (it prints SOL_PUBLIC_ID, a friend with no wishlist). GAMES_DECK is an audit-account deck with logged games whose pods had unlogged seats (full-page, so the seats below the fold are in the shot); TUNED_GAMES_DECK is one with a logged game AND a deck_profiles row with permits, since the How it's playing footer draws only when the header has a bracket. Read-only: the only press types into the Decks search.",
+  "out": "contact-sheets/walk-fixes-1128",
+  "rows": [
+    {
+      "id": "deck-games",
+      "label": "Deck Games tab: past games' seats (unlogged seats dashed + hatched + silhouette, You label)",
+      "view": "src/components/decks/games-panel.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GAMES_DECK}?tab=games",
+          "wait": "text=Log a game",
+          "settle": 6000
+        }
+      ],
+      "fullPage": true
+    },
+    {
+      "id": "deck-games-footer",
+      "label": "Deck Games tab on a deck with a bracket: the How it's playing footer (one line on desktop, padded column on phone)",
+      "view": "src/components/decks/game-tiles.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${TUNED_GAMES_DECK}?tab=games",
+          "wait": "text=Log a game"
+        },
+        {
+          "scrollTo": "[data-games-pointer]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "decks-search",
+      "label": "/decks: search on the row (phone: search, sort, Filters)",
+      "view": "src/components/decks/decks-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "input[type=search]:visible",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "decks-search-typed",
+      "label": "/decks: typed into the row's search, the list narrowed, no sheet",
+      "view": "src/components/decks/decks-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "input[type=search]:visible"
+        },
+        {
+          "fill": "input[type=search]:visible",
+          "text": "Tune"
+        },
+        {
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "choose-intro",
+      "label": "Help me choose: the Example banner crop",
+      "view": "src/components/intake/choose-intro.tsx",
+      "steps": [
+        {
+          "goto": "/commanders/choose",
+          "wait": "[data-choose-intro=open]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "friend-wishlist-empty",
+      "label": "Friend wishlist, empty: the two ghost cards (desktop only), tabs above",
+      "view": "src/components/social/friend-wishlist.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${SOL_PUBLIC_ID}/wishlist",
+          "wait": "text=wishlist is empty",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}

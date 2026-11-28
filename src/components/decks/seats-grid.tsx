@@ -16,7 +16,7 @@ import { vsParts } from "./game-vs-line";
 
 const copy = gameHistoryCopy.row;
 
-const TILE = `${ART_CROP_TRIM.box} relative flex h-[74px] min-w-0 flex-col justify-end overflow-hidden rounded-[9px] px-[10px] py-[8px] `;
+const TILE = `${ART_CROP_TRIM.box} relative flex h-[70px] min-w-0 md:h-[74px] flex-col justify-end overflow-hidden rounded-[9px] px-[10px] py-[8px] `;
 
 function WonTag() {
   return (
@@ -36,6 +36,16 @@ function Art({ src }: { src: string }) {
   );
 }
 
+// The unlogged seat's figure (Final-Desktop/Phone `.seat.anon .sil`): a filled head and shoulders at the right edge.
+function Silhouette() {
+  return (
+    <svg aria-hidden viewBox="0 0 56 60" className="absolute bottom-0 right-[10px] h-[60px] w-[56px] fill-[color:var(--elevated)] stroke-[color:var(--border-dashed)] [stroke-width:1.6]">
+      <circle cx="28" cy="20" r="10" />
+      <path d="M6 60c0-13 10-22 22-22s22 9 22 22z" />
+    </svg>
+  );
+}
+
 export function SeatsGrid({ you, seats, podSize, won }: {
   you: { deckName: string; artUri: string | null; versionNumber: number | null };
   seats: readonly GameOpponent[];
@@ -46,8 +56,9 @@ export function SeatsGrid({ you, seats, podSize, won }: {
   const missing = Math.max(0, podSize - 1 - seats.length);
   return (
     <ul aria-label={copy.seats} className="m-0 grid list-none grid-cols-2 gap-[8px] p-0 md:grid-cols-5">
-      <li className={`${TILE} bg-[color:var(--elevated)] ${won ? "outline outline-2 outline-[color:var(--accent)]" : "[border:1px_solid_var(--border)]"}`}>
+      <li className={`${TILE} bg-[color:var(--elevated)] ${won ? "outline outline-2 outline-[color:var(--accent)]" : "[border:1px_solid_var(--border-strong)]"}`}>
         {you.artUri ? <Art src={you.artUri} /> : null}
+        <span className="absolute left-[10px] top-[7px] z-[1] font-mono text-[9.5px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-body)] [text-shadow:0_1px_4px_rgba(0,0,0,.9)]">{copy.you}</span>
         {won ? <WonTag /> : null}
         <span className="relative min-w-0 truncate text-[12.5px] font-medium leading-[1.3] text-[color:var(--fg)]">{you.deckName}</span>
         <span className="relative font-mono text-[10px] leading-[normal] text-fg-faint">
@@ -73,9 +84,10 @@ export function SeatsGrid({ you, seats, podSize, won }: {
         );
       })}
       {Array.from({ length: missing }, (_, i) => (
-        <li key={`m${i}`} className={`${TILE} bg-[color:var(--elevated)] [border:1px_solid_var(--border-dashed)]`}>
-          <span className="relative text-[12.5px] leading-[1.3] text-fg-muted">{copy.someone}</span>
-          <span className="relative font-mono text-[10px] leading-[normal] text-fg-faint">{copy.notLogged}</span>
+        <li key={`m${i}`} className={`${TILE} [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,transparent_0_9px,color-mix(in_srgb,var(--fg)_2.5%,transparent)_9px_18px)]`}>
+          <Silhouette />
+          <span className="relative text-[12.5px] font-medium leading-[1.3] text-fg-muted">{copy.someone}</span>
+          <span className="relative font-mono text-[10.5px] font-medium leading-[normal] text-[color:var(--fg-locked)]">{copy.notLogged}</span>
         </li>
       ))}
     </ul>

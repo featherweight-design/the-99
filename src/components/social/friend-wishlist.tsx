@@ -52,9 +52,9 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
 
       {lines.length === 0 ? (
         <div className="mt-[16px] flex items-center gap-[28px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
-          <div aria-hidden className="relative hidden h-[103px] w-[104px] flex-none md:block">
-            <span className="absolute left-0 top-0 h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)]" />
-            <span className="absolute left-[30px] top-0 h-[103px] w-[74px] rotate-[4deg] rounded-[7px] [border:1px_dashed_var(--border-dashed)]" />
+          <div aria-hidden className="hidden flex-none gap-[10px] md:flex">
+            <span className="h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
+            <span className="rotate-[4deg] h-[103px] w-[74px] rounded-[7px] [border:1px_dashed_var(--border-dashed)] [background:repeating-linear-gradient(135deg,var(--surface)_0_3px,var(--surface-rail)_3px_6px)]" />
           </div>
           <div className="flex min-w-0 flex-col gap-[6px]">
             <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={p.emptyTitle(name)} /></p>

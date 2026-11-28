@@ -27,9 +27,9 @@ const SURFACES = [
   { route: "/collection", name: "collection compact", widths: ["phone"] },
   { route: "/collection", name: "collection wide", widths: ["desktop"] },
   { route: "/collection/sets", name: "sets index", widths: ["phone", "desktop"] },
-  // The deck list's field is in the column at desktop and behind its search button, in a sheet, on the phone.
+  // The deck list's field is in the column at desktop and on the persistent row on the phone (filter chassis STATES §6).
   { route: "/decks", name: "decks column", widths: ["desktop"] },
-  { route: "/decks", name: "decks sheet", widths: ["phone"], open: 'button[aria-label="Search decks"]', field: '[role="dialog"] [data-search-field]' },
+  { route: "/decks", name: "decks row", widths: ["phone"] },
   // Not /decks/precons: it draws the same `DeckSearchField` (unit-tested), but local-dev holds no precon catalog,
   // so the page has no field to press there.
 ];

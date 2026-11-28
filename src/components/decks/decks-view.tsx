@@ -98,7 +98,6 @@ import {
 } from "../../lib/decks/folder-view";
 import { ImportDeckButton } from "./import-deck-button";
 import { NewDeckButton } from "./new-deck-button";
-import { SearchIcon } from "../ui/search-icon";
 import { DecksMarkKey } from "./decks-mark-key";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { mirrorUrl, pushUrl } from "../../lib/url/mirror";
@@ -327,7 +326,6 @@ export function DecksView({
   const sort = state.sort ?? storedSort ?? DEFAULT_DECK_SORT;
   const [sheet, setSheet] = useState<{
     open: boolean;
-    focusSearch: boolean;
     /**
      * Set only when the breakpoint closed the sheet. `useDialogA11y` restores
      * focus to the trigger it opened from, and that trigger is removed in the
@@ -335,10 +333,7 @@ export function DecksView({
      * form's search field is the nearest equivalent and takes it instead.
      */
     handOffFocus?: boolean;
-  }>({
-    open: false,
-    focusSearch: false,
-  });
+  }>({ open: false });
 
   /**
    * `handOff` mirrors the filter sheet's own flag: crossing to wide unmounts the
@@ -770,7 +765,8 @@ export function DecksView({
     setPrefetched(new Set(spent.current));
     return true;
   }, []);
-  const active = activeFilterCount(state.filters);
+  // The phone Filters badge counts what the sheet holds: never search, which is on the row and visible (STATES §6).
+  const active = activeFilterCount({ ...state.filters, search: "" });
   const zero = decks.length === 0;
   // The cart line draws only when some deck is missing a card (A1-0).
   const showCart = shopping.byDeck.size > 0;
@@ -852,7 +848,7 @@ export function DecksView({
   const [wasWide, setWasWide] = useState(wide);
   if (wasWide !== wide) {
     setWasWide(wide);
-    if (wide && sheet.open) setSheet({ open: false, focusSearch: false, handOffFocus: true });
+    if (wide && sheet.open) setSheet({ open: false, handOffFocus: true });
     // The shelf sheet is the compact form's alone (STATES C3): crossing to wide
     // unmounts its trigger, so leaving it open would remount a modal on the way
     // back that the reader never asked for.
@@ -1212,18 +1208,17 @@ export function DecksView({
                   />
                 </>
               ) : (
-                // Compact keeps only search here; sort and Filters are the
-                // trailing cluster, per STATES §156's `search · sort · Filters`.
-                <button
-                    type="button"
-                    onClick={() => setSheet({ open: true, focusSearch: true })}
-                    aria-label={refreshCopy.filters.searchPlaceholder}
-                    aria-haspopup="dialog"
-                    aria-expanded={sheet.open}
-                    className="flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-transparent p-0 text-[color:var(--fg-body)]"
-                  >
-                  <SearchIcon size={18} />
-                </button>
+                // Compact's row is `search (flex) · sort · Filters` (STATES §6): the field is on the row and filters as the
+                // reader types, so the sheet never carries it. The cart's narrow field, which fits beside a badged
+                // Filters pill at 320px.
+                <div className="min-w-0 flex-auto">
+                  <DeckSearchField
+                    value={state.filters.search}
+                    onChange={(search) => onFilters({ ...state.filters, search })}
+                    size="sheet"
+                    narrow
+                  />
+                </div>
               )
             }
             // Compact's persistent row is `search · sort · Filters`
@@ -1237,7 +1232,7 @@ export function DecksView({
                   <DeckSortMenu sort={sort} onChange={onPickSort} arrange={arrangeRow} />
                 <button
                   type="button"
-                  onClick={() => setSheet({ open: true, focusSearch: false })}
+                  onClick={() => setSheet({ open: true })}
                   aria-haspopup="dialog"
                   aria-expanded={sheet.open}
                   className={`flex h-[44px] cursor-pointer items-center gap-[7px] rounded-[9px] border border-solid bg-transparent px-[12px] font-sans text-[13px] ${
@@ -1285,8 +1280,7 @@ export function DecksView({
             // modal saying one thing while the line behind it said another.
             total={shelfTotal(counts, state.shelf)}
             open={sheet.open}
-            onDismiss={() => setSheet({ open: false, focusSearch: false })}
-            autoFocusSearch={sheet.focusSearch}
+            onDismiss={() => setSheet({ open: false })}
           />
               )
             }

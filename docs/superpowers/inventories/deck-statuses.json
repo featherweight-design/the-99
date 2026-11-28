@@ -40,19 +40,8 @@
           "settle": 3000
         },
         {
-          "clickRole": "button",
-          "name": "Search decks",
-          "wait": "[role=dialog]",
-          "settle": 900
-        },
-        {
-          "fill": "input[type=search]",
+          "fill": "input[type=search]:visible",
           "text": "zz-nd",
-          "settle": 900
-        },
-        {
-          "clickRole": "button",
-          "name": "^Show \\d+ decks?$",
           "settle": 1500
         }
       ]

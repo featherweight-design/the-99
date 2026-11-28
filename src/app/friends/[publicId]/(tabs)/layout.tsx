@@ -13,7 +13,7 @@ import { loadFriend } from "../../../../lib/social/access";
 import { friendDecks, friendSpareList, friendWishlist } from "../../../../lib/social/friend-page-data";
 import { tradesWaitingWith } from "../../../../lib/social/trade-reads";
 import { FriendHead } from "../../../../components/social/friend-head";
-import { FriendStrip } from "../../../../components/social/friend-strip";
+import { FriendStrip, FriendTabsScope } from "../../../../components/social/friend-strip";
 import { FriendBackProvider } from "../../../../components/social/friend-back";
 
 export default async function FriendPageLayout({
@@ -48,7 +48,7 @@ export default async function FriendPageLayout({
             decks: decks?.length ?? 0,
           }}
         />
-        {children}
+        <FriendTabsScope key={friend.publicId} publicId={friend.publicId}>{children}</FriendTabsScope>
       </FriendBackProvider>
     </div>
   );
