@@ -82,9 +82,12 @@ async function main() {
         const delta = Math.abs(title.y + title.height / 2 - (fan.y + fan.height / 2));
         check("390: the title's vertical center meets the fan's", delta <= 1, `off by ${delta.toFixed(1)}px`);
       } else {
-        const align = await page.locator("[data-home-search-head]").first().evaluate((el) => getComputedStyle(el).alignItems);
+        const { align, padTop } = await page
+          .locator("[data-home-search-head]")
+          .first()
+          .evaluate((el) => ({ align: getComputedStyle(el).alignItems, padTop: parseFloat(getComputedStyle(el).paddingTop) }));
         check("1300: the head row keeps its top alignment", align === "flex-start" || align === "start", align);
-        check("1300: the title sits at the row's top padding", Math.abs(title.y - head.y - 16) <= 1, `${(title.y - head.y).toFixed(1)}px below the row's top`);
+        check("1300: the title sits at the row's top padding", Math.abs(title.y - head.y - padTop) <= 1, `${(title.y - head.y).toFixed(1)}px below the row's top, padding ${padTop}px`);
       }
       if (SHOTS) await page.locator("[data-home-search-panel]").first().screenshot({ path: `${SHOTS}/home-panel-${label}.png` });
       await context.close();
