@@ -24,6 +24,11 @@ describe("socialReadsIn", () => {
     expect(socialReadsIn("sql`SELECT * FROM FRIEND_LINKS`").map((f) => f.why)).toEqual(["names FRIEND_LINKS in SQL"]);
   });
 
+  it("covers friend_spare_shares, by binding and by name (Social R3 addendum)", () => {
+    expect(socialReadsIn(`import { friendSpareShares } from "../../db/schema";`)).toEqual([{ line: 1, why: "imports friendSpareShares" }]);
+    expect(socialReadsIn("sql`delete from friend_spare_shares where user_id = ${id}`").map((f) => f.why)).toEqual(["names friend_spare_shares in SQL"]);
+  });
+
   it("covers pod_spare_shares, by binding and by name", () => {
     expect(socialReadsIn(`import { podSpareShares } from "../../db/schema";`)).toEqual([{ line: 1, why: "imports podSpareShares" }]);
     expect(socialReadsIn("sql`delete from pod_spare_shares where user_id = ${id}`").map((f) => f.why)).toEqual(["names pod_spare_shares in SQL"]);

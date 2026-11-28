@@ -290,6 +290,63 @@ async function main() {
     await friends.unfriend(A, b.publicId);
     check("unfriending ends it", (await spares.loadFriendSpares(A, [X])).length === 0);
     check("unfriending dropped the grant row", (await grantRows()) === 0);
+
+    // ── Social R3 addendum (A1): sharing spares with one friend directly, no pod between them.
+    const directRows = async () => Number((await db.execute<{ n: number }>(sql`
+      select count(*)::int as n from friend_spare_shares where user_id = ${B} and friend_user_id = ${A}`)).rows[0].n);
+    check("B cannot share directly with A, no longer a friend", (await spares.shareSparesWithFriend(B, a.publicId, true)) === false);
+    check("and that wrote no row", (await directRows()) === 0);
+    const again = await friends.createInvite(A);
+    if (!again.ok) throw new Error("createInvite refused");
+    await friends.redeemInvite(B, again.token);
+    check("friends again, nothing is shared yet", (await spares.loadFriendSpares(A, [X])).length === 0);
+    const genDirect = await spares.friendGeneration(A);
+    check("B shares spares with A directly", await spares.shareSparesWithFriend(B, a.publicId, true));
+    check("sharing again reads as shared, one row", (await spares.shareSparesWithFriend(B, a.publicId, true)) && (await directRows()) === 1);
+    check("friendGeneration moves when a friend shares directly", (await spares.friendGeneration(A)) !== genDirect);
+    const direct = await spares.loadFriendSpares(A, [X]);
+    check("A sees B's spare through the direct share", direct.length === 1 && direct[0].friend.publicId === b.publicId, JSON.stringify(direct));
+    check("a direct-only share names no pod", JSON.stringify(direct[0]?.friend.pods) === "[]", JSON.stringify(direct[0]?.friend.pods));
+    const details = await spares.spareGrantDetailsQuery(A);
+    check("the details read marks it direct", details.length === 1 && details[0].direct === true, JSON.stringify(details));
+    check("the grantors read names B once", (await spares.spareGrantorsQuery(A)).filter((g) => g.publicId === b.publicId).length === 1);
+    check("a direct share is one-way: B sees nothing of A's", (await spares.spareGrantorsQuery(B)).length === 0);
+    check("C, the stranger, sees nothing", (await spares.loadFriendSpares(C, [X])).length === 0);
+    check("D, a stranger, cannot share directly with A", (await spares.shareSparesWithFriend(D, a.publicId, true)) === false);
+    check("a malformed public id shares with nobody", (await spares.shareSparesWithFriend(B, "nope", true)) === false);
+    check("B stops sharing", await spares.shareSparesWithFriend(B, a.publicId, false));
+    check("and A sees nothing", (await spares.loadFriendSpares(A, [X])).length === 0 && (await directRows()) === 0);
+    check("stopping again changes nothing", (await spares.shareSparesWithFriend(B, a.publicId, false)) === false);
+    // Unfriending cascades the share away, both directions, and a re-friend never brings it back.
+    await spares.shareSparesWithFriend(B, a.publicId, true);
+    await spares.shareSparesWithFriend(A, b.publicId, true);
+    const bothWays = async () => Number((await db.execute<{ n: number }>(sql`
+      select count(*)::int as n from friend_spare_shares where user_id in (${A}, ${B}) and friend_user_id in (${A}, ${B})`)).rows[0].n);
+    check("both share with each other", (await bothWays()) === 2);
+    await friends.unfriend(B, a.publicId);
+    check("unfriending deletes both direct shares", (await bothWays()) === 0);
+    const third = await friends.createInvite(A);
+    if (!third.ok) throw new Error("createInvite refused");
+    await friends.redeemInvite(B, third.token);
+    check("re-friending brings no share back", (await bothWays()) === 0 && (await spares.loadFriendSpares(A, [X])).length === 0);
+    // A share racing an unfriend: the unfriend deletes the links and holds; the share waits on the link row's
+    // key-share lock and, once the unfriend commits, finds no friend to share with.
+    let releaseU = () => {};
+    const heldU = new Promise<void>((r) => { releaseU = r; });
+    let deletedU = () => {};
+    const deletingU = new Promise<void>((r) => { deletedU = r; });
+    const unfriending = db.transaction(async (tx) => {
+      await tx.execute(sql`delete from friend_links where (user_id = ${A} and friend_user_id = ${B}) or (user_id = ${B} and friend_user_id = ${A})`);
+      deletedU();
+      await heldU;
+    });
+    await deletingU;
+    const racing = spares.shareSparesWithFriend(B, a.publicId, true);
+    await new Promise((r) => setTimeout(r, 1500));
+    releaseU();
+    await unfriending;
+    check("a direct share racing an unfriend is refused", (await racing) === false);
+    check("and leaves no share behind", (await bothWays()) === 0);
     await db.execute(sql`delete from decks where user_id = ${B}`);
     await db.execute(sql`delete from collection_items where user_id = ${B}`);
 
@@ -398,6 +455,8 @@ async function main() {
   } finally {
     // Stamps last: every delete above fires the deferred stamp trigger, which writes them back.
     const who = sql`(${A}, ${B}, ${C}, ${D}, ${E}, ${F}, ${G})`;
+    // Cascades from friend_links too; named so a missed cascade still cleans up.
+    await db.execute(sql`delete from friend_spare_shares where user_id in ${who} or friend_user_id in ${who}`);
     await db.execute(sql`delete from friend_links where user_id in ${who} or friend_user_id in ${who}`);
     await db.execute(sql`delete from decks where user_id in ${who}`);
     await db.execute(sql`delete from collection_items where user_id in ${who}`);

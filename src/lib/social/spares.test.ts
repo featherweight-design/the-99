@@ -7,18 +7,35 @@ import { listSharedPods, sharedPodsQuery, spareCount, spareGrantDetailsQuery, sp
 
 const VIEWER = "user_viewer";
 
+const DIRECT = `exists (select 1 from "friend_spare_shares" ds
+    where ds.user_id = "friend_links"."friend_user_id" and ds.friend_user_id = $`;
+/** The pod grant: the friend's share to a pod, the friend still in it, the viewer in it too. */
+const POD = [
+  `from "pod_spare_shares" gs`,
+  `join "pod_members" gf on gf.pod_id = gs.pod_id and gf.user_id = gs.user_id`,
+  `join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = $`,
+  `where gs.user_id = "friend_links"."friend_user_id")`,
+];
+
 describe("spareGrantorsQuery", () => {
   const q = spareGrantorsQuery(VIEWER).toSQL();
 
   it("starts from the viewer's own friendships", () => {
-    expect(q.sql).toMatch(/where "friend_links"\."user_id" = \$\d+$|where "friend_links"\."user_id" = \$\d+ order by/);
+    expect(q.sql).toMatch(/where \("friend_links"\."user_id" = \$1 and \(exists/);
   });
 
-  it("joins the friend's grant, the friend's membership of that pod, and the viewer's", () => {
-    expect(q.sql).toContain(`inner join "pod_spare_shares" on "pod_spare_shares"."user_id" = "friend_links"."friend_user_id"`);
-    expect(q.sql).toContain(`"friend_in"."pod_id" = "pod_spare_shares"."pod_id" and "friend_in"."user_id" = "friend_links"."friend_user_id"`);
-    expect(q.sql).toMatch(/"viewer_in"\."pod_id" = "pod_spare_shares"\."pod_id" and "viewer_in"\."user_id" = \$\d+/);
-    expect(q.params.filter((p) => p === VIEWER)).toHaveLength(2);
+  it("grants through a direct share to the viewer, qualified on the friend's link (Social R3 addendum)", () => {
+    expect(q.sql).toContain(DIRECT);
+  });
+
+  it("or through a pod the friend shares with, is still in, and the viewer is in", () => {
+    for (const part of POD) expect(q.sql).toContain(part);
+    expect(q.sql).toMatch(/\) or exists \(select 1 from "pod_spare_shares" gs/);
+  });
+
+  it("binds the viewer in every part, and one row per friend without a distinct", () => {
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER]);
+    expect(q.sql).not.toMatch(/distinct|group by/);
   });
 
   it("returns no owned count, claim or deck", () => {
@@ -26,25 +43,29 @@ describe("spareGrantorsQuery", () => {
   });
 });
 
-describe("spareGrantDetailsQuery (R2 PR 2)", () => {
+describe("spareGrantDetailsQuery (R2 PR 2, Social R3 addendum)", () => {
   const q = spareGrantDetailsQuery(VIEWER).toSQL();
 
-  it("asks the same four-part grant as the grantors read, on the viewer", () => {
-    expect(q.sql).toContain(`inner join "pod_spare_shares" on "pod_spare_shares"."user_id" = "friend_links"."friend_user_id"`);
-    expect(q.sql).toContain(`"friend_in"."pod_id" = "pod_spare_shares"."pod_id" and "friend_in"."user_id" = "friend_links"."friend_user_id"`);
-    expect(q.sql).toMatch(/"viewer_in"\."pod_id" = "pod_spare_shares"\."pod_id" and "viewer_in"\."user_id" = \$\d+/);
-    expect(q.sql).toMatch(/where "friend_links"\."user_id" = \$\d+ group by/);
-    expect(q.params).toEqual([VIEWER, VIEWER]);
+  it("asks the same grant as the grantors read, on the viewer", () => {
+    expect(q.sql).toMatch(/where \("friend_links"\."user_id" = \$3 and \(exists/);
+    expect(q.sql).toContain(DIRECT);
+    for (const part of POD) expect(q.sql).toContain(part);
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER, VIEWER]);
   });
 
-  it("names the pods the grant holds through, and only those", () => {
-    expect(q.sql).toContain(`inner join "pods" on "pods"."id" = "pod_spare_shares"."pod_id"`);
-    expect(q.sql).toContain(`array_agg("pods"."name" order by "pods"."name", "pods"."id")`);
+  it("says whether the share is direct", () => {
+    expect(q.sql).toContain(`"commander_card"."art_crop_uri"), ${DIRECT}1)`);
+  });
+
+  it("names the pods the grant holds through, in name order, and none for a direct-only share", () => {
+    expect(q.sql).toContain(`coalesce((select array_agg(gp.name order by gp.name, gp.id) from "pod_spare_shares" gs`);
+    expect(q.sql).toContain(`join "pods" gp on gp.id = gs.pod_id`);
+    expect(q.sql).toContain(`where gs.user_id = "friend_links"."friend_user_id"), '{}'::text[])`);
   });
 
   it("draws the friend's face from their own profile, one row per friend", () => {
     expect(q.sql).toContain(`left join "cards" "commander_card" on "commander_card"."oracle_id" = "social_profiles"."commander_oracle_id"`);
-    expect(q.sql).toContain(`group by "friend_links"."friend_user_id", "social_profiles"."public_id", "social_profiles"."display_name", "commander_card"."oracle_id"`);
+    expect(q.sql).not.toMatch(/group by|distinct/);
   });
 
   it("returns no owned count, claim or deck", () => {

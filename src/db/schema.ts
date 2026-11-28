@@ -4204,6 +4204,28 @@ export const podSpareShares = pgTable("pod_spare_shares", {
 ]);
 
 /**
+ * Spares shared with one friend directly (Social R3 addendum, T4): a row says `user_id` lets `friend_user_id`
+ * see its spare copies, ask for them and trade for them, exactly what a shared pod opens. It belongs to the
+ * friendship: the foreign key on the pair's own `friend_links` row cascades, so unfriending (either side, or
+ * an account purge) deletes it, and the insert takes that row's key-share lock, so a share can never be
+ * written past a racing unfriend. Read for the friend only through `src/lib/social/` (`spareGrantorsQuery`);
+ * carries the `user_data_touch` trigger like `pod_spare_shares`, so a share moves the friend's `friendGeneration`.
+ */
+export const friendSpareShares = pgTable("friend_spare_shares", {
+  userId: text("user_id").notNull(),
+  friendUserId: text("friend_user_id").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.friendUserId] }),
+  foreignKey({
+    name: "friend_spare_shares_friend_links_fk",
+    columns: [t.userId, t.friendUserId],
+    foreignColumns: [friendLinks.userId, friendLinks.friendUserId],
+  }).onDelete("cascade"),
+  index("friend_spare_shares_friend_idx").on(t.friendUserId),
+]);
+
+/**
  * Cards an account keeps back from its spares (menu and Home G3, Settings' Kept back): never offered to a
  * friend, however many spare copies it holds. One row per card. Read for a friend only through
  * `src/lib/social/` (`loadFriendSpares`); carries the `user_data_touch` trigger, so keeping a card back

@@ -26,6 +26,7 @@ const m = vi.hoisted(() => ({
   removeMember: vi.fn(),
   leavePod: vi.fn(),
   shareSparesWith: vi.fn(),
+  shareSparesWithFriend: vi.fn(),
   listOwnDeckFaces: vi.fn(),
   searchFaceCards: vi.fn(),
   listFacePrintings: vi.fn(),
@@ -59,7 +60,7 @@ vi.mock("../../lib/social/pods", () => ({
   createPod: m.createPod, renamePod: m.renamePod, deletePod: m.deletePod, addMembers: m.addMembers,
   removeMember: m.removeMember, leavePod: m.leavePod,
 }));
-vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith }));
+vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith, shareSparesWithFriend: m.shareSparesWithFriend }));
 vi.mock("../../lib/decks/commander-picker", () => ({
   listOwnDeckFaces: m.listOwnDeckFaces, searchFaceCards: m.searchFaceCards, listFacePrintings: m.listFacePrintings,
 }));
@@ -101,6 +102,7 @@ describe("the session", () => {
     ["removeMemberAction", () => actions.removeMemberAction(POD, FRIEND)],
     ["leavePodAction", () => actions.leavePodAction(POD)],
     ["shareSparesWithAction", () => actions.shareSparesWithAction(POD, true)],
+    ["shareSparesWithFriendAction", () => actions.shareSparesWithFriendAction(FRIEND, true)],
     ["listDeckFacesAction", () => actions.listDeckFacesAction()],
     ["searchFaceCardsAction", () => actions.searchFaceCardsAction("plains")],
     ["listFacePrintingsAction", () => actions.listFacePrintingsAction(FRIEND)],
@@ -352,6 +354,23 @@ describe("friends and pods", () => {
     m.shareSparesWith.mockResolvedValue(true);
     expect(await actions.shareSparesWithAction(POD, "true")).toEqual({ ok: true, on: false });
     expect(m.shareSparesWith).toHaveBeenLastCalledWith("user_1", POD, false);
+  });
+
+  it("refuses sharing directly with someone not a friend, but reads turning off as done (Social R3 addendum)", async () => {
+    m.shareSparesWithFriend.mockResolvedValue(false);
+    expect(await actions.shareSparesWithFriendAction(FRIEND, true)).toEqual({ ok: false, reason: "notFriend" });
+    expect(m.after).not.toHaveBeenCalled();
+    expect(await actions.shareSparesWithFriendAction(FRIEND, false)).toEqual({ ok: true, on: false });
+    expect(m.shareSparesWithFriend).toHaveBeenLastCalledWith("user_1", FRIEND, false);
+  });
+
+  it("shares directly, refreshing after the response, and never turns on from anything but true", async () => {
+    m.shareSparesWithFriend.mockResolvedValue(true);
+    expect(await actions.shareSparesWithFriendAction(FRIEND, true)).toEqual({ ok: true, on: true });
+    expect(m.shareSparesWithFriend).toHaveBeenLastCalledWith("user_1", FRIEND, true);
+    expect(m.after).toHaveBeenCalled();
+    expect(await actions.shareSparesWithFriendAction(FRIEND, "true")).toEqual({ ok: true, on: false });
+    expect(m.shareSparesWithFriend).toHaveBeenLastCalledWith("user_1", FRIEND, false);
   });
 });
 

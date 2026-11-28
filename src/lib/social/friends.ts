@@ -426,9 +426,10 @@ export async function declineInvite(viewerId: string, token: string, now = new D
 }
 
 /**
- * Remove a friend, from either side, silently: both directed rows, and each of the two from every pod
- * the other owns (an owner adds only friends, Q4), in one transaction. Rows are deleted in `friendshipRows`'
- * order so the two readers' stamps are taken the same way round as `befriendIn` takes them.
+ * Remove a friend, from either side, silently: both directed rows (and with them, by cascade, any direct spare
+ * share either way), and each of the two from every pod the other owns (an owner adds only friends, Q4), in one
+ * transaction. Rows are deleted in `friendshipRows`' order so the two readers' stamps are taken the same way round
+ * as `befriendIn` takes them.
  */
 export async function unfriend(viewerId: string, friendPublicId: unknown): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -443,6 +444,9 @@ export async function unfriend(viewerId: string, friendPublicId: unknown): Promi
       .where(inArray(pods.ownerUserId, [viewerId, friendId]))
       .orderBy(asc(pods.id))
       .for("update");
+    // Deleting the links also deletes the pair's direct spare shares, both ways (Social R3 addendum, G8): each share's
+    // foreign key is its owner's link and cascades, so a re-friend never brings a share back. Never delete the shares
+    // first: a share row locked before its link is the opposite of `shareSparesWithFriend`'s order and can deadlock.
     for (const row of friendshipRows(viewerId, friendId)) {
       await tx.delete(friendLinks).where(and(eq(friendLinks.userId, row.userId), eq(friendLinks.friendUserId, row.friendUserId)));
     }

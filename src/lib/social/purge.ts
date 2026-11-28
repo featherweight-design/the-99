@@ -24,6 +24,10 @@ export const SOCIAL_PURGED: Readonly<Record<string, readonly string[]>> = {
   pod_members: ["user_id"],
   pod_spare_shares: ["user_id"],
   friend_links: ["user_id", "friend_user_id"],
+  // Direct spare shares (Social R3 addendum), both sides. Cleared by the cascade from `friend_links`, the pair's own
+  // link, never by a delete of their own first: that would lock a share row before its link, the opposite of the
+  // order `shareSparesWithFriend` takes them in, and could deadlock against a friend sharing at that moment.
+  friend_spare_shares: ["user_id", "friend_user_id"],
   social_profiles: ["user_id"],
   rule_zero_tables: ["set_by"],
   rule_zero_seats: ["user_id"],
