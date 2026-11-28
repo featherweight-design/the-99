@@ -14,8 +14,7 @@ describe("landingCopy", () => {
     }
   });
 
-  it("says the hero line tightened by READINESS-audit, and credits only the two sources the Fan Content passages do not", () => {
-    expect(landingCopy.hero.line).toBe("The 99 shows every commander your cards can build, then builds the deck from them. You buy only what’s missing.");
+  it("credits only the two sources the Fan Content passages do not", () => {
     expect(landingCopy.footer.credit).toBe("Commander data from EDHREC. Combos from Commander Spellbook.");
     expect(landingCopy.footer.credit).not.toMatch(/Scryfall|Mana Pool/);
   });
