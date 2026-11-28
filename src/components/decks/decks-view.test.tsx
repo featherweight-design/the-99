@@ -243,13 +243,11 @@ describe("DecksView", () => {
     expect(result?.textContent).toContain("2 decks");
   });
 
-  it("tells assistive tech the compact triggers open a dialog", () => {
+  it("tells assistive tech the compact Filters trigger opens a dialog", () => {
     render(view([deckOf()]));
-    for (const name of [/Filter decks/, /Search decks/]) {
-      const trigger = screen.getByRole("button", { name });
-      expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
-      expect(trigger).toHaveAttribute("aria-expanded", "false");
-    }
+    const trigger = screen.getByRole("button", { name: /Filter decks/ });
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
     openFilters();
     expect(screen.getByRole("button", { name: /Filter decks/ })).toHaveAttribute(
       "aria-expanded",
@@ -257,12 +255,15 @@ describe("DecksView", () => {
     );
   });
 
-  it("keeps search reachable on the compact form", () => {
-    // The old phone header carried a search trigger; dropping it would have
-    // left search reachable only by opening the sheet on some other errand.
+  it("puts search on the compact row, filtering as typed with no sheet", () => {
+    // STATES §6: the persistent row is search · sort · Filters, and the sheet
+    // never carries search.
     render(view([deckOf()]));
-    fireEvent.click(screen.getByRole("button", { name: /Search decks/ }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const field = screen.getByLabelText(refreshCopy.filters.searchPlaceholder);
+    expect(field.closest("[role=dialog]")).toBeNull();
+    fireEvent.change(field, { target: { value: "krenko" } });
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("krenko");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens a visible sheet across the whole compact band, not just under 640px", () => {
@@ -277,7 +278,7 @@ describe("DecksView", () => {
 
   it("does not remount an open sheet after a trip through the wide form", () => {
     // Crossing to wide unmounts the sheet; leaving `open` true would reopen it
-    // on the way back, unasked, with the search field taking focus.
+    // on the way back, unasked, over the page.
     const { rerender } = render(view([deckOf()]));
     openFilters();
     expect(screen.getByRole("dialog")).toBeInTheDocument();

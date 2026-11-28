@@ -71,6 +71,7 @@
     "probe:friend-trades-sheet": "node scripts/probe-friend-trades-sheet.mjs",
     "probe:friend-trades-picker": "node scripts/probe-friend-trades-picker.mjs",
     "probe:friend-trades-wanted": "node scripts/probe-friend-trades-wanted.mjs",
+    "probe:decks-row-search": "tsx scripts/probe-decks-row-search.mts",
     "probe:friend-trades-p7": "node scripts/probe-friend-trades-p7.mjs",
     "probe:friend-trades-p8": "node scripts/probe-friend-trades-p8.mjs",
     "probe:launch-landing": "node scripts/probe-launch-landing.mjs",

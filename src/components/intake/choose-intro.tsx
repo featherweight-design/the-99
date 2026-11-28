@@ -12,6 +12,7 @@ import { helpMeChooseIntroCopy as copy } from "../../lib/copy/help-me-choose-int
 import type { IntroArt } from "../../lib/intake/intro-art";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useTarget } from "../discovery/targets-provider";
+import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 
 /** The form's *Anything else?* box. A fixed id, not `useId`, so the intro's jump link can name it. */
@@ -164,7 +165,13 @@ function Example({ art }: { art: IntroArt | null }) {
     <div className="mt-[14px] min-w-0 md:mt-[22px]">
       <p className="m-0 font-mono text-[11px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)]">{copy.exampleAsk}</p>
       <div className="mt-[8px] overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]">
-        {art?.lead && <FadingImg src={art.lead} alt="" className="block h-[64px] w-full object-cover md:h-[88px]" />}
+        {/* A 5:1 band shows about a quarter of the 1.37:1 crop: framed toward the top, where the board puts the creature's
+            head, and trimmed of the crop's frame arc like every other art_crop. */}
+        {art?.lead && (
+          <div className={`${ART_CROP_TRIM.box} flex h-[64px] overflow-hidden md:h-[88px]`}>
+            <FadingImg src={art.lead} alt="" className="block w-full object-cover [object-position:50%_28%]" style={ART_CROP_TRIM.img} />
+          </div>
+        )}
         <div className="p-[10px_12px_12px]">
           <p className="m-0 flex items-baseline gap-[8px]">
             <span className="font-mono text-[11px] text-[color:var(--accent-text)]">1</span>

@@ -118,12 +118,13 @@ export function GameTiles({ summary, tuned = false, onOpenTuning }: { summary: G
   const [open, setOpen] = useState(false);
   const pointer =
     tuned && onOpenTuning ? (
-      <p data-games-pointer className="m-0 flex min-h-[44px] flex-wrap items-center gap-x-[6px] px-[14px] text-[13px] leading-[1.5] text-fg-body md:px-[16px]">
-        {deckTuningGamesCopy.gamesLine.lead}{" "}
-        <button type="button" onClick={onOpenTuning} className="font-semibold text-[color:var(--accent-text)] hover:underline">
+      // The board's `.foot`: one rail-ground line on desktop, the press at the right; on the phone the press takes its own line.
+      <div data-games-pointer className="flex flex-col items-start bg-[color:var(--surface-rail)] p-[10px_8px_6px_14px] md:min-h-[48px] md:flex-row md:items-center md:gap-[12px] md:p-[4px_8px_4px_16px]">
+        <p className="m-0 flex-1 text-[13px] leading-[1.5] text-fg-body">{deckTuningGamesCopy.gamesLine.lead}</p>
+        <button type="button" onClick={onOpenTuning} className="inline-flex min-h-[40px] items-center whitespace-nowrap text-[13px] font-semibold text-[color:var(--accent-text)] hover:underline md:px-[10px]">
           {deckTuningGamesCopy.gamesLine.link}
         </button>
-      </p>
+      </div>
     ) : null;
   // Case 4 of the ladder: games logged, no mark ever made. There is nothing to read, so no box; the pointer still stands alone.
   if (summary.axes.length === 0) return pointer ? <div className="mt-[10px] md:mt-[14px]">{pointer}</div> : null;

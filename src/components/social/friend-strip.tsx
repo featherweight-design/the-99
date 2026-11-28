@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { socialCopy } from "../../lib/copy/social";
 import { tradeCopy } from "../../lib/copy/trades";
 import { PlaceStrip, type PlaceTab } from "../place/place-strip";
+import { usePendingContentScope } from "../shell/pending-report";
 
 const p = socialCopy.friendPage;
 
@@ -19,6 +20,20 @@ export function friendTabFromPathname(pathname: string, publicId: string): Frien
   if (pathname === `${base}/wishlist`) return "wishlist";
   if (pathname === `${base}/spares`) return "spares";
   return null;
+}
+
+/**
+ * Confines the navigation-pending overlay to the tab body when a press stays on this friend's three tabs, as
+ * `CollectionContentScope` does for Collection and Commanders: without it a slow tab switch paints the escalation screen
+ * over the whole shell `<main>`, so the head and the strip vanish mid-switch. A press anywhere else escalates as before.
+ */
+export function FriendTabsScope({ publicId, children }: { publicId: string; children: React.ReactNode }) {
+  const ref = usePendingContentScope((pathname) => friendTabFromPathname(pathname, publicId) !== null);
+  return (
+    <div ref={ref as React.Ref<HTMLDivElement>} className="flex min-w-0 flex-1 flex-col">
+      {children}
+    </div>
+  );
 }
 
 /** The board's friend strip: 18 under the head and bled to the phone's edges, flush left from desktop. */

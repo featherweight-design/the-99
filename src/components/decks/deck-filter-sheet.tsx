@@ -30,7 +30,6 @@ import {
   PLAYED_LABEL,
   STATE_LABEL,
   STATUS_COPY_KEY,
-  DeckSearchField,
   toggleIn,
 } from "./deck-filter-column";
 import type { DeckFilters } from "../../lib/decks/filter";
@@ -49,7 +48,6 @@ type DeckFilterSheetProps = {
   total: number;
   open: boolean;
   onDismiss: () => void;
-  autoFocusSearch: boolean;
 };
 
 // 44px, not 36: this sheet is the phone's only filter surface, so each chip is
@@ -125,7 +123,7 @@ function Group({ heading, children }: { heading: string; children: React.ReactNo
 
 /**
  * Absent rather than hidden: a CSS-hidden sheet keeps its controls in the tab
- * order and its search field focusable behind the page. The body is a separate
+ * order and focusable behind the page. The body is a separate
  * component so `useDialogA11y` mounts and unmounts with the dialog itself,
  * which is what makes its focus-return and its counted scroll lock correct.
  */
@@ -149,7 +147,6 @@ function SheetBody({
   shown,
   total,
   onDismiss,
-  autoFocusSearch,
 }: DeckFilterSheetProps) {
   const dialog = useRef<HTMLDivElement>(null);
 
@@ -175,11 +172,8 @@ function SheetBody({
   // already happened as they ticked, so there is nothing to undo and swiping
   // the sheet away must lose nothing either.
   //
-  // The dialog itself takes initial focus unless the reader came in through the
-  // search affordance. The hook would otherwise land on the first focusable,
-  // which is the search input — and raising the phone keyboard on a reader who
-  // pressed `Filter decks` is not what they asked for.
-  useDialogA11y(dialog, onDismiss, { initialFocusRef: autoFocusSearch ? undefined : dialog });
+  // The dialog itself takes initial focus, not its first chip (STATES §6). Search is on the persistent row, never here.
+  useDialogA11y(dialog, onDismiss, { initialFocusRef: dialog });
 
 
   const c = refreshCopy.filters;
@@ -222,13 +216,6 @@ function SheetBody({
             {c.sheetMatch(shown, total)}
           </span>
         </div>
-
-        <DeckSearchField
-          value={filters.search}
-          onChange={(search) => onChange({ ...filters, search })}
-          size="sheet"
-          autoFocus={autoFocusSearch}
-        />
 
 
         <Group heading={c.colourHeading}>
@@ -314,7 +301,8 @@ function SheetBody({
             type="button"
             // Never the sort, matching the column: a reader who chose an order
             // did not ask for it back.
-            onClick={() => onChange(EMPTY_FILTERS)}
+            // The row's search is not this sheet's to clear: it stays on the row, as typed.
+            onClick={() => onChange({ ...EMPTY_FILTERS, search: filters.search })}
             className="flex h-[44px] cursor-pointer items-center border-none bg-transparent px-[14px] text-[14px] text-[color:var(--fg-muted)]"
           >
             {c.clear}

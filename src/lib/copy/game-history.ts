@@ -97,6 +97,7 @@ export const gameHistoryCopy = {
     helped: "Helped",
     hurt: "Hurt",
     won: "Won",
+    you: "You",
     someone: "Someone",
     notLogged: "Seat not logged",
     noCommander: "No commander logged",
