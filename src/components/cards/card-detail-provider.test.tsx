@@ -2005,6 +2005,32 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
     expect(within(nextPlate).getByText("Card C")).toBeInTheDocument();
   });
 
+  it("fetches the art of the cards five either side of the one opened, and no further (#3450)", async () => {
+    stubMinWidth(false);
+    // The real jsdom Image, its src setter watched: the art wash beside the face listens on its own Images.
+    const asked: string[] = [];
+    const setSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!.set!;
+    vi.spyOn(HTMLImageElement.prototype, "src", "set").mockImplementation(function (this: HTMLImageElement, v: string) {
+      asked.push(v);
+      setSrc.call(this, v);
+    });
+    try {
+      const run = Array.from({ length: 13 }, (_, i) => ({ oracleId: `o-w${i}`, name: `Window ${i}`, imageUri: `https://img/w3450-${i}.jpg` }));
+      render(
+        <CardDetailProvider fetchCard={async (id) => card(id, run.find((r) => r.oracleId === id)?.name ?? id)}>
+          <CardDetailTrigger oracleId="o-w2" name="Window 2" siblings={run}>open</CardDetailTrigger>
+        </CardDetailProvider>,
+      );
+      await press();
+      await screen.findByRole("dialog");
+      // Card 2 of 13: back to the list's start, forward five.
+      for (const i of [0, 1, 3, 4, 5, 6, 7]) expect(asked).toContain(`https://img/w3450-${i}.jpg`);
+      for (const i of [8, 9, 12]) expect(asked).not.toContain(`https://img/w3450-${i}.jpg`);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("draws each plate opaque (Hugh 2026-10-12) with a hidden chevron toward its side", async () => {
     // jsdom computes no styles, so the specimen's values are read off the classes the plate wears.
     stubMinWidth(true);

@@ -10,6 +10,7 @@ import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cardArt, faceFilm, printedNameOf, resolvedPrinting, withDeckPick, type BrowseCard, type FoilFinish, type PreferredPrinting } from "../../lib/collection/browse";
 import type { SiblingCard, ViewPrinting } from "./card-detail-context";
+import { savesData } from "../../lib/saves-data";
 
 /** Which carousel control paged to the card: null on a fresh open and on any card change that is not a page. */
 export type Enter = "prev" | "next" | "prevPeek" | "nextPeek" | null;
@@ -222,4 +223,58 @@ export function usePagingHandlers({
     onAtStart: paging ? atStart : undefined,
     onAtEnd: paging ? atEnd : undefined,
   };
+}
+
+/** How many cards either side of the one on screen the carousel fetches the art of ahead of a page (#3450). */
+export const PRELOAD_REACH = 5;
+
+/**
+ * The art the carousel fetches ahead: the art of the cards up to `reach` either side of `index` in a list of `count`, nearest
+ * first and the forward side before the back at each distance, since paging forward is the common press. `artAt` is asked
+ * only for the cards in the window. Empty when the card is in no list.
+ */
+export function preloadWindow(count: number, index: number, artAt: (at: number) => string | null | undefined, reach = PRELOAD_REACH): string[] {
+  if (index < 0) return [];
+  const out = new Set<string>();
+  for (let d = 1; d <= reach; d++) {
+    for (const at of [index + d, index - d]) {
+      const art = at >= 0 && at < count ? artAt(at) : null;
+      if (art) out.add(art);
+    }
+  }
+  return [...out];
+}
+
+// The Images that fetched the art, held: a released Image lets the browser drop the decoded art from its memory cache, and
+// the face then waits on it again (measured: with each Image let go on load, three swipes of eight landed on art still
+// loading). Bounded, oldest first; the window is at most ten, so only art five or more moves behind the reader goes.
+const PRELOADED = new Map<string, HTMLImageElement>();
+const PRELOADED_MAX = 60;
+
+/**
+ * FETCHES THE ART AROUND THE CARD ON SCREEN, so a swipe lands on art already in the browser's cache (#3450): before, only
+ * the plates either side were drawn, and on the phone the card a swipe reached was fetched as it arrived. Re-run whenever
+ * the window moves, so it walks with the reader. Each URL is asked for once while it is among the 60 held, exactly as the
+ * face draws it. Not for a reader saving data (Save-Data, or a 2g connection), as the intent prefetch: the peeks still
+ * fetch the cards either side.
+ */
+export function usePreloadArt(urls: readonly string[]) {
+  const key = urls.join("\n");
+  useEffect(() => {
+    if (!key || savesData()) return;
+    for (const url of key.split("\n")) {
+      const held = PRELOADED.get(url);
+      // Touched or new, it moves to the newest end.
+      PRELOADED.delete(url);
+      if (held) {
+        PRELOADED.set(url, held);
+        continue;
+      }
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      PRELOADED.set(url, image);
+      if (PRELOADED.size > PRELOADED_MAX) PRELOADED.delete(PRELOADED.keys().next().value!);
+    }
+  }, [key]);
 }

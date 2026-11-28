@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { SiblingCard } from "./card-detail-context";
 import {
-  arrivalOf, focusableOpener, plateFor, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers,
+  arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePreloadArt, usePagedReturnFocus, usePagingArrival, usePagingHandlers,
 } from "./card-detail-paging";
 
 afterEach(() => {
@@ -270,6 +270,46 @@ describe("usePagingHandlers", () => {
     for (const [index, count] of [[-1, 3], [0, 1]] as const) {
       const h = renderHook(() => usePagingHandlers({ index, count, go, atStart, atEnd })).result.current;
       expect(h).toEqual({ onPrev: null, onNext: null, onPrevPeek: null, onNextPeek: null, onAtStart: undefined, onAtEnd: undefined });
+    }
+  });
+});
+
+describe("preloadWindow (#3450)", () => {
+  const arts = ["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12"];
+
+  it("takes the art up to five cards either side, nearest first and the forward side first", () => {
+    expect(preloadWindow(arts.length, 6, (at) => arts[at])).toEqual(["a7", "a5", "a8", "a4", "a9", "a3", "a10", "a2", "a11", "a1"]);
+  });
+
+  it("stops at the list's ends, skips a card with no art, and names each URL once", () => {
+    expect(preloadWindow(4, 0, (at) => ["a0", null, "a2", "a0"][at])).toEqual(["a2", "a0"]);
+    expect(preloadWindow(arts.length, 12, (at) => arts[at], 2)).toEqual(["a11", "a10"]);
+  });
+
+  it("is empty for a card in no list", () => {
+    expect(preloadWindow(arts.length, -1, (at) => arts[at])).toEqual([]);
+  });
+});
+
+describe("usePreloadArt (#3450)", () => {
+  it("fetches each URL of the window once, and the new ones as the window moves", () => {
+    const fetched: string[] = [];
+    vi.stubGlobal("Image", class { set src(url: string) { fetched.push(url); } });
+    const h = renderHook(({ urls }) => usePreloadArt(urls), { initialProps: { urls: ["https://x/p1-a.jpg", "https://x/p1-b.jpg"] } });
+    expect(fetched).toEqual(["https://x/p1-a.jpg", "https://x/p1-b.jpg"]);
+    h.rerender({ urls: ["https://x/p1-b.jpg", "https://x/p1-c.jpg"] });
+    expect(fetched).toEqual(["https://x/p1-a.jpg", "https://x/p1-b.jpg", "https://x/p1-c.jpg"]);
+  });
+
+  it("fetches nothing for a reader saving data", () => {
+    const fetched: string[] = [];
+    vi.stubGlobal("Image", class { set src(url: string) { fetched.push(url); } });
+    Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
+    try {
+      renderHook(() => usePreloadArt(["https://x/p2-a.jpg"]));
+      expect(fetched).toEqual([]);
+    } finally {
+      Object.defineProperty(navigator, "connection", { value: undefined, configurable: true });
     }
   });
 });

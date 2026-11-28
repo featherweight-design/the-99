@@ -36,6 +36,7 @@
 import Link from "next/link";
 import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { writeOpenEntry, type OpenFacts } from "../../lib/decks/open-entry";
+import { savesData } from "../../lib/saves-data";
 import { useCallback, useContext, useEffect, useRef, type ComponentProps } from "react";
 
 type Props = ComponentProps<typeof Link> & {
@@ -63,12 +64,6 @@ function keyboardFocus(el: Element): boolean {
 
 /** Below Tailwind's `sm`, the width the deck grid is one column at. */
 const PHONE = "(width < 40rem)";
-
-/** Whether the reader has asked to spend as few bytes as possible. */
-function savesData(): boolean {
-  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return c?.saveData === true || /(^|-)2g$/.test(c?.effectiveType ?? "");
-}
 
 /** Runs `fn` at the browser's next idle moment; returns the cancel. */
 function onIdle(fn: () => void): () => void {
