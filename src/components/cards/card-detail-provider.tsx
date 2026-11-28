@@ -25,7 +25,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
 import {
-  lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
+  lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { BrowseCard, CardArt, PreferredPrinting } from "../../lib/collection/browse";
@@ -46,12 +46,13 @@ import {
   arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
 } from "./card-detail-paging";
 import {
-  CardDetailContext, cardDetailCopy, siblingCards,
-  type CardDetailContextValue, type CardDoor, type CommanderBox, type ReceiptLink, type SheetFooter, type Sibling, type SiblingCard, type ViewPrinting,
+  CardDetailActionsContext, CardDetailContext, cardDetailCopy, createCardDetailStore, siblingCards,
+  type CardDetailActions, type CardDetailContextValue, type CardDoor, type CommanderBox, type ReceiptLink, type SheetFooter, type Sibling, type SiblingCard, type ViewPrinting,
 } from "./card-detail-context";
 
 export {
-  cardDetailCopy, CardDetailTrigger, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailIfAny, useCardIntent,
+  cardDetailCopy, CardDetailTrigger, INTENT_DELAY_MS, siblingCards, useCardDetail, useCardDetailActions, useCardDetailIfAny,
+  useCardDetailSelect, useCardIntent,
   useCardIntentIfAny, useCardTrigger,
   type CardDoor, type ReceiptLink, type SheetFooter, type SheetFooterLayout, type Sibling, type SiblingCard, type ViewFinish,
   type ViewPrinting,
@@ -221,6 +222,7 @@ function deckPickFor(
 }
 const NOOP = () => {};
 import { STACK_DROP_MS } from "./card-modal-shared";
+import { cardDragLive, onCardDragFree } from "./card-sheet-gesture";
 import { useCollectionEditScope } from "./collection-edit-scope";
 export { STACK_DROP_MS };
 
@@ -575,6 +577,10 @@ export function CardDetailProvider({
   // attempt count, so a steady stream of writes could keep one click reading forever —
   // exactly what the cap above exists to prevent.
   const inFlight = useRef<string | null>(null);
+  // A card that arrived while a finger was on the details, painted at the lift (`cardDragLive`): painting it then
+  // would remount the details mid-drag and lose the swipe. Its read's pending state stands until then, so a swipe
+  // made in the meantime pages on from it. Dropped when a newer read, a close or a back has overtaken it.
+  const parked = useRef<{ request: number; paint: () => void } | null>(null);
   // The card actually on screen, which is not always the one that was asked for: a read the
   // reader is waiting on leaves the card they came from painted until it answers. Every
   // decision about whether there is something to fall back to reads this rather than the
@@ -772,8 +778,13 @@ export function CardDetailProvider({
         answers.current.set(oracleId, (answers.current.get(oracleId) ?? 0) + 1);
         if (next) {
           file(oracleId, next);
-          if (arrival) { setDoor(arrival.door); setComboFor(arrival.combo ? oracleId : null); }
-          show(next);
+          const card = next;
+          const paint = () => {
+            if (arrival) { setDoor(arrival.door); setComboFor(arrival.combo ? oracleId : null); }
+            show(card);
+          };
+          if (cardDragLive() && shownRef.current !== null && shownRef.current !== oracleId) parked.current = { request, paint };
+          else paint();
         } else {
           // A card the server could not find is the one result not worth keeping: it is
           // rare, and filing it would keep the card missing for the rest of the visit.
@@ -793,7 +804,7 @@ export function CardDetailProvider({
         giveUp();
       } finally {
         if (latest.current === request) {
-          setPendingOracleId(null);
+          if (parked.current?.request !== request) setPendingOracleId(null);
           inFlight.current = null;
           const debt = owed.current;
           owed.current = null;
@@ -808,6 +819,17 @@ export function CardDetailProvider({
     [fetchCard, show, comboScope, comboCommanders, setSiblings, file, setEnterFrom, setEnterOffset, setEnterProgress, setEnterLeftFace],
   );
   useEffect(() => { loadRef.current = load; }, [load]);
+  useEffect(
+    () =>
+      onCardDragFree(() => {
+        const p = parked.current;
+        parked.current = null;
+        if (!p || latest.current !== p.request) return;
+        p.paint();
+        setPendingOracleId(null);
+      }),
+    [],
+  );
 
   // WHERE FOCUS GOES BACK when the card closes: the trigger that opened it, while it is still in
   // the document (stacked sheets R1, engineering 3: "on back, focus goes to the opener inside the
@@ -1315,14 +1337,11 @@ export function CardDetailProvider({
 
   const sessionActive =
     card !== null || shownPending !== null || held !== null || comboSheet !== null || feedCombo !== null || feedComboReading || fitsFor !== null || editing !== null;
-  const value = useMemo<CardDetailContextValue>(
+  const openOracleId = card?.oracleId ?? null;
+  const actions = useMemo<CardDetailActions>(
     () => ({
       open,
       prefetch,
-      pendingOracleId: shownPending,
-      openOracleId: card?.oracleId ?? null,
-      sessionActive,
-      revealing: leaving,
       setSiblings,
       evict,
       close,
@@ -1333,7 +1352,20 @@ export function CardDetailProvider({
       registerReceiptLink,
       registerCommanderBox,
     }),
-    [open, prefetch, shownPending, card, sessionActive, leaving, evict, close, deckId, deckOracleIds, registerSheet, registerDoor, registerReceiptLink, registerCommanderBox],
+    [open, prefetch, setSiblings, evict, close, deckId, deckOracleIds, registerSheet, registerDoor, registerReceiptLink, registerCommanderBox],
+  );
+  // The four fields that move on every page live in a store, not in the actions context: a surface behind
+  // the modal that reads only actions, or one slice through `useCardDetailSelect`, is not re-rendered by a
+  // swipe. Measured on Collection's rows view: each page re-rendered the whole list (~100ms of script on a
+  // desktop, a long task per swipe) because the list's owner read the context for `openOracleId`.
+  const [store] = useState(() => createCardDetailStore({ openOracleId, pendingOracleId: shownPending, sessionActive, revealing: leaving }));
+  useLayoutEffect(() => {
+    store.set({ openOracleId, pendingOracleId: shownPending, sessionActive, revealing: leaving });
+  }, [store, openOracleId, shownPending, sessionActive, leaving]);
+  const split = useMemo(() => ({ actions, store }), [actions, store]);
+  const value = useMemo<CardDetailContextValue>(
+    () => ({ ...actions, pendingOracleId: shownPending, openOracleId, sessionActive, revealing: leaving }),
+    [actions, shownPending, openOracleId, sessionActive, leaving],
   );
 
   const index = card ? siblingIds.indexOf(card.oracleId) : -1;
@@ -1464,8 +1496,12 @@ export function CardDetailProvider({
   const announceAtEnd = useCallback(() => announce(cardCarouselCopy.lastCard), [announce]);
   // Prev, Next and the peeks go through the same `load` a partner does, declaring the page; built fresh each render, as the
   // inline handlers were, and shared by both slots that draw the live card.
+  // Pages count from the card being READ, while a page's read is still out: from the card on screen, a second swipe
+  // inside that read asked for the very card already on its way, and the swipe went nowhere (rapid swipes, 6 of 10
+  // registered on `probe:carousel-pace`). The latest read wins (`latest`), so a run of swipes lands on the last card asked.
+  const pendingIndex = index >= 0 && pendingOracleId !== null ? siblingIds.indexOf(pendingOracleId) : -1;
   const pager = usePagingHandlers({
-    index,
+    index: pendingIndex >= 0 ? pendingIndex : index,
     count: siblings.length,
     go: (to, from, offset, progress, leftFace) => { void load(siblingIds[to], undefined, undefined, undefined, from, offset, progress, leftFace); },
     atStart: announceAtStart,
@@ -1474,6 +1510,7 @@ export function CardDetailProvider({
 
 
   return (
+    <CardDetailActionsContext.Provider value={split}>
     <CardDetailContext.Provider value={value}>
      <ChangeDoorContext.Provider value={renderChangeDoor}>
       {children}
@@ -1705,5 +1742,6 @@ export function CardDetailProvider({
       ) : null}
      </ChangeDoorContext.Provider>
     </CardDetailContext.Provider>
+    </CardDetailActionsContext.Provider>
   );
 }

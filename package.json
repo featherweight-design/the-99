@@ -94,6 +94,7 @@
     "probe:card-swipe": "node scripts/probe-card-swipe.mjs",
     "probe:card-swipe-steady": "node scripts/probe-card-swipe-steady.mjs",
     "probe:carousel-preload": "node scripts/probe-carousel-preload.mjs",
+    "probe:carousel-pace": "node scripts/probe-card-carousel-pace.mjs",
     "probe:deck-hero-wash": "node scripts/probe-deck-hero-wash.mjs",
     "probe:pwa-offline": "node scripts/probe-pwa-offline.mjs",
     "probe:pwa-install": "node scripts/probe-pwa-install.mjs",
