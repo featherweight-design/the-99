@@ -2375,6 +2375,12 @@ export const userPrefs = pgTable(
      */
     chooseIntroSeenAt: timestamp("choose_intro_seen_at", { withTimezone: true }),
     /**
+     * When this reader was done with the Tuning landing's how-to intro (tuning hub R5c G1, `lib/tuning/intro-seen.ts`):
+     * their first Suggested changes run, or the intro's Hide. Written once, only while null, because of the stamp trigger
+     * above. Null draws the intro open; set, it draws folded.
+     */
+    tuningIntroSeenAt: timestamp("tuning_intro_seen_at", { withTimezone: true }),
+    /**
      * The fewest spare copies of a card this reader offers to friends (menu and Home G3, Settings' Spares
      * stepper, 1 to 9). 1 is every spare, the behavior before the setting existed. Read for a FRIEND only
      * through `src/lib/social/` (`loadFriendSpares`), and written only when it changes, because of the

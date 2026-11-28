@@ -22,6 +22,7 @@ import { readDeckPreconLink } from "../../../lib/precons/link-read";
 import { readDeckOriginAndStart } from "../../../lib/precons/start-version";
 import { readDeckUpgrade } from "../../../lib/precons/upgrade/deck-read";
 import { loadDeckStrategy } from "../../../lib/strategy/load";
+import { readTuningIntroSeen } from "../../../lib/tuning/intro-seen";
 import { requireUserId } from "../../../lib/auth";
 import { getDeckDetail, listDecksWithStats } from "../../../lib/decks/read";
 import { addPartnerOffer } from "../../../lib/decks/partner";
@@ -297,6 +298,12 @@ async function DeckBuilderBody({
   // The deck's strategy and its focus, uncached: a card edit revalidates this page, and the
   // block's +N / −N counts the list as it stands. A failed read costs the block, nothing else.
   const strategyRead = early(perf.timed("strategy", () => loadDeckStrategy(userId, id)).catch(() => null));
+  // Whether the Tuning landing's how-to intro draws folded (R5c G1), per account and uncached: the run that sets it
+  // revalidates nothing, so a cached payload would hold the panel open. A failed read draws it open, as for a new reader.
+  const tuningIntroRead = early(perf.timed("tuningIntro", () => readTuningIntroSeen(userId)).then((at) => at !== null, (error) => {
+    captureServerError("deck-page.tuning-intro-read", error);
+    return false;
+  }));
   const gamesRead = early(perf.timed("games", () => listDeckGames(id, userId)));
   // Who sat across the table, and the matchups drawn from it (Social R3). Never throws: a failed read draws no
   // Matchups and no `vs` lines, and the games stand as they were.
@@ -681,6 +688,7 @@ async function DeckBuilderBody({
   const folders = await foldersRead;
   const friendPrefs = await friendPrefsRead;
   const strategy = await strategyRead;
+  const tuningIntroSeen = await tuningIntroRead;
   const wishlistKeep = (await wishlistOnRead) && thisDeck ? { kept: thisDeck.offWishlist === true } : undefined;
   const friendHide = friendPrefs && thisDeck ? { hidden: thisDeck.hiddenFromFriends === true, prefs: friendPrefs } : undefined;
   const shelf = folders && thisDeck
@@ -762,6 +770,7 @@ async function DeckBuilderBody({
         })),
       }}
       strategy={strategy}
+      tuningIntroSeen={tuningIntroSeen}
       gamePrefill={prefillRead ? await prefillRead : null}
       // The cross-deck Games view's rows land on a game (`?tab=games&game=<id>`): validated here, ringed by the Games tab.
       gameLanding={gameLandingId(query)}

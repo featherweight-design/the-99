@@ -75,9 +75,11 @@ export function BandText({ text }: { text: string }) {
  *  heading, never inside it, so a screen reader's heading list reads the title alone. `truncate` ends a title too long
  *  for its row in an ellipsis rather than run under the count or the aside (a deck's name, #3440); the full title stays
  *  in the heading's text. Off, the title wraps: a band that carries a sentence keeps all of it. */
-export function DeckBoxBand({ as: Tag = "h2", id, title, count, aside, bare = false, truncate = false }: {
+export function DeckBoxBand({ as: Tag = "h2", id, tabIndex, title, count, aside, bare = false, truncate = false }: {
   as?: ElementType;
   id?: string;
+  /** -1 for a heading a jump link moves focus to. */
+  tabIndex?: number;
   title: ReactNode;
   count?: ReactNode;
   aside?: ReactNode;
@@ -89,7 +91,7 @@ export function DeckBoxBand({ as: Tag = "h2", id, title, count, aside, bare = fa
     <div
       className={`flex ${BAND_HEIGHT} items-center justify-between gap-[12px] py-[8px] pl-[14px] pr-[10px] md:pl-[16px] md:pr-[14px] ${BAND_GROUND} ${bare ? "" : BAND_RULE}`}
     >
-      <Tag id={id} className="m-0 min-w-0 text-[length:inherit] font-[inherit] leading-[inherit]">
+      <Tag id={id} tabIndex={tabIndex} className="m-0 min-w-0 text-[length:inherit] font-[inherit] leading-[inherit]">
         <BandTitle title={title} count={count} truncate={truncate} />
       </Tag>
       {aside}
