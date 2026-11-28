@@ -86,6 +86,8 @@ const withPaid = (left: number, total: number, next: Date | null, paidTotal: num
   `${freeHead(left, total, next)} · ${lots(paidTotal, welcomeLeft)}`;
 
 export const creditsCopy = {
+  /** What is free and what credits are for, one source for the credits page, the landing and the Credits tour stop (`creditsPageCopy.viewsFree`). FINAL (Hugh with the copywriter). */
+  viewsFree: "Managing your collection and decks, engaging with friends, and high-level analytics are always free. Credits give you access to more personalized results and deeper insights.",
   /** A credit press's accessible name: its label, then what it costs. */
   pressAria: (label: string) => `${label}. Uses 1 credit.`,
   /** The same press with no credit left. */
