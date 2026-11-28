@@ -50,7 +50,7 @@ export const creditsPageCopy = {
   /** The phrase after the sub, drawn as the shared link (`CreditsText`). */
   subLink: creditsCopy.link,
   /** C1: browsing costs nothing; only what is written for the reader uses a credit. FINAL (Hugh with the copywriter). */
-  viewsFree: "Browsing is always free. Anything we write just for you uses a credit.",
+  viewsFree: "Managing your collection and decks, engaging with friends, and high-level analytics are always free. Credits give you access to more personalized results and deeper insights.",
   supportEmail: "support@the-99.dev",
   /** D1/D2: what deleting the account forfeits while paid credits are held (plan E6), drawn by the Settings delete flow. */
   del: {
