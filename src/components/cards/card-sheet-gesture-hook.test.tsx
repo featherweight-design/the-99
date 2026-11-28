@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-import { useCardSheetGestures } from "./card-sheet-gesture";
+import { cardDragLive, DRAG_STALE_MS, onCardDragFree, useCardSheetGestures } from "./card-sheet-gesture";
 
 type HarnessProps = {
   canPrev?: boolean;
@@ -507,6 +507,73 @@ describe("the hold", () => {
       expect(onPage).toHaveBeenCalled();
     } finally {
       window.matchMedia = real;
+    }
+  });
+});
+
+// The live-drag registry the provider holds an arriving card under: a card painted mid-drag remounts the details and
+// takes the drag's listeners with it (`probe:carousel-pace`'s rapid swipes).
+describe("the live-drag registry", () => {
+  const press = (x = 700, y = 300) =>
+    fireEvent.pointerDown(screen.getByTestId("band"), { pointerId: 1, clientX: x, clientY: y, button: 0, pointerType: "touch" });
+  const lift = (x = 700, y = 300) => fireEvent.pointerUp(window, { pointerId: 1, clientX: x, clientY: y, pointerType: "touch" });
+
+  it("is live from the press to the lift, and frees its listeners at the lift", () => {
+    const free = vi.fn();
+    const off = onCardDragFree(free);
+    try {
+      render(<Harness />);
+      expect(cardDragLive()).toBe(false);
+      press();
+      expect(cardDragLive()).toBe(true);
+      expect(free).not.toHaveBeenCalled();
+      lift();
+      expect(cardDragLive()).toBe(false);
+      expect(free).toHaveBeenCalledTimes(1);
+    } finally {
+      off();
+    }
+  });
+
+  it("ends a drag whose details unmount under the finger", () => {
+    const free = vi.fn();
+    const off = onCardDragFree(free);
+    try {
+      const { unmount } = render(<Harness />);
+      press();
+      unmount();
+      expect(cardDragLive()).toBe(false);
+      expect(free).toHaveBeenCalledTimes(1);
+    } finally {
+      off();
+    }
+  });
+
+  it("ends a drag abandoned when the gestures are disabled under it", () => {
+    const { rerender } = render(<Harness />);
+    press();
+    rerender(<Harness disabled />);
+    expect(cardDragLive()).toBe(false);
+  });
+
+  it("drops a drag whose end never arrives, and frees the held card then", () => {
+    vi.useFakeTimers();
+    const free = vi.fn();
+    const off = onCardDragFree(free);
+    try {
+      render(<Harness />);
+      press();
+      act(() => { vi.advanceTimersByTime(DRAG_STALE_MS - 1); });
+      expect(cardDragLive()).toBe(true);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(cardDragLive()).toBe(false);
+      expect(free).toHaveBeenCalledTimes(1);
+      // The late lift is a no-op: nothing frees twice.
+      lift();
+      expect(free).toHaveBeenCalledTimes(1);
+    } finally {
+      off();
+      vi.useRealTimers();
     }
   });
 });

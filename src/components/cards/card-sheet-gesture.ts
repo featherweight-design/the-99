@@ -300,28 +300,27 @@ function springBack(band: HTMLElement) {
 // that arrives mid-drag (a page's read landing while the reader is already swiping on) would remount them and take the
 // drag's listeners with it: the swipe never ends, and the next one starts from nothing (rapid swipes, `probe:carousel-pace`).
 // The provider holds an arrival while one is live (`cardDragLive`) and paints it once the finger lifts (`onCardDragFree`).
-// A drag older than DRAG_STALE_MS is dropped, so one whose end never arrived cannot hold every later arrival for good.
-const DRAG_STALE_MS = 30_000;
-const liveDrags = new Map<object, number>();
+// A drag whose end never arrives is dropped after DRAG_STALE_MS, and the held card paints then: a missed end cannot
+// hold every later arrival for good. A finger really held that long sees the card land under it, as before this registry.
+export const DRAG_STALE_MS = 30_000;
+const liveDrags = new Map<object, ReturnType<typeof setTimeout>>();
 const freeListeners = new Set<() => void>();
-function pruneStale() {
-  const cutoff = Date.now() - DRAG_STALE_MS;
-  for (const [d, at] of liveDrags) if (at < cutoff) liveDrags.delete(d);
-}
 function dragStarted(d: object) {
-  pruneStale();
-  liveDrags.set(d, Date.now());
+  const prior = liveDrags.get(d);
+  if (prior !== undefined) clearTimeout(prior);
+  liveDrags.set(d, setTimeout(() => dragEnded(d), DRAG_STALE_MS));
 }
 function dragEnded(d: object | null) {
-  if (!d || !liveDrags.delete(d)) return;
-  pruneStale();
+  const timer = d ? liveDrags.get(d) : undefined;
+  if (!d || timer === undefined) return;
+  clearTimeout(timer);
+  liveDrags.delete(d);
   if (liveDrags.size > 0) return;
   // At once, ahead of the release's own page: the held card paints, and the page goes on from it.
   for (const f of [...freeListeners]) f();
 }
 /** Whether a finger is dragging any card's details now. */
 export function cardDragLive(): boolean {
-  pruneStale();
   return liveDrags.size > 0;
 }
 /** Calls `f` each time the last live drag ends; returns the unsubscribe. */
