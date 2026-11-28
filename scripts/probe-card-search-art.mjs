@@ -72,7 +72,8 @@ async function leg(browser, tag, viewport, touch) {
     ...[...el.querySelectorAll("*")].map((e) => getComputedStyle(e).backgroundImage),
   ]);
   const ids = srcs.map(printingId).filter(Boolean);
-  report(`${tag} card details shows the row's printing`, ids.includes(printingId(thumb)), `row ${printingId(thumb)}, sheet ${ids.join(",")}`);
+  // The sheet's own art is the first card face it draws; a later one may be a sibling or a printing in its picker.
+  report(`${tag} card details shows the row's printing`, ids[0] === printingId(thumb), `row ${printingId(thumb)}, sheet ${ids[0]}`);
   await context.close();
 }
 
