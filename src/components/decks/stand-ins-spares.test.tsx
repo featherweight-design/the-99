@@ -220,7 +220,6 @@ describe("the stand-ins modal with friends' spares", () => {
     expect(title()).toBe(spareCopy.modalTitleBoth);
     const section = screen.getByTestId("friend-spares");
     expect(section.textContent).toContain(spareCopy.section(2));
-    expect(section.textContent).toContain(spareCopy.viewOnly);
     expect(within(section).getAllByTestId("friend-spare").map((r) => r.querySelector("b")?.textContent)).toEqual(["Colin", "Ana"]);
     expect(section.textContent).toContain(plain(spareCopy.via([named("Thursday pod"), named("Friday pod")])));
     expect(plain(spareCopy.via([named("Thursday pod"), named("Friday pod")]))).toBe("shares with Thursday pod and Friday pod");

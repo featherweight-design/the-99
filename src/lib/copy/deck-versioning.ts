@@ -96,7 +96,7 @@ export const deckVersioningCopy = {
       `the brass rule marks the ${plural(rowCount, "row")} you have changed`,
     // On the group heading, so grouping by type also maps where the draft happened.
     groupChangeNote: (changedCount: number) => `${changedCount} changed, not yet committed`,
-    // The list toolbar's right slot, replacing "n cards are yours now" while a draft exists.
+    // The list toolbar's right slot while a draft exists.
     // `differ from`, not `not in yet`: a row that held three copies and now holds
     // one is in the version, at a count the version does not have.
     toolbarNote: (changeCount: number, version: number) =>

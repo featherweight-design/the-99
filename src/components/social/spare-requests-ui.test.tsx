@@ -138,12 +138,11 @@ describe("the friend row's right element", () => {
 });
 
 describe("the section head", () => {
-  it("drops `view only` and the foot line, and carries the old foot copy behind the ⓘ", async () => {
+  it("drops the foot line, and carries the old foot copy behind the ⓘ", async () => {
     served = { spares: [spare("Chris", 1)], asks: [] };
     await mount(<Press />);
     const d = await openModal();
     const section = d.getByTestId("friend-spares");
-    expect(section.textContent).not.toContain(spareCopy.viewOnly);
     expect(section.textContent).not.toContain(spareCopy.foot);
     const tip = within(section).getByRole("button", { name: r.tipLabel });
     const box = document.getElementById(tip.getAttribute("aria-describedby")!)!;
@@ -156,12 +155,11 @@ describe("the section head", () => {
     expect(tip.className).toContain("aria-expanded:border-[color:var(--accent)]");
   });
 
-  it("is as shipped with the switch off: `view only`, the foot line, no Ask, and no asks read", async () => {
+  it("is as shipped with the switch off: the foot line, no Ask, and no asks read", async () => {
     served = { spares: [spare("Chris", 1)], asks: [] };
     await mount(<Press />, { requests: false });
     const d = await openModal();
     const section = d.getByTestId("friend-spares");
-    expect(section.textContent).toContain(spareCopy.viewOnly);
     expect(section.textContent).toContain(spareCopy.foot);
     expect(within(section).queryByRole("button")).toBeNull();
     expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith("/api/spare-requests"))).toBe(false);

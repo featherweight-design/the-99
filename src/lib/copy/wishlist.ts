@@ -107,7 +107,6 @@ export const wishlistCopy = {
     back: "‹ Friends",
     since: (date: string) => `Friend since ${date}`, // date reads "Oct 2"
     head: (name: string) => `${name}’s wishlist`,
-    viewOnly: "view only",
     wants: (copyCount: number) => `wants ${copyCount}`,
     emptyTitle: (name: string) => `${name}’s wishlist is empty`,
     emptyBody: (name: string) => `When ${name} adds a card, it shows here with how many they want, until they have them.`,

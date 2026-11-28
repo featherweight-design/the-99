@@ -36,10 +36,9 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
   return (
     <>
       <h2 className="m-0 mt-[22px] flex items-baseline gap-[10px] pb-[10px] [border-bottom:1px_solid_var(--border)] md:mt-[28px]">
-        {/* A name may be 30 unbroken characters: the title shrinks and truncates, and the count and `view only` keep their place. */}
+        {/* A name may be 30 unbroken characters: the title shrinks and truncates, and the count keeps its place. */}
         <span className="min-w-0 truncate font-sans text-[16px] font-semibold text-[color:var(--fg)] md:text-[19px]"><PersonText text={p.head(name)} /></span>
         <span className="flex-none font-mono text-[13px] font-normal text-[color:var(--fg-faint)]">{lines.length}</span>
-        <span className="ml-auto flex-none font-mono text-[13px] font-normal text-[color:var(--fg-faint)]">{p.viewOnly}</span>
       </h2>
 
       <HaveCallout

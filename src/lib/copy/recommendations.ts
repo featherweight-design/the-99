@@ -129,9 +129,8 @@ export const recommendationsCopy = {
     // reads "Keep all 1", or voice control cannot match the control by name.
     keepAllAria: (cardCountText: string) => `Keep all ${cardCountText} auto cards in this deck`,
     // One message per settle, into the live region that carries sweptAnnounce.
-    // Its second clause is keptNote's sentence, so the spoken receipt and the
-    // written one agree word for word. Deck size did not change, so it is not
-    // quoted here — that would imply it had.
+    // Deck size did not change, so it is not quoted here — that would imply it
+    // had.
     keptAllAnnounce: (kept: string, yours: string) =>
       `${plural(kept, 'card', 'cards')} kept. ${plural(yours, 'card is', 'cards are')} yours now.`,
     // Never "the deck is unchanged" — that is sweepFailed's sentence. Here the
@@ -155,8 +154,6 @@ export const recommendationsCopy = {
     // as a second trigger rather than a confirmation.
     keepAllConfirmYes: 'Keep them',
     keepAllConfirmNo: 'Cancel',
-    // Beside the sweep once some cards have been kept.
-    keptNote: (cardCountText: string) => `${plural(cardCountText, 'card is', 'cards are')} yours now`,
     // One receipt for the whole sweep — not one per row. Lifetime is decklist
     // state, per PR #204.
     swept: (cardCountText: string) => `${plural(cardCountText, 'auto card', 'auto cards')} removed`,

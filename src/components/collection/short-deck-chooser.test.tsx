@@ -54,11 +54,11 @@ describe("ShortDeckChooser", () => {
     expect(screen.getByRole("radio", { name: /Deck b/ }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("with three decks it is checkboxes with a tally; a full tap is an inline reason; unticking turns the confirm off", () => {
+  it("with three decks it is checkboxes with a tally; a full tap is an inline reason; unselecting turns the confirm off", () => {
     draw(three);
     expect(screen.getByText("2 of 2 picked")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /Deck a/ }));
-    expect(screen.getByText("2 decks are already going short. Untick one first.")).toBeTruthy();
+    expect(screen.getByText(collectionEditCopy.shortWarning.chooser.refusal(2))).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /Deck c/ }));
     expect(screen.getByText("1 of 2 picked")).toBeTruthy();
     expect(screen.getByText("Pick 1 more to go short.")).toBeTruthy();

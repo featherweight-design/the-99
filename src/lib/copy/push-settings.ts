@@ -18,7 +18,7 @@ export const pushSettingsCopy = {
     /** `asker` is who shows the prompt: the browser, or the installed iPhone. */
     notOn: (asker: "browser" | "iPhone") => `Off. Your ${asker} will confirm permission when you turn it on.`,
     on: "On. Sends notifications for any selections under “Push” for this device.",
-    offHere: "Off on this device. Your ticks are kept.",
+    offHere: "Off on this device. Your selections are kept.",
     /** The lead is drawn in body ink, the rest muted. */
     blocked: {
       browser: { lead: "Blocked in this browser.", rest: "Allow notifications for the-99.dev in the browser’s site settings, then come back." },
@@ -33,11 +33,11 @@ export const pushSettingsCopy = {
   sheet: {
     title: "Add The 99 to your Home Screen",
     close: "Close",
-    line: "iPhone sends push only to apps on the Home Screen. It takes a moment, and your ticks are kept.",
+    line: "iPhone sends push only to apps on the Home Screen. It takes a moment, and your selections are kept.",
     steps: [
       { lead: "Tap", glyph: "share", strong: "", rest: " Share in Safari’s bar.", small: "" },
       { lead: "Choose", glyph: "add", strong: "Add to Home Screen", rest: ".", small: "Scroll the list if you don’t see it." },
-      { lead: "Open The 99 from your Home Screen.", glyph: null, strong: "", rest: "", small: "Then come back here and tick Push. Your iPhone asks once." },
+      { lead: "Open The 99 from your Home Screen.", glyph: null, strong: "", rest: "", small: "Then come back here and select Push. Your iPhone asks once." },
     ],
     foot: "Needs iOS 16.4 or later.",
     /**

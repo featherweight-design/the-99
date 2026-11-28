@@ -299,10 +299,10 @@ describe("FriendHead and the wishlist tab", () => {
     expect(screen.getByRole("button", { name: plain(socialCopy.friends.menuAria(named("Colin"))) }).classList.contains("ph-no-capture")).toBe(true);
   });
 
-  it("heads the wishlist with its count and view only, and captions a tile `wants N`, never an owned count", () => {
+  it("heads the wishlist with its count, and captions a tile `wants N`, never an owned count", () => {
     draw();
     const head = screen.getByRole("heading", { level: 2 });
-    expect(head.textContent).toBe(`${plain(p.head(named("Colin")))}1${p.viewOnly}`);
+    expect(head.textContent).toBe(`${plain(p.head(named("Colin")))}1`);
     expect(head.querySelector(".ph-no-capture")).not.toBeNull();
     const tile = screen.getByRole("listitem");
     expect(within(tile).getByText("Rhystic Study")).toBeTruthy();

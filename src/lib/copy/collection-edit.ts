@@ -331,7 +331,7 @@ export const collectionEditCopy = {
       footerDefault: (short: string, keepers: string, count: number) => `${short} ${count === 1 ? "goes" : "go"} short because ${keepers} committed it first. Pick another deck to change that.`,
       footerPicked: (short: string, keepers: string) => `You picked ${short} to go short. ${keepers} keeps its copy.`,
       footerMore: (moreCount: number) => `Pick ${moreCount} more to go short.`,
-      refusal: (shortCount: number) => `${shortCount} decks are already going short. Untick one first.`,
+      refusal: (shortCount: number) => `${shortCount} decks are already going short. Unselect one first.`,
       back: "Back to first committed",
       groupAria: (card: string) => `Decks that go short on ${card}`,
     },

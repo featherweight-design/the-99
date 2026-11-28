@@ -17,9 +17,6 @@ import { useLockCards } from "./lock-cards";
 interface ClearAutoButtonProps {
   /** The number of untouched auto cards remaining. Absent (not rendered) at 0. */
   count: number;
-  /** Non-auto cards — kept fill cards and the player's own additions alike.
-      Shows the kept note when ≥ 1. */
-  keptCount: number;
   onClear: () => void;
   pending: boolean;
   onKeepAll: () => void;
@@ -58,14 +55,10 @@ const CONFIRM_BUTTON_CLASS =
  *  "Clear 0 auto cards" is a control offering nothing. The one time it does
  *  render disabled is while its own sweep is in flight.
  *
- *  Design table state 7: the keptNote must survive even when count === 0 and
- *  the button is absent. The note is rendered outside the button's own guard
- *  so it stays visible throughout the auto-card lifecycle — but with neither a
- *  note nor a button to show, the wrapper leaves too, rather than sitting in
- *  the toolbar's flex row as an empty child collecting a gap. */
+ *  At a count of 0 the wrapper leaves too, rather than sitting in the toolbar's
+ *  flex row as an empty child collecting a gap. */
 export function ClearAutoButton({
   count,
-  keptCount,
   onClear,
   pending,
   onKeepAll,
@@ -123,7 +116,7 @@ export function ClearAutoButton({
   // Read before the early return below: a hook runs on every render or not at all.
   const lockWriting = (useLockCards()?.pending.size ?? 0) > 0;
 
-  if (count === 0 && keptCount === 0) return null;
+  if (count === 0) return null;
 
   // Either write in flight disables both. They read the same count and act on
   // the same rows, so the second one clicked would be deciding the fate of
@@ -139,24 +132,13 @@ export function ClearAutoButton({
   const clearable = Math.max(0, count - lockedCount);
 
   return (
-    /* At a count of 0 the only thing left to render is the kept note, which is
-       desktop-only — so below md the wrapper would be an empty flex child
-       collecting the toolbar's gap, spacing the row for content nobody can see.
-       The wrapper takes the note's own breakpoint rather than the note taking
-       the wrapper's: the note is hidden on phones because the toolbar has no
-       room for it, and that is still true after a keep. */
     <span
       /* `flex-wrap`: the question is much wider than the pair it replaces, and
          at 390px it does not fit on one line beside its own two answers. The
          cluster is a single child of the toolbar's wrap, so without this the
          answers would be pushed off the edge rather than under the question. */
-      className={`${count === 0 ? "hidden md:flex" : "flex"} flex-wrap items-center gap-[8px]`}
+      className="flex flex-wrap items-center gap-[8px]"
     >
-      {keptCount >= 1 && (
-        <span className="font-mono text-[11px] text-fg-locked hidden md:inline">
-          {recommendationsCopy.auto.keptNote(String(keptCount))}
-        </span>
-      )}
       {/* The question replaces both bulk controls rather than only the one
           tapped, for the same reason `busy` disables both: they read the same
           count and act on the same rows, so a sweep offered beside an unanswered

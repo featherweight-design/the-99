@@ -62,7 +62,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={0}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -76,7 +75,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={5}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -89,61 +87,12 @@ describe("ClearAutoButton", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the kept note only when keptCount >= 1", () => {
-    const { rerender } = render(
-      <ClearAutoButton
-        count={5}
-        keptCount={0}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(
-      screen.queryByText(recommendationsCopy.auto.keptNote("0")),
-    ).not.toBeInTheDocument();
-
-    rerender(
-      <ClearAutoButton
-        count={5}
-        keptCount={3}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(
-      screen.getByText(recommendationsCopy.auto.keptNote("3")),
-    ).toBeInTheDocument();
-  });
-
-  // Design table state 7: the keptNote must survive the button's absence.
-  // Before the fix, keptNote was rendered inside the early `if (count === 0) return null`
-  // guard, so it disappeared with the button.
-  it("shows the keptNote even when count is 0 and the button is absent", () => {
-    render(
-      <ClearAutoButton
-        count={0}
-        keptCount={4}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText(recommendationsCopy.auto.keptNote("4"))).toBeInTheDocument();
-  });
-
-  // With neither a note nor a button, the wrapper is an empty flex child that
+  // With no button to show, the wrapper is an empty flex child that
   // still collects the toolbar's gap. Nothing to say means nothing rendered.
-  it("renders no element at all when there is neither a count nor a kept note", () => {
+  it("renders no element at all when there is no count", () => {
     const { container } = render(
       <ClearAutoButton
         count={0}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -153,30 +102,12 @@ describe("ClearAutoButton", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  // The same emptiness one breakpoint down: at a count of 0 the kept note is the
-  // only content, and it is desktop-only, so on a phone the wrapper would sit in
-  // the toolbar's flex row spacing it for something nobody can see.
-  it("keeps the wrapper out of the mobile toolbar when only the note remains", () => {
-    const { container } = render(
-      <ClearAutoButton
-        count={0}
-        keptCount={4}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(container.firstElementChild).toHaveClass("hidden", "md:flex");
-  });
-
   // Both bulk controls read the same count, so a toolbar showing one and not
   // the other would say that count means two things.
   it("offers Keep all beside the sweep, and neither at a count of 0", () => {
     const { rerender } = render(
       <ClearAutoButton
         count={5}
-        keptCount={2}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -188,7 +119,6 @@ describe("ClearAutoButton", () => {
     rerender(
       <ClearAutoButton
         count={0}
-        keptCount={2}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -204,7 +134,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={5}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -226,7 +155,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={5}
-        keptCount={0}
         onClear={vi.fn()}
         onKeepAll={vi.fn()}
         {...flags}
@@ -243,7 +171,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={3}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={onKeepAll}
@@ -291,7 +218,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={3}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={vi.fn()}
@@ -318,7 +244,6 @@ describe("ClearAutoButton", () => {
   // pass reopens a question nobody asked for.
   it("forgets an unanswered question once the count reaches 0", async () => {
     const props = {
-      keptCount: 0,
       onClear: vi.fn(),
       pending: false,
       onKeepAll: vi.fn(),
@@ -357,7 +282,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={3}
-        keptCount={0}
         onClear={vi.fn()}
         pending={false}
         onKeepAll={onKeepAll}
@@ -389,7 +313,6 @@ describe("ClearAutoButton", () => {
     render(
       <ClearAutoButton
         count={3}
-        keptCount={0}
         onClear={onClear}
         pending={false}
         onKeepAll={vi.fn()}
@@ -661,14 +584,10 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     ).toBeInTheDocument();
   });
 
-  // Design table state 7 again, this time end to end. The component keeps the
-  // note past the button's absence, but the toolbar used to gate the whole
-  // component on the auto count — so at zero the note went with it.
-  it("keeps the kept-note in the toolbar after the last auto card is gone", async () => {
+  it("draws no Clear all once the last auto card is gone", async () => {
     renderBuilder([card3]);
 
     expect(screen.queryByRole("button", { name: /Clear all/ })).not.toBeInTheDocument();
-    expect(screen.getByText(recommendationsCopy.auto.keptNote("1"))).toBeInTheDocument();
   });
 
   it("a kept row survives the sweep", async () => {
@@ -903,7 +822,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
   // A keep takes no card, so there is no receipt strip and no Undo — an Undo
   // would have to write `auto = true` back across the rows the player has just
   // declared theirs. The receipts are the tags leaving, the controls going
-  // absent, the kept note, and one spoken line.
+  // absent, and one spoken line.
   it("keeps every auto card and offers no way back", async () => {
     keepAllAutoCards.mockResolvedValue(2);
 
@@ -919,10 +838,9 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
 
     await revalidate([keptCard("sol-ring", "Sol Ring"), keptCard("arcane-signet", "Arcane Signet")]);
 
-    // The toolbar goes quiet: both controls absent, the kept note the survivor.
+    // The toolbar goes quiet: both controls absent.
     expect(screen.queryByRole("button", { name: /Keep all/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Clear all/ })).not.toBeInTheDocument();
-    expect(screen.getByText(recommendationsCopy.auto.keptNote("2"))).toBeInTheDocument();
   });
 
   it("announces the keep once, counting the whole deck as the player's", async () => {

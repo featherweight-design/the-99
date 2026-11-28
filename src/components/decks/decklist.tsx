@@ -188,8 +188,6 @@ type DecklistProps = {
   onUnresolvedExpandedChange?: (expanded: boolean) => void;
   /** Number of untouched auto cards — passed to the group toolbar. */
   autoCount?: number;
-  /** Number of non-auto cards — kept fill cards and player additions alike. */
-  keptCount?: number;
   /** Whether a sweep is in-flight. */
   sweepPending?: boolean;
   keepAllPending?: boolean;
@@ -288,7 +286,6 @@ export function Decklist({
   onGroupingChange,
   onUnresolvedExpandedChange,
   autoCount = 0,
-  keptCount = 0,
   sweepPending = false,
   keepAllPending = false,
   sweptRows = null,
@@ -541,7 +538,7 @@ export function Decklist({
 
   // The toolbar's right slot while a draft exists. Needs both answers: a deck
   // with no version has no vN to count against, and a set with nothing in it has
-  // nothing to count. Null in either case, and the kept note keeps the slot.
+  // nothing to count. Null in either case, and the slot stays empty.
   const draftNote =
     pendingChanges.size > 0 && pendingVersion !== null
       ? deckVersioningCopy.pending.toolbarNote(pendingChanges.size, pendingVersion)
@@ -1010,7 +1007,6 @@ export function Decklist({
             view={view}
             onViewChange={chooseView}
             autoCount={autoCount}
-            keptCount={keptCount}
             sweepPending={sweepPending}
             keepAllPending={keepAllPending}
             autoControls={autoControls}
@@ -1111,7 +1107,6 @@ export function Decklist({
           view={view}
           onViewChange={chooseView}
           autoCount={autoCount}
-          keptCount={keptCount}
           sweepPending={sweepPending}
           keepAllPending={keepAllPending}
           autoControls={autoControls}
@@ -1264,7 +1259,6 @@ export function Decklist({
         view={view}
         onViewChange={chooseView}
         autoCount={autoCount}
-        keptCount={keptCount}
         sweepPending={sweepPending}
         keepAllPending={keepAllPending}
         autoControls={autoControls}

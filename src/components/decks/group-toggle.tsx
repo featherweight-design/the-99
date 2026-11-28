@@ -85,8 +85,6 @@ type GroupToggleProps = {
   onViewChange: (v: DeckView) => void;
   /** Number of untouched auto cards. The button is absent at 0. */
   autoCount?: number;
-  /** Number of non-auto cards — kept fill cards and player additions alike. */
-  keptCount?: number;
   sweepPending?: boolean;
   keepAllPending?: boolean;
   /** Absent on surfaces with no fill to answer for. */
@@ -110,10 +108,7 @@ type GroupToggleProps = {
   onSortAnnounce?: (message: string) => void;
   /**
    * The draft's own note for this slot (#389, surface 1) — `n of these differ
-   * from vN`. While it is set the auto cluster's kept note stands down: the
-   * slot holds one sentence, and "37 cards are yours now" beside "12 of these
-   * differ from v2" is two counts of the same list that answer different
-   * questions. The bulk controls themselves are untouched.
+   * from vN`. It is the one sentence the slot holds while a draft exists.
    */
   draftNote?: string | null;
   /**
@@ -174,7 +169,6 @@ export function GroupToggle({
   view,
   onViewChange,
   autoCount = 0,
-  keptCount = 0,
   sweepPending = false,
   keepAllPending = false,
   autoControls,
@@ -220,7 +214,7 @@ export function GroupToggle({
   // against the other clusters; from `md:` every `order` resets and the row reads as before.
   const phoneRows = Boolean(stats || notes);
   const phoneRow2 = autoCount > 0 || lockAvailable || filter === "all";
-  const actCluster = lockAvailable || Boolean(draftNote) || autoCount > 0 || keptCount > 0;
+  const actCluster = lockAvailable || Boolean(draftNote) || autoCount > 0;
   return (
     /* Toggle bar container: mobile p=9px 16px | desktop p=14px 26px 10px.
        The strip sits INSIDE this container, above the bottom border, so the
@@ -299,12 +293,12 @@ export function GroupToggle({
         <span className="hidden md:block md:flex-1" aria-hidden />
         {phoneRows && <span className="order-1 h-0 basis-full md:hidden" aria-hidden />}
 
-        {/* The auto-lifecycle cluster — the kept note, Keep all, Clear all auto.
+        {/* The auto-lifecycle cluster — Keep all, Clear all auto.
             Absent at zero, disabled only while one of its own writes runs. Not
-            gated on autoCount here: state 7 keeps the kept-note after the last
-            auto card goes, and the component decides its own absence. */}
+            gated on autoCount here: the component decides its own absence at
+            zero. */}
         {/* CLUSTER 2 — act on the cards. One flex child, in both note forms.
-            `clear-auto.tsx` already wraps the KEPT note with the bulk pair; the
+            `clear-auto.tsx` wraps the bulk pair; the
             draft note used to sit outside that wrapper as a child of this row,
             which made the handoff's stated invariant — the row wraps between
             clusters and never inside one — false in exactly the variant nobody
@@ -319,8 +313,8 @@ export function GroupToggle({
                toolbar at every count of zero. The same predicate as the
                hairline, for the same reason.
                The wrapper also takes its CONTENTS' breakpoint, exactly as
-               `clear-auto.tsx` makes its own take the kept note's. Below `md:`
-               both notes are hidden and a zero-count auto cluster renders
+               `clear-auto.tsx` makes its own. Below `md:`
+               the draft note is hidden and a zero-count auto cluster renders
                nothing, so an unconditional wrapper would be an empty flex child
                collecting the toolbar's 7px gap and spacing the row for content
                nobody can see. `empty:hidden` covers the remaining case — a
@@ -341,10 +335,6 @@ export function GroupToggle({
         {autoControls && (
           <ClearAutoButton
             count={autoCount}
-            // Zeroed while the draft speaks for this slot — see `draftNote`.
-            // The cluster's own absence test reads it, so a deck with no auto
-            // cards left drops the wrapper rather than keeping an empty one.
-            keptCount={draftNote ? 0 : keptCount}
             onClear={autoControls.onClear}
             pending={sweepPending}
             onKeepAll={autoControls.onKeepAll}

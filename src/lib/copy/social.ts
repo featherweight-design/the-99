@@ -133,7 +133,6 @@ export const socialCopy = {
     back: "‹ Friends",
     since: (since: string) => `Friend ${since}`, // `since` is friends.since's "since Oct 2"
     head: (name: ThirdPartyName) => personText`${name}’s wishlist`,
-    viewOnly: "view only",
     emptyTitle: (name: ThirdPartyName) => personText`${name}’s wishlist is empty`,
     emptyBody: (name: ThirdPartyName) => personText`When ${name} adds a card, it shows here with how many they want until they have them.`,
     // The strip under a friend's head (menu and Home, PR 7). Placeholder words, for /copy-review.
@@ -448,8 +447,6 @@ export const spareCopy = {
   close: "Close",
   /** The section's head: the title's words and how many friends have one. */
   section: (friendCount: number) => `Friends with a spare · ${friendCount}`,
-  /** Beside the head: nothing here can be taken or asked for in the app (Q3). */
-  viewOnly: "view only",
   /** The pods a friend's share reaches the reader through, listed as `shares with A and B`. */
   via: (pods: readonly ThirdPartyName[]) => personText`shares with ${listNames(pods)}`,
   count: (spareCount: number) => spares(spareCount),
