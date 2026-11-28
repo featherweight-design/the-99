@@ -33,7 +33,7 @@ export const landingCopy = {
     /** Headline A, chosen. */
     title: "Your next commander is already in your binder.",
     /** READINESS-audit: the tricolon tightened. */
-    line: "The 99 shows every commander your cards can build, then builds the deck from them. You buy only what’s missing.",
+    line: "The 99 looks for every commander in your collect and then helps you build a deck from them. Anything left is yours to buy or pull.",
   },
   /** The hero phone is drawn with a made-up collection; the fit figures belong to the example, not to anyone. */
   phone: {
@@ -43,7 +43,7 @@ export const landingCopy = {
   },
   launch: {
     regionLabel: "Launch list",
-    title: "Get in when it opens",
+    title: "Join when The 99 is ready for launch",
     /** Ships as written: invite-only until launch, and the list is told the day it opens. */
     body: "The 99 is invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */
@@ -71,7 +71,7 @@ export const landingCopy = {
   numbers: {
     regionLabel: "The catalog today",
     commanders: "commanders",
-    commandersWithProse: "with a write-up on why to build them",
+    commandersWithProse: "with descriptions about their build type",
     precons: "precons",
     combos: "combos tracked",
     cards: "cards",
@@ -79,28 +79,28 @@ export const landingCopy = {
   loop: {
     eyebrow: "How it works",
     /** READINESS-audit finding 13: "binder" stays in the headline alone; the collection is "your cards" everywhere else. */
-    title: "From your cards to a finished deck",
+    title: "There's something hidden in that beat-up cardboard box",
     /** READINESS-audit Copy table: the Free chip and "always, no credits, no limits" cut, said once. */
     free: "All four are free.",
     steps: [
       { icon: "collection", title: "Bring your collection", line: "Upload a CSV from the app you use now, or paste a list.", points: ["Reads counts, sets and foils", "Sync a newer export any time"] },
-      { icon: "commanders", title: "See what you can build", line: "Every commander your cards can build, ranked by how much of its deck you already own.", points: ["Why each one fits, in a sentence", "Discover the ones you don’t own yet"] },
+      { icon: "commanders", title: "See what you can build", line: "Every commander your cards can build, ranked by what you already have to support it.", points: ["Why each one fits, in a sentence", "Discover the ones you don’t own yet"] },
       { icon: "decks", title: "Build from what you own", line: "The 99 fills the deck from your cards first and marks what’s missing.", points: ["Analysis, stats and brackets", "Combos you’re one card from"] },
-      { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, with cheaper stand-ins and friends’ spares first.", points: ["Prices from Mana Pool", "Borrow before you buy"] },
+      { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade your friends before you buy"] },
     ],
   },
   /** Bring your collection (public landing PR 7a). The export guides are `collection-sources.ts`, shared with the first run. */
   bring: {
     eyebrow: "Bring your collection",
     title: "Start with the cards you already own",
-    lead: "Most of The 99 reads your collection, so it comes in first.",
+    lead: "The 99 leans on your collection as a foundation, so it comes in first.",
     firstTimer: {
       title: "New to all this?",
       /** Audit: "Start here" dropped. */
-      lead: "No collection app, just a box of cards? Start with a few and add the rest later.",
+      lead: "No collection app, just a box of cards? Once you join, start building your collection in The 99.",
       steps: [
-        { b: "Pick the precons you own.", rest: "Once you have an account, each box goes in whole, commander included." },
-        { b: "Add the rest as you go.", rest: "Scan cards with your phone’s camera, or search for them by name, once you have an account." },
+        { b: "Pick the precons you own.", rest: "Every card in the precon can be automatically added to your collection." },
+        { b: "Add the rest as you go.", rest: "Search for cards by name or scan them with your phone’s camera." },
       ],
     },
     appsLabel: "Already use an app?",
@@ -108,11 +108,11 @@ export const landingCopy = {
   written: {
     eyebrow: "Commander and precon pages",
     /** READINESS-audit finding 11: "Most", never "Every". The figure is the catalog's own count. */
-    title: (commanderCount: number) => `A write-up on why to build ${commanderCount.toLocaleString("en-US")} commanders`,
+    title: (commanderCount: number) => `Overviews for how to build around ${commanderCount} commanders`,
     /** The count is missing: say what the page does, claim no figure. */
     titleNoCount: "Commander pages say why to build them",
     /** Finding 11: "Almost every precon". Said by the sentences that are true of what was drawn. */
-    leadBoth: "Most commander pages open with why it’s worth building. Almost every precon has an Overview. Both are free to read.",
+    leadBoth: "Descriptions about each commander's play style, plus a detailed overview of (almost) every single precon ever released.",
     leadCommanders: "Most commander pages open with why it’s worth building. It’s free to read.",
     leadPrecon: "Almost every precon has an Overview. It’s free to read.",
     commanderKicker: "Why this commander",
@@ -133,10 +133,10 @@ export const landingCopy = {
     /** The section's header, as on the board: it stays through the start, every step and the end. */
     eyebrow: "Try it",
     title: "See it work before you join",
-    lead: (toolCountText: string) => `A made-up player\u2019s cards and ${toolCountText} of the tools, working the way they do for members.`,
+    lead: (toolCountText: string) => `A simulated player’s collection with The 99's tools, giving you an idea of how they work.`,
     /** The start card, inside the frame: its heading, its paragraph and its button. */
     startTitle: (player: string) => `Try it on ${player}\u2019s cards`,
-    startBody: (player: string, toolCountText: string) => `${player} is a made-up player with a real-looking binder. Step through ${toolCountText} of the tools, the way you would with your own cards. Nothing you select is saved, and nothing costs a credit. It opens full screen.`,
+    startBody: (player: string, toolCountText: string) => `${player} is a made-up player with a real-looking binder. Step through ${toolCountText} of the tools, the way you would with your own cards.`,
     start: "Start",
     /** Start's label while the demo's data loads, and the line under it when that fails (pressing Start again retries). */
     loading: "Loading",
@@ -220,7 +220,7 @@ export const landingCopy = {
   credits: {
     eyebrow: "Free and credits",
     /** Shipped (`creditsPageCopy.title` echoes it): the core is free, writing is what credits are for. */
-    title: "The core is free. Credits are for writing.",
+    title: "The core is free. Credits for tailored responses.",
     /** Shipped (`creditsPageCopy.viewsFree`). */
     lead: "Browsing is always free. Anything we write just for you uses a credit.",
     welcome: {
@@ -228,7 +228,7 @@ export const landingCopy = {
       note: (dayCount: number) => `when you join, for ${dayCount} days`,
     },
     /** READINESS-audit finding 11 DEFECT: "1 free credit a day", and it comes back 24 hours after use (never "+1", never "free run"). */
-    daily: { figure: "1", label: "free credit a day", note: "back 24 hours after you use it" },
+    daily: { figure: "1", label: "free credit a day", note: "daily refresh 24 hours after you use it" },
     /** The picture under the block: fifteen diamonds, three over each writing tool. */
     threeTimes: (creditCount: number) => `${creditCount} credits = each writing tool, three times`,
     /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. The finding-11 qualifier rides only while the 2-credit rule is live. */
@@ -239,8 +239,8 @@ export const landingCopy = {
      *  at its low cost. The qualifier rides only while the 2-credit rule for Suggested changes is live. */
     costStrip: "What one run costs",
     twice: "That covers every tool at least twice before you spend a thing.",
-    twiceV2: "That covers every tool at least twice (Suggested changes, up to 10 changes) before you spend a thing.",
-    keepGoing: "Keep going with a pack or the monthly plan.",
+    twiceV2: "That covers nearly every tool at least twice before you spend a thing.",
+    keepGoing: "If you like the results, you can purchase a credit pack or a monthly plan.",
     /** Welcome credits off: no "keep going" without a first stretch to keep going from. */
     moreCredits: "More credits come in a pack or a monthly plan.",
     costLink: "What credits cost",
@@ -309,7 +309,7 @@ export const landingCopy = {
     foot: "Credits are bought once you have an account. Browsing stays free either way.",
   },
   close: {
-    title: "Your cards already know what to build.",
+    title: "There's a killer deck in there somewhere.",
   },
   footer: {
     /** READINESS-audit finding 12: Scryfall and Mana Pool are credited in the Fan Content passages that follow. */
