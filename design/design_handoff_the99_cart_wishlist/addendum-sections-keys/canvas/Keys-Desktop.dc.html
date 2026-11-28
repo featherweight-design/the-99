@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys on desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2808px; height: 6300px; box-sizing: border-box; padding: 48px 64px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 80px; row-gap: 60px; align-items: start">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="12">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: center">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: {{c.tagBg}}; color: {{c.tagFg}}">{{c.tag}}</span>
+<p style="margin: 0; font-size: 22px; font-weight: 700">{{c.title}}</p>
+</div>
+<p style="margin: 0; font-size: 15px; color: #b9b1a3">{{c.note}}</p>
+<img src="{{c.src}}" alt="{{c.title}}" style="width: 1300px; height: {{c.hpx}}; border-radius: 10px; display: block">
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2808,"height":6300}}'>
+class Component extends DCLogic {
+renderVals() {
+const T = { tag: 'TODAY', tagBg: '#3a342d', tagFg: '#d6cfc2' }, N = { tag: 'PROPOSED', tagBg: '#cf8745', tagFg: '#1a120a' };
+const C = (k, title, note, src, h) => ({ ...k, title, note, src, hpx: h + 'px' });
+return { cells: [
+C(T, 'K0 · Collection', 'A bare line between the chips and the list.', '/_blob/79541d6c383a53413127469a4d677ac2', 900),
+C(N, 'K0 · Collection', 'The same line inside the hairline key box.', '/_blob/ed333b2dfdae46df655a94a600cd8d42', 900),
+C(T, 'K3 · Deck page, Shopping', 'Already in the hairline keys box; the Shopping key in 10.5px type.', '/_blob/65fba41490cf23f20106174bc3660569', 1000),
+C(N, 'K3 · Deck page, Shopping', 'The same box, both keys in the mark key’s type; wraps from md (it waited for lg).', '/_blob/5168bf75393c59a18d45b729837f7843', 1000),
+C(T, 'K4 · Consider', 'A filled panel holds the key and its two notes.', '/_blob/e4fadfda1952c6d3f346b28e93a687ce', 1000),
+C(N, 'K4 · Consider', 'The hairline key box instead: no fill, same notes.', '/_blob/9ec6856c2932d98d870902d41b11cf08', 1000),
+C(T, 'K5 · /decks', 'A bare line over the tile grid.', '/_blob/59cb287912bde3055784edc63e05d1ff', 760),
+C(N, 'K5 · /decks', 'The line in the key box, spanning the grid.', '/_blob/067a34d59c35fc734d11454e2ad221be', 760),
+C(T, 'K6 · Upgrade result', 'A bare line between the facts and the commander group.', '/_blob/604c1d94a695dcb55b6bc3df4fbf0691', 900),
+C(N, 'K6 · Upgrade result', 'The line in the key box.', '/_blob/c68a95c19297e163caeb484de5d94431', 900),
+C(T, 'K7 · All-decks cart', 'The key sits at the far end of the view switch’s row.', '/_blob/be11ac423dc505a10c4452b320d38210', 700),
+C(N, 'K7 · All-decks cart', 'The key in its box, on its own line above the column header.', '/_blob/2102bbd2838bde7717c5b7da147edc29', 700)
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys on Collection's grid, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1928px; height: 7300px; box-sizing: border-box; padding: 48px 64px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 120px; row-gap: 80px; align-items: start">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="11">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 22px; font-weight: 700">{{p.title}}</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #b9b1a3; height: 66px">{{p.note}}</p>
+<div style="display: flex; gap: 60px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #3a342d; color: #d6cfc2">TODAY</span>
+<img src="{{p.today}}" alt="{{p.todayAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block; opacity: .92">
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #cf8745; color: #1a120a">PROPOSED</span>
+<img src="{{p.prop}}" alt="{{p.propAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block">
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1928,"height":7300}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = (title, note, today, prop, h) => ({ title, note, today, prop, hpx: h + 'px', todayAlt: title + ', today', propAlt: title + ', proposed' });
+return { pairs: [
+P('K0 · Collection, the house key', 'Proposed: the same three columns, now in the hairline key box every key shares. No fill, 12px corners.', '/_blob/f01222e313c1de0e546558993e72b804', '/_blob/da60d9546a5d0986e8d8c8bd0c0c6f5a', 1000),
+P('K2 · Deck page, All', 'The mark key in the keys box. Today it wraps as a line; proposed it sits on three columns. 6 entries here, up to 10.', '/_blob/7f5fd9be8f4ddc31befdb82d5d947df5', '/_blob/f24e56a0a2d2a726bba97b8504a16979', 900),
+P('K3 · Deck page, Shopping', 'Today the Shopping key is 2 columns and the mark key under it wraps. Proposed both share the same three columns.', '/_blob/299cbeae34aa962d00dba58bb5798fb4', '/_blob/c929b1cd6fa5fc7360451b3cadb23e60', 1050),
+P('K4 · Consider', 'Five entries, always. Today a wrapping line in a filled panel; proposed 3 + 2 in the hairline box. Tiles stay 2 across (Q1: keep 3).', '/_blob/57ab76439a2573a25cf329e22cc018fa', '/_blob/a77b7579409b4fb1db0fe02530e90192', 1100),
+P('K4 · Top-off list', 'Today the key sits right under Clear all selections. Proposed: in the key box, 14px below the button.', '/_blob/5ac83f5ecdfb65500a351e5568626a21', '/_blob/d0bbc853c04c86c5fc49d1fae0b1481a', 900),
+P('K5 · /decks, 3 entries', 'Today the three entries wrap wherever their words end; proposed one row of three equal columns.', '/_blob/e17a7fe7d14515ce2b35154bd0c788c4', '/_blob/a8471fa20d8a8364d73251db189724b8', 900),
+P('K5 · /decks, 1 entry', 'One entry looks the same either way: it sits in the first column.', '/_blob/0366162ee42367907e25363765cdaee9', '/_blob/d62f33a83edf10b3742d76ec24f1de0a', 800),
+P('K6 · Upgrade result, 3', 'Between the facts and the list. Fixture facts: game changer, extra turns, tutor. Today a line; proposed three columns.', '/_blob/8f5ffce1661695e77a2aa8b6361d9c9d', '/_blob/bb42d8090bd595cc88484834d9543554', 844),
+P('K6 · Upgrade result, 1', 'One fact looks the same either way. Four facts would be 3 + 1.', '/_blob/25784ef8f91d2abb878aaa48e8e9f425', '/_blob/40a95e0e08ca2066a30966008121e5c0', 844),
+P('K7 · All-decks cart', 'Today the key shares the view switch’s row. Proposed: the switch alone, and the key on its own line above the list.', '/_blob/75166aad91647fdc9cd0a9aee7f707d8', '/_blob/5009f72e34dcf2bcef771917fb3f3dab', 1000),
+P('K7 · Cart, no friends', 'Buy alone: today beside the switch, proposed in the first column above the list.', '/_blob/cb54961d9d22bfb768fbd093f2d66dcb', '/_blob/0dcd0193c44313eef9f32b82fffa193b', 1000)
+] };
+}
+}
+</script>
+</body>
+</html>
