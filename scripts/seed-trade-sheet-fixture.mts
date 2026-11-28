@@ -70,6 +70,13 @@ const { rows: yourCards } = await db.execute<{ oracle_id: string }>(sql`
   order by c.oracle_id offset 200 limit 60`);
 if (theirCards.length < 16 || yourCards.length < 12) throw new Error("not enough cards on this branch");
 const R = theirCards.map((r) => r.oracle_id);
+// Vee holds 70 spares, past one page of the picker's 60 tiles (the picker-search probe's Show more).
+const { rows: bulkCards } = await db.execute<{ oracle_id: string }>(sql`
+  select c.oracle_id from cards c where c.layout = 'normal' and c.image_uri is not null and c.type_line not like 'Basic%'
+    and exists (select 1 from printings p where p.oracle_id = c.oracle_id)
+    and not exists (select 1 from collection_items ci where ci.user_id = ${viewer} and ci.oracle_id = c.oracle_id)
+  order by c.oracle_id offset 400 limit 70`);
+if (bulkCards.length < 70) throw new Error("not enough cards on this branch for Vee");
 const { rows: faces } = await db.execute<{ oracle_id: string }>(sql`
   select oracle_id from cards where commander_legal and layout = 'normal' and type_line like 'Legendary Creature%'
     and art_crop_uri is not null order by oracle_id offset 50 limit 3`);
@@ -96,6 +103,7 @@ const rin = await mk("Rin", R.slice(0, 8), faces[0]?.oracle_id ?? null);
 const sol = await mk("Sol", R.slice(8, 11), faces[1]?.oracle_id ?? null);
 const tam = await mk("Tam", R.slice(11, 14), null);
 const uma = await mk("Uma", R.slice(14, 16), faces[2]?.oracle_id ?? null);
+const vee = await mk("Vee", bulkCards.map((r) => r.oracle_id), null);
 // The reader's cards as a friend sees them: only those spare (a deck can hold the rest).
 const Y = (await loadFriendSpares(rin.id, yourCards.map((r) => r.oracle_id))).filter((s) => s.friend.publicId === me.publicId && s.spare > 0).map((s) => s.oracleId);
 if (Y.length < 20) throw new Error(`only ${Y.length} of the reader's cards are spare`);
@@ -132,6 +140,12 @@ for (const [i, [key, answer, marks]] of rinPast.entries()) {
 }
 const rinOffer = must("Rin proposes", await trades.proposeTrade(rin.id, me.publicId, { theirs: [Y[6], Y[7]], yours: [R[5], R[6]] }));
 out("TRADE_THEIRS", rinOffer.id);
+await pause();
+
+// Vee: one declined offer so Vee's tab draws the trades head (and its Propose press) over 70 spares (the picker's search).
+const veeMade = must("propose to Vee", await trades.proposeTrade(viewer, vee.publicId, { theirs: [bulkCards[0].oracle_id], yours: [Y[3]] }));
+const vh = await head(viewer, veeMade.id);
+must("Vee declines", await trades.answerTrade(vee.id, veeMade.id, vh.round, vh.at, "no"));
 await pause();
 
 // Sol: the reader's offer, Sol's counter; then the reader's own open offer, holding the cap, with Y[6] (also in Rin's offer).

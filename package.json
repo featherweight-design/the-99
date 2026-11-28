@@ -69,6 +69,7 @@
     "probe:spares-search": "node scripts/probe-spares-search.mjs",
     "probe:spares-wishlist": "node scripts/probe-spares-wishlist.mjs",
     "probe:friend-trades-sheet": "node scripts/probe-friend-trades-sheet.mjs",
+    "probe:friend-trades-picker": "node scripts/probe-friend-trades-picker.mjs",
     "probe:friend-trades-wanted": "node scripts/probe-friend-trades-wanted.mjs",
     "probe:friend-trades-p7": "node scripts/probe-friend-trades-p7.mjs",
     "probe:friend-trades-p8": "node scripts/probe-friend-trades-p8.mjs",

@@ -643,7 +643,7 @@ export const sparesSearchCopy = {
     placeholderCompact: "Name or type…",
     aria: "Search spares by name or type",
   },
-  result: (shown: number, total: number) => (shown === total ? `${total} spares` : `${shown} of ${total} spares`),
+  result: (shown: number, total: number) => (shown === total ? `${total.toLocaleString("en-US")} spares` : `${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} spares`),
   wanted: {
     label: "Wanted",
     wishlist: "On your wishlist",
@@ -658,6 +658,8 @@ export const sparesSearchCopy = {
     heading: (query: string) => (query ? `No spares match “${query}”.` : "No spares match those filters."),
     body: (friend: string | ThirdPartyName) =>
       personText`Search looks at each card’s name and type line, so “wizard” or “saga” works. ${friend} may still have it in a deck.`,
+    /** Your own spares: the first sentence only, since nobody else holds them. */
+    bodyOwn: "Search looks at each card’s name and type line, so “wizard” or “saga” works.",
     keepSearch: "Keep only search",
     clear: "Clear all filters",
   },
