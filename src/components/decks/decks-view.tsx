@@ -1133,8 +1133,10 @@ export function DecksView({
               wide ? (
                 <>
                   {/* Search leads, and is the only control allowed to shrink —
-                      `min-w-0` on the chassis's leading group is what lets it. */}
-                  <div className="min-w-0 flex-auto">
+                      `min-w-0` on the chassis's leading group is what lets it. Keyed apart from the compact row's
+                      field: the chassis unwraps this fragment, so an unkeyed div would reuse the compact input and
+                      `autoFocus` (mount-only) would never fire on the hand-off. */}
+                  <div key="wide-search" className="min-w-0 flex-auto">
                     <DeckSearchField
                       value={state.filters.search}
                       onChange={(search) => onFilters({ ...state.filters, search })}
@@ -1211,7 +1213,7 @@ export function DecksView({
                 // Compact's row is `search (flex) · sort · Filters` (STATES §6): the field is on the row and filters as the
                 // reader types, so the sheet never carries it. The cart's narrow field, which fits beside a badged
                 // Filters pill at 320px.
-                <div className="min-w-0 flex-auto">
+                <div key="compact-search" className="min-w-0 flex-auto">
                   <DeckSearchField
                     value={state.filters.search}
                     onChange={(search) => onFilters({ ...state.filters, search })}
