@@ -14,6 +14,8 @@ export type Entry = {
   id: number;
   range: Range;
   matches: Match[];
+  /** The text the page shows for this entry when it is not the range's own text: a field's placeholder (the range selects the field). */
+  visible: string | null;
   /** The first match decides it: a row with a `readOnly` reason cannot be edited. */
   readOnly: string;
   /** The ancestors (host included) whose overflow clips what the range draws. */
@@ -60,11 +62,24 @@ export function scanPage(index: RowIndex, root: Element = document.body): Entry[
     }
     return hit;
   };
-  const add = (range: Range, matches: Match[], host: Element) => {
-    out.push({ id: out.length, range, matches, readOnly: matches[0].row.readOnly, clips: clipsOf(host) });
+  const add = (range: Range, matches: Match[], host: Element, visible: string | null = null) => {
+    out.push({ id: out.length, range, matches, visible, readOnly: matches[0].row.readOnly, clips: clipsOf(host) });
+  };
+
+  // A field draws its placeholder only while it is empty. The placeholder is an attribute, not a text node, so the field itself is the
+  // outline: the range selects it, and the entry carries the placeholder as the text the page shows.
+  const visitField = (el: Element) => {
+    const placeholder = squash(el.getAttribute("placeholder") ?? "");
+    if (placeholder === "" || (el as HTMLInputElement | HTMLTextAreaElement).value !== "" || !shown(el)) return;
+    const matches = find(placeholder);
+    if (matches.length === 0) return;
+    const range = document.createRange();
+    range.selectNode(el);
+    add(range, matches, el, placeholder);
   };
 
   const visit = (el: Element) => {
+    if ((el.tagName === "INPUT" || el.tagName === "TEXTAREA") && !el.hasAttribute(OVERLAY_ATTR)) return visitField(el);
     if (skipped(el) || !shown(el)) return;
     const nodes = [...el.childNodes];
     const direct = nodes.filter((n) => n.nodeType === Node.TEXT_NODE && squash((n as Text).data) !== "");

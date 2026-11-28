@@ -43,6 +43,29 @@ describe("scanPage", () => {
   });
 });
 
+describe("scanPage, a field's placeholder", () => {
+  it("finds the placeholder of an empty field as its own entry, outlined on the field and showing the placeholder text", () => {
+    document.body.innerHTML = `<input type="search" placeholder="Zzyzx gadget heading"><textarea placeholder="{n} picks"></textarea>`;
+    const found = scanPage(index);
+    expect(found.map((e) => e.matches[0].row.key)).toEqual(["a#title", "a#count"]);
+    expect(found[0].visible).toBe("Zzyzx gadget heading");
+    expect(found[0].range.startContainer).toBe(document.body);
+    expect(found[0].range.endOffset - found[0].range.startOffset).toBe(1);
+  });
+
+  it("leaves a placeholder alone when the field holds a value (the page draws the value, not the placeholder), or the placeholder is not copy", () => {
+    document.body.innerHTML = `<input placeholder="Zzyzx gadget heading" value="typed"><input placeholder="Search anything else"><input placeholder="">`;
+    expect(scanPage(index)).toEqual([]);
+  });
+
+  it("never scans a field's own overlay nodes and gives a text entry no override", () => {
+    document.body.innerHTML = `<div ${OVERLAY_ATTR}><input placeholder="Zzyzx gadget heading"></div><h1>Zzyzx gadget heading</h1>`;
+    const found = scanPage(index);
+    expect(found).toHaveLength(1);
+    expect(found[0].visible).toBeNull();
+  });
+});
+
 describe("entryAt", () => {
   const at = (id: number, x: number, y: number, w: number, h: number) => ({ entry: { id } as never, box: { x, y, w, h }, clipped: false }) as Placed;
   it("takes the smallest box that holds the point, so a word inside a paragraph wins", () => {
