@@ -23,6 +23,7 @@ import {
 } from "../../../lib/precons/pick";
 import { mirrorUrl } from "../../../lib/url/mirror";
 import { ColourPips } from "../../ui/colour-pips";
+import { useMinWidth } from "../../ui/use-min-width";
 import { DeckSearchField } from "../deck-filter-column";
 import { ToastFrame, useToastClock } from "../../collection/edit-toast";
 import { PendingReporter } from "../../shell/pending-reporter";
@@ -76,6 +77,8 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
   const router = useRouter();
   const { userId: account } = useAuth();
   const [q, setQ] = useState(initial.q);
+  // `md`, as the list view: the pips sit on their own line under the search below it, drawn as the Filters sheets draw them.
+  const wide = useMinWidth("(min-width: 768px)");
   const [colours, setColours] = useState<string[]>(initial.colours);
   const [ticked, setTicked] = useState<ReadonlyMap<string, PickEdition>>(new Map());
   // Boxes that landed this visit, in order, with their entries: the receipt Done and the way back carry.
@@ -262,7 +265,9 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
           <div ref={searchWrap} className="min-w-0 flex-1">
             <DeckSearchField value={q} onChange={onSearch} size="sheet" placeholder={preconsCopy.list.search} />
           </div>
-          <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />
+          {wide
+            ? <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />
+            : <ColourPips form="sheet" value={colours} onToggle={onColour} />}
         </div>
         <p className="m-[10px_0_0] font-mono text-[10.5px] text-[color:var(--fg-faint)] md:text-[11px]">
           {preconsCopy.list.result(shown.length, rows.length, "newest")}

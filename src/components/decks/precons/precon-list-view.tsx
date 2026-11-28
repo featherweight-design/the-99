@@ -206,7 +206,10 @@ export function PreconListView({
     })),
   ];
 
-  const pips = <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />;
+  // Below `md` the row draws what the Filters sheets draw, 44px pips (40 under 390); from `md` the wide pips as shipped.
+  const pips = wide
+    ? <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />
+    : <ColourPips form="sheet" value={colours} onToggle={onColour} narrowStep />;
   const toggle = (
     <ViewToggle options={VIEWS} value={view} onChange={onView} compact={!wide} className={wide ? "ml-[2px]" : ""} />
   );

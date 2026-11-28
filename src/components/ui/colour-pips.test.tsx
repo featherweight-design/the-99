@@ -128,6 +128,21 @@ describe("chassisCopy.colour", () => {
   });
 
 
+  it("steps the sheet form to 40px pips at 8px gaps under 390px, only when asked", () => {
+    const { rerender } = render(<ColourPips value={[]} onToggle={() => {}} form="sheet" narrowStep />);
+    for (const pip of screen.getAllByRole("switch")) {
+      expect(pip.className).toContain("size-[44px]");
+      expect(pip.className).toContain("max-[389px]:size-[40px]");
+      expect(pip.style.width).toBe("");
+    }
+    expect(screen.getByRole("group").className).toContain("gap-[10px] max-[389px]:gap-[8px]");
+    rerender(<ColourPips value={[]} onToggle={() => {}} form="sheet" />);
+    expect(screen.getAllByRole("switch")[0].style.width).toBe("44px");
+    expect(screen.getByRole("group").className).not.toContain("max-[389px]");
+    rerender(<ColourPips value={[]} onToggle={() => {}} form="wide" narrowStep />);
+    expect(screen.getAllByRole("switch")[0].style.width).toBe("22px");
+  });
+
   it("draws a coarse pointer's 44px slot per pip, with no gap, only when asked", () => {
     const { rerender } = render(<ColourPips value={[]} onToggle={() => {}} form="wide" touchSlots />);
     const slotted = screen.getAllByRole("switch");
