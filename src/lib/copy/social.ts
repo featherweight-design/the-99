@@ -5,6 +5,9 @@
 
 import { joinNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 
+/** A count with thousands separators, kept out of the copy editor's `{hN}` slots by living outside the string. */
+const n = (x: number) => x.toLocaleString("en-US");
+
 /** `A`, `A and B`, `A, B, and C` over names, as `Intl.ListFormat` writes it; each name stays a name. */
 const listNames = (names: readonly ThirdPartyName[]): PersonParts =>
   new Intl.ListFormat("en-US", { type: "conjunction" })
@@ -643,7 +646,7 @@ export const sparesSearchCopy = {
     placeholderCompact: "Name or type…",
     aria: "Search spares by name or type",
   },
-  result: (shown: number, total: number) => (shown === total ? `${total.toLocaleString("en-US")} spares` : `${shown.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} spares`),
+  result: (shown: number, total: number) => (shown === total ? `${n(total)} spares` : `${n(shown)} of ${n(total)} spares`),
   wanted: {
     label: "Wanted",
     wishlist: "On your wishlist",
