@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck menu sheet, Rename</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Cinzel:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes scrimIn{from{opacity:0}to{opacity:1}}
+
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;box-sizing:border-box;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#EDE6D8">
+<div style="position:absolute;left:16px;right:16px;top:10px;display:flex;align-items:center;gap:8px">
+<button type="button" aria-label="Search decks" style="all:unset;width:44px;height:44px;box-sizing:border-box;border:1px solid #3A3229;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#EDE6D8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+<span style="flex:1"></span>
+<button type="button" aria-label="Sort decks" style="all:unset;width:44px;height:44px;box-sizing:border-box;border:1px solid #3A3229;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#C0B8A6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M8 4l-3 3M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3"/></svg></button>
+<button type="button" style="all:unset;height:44px;box-sizing:border-box;border:1px solid #3A3229;border-radius:10px;padding:0 13px;font-size:14px;color:#EDE6D8">Filter decks</button>
+</div>
+<div style="position:absolute;left:16px;right:16px;top:66px;display:flex;justify-content:space-between;font:400 12.5px/1 'IBM Plex Mono',monospace;color:#A59C89"><span>No filters on</span><span style="text-decoration:underline">Clear all filters</span></div>
+<div style="position:absolute;left:16px;top:94px;font:400 12.5px/1 'IBM Plex Mono',monospace;color:#A59C89">5 decks</div>
+<div style="position:absolute;left:0;right:0;top:118px;height:1px;background:#2B241B"></div><div style="position:absolute;left:16px;top:134px;width:358px;border:1px solid #3A3229;border-radius:14px;overflow:hidden;background:#1E1A15">
+<div style="position:relative;height:250px;overflow:hidden">
+<img src="/_blob/1440722611927bfe082f58ccef1008f8" alt="" style="position:absolute;left:-6%;top:-70px;width:112%;display:block">
+<div style="position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(to top,rgba(20,17,14,.92),rgba(20,17,14,0))"></div>
+<div style="position:absolute;left:14px;right:14px;bottom:12px">
+<div style="font:700 21px/1.15 'Cinzel',serif;color:#EDE6D8;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ashen Banner Pact</div>
+<div style="font:400 12.5px/1.4 'IBM Plex Mono',monospace;color:#C0B8A6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ashling, the Limitless · Mono red</div>
+</div>
+<button type="button" aria-label="Actions for Ashen Banner Pact" aria-expanded="true" style="all:unset;position:absolute;top:8px;right:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<span style="width:26px;height:26px;box-sizing:border-box;border:1px solid #3A3229;border-radius:7px;background:#29241F;color:#EDE6D8;font:500 13px/1 'IBM Plex Mono',monospace;letter-spacing:1px;display:flex;align-items:center;justify-content:center">…</span></button>
+</div>
+<div style="padding:12px 14px 14px">
+<div style="display:flex;gap:8px;align-items:center">
+<span style="font:400 12px/1 'IBM Plex Mono',monospace;color:#CF8745;background:rgba(207,135,69,.14);border-radius:6px;padding:6px 9px">To buy</span>
+<span style="font:400 12px/1 'IBM Plex Mono',monospace;color:#C0B8A6;border:1px solid #3A3229;border-radius:6px;padding:5px 9px">Upgraded</span>
+</div>
+<div style="height:4px;border-radius:99px;background:#29241F;margin-top:14px"><div style="width:62%;height:4px;border-radius:99px;background:#CF8745"></div></div>
+</div>
+</div><div style="position:absolute;left:16px;top:464px;width:358px;border:1px solid #3A3229;border-radius:14px;overflow:hidden;background:#1E1A15">
+<div style="position:relative;height:250px;overflow:hidden">
+<img src="/_blob/a774de9f0a1c145b7d58f048eca3f872" alt="" style="position:absolute;left:-6%;top:-60px;width:112%;display:block">
+<div style="position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(to top,rgba(20,17,14,.92),rgba(20,17,14,0))"></div>
+<div style="position:absolute;left:14px;right:14px;bottom:12px">
+<div style="font:700 21px/1.15 'Cinzel',serif;color:#EDE6D8;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Giada's Choir</div>
+<div style="font:400 12.5px/1.4 'IBM Plex Mono',monospace;color:#C0B8A6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Giada, Font of Hope · Mono white</div>
+</div>
+<button type="button" aria-label="Actions for Giada's Choir" aria-expanded="false" style="all:unset;position:absolute;top:8px;right:8px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<span style="width:26px;height:26px;box-sizing:border-box;border:1px solid #3A3229;border-radius:7px;background:#14110E;color:#C0B8A6;font:500 13px/1 'IBM Plex Mono',monospace;letter-spacing:1px;display:flex;align-items:center;justify-content:center">…</span></button>
+</div>
+<div style="padding:12px 14px 14px">
+<div style="display:flex;gap:8px;align-items:center">
+<span style="font:400 12px/1 'IBM Plex Mono',monospace;color:#CF8745;background:rgba(207,135,69,.14);border-radius:6px;padding:6px 9px">To buy</span>
+<span style="font:400 12px/1 'IBM Plex Mono',monospace;color:#C0B8A6;border:1px solid #3A3229;border-radius:6px;padding:5px 9px">Upgraded</span>
+</div>
+<div style="height:4px;border-radius:99px;background:#29241F;margin-top:14px"><div style="width:62%;height:4px;border-radius:99px;background:#CF8745"></div></div>
+</div>
+</div><nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:74px;box-sizing:border-box;padding-bottom:34px;display:flex;background:#14110E;border-top:1px solid #2B241B"><a href="#" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;text-decoration:none;color:#A59C89" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span style="font:400 10.5px/1 'IBM Plex Mono',monospace;white-space:nowrap">Home</span></a><a href="#" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;text-decoration:none;color:#A59C89" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span style="font:400 10.5px/1 'IBM Plex Mono',monospace;white-space:nowrap">Collection</span></a><a href="#" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;text-decoration:none;color:#A59C89" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l4 3 4-6 4 6 4-3-2 11H6z"/></svg><span style="font:400 10.5px/1 'IBM Plex Mono',monospace;white-space:nowrap">Commanders</span></a><a href="#" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;text-decoration:none;color:#CF8745" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="17" rx="2"/><path d="M3.5 6.5v12a2 2 0 0 0 2 2H15"/></svg><span style="font:400 10.5px/1 'IBM Plex Mono',monospace;white-space:nowrap">Decks</span></a><a href="#" style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:12px;text-decoration:none;color:#A59C89" ><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><circle cx="17" cy="8" r="2.6"/><path d="M16.5 13.5c2.4.2 4 1.9 4.5 4.5"/></svg><span style="font:400 10.5px/1 'IBM Plex Mono',monospace;white-space:nowrap">Friends</span></a></nav><div aria-hidden="true" style="position:absolute;inset:0;background:rgba(20,17,14,.72);"></div><div role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="position:absolute;left:0;right:0;bottom:291px;display:flex;flex-direction:column;box-sizing:border-box;background:#1E1A15;border-top:1px solid #3A3229;border-radius:20px 20px 0 0;padding:20px 20px 26px;box-shadow:0 -20px 50px rgba(0,0,0,.5)"><div aria-hidden="true" style="width:40px;height:4px;border-radius:2px;background:#3A3229;margin:0 auto 20px"></div><div style="display:flex;align-items:center;gap:6px;padding:0 6px 16px;border-bottom:1px solid #2B241B"><button type="button" aria-label="Back to actions" style="all:unset;width:44px;height:44px;margin:-10px 0 -10px -12px;display:flex;align-items:center;justify-content:center;color:#EDE6D8;cursor:pointer;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div style="min-width:0"><div id="sheet-title" style="font:600 16px/20px 'IBM Plex Sans',sans-serif;color:#EDE6D8">Rename</div><div style="font:400 12px/16px 'IBM Plex Mono',monospace;color:#948B78;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ashen Banner Pact</div></div></div><div style="padding-top:4px"><div style="padding:8px 6px 0"><label for="rn" style="display:block;font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#948B78">Deck name</label><input id="rn" value="Ashen Banner Pact" style="all:unset;box-sizing:border-box;display:block;width:100%;height:48px;margin-top:8px;padding:0 14px;border:1px solid #CF8745;border-radius:10px;background:#14110E;font:400 16px/1 'IBM Plex Sans',sans-serif;color:#EDE6D8"><div style="display:flex;gap:10px;margin-top:14px"><button type="button" style="all:unset;flex:1;height:48px;box-sizing:border-box;border:1px solid #3A3229;border-radius:10px;display:flex;align-items:center;justify-content:center;font:500 15px/1 'IBM Plex Sans',sans-serif;color:#EDE6D8">Cancel</button><button type="button" style="all:unset;flex:1;height:48px;box-sizing:border-box;border-radius:10px;background:#CF8745;display:flex;align-items:center;justify-content:center;font:500 15px/1 'IBM Plex Sans',sans-serif;color:#14110E">Save</button></div></div></div></div><div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:291px;background:#2A2A2C;display:flex;align-items:center;justify-content:center;font:400 12px/1 'IBM Plex Mono',monospace;color:#8E8E93">keyboard</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

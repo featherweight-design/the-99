@@ -1,0 +1,147 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-11-28T16:40:00Z"
+},
+"title": "Deck tile menu on phones",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1600,
+"h": 1560,
+"title": "Main · the pick, calls and questions · R1"
+},
+"Play.dc.html": {
+"x": 1680,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "▶ Prototype · tap ⋯, scrim, Move, ‹",
+"is_interactive": true
+},
+"P0-Today.dc.html": {
+"x": 2150,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "P0 · Today: the dropdown hides its last row (390)"
+},
+"P1-All-rows.dc.html": {
+"x": 2620,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "P1 · Sheet, every row, wishlist sync on (390×844)"
+},
+"P2-No-wishlist.dc.html": {
+"x": 3090,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "P2 · Sheet, wishlist sync off: no Keep off row (390×844)"
+},
+"P3-Tallest.dc.html": {
+"x": 3560,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "P3 · Tallest today: hidden by a Settings rule, capped at 78% and scrolling (390×844)"
+},
+"P3b-Tallest-end.dc.html": {
+"x": 4030,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "P3b · Same, scrolled to the end: the fade moves to the top edge (390×844)"
+},
+"P4-Move.dc.html": {
+"x": 1680,
+"y": 964,
+"w": 390,
+"h": 844,
+"title": "P4 · Move: the sheet steps in, ‹ and Back step out (390×844)"
+},
+"P5-Delete.dc.html": {
+"x": 2150,
+"y": 964,
+"w": 390,
+"h": 844,
+"title": "P5 · Delete: the confirm in the same sheet (390×844)"
+},
+"P6-Rename.dc.html": {
+"x": 2620,
+"y": 964,
+"w": 390,
+"h": 844,
+"title": "P6 · Rename: the sheet rides the keyboard (390×844, keyboard up)"
+},
+"S1-All-rows-360.dc.html": {
+"x": 3090,
+"y": 964,
+"w": 360,
+"h": 740,
+"title": "S1 · 360×740, every row"
+},
+"S2-No-wishlist-360.dc.html": {
+"x": 3530,
+"y": 964,
+"w": 360,
+"h": 740,
+"title": "S2 · 360×740, no Keep off row"
+},
+"S3-Tallest-360.dc.html": {
+"x": 3970,
+"y": 964,
+"w": 360,
+"h": 740,
+"title": "S3 · 360×740, tallest: capped at 577, scrolling"
+},
+"X1-Fade-cue.dc.html": {
+"x": 1680,
+"y": 1928,
+"w": 390,
+"h": 844,
+"title": "X1 · Option 1, not taken: dropdown plus a fade cue"
+},
+"X2-Grouped.dc.html": {
+"x": 2150,
+"y": 1928,
+"w": 390,
+"h": 844,
+"title": "X2 · Option 2, not taken: rare rows behind More"
+},
+"Motion.dc.html": {
+"x": 2620,
+"y": 1928,
+"w": 1460,
+"h": 1040,
+"title": "M · Open/close motion, tap outside and Back"
+}
+},
+"order": [
+"Main.dc.html",
+"Play.dc.html",
+"P0-Today.dc.html",
+"P1-All-rows.dc.html",
+"P2-No-wishlist.dc.html",
+"P3-Tallest.dc.html",
+"P3b-Tallest-end.dc.html",
+"P4-Move.dc.html",
+"P5-Delete.dc.html",
+"P6-Rename.dc.html",
+"S1-All-rows-360.dc.html",
+"S2-No-wishlist-360.dc.html",
+"S3-Tallest-360.dc.html",
+"X1-Fade-cue.dc.html",
+"X2-Grouped.dc.html",
+"Motion.dc.html"
+],
+"notes": {},
+"designSystems": []
+}
