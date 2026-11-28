@@ -1,0 +1,156 @@
+{
+ "collectionTour": {
+  "place": {
+   "cards": "Cards",
+   "sets": "Sets",
+   "proxies": "Proxies",
+   "history": "History",
+   "wishlist": "Wishlist",
+   "add": "Add cards"
+  },
+  "steps": [
+   [
+    "cards",
+    "Everything you own",
+    "Search, filter and sort every card. The Quick row finds the ones in no deck, two-card combos and game changers."
+   ],
+   [
+    "sets",
+    "How close you are to a set",
+    "Every set you hold cards in, newest first, with how much of its checklist you have."
+   ],
+   [
+    "proxies",
+    "What you’re printing",
+    "Every card your decks mark as a proxy. A proxy fills its slot and uses none of your copies."
+   ],
+   [
+    "history",
+    "Every change, and a way back",
+    "Every upload and edit from the last 90 days. A revert takes one back as of today."
+   ],
+   [
+    "wishlist",
+    "Cards you’re after",
+    "Cards you want that no deck is asking for. Friends see it, their spares list it first, and you hear when one gets cheaper."
+   ],
+   [
+    "add",
+    "New cards, as you get them",
+    "Search any card by name, or scan it with your camera, and set its printing, foil and how many. Nothing is saved until you press Save."
+   ]
+  ],
+  "foot": "Six stops · about a minute · ✕ skips the tour",
+  "lastFoot": "See this tour again from About › Collection."
+ },
+ "shared": {
+  "back": "Back",
+  "next": "Next",
+  "finish": "Finish",
+  "skip": "Skip the tour",
+  "kicker": "{n} of {count} · {place}",
+  "aboutPress": "Take the tour →"
+ },
+ "friendsTour": {
+  "place": "Friends",
+  "steps": [
+   [
+    "head",
+    "How friends see you",
+    "Your name and signature card go beside everything you share. Change either one here."
+   ],
+   [
+    "add",
+    "Friends join by link",
+    "Send a friend link, or show its QR code at the table. Nobody can find you by name."
+   ],
+   [
+    "requests",
+    "What’s waiting on you",
+    "When a friend asks for one of your spares or offers a trade, it lands here with its next step. An ask with no answer lapses after 14 days."
+   ],
+   [
+    "friends",
+    "Your friends",
+    "Each friend opens to their decks, wishlist and spares. The chips count their spares you want and your spares they want."
+   ],
+   [
+    "pods",
+    "The people you play with",
+    "A pod is a group of friends you play with. Tick one to share your spares with it, and open its Rule 0 check to compare everyone’s deck before a game."
+   ]
+  ],
+  "foot": "Five stops · ✕ skips the tour",
+  "lastFoot": "See this tour again from About › Friends."
+ },
+ "friendPageTour": {
+  "place": {
+   "decks": "Decks",
+   "wishlist": "Wishlist",
+   "spares": "Spares"
+  },
+  "steps": [
+   [
+    "decks",
+    "Colin’s decks",
+    "The decks Colin shares, newest first. Open one to see its whole list."
+   ],
+   [
+    "wishlist",
+    "What Colin is after",
+    "The cards Colin wants. A mark shows the ones you can spare, so you can offer one."
+   ],
+   [
+    "spares",
+    "What Colin can spare",
+    "Cards none of Colin’s decks need. Ask for one, or trade for it from both sides. Cards on your wishlist come first."
+   ]
+  ],
+  "foot": "Three stops · ✕ skips the tour",
+  "lastFoot": "See this tour again from About › Friends."
+ },
+ "deckTour": {
+  "place": {
+   "next": "Next step",
+   "mix": "Recommended mix",
+   "deck": "Your deck",
+   "analysis": "Analysis",
+   "tuning": "Tuning",
+   "games": "Games"
+  },
+  "steps": [
+   [
+    "next",
+    "What it needs next",
+    "The next thing this deck needs, with a press that does it. It changes as the list fills in."
+   ],
+   [
+    "mix",
+    "What a deck like this runs",
+    "Ramp, draw, removal, wipes and land against a common starting point. Press consider under a short one to find cards for it."
+   ],
+   [
+    "deck",
+    "The list",
+    "Every card, by type or by role. Shopping holds what you still need to buy, and the bar at the bottom adds a card by name."
+   ],
+   [
+    "analysis",
+    "What’s in it, and its bracket",
+    "Counts the game changers, mass land denial, extra turns, two-card combos and tutors, each opening to its cards, and shows the bracket that puts the deck in. Describe the deck here too: Suggested changes reads it."
+   ],
+   [
+    "tuning",
+    "Tools to tune it",
+    "Consider and Mana Balance are free. Suggested changes and Proposed cuts cost 1–2 credits. The tab takes you through it step by step."
+   ],
+   [
+    "games",
+    "How it plays",
+    "Log a game in seconds: who sat down, who won, what worked. Matchups and Suggested changes read them."
+   ]
+  ],
+  "foot": "Six stops · about a minute · ✕ skips the tour",
+  "lastFoot": "See this tour again from About › Decks."
+ }
+}

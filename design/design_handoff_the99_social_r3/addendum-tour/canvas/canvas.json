@@ -1,0 +1,58 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T22:00:00Z"
+ },
+ "title": "Help walkthroughs: Collection, Friends, Deck",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 2420,
+   "title": "Main · the calls, questions and copy · R6"
+  },
+  "Friends-New.dc.html": {
+   "x": 0,
+   "y": 2540,
+   "w": 4020,
+   "h": 2960,
+   "title": "Friends tour · a brand-new account (nothing yet)"
+  },
+  "Friends.dc.html": {
+   "x": 0,
+   "y": 5620,
+   "w": 4020,
+   "h": 2960,
+   "title": "Friends tour · the same stops, once there are friends"
+  },
+  "Friend-New.dc.html": {
+   "x": 0,
+   "y": 8700,
+   "w": 4020,
+   "h": 1960,
+   "title": "A friend’s page tour · a friend with nothing shared yet"
+  },
+  "Friend.dc.html": {
+   "x": 0,
+   "y": 10780,
+   "w": 4020,
+   "h": 1960,
+   "title": "A friend’s page tour · the same stops, once they share"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Friends-New.dc.html",
+  "Friends.dc.html",
+  "Friend-New.dc.html",
+  "Friend.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
