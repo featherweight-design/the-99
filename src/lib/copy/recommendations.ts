@@ -284,9 +284,7 @@ export const recommendationsCopy = {
     // "can’t cover" rather than "does not have": the collection does have these
     // cards. What it cannot do is cover two lists with one copy.
     introSplit: (cardCountText: string, missing: string, spokenFor: string) =>
-      `${cardCountText} cards this deck wants that your collection can’t cover: ${missing} you don’t own, and ${
-        spokenFor === '1' ? '1 you own but can’t spare' : `${spokenFor} you own but can’t spare`
-      }.`,
+      `${cardCountText} cards this deck wants that your collection can’t cover: ${missing} you don’t own, and ${spokenFor} you own but can’t spare.`,
     // Nothing unowned, something contested. A sentence of its own rather than
     // the split one with a zero in it: "0 you don't own" is a clause about
     // nothing.
