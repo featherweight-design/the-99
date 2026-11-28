@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T20:30:00Z"
+ },
+ "title": "Precon color filter row",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1640,
+   "h": 960,
+   "title": "Main \u00b7 R2, the sheet pips"
+  },
+  "R2-390.dc.html": {
+   "x": 1760,
+   "y": 0,
+   "w": 390,
+   "h": 1188,
+   "title": "R2 \u00b7 390 \u00b7 none, some, all on"
+  },
+  "R2-360.dc.html": {
+   "x": 2230,
+   "y": 0,
+   "w": 360,
+   "h": 1188,
+   "title": "R2 \u00b7 360 \u00b7 none, some, all on"
+  },
+  "R2-Desktop.dc.html": {
+   "x": 2670,
+   "y": 0,
+   "w": 1280,
+   "h": 876,
+   "title": "R2 \u00b7 desktop \u00b7 unchanged"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "R2-390.dc.html",
+  "R2-360.dc.html",
+  "R2-Desktop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
