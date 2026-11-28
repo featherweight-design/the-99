@@ -92,6 +92,26 @@ The three documented locks that protected some of them — `decks-builder.ts:105
 Separately, the bare `'—'` meaning "no value" is Data, and `— = no EDHREC figure` is a legend
 defining the glyph. Neither was ever in scope.
 
+## Copy never anticipates a reader's worry (Hugh, 2026-11-28)
+
+A UI string says what the control does and what it saves. It does not answer a worry the
+reader has not raised. Naming a worry plants it, can make a working feature look broken,
+and sets up the very thing the line says will not happen. This is the rule the `prose-pass`
+binding already carries ("Don't anticipate the reader's worries or behavior"); it applies to
+UI strings too.
+
+- **Not a loss:** a removed reassurance. When an edit cuts a "nothing is saved", "this is
+  free" or "no credit is used" clause that answers an unasked worry, that is the rule applied,
+  never a `STALE` or a lost disclosure. The example: on 2026-11-28 Hugh cut "Nothing you
+  select is saved, and nothing costs a credit. It opens full screen." from the landing demo's
+  start body (`landingCopy.demo.startBody`). A pass that flags that removal as a loss is the
+  instrument failing; leave it cut and never propose restoring it.
+- **Still allowed, and defended:** a real pre-action disclosure, said where the reader acts:
+  a charge, a credit spent, a deletion, a forfeit, something that cannot be undone. These
+  are Obligation or Recovery copy and keep their DEFEND class. The test: would the reader
+  be wrong, or harmed, if the line were absent? If yes it is a disclosure. If the line only
+  calms a worry the screen never raised, it is anticipation and goes.
+
 ## Frozen areas — flag drift, never edit
 
 - Strings quoted verbatim in a merged design handoff or a `READINESS.md` verdict.

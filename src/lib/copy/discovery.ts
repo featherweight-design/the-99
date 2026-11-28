@@ -5,6 +5,7 @@
 import type { AboutScreen, DeckView } from './about';
 import type { SwitchName } from '../flags/registry';
 import { suggestedChangesV2Cost } from './suggested-changes-v2-price';
+import { creditsCopy } from './credits';
 
 /** Each screen's name as the Reference and the "?" print it (README-r2, "Screens: every entry's `screen`"). */
 export const SCREEN_NAMES: Record<AboutScreen, string> = {
@@ -266,14 +267,13 @@ export const tourCopy = {
     },
     /**
      * The Credits stop (welcome credits addendum, 2026-11-12), /copy-review. It lights the welcome strip, drawn only while
-     * the strip is. The body says `spends credits` (one sentence over a list that holds a 2-credit row) and `each day's
-     * free ones` (the allowance is the reader's own, `dailyLimitFor`: one for most, more for a group), where the draft
-     * said `uses a credit` and `your free credit each day`. The foot points at the strip's own `Where they work`.
+     * the strip is. The body is the credits page's own line (`creditsCopy.viewsFree`, Hugh 2026-11-28), one source for
+     * every surface that says what is free. The foot points at the strip's own `Where they work`.
      */
     credits: {
       place: 'Credits',
       title: 'Where your credits go',
-      body: 'Browsing is always free. Anything we write just for you spends credits, and each day’s free ones go first.',
+      body: creditsCopy.viewsFree,
       foot: 'The full list: Where they work, on this line.',
     },
     look: {

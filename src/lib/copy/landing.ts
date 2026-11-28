@@ -4,6 +4,8 @@
 // the shipped Fan Content passages do not already credit. Strings marked shipped are reused verbatim from their module's
 // wording. US English, no em dashes. The open-sign-up wording is not here: it ships with the PR that opens sign-up.
 
+import { creditsCopy } from "./credits";
+
 export const landingCopy = {
   /** The link preview and search result for `/` while the landing draws. Caps: title 60, description 155. */
   meta: {
@@ -221,8 +223,8 @@ export const landingCopy = {
     eyebrow: "Free and credits",
     /** Shipped (`creditsPageCopy.title` echoes it): the core is free, writing is what credits are for. */
     title: "The core is free. Credits for tailored responses.",
-    /** Shipped (`creditsPageCopy.viewsFree`). */
-    lead: "Browsing is always free. Anything we write just for you uses a credit.",
+    /** The credits page's line, one source: `creditsCopy.viewsFree`. */
+    lead: creditsCopy.viewsFree,
     welcome: {
       label: "welcome credits",
       note: (dayCount: number) => `when you join, for ${dayCount} days`,

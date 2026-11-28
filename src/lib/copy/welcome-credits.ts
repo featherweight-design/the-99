@@ -1,7 +1,7 @@
 // Welcome credits R2 (launch D2): the Home strip, the `Where credits work` sheet and the /credits Welcome cell's line.
 // Handoff `design/design_handoff_the99_welcome_credits/` (`welcome-credits · copy strings.ts`), through /copy-review.
 // Figures arrive as arguments and dates as already-formatted days (`stripDay`, `sheetDay`): this module formats no
-// numbers and reads no clock. Reused shipped strings are not restated here: the L6 line is `creditsPageCopy.viewsFree`,
+// numbers and reads no clock. Reused shipped strings are not restated here: the L6 line is `creditsCopy.viewsFree` (the page's `creditsPageCopy.viewsFree` points at it),
 // the lock line `refreshCopy.firstRun.step2Locked`, the reason line `showcaseCopy.needsADeck`, and the rows are
 // `writtenForYouCopy.rows`.
 
