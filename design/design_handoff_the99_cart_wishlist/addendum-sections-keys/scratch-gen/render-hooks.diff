@@ -1,0 +1,84 @@
+diff --git a/src/components/card-search/card-search.tsx b/src/components/card-search/card-search.tsx
+index 1d35270..b3bd9fe 100644
+--- a/src/components/card-search/card-search.tsx
++++ b/src/components/card-search/card-search.tsx
+@@ -117,7 +117,7 @@ type CardSearchContextValue = {
+   retry: () => void;
+ };
+ 
+-const CardSearchContext = createContext<CardSearchContextValue | null>(null);
++export const CardSearchContext = createContext<CardSearchContextValue | null>(null);
+ 
+ /** The search, or null where the shell mounted none (the switch off, or signed out). */
+ export function useCardSearch(): CardSearchContextValue | null {
+diff --git a/src/components/decks/use-folded-shelves.ts b/src/components/decks/use-folded-shelves.ts
+index 8c4baf4..c09ec00 100644
+--- a/src/components/decks/use-folded-shelves.ts
++++ b/src/components/decks/use-folded-shelves.ts
+@@ -36,7 +36,7 @@ export function useStoredKeys(storageKey: string): {
+     (onStoreChange: () => void) => subscribeToKey(storageKey, onStoreChange),
+     [storageKey],
+   );
+-  const raw = useSyncExternalStore(subscribe, () => readRaw(storageKey), () => null);
++  const raw = useSyncExternalStore(subscribe, () => readRaw(storageKey), () => (globalThis as any).__STORE?.[storageKey] ?? null);
+   const keys = useMemo(() => parseFoldedShelves(raw), [raw]);
+ 
+   const has = useCallback((key: string) => keys.has(key), [keys]);
+diff --git a/src/components/help/help-root.tsx b/src/components/help/help-root.tsx
+index c6accc7..048e927 100644
+--- a/src/components/help/help-root.tsx
++++ b/src/components/help/help-root.tsx
+@@ -27,7 +27,7 @@ type HelpCtx = {
+   go: () => void;
+ };
+ 
+-const HelpContext = createContext<HelpCtx | null>(null);
++export const HelpContext = createContext<HelpCtx | null>(null);
+ 
+ /** The md breakpoint, read at the press: card details is answered only where its ? can be pressed. */
+ const DESKTOP = "(min-width: 768px)";
+diff --git a/src/components/social/spare-markers.tsx b/src/components/social/spare-markers.tsx
+index 32dd2a9..e1935f1 100644
+--- a/src/components/social/spare-markers.tsx
++++ b/src/components/social/spare-markers.tsx
+@@ -163,11 +163,11 @@ export function FriendSparesProvider({
+   children: React.ReactNode;
+ }) {
+   const key = useMemo(() => [...new Set(oracleIds)].sort().join(","), [oracleIds]);
+-  const [spares, setSpares] = useState<FriendSpare[]>([]);
+-  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
++  const [spares, setSpares] = useState<FriendSpare[]>(() => (globalThis as any).__SPARES ?? []);
++  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set((globalThis as any).__SPARES ? oracleIds : []));
+   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+   const [opened, setOpened] = useState<SpareCard | null>(null);
+-  const [asks, setAsks] = useState<AskStateLine[]>([]);
++  const [asks, setAsks] = useState<AskStateLine[]>(() => (globalThis as any).__ASKS ?? []);
+   // Moved by Try again: the read below runs once more for the same cards.
+   const [round, setRound] = useState(0);
+   // On open, the read is the opened card alone, skipped once it has landed this visit.
+diff --git a/src/components/ui/use-min-width.ts b/src/components/ui/use-min-width.ts
+index f5278b1..5ed2a19 100644
+--- a/src/components/ui/use-min-width.ts
++++ b/src/components/ui/use-min-width.ts
+@@ -27,7 +27,7 @@ export function useMinWidth(query: string): boolean {
+   return useSyncExternalStore(
+     subscribe,
+     () => window.matchMedia(query).matches,
+-    () => false,
++    () => { const w = (globalThis as any).__VW; const m = /min-width:\s*(\d+)/.exec(query); return w && m ? w >= +m[1] : false; },
+   );
+ }
+ 
+diff --git a/src/lib/swaps/context.tsx b/src/lib/swaps/context.tsx
+index bb5f703..7dba84f 100644
+--- a/src/lib/swaps/context.tsx
++++ b/src/lib/swaps/context.tsx
+@@ -59,7 +59,7 @@ export type SwapReceipt = {
+   cutLeft: number;
+ };
+ 
+-const SwapToolsContext = createContext<SwapTools | null>(null);
++export const SwapToolsContext = createContext<SwapTools | null>(null);
+ 
+ export function SwapToolsProvider({
+   deckId,

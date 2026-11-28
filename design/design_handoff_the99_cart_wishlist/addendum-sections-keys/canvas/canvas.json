@@ -1,0 +1,10 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-28T23:20:00Z"},"title":"Wishlist sections + keys on Collection's grid","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1400,"h":1500,"title":"Main · calls and questions (R1)"},
+"Wishlist-Phone.dc.html":{"x":1480,"y":0,"w":1868,"h":1880,"title":"W · Wishlist sections, phone (today | proposed)"},
+"Wishlist-Desktop.dc.html":{"x":3428,"y":0,"w":1428,"h":3340,"title":"W · Wishlist sections, desktop (today | proposed)"},
+"Keys-Phone.dc.html":{"x":0,"y":3460,"w":1928,"h":7300,"title":"K · Every key on phone: today | proposed, side by side"},
+"Keys-Desktop.dc.html":{"x":2008,"y":3460,"w":2808,"h":6300,"title":"K · Keys on desktop: today | proposed, or unchanged"}
+},
+"order":["Main.dc.html","Wishlist-Phone.dc.html","Wishlist-Desktop.dc.html","Keys-Phone.dc.html","Keys-Desktop.dc.html"],
+"notes":{},"designSystems":[]}

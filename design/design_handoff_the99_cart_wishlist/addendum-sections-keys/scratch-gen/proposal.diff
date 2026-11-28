@@ -1,0 +1,642 @@
+diff --git a/src/components/collection/collection-mark-key.tsx b/src/components/collection/collection-mark-key.tsx
+index c9810e8..90accaf 100644
+--- a/src/components/collection/collection-mark-key.tsx
++++ b/src/components/collection/collection-mark-key.tsx
+@@ -26,7 +26,7 @@ import { FoilMark } from "../cards/foil-mark";
+ import { foilMarkCopy } from "../../lib/copy/foil-mark";
+ import { ComboGlyph } from "../cards/combo-glyph";
+ import { AvailabilityGlyphBox } from "../ui/availability-marker";
+-import { MarkKey } from "../decks/mark-key";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ 
+ const ENTRIES = [
+   ...CARD_FACTS.map((fact) => ({
+@@ -90,7 +90,7 @@ const ENTRIES = [
+   },
+ ];
+ 
+-export function CollectionMarkKey({ className }: { className?: string }) {
++export function CollectionMarkKey({ className, boxed = true }: { className?: string; boxed?: boolean }) {
+   // The TILE grid needs `col-span-full` here, exactly as its `Show more` button does: a bare
+   // child of that grid takes one CARD CELL — one of two columns at 390px, and one of six
+   // ~178px columns at 1300px, stretched to the tile row's height with its entries wrapped
+@@ -98,7 +98,9 @@ export function CollectionMarkKey({ className }: { className?: string }) {
+   return (
+     // Room above and below on the phone (H7): it sat tight against the head and the
+     // first row, and read as part of either rather than as the key to both.
+-    <div className={["py-[10px] md:py-0", className].filter(Boolean).join(" ")}>
++    // In the key box (keys addendum K0, R2), like every key over a card list; Settings' Spares section, which is not a
++    // list, keeps the bare line.
++    <div className={[boxed ? `${KEY_BOX} my-[6px] md:my-0` : "py-[10px] md:py-0", className].filter(Boolean).join(" ")}>
+       {/* 3, matching the phone grid's own 3 columns (Hugh, 2026-10-03): 2 left every entry
+           sitting in the grid's left two-thirds, reading as the whole key shifted left of the
+           card grid above and below it, rather than landing on the same three vertical lines. */}
+diff --git a/src/components/decks/add-surface-mark-key.tsx b/src/components/decks/add-surface-mark-key.tsx
+index f4585c0..808938b 100644
+--- a/src/components/decks/add-surface-mark-key.tsx
++++ b/src/components/decks/add-surface-mark-key.tsx
+@@ -49,7 +49,7 @@ const ENTRIES = [
+ export function AddSurfaceMarkKey({ className }: { className?: string }) {
+   return (
+     <div className={className}>
+-      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} />
++      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} />
+     </div>
+   );
+ }
+diff --git a/src/components/decks/cart/cart-view.tsx b/src/components/decks/cart/cart-view.tsx
+index ebe2366..7b8a8c1 100644
+--- a/src/components/decks/cart/cart-view.tsx
++++ b/src/components/decks/cart/cart-view.tsx
+@@ -24,7 +24,10 @@ import { CartColumns, SpareColumnContext } from "./cart-columns";
+ import { NameFitProvider } from "./cart-facts";
+ import { CartGotItProvider, useCartGotIt } from "./cart-got-it";
+ import { BackBand } from "./back-band";
+-import { ShoppingKeyBuy, ShoppingKeySpare } from "../shopping-key";
++import { buyEntry } from "../shopping-key";
++import { KEY_BOX, MarkKey } from "../mark-key";
++import { useSpareKeyEntries } from "../../social/spare-key-item";
++import { gotItCopy } from "../../../lib/copy/i-got-it";
+ import { FriendSparesProvider, SparesSheetHost, usePageSpares } from "../../social/spare-markers";
+ import { TradeSheetHost } from "../../social/trade-sheet-host";
+ import { TradeFromList } from "../../social/trade-from-list";
+@@ -565,6 +568,7 @@ function CartBody({
+                   it stay put; focusable and named, so a keyboard reader can scroll it. Phone: the page scrolls. */}
+               {/* The provider sits OUTSIDE the scroll box: it draws the modal where it is mounted, and the dialog's
+                   scroll lock looks for a scrollable ancestor, so mounted inside it would let the cart scroll behind. */}
++              <CartKey view={view} lines={lines} read={readIds} selected={selected} showBuy={showKey} drawn={drawnIds} query={query} sparesRead={sparesRead} />
+               {byDeck ? null : <ByCardColumns view={view} lines={lines} read={readIds} selected={selected} query={query} hasFriends={hasFriends} />}
+               <CardDetailProvider>
+               {/* The spares-only modal a line's spare press opens (S5): inside this provider, since it opens card details. */}
+@@ -920,16 +924,34 @@ function CartKeyRow({
+   const reading = spares !== null && [...drawn].some((id) => !spares.loaded.has(id));
+   const failed = spares !== null && spareReadStatus(sparesRead, spares.loaded, spares.failed) === "failed";
+   const showSpare = v !== "friend" && spares !== null && !failed && (reading || [...drawn].some((id) => spares.byCard.has(id)));
+-  if (!viewSwitch && !showBuy && !showSpare) return null;
++  if (!viewSwitch) return null;
++  // The key left this row for its own line above the list (keys addendum K7): `CartKey`.
++  void showBuy; void showSpare;
++  return <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[10px]">{viewSwitch}</div>;
++}
++
++/**
++ * The cart's key (keys addendum K7): its own line above the list, on Collection's grid (three columns below md, one wrapping
++ * line from md), with the same entries and the same rules the row beside the switch drew: the spare items while a drawn
++ * line has a spare (or while spares are read, Loading A), never under By friend; the buy item while a line has the press.
++ */
++function CartKey({ view, lines, read, selected, showBuy, drawn, query, sparesRead }: {
++  view: CartViewMode; lines: SelectedLine[]; read: ReadonlySet<string>; selected: ReadonlySet<string>; showBuy: boolean;
++  drawn: ReadonlySet<string>; query: string; sparesRead: readonly string[];
++}) {
++  const spares = usePageSpares();
++  const withHeld = useWithHeld(lines, read, selected, { query });
++  const friendView = useByFriend(withHeld.lines, withHeld.held) !== null;
++  const v = shown(view, friendView);
++  const reading = spares !== null && [...drawn].some((id) => !spares.loaded.has(id));
++  const failed = spares !== null && spareReadStatus(sparesRead, spares.loaded, spares.failed) === "failed";
++  const showSpare = v !== "friend" && spares !== null && !failed && (reading || [...drawn].some((id) => spares.byCard.has(id)));
++  const spareEntries = useSpareKeyEntries({ among: drawn, reading });
++  const marks = [...(showSpare ? spareEntries : []), ...(showBuy ? [buyEntry()] : [])];
++  if (marks.length === 0) return null;
+   return (
+-    <div className="flex flex-wrap items-center justify-between gap-x-[14px] gap-y-[10px]">
+-      {viewSwitch ?? <span />}
+-      {showBuy || showSpare ? (
+-        <span className="flex flex-wrap items-center gap-x-[14px] gap-y-[6px]">
+-          {showSpare ? <ShoppingKeySpare among={drawn} reading={reading} /> : null}
+-          {showBuy ? <ShoppingKeyBuy /> : null}
+-        </span>
+-      ) : null}
++    <div data-cart-key className={`${KEY_BOX} my-[12px] md:mb-[12px] md:mt-0`}>
++      <MarkKey marks={marks} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
+     </div>
+   );
+ }
+diff --git a/src/components/decks/consider-panel.tsx b/src/components/decks/consider-panel.tsx
+index 811809e..7758843 100644
+--- a/src/components/decks/consider-panel.tsx
++++ b/src/components/decks/consider-panel.tsx
+@@ -19,6 +19,7 @@ import { preferByTypeGap, tallyTypes, typeDeficits } from "../../lib/decks/fill-
+ import type { ProvenanceForm } from "../../lib/decks/price";
+ import { SuggestionTile } from "./suggestion-tile";
+ import { AddSurfaceMarkKey } from "./add-surface-mark-key";
++import { KEY_BOX } from "./mark-key";
+ import type { Bracket } from "../../lib/bracket/types";
+ import type { NoteCounts } from "../../lib/bracket/card-note";
+ import { ConsiderToolbar, type SortKey } from "./consider-toolbar";
+@@ -602,13 +603,11 @@ export function ConsiderPanel({
+               Unconditional, unlike the decklist's: a shelf is a WINDOW capped at `SHELF_CAP`
+               behind a `Show all`, so "no Game Changer on this screen" is not "none among the
+               candidates". See `AddSurfaceMarkKey`. */}
+-          <DeckBox className="!mt-0 mb-[14px]">
+-            <div className="flex flex-col gap-[8px] px-[14px] py-[12px] md:px-[16px]">
+-              <AddSurfaceMarkKey />
+-              <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyAdd}</p>
+-              <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyFolded}</p>
+-            </div>
+-          </DeckBox>
++          <div className={`${KEY_BOX} mb-[14px]`}>
++            <AddSurfaceMarkKey />
++            <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyAdd}</p>
++            <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyFolded}</p>
++          </div>
+ 
+           {shelves.map((shelf, i) => (
+             <ShelfSection
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index 3b06c67..be9b2de 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -67,7 +67,7 @@ import type { PendingChangeMove } from "./pending-change";
+ import { UnresolvedGroup } from "./unresolved-group";
+ import { SweepReceipt } from "./clear-auto";
+ import type { SweptRow } from "../../app/decks/actions";
+-import { MarkKey } from "./mark-key";
++import { KEY_BOX, MarkKey } from "./mark-key";
+ import { ShoppingKey } from "./shopping-key";
+ import { buildMarkKeyEntries } from "./mark-key-entries";
+ import { lockedCardsCopy } from "../../lib/copy/locked-cards";
+@@ -78,7 +78,7 @@ import { reveal } from "../../lib/ui/reveal";
+ 
+ /** The keys' box at the TOP of a list (Hugh 2026-11-27: a long page's key is met before its first row; a foot is
+  *  only for a small section that fits in view, which no list here is). A hairline box that vanishes when no key draws. */
+-const KEYS_HEAD = "flex flex-col gap-[8px] rounded-[12px] border border-[color:var(--border)] px-[14px] py-[11px] md:px-[16px] empty:hidden";
++const KEYS_HEAD = KEY_BOX;
+ 
+ // Role order for Shopping groups — matches ROLE_TARGETS keys.
+ const SHOPPING_ROLE_ORDER: Array<"ramp" | "draw" | "removal" | "wipes"> = [
+@@ -492,14 +492,14 @@ export function Decklist({
+   const keyLine = onLockModeChange && filter === "all" ? (
+     <div className="grid">
+       <div className={`[grid-area:1/1] ${lockMode ? "invisible" : ""}`}>
+-        <MarkKey marks={markKey} regionAria={markKeyRegion} />
++        <MarkKey marks={markKey} regionAria={markKeyRegion} phoneColumns={3} />
+       </div>
+       {/* The key as it will read once a card is locked, held in the cell and never seen: the first
+           lock adds an entry to the key, and at 390 that can wrap it to a second line. Reserving the
+           room means the slot is the same before and after any lock, so locking moves nothing. */}
+       {!markKey.some((m) => m.id === "locked") && (
+         <div aria-hidden="true" className="[grid-area:1/1] invisible">
+-          <MarkKey marks={markKeyIfLocked} regionAria={markKeyRegion} />
++          <MarkKey marks={markKeyIfLocked} regionAria={markKeyRegion} phoneColumns={3} />
+         </div>
+       )}
+       <div className={`[grid-area:1/1] ${lockMode ? "" : "invisible"}`}>
+@@ -509,7 +509,7 @@ export function Decklist({
+   ) : lockMode ? (
+     <LockModeLine count={lockedCardCount} />
+   ) : (
+-    <MarkKey marks={markKey} regionAria={markKeyRegion} />
++    <MarkKey marks={markKey} regionAria={markKeyRegion} phoneColumns={3} />
+   );
+   // The toolbar's lock props, identical on all three of its mounts.
+   const lockProps = {
+diff --git a/src/components/decks/decks-mark-key.tsx b/src/components/decks/decks-mark-key.tsx
+index 4835c72..ed39911 100644
+--- a/src/components/decks/decks-mark-key.tsx
++++ b/src/components/decks/decks-mark-key.tsx
+@@ -1,6 +1,6 @@
+ import { deckNoticesCopy } from "../../lib/copy/notices";
+ import type { DeckListItem } from "../../lib/decks/read";
+-import { MarkKey, type MarkKeyEntry } from "./mark-key";
++import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
+ import { NoticeMark } from "./notice-tag";
+ import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
+ import { socialCopy } from "../../lib/copy/social";
+@@ -39,8 +39,8 @@ export function DecksMarkKey({ decks, friends = false }: {
+   }
+   if (marks.length === 0) return null;
+   return (
+-    <li data-decks-mark-key className="col-span-full flex-none">
+-      <MarkKey marks={marks} regionAria={copy.regionAria} />
++    <li data-decks-mark-key className={`col-span-full flex-none ${KEY_BOX}`}>
++      <MarkKey marks={marks} regionAria={copy.regionAria} phoneColumns={3} />
+     </li>
+   );
+ }
+diff --git a/src/components/decks/mark-key.tsx b/src/components/decks/mark-key.tsx
+index 69f06df..8c4b2fd 100644
+--- a/src/components/decks/mark-key.tsx
++++ b/src/components/decks/mark-key.tsx
+@@ -30,6 +30,13 @@
+ import type { ReactNode } from "react";
+ import { proxyCopy } from "../../lib/copy/proxies";
+ 
++/**
++ * THE KEY BOX (keys addendum K0, R2): every key at the top of a card list sits in this one box, the deck page's keys box
++ * made the house container. A hairline, 12px corners, no fill, so it reads as a legend over the list and never as a
++ * card in it. A box with more than the key (Lock cards, Consider's notes) stacks them inside at 8px.
++ */
++export const KEY_BOX = "flex flex-col gap-[8px] rounded-[12px] border border-solid border-[color:var(--border)] px-[14px] py-[11px] md:px-[16px] empty:hidden";
++
+ export type MarkKeyEntry = { id: string; sample: ReactNode; word: string };
+ 
+ export function MarkKey({
+diff --git a/src/components/decks/precons/upgrade/result-view.tsx b/src/components/decks/precons/upgrade/result-view.tsx
+index b1c0aa6..b34557c 100644
+--- a/src/components/decks/precons/upgrade/result-view.tsx
++++ b/src/components/decks/precons/upgrade/result-view.tsx
+@@ -18,7 +18,7 @@ import { comboAwarenessCopy } from "../../../../lib/copy/combo-awareness";
+ import { ComboGlyph } from "../../../cards/combo-glyph";
+ import { FactTooltip } from "../../../cards/fact-tooltip";
+ import { FoldedMarks, type FoldMark } from "../../../cards/folded-marks";
+-import { MarkKey } from "../../mark-key";
++import { KEY_BOX, MarkKey } from "../../mark-key";
+ import { factComboEntries } from "../../mark-key-entries";
+ import { StrategyIcon } from "../../strategy-icon";
+ import { CardDetailTrigger, useCardDetailIfAny } from "../../../cards/card-detail-context";
+@@ -248,7 +248,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
+         </div>
+         {!demo && <UpgradePriceLine store={panel.priceStore} toBuy={run.toBuy} dated={run.pricesDated} />}
+       </div>
+-      {keyEntries.length > 0 && <MarkKey marks={keyEntries} regionAria={cardMarkCopy.keyRegionAria} />}
++      {keyEntries.length > 0 && <div className={KEY_BOX}><MarkKey marks={keyEntries} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} /></div>}
+       {run.refunded && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.short(run.bracketTarget ?? run.bracketAfter ?? 0, run.pairs.length)}</p>}
+       {changed && box && lead && (
+         <section className="flex flex-col gap-[8px]">
+diff --git a/src/components/decks/shopping-key.tsx b/src/components/decks/shopping-key.tsx
+index 14f0ddf..794b5c4 100644
+--- a/src/components/decks/shopping-key.tsx
++++ b/src/components/decks/shopping-key.tsx
+@@ -15,7 +15,8 @@ import { swapToolsCopy } from "../../lib/copy/swap-tools";
+ import { formatLimit } from "../../lib/swaps/limit";
+ import { OVER_LIMIT_RING } from "./buy-tag";
+ import { useGotIt } from "./got-it-context";
+-import { SpareKeyItem, usePageSpares } from "../social/spare-key-item";
++import { SpareKeyItem, useSpareKeyEntries } from "../social/spare-key-item";
++import { MarkKey, type MarkKeyEntry } from "./mark-key";
+ 
+ const ITEM = "flex items-center gap-[7px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]";
+ 
+@@ -23,53 +24,57 @@ export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
+   const gotIt = useGotIt();
+   const tools = useSwapTools();
+   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
+-  const spares = usePageSpares();
+-  const spareShown = spares !== null && spares.byCard.size > 0;
+-  if ((!gotIt && !spareShown) || shoppingCount === 0) return null;
++  const spares = useSpareKeyEntries({});
++  if ((!gotIt && spares.length === 0) || shoppingCount === 0) return null;
++  // Collection's grid (keys addendum K3): three columns below md, lined up with the mark key under it in the same keys box,
++  // and one wrapping line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
++  const entries: MarkKeyEntry[] = [];
++  if (gotIt && tools) entries.push(swapEntry());
++  entries.push(...spares);
++  if (gotIt) {
++    entries.push(buyEntry());
++    if (tools) entries.push(overEntry(tools.limitCents));
++  }
+   return (
+-    <div
+-      data-testid="shopping-key"
+-      // Phone: a two-column grid. From lg (where the Shopping row goes to one line): one wrapping row. It sits in
+-      // the keys' box at the foot of the list (R3-YourDeck), which owns the spacing.
+-      className="grid grid-cols-2 items-center gap-x-[12px] gap-y-[6px] lg:flex lg:flex-wrap lg:gap-x-[22px]"
+-    >
+-      {gotIt && tools ? (
+-        <span className={ITEM}>
+-          <span aria-hidden="true" className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>
+-          {gotItCopy.row.keySwap}
+-        </span>
+-      ) : null}
+-      {/* The spare item sits between the stand-ins and the buy item, drawn while a friend has a spare. */}
+-      <SpareKeyItem className={ITEM} />
+-      {gotIt ? (
+-        <>
+-          <ShoppingKeyBuy />
+-          <ShoppingKeyOver />
+-        </>
+-      ) : null}
++    <div data-testid="shopping-key">
++      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
+     </div>
+   );
+ }
+ 
+-/**
+- * The key's `over $N` item (Social R2 PR 7, every width since the foil addendum R3): an outlined buy plate and `over $N`,
+- * the one place the limit is drawn now that it no longer stacks on the tag (below `md` and from `lg`; the md-to-lg band
+- * still stacks it). Only with the swap tools, which are what mark a row over a limit.
+- */
+-export function ShoppingKeyOver() {
+-  const tools = useSwapTools();
+-  if (!tools) return null;
+-  return (
+-    <span className={ITEM} data-testid="shopping-key-over">
+-      <span
+-        className="rounded-[3px] px-[4px] text-[color:var(--warning)]"
+-        style={{ boxShadow: OVER_LIMIT_RING }}
+-      >
++/** `⇄ cheaper stand-ins`, the swap tools' item. */
++export function swapEntry(): MarkKeyEntry {
++  return {
++    id: "swap",
++    sample: <span className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>,
++    word: gotItCopy.row.keySwap,
++  };
++}
++
++/** `[buy] press to add`: the filled buy plate. */
++export function buyEntry(): MarkKeyEntry {
++  return {
++    id: "buy",
++    sample: (
++      <span className="rounded-[3px] px-[4px] text-[color:var(--warning)] bg-[color-mix(in_oklab,var(--warning)_13%,transparent)]">
+         {addPanelCopy.unowned.tag}
+       </span>
+-      {swapToolsCopy.row.over(formatLimit(tools.limitCents))}
+-    </span>
+-  );
++    ),
++    word: gotItCopy.row.keyBuy,
++  };
++}
++
++/** `[buy] over $N`: the outlined plate, only with the swap tools, which are what mark a row over a limit. */
++export function overEntry(limitCents: number): MarkKeyEntry {
++  return {
++    id: "over",
++    sample: (
++      <span className="rounded-[3px] px-[4px] text-[color:var(--warning)]" style={{ boxShadow: OVER_LIMIT_RING }}>
++        {addPanelCopy.unowned.tag}
++      </span>
++    ),
++    word: swapToolsCopy.row.over(formatLimit(limitCents)),
++  };
+ }
+ 
+ /**
+diff --git a/src/components/decks/top-off-frame.tsx b/src/components/decks/top-off-frame.tsx
+index 4612b54..249a293 100644
+--- a/src/components/decks/top-off-frame.tsx
++++ b/src/components/decks/top-off-frame.tsx
+@@ -12,6 +12,7 @@ import type { ReactNode, Ref } from "react";
+ import { topOffCopy } from "../../lib/copy/top-off";
+ import { synergyCopy } from "../../lib/copy/synergy-discovery";
+ import { AddSurfaceMarkKey } from "./add-surface-mark-key";
++import { KEY_BOX } from "./mark-key";
+ import { COST_TRACK } from "../ui/cost-pips";
+ import { GhostButton } from "../ui/button";
+ import { RefusalPlate, TYPE_COL } from "./top-off-rows";
+@@ -312,7 +313,7 @@ export function TopOffFrame({
+           `AddSurfaceMarkKey` for why it is unconditional here and conditional on the
+           decklist: this list ranks a pool of 262 candidates for the average commander and
+           shows a window on it. */}
+-      <AddSurfaceMarkKey className="px-[8px] md:px-[9px] pb-[10px]" />
++      <div className={`${KEY_BOX} mt-[14px] mb-[12px]`}><AddSurfaceMarkKey /></div>
+ 
+       {/* ── The rows (§4) ──────────────────────────────────────────────── */}
+       {/* One preview for the whole list, as the decklist mounts one for its
+diff --git a/src/components/settings/spares-section.tsx b/src/components/settings/spares-section.tsx
+index 0b262c8..f257cbb 100644
+--- a/src/components/settings/spares-section.tsx
++++ b/src/components/settings/spares-section.tsx
+@@ -121,7 +121,7 @@ export function SparesSection({ spareMin, pods, kept }: { spareMin: number; pods
+         <>
+         {/* The kept rows draw /collection's wordless fact marks, so the key that decodes them travels with them
+             (collection-mark-key.tsx's surface-local rule). */}
+-        <CollectionMarkKey className="mt-[10px]" />
++        <CollectionMarkKey className="mt-[10px]" boxed={false} />
+         <ul className="m-0 mt-[10px] flex list-none flex-col gap-[6px] p-0">
+           {shown.map((card) => (
+             <li key={card.oracleId}>
+diff --git a/src/components/social/spare-key-item.tsx b/src/components/social/spare-key-item.tsx
+index 3e1d4fd..e79ea8a 100644
+--- a/src/components/social/spare-key-item.tsx
++++ b/src/components/social/spare-key-item.tsx
+@@ -9,6 +9,7 @@ import type { AskStateLine } from "../../lib/social/spare-requests";
+ import { spareCopy } from "../../lib/copy/social";
+ import type { RequestsCtx } from "./friend-spares";
+ import type { SpareCard } from "./spare-markers";
++import type { MarkKeyEntry } from "../decks/mark-key";
+ 
+ /** An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card). */
+ export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
+@@ -150,6 +151,23 @@ export function SpareKeyItem({ className, among, reading = false }: {
+   );
+ }
+ 
++/**
++ * The same three items as `MarkKey` entries (keys addendum K1, K7), for a key drawn on Collection's grid: the spare glyph
++ * while a drawn card has a spare (or while spares are read), then `requested` and `accepted`, each while a card draws it.
++ */
++export function useSpareKeyEntries({ among, reading = false }: { among?: ReadonlySet<string>; reading?: boolean }): MarkKeyEntry[] {
++  const ctx = usePageSpares();
++  if (!ctx) return [];
++  const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
++  if (drawn.length === 0 && !reading) return [];
++  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id))) : []);
++  const sample = (mark: SpareMark) => <span className="flex w-[18px] justify-center"><MarkedSpareGlyph mark={mark} size={16} /></span>;
++  const entries: MarkKeyEntry[] = [{ id: "spare", sample: sample(null), word: spareCopy.key }];
++  if (marks.has("requested")) entries.push({ id: "spare-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
++  if (marks.has("accepted")) entries.push({ id: "spare-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
++  return entries;
++}
++
+ /** The wishlist bookmark: the Spares tab's Wanted row, its key and Wishlist chip, and the Friends list's you want chip. */
+ export function WishGlyph({ size }: { size: number }) {
+   return (
+diff --git a/src/components/wishlist/wishlist-groups.tsx b/src/components/wishlist/wishlist-groups.tsx
+index 47209bc..b0538b5 100644
+--- a/src/components/wishlist/wishlist-groups.tsx
++++ b/src/components/wishlist/wishlist-groups.tsx
+@@ -7,6 +7,8 @@ import { wishlistCopy } from "../../lib/copy/wishlist";
+ import { Bookmark } from "../card-search/search-row";
+ import { ArrivalDismiss } from "../decks/arrival-strip";
+ import { GhostButton } from "../ui/button";
++import { Chevron } from "../ui/chevron";
++import { BAND_GROUND, BAND_HEIGHT, BAND_RULE } from "../decks/deck-box";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { acceptWishlistOfferAction, dismissWishlistOfferAction } from "../../app/collection/wishlist/actions";
+ 
+@@ -106,3 +108,50 @@ export function CartOffer({ cards, onAdded, onFailure }: { cards: number; onAdde
+     </div>
+   );
+ }
++
++/** Which boxes of the split tab this reader has folded (Wishlist fold addendum F3): one localStorage key for the tab, the
++ *  box keys (`hand`, or the deck's id) in it, as the Consider shelves keep theirs per deck. */
++export const WISHLIST_FOLD_KEY = "the99.wishlist.folded";
++
++/**
++ * A box's band with the fold (addendum F1, F2): the Consider shelf's band exactly. The heading holds the disclosure button
++ * (the diamond, the title, the count), so the whole title is the press and the one tab stop; `aside` (Open deck) is a
++ * sibling and never toggles; the chevron at the far end is a second, mouse-only target. Folded, the band is the whole box,
++ * so it draws no hairline; the count stays, since it is in the button.
++ */
++export function WishlistBoxBand({ id, bodyId, title, count, folded, onToggle, aside }: {
++  id: string;
++  bodyId: string;
++  title: string;
++  count: number;
++  folded: boolean;
++  onToggle: () => void;
++  aside?: React.ReactNode;
++}) {
++  return (
++    <div className={`flex ${BAND_HEIGHT} items-center gap-[12px] py-[4px] pl-[14px] pr-[6px] md:pl-[16px] md:pr-[10px] ${BAND_GROUND} ${folded ? "" : BAND_RULE}`}>
++      <h2 id={id} className="m-0 min-w-0 flex-1 font-[inherit] text-[length:inherit] leading-[inherit]">
++        <button
++          type="button"
++          aria-expanded={!folded}
++          aria-controls={folded ? undefined : bodyId}
++          onClick={onToggle}
++          className="flex min-h-[44px] w-full min-w-0 cursor-pointer items-center border-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] text-[color:inherit]"
++        >
++          <span data-band-title="truncate" className="flex min-w-0 items-baseline">
++            <span aria-hidden className="mr-[8px] flex-none text-[color:var(--accent-text)]">◆</span>
++            <span className="min-w-0 truncate">{title}</span>
++            <span className="flex-none whitespace-pre">
++              {" "}
++              <span className="ml-[6px] font-mono text-[11px] font-medium tracking-[.08em] text-[color:var(--accent-text)]">{count}</span>
++            </span>
++          </span>
++        </button>
++      </h2>
++      {aside}
++      <span aria-hidden onClick={onToggle} className="inline-flex min-h-[44px] min-w-[32px] flex-none cursor-pointer items-center justify-center">
++        <Chevron kind="disclosure" open={!folded} style={{ color: "var(--fg-muted)" }} />
++      </span>
++    </div>
++  );
++}
+diff --git a/src/components/wishlist/wishlist-view.tsx b/src/components/wishlist/wishlist-view.tsx
+index 0c95312..af06073 100644
+--- a/src/components/wishlist/wishlist-view.tsx
++++ b/src/components/wishlist/wishlist-view.tsx
+@@ -15,13 +15,17 @@ import { ArrivalDismiss } from "../decks/arrival-strip";
+ import { ToastFrame, useToastClock } from "../collection/edit-toast";
+ import { GRID_EAGER_TILES } from "../collection/grid-view";
+ import { dismissCollectedAction } from "../../app/collection/wishlist/actions";
+-import { FriendSparesProvider, SparesSheetHost, SpareKeyItem, usePageSpares } from "../social/spare-markers";
++import { FriendSparesProvider, SparesSheetHost, usePageSpares } from "../social/spare-markers";
+ import { WishlistSearch } from "./wishlist-search";
+ import { WishlistSparePress } from "./wishlist-spare-press";
+ import type { WishlistTileLine } from "../../lib/wishlist/tile-line";
+ import { Parts, WISHLIST_TILE_SHELL, WishlistTileFace, wishlistCaptionText } from "./wishlist-tile";
+-import { CartOffer, groupTiles } from "./wishlist-groups";
+-import { DeckBox, DeckBoxBand } from "../decks/deck-box";
++import { CartOffer, WISHLIST_FOLD_KEY, WishlistBoxBand, groupTiles } from "./wishlist-groups";
++import { DeckBox } from "../decks/deck-box";
++import { useStoredKeys } from "../decks/use-folded-shelves";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
++import { useSpareKeyEntries } from "../social/spare-key-item";
++import { spareCopy } from "../../lib/copy/social";
+ import Link from "next/link";
+ import { PendingReporter } from "../shell/pending-reporter";
+ 
+@@ -87,6 +91,8 @@ export function WishlistView({
+   }, [tiles, decks]);
+ 
+   const onWant = useCallback(() => router.refresh(), [router]);
++  // The fold (addendum F3): every box opens by default, and a box this reader folded stays folded on the next visit.
++  const fold = useStoredKeys(WISHLIST_FOLD_KEY);
+ 
+   const onFailure = useCallback(
+     (kind: "add" | "set" | "offer" | "offerDismiss") => {
+@@ -161,24 +167,26 @@ export function WishlistView({
+               <div
+                 className={`${searching ? "hidden md:flex" : "flex"} flex-col px-[14px] pt-[12px] font-mono text-[11.5px] md:flex-row md:items-center md:justify-between md:px-[34px] md:pt-[14px] md:text-[12.5px]`}
+               >
+-                <span className="flex flex-wrap items-center gap-x-[16px] gap-y-[4px] text-[color:var(--fg-muted)]">
+-                  {copy.page.meta(tiles.length)}
+-                  <SpareKeyItem className="inline-flex items-center gap-[6px] text-[color:var(--fg-faint)]" />
+-                </span>
++                <span className="text-[color:var(--fg-muted)]">{copy.page.meta(tiles.length)}</span>
+                 {hasFriend && <span className="pt-[6px] text-[color:var(--fg-faint)] md:pt-0">{copy.page.friendsLine}</span>}
+               </div>
++              {/* The key (addendum K1): Collection's grid, its own line under the meta line, on the tile grid's three
++                  columns below md and one wrapping line from md. Drawn only while a tile draws a spare glyph. */}
++              <WishlistKey hidden={searching} />
+               {boxes ? (
+                 <div
+                   data-testid="wishlist-behind"
+                   className={`flex flex-col gap-[28px] px-[14px] pb-[14px] pt-[24px] transition-opacity md:gap-[50px] md:px-[34px] md:pb-[34px] md:pt-[40px] ${searching ? "mt-[30px] opacity-[.35] md:mt-0 md:opacity-[.4]" : ""}`}
+                 >
+                   {boxes.map((b) => (
+-                    <DeckBox key={b.key} aria-labelledby={`wishlist-box-${b.key}`} data-testid="wishlist-box" className="!mt-0">
+-                      <DeckBoxBand
++                    <DeckBox key={b.key} aria-labelledby={`wishlist-box-${b.key}`} data-testid="wishlist-box" data-folded={fold.has(b.key) || undefined} className="!mt-0">
++                      <WishlistBoxBand
+                         id={`wishlist-box-${b.key}`}
++                        bodyId={`wishlist-box-${b.key}-body`}
+                         title={b.title}
+                         count={b.tiles.length}
+-                        truncate
++                        folded={fold.has(b.key)}
++                        onToggle={() => fold.toggle(b.key)}
+                         aside={
+                           b.deck ? (
+                             <Link
+@@ -192,7 +200,7 @@ export function WishlistView({
+                           ) : null
+                         }
+                       />
+-                      <WishlistGrid tiles={b.tiles} sort={sort} boxed />
++                      {fold.has(b.key) ? null : <WishlistGrid id={`wishlist-box-${b.key}-body`} tiles={b.tiles} sort={sort} boxed />}
+                     </DeckBox>
+                   ))}
+                 </div>
+@@ -224,7 +232,7 @@ export function WishlistView({
+  * first, most friends first, then the newest order the list already holds. Until the read lands every tile has none, so
+  * the order is Newest, and it moves once, when the read lands.
+  */
+-function WishlistGrid({ tiles, sort, searching = false, boxed = false }: { tiles: WishlistViewTile[]; sort: Sort; searching?: boolean; boxed?: boolean }) {
++function WishlistGrid({ id, tiles, sort, searching = false, boxed = false }: { id?: string; tiles: WishlistViewTile[]; sort: Sort; searching?: boolean; boxed?: boolean }) {
+   const ctx = usePageSpares();
+   const ordered = useMemo(() => {
+     if (sort !== "friends" || !ctx) return tiles;
+@@ -234,6 +242,7 @@ function WishlistGrid({ tiles, sort, searching = false, boxed = false }: { tiles
+   const siblings: SiblingCard[] = ordered.map((t) => ({ oracleId: t.oracleId, name: t.name, imageUri: t.imageUri }));
+   return (
+     <ul
++      id={id}
+       data-testid={boxed ? "wishlist-box-grid" : "wishlist-behind"}
+       className={
+         boxed
+@@ -274,6 +283,19 @@ function WishlistTile({ tile, eager, siblings }: { tile: WishlistViewTile; eager
+   );
+ }
+ 
++/** The tab's key (addendum K1): the spare glyph and its two marks, as `MarkKey` entries on Collection's three columns. */
++function WishlistKey({ hidden }: { hidden: boolean }) {
++  const marks = useSpareKeyEntries({});
++  if (marks.length === 0) return null;
++  return (
++    <div className={`${hidden ? "hidden md:block" : ""} px-[14px] pt-[12px] md:px-[34px] md:pt-[14px]`}>
++      <div className={KEY_BOX}>
++        <MarkKey marks={marks} regionAria={spareCopy.keyRegionAria} phoneColumns={3} />
++      </div>
++    </div>
++  );
++}
++
+ /** Nothing on the list yet (W4/WP4): two ghost cards, the title and what the list is for. */
+ function EmptyState() {
+   const ghost =
+diff --git a/src/lib/copy/i-got-it.ts b/src/lib/copy/i-got-it.ts
+index b623b41..08e4ccf 100644
+--- a/src/lib/copy/i-got-it.ts
++++ b/src/lib/copy/i-got-it.ts
+@@ -18,6 +18,8 @@ export const gotItCopy = {
+     keyBuy: "press to add",
+     /** Replaces `swapToolsCopy.limit.key` in the key while I got it is on (R2 review: shorter). */
+     keySwap: "cheaper stand-ins",
++    /** The Shopping key's group name (keys addendum K3), and the all-decks cart's (K7). */
++    keyRegionAria: "Shopping marks",
+     /** Card details opened from a Shopping row: on the In your collection label line, in Edit copies' slot. */
+     detailsLink: "Bought this card?",
+   },
+diff --git a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+index b219764..bfda5ff 100644
+--- a/src/lib/copy/social.ts
++++ b/src/lib/copy/social.ts
+@@ -453,6 +453,8 @@ export const spareCopy = {
+   foot: "A spare is a copy none of their decks uses, drafts included. Reach out to offer a trade or bargain your prized family goat, and it’s yours!",
+   /** The Shopping key's item, beside the press's spare glyph, at both widths (S2). */
+   key: "friend has a spare",
++  /** The key's group name where it stands alone (the Wishlist tab, the all-decks cart: keys addendum K1, K7). */
++  keyRegionAria: "Spare marks",
+   /** The other-ways press holding the spare glyph alone, on any row the deck is buying; it opens that card's modal. */
+   markerAria: (card: string) => `Friends with a spare of ${card}`,
+   /** The row's one press when it holds both ⇄ and a friend's spare (#1875). */

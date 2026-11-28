@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wishlist sections and keys, calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1400px; height: 1500px; box-sizing: border-box; padding: 56px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #cf8745">The 99 · R1 · 2026-11-28</p>
+<h1 style="margin: 0; font-size: 38px; font-weight: 700">Wishlist sections fold, and every key sits on Collection’s grid</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #b9b1a3; max-width: 1180px">Every frame is the shipped shell and the shipped component, rendered from main (eb415ab) with the shipped CSS and this round’s change applied in code. Nothing here is a new control: the fold is the Consider shelf’s fold, and every key is the same <span style="font-family: ui-monospace, monospace">MarkKey phoneColumns={3}</span> Collection already uses.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 12px; background: #1f1b17; border-radius: 12px; padding: 24px 26px">
+<h2 style="margin: 0; font-size: 21px">Wishlist sections (W)</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>W1 · The control.</b> The app already folds one kind of card section: the Consider shelves on Tuning. Wishlist’s boxes take that band as is. The whole title (◆, name, count) is the press, a chevron sits at the band’s far end (▾ open, ▸ folded), and Open deck › stays beside it and never folds.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>W2 · Folded.</b> The box becomes its band: no hairline, no tiles, the count still there. It keeps its place and the shipped spacing, so a folded box between two open ones reads as a closed drawer, not a gap.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>W3 · Default and memory.</b> Every box starts open. A box you fold stays folded next visit, kept in this browser the way Consider keeps its shelves (<span style="font-family: ui-monospace, monospace">the99.wishlist.folded</span>, one list of box keys: <i>hand</i> or the deck’s id). A deck box that appears later starts open.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>W4 · Unchanged.</b> Sort works inside each box, search dims the boxes as today, and with the wishlist sync off the tab is still one grid with nothing to fold. Friends still see one list.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; background: #1f1b17; border-radius: 12px; padding: 24px 26px">
+<h2 style="margin: 0; font-size: 21px">Keys (K)</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>K0 · One rule.</b> Phone: three equal columns, Collection’s type (10px mono, 12px between columns, 6px between rows). From md: one wrapping line. Entries fill left to right. A partial last row stays in its columns, never stretched or centred, and a 1 to 3 entry key is one row in the first columns. <b>R2 (Hugh):</b> every key, Collection’s too, sits in one hairline key box (the deck page’s: 1px border, 12px corners, no fill). Consider’s filled panel becomes it; top-off’s key gets 14px under Clear all selections.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>K1 · Wishlist.</b> The spare item leaves the meta line for its own key under it: friend has a spare, requested, accepted, each only while a tile draws it. Once for the tab, above the boxes.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>K2, K3 · Deck page.</b> The mark key (buy, proxy, locked, foil, the four facts, combo; up to 10) moves to 3 columns. The Shopping key goes from 2 columns to 3 and takes the mark key’s type, so the two stack on the same columns in the keys box. Its stand-ins, spare, requested, accepted, buy and over entries are unchanged. It now wraps from md, as every other key does (it waited for lg).</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>K4 · Consider and top-off.</b> Five entries, always drawn: 3 + 2. <b>K5 · /decks.</b> 1 to 3 conditional entries: always one row. <b>K6 · Upgrade result.</b> 1 to 4 fact entries between the facts and the list: one or two rows.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>K7 · All-decks cart.</b> The key leaves the view switch’s row for its own line between the controls and the list. Phone: it scrolls with the list, under the pinned controls. Desktop: above the column header. Same entries and rules (spare items, never under By friend; buy while a line has the press).</p>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px; background: #2a2118; border-radius: 12px; padding: 24px 26px">
+<h2 style="margin: 0; font-size: 21px; color: #f0b27a">Questions · all three taken as recommended (Hugh, Nov 28)</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>Q1.</b> Consider’s tiles are 2 across on a phone, so its 3-column key lines up with Collection’s grid but not with the tiles under it. I kept 3 so the rule has no exceptions. <i>Recommend: keep 3.</i></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>Q2.</b> Folds are remembered per browser, as Consider’s are, not per account. A fold on your phone doesn’t fold the box on your laptop. <i>Recommend: per browser.</i></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55"><b>Q3.</b> A card added from search lands in its box even when that box is folded: the count goes up and the box stays folded. <i>Recommend: stay folded (the count is the receipt, and the shipped toast still confirms).</i></p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; background: #1f1b17; border-radius: 12px; padding: 24px 26px">
+<h2 style="margin: 0; font-size: 21px">Out of scope, unchanged</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #b9b1a3">Precon open view, a friend’s deck (“key:”), Rule Zero, the landing demo and the Commander Fit legend.</p>
+<h2 style="margin: 8px 0 0; font-size: 21px">Once approved</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #b9b1a3">An addendum in each owning handoff, phone and desktop: cart_wishlist (W, K1), deck_details_refresh (K2, K3, K4), decks (K5), precon_upgrade (K6), all_decks_cart_v2 (K7), each pointing back to collection_surfaces for the grid. The code change behind these frames goes with them as proposal.diff.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
