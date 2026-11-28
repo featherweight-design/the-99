@@ -117,6 +117,7 @@ try {
       const s = await load(ip, path);
       report(`${w} signed in ${path}: none of Clerk's UI, still signed in`, noUI(s) && s.signedIn && s.at === path, sawUI(s) + ` signedIn=${s.signedIn}`);
     }
+    await load(ip, "/decks");
     const r = await load(ip, "/decks", { reload: true });
     report(`${w} signed in /decks reloaded: still signed in, none of Clerk's UI`, noUI(r) && r.signedIn && r.at === "/decks", sawUI(r) + ` signedIn=${r.signedIn}`);
     await inn.close();
