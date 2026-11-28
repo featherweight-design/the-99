@@ -1,7 +1,7 @@
 // A deck's token printing picker (token printings TP2): the card picker, opened from a token row through the
 // same press and sheet, offering the printings the player holds and writing the DECK's pick for that token.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { DeckToken, DeckTokensRead } from "../../lib/tokens/read";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
 import { printingPickerCopy } from "../../lib/copy/collection";
@@ -106,5 +106,37 @@ describe("a deck's token printing picker", () => {
     mount(ok(row()), [{ tokenPrintingId: "p-a", quantity: 3 }]);
     await act(async () => { fireEvent.click(screen.getByText("open token")); });
     expect(pickerTriggers()).toHaveLength(0);
+  });
+
+  // #3439: the carousel's peek of a neighbor token draws the deck's pick for it, as its own details do,
+  // never the held default the card picks alone would leave it on.
+  it("draws a neighbor token's peek at the deck's pick", async () => {
+    const CLUE = { ...TOKEN, oracleId: "t-2", name: "Clue", typeLine: "Token Artifact — Clue" };
+    const CLUE_PRINTINGS = [
+      { scryfallId: "c-a", setCode: "tmkm", collectorNumber: "1", imageUri: "https://img/clue-default.jpg", backImageUri: null },
+      { scryfallId: "c-b", setCode: "tmid", collectorNumber: "16", imageUri: "https://img/clue-picked.jpg", backImageUri: null },
+    ];
+    const read = async (id: string) => id === "t-2"
+      ? assembleTokenDetail(CLUE, CLUE_PRINTINGS, null, null, [{ tokenPrintingId: "c-a", quantity: 1 }, { tokenPrintingId: "c-b", quantity: 1 }])
+      : assembleTokenDetail(TOKEN, PRINTINGS, null, null, HELD);
+    const tokens: DeckTokensRead = {
+      status: "ok", read: true, makerCount: 1, newestPriceAsOf: null,
+      tokens: [row(), row({ oracleId: "t-2", name: "Clue", typeLine: "Token Artifact — Clue", printingPick: { setCode: "TMID", collectorNumber: "16" } })],
+    };
+    function OpenList() {
+      const { open } = useCardDetail();
+      return <button type="button" onClick={() => open("t-1", ["t-1", "t-2"])}>open token</button>;
+    }
+    render(
+      <DeckTokensProvider deckId="d1" read={tokens}>
+        <CardDetailProvider fetchCard={read} prefetchCard={read} deckId="d1" deckName="Soldiers" deckOracleIds={new Set(["m-1"])} deckPrintingPicks={{}}>
+          <OpenList />
+        </CardDetailProvider>
+      </DeckTokensProvider>,
+    );
+    await act(async () => { fireEvent.click(screen.getByText("open token")); });
+    const peek = () => screen.getAllByTestId("phone-peek-next")[0];
+    await waitFor(() => expect(peek().outerHTML).toContain("clue-picked.jpg"));
+    expect(peek().outerHTML).not.toContain("clue-default.jpg");
   });
 });

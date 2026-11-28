@@ -1,6 +1,6 @@
 {
   "feature": "Token details carousel: the neighbor peek draws the deck's pick (#3439)",
-  "note": "Needs the probe:token-peek-pick fixture (a deck making two tokens, the second picked at its lesser printing), with TOKEN_PEEK_DECK naming that deck. Read-only.",
+  "note": "Needs the probe:token-peek-pick fixture (a deck making two tokens, the second picked at its lesser printing), with TOKEN_PEEK_DECK set to the fixture file's deckId. Read-only.",
   "out": "contact-sheets/token-peek-pick",
   "rows": [
     {

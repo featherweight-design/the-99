@@ -18,7 +18,9 @@
 import { readFileSync } from "node:fs";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
+import { neon } from "@neondatabase/serverless";
 import { requireEnv } from "./lib/env.mjs";
+import { assertNotSharedBranch } from "./lib/scratch-branch.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -26,6 +28,11 @@ const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!process.env.PROBE_TOKEN_PEEK_FIXTURE) throw new Error("Set PROBE_TOKEN_PEEK_FIXTURE (see the header).");
 const FX = JSON.parse(readFileSync(process.env.PROBE_TOKEN_PEEK_FIXTURE, "utf8"));
 const [A, B] = FX.tokens;
+// It WRITES through the dev server, so it fails closed on where: a server on this machine only, reading a database
+// that is neither staging nor production (by `neon.branch_id` of the DATABASE_URL the server reads too).
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error(`probe:token-peek-pick refuses ${BASE}: it writes, so a local dev server only.`);
+const [where] = await neon(requireEnv(["DATABASE_URL"]).DATABASE_URL)`select current_setting('neon.branch_id', true) as branch`;
+assertNotSharedBranch(where?.branch, "probe:token-peek-pick");
 const WIDTHS = [{ width: 1300, height: 900, mobile: false }, { width: 390, height: 844, mobile: true }];
 
 let failures = 0;
