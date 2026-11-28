@@ -300,18 +300,28 @@ function springBack(band: HTMLElement) {
 // that arrives mid-drag (a page's read landing while the reader is already swiping on) would remount them and take the
 // drag's listeners with it: the swipe never ends, and the next one starts from nothing (rapid swipes, `probe:carousel-pace`).
 // The provider holds an arrival while one is live (`cardDragLive`) and paints it once the finger lifts (`onCardDragFree`).
-const liveDrags = new Set<object>();
+// A drag older than DRAG_STALE_MS is dropped, so one whose end never arrived cannot hold every later arrival for good.
+const DRAG_STALE_MS = 30_000;
+const liveDrags = new Map<object, number>();
 const freeListeners = new Set<() => void>();
+function pruneStale() {
+  const cutoff = Date.now() - DRAG_STALE_MS;
+  for (const [d, at] of liveDrags) if (at < cutoff) liveDrags.delete(d);
+}
 function dragStarted(d: object) {
-  liveDrags.add(d);
+  pruneStale();
+  liveDrags.set(d, Date.now());
 }
 function dragEnded(d: object | null) {
-  if (!d || !liveDrags.delete(d) || liveDrags.size > 0) return;
+  if (!d || !liveDrags.delete(d)) return;
+  pruneStale();
+  if (liveDrags.size > 0) return;
   // At once, ahead of the release's own page: the held card paints, and the page goes on from it.
   for (const f of [...freeListeners]) f();
 }
 /** Whether a finger is dragging any card's details now. */
 export function cardDragLive(): boolean {
+  pruneStale();
   return liveDrags.size > 0;
 }
 /** Calls `f` each time the last live drag ends; returns the unsubscribe. */

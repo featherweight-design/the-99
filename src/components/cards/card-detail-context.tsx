@@ -311,9 +311,14 @@ export function useCardDetail(): CardDetailContextValue {
  * every change of the whole value, a swipe included, which re-rendered every deck row on each page
  * (`probe:carousel-pace`). `use`, unlike `useContext`, may sit behind the condition.
  */
-export function useCardDetailActions(): CardDetailActions {
+function useSplitOrWhole() {
   const split = useContext(CardDetailActionsContext);
   const whole = split ? null : use(CardDetailContext);
+  return { split, whole };
+}
+
+export function useCardDetailActions(): CardDetailActions {
+  const { split, whole } = useSplitOrWhole();
   const actions = split?.actions ?? whole;
   if (!actions) throw new Error("useCardDetailActions must be used inside a CardDetailProvider");
   return actions;
@@ -326,8 +331,7 @@ const noSubscribe = () => () => {};
  * `select` must return a primitive (an id, a boolean), never a fresh object.
  */
 export function useCardDetailSelect<T extends string | number | boolean | null>(select: (state: CardDetailState) => T): T {
-  const split = useContext(CardDetailActionsContext);
-  const whole = split ? null : use(CardDetailContext);
+  const { split, whole } = useSplitOrWhole();
   if (!split && !whole) throw new Error("useCardDetailSelect must be used inside a CardDetailProvider");
   const store = split?.store;
   return useSyncExternalStore(
@@ -375,8 +379,7 @@ export function useCardIntent(oracleId: string, art?: string | null) {
 
 /** `useCardIntent` where there may be no provider (a row also drawn as an About specimen): no handlers then. */
 export function useCardIntentIfAny(oracleId: string, art?: string | null) {
-  const split = useContext(CardDetailActionsContext);
-  const whole = split ? null : use(CardDetailContext);
+  const { split, whole } = useSplitOrWhole();
   const handlers = useIntentWith((split?.actions ?? whole)?.prefetch ?? null, oracleId, art);
   return handlers ?? {};
 }
