@@ -5,7 +5,7 @@
 // the reader's first Suggested changes run on any deck or Hide (the account's mark, `user_prefs.tuning_intro_seen_at`);
 // folded to one line after, which still names this deck's next step. Opening it again is this view's own state: the mark
 // never clears. The look is Help me choose's intro (`choose-intro.tsx`).
-import { useState, useTransition, type ReactNode } from "react";
+import { useTransition, type ReactNode } from "react";
 
 import { hideTuningIntro } from "../../app/decks/tuning-actions";
 import { tuningIntroCopy as copy } from "../../lib/copy/tuning-intro";
@@ -40,7 +40,8 @@ export type TuningIntroPresses = {
 };
 
 export function TuningIntro({
-  initiallyOpen,
+  open,
+  onOpenChange,
   facts,
   hasStrategy,
   focus,
@@ -48,8 +49,9 @@ export function TuningIntro({
   art,
   presses,
 }: {
-  /** No mark on the account (or the read failed): draw it open. */
-  initiallyOpen: boolean;
+  /** Drawn open, or folded to its line. The shell holds it, since this panel remounts on every tab change. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   facts: IntroFacts;
   /** The deck's strategy box is on the landing, so `Choose ↓` has somewhere to land. */
   hasStrategy: boolean;
@@ -59,14 +61,13 @@ export function TuningIntro({
   art: TuningIntroArt;
   presses: TuningIntroPresses;
 }) {
-  const [open, setOpen] = useState(initiallyOpen);
   const [, startHide] = useTransition();
   const steps = introSteps(facts);
 
-  if (!open) return <Folded facts={facts} steps={steps} onOpen={() => setOpen(true)} />;
+  if (!open) return <Folded facts={facts} steps={steps} onOpen={() => onOpenChange(true)} />;
 
   const hide = () => {
-    setOpen(false);
+    onOpenChange(false);
     // The panel folds on the press; the mark is written behind it. A failed write folds it all the same.
     startHide(async () => {
       await hideTuningIntro().catch((e) => {
@@ -191,9 +192,9 @@ function Step({ n, state, picture, press }: { n: number; state: IntroStepState; 
         <b className="text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)]">{s.title}</b>
         <p className="m-0 text-[13.5px] leading-[1.5] text-[color:var(--fg-muted)]">{s.line}</p>
       </div>
-      <p className="col-span-full m-0 mt-auto flex min-h-[44px] items-center justify-end border-0 border-t border-solid border-[color:var(--border)] px-[12px] font-mono text-[11px] md:px-[14px]">
+      {press && <p className="col-span-full m-0 mt-auto flex min-h-[44px] items-center justify-end border-0 border-t border-solid border-[color:var(--border)] px-[12px] font-mono text-[11px] md:px-[14px]">
         {press}
-      </p>
+      </p>}
     </li>
   );
 }
@@ -262,14 +263,9 @@ function Mark({ dot, label }: { dot: string; label: string }) {
 /** Step 3: the deck's own ring, the shipped component at the card's size. */
 function Ring({ rows, focus }: { rows: readonly RingRow[]; focus: StrategyKey | null }) {
   return (
-    <>
-      <div className="relative h-[70px] w-[70px] md:hidden">
-        <div className="absolute left-0 top-0 origin-top-left scale-[.3]"><StrategyRing size={RING.desktop} rows={rows} focus={focus} /></div>
-      </div>
-      <div className="relative hidden h-[106px] w-[106px] md:block">
-        <div className="absolute left-0 top-0 origin-top-left scale-[.46]"><StrategyRing size={RING.desktop} rows={rows} focus={focus} /></div>
-      </div>
-    </>
+    <div className="relative h-[70px] w-[70px] md:h-[106px] md:w-[106px]">
+      <div className="absolute left-0 top-0 origin-top-left scale-[.3] md:scale-[.46]"><StrategyRing size={RING.desktop} rows={rows} focus={focus} /></div>
+    </div>
   );
 }
 

@@ -5,7 +5,8 @@
 //   1. the landing draws the intro open, above the deck's strategy, with four steps and at most one Next;
 //   2. `Choose ↓` / `Change ↓` lands focus on the strategy heading, in view and clear of the phone's tab bar;
 //   3. `Tools ↓` lands focus on the tools heading the same way (skipped when a run makes it `History ›`);
-//   4. Hide folds it to one line naming a step and writes the mark; a reload draws it folded; the folded press opens it;
+//   4. Hide folds it to one line naming a step and writes the mark; a tab round trip and a reload keep it folded; the
+//      folded press opens it;
 //   5. `Log a game ›` opens the Games tab with its log form open;
 //   6. no horizontal overflow. Shots per width.
 // Writes: the reader's own `tuning_intro_seen_at` (reset to null before each width and in a finally). SCRATCH BRANCH
@@ -179,6 +180,18 @@ async function main() {
       await page.waitForTimeout(1500);
       check(`${vp.label} Hide writes the mark`, (await mark(viewer)) != null);
       await page.screenshot({ path: `${SHOTS}/folded-${vp.label}.png` });
+
+      // The hub remounts on a tab change; the fold is held by the shell, so a round trip keeps it.
+      const tab = (view: string) => page.locator(`#tab-${view}`).first();
+      await press(page, tab("deck"), vp.phone);
+      await onPage(page, "[data-tuning-intro]").first().waitFor({ state: "detached", timeout: 10_000 });
+      await press(page, tab("tuning"), vp.phone);
+      await onPage(page, "[data-tuning-intro]").first().waitFor({ state: "visible", timeout: 10_000 });
+      const back = await onPage(page, "[data-tuning-intro]").first().getAttribute("data-tuning-intro");
+      check(`${vp.label} a tab round trip keeps it folded`, back === "folded", `state=${back}`);
+      // Fold it again so the reload below starts from the folded state either way.
+      if (back === "open") await press(page, open.getByRole("button", { name: /^Hide$/ }), vp.phone);
+      await folded.waitFor({ state: "visible", timeout: 5_000 });
 
       await page.reload({ waitUntil: "domcontentloaded" });
       await folded.waitFor({ state: "visible", timeout: 60_000 });

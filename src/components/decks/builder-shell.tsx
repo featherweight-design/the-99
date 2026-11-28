@@ -422,6 +422,9 @@ export function BuilderShell({
   const [offeredPrefill, spendPrefill] = useHeldPrefill(gamePrefill);
   // The Tuning intro's `Log a game ›`: the Games tab opens with its log form open, once.
   const [openLog, setOpenLog] = useState(false);
+  // The Tuning intro open or folded, held here because the Tuning hub remounts on every tab change: a Hide stays
+  // folded across a tab round trip, as the mark it writes will draw it on the next load.
+  const [introOpen, setIntroOpen] = useState(!tuningIntroSeen);
   // The cross-deck Games view's landing, held here for the same reason: the panel remounts on every tab change, and the
   // ring is an arrival, not a property of the tab.
   const [landingGame, setLandingGame] = useState(gameLanding);
@@ -2104,7 +2107,8 @@ export function BuilderShell({
                     deckId={deck.id}
                     intro={(hub) => (
                       <TuningIntro
-                        initiallyOpen={!tuningIntroSeen}
+                        open={introOpen}
+                        onOpenChange={setIntroOpen}
                         facts={{ built, bodySize, games: games.length, focused: strategyFocus.focus !== null, suggestedRan: hub.suggestedRan }}
                         hasStrategy={strategy !== null}
                         focus={strategyFocus.focus}
