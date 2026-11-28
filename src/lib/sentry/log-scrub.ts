@@ -17,6 +17,7 @@ export const LOG_EVENTS = [
   "cron.run",
   "mail.cap_hit",
   "resend.webhook",
+  "social.friend_spares",
 ] as const;
 
 export type LogEventName = (typeof LOG_EVENTS)[number];
