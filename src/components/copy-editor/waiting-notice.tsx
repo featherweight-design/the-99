@@ -6,6 +6,7 @@ import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { outlineButton, primaryButton } from "./buttons";
 import { headerBottom } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
+import { inertExemptProps } from "../../lib/a11y/inert-page";
 
 const t = copyEditorCopy.waiting;
 
@@ -46,6 +47,7 @@ export function WaitingNotice({ count, onReview, onSend, onClose }: Props) {
   return (
     <div
       {...{ [OVERLAY_ATTR]: "" }}
+      {...inertExemptProps}
       role="status"
       data-copy-waiting=""
       style={{ "--notice-top": `${top}px` } as React.CSSProperties}

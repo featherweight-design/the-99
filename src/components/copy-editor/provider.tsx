@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { focusDoor } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
+import { inertExemptProps } from "../../lib/a11y/inert-page";
 import { useEditSession } from "./use-edit-session";
 import { WaitingNotice } from "./waiting-notice";
 
@@ -63,6 +64,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
         <button
           type="button"
           {...{ [OVERLAY_ATTR]: "", "data-copy-door": "" }}
+          {...inertExemptProps}
           onClick={start}
           className="fixed bottom-6 right-6 z-[60] hidden h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex"
         >
