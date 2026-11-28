@@ -12,6 +12,7 @@
 //   PROBE_BASE=http://localhost:3457 node scripts/probe-carousel-preload.mjs
 //
 // Writes only the probe account's About row, and restores it.
+import { mkdirSync } from "node:fs";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
@@ -25,6 +26,7 @@ const SWIPES = Number(process.env.PROBE_SWIPES ?? 5);
 const GAP = Number(process.env.PROBE_GAP ?? 700);
 const DELAY = Number(process.env.PROBE_DELAY ?? 2500);
 const SHOTS = "contact-sheets/carousel-preload-3450";
+mkdirSync(SHOTS, { recursive: true });
 
 const PRODUCTION = "br-noisy-violet-a6vw4ess";
 const STAGING = "br-polished-pond-a6e63y0b";
@@ -124,11 +126,17 @@ try {
 
   const phone = await browser.newContext({ storageState: state, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   // Every card image held back, as on a slow phone connection. Same bytes, later.
+  let inFlight = 0;
   await phone.route(/\.(jpe?g|png|webp)(\?.*)?$/i, async (route) => {
     if (route.request().resourceType() !== "image") return route.continue();
-    const response = await route.fetch();
-    await new Promise((r) => setTimeout(r, DELAY));
-    await route.fulfill({ response });
+    inFlight++;
+    try {
+      const response = await route.fetch();
+      await new Promise((r) => setTimeout(r, DELAY));
+      await route.fulfill({ response });
+    } finally {
+      inFlight--;
+    }
   });
   page = await phone.newPage();
   await page.goto(`${BASE}/collection?view=rows`, { waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -137,8 +145,16 @@ try {
   await rows.first().waitFor({ timeout: 60_000 });
   await rows.nth(1).click();
   await page.locator("#card-modal-title").waitFor({ timeout: 30_000 });
-  // Time for the art around the opened card to arrive, delay included, before the first swipe.
-  await page.waitForTimeout(DELAY + 3000);
+  // The art around the opened card arrives before the first swipe: no image held for a whole second, a minute at most.
+  {
+    let quietSince = Date.now();
+    for (const end = Date.now() + 60_000; Date.now() < end; ) {
+      if (inFlight > 0) quietSince = Date.now();
+      else if (Date.now() - quietSince >= 1000) break;
+      await page.waitForTimeout(100);
+    }
+    if (inFlight > 0) throw new Error(`${inFlight} images still loading a minute after the card opened`);
+  }
   const first = (await page.locator("#card-modal-title").textContent())?.trim();
   console.log(`  phone: opened ${first}, swiping ${SWIPES} cards ${GAP}ms apart, images held ${DELAY}ms`);
 

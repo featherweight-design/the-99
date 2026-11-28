@@ -10,6 +10,7 @@ import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cardArt, faceFilm, printedNameOf, resolvedPrinting, withDeckPick, type BrowseCard, type FoilFinish, type PreferredPrinting } from "../../lib/collection/browse";
 import type { SiblingCard, ViewPrinting } from "./card-detail-context";
+import { savesData } from "../ui/intent-prefetch-link";
 
 /** Which carousel control paged to the card: null on a fresh open and on any card change that is not a page. */
 export type Enter = "prev" | "next" | "prevPeek" | "nextPeek" | null;
@@ -253,11 +254,13 @@ const PRELOADED_MAX = 60;
  * FETCHES THE ART AROUND THE CARD ON SCREEN, so a swipe lands on art already in the browser's cache (#3450): before, only
  * the plates either side were drawn, and on the phone the card a swipe reached was fetched as it arrived. Re-run whenever
  * the window moves, so it walks with the reader. Each URL is fetched once per page load, exactly as the face draws it.
+ * Not for a reader saving data (Save-Data, or a 2g connection), as the intent prefetch: the peeks still fetch the
+ * cards either side.
  */
 export function usePreloadArt(urls: readonly string[]) {
   const key = urls.join("\n");
   useEffect(() => {
-    if (!key) return;
+    if (!key || savesData()) return;
     for (const url of key.split("\n")) {
       if (PRELOADED.has(url)) {
         // Touched: it stays among the newest.

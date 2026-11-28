@@ -64,8 +64,8 @@ function keyboardFocus(el: Element): boolean {
 /** Below Tailwind's `sm`, the width the deck grid is one column at. */
 const PHONE = "(width < 40rem)";
 
-/** Whether the reader has asked to spend as few bytes as possible. */
-function savesData(): boolean {
+/** Whether the reader has asked to spend as few bytes as possible. Also read by the card carousel's art fetch-ahead. */
+export function savesData(): boolean {
   const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   return c?.saveData === true || /(^|-)2g$/.test(c?.effectiveType ?? "");
 }
