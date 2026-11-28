@@ -173,7 +173,6 @@ describe("GroupToggle's Lock cards", () => {
         {...toolbar}
         filter="all"
         autoCount={4}
-        keptCount={2}
         autoControls={autoControls}
         lockMode
         onLockModeChange={onLockModeChange}
@@ -220,7 +219,7 @@ describe("GroupToggle's Lock cards", () => {
 // ── Clear all auto (T5) ────────────────────────────────────────────────────────
 
 describe("ClearAutoButton with locked auto cards", () => {
-  const base = { keptCount: 0, onClear: () => {}, pending: false, onKeepAll: () => {}, keepAllPending: false };
+  const base = { onClear: () => {}, pending: false, onKeepAll: () => {}, keepAllPending: false };
 
   it("counts the clearable copies on Clear and every auto copy on Keep", () => {
     render(<ClearAutoButton {...base} count={5} lockedCount={2} />);

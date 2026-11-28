@@ -308,7 +308,7 @@ export const cardAssignmentsCopy = {
      * select past the cap. Not a refusal: nothing was tried that failed.
      */
     allPicked: (copyCount: number) =>
-      `All ${copyCount} copies are picked. Untick one to give another deck a copy.`,
+      `All ${copyCount} copies are picked. Unselect one to give another deck a copy.`,
     /** THE VERB. Never rendered as a button. */
     heading: (copyCount: number) =>
       copyCount === 1 ? "Give the new copy to" : `Give the ${copyCount} new copies to`,
@@ -408,7 +408,7 @@ export const cardAssignmentsCopy = {
       displaced ? `${deck} gets ${card}. ${displaced} buys it.` : `${deck} gets ${card}.`,
     /** `regained` is null when nobody was going without, so the copy stays where commit order puts it. */
     announcedUntick: (deck: string, regained: string | null) =>
-      regained ? `${deck} unticked. ${regained} gets it back.` : `${deck} unticked.`,
+      regained ? `${deck} unselected. ${regained} gets it back.` : `${deck} unselected.`,
 
     /** Accessible names. Never rendered. */
     a11yGroup: (card: string, copies: number) =>
@@ -421,7 +421,7 @@ export const cardAssignmentsCopy = {
     a11yGroupOwned: (card: string, copies: number) =>
       `Which decks get ${card}: ${copies === 1 ? "1 copy" : `${copies} copies`}`,
     a11yOption: (deck: string, outcome: string) => `${deck}, ${outcome}`,
-    a11yPicked: (deck: string) => `${deck}, your pick, gets it. Select again to untick.`,
+    a11yPicked: (deck: string) => `${deck}, your pick, gets it. Select again to unselect.`,
     a11yCommander: (deck: string, card: string) =>
       `${deck} keeps ${card} as its commander. It can’t be moved.`,
   },

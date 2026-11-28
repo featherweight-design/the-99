@@ -152,7 +152,7 @@ export function orderSparesFirst(spares: readonly FriendSpare[], first?: string)
 export type SectionCard = Pick<DeckDetailCard, "oracleId" | "name" | "printedName" | "layout"> & { quantity?: number };
 
 /**
- * The section: its head with `view only`, a row per friend, and the foot line saying what a spare is. With spare
+ * The section: its head, a row per friend, and the foot line saying what a spare is. With spare
  * requests on (and the card given), the rows ask instead (`RequestSection`).
  */
 export function FriendSpareSection({ spares, card, first }: { spares: readonly FriendSpare[]; card?: SectionCard; first?: string }) {
@@ -161,9 +161,8 @@ export function FriendSpareSection({ spares, card, first }: { spares: readonly F
   const rows = orderSparesFirst(spares, first);
   return (
     <section aria-label={spareCopy.modalTitleSpares} data-testid="friend-spares" className="flex flex-col">
-      <div className="flex items-center justify-between gap-[12px] pb-[6px]">
+      <div className="pb-[6px]">
         <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[color:var(--fg-faint)]">{spareCopy.section(rows.length)}</span>
-        <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{spareCopy.viewOnly}</span>
       </div>
       <ul role="list" className="m-0 list-none p-0">
         {rows.map((s) => (

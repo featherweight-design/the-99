@@ -2366,7 +2366,6 @@ export function BuilderShell({
                 onLandTool={pressTool}
                 onUnresolvedExpandedChange={setUnresolvedExpanded}
                 autoCount={autoCount}
-                keptCount={keptCount}
                 sweepPending={sweepPending || fillInflight}
                 keepAllPending={keepAllPending || fillInflight}
                 sweptRows={sweptRows}

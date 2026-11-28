@@ -500,11 +500,7 @@ export const topOffCopy = {
 //   recommendationsCopy.fill.provenanceShort ... the exhausted-list sentence
 //   autoCopy.clearAll / .clearAllMobile / ...... the sweep, unmoved
 //     .swept / .sweptUndo
-//   autoCopy.keptNote .......................... THE DECK's kept total, and the
-//     only one on the surface. The ledger reports per PASS and never sums it,
-//     which is why these are not one fact printed twice. Also the reason the
-//     note must STAY in the toolbar: at 0 auto the sweep is absent and so is
-//     the ledger, and the note still has something true to say.
+//   autoCopy.keptNote was retired: the toolbar no longer prints the deck's kept total.
 //   autoCopy.keep / .keepAll / .keptAnnounce ... the graduation acts, unmoved.
 //     R3 makes them load-bearing for this surface — keeping is how a player
 //     protects a card from a pass undo — without changing a word of them.

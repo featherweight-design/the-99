@@ -188,8 +188,6 @@ type DecklistProps = {
   onUnresolvedExpandedChange?: (expanded: boolean) => void;
   /** Number of untouched auto cards — passed to the group toolbar. */
   autoCount?: number;
-  /** Number of non-auto cards — kept fill cards and player additions alike. */
-  keptCount?: number;
   /** Whether a sweep is in-flight. */
   sweepPending?: boolean;
   keepAllPending?: boolean;
@@ -288,7 +286,6 @@ export function Decklist({
   onGroupingChange,
   onUnresolvedExpandedChange,
   autoCount = 0,
-  keptCount = 0,
   sweepPending = false,
   keepAllPending = false,
   sweptRows = null,
@@ -1010,7 +1007,6 @@ export function Decklist({
             view={view}
             onViewChange={chooseView}
             autoCount={autoCount}
-            keptCount={keptCount}
             sweepPending={sweepPending}
             keepAllPending={keepAllPending}
             autoControls={autoControls}
@@ -1111,7 +1107,6 @@ export function Decklist({
           view={view}
           onViewChange={chooseView}
           autoCount={autoCount}
-          keptCount={keptCount}
           sweepPending={sweepPending}
           keepAllPending={keepAllPending}
           autoControls={autoControls}
@@ -1264,7 +1259,6 @@ export function Decklist({
         view={view}
         onViewChange={chooseView}
         autoCount={autoCount}
-        keptCount={keptCount}
         sweepPending={sweepPending}
         keepAllPending={keepAllPending}
         autoControls={autoControls}

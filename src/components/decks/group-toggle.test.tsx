@@ -180,7 +180,6 @@ describe("GroupToggle's auto cluster at zero", () => {
         {...props}
         filter="all"
         autoCount={0}
-        keptCount={0}
         autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
       />,
     );
@@ -194,7 +193,6 @@ describe("GroupToggle's auto cluster at zero", () => {
         {...props}
         filter="all"
         autoCount={3}
-        keptCount={0}
         autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
       />,
     );
