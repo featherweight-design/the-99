@@ -155,7 +155,7 @@ try {
   await clearAboutSheet(page, userId);
   for (const w of WIDTHS) {
     await page.setViewportSize({ width: w.width, height: w.height });
-    await page.goto(`${BASE}/decks`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE}/decks?view=tiles`, { waitUntil: "networkidle" });
     const tileTrigger = page.locator('main li button[aria-label^="Actions for "]').first();
     await tileTrigger.waitFor({ state: "visible", timeout: 15_000 });
     const deckName = (await tileTrigger.getAttribute("aria-label")).replace(/^Actions for /, "");

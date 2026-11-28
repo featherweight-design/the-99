@@ -7,8 +7,13 @@
 // `DELETE_CONFIRM_WIDTH` (224px) while confirming, the width Hugh asked for
 // after 186 read "slightly too narrow": whether its two side-by-side buttons
 // hold their labels is a question for a layout engine. And the panel is anchored
-// `right-0`, so widening it extends LEFT — on a 390px phone, past the card's
-// own left edge if the card is narrow enough.
+// `right-0`, so widening it extends LEFT — at the narrowest width that draws
+// it, past the card's own left edge if the card is narrow enough.
+//
+// Below 768px the deck ⋯ menu is a bottom sheet (decks addendum
+// `addendum-phone-menu-sheet`), so there is no anchored panel to measure on a
+// phone: this probe starts at 768, the narrowest width that still draws the
+// dropdown, and `probe:deck-menu-sheet` covers the phone's sheet.
 //
 // Point it at `local-dev` or a scratch Neon branch, NEVER production. It writes
 // ONE DECK PER WIDTH under the account it signs in as — the last block of each
@@ -18,7 +23,7 @@
 // leave the first width's deck behind whenever its delete check failed, which is
 // exactly the run on which cleanup matters.
 //
-// Its last block, at 390 and 1300 only, opens the pane from all three doors (a
+// Its last block, at 768 and 1300 only, opens the pane from all three doors (a
 // deck tile's ⋯, the selected shelf's ⋯ and a logged game's ×) and asserts they
 // draw IDENTICAL markup: a door that drew its own copy of the pane, however
 // close, differs somewhere, and that is the check a screenshot cannot make. It
@@ -47,13 +52,12 @@ if (!EMAIL.includes("+clerk_test") && !PASSWORD) {
 
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 
-// 390 and 1300 both draw the 248px art band — a phone is one column and a wide
-// desktop's three columns are wide too. 900 is the band NEITHER covers: between
-// roughly 640 and 1062 the three columns fall under the tile's `@min-[330px]`
-// container query and the art box is 168px, which is the one that can clip the
-// panel hanging out of it. Copilot named that ancestor in round 2; no width here
-// reached it.
-const WIDTHS = [390, 900, 1300];
+// 1300 draws the 248px art band, a wide desktop's three columns being wide.
+// Between roughly 640 and 1062 the three columns fall under the tile's
+// `@min-[330px]` container query and the art box is 168px, which is the one that
+// can clip the panel hanging out of it: 768 is its narrowest dropdown width and
+// 900 its middle. Below 768 the menu is the phone sheet (see the header).
+const WIDTHS = [768, 900, 1300];
 
 // Long enough that the heading has real text to hold, short enough to stay one
 // deck among several in the grid.

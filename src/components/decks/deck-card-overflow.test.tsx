@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { redirect } from "next/navigation";
-import { exportDialogCopy } from "../../lib/copy/decks-builder";
+import { exportDialogCopy, renameCopy } from "../../lib/copy/decks-builder";
 import { folderCopy } from "../../lib/copy/folders";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { stubViewport } from "../../test-utils/stub-viewport";
@@ -502,6 +502,15 @@ describe("DeckCardOverflow — the phone's sheet", () => {
     expect(screen.getByRole("dialog", { name: folderCopy.move.heading })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: refreshCopy.decks.menu.backToActions }));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Move / })).toHaveFocus());
+    expect(screen.getByRole("dialog", { name: "Atraxa" })).toBeInTheDocument();
+  });
+
+  it("steps back to the rows from Rename's Cancel, rather than closing the sheet", async () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="tile" move={move} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole("button", { name: refreshCopy.decks.menu.rename }));
+    fireEvent.click(screen.getByRole("button", { name: renameCopy.cancel }));
+    await waitFor(() => expect(screen.getByRole("button", { name: refreshCopy.decks.menu.rename })).toHaveFocus());
     expect(screen.getByRole("dialog", { name: "Atraxa" })).toBeInTheDocument();
   });
 

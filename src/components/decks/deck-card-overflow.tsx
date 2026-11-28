@@ -276,6 +276,17 @@ export function DeckCardOverflow({
     width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
     remeasure: mode,
   });
+  // A window resized across 768px while the menu is open would swap the sheet for a dropdown that was never
+  // placed (or the reverse, mid-step), so the menu closes on the crossing instead. Not while an action is in
+  // flight: nothing closes then (C8), and the step's own result is still to land.
+  const [drawnDesktop, setDrawnDesktop] = useState(isDesktop);
+  if (drawnDesktop !== isDesktop) {
+    setDrawnDesktop(isDesktop);
+    if (open && !busy) {
+      setOpen(false);
+      setMode("menu");
+    }
+  }
   // Every deck card renders one of these, so the id has to be per-instance.
   const panelId = useId();
   const headId = useId();
@@ -795,7 +806,7 @@ export function DeckCardOverflow({
             ) : mode === "delete" ? (
               <DeleteMode sheet deckId={deckId} deckName={deckName} onCancel={stepBack} onBusy={setBusy} />
             ) : (
-              <RenameForm sheet deckId={deckId} currentName={deckName} onDone={handleClose} />
+              <RenameForm sheet deckId={deckId} currentName={deckName} onDone={handleClose} onCancel={stepBack} />
             )}
           </div>
         </DeckMenuSheet>

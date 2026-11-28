@@ -17,6 +17,8 @@ interface RenameFormProps {
    * 48px field at 16px, and Cancel then Save, side by side at 48px.
    */
   sheet?: boolean;
+  /** The sheet's Cancel: back to the menu's rows, as Delete's Keep it is, rather than closing the sheet (`onDone`). */
+  onCancel?: () => void;
 }
 
 /**
@@ -28,7 +30,7 @@ interface RenameFormProps {
  * not about this form, and wiring it here would double-submit: blur lands before
  * the Save button's click.
  */
-export function RenameForm({ deckId, currentName, onDone, sheet = false }: RenameFormProps) {
+export function RenameForm({ deckId, currentName, onDone, sheet = false, onCancel }: RenameFormProps) {
   const { value, setValue, error, isPending, canSave, commit, cancel, onKeyDown } = useDeckRename(
     deckId,
     currentName,
@@ -69,7 +71,7 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false }: Renam
         <div className="mt-[14px] flex gap-[10px]">
           <button
             type="button"
-            onClick={cancel}
+            onClick={onCancel ?? cancel}
             onMouseDown={(e) => e.preventDefault()}
             disabled={isPending}
             className="h-[48px] flex-1 rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[15px] font-medium text-[color:var(--fg)]"
