@@ -17,3 +17,5 @@ Coarse-pointer rule for the touch items: grow only on `pointer: coarse`. A grown
 On the board the pips are drawn as plain colour and the rows are fixtures, for the board only.
 
 The boards load their images from the canvas asset store (`/_blob/…`); the same images are in `art/` here.
+
+**Superseded for phones (2026-11-28):** below 768px the precon row now draws the sheet pips (44px at 10px gaps, 40 at 8 under 390). See `../addendum-pip-row/`. Fine pointer and 768 and up are as above.
