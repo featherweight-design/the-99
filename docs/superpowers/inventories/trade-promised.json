@@ -1,0 +1,139 @@
+{
+  "feature": "Friend trades addendum: promised spares in the trade picker",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-trade-sheet-fixture.mts and then scripts/seed-trade-promised-fixture.mts, with RIN_PUBLIC_ID and the PROMISED_YOURS, AGREED_THEIRS and PROMISED_THEIRS lines exported. Read-only.",
+  "out": "contact-sheets/trade-promised",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "them-promised",
+      "label": "Picker, their side: a spare another friend's Yes holds draws Promised, art at 50% (C1, C5)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "fill": "[data-testid=trade-pick-search] input",
+          "text": "${PROMISED_THEIRS}",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "them-agreed",
+      "label": "Picker, their side: a spare they said Yes to you for reads Agreed (C5)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "fill": "[data-testid=trade-pick-search] input",
+          "text": "${AGREED_THEIRS}",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "you-promised-pop",
+      "label": "Picker, your side: Promised with the lock chip naming who, its popover open (C1, C2, C4)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-pick-you]",
+          "settle": 600
+        },
+        {
+          "fill": "[data-testid=trade-pick-search] input",
+          "text": "${PROMISED_YOURS}",
+          "settle": 900
+        },
+        {
+          "click": "[data-testid=trade-chip-offered]"
+        },
+        {
+          "wait": "[data-testid=trade-offered-pop]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "you-key",
+      "label": "Picker, your side at rest: the key gains promised (C6)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-pick-you]",
+          "wait": "[data-testid=trade-pick-key]",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "requests-of-you",
+      "label": "/friends/requests?tab=ofYou: where Open \u203a lands, Of you selected",
+      "view": "src/app/friends/requests/page.tsx",
+      "steps": [
+        {
+          "goto": "/friends/requests?tab=ofYou",
+          "wait": "#rh-tab-ofYou[aria-selected=true]",
+          "settle": 1200
+        }
+      ]
+    }
+  ]
+}

@@ -123,7 +123,14 @@ async function promised(page, touch, tag) {
   const label = card.locator('[data-testid="trade-pick-promised"]');
   const text = (await label.textContent().catch(() => "")) ?? "";
   report(`${tag}: it draws Promised in Add's place`, /Promised/.test(text) && (await card.locator('[data-testid="trade-pick-press"]').count()) === 0, `"${text}"`);
-  const fade = await card.locator("img").first().evaluate((i) => getComputedStyle(i).opacity).catch(() => "no art");
+  // The art fades in on load, so the reading waits for it to stop moving.
+  let fade = "no art";
+  for (let i = 0; i < 20; i += 1) {
+    const now = await card.locator("img").first().evaluate((el) => getComputedStyle(el).opacity).catch(() => "no art");
+    if (now === fade) break;
+    fade = now;
+    await page.waitForTimeout(150);
+  }
   report(`${tag}: its art is at 50%`, Math.abs(Number(fade) - 0.5) < 0.01, `opacity ${fade}`);
   await press(page, touch, label);
   await page.waitForTimeout(300);
