@@ -1,0 +1,29 @@
+{
+  "feature": "Card details: the carousel fetches the art five cards either side (#3450, no layout change)",
+  "note": "Opens the second card of the collection's rows view and pages forward twice, so a card reached by paging is drawn at both widths.",
+  "clearAbout": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "collection-opened",
+      "label": "/collection rows: a card opened",
+      "steps": [
+        { "goto": "/collection?view=rows", "wait": "button[aria-busy]", "settle": 2000 },
+        { "click": "button[aria-busy]:visible >> nth=1", "wait": "[role=dialog]", "settle": 2000 }
+      ]
+    },
+    {
+      "id": "collection-paged",
+      "label": "/collection rows: the same card paged on twice with Next",
+      "steps": [
+        { "goto": "/collection?view=rows", "wait": "button[aria-busy]", "settle": 2000 },
+        { "click": "button[aria-busy]:visible >> nth=1", "wait": "[role=dialog]", "settle": 2000 },
+        { "clickRole": "button", "name": "^Next card: ", "settle": 1200 },
+        { "clickRole": "button", "name": "^Next card: ", "settle": 2000 }
+      ]
+    }
+  ]
+}

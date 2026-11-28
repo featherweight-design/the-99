@@ -223,3 +223,54 @@ export function usePagingHandlers({
     onAtEnd: paging ? atEnd : undefined,
   };
 }
+
+/** How many cards either side of the one on screen the carousel fetches the art of ahead of a page (#3450). */
+export const PRELOAD_REACH = 5;
+
+/**
+ * The art the carousel fetches ahead: the plate art of the cards up to `reach` either side of `index`, nearest first and
+ * the forward side before the back at each distance, since paging forward is the common press. Empty when the card is in
+ * no list.
+ */
+export function preloadWindow(arts: readonly (string | null | undefined)[], index: number, reach = PRELOAD_REACH): string[] {
+  if (index < 0) return [];
+  const out: string[] = [];
+  for (let d = 1; d <= reach; d++) {
+    for (const at of [index + d, index - d]) {
+      const art = at >= 0 && at < arts.length ? arts[at] : null;
+      if (art && !out.includes(art)) out.push(art);
+    }
+  }
+  return out;
+}
+
+// The Images that fetched the art, held so a fetch in flight is not dropped with its element. Bounded: the oldest go
+// first, by which time the browser's cache holds what they fetched.
+const PRELOADED = new Map<string, HTMLImageElement>();
+const PRELOADED_MAX = 60;
+
+/**
+ * FETCHES THE ART AROUND THE CARD ON SCREEN, so a swipe lands on art already in the browser's cache (#3450): before, only
+ * the plates either side were drawn, and on the phone the card a swipe reached was fetched as it arrived. Re-run whenever
+ * the window moves, so it walks with the reader. Each URL is fetched once per page load, exactly as the face draws it.
+ */
+export function usePreloadArt(urls: readonly string[]) {
+  const key = urls.join("\n");
+  useEffect(() => {
+    if (!key) return;
+    for (const url of key.split("\n")) {
+      if (PRELOADED.has(url)) {
+        // Touched: it stays among the newest.
+        const image = PRELOADED.get(url)!;
+        PRELOADED.delete(url);
+        PRELOADED.set(url, image);
+        continue;
+      }
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      PRELOADED.set(url, image);
+      if (PRELOADED.size > PRELOADED_MAX) PRELOADED.delete(PRELOADED.keys().next().value!);
+    }
+  }, [key]);
+}
