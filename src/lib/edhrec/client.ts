@@ -93,10 +93,14 @@ export async function readEdhrecCache(oracleIds: string[]): Promise<Map<string, 
   return new Map(rows.map((r) => [r.commanderOracleId, r]));
 }
 
-/** A commander's page as EDHREC served it, for `refreshRetiredEdhrecPages`. */
-export type EdhrecPageRefresh = { commanderOracleId: string; page: unknown };
+/**
+ * A commander's page as EDHREC served it, for `refreshRetiredEdhrecPages`, as JSON text. Text, not a
+ * parsed object: a page is about 100KB as text and several times that parsed, and `db:copy:index`
+ * holds every unretired source page at once.
+ */
+export type EdhrecPageRefresh = { commanderOracleId: string; pageJson: string };
 
-/** Pages per UPDATE: about 94KB each, so one statement carries a few MB. */
+/** Pages per UPDATE: about 100KB each, so one statement carries a few MB. */
 export const EDHREC_REFRESH_BATCH = 25;
 
 /**
@@ -121,11 +125,11 @@ export async function refreshRetiredEdhrecPages(
   let refreshed = 0;
   for (let i = 0; i < pages.length; i += EDHREC_REFRESH_BATCH) {
     const batch = pages.slice(i, i + EDHREC_REFRESH_BATCH)
-      .map((p) => ({ id: p.commanderOracleId, page: p.page }));
+      .map((p) => ({ id: p.commanderOracleId, page: p.pageJson }));
     const res = await exec.execute(sql`
       update ${edhrecCache} as c
-      set payload = v.page, fetched_at = s.computed_at
-      from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as v(id uuid, page jsonb),
+      set payload = v.page::jsonb, fetched_at = s.computed_at
+      from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as v(id uuid, page text),
         ${commanderSupport} as s
       where c.commander_oracle_id = v.id
         and s.commander_oracle_id = v.id

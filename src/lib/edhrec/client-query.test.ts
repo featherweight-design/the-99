@@ -38,7 +38,7 @@ describe("refreshRetiredEdhrecPages", () => {
       },
     };
     const pages = Array.from({ length: n }, (_, i) => ({
-      commanderOracleId: `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`, page: { i },
+      commanderOracleId: `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`, pageJson: JSON.stringify({ i }),
     }));
     const refreshed = await refreshRetiredEdhrecPages(exec, pages);
     return { statements, refreshed };
@@ -49,12 +49,13 @@ describe("refreshRetiredEdhrecPages", () => {
     const [q] = statements;
     expect(q.sql).toMatch(/^\s*update "edhrec_cache" as c/);
     expect(q.sql).not.toMatch(/\binsert\b/i);
+    expect(q.sql).toContain("set payload = v.page::jsonb");
     expect(q.sql).toContain("fetched_at = s.computed_at");
     expect(q.sql).toContain("c.fetched_at < s.computed_at");
     expect(q.sql).toContain('"commander_support" as s');
     expect(q.sql).toContain("s.commander_oracle_id = v.id");
     expect(JSON.parse(q.params[0] as string)).toEqual([
-      { id: "00000000-0000-0000-0000-000000000000", page: { i: 0 } },
+      { id: "00000000-0000-0000-0000-000000000000", page: JSON.stringify({ i: 0 }) },
     ]);
   });
 

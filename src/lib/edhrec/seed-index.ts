@@ -615,7 +615,7 @@ export async function buildCommanderIndex(
       // in the write's transaction: a run that dies before a flush leaves those rows retired,
       // which is where every row stood before this existed.
       if (result.page !== undefined && cachedIds.has(commander.oracleId)) {
-        pendingPages.push({ commanderOracleId: commander.oracleId, page: result.page });
+        pendingPages.push({ commanderOracleId: commander.oracleId, pageJson: JSON.stringify(result.page) });
         if (pendingPages.length >= EDHREC_REFRESH_BATCH) await flushPages();
       }
       // The theme half never fails the commander it follows: a throw here is a theme failure,

@@ -623,7 +623,7 @@ describe("cacheRefresh", () => {
 
   it("refreshes only cached commanders it wrote, with the page it scored, before scores clear", async () => {
     const order: string[] = [];
-    const sent: { commanderOracleId: string; page: unknown }[][] = [];
+    const sent: { commanderOracleId: string; pageJson: string }[][] = [];
     const r = await buildCommanderIndex({
       ...base,
       loadCommanders: async () => [commander("A", "a"), commander("B", "b"), commander("C", "c")],
@@ -636,8 +636,8 @@ describe("cacheRefresh", () => {
       },
     });
     expect(sent).toEqual([[
-      { commanderOracleId: "a", page: { from: "A" } },
-      { commanderOracleId: "c", page: { from: "C" } },
+      { commanderOracleId: "a", pageJson: JSON.stringify({ from: "A" }) },
+      { commanderOracleId: "c", pageJson: JSON.stringify({ from: "C" }) },
     ]]);
     expect(order.indexOf("refresh")).toBeLessThan(order.indexOf("clear"));
     expect(r.cachePagesRefreshed).toBe(2);

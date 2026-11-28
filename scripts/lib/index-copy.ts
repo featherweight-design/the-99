@@ -164,7 +164,7 @@ export const indexCopySpec: CopySpec<IndexSnapshot> = {
     composition: await tx.select().from(identityComposition),
     labelFingerprint: labelsOf((await latestBuild(tx, "index"))?.report ?? null),
     cachePages: await tx
-      .select({ commanderOracleId: edhrecCache.commanderOracleId, page: edhrecCache.payload })
+      .select({ commanderOracleId: edhrecCache.commanderOracleId, pageJson: sql<string>`${edhrecCache.payload}::text` })
       .from(edhrecCache)
       .innerJoin(commanderSupport, sql`${commanderSupport.commanderOracleId} = ${edhrecCache.commanderOracleId}`)
       .where(sql`${edhrecCache.fetchedAt} >= ${commanderSupport.computedAt}`),
