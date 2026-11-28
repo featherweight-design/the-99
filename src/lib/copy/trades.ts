@@ -116,8 +116,9 @@ export const tradeCopy = {
   /** A picker tile's toggle: one press in, the same press out (aria-pressed). */
   addPress: "Add",
   inPress: "In the trade",
-  addAria: (card: string, price?: string) => `Add ${card}${price ? `, ${price}` : ""} to the trade`,
-  inAria: (card: string, price?: string) => `${card}${price ? `, ${price}` : ""} is in the trade. Select to take it out`,
+  addAria: (card: string, price?: string) => (price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`),
+  inAria: (card: string, price?: string) =>
+    price ? `${card}, ${price} is in the trade. Select to take it out` : `${card} is in the trade. Select to take it out`,
   onTheirWishlist: (f: Name) => personText`${f} wants it`,
   /** Q9: a spare may sit in two live offers; the picker says so before you send. */
   alsoOffered: (fs: readonly Name[]) => personText`Offered to ${joinNames(fs, " and ")}`,
