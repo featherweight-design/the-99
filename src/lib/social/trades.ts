@@ -26,7 +26,8 @@ import { constraintName, isUniqueViolation } from "../db-error";
 import { resolveFriend } from "./access";
 import { recordFeedItem } from "./feed-write";
 import { isUuid } from "./rules";
-import { lockFriendshipQuery, type Tx } from "./spare-requests";
+import { lockFriendshipQuery } from "./friendship-lock";
+import type { Tx } from "./spare-requests";
 import { loadFriendSpares } from "./spares";
 import {
   TRADE_ROUND_MAX, TRADE_SIDE_MAX, cleanSides, isRound, isSeenAt, offerHeld, tradeOpenFloor, type TradeRole, type TradeSides, type TradeStatus,

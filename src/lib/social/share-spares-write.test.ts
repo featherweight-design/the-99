@@ -27,10 +27,7 @@ vi.mock("../../db", () => {
   return { db: { execute, transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn({ execute })) } };
 });
 
-vi.mock("./access", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./access")>()),
-  resolveFriend: vi.fn(async () => h.friend),
-}));
+vi.mock("./access", () => ({ resolveFriend: vi.fn(async () => h.friend) }));
 
 vi.mock("./feed-write", () => ({
   recordFeedItem: vi.fn(async (_tx: unknown, input: unknown) => { h.items.push(input); return true; }),
@@ -139,6 +136,12 @@ describe("askFriendToShareSpares", () => {
     h.answers = [BOTH, [{ granted: false }], [], [{ asked_at: at.toISOString() }]];
     expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: false, reason: "held", askedAt: at });
     expect(h.queries[3].sql).toBe(`select ssa.asked_at from "spare_share_asks" ssa where ssa.asker_user_id = $1 and ssa.sharer_user_id = $2`);
+    expect(h.items).toEqual([]);
+  });
+
+  it("reads a held ask whose row is gone as refused, never a made-up date", async () => {
+    h.answers = [BOTH, [{ granted: false }], [], []];
+    expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: false, reason: "not-friend" });
     expect(h.items).toEqual([]);
   });
 

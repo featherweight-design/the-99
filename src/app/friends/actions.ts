@@ -26,6 +26,7 @@ import {
 import { setCommander } from "../../lib/social/commander";
 import { addMembers, createPod, deletePod, leavePod, removeMember, renamePod, type LeaveOutcome } from "../../lib/social/pods";
 import { askFriendToShareSpares, shareSparesWith, shareSparesWithFriend } from "../../lib/social/spares";
+import { SPARE_SHARE_LIVE } from "../../lib/feed/flag";
 import { cleanDisplayName, cleanPodName } from "../../lib/social/rules";
 import { invitePath, isInviteToken, originFrom } from "../../lib/social/client-rules";
 import {
@@ -337,16 +338,18 @@ export async function shareSparesWithFriendAction(friendPublicId: unknown, on: u
   return { ok: true, on: want };
 }
 
-export type AskToShareSparesOutcome = { ok: true } | { ok: false; reason: "held"; askedAt: string } | { ok: false; reason: "already" | "notFriend" };
+export type AskToShareSparesOutcome = { ok: true } | { ok: false; reason: "held"; askedAt: string } | { ok: false; reason: "already" | "notFriend" | "unavailable" };
 
 /**
  * Ask a friend to share their spares with the reader (Social R3 addendum A2; the press arrives with PR B). Takes the
  * friend's public id. One ask per pair per `SPARE_SHARE_ASK_DAYS`, decided on the server: a re-ask inside that window
  * is `held`, with when the last was made. `already` when the friend shares with the reader already. The redraw is
- * deferred with `after()`, as the share's is.
+ * deferred with `after()`, as the share's is. `unavailable`, writing nothing, until `SPARE_SHARE_LIVE`: an ask made
+ * before PR C would surface all at once when the kind is shown.
  */
 export async function askFriendToShareSparesAction(friendPublicId: unknown): Promise<AskToShareSparesOutcome> {
   const userId = await requireUserId();
+  if (!SPARE_SHARE_LIVE) return { ok: false, reason: "unavailable" };
   const outcome = await askFriendToShareSpares(userId, friendPublicId);
   if (!outcome.ok) {
     if (outcome.reason === "held") return { ok: false, reason: "held", askedAt: outcome.askedAt.toISOString() };

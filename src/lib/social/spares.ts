@@ -21,7 +21,8 @@ import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
 import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareShareAsks, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
-import { lockFriendshipQuery, resolveFriend, type Reader } from "./access";
+import { resolveFriend, type Reader } from "./access";
+import { lockFriendshipQuery } from "./friendship-lock";
 import { recordFeedItem } from "./feed-write";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
 import { named } from "../person-name/mint";
@@ -384,7 +385,9 @@ export async function askFriendToShareSpares(viewerId: string, friendPublicId: u
     if (askId === undefined) {
       const last = await tx.execute<{ asked_at: Date | string }>(sql`select ssa.asked_at from ${spareShareAsks} ssa
         where ssa.asker_user_id = ${viewerId} and ssa.sharer_user_id = ${friendId}`);
-      return { ok: false, reason: "held", askedAt: new Date(last.rows[0]?.asked_at ?? now) };
+      // The friendship rows are locked, so the row cannot have gone; none back reads as refused, never a made-up date.
+      const at = last.rows[0]?.asked_at;
+      return at === undefined ? { ok: false, reason: "not-friend" } : { ok: false, reason: "held", askedAt: new Date(at) };
     }
     await recordFeedItem(tx, {
       userId: friendId, kind: "spare-share", dedupeKey: `ask:${askId}`, friendUserId: viewerId, data: { event: "ask", ask: askId }, now,
@@ -396,7 +399,8 @@ export async function askFriendToShareSpares(viewerId: string, friendPublicId: u
 /**
  * The sharer just shared with the asker: closes the asker's open ask to them, if there is one, and only then tells
  * the asker (a `spare-share` item, `event: granted`). A share with no open ask tells nobody (ruling: the asker is told
- * only when an ask was open). Runs inside the share's transaction, after both friendship rows are locked.
+ * only when an ask was open). Runs inside the share's transaction, after both friendship rows are locked. True when an
+ * ask was closed, whether or not the asker's preferences let the item be written (they decide, as for every kind).
  */
 export async function closeShareAskIn(tx: Tx, sharerId: string, askerId: string, now: Date): Promise<boolean> {
   const closed = await tx.execute<{ ask_id: string }>(sql`update ${spareShareAsks} ssa set closed_at = ${now.toISOString()}::timestamptz

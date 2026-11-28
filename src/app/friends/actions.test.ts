@@ -27,6 +27,7 @@ const m = vi.hoisted(() => ({
   leavePod: vi.fn(),
   shareSparesWith: vi.fn(),
   shareSparesWithFriend: vi.fn(),
+  askFriendToShareSpares: vi.fn(),
   listOwnDeckFaces: vi.fn(),
   searchFaceCards: vi.fn(),
   listFacePrintings: vi.fn(),
@@ -60,7 +61,7 @@ vi.mock("../../lib/social/pods", () => ({
   createPod: m.createPod, renamePod: m.renamePod, deletePod: m.deletePod, addMembers: m.addMembers,
   removeMember: m.removeMember, leavePod: m.leavePod,
 }));
-vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith, shareSparesWithFriend: m.shareSparesWithFriend }));
+vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith, shareSparesWithFriend: m.shareSparesWithFriend, askFriendToShareSpares: m.askFriendToShareSpares }));
 vi.mock("../../lib/decks/commander-picker", () => ({
   listOwnDeckFaces: m.listOwnDeckFaces, searchFaceCards: m.searchFaceCards, listFacePrintings: m.listFacePrintings,
 }));
@@ -103,6 +104,7 @@ describe("the session", () => {
     ["leavePodAction", () => actions.leavePodAction(POD)],
     ["shareSparesWithAction", () => actions.shareSparesWithAction(POD, true)],
     ["shareSparesWithFriendAction", () => actions.shareSparesWithFriendAction(FRIEND, true)],
+    ["askFriendToShareSparesAction", () => actions.askFriendToShareSparesAction(FRIEND)],
     ["listDeckFacesAction", () => actions.listDeckFacesAction()],
     ["searchFaceCardsAction", () => actions.searchFaceCardsAction("plains")],
     ["listFacePrintingsAction", () => actions.listFacePrintingsAction(FRIEND)],
@@ -371,6 +373,12 @@ describe("friends and pods", () => {
     expect(m.after).toHaveBeenCalled();
     expect(await actions.shareSparesWithFriendAction(FRIEND, "true")).toEqual({ ok: true, on: false });
     expect(m.shareSparesWithFriend).toHaveBeenLastCalledWith("user_1", FRIEND, false);
+  });
+
+  it("refuses an ask to share, writing nothing, until the spare-share kind is live (PR C)", async () => {
+    expect(await actions.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: false, reason: "unavailable" });
+    expect(m.askFriendToShareSpares).not.toHaveBeenCalled();
+    expect(m.after).not.toHaveBeenCalled();
   });
 });
 

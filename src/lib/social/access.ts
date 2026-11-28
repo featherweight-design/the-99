@@ -8,7 +8,7 @@
  * `publicId` back into an account id for the module's own writes, and only for a current friend.
  * `check:social-reads` keeps the social tables out of every module but this directory.
  */
-import { and, asc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
 import { friendLinks, podMembers, pods, socialProfiles } from "../../db/schema";
@@ -84,14 +84,6 @@ export function sortFriends<T extends { displayName: string; publicId: string }>
   return [...friends].sort((a, b) =>
     a.displayName.localeCompare(b.displayName, "en-US", { sensitivity: "base" })
     || (a.publicId < b.publicId ? -1 : a.publicId > b.publicId ? 1 : 0));
-}
-
-/** Both directed friendship rows, locked for share in the purge's order. Two rows back means the friendship stands. */
-export function lockFriendshipQuery(a: string, b: string): SQL {
-  return sql`select sfl.user_id from ${friendLinks} sfl
-    where (sfl.user_id = ${a} and sfl.friend_user_id = ${b}) or (sfl.user_id = ${b} and sfl.friend_user_id = ${a})
-    order by sfl.user_id, sfl.friend_user_id
-    for share`;
 }
 
 /** The account a `publicId` names, ONLY when it is the viewer's current friend. Anything else is null. */

@@ -22,8 +22,8 @@ describe("the feed's kinds", () => {
   });
 
   it("orders the lead story by the boards' rule, every kind once there or in NEVER_LEADS", () => {
-    expect(LEAD_PRIORITY).toEqual(["spare-request", "trade", "spare-share", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair"]);
-    expect(NEVER_LEADS).toEqual(["wizards-news"]);
+    expect(LEAD_PRIORITY).toEqual(["spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair"]);
+    expect(NEVER_LEADS).toEqual(["wizards-news", "spare-share"]);
     expect([...LEAD_PRIORITY, ...NEVER_LEADS].sort()).toEqual([...FEED_KINDS].sort());
   });
 

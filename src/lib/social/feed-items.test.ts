@@ -26,6 +26,12 @@ describe("storedFeedBranch", () => {
     expect(q).toContain(`then fsr.status = fi.data ->> 'answer' and (case when fi.data ->> 'offer' is not null then fsr.holder_user_id else fsr.asker_user_id end) = fi.user_id and (fi.data ->> 'offer' is not null or fsr.asker_cleared_at is null) else`);
   });
 
+  it("keeps a spares ask while it is the pair's current ask, open with no grant yet (a pod share answers it) or answered by a share that stands; a granted while that share stands (Social R3 addendum A2)", () => {
+    expect(q).toContain(`and (fi.kind <> 'spare-share' or (case when fi.data ->> 'event' = 'ask' then exists ( select 1 from "spare_share_asks" fsa where fsa.asker_user_id = fi.friend_user_id and fsa.sharer_user_id = fi.user_id and fsa.ask_id::text = fi.data ->> 'ask' and ((fsa.closed_at is null and not (exists (`);
+    expect(q).toContain(`"pod_spare_shares"`);
+    expect(q).toContain(`when fi.data ->> 'event' = 'granted' then exists ( select 1 from "friend_spare_shares" fss where fss.user_id = fi.friend_user_id and fss.friend_user_id = fi.user_id) else false end))`);
+  });
+
   it("keeps a trade item only while its event still stands, the reader a party and the item's friend the other party (friend trades PR 2)", () => {
     // Compared as text, never cast: a malformed row reads as not standing instead of failing the whole feed.
     expect(q).toContain(`and (fi.kind <> 'trade' or exists ( select 1 from "trades" ft where ft.id::text = fi.data ->> 'trade' and (ft.proposer_user_id = fi.user_id or ft.recipient_user_id = fi.user_id) and fi.friend_user_id = (case when ft.proposer_user_id = fi.user_id then ft.recipient_user_id else ft.proposer_user_id end)`);

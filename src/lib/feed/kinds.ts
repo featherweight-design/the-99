@@ -75,11 +75,14 @@ export const isStoredKind = (k: unknown): k is StoredKind => typeof k === "strin
  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
  */
 export const LEAD_PRIORITY: readonly FeedKind[] = [
-  "spare-request", "trade", "spare-share", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
+  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
 ];
 
-/** The kinds that are only ever a row (Announcements call 2: Wizards news never leads). */
-export const NEVER_LEADS: readonly FeedKind[] = ["wizards-news"];
+/**
+ * The kinds that are only ever a row (Announcements call 2: Wizards news never leads; Social R3 addendum: a spares ask
+ * and its answer show on a Home row only).
+ */
+export const NEVER_LEADS: readonly FeedKind[] = ["wizards-news", "spare-share"];
 
 /** A kind's place in `LEAD_PRIORITY`; a kind missing from it sorts LAST, never first (`indexOf`'s -1 would be best). */
 const leadRank = (k: FeedKind): number => {

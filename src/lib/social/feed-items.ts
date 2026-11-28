@@ -48,7 +48,7 @@ export function feedFriend(publicId: string | null, displayName: string | null):
  * The conditions that make a stored item STAND, on `fi` (the item), `sp` (the friend's profile) and the grant tables: a
  * spare request while its ask is open and unexpired, an item naming a friend while the friendship (and, for a trade
  * match, the shared spares) still holds, a spare-share ask while it is the pair's current ask (`data.ask`) and is open
- * or was answered with a share that still stands, a spare-share granted while that share stands, and the reader has
+ * with the asker not yet able to see the spares (a pod share answers it too), or was answered with a share that still stands, a spare-share granted while that share stands, and the reader has
  * not dismissed it (✕, `feed_dismissals`). Shared by the
  * feed's branch and the push resolver, so a push is made only for what Home would still show.
  *
@@ -88,7 +88,7 @@ function standing(viewerId: string, now: Date, storeOn: boolean): SQL {
           select 1 from ${spareShareAsks} fsa
           where fsa.asker_user_id = fi.friend_user_id and fsa.sharer_user_id = fi.user_id
             and fsa.ask_id::text = fi.data ->> 'ask'
-            and (fsa.closed_at is null or exists (
+            and ((fsa.closed_at is null and not ${spareGrantSql(sql`fi.friend_user_id`, sql`fi.user_id`)}) or exists (
               select 1 from ${friendSpareShares} fss where fss.user_id = fi.user_id and fss.friend_user_id = fi.friend_user_id)))
         when fi.data ->> 'event' = 'granted' then exists (
           select 1 from ${friendSpareShares} fss where fss.user_id = fi.friend_user_id and fss.friend_user_id = fi.user_id)

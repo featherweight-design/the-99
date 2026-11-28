@@ -30,7 +30,7 @@ import { resolveFlagsStrict } from "../flags/snapshot";
 import { holdLiveKeyIn, liveCodeKeyIn, liveLinkKeyIn } from "./friend-link-keys";
 import { befriendIn, createProfileIn, friendPairLockIn } from "./friends";
 import { isUuid } from "./rules";
-import { lockFriendshipQuery } from "./spare-requests";
+import { lockFriendshipQuery } from "./friendship-lock";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

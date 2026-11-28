@@ -31,7 +31,8 @@ import { cards, decks, feedDismissals, feedItems, friendLinks, printings, social
 import { isUniqueViolation } from "../db-error";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
-import { lockFriendshipQuery, resolveFriend } from "./access";
+import { resolveFriend } from "./access";
+import { lockFriendshipQuery } from "./friendship-lock";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import type { ProfileCommander } from "./commander";
 import { recordFeedItem } from "./feed-write";
@@ -61,9 +62,6 @@ export type AskExtras = { copies?: unknown; deckId?: unknown; standalone?: unkno
 export function askLockQuery(askerId: string, oracleId: string): SQL {
   return sql`select pg_advisory_xact_lock(hashtextextended(${`spare-ask:${askerId}:${oracleId}`}, 0))`;
 }
-
-/** Both directed friendship rows, locked for share in the purge's order: `access.ts`, so `spares.ts` takes it without a cycle. */
-export { lockFriendshipQuery };
 
 /**
  * The asker's open asks for the card that can no longer be answered, written `expired` so the one-open index frees:

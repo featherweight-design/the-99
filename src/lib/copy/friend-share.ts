@@ -20,7 +20,7 @@ function grantedTitle(friend: string | ThirdPartyName): string | PersonParts {
 export const friendShareCopy = {
   feed: {
     /** Settings' News row: one checkbox for the ask and the asker told (the handoff's A6). */
-    settings: { name: "Friends asking to see your spares", line: "A friend asks you to share your spares with them." },
+    settings: { name: "Friends asking to see your spares", line: "A friend asks to see your spares, or shares theirs after you ask." },
     kicker: "Spares ask",
     /** The offer line's and Settings' mid-sentence forms. */
     tease: "a friend asks to see your spares",
