@@ -250,7 +250,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-col gap-[4px] p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[22px_0_0]">
+      <header className="flex flex-col gap-[4px] p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[22px_16px_0] lg:px-0">
         <Link href={out} className="flex min-h-[32px] items-center self-start text-[13px] text-[color:var(--fg-muted)] no-underline md:text-[12.5px]">
           {entry === "collection" ? copy.backCollection : copy.backHome}
           <PendingReporter href={out} />
@@ -260,7 +260,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
         <p className="m-0 hidden max-w-[720px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)] md:block">{copy.sub}</p>
       </header>
 
-      <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[16px_0_0]">
+      <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-[12px_16px_0] md:mx-auto md:w-full md:max-w-[900px] md:p-[16px_16px_0] lg:px-0">
         <div className="flex flex-col gap-[10px] md:flex-row md:items-center">
           <div ref={searchWrap} className="min-w-0 flex-1">
             <DeckSearchField value={q} onChange={onSearch} size="sheet" placeholder={preconsCopy.list.search} />
@@ -277,7 +277,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
       <div
         aria-busy={pending}
         inert={pending || unsure}
-        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-0 ${pending ? "opacity-[.55]" : ""}`}
+        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0 ${pending ? "opacity-[.55]" : ""}`}
       >
         {groupByYear(shown).map((g) => (
           <DeckBox key={g.year} aria-labelledby={`pick-${g.year}`} className="!mt-0">
@@ -301,7 +301,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
 
       <div
         ref={foot}
-        className="sticky bottom-[var(--tabbar-h)] z-20 border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] p-[10px_16px_12px] md:bottom-0 md:bg-[color:var(--surface-rail)] md:p-0"
+        className="sticky bottom-[var(--tabbar-h)] z-20 border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] p-[10px_16px_12px] md:bottom-0 md:bg-[color:var(--surface-rail)] md:p-[0_16px] lg:px-0"
       >
         <div className="flex flex-col gap-[8px] md:mx-auto md:h-[68px] md:max-w-[900px] md:flex-row md:items-center md:gap-[12px]">
           <span aria-live="polite" className="text-center font-mono text-[10.5px] text-[color:var(--fg-body)] md:flex-1 md:text-left md:font-sans md:text-[13px]">{lead}</span>

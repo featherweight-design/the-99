@@ -77,8 +77,7 @@ function check(route, width, m) {
   add(`pips are ${size}px`, m.pips.length > 0 && m.pips.every((p) => Math.abs(p.w - size) < 0.6 && Math.abs(p.h - size) < 0.6), m.pips.map((p) => `${round(p.w)}x${round(p.h)}`).join(" "));
   const gaps = m.pips.slice(1).map((p, i) => round(p.left - m.pips[i].right));
   add(`gaps are ${gap}px`, gaps.length > 0 && gaps.every((g) => Math.abs(g - gap) < 0.6), gaps.join(" "));
-  // From 768 the row is unchanged, and the pick view already overflows 3px there on main: only the phone widths are this change's.
-  if (phone) add("no horizontal overflow", m.overflow <= 0, `${m.overflow}px`);
+  add("no horizontal overflow", m.overflow <= 0, `${m.overflow}px`);
   if (phone && m.group) {
     add("pips start inside the 16px gutter", m.group.left >= 15.5, `${round(m.group.left)}`);
     if (route.name === "list") {
