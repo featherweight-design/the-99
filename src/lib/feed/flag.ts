@@ -26,6 +26,10 @@ export function feedKindAvailable(kind: FeedKind, env: NodeJS.ProcessEnv): boole
     case "commander-decklists":
     case "wizards-news":
       return announcementsEnabled(env);
+    case "spare-share":
+      // Hidden until Social R3 addendum PR C (the Home row, receipt and push tap) flips this to true: no Settings box,
+      // no read and no push meanwhile, so nothing shows half-built. A constant, not a switch (no new feature switch).
+      return false;
   }
 }
 

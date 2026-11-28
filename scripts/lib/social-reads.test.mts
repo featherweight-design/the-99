@@ -29,6 +29,11 @@ describe("socialReadsIn", () => {
     expect(socialReadsIn("sql`delete from friend_spare_shares where user_id = ${id}`").map((f) => f.why)).toEqual(["names friend_spare_shares in SQL"]);
   });
 
+  it("covers spare_share_asks, by binding and by name (Social R3 addendum A2)", () => {
+    expect(socialReadsIn(`import { spareShareAsks } from "../../db/schema";`)).toEqual([{ line: 1, why: "imports spareShareAsks" }]);
+    expect(socialReadsIn("sql`update spare_share_asks set closed_at = now()`").map((f) => f.why)).toEqual(["names spare_share_asks in SQL"]);
+  });
+
   it("covers pod_spare_shares, by binding and by name", () => {
     expect(socialReadsIn(`import { podSpareShares } from "../../db/schema";`)).toEqual([{ line: 1, why: "imports podSpareShares" }]);
     expect(socialReadsIn("sql`delete from pod_spare_shares where user_id = ${id}`").map((f) => f.why)).toEqual(["names pod_spare_shares in SQL"]);

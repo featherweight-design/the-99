@@ -27,7 +27,7 @@
  * Friends count are each one statement.
  */
 import { sql, type SQL } from "drizzle-orm";
-import { feedDismissals, feedItems, friendLinks, socialProfiles, spareKeep, spareRequests, trades, userPrefs } from "../../db/schema";
+import { feedDismissals, feedItems, friendLinks, friendSpareShares, socialProfiles, spareKeep, spareRequests, spareShareAsks, trades, userPrefs } from "../../db/schema";
 import { spareGrantSql } from "./spares";
 import { openFloor } from "./spare-request-rules";
 import { tradeOpenFloor } from "./trade-rules";
@@ -47,7 +47,9 @@ export function feedFriend(publicId: string | null, displayName: string | null):
 /**
  * The conditions that make a stored item STAND, on `fi` (the item), `sp` (the friend's profile) and the grant tables: a
  * spare request while its ask is open and unexpired, an item naming a friend while the friendship (and, for a trade
- * match, the shared spares) still holds, and the reader has not dismissed it (✕, `feed_dismissals`). Shared by the
+ * match, the shared spares) still holds, a spare-share ask while it is the pair's current ask (`data.ask`) and is open
+ * or was answered with a share that still stands, a spare-share granted while that share stands, and the reader has
+ * not dismissed it (✕, `feed_dismissals`). Shared by the
  * feed's branch and the push resolver, so a push is made only for what Home would still show.
  *
  * A PRICE DROP stands only while it was written in the reader's store (store preference, design #3200): its
@@ -81,6 +83,16 @@ function standing(viewerId: string, now: Date, storeOn: boolean): SQL {
             when fi.data ->> 'event' = 'accept' then ft.status in ('accepted', 'traded')
             when fi.data ->> 'event' = 'decline' then ft.status = 'declined'
             else false end)))
+      and (fi.kind <> 'spare-share' or (case
+        when fi.data ->> 'event' = 'ask' then exists (
+          select 1 from ${spareShareAsks} fsa
+          where fsa.asker_user_id = fi.friend_user_id and fsa.sharer_user_id = fi.user_id
+            and fsa.ask_id::text = fi.data ->> 'ask'
+            and (fsa.closed_at is null or exists (
+              select 1 from ${friendSpareShares} fss where fss.user_id = fi.user_id and fss.friend_user_id = fi.friend_user_id)))
+        when fi.data ->> 'event' = 'granted' then exists (
+          select 1 from ${friendSpareShares} fss where fss.user_id = fi.friend_user_id and fss.friend_user_id = fi.user_id)
+        else false end))
       and (fi.friend_user_id is null or (sp.public_id is not null and (
         (fi.kind = 'trade-match' and exists (
           select 1 from ${friendLinks} gl

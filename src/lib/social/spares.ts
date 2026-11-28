@@ -19,9 +19,10 @@
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
-import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, userDataStamps } from "../../db/schema";
+import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareShareAsks, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
-import { resolveFriend, type Reader } from "./access";
+import { lockFriendshipQuery, resolveFriend, type Reader } from "./access";
+import { recordFeedItem } from "./feed-write";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
@@ -299,11 +300,14 @@ export async function shareSparesWith(viewerId: string, podId: unknown, on: bool
 
 /**
  * Share spares with one friend directly, or stop (Social R3 addendum, T4). `friendPublicId` is the friend's public
- * id, never a Clerk id; the statement that writes joins the viewer's own `friend_links` row to it, so a public id
- * that is not the viewer's friend shares with nobody. The read takes that link FOR KEY SHARE (the lock the row's
- * foreign key takes anyway), so a racing unfriend either waits and then cascades the committed share away, or wins
- * and the re-read finds no link to insert from: refused, never a foreign-key error. No pod lock: an unfriend takes
- * pods before links, and this takes only the link. Returns whether the viewer shares with that friend afterwards
+ * id, never a Clerk id, resolved against the viewer's own links, so a public id that is not the viewer's friend
+ * shares with nobody.
+ *
+ * ON runs in one transaction: both friendship rows FOR SHARE in the purge's order (`lockFriendshipQuery`, as every
+ * pair write takes them), the insert, then the friend's open ask to share closed (`closeShareAskIn`). A racing
+ * unfriend either waits and then cascades the committed share and ask away, or wins and the lock finds fewer than two
+ * rows: refused, never a foreign-key error. No pod lock: an unfriend takes pods before links, and this takes only the
+ * links. OFF deletes the viewer's own share row alone. Returns whether the viewer shares with that friend afterwards
  * (on), or whether a share was removed (off).
  */
 export async function shareSparesWithFriend(viewerId: string, friendPublicId: unknown, on: boolean): Promise<boolean> {
@@ -317,22 +321,93 @@ export async function shareSparesWithFriend(viewerId: string, friendPublicId: un
     `);
     return gone.rows.length > 0;
   }
-  const shared = await db.execute<{ friend_user_id: string }>(sql`
-    with friend as (
-      select fl.user_id, fl.friend_user_id from ${friendLinks} fl
-      join ${socialProfiles} sp on sp.user_id = fl.friend_user_id
-      where fl.user_id = ${viewerId} and sp.public_id = ${friendPublicId}
-      for key share of fl
-    ), written as (
-      insert into ${friendSpareShares} (user_id, friend_user_id)
-      select user_id, friend_user_id from friend
+  return db.transaction(async (tx) => {
+    const friendId = await resolveFriend(viewerId, friendPublicId, tx);
+    if (friendId === null) return false;
+    const links = await tx.execute(lockFriendshipQuery(viewerId, friendId));
+    if (links.rows.length !== 2) return false;
+    await tx.execute(sql`
+      insert into ${friendSpareShares} (user_id, friend_user_id) values (${viewerId}, ${friendId})
       on conflict (user_id, friend_user_id) do nothing
-      returning friend_user_id
-    )
-    select friend_user_id from friend
-  `);
-  // Already shared reads as success; not a friend reads as failure.
-  return shared.rows.length > 0;
+    `);
+    await closeShareAskIn(tx, viewerId, friendId, new Date());
+    // Already shared reads as success.
+    return true;
+  });
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** How long an ask to share stands before the asker may ask again (the handoff's 14 days, decided on the server). */
+export const SPARE_SHARE_ASK_DAYS = 14;
+
+export type ShareAskOutcome =
+  | { ok: true }
+  /** `held`: the last ask is under `SPARE_SHARE_ASK_DAYS` old; `askedAt` is when it was made. */
+  | { ok: false; reason: "held"; askedAt: Date }
+  /** `already`: the friend already shares their spares with the asker, directly or through a pod. */
+  | { ok: false; reason: "already" | "not-friend" };
+
+/**
+ * The upsert behind an ask, apart so a test can render it: a first ask inserts; a re-ask rewrites the pair's one row
+ * with a fresh `ask_id`, reopened, only when the last ask is `SPARE_SHARE_ASK_DAYS` old or older. No row back means
+ * the last ask still holds.
+ */
+export function shareAskUpsertQuery(askerId: string, sharerId: string, now: Date): SQL {
+  const at = now.toISOString();
+  return sql`insert into ${spareShareAsks} as ssa (asker_user_id, sharer_user_id, asked_at)
+    values (${askerId}, ${sharerId}, ${at}::timestamptz)
+    on conflict (asker_user_id, sharer_user_id) do update
+      set ask_id = gen_random_uuid(), asked_at = excluded.asked_at, closed_at = null
+      where ssa.asked_at <= excluded.asked_at - make_interval(days => ${SPARE_SHARE_ASK_DAYS})
+    returning ssa.ask_id`;
+}
+
+/**
+ * "Ask {name} to share" (Social R3 addendum, A2): the viewer asks a friend to share their spares with them. One
+ * transaction, both friendship rows locked first like every pair write. Refused for a non-friend, when the friend
+ * already shares with the viewer (`spareGrantSql`, the one statement of the grant), and inside the 14 days since the
+ * last ask. Otherwise the ask is written and the friend told (a `spare-share` item, `event: ask`, and its push), the
+ * item keyed on the ask's own id so a re-ask is a new item. Says nothing about whether the friend has spares.
+ */
+export async function askFriendToShareSpares(viewerId: string, friendPublicId: unknown, now: Date = new Date()): Promise<ShareAskOutcome> {
+  if (!isUuid(friendPublicId)) return { ok: false, reason: "not-friend" };
+  return db.transaction(async (tx): Promise<ShareAskOutcome> => {
+    const friendId = await resolveFriend(viewerId, friendPublicId, tx);
+    if (friendId === null) return { ok: false, reason: "not-friend" };
+    const links = await tx.execute(lockFriendshipQuery(viewerId, friendId));
+    if (links.rows.length !== 2) return { ok: false, reason: "not-friend" };
+    const granted = await tx.execute<{ granted: boolean }>(sql`select ${spareGrantSql(sql`${viewerId}`, sql`${friendId}`)} as granted`);
+    if (granted.rows[0]?.granted === true) return { ok: false, reason: "already" };
+    const asked = await tx.execute<{ ask_id: string }>(shareAskUpsertQuery(viewerId, friendId, now));
+    const askId = asked.rows[0]?.ask_id;
+    if (askId === undefined) {
+      const last = await tx.execute<{ asked_at: Date | string }>(sql`select ssa.asked_at from ${spareShareAsks} ssa
+        where ssa.asker_user_id = ${viewerId} and ssa.sharer_user_id = ${friendId}`);
+      return { ok: false, reason: "held", askedAt: new Date(last.rows[0]?.asked_at ?? now) };
+    }
+    await recordFeedItem(tx, {
+      userId: friendId, kind: "spare-share", dedupeKey: `ask:${askId}`, friendUserId: viewerId, data: { event: "ask", ask: askId }, now,
+    });
+    return { ok: true };
+  });
+}
+
+/**
+ * The sharer just shared with the asker: closes the asker's open ask to them, if there is one, and only then tells
+ * the asker (a `spare-share` item, `event: granted`). A share with no open ask tells nobody (ruling: the asker is told
+ * only when an ask was open). Runs inside the share's transaction, after both friendship rows are locked.
+ */
+export async function closeShareAskIn(tx: Tx, sharerId: string, askerId: string, now: Date): Promise<boolean> {
+  const closed = await tx.execute<{ ask_id: string }>(sql`update ${spareShareAsks} ssa set closed_at = ${now.toISOString()}::timestamptz
+    where ssa.asker_user_id = ${askerId} and ssa.sharer_user_id = ${sharerId} and ssa.closed_at is null
+    returning ssa.ask_id`);
+  const askId = closed.rows[0]?.ask_id;
+  if (askId === undefined) return false;
+  await recordFeedItem(tx, {
+    userId: askerId, kind: "spare-share", dedupeKey: `granted:${askId}`, friendUserId: sharerId, data: { event: "granted", ask: askId }, now,
+  });
+  return true;
 }
 
 /** The pods the viewer shares spares with, among the pods they are still in. */

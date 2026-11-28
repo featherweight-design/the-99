@@ -20,14 +20,14 @@ export const ANNOUNCEMENT_KINDS = ["secret-lair", "commander-decklists", "wizard
 export type AnnouncementFeedKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
 /** In Settings' order: the three Announcements kinds sit after New precons (handoff README, call 7). */
-export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "trade", "combo"] as const;
+export const FEED_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS, "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] as const;
 
 export type FeedKind = (typeof FEED_KINDS)[number];
 
 export const CATALOG_KINDS = ["new-set", "new-precon", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
-export const STORED_KINDS = ["price-drop", "trade-match", "spare-request", "trade", "combo"] as const satisfies readonly FeedKind[];
+export const STORED_KINDS = ["price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share"] as const satisfies readonly FeedKind[];
 export type StoredKind = (typeof STORED_KINDS)[number];
 
 const ANNOUNCEMENT_SET = new Set<string>(ANNOUNCEMENT_KINDS);
@@ -35,9 +35,9 @@ export const isAnnouncementKind = (k: unknown): k is AnnouncementFeedKind => typ
 
 /**
  * Every kind a `push_outbox` row may carry (its `push_outbox_kind_check`): every feed kind. Spelled in the order the
- * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277), so the schema renders the same check as the migration.
+ * constraint was generated in (migration 0193, then `trade` after `spare-request` in 0277, then `spare-share` after `combo` in 0281), so the schema renders the same check as the migration.
  */
-export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+export const PUSH_OUTBOX_KINDS = ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
 
 /**
  * The seat notice's push kind (Rule 0 revisions, item 6): a `push_outbox` kind that is NOT a feed kind. It is a toast plus a
@@ -61,7 +61,7 @@ export const PUSH_OUTBOX_ALL_KINDS = [...PUSH_OUTBOX_KINDS, SEAT_PUSH_KIND, LOG_
  * answer, so it is heard of by default, and Wizards' own announcements start on (handoff README, call 7). A default-on kind is on while it is stamped in `feed_kinds` or absent from both
  * `feed_kinds` and `feed_kinds_declined`; turned off, it moves to `feed_kinds_declined`. Every other kind starts off.
  */
-export const DEFAULT_ON_KINDS = ["spare-request", "trade", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
+export const DEFAULT_ON_KINDS = ["spare-request", "trade", "spare-share", ...ANNOUNCEMENT_KINDS] as const satisfies readonly FeedKind[];
 export const isDefaultOn = (k: FeedKind): boolean => (DEFAULT_ON_KINDS as readonly FeedKind[]).includes(k);
 
 const KIND_SET = new Set<string>(FEED_KINDS);
@@ -75,7 +75,7 @@ export const isStoredKind = (k: unknown): k is StoredKind => typeof k === "strin
  * Home, waiting on you first. Every kind appears exactly once here or in `NEVER_LEADS`.
  */
 export const LEAD_PRIORITY: readonly FeedKind[] = [
-  "spare-request", "trade", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
+  "spare-request", "trade", "spare-share", "trade-match", "combo", "price-drop", "commander-decklists", "new-precon", "new-set", "secret-lair",
 ];
 
 /** The kinds that are only ever a row (Announcements call 2: Wizards news never leads). */
@@ -112,6 +112,15 @@ export const isTradeEvent = (v: unknown): v is TradeEvent => typeof v === "strin
 
 /** The trade events that wait on the reader's answer. */
 export const TRADE_WAITING_EVENTS: readonly string[] = ["offer", "counter"];
+
+/**
+ * The two events a `spare-share` feed item tells (Social R3 addendum): `ask`, to the sharer, when a friend asks them to
+ * share their spares; `granted`, to the asker, when the sharer shares while that ask is open. Neither waits: the ask
+ * is a Home row only, never in Waiting on you or the badges (ruling, A2).
+ */
+export const SPARE_SHARE_EVENTS = ["ask", "granted"] as const;
+export type SpareShareEvent = (typeof SPARE_SHARE_EVENTS)[number];
+export const isSpareShareEvent = (v: unknown): v is SpareShareEvent => typeof v === "string" && (SPARE_SHARE_EVENTS as readonly string[]).includes(v);
 
 const waits = (i: { kind: FeedKind } & MaybeAnswer): boolean => {
   if (!WAITING_KINDS.includes(i.kind)) return false;

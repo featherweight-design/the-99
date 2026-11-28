@@ -34,7 +34,7 @@ import { noticeTradeMatches } from "../social/trade-match";
 import { loadTradeFeedSides, tradeFeedKey, type TradeFeedSides } from "../social/trade-feed";
 import { availableFeedKinds } from "./flag";
 import type { FeedFriend } from "../social/feed-items";
-import { isTradeEvent, leadStory, TRADE_WAITING_EVENTS, type FeedKind, type TradeEvent } from "./kinds";
+import { isSpareShareEvent, isTradeEvent, leadStory, TRADE_WAITING_EVENTS, type FeedKind, type SpareShareEvent, type TradeEvent } from "./kinds";
 import { effectiveKinds, markFeedSeen, neverChose, readFeedPrefs } from "./prefs";
 import type { DropSale } from "./drop-lines";
 import { loadFeed, type FeedItem, type FeedPost } from "./read";
@@ -112,6 +112,11 @@ export type FeedView = {
    * sides are gone (the trade or the friendship), which drops from a push and draws no row.
    */
   trade?: { id: string; event: TradeEvent; theirs: FeedCard[]; yours: FeedCard[] };
+  /**
+   * A spare-share item (Social R3 addendum): `ask`, a friend asks the reader to share their spares; `granted`, the friend
+   * the reader asked shared with them. Absent on every other kind, and on a malformed item, which draws the kicker alone.
+   */
+  spareShare?: { event: SpareShareEvent };
   /**
    * A trade match rolled up with the same friend's other matches that reader-day (`rollTradeMatches`, Cart on your
    * wishlist Q1): every member's key, the row's own first (its ✕ dismisses them all), and their cards, newest first (the
@@ -338,6 +343,12 @@ export function toViews(
       case "combo": {
         const c = comboPieces(item.data);
         return { ...base, card, opens: c?.first ?? item.oracleId, combo: c && { pieces: c.pieces, added: c.added, variantId: item.variantId } };
+      }
+      case "spare-share": {
+        // Both events land on the friend's page: the sharer shares from it, the asker sees the spares on its Spares tab.
+        const event = item.data.event;
+        const href = friend ? `/friends/${encodeURIComponent(friend.publicId)}${event === "granted" ? "/spares" : ""}` : null;
+        return { ...base, card: null, friend, href, ...(isSpareShareEvent(event) ? { spareShare: { event } } : {}) };
       }
       case "spare-request":
         return item.answer ? { ...base, card, friend, answer: item.answer, href: "/friends", ...(item.offer ? { offer: true as const } : {}) } : { ...base, card, friend, ...(item.offer ? { offer: true as const } : {}) };

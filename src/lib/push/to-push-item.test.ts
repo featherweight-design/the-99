@@ -31,6 +31,13 @@ describe("a feed view as a push item", () => {
   it("spare request answer: carries the answer", () => {
     expect(toPushItem(view({ kind: "spare-request", friend, answer: "no" }), "b")).toMatchObject({ kind: "spare-request", answer: "no" });
   });
+  it("spare share: the friend and the event, no card, or nothing without the event", () => {
+    expect(toPushItem(view({ kind: "spare-share", card: null, friend, spareShare: { event: "ask" } }), "b")).toEqual({
+      kind: "spare-share", key: "k1", batch: "b", friend: "Colin", publicId: "p-colin", event: "ask",
+    });
+    expect(toPushItem(view({ kind: "spare-share", card: null, friend }), "b")).toBeNull();
+    expect(toPushItem(view({ kind: "spare-share", card: null, spareShare: { event: "granted" } }), "b")).toBeNull();
+  });
   it("trade: the friend, the event and both card lists, or nothing without the trade", () => {
     const c = (name: string) => ({ ...card, name });
     const trade = { id: "t1", event: "offer" as const, theirs: [c("A"), c("B"), c("C")], yours: [c("D")] };

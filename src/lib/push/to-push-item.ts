@@ -52,6 +52,10 @@ export function toPushItem(view: FeedView, batch: string): PushItem | null {
         ...base, kind: "trade", friend: reveal(view.friend.displayName), publicId: view.friend.publicId, trade: view.trade.id, event: view.trade.event,
         theirs: cardList(view.trade.theirs.map((x) => x.name)), yours: cardList(view.trade.yours.map((x) => x.name)), image: card?.image ?? null,
       };
+    case "spare-share":
+      // No card: the friend and the event are what the notification needs. A malformed item (no event) is dropped.
+      if (!view.friend || !view.spareShare) return null;
+      return { ...base, kind: "spare-share", friend: reveal(view.friend.displayName), publicId: view.friend.publicId, event: view.spareShare.event };
     case "combo":
       if (!card || !view.combo || !view.opens) return null;
       return { ...base, kind: "combo", oracleId: view.opens, variantId: view.combo.variantId, a: view.combo.pieces[0], b: view.combo.pieces[1], added: view.combo.added, image: card.image };

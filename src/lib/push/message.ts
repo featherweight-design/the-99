@@ -13,7 +13,7 @@
 import { formatCents } from "../decks/price";
 import { pushCopy, type LogResult } from "../copy/push";
 import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
-import type { AnnouncementFeedKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, TradeEvent } from "../feed/kinds";
+import type { AnnouncementFeedKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, SpareShareEvent, TradeEvent } from "../feed/kinds";
 import { logGameHref } from "../rule-zero/table-view";
 
 export type PushItem =
@@ -24,6 +24,8 @@ export type PushItem =
   | { kind: "spare-request"; key: string; batch: string; friend: string; card: string; image: string | null; answer?: "yes" | "no"; offer?: true }
   /** A friend's trade event (friend trades PR 2): `theirs` and `yours` are the round's card names already joined (`cardList`); `image` is the friend's first card. */
   | { kind: "trade"; key: string; batch: string; friend: string; publicId: string; trade: string; event: TradeEvent; theirs: string; yours: string; image: string | null }
+  /** A spare-share event (Social R3 addendum): a friend asks to see the reader's spares, or shared theirs after the reader asked. */
+  | { kind: "spare-share"; key: string; batch: string; friend: string; publicId: string; event: SpareShareEvent }
   | { kind: "combo"; key: string; batch: string; oracleId: string; variantId: string | null; a: string; b: string; added: string; image: string | null }
   /** A seat notice (Rule 0 revisions, item 6): not a feed kind. `deck` is the reader's own seated deck, null while the seat waits. */
   | { kind: typeof SEAT_PUSH_KIND; key: string; batch: string; tableId: string; host: string; pod: string; deck: string | null }
@@ -62,7 +64,7 @@ export type CollapseMode = "live" | "release";
 export function collapse(items: readonly PushItem[], mode: CollapseMode): PushItem[][] {
   const groups = new Map<string, PushItem[]>();
   for (const item of items) {
-    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "rule_zero_seat" || isSaleItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
+    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
     const g = groups.get(id);
     if (g) g.push(item);
     else groups.set(id, [item]);
@@ -124,6 +126,13 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       return home(`trade:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.theirs, first.yours), {
         route: `/friends/${encodeURIComponent(first.publicId)}/spares?trade=${encodeURIComponent(first.trade)}`, image: first.image,
       });
+    }
+    case "spare-share": {
+      // Never collapsed: one item, tagged by its key. An ask lands on the friend's page, where the share is made; a granted
+      // share lands on the friend's Spares tab.
+      const words = c.one.spareShare;
+      const page = `/friends/${encodeURIComponent(first.publicId)}`;
+      return home(`spare-share:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.friend), { route: first.event === "granted" ? `${page}/spares` : page });
     }
     case "rule_zero_seat": {
       // Never collapsed (one table, one reader): the table's own page, tagged by its key so two tables never replace each other.

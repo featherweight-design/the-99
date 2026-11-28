@@ -1,5 +1,6 @@
 // The news feed (menu and Home handoff; plan `2026-10-22-menu-home.md` PR 4). `news` is Settings' Notifications
 // section (announcements handoff R1b-1, `R1b-Settings.dc.html`), placeholder copy from the board.
+import { friendShareCopy } from "./friend-share";
 import type { FeedKind } from "../feed/kinds";
 import { personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 import { storeCopy } from "./store";
@@ -77,6 +78,7 @@ export const feedCopy = {
       "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
       "spare-request": { name: "Friends asking for your spares", line: "A friend asks for a card you have spare." },
+      "spare-share": friendShareCopy.feed.settings,
       trade: tradeCopy.feed.settings,
       combo: { name: "Combos you can make", line: "You now own both halves of a two-card combo." },
     } satisfies Record<FeedKind, { name: string; line: string }>,
@@ -148,6 +150,7 @@ export const feedCopy = {
       "price-drop": "a wishlist card gets cheaper",
       "trade-match": "a friend has a spare you want",
       "spare-request": "a friend asks for your spare",
+      "spare-share": friendShareCopy.feed.tease,
       trade: tradeCopy.feed.tease,
       combo: "you can make a new combo",
     } satisfies Record<FeedKind, string>,
@@ -164,6 +167,7 @@ export const feedCopy = {
       "price-drop": "price drops on your wishlist",
       "trade-match": "trade matches",
       "spare-request": "friends asking for your spares",
+      "spare-share": friendShareCopy.feed.quietName,
       trade: tradeCopy.feed.quietName,
       combo: "combos you can make",
     } satisfies Record<FeedKind, string>,
@@ -208,6 +212,7 @@ export const feedCopy = {
       "price-drop": "Price drop",
       "trade-match": "Trade match",
       "spare-request": "Spare request",
+      "spare-share": friendShareCopy.feed.kicker,
       trade: tradeCopy.feed.kicker,
       combo: "Combo",
     } satisfies Record<FeedKind, string>,

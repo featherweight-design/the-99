@@ -65,6 +65,16 @@ describe("one item of each kind (the handoff's table)", () => {
     expect(toMessage([answer("a2", "Chris", "no")])).toMatchObject({ title: "Chris is keeping Lathliss, Dragon Queen", body: pushCopy.one.spareAnswer.no.body, route: "/friends", tag: "spare-request:a2" });
     expect(messagesFor([answer("a1", "Peter", "yes"), answer("a2", "Peter", "no")], "release")).toHaveLength(2);
   });
+  it("spare share: an ask lands on the friend's page, a granted share on their Spares tab, never collapsed", () => {
+    const share = (key: string, event: "ask" | "granted"): PushItem => ({ kind: "spare-share", key, batch: key, friend: "Colin", publicId: "p-colin", event });
+    expect(toMessage([share("ask:1", "ask")])).toMatchObject({
+      title: pushCopy.one.spareShare.title("ask", "Colin"), body: pushCopy.one.spareShare.body("ask", "Colin"), route: "/friends/p-colin", tag: "spare-share:ask:1",
+    });
+    expect(toMessage([share("granted:1", "granted")])).toMatchObject({
+      title: pushCopy.one.spareShare.title("granted", "Colin"), body: pushCopy.one.spareShare.body("granted", "Colin"), route: "/friends/p-colin/spares", tag: "spare-share:granted:1",
+    });
+    expect(messagesFor([share("ask:1", "ask"), share("ask:2", "ask")], "release")).toHaveLength(2);
+  });
   it("combo: names its kind, Home with the first piece open for its combo", () => {
     expect(toMessage([combo("c1")])).toMatchObject({
       title: pushCopy.one.combo.title, body: "Thassa's Oracle + Demonic Consultation. You added Demonic Consultation.", route: "/", openCard: "o-c1", openCombo: true, openVariant: "1-2",

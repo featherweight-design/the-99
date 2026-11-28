@@ -31,4 +31,11 @@ describe("the kinds available to a reader", () => {
     for (const k of kinds) expect(feedKindAvailable(k, on)).toBe(true);
     expect(availableFeedKinds(on)).toEqual(["new-set", "new-precon", "secret-lair", "commander-decklists", "wizards-news", "price-drop", "trade-match", "spare-request", "trade", "combo"]);
   });
+
+  it("hides a spares ask under every env until Social R3 addendum PR C flips it (no switch)", () => {
+    for (const e of [env(), env({ ANNOUNCEMENTS_ENABLED: "true", PUSH_ENABLED: "true" })]) {
+      expect(feedKindAvailable("spare-share", e)).toBe(false);
+      expect(availableFeedKinds(e)).not.toContain("spare-share");
+    }
+  });
 });
