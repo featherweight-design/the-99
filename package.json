@@ -255,6 +255,7 @@
     "probe:short-count": "node scripts/probe-short-count.mjs",
     "probe:non-game": "tsx scripts/probe-non-game.ts",
     "probe:deck-menu-stack": "node scripts/probe-deck-menu-stack.mjs",
+    "probe:deck-menu-sheet": "node scripts/probe-deck-menu-sheet.mjs",
     "probe:deck-tile-export": "node scripts/probe-deck-tile-export.mjs",
     "probe:fits-stack": "node scripts/probe-fits-stack.mjs",
     "probe:banner-busy": "node scripts/probe-banner-busy.mjs",

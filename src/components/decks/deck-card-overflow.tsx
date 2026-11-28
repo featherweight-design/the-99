@@ -1,7 +1,7 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { readDeckExport, type DeckExportRead } from "../../app/decks/export-actions";
@@ -23,6 +23,9 @@ import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { PendingReporter } from "../shell/pending-reporter";
 import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 import { CardDetailProvider } from "../cards/card-detail-provider";
+import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { useIsDesktop } from "../ui/use-is-desktop";
+import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
 
 /** The menu's own width; the delete pane takes `DELETE_CONFIRM_WIDTH`. */
 const MENU_WIDTH = 186;
@@ -45,6 +48,8 @@ const ITEM =
 interface DeckCardOverflowProps {
   deckId: string;
   deckName: string;
+  /** The commander (and partner) the phone sheet's head names under the deck (decks addendum `addendum-phone-menu-sheet`, C3). */
+  commanderName?: string | null;
   /** Cards in the deck. At zero there is nothing to diff, so the update entry
    *  is absent rather than disabled — #277 state 3. */
   built: number;
@@ -90,6 +95,10 @@ const LOCKED_ITEM =
 const HIDE_BOX =
   "ml-auto flex h-[16px] w-[16px] flex-none items-center justify-center rounded-[4px] border-[1.5px] border-solid text-[11px] font-bold leading-none text-[color:var(--bg)] pointer-coarse:h-[18px] pointer-coarse:w-[18px] pointer-coarse:text-[12px]";
 
+/** The sheet's box: 20px at radius 5 (decks addendum `addendum-phone-menu-sheet`, C4). */
+const SHEET_BOX =
+  "ml-auto flex h-[20px] w-[20px] flex-none items-center justify-center rounded-[5px] border-[1.5px] border-solid text-[13px] font-bold leading-none text-[color:var(--bg)]";
+
 /** What the Move row needs from the Decks list, which owns the shelves and the create dialog. */
 export interface DeckMove {
   /** Every shelf this deck can be filed on, in the line's own order. */
@@ -133,7 +142,7 @@ export interface DeckMove {
  * `Commit as v1` only where the deck can commit now; the Settings row lands on the exact box (`/settings#settings-decks-…`).
  * Nothing flips from here: Settings stays the one place for account rules.
  */
-function HiddenByRule({ deckId, friends }: { deckId: string; friends: DeckFriendsHide }) {
+function HiddenByRule({ deckId, friends, sheet = false }: { deckId: string; friends: DeckFriendsHide; sheet?: boolean }) {
   const w = socialCopy.hideDeck;
   const r = hiddenWhy({ statusPill: friends.statusPill, prefs: friends.prefs, built: friends.built, size: friends.size, canCommit: friends.canCommit });
   const line =
@@ -143,6 +152,44 @@ function HiddenByRule({ deckId, friends }: { deckId: string; friends: DeckFriend
   const settingsHref = `/settings#${SETTINGS_TARGET_HASH[r.settings]}`;
   const settingsLabel = w.settings[r.label];
   const commitHref = `/decks/${deckId}/changes?commit=1`;
+  // In the phone sheet (decks addendum `addendum-phone-menu-sheet`, C4): the same three pieces at the sheet's sizes,
+  // `--border` hairlines, and each a `data-sheet-row` the cap snaps against. Its links leave a dialog, so they release it first.
+  const sheetRow = sheet ? { "data-sheet-row": "", onClickCapture: () => leaveDialogsForNavigation() } : {};
+  if (sheet) {
+    return (
+      <>
+        <div
+          data-hide-from-friends="why"
+          data-sheet-row=""
+          className="flex w-full flex-col border-x-0 border-b-0 border-t border-solid border-t-[color:var(--border)] px-[6px] pt-[12px] pb-[13px] text-left font-sans first:border-t-0"
+        >
+          <span className="text-[15px] leading-[20px] text-[color:var(--fg)]">{w.row}</span>
+          <span className="mt-[3px] text-[13px] leading-[1.45] text-[color:var(--fg-muted)]">{line}</span>
+        </div>
+        {r.commit ? (
+          <Link href={commitHref} data-hide-from-friends="commit" className={`${SHEET_ROW} font-medium text-[color:var(--accent-text)] no-underline`} {...sheetRow}>
+            <PendingReporter href={commitHref} />
+            {w.commit} <span aria-hidden className="ml-[4px]">›</span>
+          </Link>
+        ) : null}
+        <Link
+          href={settingsHref}
+          data-hide-from-friends="settings"
+          aria-label={w.settingsAria(settingsLabel)}
+          className={`${SHEET_ROW} min-h-[58px] py-[9px] text-[color:var(--fg)] no-underline`}
+          {...sheetRow}
+        >
+          <PendingReporter href={settingsHref} />
+          <span className="flex min-w-0 flex-col gap-[3px]">
+            <span className="truncate">{settingsLabel}</span>
+            <small className="font-mono text-[11px] leading-[14px] text-[color:var(--fg-muted)]">
+              {w.inSettings} <span aria-hidden>›</span>
+            </small>
+          </span>
+        </Link>
+      </>
+    );
+  }
   return (
     <>
       <div
@@ -189,6 +236,7 @@ function HiddenByRule({ deckId, friends }: { deckId: string; friends: DeckFriend
 export function DeckCardOverflow({
   deckId,
   deckName,
+  commanderName,
   built,
   placement,
   move,
@@ -221,19 +269,22 @@ export function DeckCardOverflow({
    * file so the game log's delete confirm floats the same way. The delete pane is wider than the
    * menu (Hugh, 2026-09-27), so the width follows the mode and the panel is re-placed with it.
    */
+  // C1: below 768px the menu is a bottom sheet, as the account menu switches its popover for its sheet.
+  const isDesktop = useIsDesktop();
   const { at, place, triggerRef: buttonRef, panelRef } = useAnchoredPanel({
-    open,
+    open: open && isDesktop,
     width: mode === "delete" ? DELETE_CONFIRM_WIDTH : MENU_WIDTH,
     remeasure: mode,
   });
   // Every deck card renders one of these, so the id has to be per-instance.
   const panelId = useId();
+  const headId = useId();
 
   function handleToggle(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
     if (busy) return;
-    if (!open) place();
+    if (!open && isDesktop) place();
     setOpen((o) => !o);
     setMode("menu");
   }
@@ -265,8 +316,12 @@ export function DeckCardOverflow({
   // is a one-shot instruction to the DOM after a commit. Holding it in state
   // would mean setting state inside the effect that consumes it — the cascading
   // render this repo's lint rejects.
-  const wantsDeleteRowFocus = useRef(false);
+  // The row that opened a step, focused again when the reader steps back to the rows (C6): Delete's, and now
+  // Move's and Rename's too, which the sheet's ‹ and Back return from.
+  const returnTo = useRef<"move" | "rename" | "delete" | null>(null);
   const deleteRow = useRef<HTMLButtonElement>(null);
+  const moveRow = useRef<HTMLButtonElement>(null);
+  const renameRow = useRef<HTMLButtonElement>(null);
   // No override of its own: the view's optimistic list hands the new shelf down
   // on the press, and drops it again on a refusal.
   const shelfLabel = move?.folderName ?? folderCopy.shelves.unfiled;
@@ -302,9 +357,10 @@ export function DeckCardOverflow({
   }, [buttonRef, closeAfterCreate, keepsFocus]);
 
   useEffect(() => {
-    if (mode !== "menu" || !wantsDeleteRowFocus.current) return;
-    wantsDeleteRowFocus.current = false;
-    deleteRow.current?.focus();
+    if (mode !== "menu" || !returnTo.current) return;
+    const to = returnTo.current;
+    returnTo.current = null;
+    (to === "delete" ? deleteRow : to === "move" ? moveRow : renameRow).current?.focus();
   }, [mode]);
 
   async function handleExport(e: React.MouseEvent) {
@@ -388,6 +444,215 @@ export function DeckCardOverflow({
     buttonRef.current?.focus();
   }
 
+  /**
+   * Back to the rows from a step, not closed: a reader who declines has not finished with the card. Focus is
+   * returned EXPLICITLY to the row that opened the step: the step unmounts holding focus, and nothing puts it
+   * anywhere afterwards, so without this the reader is dropped on the body.
+   */
+  function stepBack() {
+    if (busy || mode === "menu") return;
+    returnTo.current = mode;
+    setMode("menu");
+  }
+
+  /** The sheet's browser Back (C8): inside a step it steps to the rows; a second Back closes. */
+  function onBackStep() {
+    if (busy || mode === "menu") return false;
+    stepBack();
+    return true;
+  }
+
+  function handleAmong() {
+    handleClose();
+    onAmong?.();
+  }
+
+  function onMovePick(next: { id: string | null; name: string | null }) {
+    if (!move) return;
+    // THE MENU CLOSES, ON THE PRESS. Waiting for the action left the panel open over a deck that had not moved
+    // for a round trip (Hugh's walk, H24); the view moves it optimistically and takes it back if the server refuses.
+    //
+    // Design made the Move row the receipt and had the panel return to it; Hugh overruled that on 2026-09-13:
+    // the act is finished, so the panel that performed it goes (errata E21). The receipt is the announcement,
+    // plus the tile leaving the grid on a named shelf.
+    //
+    // `handleClose` returns focus to this card's own ⋯ trigger, which survives on All decks; on a named shelf
+    // the card leaves and the view focuses the shelf control instead.
+    if (keepsFocus) handleClose();
+    else setOpen(false);
+    // The list, its counts and both denominators live in the view, and so does the move that changes them.
+    move.onMove(next);
+  }
+
+  /**
+   * The rows, in three groups (decks addendum `addendum-phone-menu-sheet`, C4 and Q4): what acts on the deck
+   * (Update, Rename, Move, Export, See it among your decks), who sees it (Hidden from friends, Keep off my
+   * wishlist), then Delete alone and last. Built once and drawn at both widths, so the sheet and the dropdown
+   * cannot drift apart in what they offer or where a row sits. A group with no rows drops with its rule.
+   */
+  function rows(sheet: boolean) {
+    const row = sheet
+      ? `${SHEET_ROW} cursor-pointer bg-transparent`
+      : `${ITEM} first:border-t-0 cursor-pointer bg-transparent`;
+    const sheetRow = sheet ? { "data-sheet-row": "" } : {};
+    const box = (on: boolean) =>
+      `${sheet ? SHEET_BOX : HIDE_BOX} ${on ? "border-[color:var(--accent)] bg-[color:var(--accent)]" : "border-[color:var(--border-dashed)] bg-transparent"}`;
+    // Links in the sheet leave a dialog that holds a history entry: release it first, or Back would land on it.
+    const leaving = sheet ? { onClickCapture: () => leaveDialogsForNavigation() } : {};
+
+    const actions: ReactNode[] = [];
+    if (!header && built > 0) {
+      actions.push(
+        <Link
+          key="update"
+          href={`/decks/${deckId}/import`}
+          aria-label={deckImportCopy.update.entryAria(deckName)}
+          className={`${row} text-[color:var(--fg)] no-underline`}
+          {...sheetRow}
+          {...leaving}
+        >
+          <span className="truncate">{refreshCopy.decks.menu.updateFromList}</span>
+        </Link>,
+      );
+    }
+    if (!header) {
+      actions.push(
+        <button
+          key="rename"
+          ref={renameRow}
+          type="button"
+          onClick={handleRename}
+          disabled={busy}
+          // bg/border as utilities, not inline: an inline background outranks hover: and the row never highlights.
+          className={`${row} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="truncate">{refreshCopy.decks.menu.rename}</span>
+        </button>,
+      );
+    }
+    if (move) {
+      actions.push(
+        <button
+          key="move"
+          ref={moveRow}
+          type="button"
+          onClick={handleMove}
+          disabled={busy}
+          aria-label={folderCopy.move.rowAria(deckName, shelfLabel)}
+          // ITEM without its `transition-colors`: this round draws no motion, and an easing hover is motion.
+          className={`${row.replace(" transition-colors", "")} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="truncate" title={shelfLabel}>
+            {folderCopy.move.row(shelfLabel)}
+          </span>
+        </button>,
+      );
+    }
+    if (!header) {
+      actions.push(
+        <button
+          key="export"
+          type="button"
+          onClick={handleExport}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          className={`${row} text-[color:var(--fg)] disabled:cursor-default disabled:opacity-60`}
+          {...sheetRow}
+        >
+          <span className="truncate">{exportFailed ? refreshCopy.decks.menu.exportFailed : deckHeaderCopy.export}</span>
+        </button>,
+      );
+    }
+    // Focus goes back to this card's trigger first, so a Stats read that fails leaves it there with Tiles; one
+    // that lands moves it to the Stats card.
+    if (onAmong) {
+      actions.push(
+        <button
+          key="among"
+          type="button"
+          onClick={handleAmong}
+          disabled={busy}
+          className={`${row.replace(" transition-colors", "")} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="truncate">{decksStatsCopy.menu.among}</span>
+        </button>,
+      );
+    }
+
+    const who: ReactNode[] = [];
+    if (friends) {
+      who.push(
+        hideLocked ? (
+          <HiddenByRule key="hide" deckId={deckId} friends={friends} sheet={sheet} />
+        ) : (
+          <button
+            key="hide"
+            type="button"
+            role="checkbox"
+            aria-checked={friends.hidden}
+            data-hide-from-friends={friends.hidden ? "on" : "off"}
+            onClick={handleHide}
+            disabled={busy}
+            className={`${row} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
+            {...sheetRow}
+          >
+            <span className="min-w-0 truncate">{socialCopy.hideDeck.row}</span>
+            <span aria-hidden data-hide-box className={box(friends.hidden)}>
+              {friends.hidden ? "✓" : null}
+            </span>
+          </button>
+        ),
+      );
+    }
+    if (wishlist) {
+      who.push(
+        <button
+          key="keepoff"
+          type="button"
+          role="checkbox"
+          aria-checked={wishlist.kept}
+          data-keep-off-wishlist={wishlist.kept ? "on" : "off"}
+          onClick={handleKeepOff}
+          disabled={busy}
+          className={`${row} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
+          {...sheetRow}
+        >
+          <span className="min-w-0 truncate">{wishlistCopy.deckMenu.keepOff}</span>
+          <span aria-hidden className={box(wishlist.kept)}>
+            {wishlist.kept ? "✓" : null}
+          </span>
+        </button>,
+      );
+    }
+
+    const then: ReactNode[] = [
+      <button
+        key="delete"
+        ref={deleteRow}
+        type="button"
+        onClick={handleDelete}
+        disabled={busy}
+        className={`${row} text-[color:var(--danger)]`}
+        {...sheetRow}
+      >
+        <span className="truncate">{refreshCopy.decks.menu.delete}</span>
+      </button>,
+    ];
+
+    const groups = [actions, who, then].filter((g) => g.length > 0);
+    return groups.map((g, i) => (
+      <Fragment key={i}>
+        {/* Groups part with 6px, a 1px `--border-strong` rule, 6px (C4; the dropdown takes the same, Q4). */}
+        {i > 0 ? <div role="separator" data-menu-group-rule className="my-[6px] h-px bg-[color:var(--border-strong)]" /> : null}
+        <div data-menu-group>{g}</div>
+      </Fragment>
+    ));
+  }
+
+
   return (
     // z-10 so this sits above the absolute-inset Link overlay. Placed against
     // the art header's top-right corner rather than flowed, because the tile's
@@ -456,7 +721,7 @@ export function DeckCardOverflow({
         )}
       </button>
 
-      {open && (
+      {open && isDesktop && (
         <div
           id={panelId}
           ref={panelRef}
@@ -480,187 +745,60 @@ export function DeckCardOverflow({
           onClick={(e) => e.stopPropagation()}
         >
           {mode === "menu" ? (
-            // Flush 38px rows divided by hairlines, not inset pills: the panel
-            // clips its own corners, so `first:border-t-0` is the whole
-            // separator rule and it survives the Update row being absent. A BLOCK scroller, not a
-            // flex column: a capped flex column shrinks its 38px rows toward their text before it
-            // scrolls; a block keeps every row at 38px and scrolls the list.
+            // Flush 38px rows divided by hairlines inside each group, not inset pills: the panel
+            // clips its own corners, so `first:border-t-0` is the whole in-group rule and it
+            // survives the Update row being absent. A BLOCK scroller, not a flex column: a capped
+            // flex column shrinks its 38px rows toward their text before it scrolls; a block keeps
+            // every row at 38px and scrolls the list.
             <div data-menu-scroller className="min-h-0 overflow-y-auto">
-              {!header && built > 0 && (
-                <Link
-                  href={`/decks/${deckId}/import`}
-                  aria-label={deckImportCopy.update.entryAria(deckName)}
-                  className={`${ITEM} first:border-t-0 text-[color:var(--fg)] no-underline`}
-                >
-                  {refreshCopy.decks.menu.updateFromList}
-                </Link>
-              )}
-              {!header ? (
-              <button
-                type="button"
-                onClick={handleRename}
-                disabled={busy}
-                // bg/border as utilities, not inline: an inline background
-                // outranks hover: and the row never highlights.
-                className={`${ITEM} first:border-t-0 cursor-pointer bg-transparent text-[color:var(--fg)]`}
-              >
-                {refreshCopy.decks.menu.rename}
-              </button>
-              ) : null}
-              {!header ? (
-              <button
-                type="button"
-                onClick={handleExport}
-                disabled={busy}
-                aria-busy={busy || undefined}
-                className={`${ITEM} first:border-t-0 cursor-pointer bg-transparent text-[color:var(--fg)] disabled:cursor-default disabled:opacity-60`}
-              >
-                {exportFailed ? refreshCopy.decks.menu.exportFailed : deckHeaderCopy.export}
-              </button>
-              ) : null}
-              {/* Between Rename and Delete on a tile, whether or not the Update row
-                  above rendered — it is gated on `built > 0`, so the shipped menu is
-                  two rows on a brew (errata E9). In the header there is no Rename, so
-                  it is the first row and takes `first:border-t-0` like the others. */}
-              {move ? (
-              <button
-                type="button"
-                onClick={handleMove}
-                disabled={busy}
-                aria-label={folderCopy.move.rowAria(deckName, shelfLabel)}
-                // ITEM without its `transition-colors`: this round draws no
-                // motion, and an easing hover is motion. The shipped rows keep
-                // theirs — changing those is a different round's decision.
-                className={`${ITEM.replace(" transition-colors", "")} first:border-t-0 cursor-pointer bg-transparent text-[color:var(--fg)]`}
-              >
-                <span className="truncate" title={shelfLabel}>
-                  {folderCopy.move.row(shelfLabel)}
-                </span>
-              </button>
-              ) : null}
-              {/* Hidden from friends, directly above Delete (friend decks README 4). */}
-              {friends ? (
-                hideLocked ? (
-                  <HiddenByRule deckId={deckId} friends={friends} />
-                ) : (
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={friends.hidden}
-                    data-hide-from-friends={friends.hidden ? "on" : "off"}
-                    onClick={handleHide}
-                    disabled={busy}
-                    className={`${ITEM} first:border-t-0 gap-[10px] cursor-pointer bg-transparent text-[color:var(--fg)]`}
-                  >
-                    <span className="min-w-0">{socialCopy.hideDeck.row}</span>
-                    <span
-                      aria-hidden
-                      data-hide-box
-                      className={`${HIDE_BOX} ${friends.hidden ? "border-[color:var(--accent)] bg-[color:var(--accent)]" : "border-[color:var(--border-dashed)] bg-transparent"}`}
-                    >
-                      {friends.hidden ? "✓" : null}
-                    </span>
-                  </button>
-                )
-              ) : null}
-              {/* Keep off my wishlist (cart on your wishlist, M1), under Hidden from friends: the same checkbox row. */}
-              {wishlist ? (
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={wishlist.kept}
-                  data-keep-off-wishlist={wishlist.kept ? "on" : "off"}
-                  onClick={handleKeepOff}
-                  disabled={busy}
-                  className={`${ITEM} first:border-t-0 gap-[10px] cursor-pointer bg-transparent text-[color:var(--fg)]`}
-                >
-                  <span className="min-w-0">{wishlistCopy.deckMenu.keepOff}</span>
-                  <span
-                    aria-hidden
-                    className={`${HIDE_BOX} ${wishlist.kept ? "border-[color:var(--accent)] bg-[color:var(--accent)]" : "border-[color:var(--border-dashed)] bg-transparent"}`}
-                  >
-                    {wishlist.kept ? "✓" : null}
-                  </span>
-                </button>
-              ) : null}
-              <button
-                ref={deleteRow}
-                type="button"
-                onClick={handleDelete}
-                disabled={busy}
-                className={`${ITEM} first:border-t-0 cursor-pointer bg-transparent text-[color:var(--danger)]`}
-              >
-                {refreshCopy.decks.menu.delete}
-              </button>
-              {/* Appended after the shipped rows (handoff G6). Focus goes back to this card's trigger first, so a
-                  Stats read that fails leaves it there with Tiles; one that lands moves it to the Stats card. */}
-              {onAmong ? (
-                <button
-                  type="button"
-                  onClick={() => { handleClose(); onAmong(); }}
-                  disabled={busy}
-                  className={`${ITEM.replace(" transition-colors", "")} cursor-pointer bg-transparent text-[color:var(--fg)]`}
-                >
-                  {decksStatsCopy.menu.among}
-                </button>
-              ) : null}
+              {rows(false)}
             </div>
           ) : mode === "move" && move ? (
-            <MoveMode
-              deckName={deckName}
-              folders={move.folders}
-              currentId={move.folderId}
-              onCreate={move.onCreateFolder}
-              onMove={(next) => {
-                // THE MENU CLOSES, ON THE PRESS. Waiting for the action left
-                // the panel open over a deck that had not moved for a round
-                // trip (Hugh's walk, H24); the view moves it optimistically and
-                // takes it back if the server refuses.
-                //
-                // Design made the Move row the receipt and had the panel return
-                // to it; Hugh overruled that on 2026-09-13 —
-                // the act is finished, so the panel that performed it goes
-                // (errata E21). The receipt is the announcement, plus the tile
-                // leaving the grid on a named shelf.
-                //
-                // `handleClose` returns focus to this card's own ⋯ trigger,
-                // which survives on All decks; on a named shelf the card leaves
-                // and the view focuses the shelf control instead.
-                if (keepsFocus) handleClose();
-                else setOpen(false);
-                // The list, its counts and both denominators live in the view,
-                // and so does the move that changes them.
-                move.onMove(next);
-              }}
-            />
+            <MoveMode deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
           ) : mode === "delete" ? (
             // No scroller here: `DeleteConfirm` keeps its heading (the deck's name) outside its own
             // scrolling body, so scrolling to the buttons never hides which deck is going.
-            <DeleteMode
-              deckId={deckId}
-              deckName={deckName}
-              // Back to the menu, not closed: a reader who declines has not
-              // finished with the card, and the folder pane's own cancel does
-              // the same. Focus is returned EXPLICITLY — the pane unmounts with
-              // focus on its own cancel button, and nothing puts it anywhere
-              // afterwards, so without this the reader is dropped on the body.
-              // The Delete row, because that is where they pressed.
-              onCancel={() => {
-                wantsDeleteRowFocus.current = true;
-                setMode("menu");
-              }}
-              onBusy={setBusy}
-            />
+            <DeleteMode deckId={deckId} deckName={deckName} onCancel={stepBack} onBusy={setBusy} />
           ) : (
             <div className="min-h-0 overflow-y-auto p-[12px]">
-              <RenameForm
-                deckId={deckId}
-                currentName={deckName}
-                onDone={handleClose}
-              />
+              <RenameForm deckId={deckId} currentName={deckName} onDone={handleClose} />
             </div>
           )}
         </div>
+      )}
+      {/* The phone's sheet (decks addendum `addendum-phone-menu-sheet`): the same rows and steps, in a bottom
+          sheet portalled to the body so the scrim covers the tab bar. Below 768px there is no anchored panel
+          to place, so `MENU_WIDTH` and `DELETE_CONFIRM_WIDTH` do not apply. */}
+      {open && !isDesktop && (
+        <DeckMenuSheet
+          panelId={panelId}
+          headId={headId}
+          deckName={deckName}
+          commanderName={commanderName ?? null}
+          step={
+            mode === "menu" ? null
+            : { title: mode === "move" ? folderCopy.move.heading : mode === "delete" ? refreshCopy.decks.del.heading(deckName) : refreshCopy.decks.menu.rename,
+                onBack: stepBack }
+          }
+          busy={busy}
+          onClose={handleClose}
+          onBackStep={onBackStep}
+          returnFocusRef={buttonRef}
+          mode={mode}
+        >
+          {/* React bubbles a portal's events through its owner tree; the tile behind must not hear them. */}
+          <div onClick={(e) => e.stopPropagation()}>
+            {mode === "menu" ? (
+              rows(true)
+            ) : mode === "move" && move ? (
+              <MoveMode sheet deckName={deckName} folders={move.folders} currentId={move.folderId} onCreate={move.onCreateFolder} onMove={onMovePick} />
+            ) : mode === "delete" ? (
+              <DeleteMode sheet deckId={deckId} deckName={deckName} onCancel={stepBack} onBusy={setBusy} />
+            ) : (
+              <RenameForm sheet deckId={deckId} currentName={deckName} onDone={handleClose} />
+            )}
+          </div>
+        </DeckMenuSheet>
       )}
       {/* The dialog in a portal on the body: a tile can hold a transform, which would make the dialog's
           fixed overlay fixed to the tile. Outside <main>, so each root goes inert with it under a navigation's

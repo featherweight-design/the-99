@@ -424,6 +424,7 @@ export function DeckCard({
         <DeckCardOverflow
           deckId={deck.id}
           deckName={deck.name}
+          commanderName={commanderName}
           built={deck.built}
           placement="tile"
           move={{

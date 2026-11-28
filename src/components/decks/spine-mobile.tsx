@@ -691,6 +691,7 @@ export function SpineMobile({
           <DeckCardOverflow
             deckId={deck.id}
             deckName={deck.name}
+            commanderName={commanderDisplayName(commander)}
             built={built}
             placement="header"
             move={move}

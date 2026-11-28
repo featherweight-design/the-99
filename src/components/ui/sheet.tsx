@@ -70,7 +70,14 @@ export type SheetProps = {
   open: boolean;
   /** Dismiss. The scrim, the ✕, the handle drag and Escape are one action. */
   onDismiss: () => void;
-  ariaLabel: string;
+  /** The panel's name. Omit only when `ariaLabelledBy` names it from an element the sheet draws. */
+  ariaLabel?: string;
+  /** Names the panel from an element inside it (a head that already says what the sheet is about). Wins over `ariaLabel`. */
+  ariaLabelledBy?: string;
+  /** The panel's id, for a trigger's `aria-controls`. */
+  id?: string;
+  /** The scrolling body, for a caller that measures or watches its scroll (a capped list's fade). */
+  bodyRef?: RefObject<HTMLDivElement | null>;
   /**
    * The row above the body. A slot rather than a title string: the sheets
    * legitimately differ here — `filter-panel` draws a count badge and a ✕, while
@@ -157,6 +164,9 @@ export function Sheet({
   open,
   onDismiss,
   ariaLabel,
+  ariaLabelledBy,
+  id,
+  bodyRef,
   header,
   panelRef,
   onKeyDown,
@@ -296,7 +306,9 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        aria-label={ariaLabel}
+        id={id}
+        aria-label={ariaLabelledBy ? undefined : ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         onKeyDown={onKeyDown}
         inert={inert}
         className={panelClassName}
@@ -347,7 +359,7 @@ export function Sheet({
         {/* `overscroll-contain` (Hugh, 2026-10-03): without it, scrolling this region to
             either end lets the gesture chain into the page behind the sheet — the shared
             body wrapper for every `Sheet` consumer, so one fix here covers them all. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>
+        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>
         {footer}
       </div>
       {/* A second modal stacked over this sheet: a sibling of the panel, so it is exempt like the panel (`inert-page.ts`). */}

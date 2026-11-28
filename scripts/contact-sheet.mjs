@@ -242,7 +242,8 @@ async function run(page, steps) {
     // `role="dialog"`) can never stand in for it.
     if (step.waitDialog !== undefined) {
       if (typeof step.waitDialog !== "string") throw new Error("waitDialog takes the dialog's accessible name");
-      await page.getByRole("dialog", { name: step.waitDialog, exact: true }).first().waitFor({ state: "visible", timeout: 15_000 });
+      // `${VAR}` expands, so a sheet named by the account's own deck keeps that name out of the inventory.
+      await page.getByRole("dialog", { name: expand(step.waitDialog, "waitDialog"), exact: true }).first().waitFor({ state: "visible", timeout: 15_000 });
     }
     // A moment's bubble (discovery R1): portalled to the end of the document, outside `<main>`, so it is the one wait
     // that is not page-scoped. It names the note it expects (`"Mana Balance, a tip"`), so another moment arriving in its

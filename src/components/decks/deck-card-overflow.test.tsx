@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { redirect } from "next/navigation";
 import { exportDialogCopy } from "../../lib/copy/decks-builder";
+import { folderCopy } from "../../lib/copy/folders";
 import { refreshCopy } from "../../lib/copy/refresh";
+import { stubViewport } from "../../test-utils/stub-viewport";
 
 const { deleteDeck, renameDeck } = vi.hoisted(() => ({
   deleteDeck: vi.fn(),
@@ -13,6 +15,13 @@ const { readDeckExport } = vi.hoisted(() => ({ readDeckExport: vi.fn() }));
 vi.mock("../../app/decks/export-actions", () => ({ readDeckExport }));
 
 const { DeckCardOverflow } = await import("./deck-card-overflow");
+
+// The dropdown is the 768px-and-up menu (decks addendum `addendum-phone-menu-sheet`, C1); below it the same rows
+// are a bottom sheet, tested in its own block at the end of this file. jsdom reports every min-width false, so
+// without this every test here would draw the phone's sheet.
+beforeEach(() => {
+  stubViewport(1300);
+});
 
 // Named per deck: "Deck options" said the same thing for every tile on the
 // page, so a reader tabbing the grid heard one label repeated as many times as
@@ -57,11 +66,14 @@ describe("DeckCardOverflow", () => {
     );
     fireEvent.click(trigger());
     const row = screen.getByRole("button", { name: "Rename" });
-    const scroller = row.parentElement!;
+    const scroller = row.closest<HTMLElement>("[data-menu-scroller]")!;
     expect(scroller.className).toContain("overflow-y-auto");
     expect(scroller.className).toContain("min-h-0");
     expect(scroller.className.split(/\s+/)).not.toContain("flex");
-    for (const r of Array.from(scroller.children)) expect(r.className.split(/\s+/)).toContain("h-[38px]");
+    for (const g of Array.from(scroller.querySelectorAll("[data-menu-group]"))) {
+      expect(g.className.split(/\s+/)).not.toContain("flex");
+      for (const r of Array.from(g.children)) expect(r.className.split(/\s+/)).toContain("h-[38px]");
+    }
   });
 
   it("names the deck's current shelf on the Move row", () => {
@@ -444,5 +456,77 @@ describe("DeckCardOverflow · Export", () => {
     render(<DeckCardOverflow deckId="d1" deckName="Atraxa Counters" built={99} placement="header" />);
     fireEvent.click(screen.getByRole("button", { name: "Actions for Atraxa Counters" }));
     expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+  });
+});
+
+describe("DeckCardOverflow — the phone's sheet", () => {
+  beforeEach(() => {
+    stubViewport(390);
+  });
+  const move = { folders: [{ id: "f1", name: "Cube night" }], folderId: null, folderName: null, onCreateFolder: () => {}, onMove: () => {}, keepsFocus: true, closeAfterCreate: null };
+
+  it("opens a modal sheet named by the deck, with the commander under it", () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" commanderName="Atraxa, Praetors' Voice" built={99} placement="tile" move={move} />);
+    fireEvent.click(trigger());
+    const sheet = screen.getByRole("dialog", { name: "Atraxa" });
+    expect(sheet).toHaveAttribute("aria-modal", "true");
+    expect(sheet.textContent).toContain("Atraxa, Praetors' Voice");
+    // The ⋯ keeps pointing at what it opened.
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(trigger().getAttribute("aria-controls")!)).toBe(sheet);
+  });
+
+  it("draws the rows in three groups, Delete alone and last", () => {
+    render(
+      <DeckCardOverflow
+        deckId="d1" deckName="Atraxa" built={99} placement="tile" move={move} onAmong={() => {}}
+        wishlist={{ kept: false }}
+      />,
+    );
+    fireEvent.click(trigger());
+    const sheet = screen.getByRole("dialog", { name: "Atraxa" });
+    const groups = Array.from(sheet.querySelectorAll("[data-menu-group]")).map((g) =>
+      Array.from(g.querySelectorAll("[data-sheet-row]")).length,
+    );
+    expect(groups).toHaveLength(3);
+    expect(groups[2]).toBe(1);
+    expect(sheet.querySelectorAll('[role="separator"]')).toHaveLength(2);
+    const rows = Array.from(sheet.querySelectorAll("[data-sheet-row]"));
+    expect(rows.at(-1)!.textContent).toBe(refreshCopy.decks.menu.delete);
+  });
+
+  it("steps into Move and back to the rows, focus on the row that opened it", async () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="tile" move={move} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole("button", { name: /^Move / }));
+    expect(screen.getByRole("dialog", { name: folderCopy.move.heading })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: refreshCopy.decks.menu.backToActions }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Move / })).toHaveFocus());
+    expect(screen.getByRole("dialog", { name: "Atraxa" })).toBeInTheDocument();
+  });
+
+  it("asks before a delete in the sheet, with the deck named in the step's head", () => {
+    deleteDeck.mockReset();
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="tile" move={move} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole("button", { name: refreshCopy.decks.menu.delete }));
+    expect(screen.getByRole("dialog", { name: refreshCopy.decks.del.heading("Atraxa") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: refreshCopy.decks.del.cancel })).toHaveFocus();
+    expect(deleteDeck).not.toHaveBeenCalled();
+  });
+
+  it("closes on Escape and hands focus back to the ⋯", async () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="tile" move={move} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(trigger()).toHaveFocus();
+  });
+
+  it("uses the same sheet in the deck page's header", () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="header" />);
+    fireEvent.click(trigger());
+    const sheet = screen.getByRole("dialog", { name: "Atraxa" });
+    expect(Array.from(sheet.querySelectorAll("[data-sheet-row]")).map((r) => r.textContent)).toEqual(["Delete"]);
   });
 });

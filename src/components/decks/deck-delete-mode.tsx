@@ -22,6 +22,7 @@ export function DeleteMode({
   deckName,
   onCancel,
   onBusy,
+  sheet = false,
 }: {
   deckId: string;
   deckName: string;
@@ -33,6 +34,8 @@ export function DeleteMode({
    * `ShelfMenu` does with its own `busy`.
    */
   onBusy: (busy: boolean) => void;
+  /** Drawn in the phone sheet's Delete step, whose head names the deck (`DeleteConfirm`'s `sheet`). */
+  sheet?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +84,7 @@ export function DeleteMode({
       error={error}
       onCancel={onCancel}
       onConfirm={confirm}
+      sheet={sheet}
     />
   );
 }

@@ -1,0 +1,127 @@
+{
+  "feature": "Deck ⋯ menu — the phone's sheet and the regrouped dropdown",
+  "note": "Decks addendum `addendum-phone-menu-sheet` (C1 to C10, Q1 to Q4). Two surfaces open the menu: a /decks tile's ⋯ and the deck page header's ⋯. Below 768px each opens the bottom sheet (a dialog named by the deck); at 1300 each opens the anchored dropdown in the same three groups. The phone rows wait on the dialog, which is portalled outside `main`; the desktop rows wait on the dropdown's scroller. The deck page is reached by clicking the first tile, so no account's ids live here; the sheet is named by the deck, so `DECK_NAME` is the first tile's deck name, from the environment. 360x740 is the brief's short phone, where the last rows used to run past the fold. No `shares` block: one component, `DeckCardOverflow`, draws every row of every one of them.",
+  "widths": [
+    {
+      "label": "phone-390",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "phone-360",
+      "width": 360,
+      "height": 740
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "tile-sheet",
+      "label": "/decks — a tile's ⋯, the sheet",
+      "view": "src/components/decks/deck-card.tsx",
+      "widths": [
+        "phone-390",
+        "phone-360"
+      ],
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "li button[aria-label^=\"Actions for \"]",
+          "settle": 1500
+        },
+        {
+          "click": "li button[aria-label^=\"Actions for \"]"
+        },
+        {
+          "waitDialog": "${DECK_NAME}",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "tile-dropdown",
+      "label": "/decks — a tile's ⋯, the dropdown",
+      "view": "src/components/decks/deck-card.tsx",
+      "widths": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "li button[aria-label^=\"Actions for \"]",
+          "settle": 1500
+        },
+        {
+          "click": "li button[aria-label^=\"Actions for \"]"
+        },
+        {
+          "wait": "[data-menu-scroller]",
+          "settle": 400
+        }
+      ]
+    },
+    {
+      "id": "header-sheet",
+      "label": "Deck page — the header's ⋯, the sheet",
+      "view": "src/components/decks/spine-mobile.tsx",
+      "widths": [
+        "phone-390",
+        "phone-360"
+      ],
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "li a[href^=\"/decks/\"]",
+          "settle": 1500
+        },
+        {
+          "click": "li a[href^=\"/decks/\"]"
+        },
+        {
+          "wait": "button[aria-label^=\"Actions for \"]:visible",
+          "settle": 2000
+        },
+        {
+          "click": "button[aria-label^=\"Actions for \"]:visible"
+        },
+        {
+          "waitDialog": "${DECK_NAME}",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "header-dropdown",
+      "label": "Deck page — the header's ⋯, the dropdown",
+      "view": "src/components/decks/spine-desktop.tsx",
+      "widths": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "li a[href^=\"/decks/\"]",
+          "settle": 1500
+        },
+        {
+          "click": "li a[href^=\"/decks/\"]"
+        },
+        {
+          "wait": "button[aria-label^=\"Actions for \"]:visible",
+          "settle": 2000
+        },
+        {
+          "click": "button[aria-label^=\"Actions for \"]:visible"
+        },
+        {
+          "wait": "[data-menu-scroller]",
+          "settle": 400
+        }
+      ]
+    }
+  ]
+}
