@@ -8,7 +8,8 @@
 // the admin header: no ancestor of the sheet may form a stacking context below the header (the preview used to render
 // inside the sticky filter bar's z-1 context, which hid the sheet's title and close mark under the header), the title and
 // close mark must be what a press lands on, and a press on the title opens its line editor and on the close mark closes
-// the sheet. Phone (390): the pencil sits in the header,
+// the sheet. Escape steps down a layer: with a line editor open over the preview the first Escape closes the editor and leaves
+// the preview (focus can still be on the sheet's title, so the editor takes the key on window), the second closes the preview. Phone (390): the pencil sits in the header,
 // under every sheet's scrim, so it is not pressable while any sheet is up (not part of this fix); the probe only draws the
 // preview there and checks the page is not scrolled sideways.
 //   ADMIN_USER_IDS=<audit user id> ADMIN_ENV_LABEL=staging VERCEL_PROJECT_PRODUCTION_URL=staging.the-99.dev pnpm dev -p 3239
@@ -172,6 +173,29 @@ try {
     if (marks.close) await page.mouse.click(marks.close.x, marks.close.y);
     await page.waitForTimeout(600);
     check(`${vp.label}: a press on the close mark closes the preview`, (await page.locator(PREVIEW).count()) === 0);
+    // Escape steps down one layer at a time: with a line editor open over the preview the first Escape closes the editor
+    // and leaves the preview, the second closes the preview.
+    await show.click({ timeout: 10_000 });
+    await page.waitForSelector(PREVIEW, { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const door2 = await page.locator("button:visible", { hasText: "Edit copy" }).first().boundingBox();
+    if (door2) await page.mouse.click(door2.x + door2.width / 2, door2.y + door2.height / 2);
+    await page.waitForTimeout(1200);
+    const t2 = (await headMarks(page)).title;
+    if (t2) {
+      await page.mouse.move(t2.x, t2.y);
+      await page.waitForTimeout(500);
+      await page.mouse.click(t2.x, t2.y);
+      await page.waitForTimeout(800);
+      const editorUp = async () => (await page.locator("[data-copy-editor] [role=dialog]").count()) > 0;
+      check(`${vp.label}: Escape test: the line editor is open over the preview`, (await editorUp()) && (await page.locator(PREVIEW).count()) === 1);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(600);
+      check(`${vp.label}: the first Escape closes the line editor and leaves the preview`, !(await editorUp()) && (await page.locator(PREVIEW).count()) === 1);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(600);
+      check(`${vp.label}: the second Escape closes the preview`, (await page.locator(PREVIEW).count()) === 0);
+    }
     await ctx.close();
   }
 } finally {
