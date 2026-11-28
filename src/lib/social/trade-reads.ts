@@ -14,7 +14,7 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, friendLinks, printings, socialProfiles, tradeCards, tradeRounds, trades } from "../../db/schema";
+import { cards, friendLinks, printings, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
 import { loadPrices, type PriceRead } from "../decks/price-query";
 import { priceOf, priceState, provenanceForm, type ProvenanceForm } from "../cards/price-fact";
 import { named } from "../person-name/mint";
@@ -365,6 +365,42 @@ export async function loadOfferedTo(viewerId: string, oracleIds: readonly unknow
   return out;
 }
 
+/** One Yes of the reader's that promised a spare (addendum-promised C4): who to, the request, when the reader said yes. */
+export type PromisedTo = { requestId: string; friend: OtherSide; copies: number; at: string };
+
+/**
+ * The reader's own uncleared Yes rows, any friend, an ask or an offer: the copies `committedQuery` holds against every
+ * trade, here with who each went to. Only ever the viewer as holder, and the asker is read through the viewer's own
+ * friendship row in the same statement, so a Yes to a former friend names nobody (and, as there, commits nothing).
+ */
+export function promisedToQuery(viewerId: string, oracleIds: readonly string[]): SQL {
+  return sql`select psr.oracle_id, psr.id as request_id, psr.copies, coalesce(psr.answered_at, psr.created_at) as at,
+      ${friendColumns("pfp", "pfc", "pfcp")}
+    from ${spareRequests} psr
+    join ${friendLinks} pfl on pfl.user_id = ${viewerId} and pfl.friend_user_id = psr.asker_user_id
+    join ${socialProfiles} pfp on pfp.user_id = pfl.friend_user_id
+    left join ${cards} pfc on pfc.oracle_id = pfp.commander_oracle_id
+    left join ${printings} pfcp on pfcp.scryfall_id = pfp.commander_printing_id and pfcp.oracle_id = pfp.commander_oracle_id
+    where psr.holder_user_id = ${viewerId} and psr.status = 'yes' and psr.asker_cleared_at is null
+      and psr.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})
+    order by psr.oracle_id, at, psr.id`;
+}
+
+/**
+ * Per card of `oracleIds` (the reader's own spares), the Yes rows that promised it, oldest first: the picker's promise
+ * chip and its popover (C2, C4). The day is the reader's to format (`tradeDay`, their zone), so `at` is an ISO instant.
+ */
+export async function loadPromisedTo(viewerId: string, oracleIds: readonly unknown[]): Promise<Record<string, PromisedTo[]>> {
+  const ids = [...new Set(oracleIds.filter(isUuid))].slice(0, MAX_SPARES_BATCH);
+  if (ids.length === 0) return {};
+  const rows = (await db.execute<FriendCols & { oracle_id: string; request_id: string; copies: number; at: string | Date }>(promisedToQuery(viewerId, ids))).rows;
+  const out: Record<string, PromisedTo[]> = {};
+  for (const r of rows) {
+    (out[r.oracle_id] ??= []).push({ requestId: r.request_id, friend: otherSideOf(r), copies: Number(r.copies), at: new Date(r.at).toISOString() });
+  }
+  return out;
+}
+
 /** Per friend, the facts that decide whether a trade with them waits on the reader. */
 export function tradesWaitingQuery(viewerId: string): SQL {
   return sql`select ${tradeColumns("wtr")}, wfp.public_id::text as public_id
@@ -445,6 +481,8 @@ export type TradeSheetData = {
   theirSpares: FriendSpareLine[];
   yours: FriendSpareLine[];
   offered: Record<string, OfferedTo[]>;
+  /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
+  promised: Record<string, PromisedTo[]>;
   prices: TradePrices;
 };
 
@@ -465,12 +503,15 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   ]);
   const theirSpares = theirs?.lines ?? [];
   const ownIds = yours.map((l) => l.oracleId);
-  const [offered, prices] = await Promise.all([
+  // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
+  const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);
+  const [offered, promised, prices] = await Promise.all([
     loadOfferedTo(viewerId, ownIds, now),
+    loadPromisedTo(viewerId, promisedIds),
     tradePrices([...new Set([...theirSpares.map((l) => l.oracleId), ...ownIds])], store, now),
   ]);
   return {
     friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
-    held: withThem.held, theirSpares, yours, offered, prices,
+    held: withThem.held, theirSpares, yours, offered, promised, prices,
   };
 }

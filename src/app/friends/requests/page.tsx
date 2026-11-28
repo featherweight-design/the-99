@@ -14,8 +14,10 @@ import { loadTradeRows } from "../../../lib/social/trade-reads";
 
 export const metadata: Metadata = { title: historyCopy.title };
 
-export default async function RequestHistoryPage() {
+export default async function RequestHistoryPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const userId = await requireUserId();
+  // A trade sheet's promise popover links here with `?tab=ofYou`; anything else opens on Asked, as before.
+  const initialTab = (await searchParams).tab === "ofYou" ? "ofYou" : "asked";
   const now = new Date();
   const [asked, ofYou, hidden, trades] = await Promise.all([
     loadRequestHistory(userId, "asked", null, now),
@@ -25,7 +27,7 @@ export default async function RequestHistoryPage() {
   ]);
   return (
     <CardDetailProvider>
-      <ZoneProvider zone={await resolveZone()}><TradeSheetHost><RequestHistory asked={asked} ofYou={ofYou} trades={trades.rows} hiddenCount={hidden} nowMs={now.getTime()} /></TradeSheetHost></ZoneProvider>
+      <ZoneProvider zone={await resolveZone()}><TradeSheetHost><RequestHistory key={initialTab} initialTab={initialTab} asked={asked} ofYou={ofYou} trades={trades.rows} hiddenCount={hidden} nowMs={now.getTime()} /></TradeSheetHost></ZoneProvider>
     </CardDetailProvider>
   );
 }

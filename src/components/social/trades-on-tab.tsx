@@ -8,7 +8,7 @@ import { mirrorUrl } from "../../lib/url/mirror";
 import { useHydrated } from "../ui/hydrated-art";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { OtherSide } from "../../lib/social/spare-requests";
-import type { OfferedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
+import type { OfferedTo, PromisedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
 import { TradesHead } from "./trades-head";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { TradePressContext } from "./friend-spares";
@@ -25,6 +25,8 @@ export type TabTrades = {
   yours: FriendSpareLine[];
   /** Q9: the reader's spares already in one of their open offers. */
   offered: Record<string, OfferedTo[]>;
+  /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
+  promised: Record<string, PromisedTo[]>;
   prices: TradePrices;
   /** `?trade=`'s trade, when it is one of the reader's; null otherwise. */
   landing: TradeView | null;
@@ -58,7 +60,7 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
       {children}
       {open ? (
         <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} yourSpares={trades.yours}
-          offered={trades.offered} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
+          offered={trades.offered} promised={trades.promised} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
       ) : null}
     </OpenTrade.Provider>
   );

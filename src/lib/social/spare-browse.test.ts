@@ -6,7 +6,7 @@ import {
 import type { FriendSpareLine } from "./spares";
 
 const line = (name: string, over: Partial<FriendSpareLine> = {}): FriendSpareLine => ({
-  oracleId: name.toLowerCase().replace(/\W/g, "-"), name, imageUri: null, spare: 1, committed: 0, onWishlist: false, typeLine: "Creature — Human", colorIdentity: [], ...over,
+  oracleId: name.toLowerCase().replace(/\W/g, "-"), name, imageUri: null, spare: 1, committed: 0, committedToReader: 0, onWishlist: false, typeLine: "Creature — Human", colorIdentity: [], ...over,
 });
 const LINES: SpareBrowseLine[] = withDeckNeed(
   [

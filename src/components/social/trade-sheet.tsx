@@ -29,7 +29,10 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
 import { TRADE_DAYS, TRADE_SIDE_MAX, roundDiff } from "../../lib/social/trade-rules";
-import type { OfferedTo, TradeCard, TradePrices, TradeView } from "../../lib/social/trade-reads";
+import type { OfferedTo, PromisedTo, TradeCard, TradePrices, TradeView } from "../../lib/social/trade-reads";
+import { addableCopies } from "../../lib/social/spare-rules";
+import { socialCopy } from "../../lib/copy/social";
+import { useZone } from "../zone-context";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import {
@@ -64,8 +67,9 @@ const TILE_BOX = "relative block w-full overflow-hidden p-0 [aspect-ratio:63/88]
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
 const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] px-[4px] font-sans text-[10.5px] min-[375px]:text-[11px] font-medium";
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
+const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
 
-export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offered, prices, onClose, onOpen, back }: {
+export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offered, promised, prices, onClose, onOpen, back }: {
   friend: OtherSide;
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
@@ -75,6 +79,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   yourSpares: readonly FriendSpareLine[];
   /** Q9: the reader's spares already in an open offer of theirs, by oracle id. */
   offered: Readonly<Record<string, readonly OfferedTo[]>>;
+  /** The reader's spares a Yes of theirs already promised, with who to, by oracle id (addendum-promised C2, C4). */
+  promised: Readonly<Record<string, readonly PromisedTo[]>>;
   /** Every spare's price at the reader's store, for the totals while composing. */
   prices: TradePrices;
   onClose: () => void;
@@ -232,7 +238,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
             {compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares} prices={boxPrices}
-                offered={offered} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} />
+                offered={offered} promised={promised} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onClose} />
             ) : null}
           </>
         )}
@@ -242,10 +248,13 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   );
 }
 
-function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, offered, exclude, onOpen }: {
+function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, offered, promised, exclude, onOpen, onLeave }: {
   friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
   theirSpares: readonly FriendSpareLine[]; yourSpares: readonly FriendSpareLine[];
-  offered: Readonly<Record<string, readonly OfferedTo[]>>; exclude: string | null; onOpen: (next: TradeOpen) => void;
+  offered: Readonly<Record<string, readonly OfferedTo[]>>; promised: Readonly<Record<string, readonly PromisedTo[]>>;
+  exclude: string | null; onOpen: (next: TradeOpen) => void;
+  /** Closes the sheet: a promise popover's Open › leaves for Request history. */
+  onLeave: () => void;
 }) {
   const name = friend.displayName;
   const [popOpen, setPopOpen] = useState<string | null>(null);
@@ -268,16 +277,27 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
     const q = query.trim().toLowerCase();
     return q ? all.filter((l) => matchesSearch({ name: l.name, printedName: null, typeLine: l.typeLine }, q)) : all;
   }, [all, query]);
-  const wanted = lines.filter((l) => l.onWishlist).length;
-  const anyOffered = side === "you" && lines.some((l) => alsoIn(l.oracleId).length > 0);
   const pickedIds = side === "them" ? compose.theirs : compose.yours;
   const picked = new Set(pickedIds);
+  // Every copy a Yes already promised (addendum-promised C1): drawn in place and never added. A picked card stays as it
+  // is (In the trade, removable): the askBack card is its own Yes, and the server decides what an offer may carry.
+  const allPromised = (l: FriendSpareLine) => l.committed > 0 && addableCopies(l) === 0 && !picked.has(l.oracleId);
+  // C2: your fully promised card's chip names who; any open offer it is in moves into that chip's popover.
+  const promisedTo = (l: FriendSpareLine) => (side === "you" && allPromised(l) ? promised[l.oracleId] ?? [] : []);
+  const anyOffered = side === "you" && lines.some((l) => alsoIn(l.oracleId).length > 0 && promisedTo(l).length === 0);
+  const anyPromised = side === "you" && lines.some(allPromised);
+  // The wishlist line counts what can still be added (the orchestrator's ruling); a promised card keeps its Wants chip,
+  // so the key still names the glyph.
+  const wanted = lines.filter((l) => l.onWishlist && !allPromised(l)).length;
+  const anyWants = lines.some((l) => l.onWishlist);
   const shownIds = new Set(lines.map((l) => l.oracleId));
   // S6: a picked card the query hides stays in the box above; one line says so.
   const hidden = query.trim() ? all.filter((l) => picked.has(l.oracleId) && !shownIds.has(l.oracleId)).map((l) => shortName(l.name)) : [];
   const drawn = lines.slice(0, more[side]);
   const toggle = (id: string) => {
     if (id === compose.agreed) return;
+    const line = all.find((l) => l.oracleId === id);
+    if (line && allPromised(line)) return;
     const key = side === "them" ? "theirs" : "yours";
     const now = compose[key];
     const next = now.includes(id) ? now.filter((x) => x !== id) : now.length >= TRADE_SIDE_MAX ? now : [...now, id];
@@ -350,10 +370,11 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
               <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
                 {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={t.pickTheirs(name)} />}
               </p>
-              {side === "you" && (wanted > 0 || anyOffered) ? (
+              {side === "you" && (anyWants || anyOffered || anyPromised) ? (
                 <ul data-testid="trade-pick-key" className="m-0 mt-[8px] flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-                  {wanted ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fact)]"><SpareGlyph size={13} /></span>{t.key.wants}</li> : null}
+                  {anyWants ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fact)]"><SpareGlyph size={13} /></span>{t.key.wants}</li> : null}
                   {anyOffered ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fg-muted)]"><OfferedGlyph /></span>{t.key.offered}</li> : null}
+                  {anyPromised ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fg-muted)]"><LockGlyph /></span>{t.key.promised}</li> : null}
                 </ul>
               ) : null}
               <ul ref={list} className="m-0 mt-[12px] grid list-none grid-cols-3 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-x-[12px]">
@@ -363,29 +384,50 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   const also = side === "you" ? alsoIn(line.oracleId) : [];
                   const price = cents[line.oracleId] ?? null;
                   const figure = price === null ? undefined : formatCents(price);
-                  const chips = [
-                    want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null,
-                    also.length ? (
-                      <OfferedChip key="o" offered={also} open={popOpen === line.oracleId} solo={!want} friend={friend}
-                        onToggle={() => setPopOpen(popOpen === line.oracleId ? null : line.oracleId)} onClose={() => setPopOpen(null)}
-                        onOpen={(id) => { setPopOpen(null); onOpen({ kind: "trade", id }); }} />
-                    ) : null,
-                  ].filter(Boolean);
+                  const locked = allPromised(line);
+                  // C5: on the friend's side, a Yes that went only to the reader reads Agreed; anyone else's, Promised.
+                  const agreed = locked && side === "them" && line.committedToReader === line.committed;
+                  const free = !inTrade && line.committed > 0 && !locked ? addableCopies(line) : null;
+                  const toWhom = promisedTo(line);
+                  const pop = (
+                    <OfferedChip key="o" offered={also} promised={toWhom} open={popOpen === line.oracleId} solo={toWhom.length > 0 || !want} friend={friend}
+                      onToggle={() => setPopOpen(popOpen === line.oracleId ? null : line.oracleId)} onClose={() => setPopOpen(null)}
+                      onOpen={(id) => { setPopOpen(null); onOpen({ kind: "trade", id }); }} onLeave={onLeave} />
+                  );
+                  // C2: the promise chip takes the left half and Wants keeps the right; Offered otherwise sits right of Wants.
+                  const chips = toWhom.length
+                    ? [pop, want ? <WantsChip key="w" friend={name} squeeze={false} /> : null].filter(Boolean)
+                    : [want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null, also.length ? pop : null].filter(Boolean);
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
                       <span aria-hidden className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
-                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
+                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "opacity-50" : ""}`} /> : (
                           <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
                         )}
                         <TilePrice cents={price} />
                       </span>
-                      <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade} aria-label={inTrade ? t.inAria(line.name, figure) : t.addAria(line.name, figure)}
-                        disabled={line.oracleId === compose.agreed}
-                        onClick={() => toggle(line.oracleId)}
-                        className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>
-                        {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}</>}
-                      </button>
+                      {locked ? (
+                        // C1: a label, not a press; the press's exact height, so the row stays level.
+                        <p data-testid="trade-pick-promised" className={`m-0 mt-[10px] inline-flex h-[32px] w-full items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${agreed ? "bg-[color:color-mix(in_oklab,var(--success)_10%,transparent)] text-[color:var(--success)]" : `${PROMISED_WASH} text-[color:var(--fg-muted)]`}`}>
+                          <span aria-hidden className="inline-flex items-center gap-[5px]">
+                            {agreed ? <>✓ {socialCopy.friendPage.spares.chipYours}</> : <><LockGlyph />{t.promised}</>}
+                          </span>
+                          <span className="sr-only">
+                            {agreed ? <PersonText text={t.agreedAria(line.name, name)} />
+                              : toWhom.length ? <PersonText text={t.promisedAria.yours(line.name, toWhom.map((p) => p.friend.displayName))} />
+                              : t.promisedAria.theirs(line.name)}
+                          </span>
+                        </p>
+                      ) : (
+                        <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade}
+                          aria-label={inTrade ? t.inAria(line.name, figure) : t.addAria(line.name, figure, free === null ? undefined : { n: free, of: line.spare })}
+                          disabled={line.oracleId === compose.agreed}
+                          onClick={() => toggle(line.oracleId)}
+                          className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>
+                          {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}{free !== null ? <span data-testid="trade-pick-free" className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{t.free(free)}</span> : null}</>}
+                        </button>
+                      )}
                       {chips.length ? (
                         <div className="relative mt-[6px] flex min-w-0 gap-[4px]">
                           {chips}
@@ -452,14 +494,36 @@ function WantsChip({ friend, squeeze }: { friend: ThirdPartyName; squeeze: boole
   );
 }
 
-/** Offered, a press: one name, or "N friends". Opens who, with each trade's days left and Open ›. */
-function OfferedChip({ offered, open, solo, friend, onToggle, onClose, onOpen }: {
-  offered: readonly OfferedTo[]; open: boolean; solo: boolean; friend: OtherSide;
-  onToggle: () => void; onClose: () => void; onOpen: (tradeId: string) => void;
+/** The lock: every copy a Yes already promised (addendum-promised C1, C2, C6). */
+function LockGlyph() {
+  return (
+    <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+/** A popover section's inset heading band (addendum-promised C4). */
+function PopHeading({ children }: { children: string }) {
+  return (
+    <p className="m-0 mb-[2px] rounded-[6px] bg-[color:var(--surface-inset)] px-[8px] py-[4px] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-muted)] [border:1px_solid_var(--border)]">{children}</p>
+  );
+}
+
+/**
+ * Offered, a press: one name, or "N friends". Opens who, with each trade's days left and Open ›. With `promised` (C2),
+ * the same press names who a Yes promised the card to instead, behind the lock, and its popover leads with them (C4)
+ * before any open offer the card is also in.
+ */
+function OfferedChip({ offered, promised, open, solo, friend, onToggle, onClose, onOpen, onLeave }: {
+  offered: readonly OfferedTo[]; promised: readonly PromisedTo[]; open: boolean; solo: boolean; friend: OtherSide;
+  onToggle: () => void; onClose: () => void; onOpen: (tradeId: string) => void; onLeave: () => void;
 }) {
   const chip = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
-  const names = offered.map((o) => o.friend.displayName);
+  const zone = useZone();
+  const isPromise = promised.length > 0;
+  const names = (isPromise ? promised : offered).map((o) => o.friend.displayName);
   // The board anchors the popover to the chip's side (left alone, right beside Wants); on a tile at the sheet's edge that
   // side runs out of the sheet and is clipped, so it takes the other side when it would not fit.
   const [side, setSide] = useState<"left" | "right">(solo ? "left" : "right");
@@ -498,14 +562,31 @@ function OfferedChip({ offered, open, solo, friend, onToggle, onClose, onOpen }:
     <>
       <button ref={chip} type="button" data-testid="trade-chip-offered" aria-expanded={open} aria-haspopup="dialog" onClick={onToggle}
         className={`${CHIP} ${MUTED} flex-1 basis-0 cursor-pointer [border:0] ${open ? "ring-1 ring-[color:var(--border-strong)]" : ""}`}>
-        <span className={`${names.length > 1 ? "hidden md:inline-flex" : "inline-flex"} flex-none`}><OfferedGlyph /></span>
+        <span className={`${names.length > 1 ? "hidden md:inline-flex" : "inline-flex"} flex-none`}>{isPromise ? <LockGlyph /> : <OfferedGlyph />}</span>
         <span aria-hidden className="min-w-0 truncate">{names.length === 1 ? <PersonName n={names[0]} /> : t.offeredCount(names.length)}</span>
-        <span className="sr-only"><PersonText text={t.alsoOffered(names)} /></span>
+        <span className="sr-only"><PersonText text={isPromise ? t.promisedChipAria(names) : t.alsoOffered(names)} /></span>
       </button>
       {open ? (
-        <div ref={pop} role="dialog" aria-label={t.offeredPop.title} data-testid="trade-offered-pop"
+        <div ref={pop} role="dialog" aria-label={isPromise ? t.promisedPop.title : t.offeredPop.title} data-testid="trade-offered-pop"
           className={`absolute top-[28px] z-10 flex w-[232px] flex-col gap-[2px] rounded-[10px] bg-[color:var(--surface-raised)] p-[10px] shadow-[0_10px_28px_rgba(0,0,0,.5)] [border:1px_solid_var(--border-strong)] ${side === "left" ? "left-0" : "right-0"}`}>
-          <p className="m-0 pb-[4px] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{t.offeredPop.title}</p>
+          {isPromise ? (
+            <>
+              <PopHeading>{t.promisedPop.title}</PopHeading>
+              {promised.map((p) => (
+                <div key={p.requestId} data-testid="trade-promised-row" className="flex items-center gap-[8px] py-[5px] [border-top:1px_solid_var(--border)] first-of-type:[border-top:0]">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <b className="truncate text-[13px] font-semibold text-[color:var(--fg)]"><PersonName n={p.friend.displayName} /></b>
+                    <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{t.promisedPop.line(tradeDay(new Date(p.at), zone ?? "UTC"))}</span>
+                  </span>
+                  {/* The Yes lives in Request history's Of you tab; the sheet closes as the page changes. */}
+                  <Link href="/friends/requests?tab=ofYou" onClick={onLeave} className="flex-none text-[12.5px] font-medium text-[color:var(--accent-text)] no-underline">{t.promisedPop.open}<PendingReporter href="/friends/requests" /></Link>
+                </div>
+              ))}
+              {offered.length ? <div className="mt-[10px]"><PopHeading>{t.offeredPop.title}</PopHeading></div> : null}
+            </>
+          ) : (
+            <p className="m-0 pb-[4px] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{t.offeredPop.title}</p>
+          )}
           {offered.map((o) => (
             <div key={o.tradeId} className="flex items-center gap-[8px] py-[5px] [border-top:1px_solid_var(--border)] first-of-type:[border-top:0]">
               <span className="flex min-w-0 flex-1 flex-col">

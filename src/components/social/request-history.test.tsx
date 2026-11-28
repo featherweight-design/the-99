@@ -113,6 +113,12 @@ describe("RequestHistory", () => {
     expect(JSON.stringify(h.offer.mine.expired(f, "X"))).toBe(JSON.stringify(h.mine.expired(f, "X")));
   });
 
+  it("opens on Of you for ?tab=ofYou, where a trade sheet's promise links", () => {
+    render(<RequestHistory asked={side([])} ofYou={side([])} trades={[]} hiddenCount={0} nowMs={NOW} initialTab="ofYou" />);
+    expect(screen.getByText(h.emptyOfYou.title)).toBeTruthy();
+    expect(screen.queryByText(h.emptyAsked.title)).toBeNull();
+  });
+
   it("draws each empty tab's title and where requests come from", () => {
     view();
     expect(screen.getByText(h.emptyAsked.title)).toBeTruthy();

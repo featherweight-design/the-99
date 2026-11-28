@@ -16,7 +16,7 @@ import { isThirdPartyName } from "../person-name/brand";
 import { loadFriend, resolveFriend } from "./access";
 import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
 import {
-  loadOfferedTo, loadOwnSparesFor, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
+  loadOfferedTo, loadOwnSparesFor, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
 } from "./trade-reads";
 import { tradeOpenFloor } from "./trade-rules";
@@ -102,6 +102,17 @@ describe("the statements", () => {
     expect(q).toContain("otc.side = (case when otr.proposer_user_id = $");
     expect(q).toMatch(/otc\.oracle_id in \(\$\d+::uuid, \$\d+::uuid\)/);
     expect(params).toContain(tradeOpenFloor(NOW).toISOString());
+  });
+
+  it("finds the viewer's own Yes rows per card, each through the live friendship to its asker", () => {
+    const { q, params } = render(promisedToQuery("v", [A, B]));
+    expect(q).toMatch(/join "friend_links" pfl on pfl\.user_id = \$\d+ and pfl\.friend_user_id = psr\.asker_user_id/);
+    expect(q).toMatch(/where psr\.holder_user_id = \$\d+ and psr\.status = 'yes' and psr\.asker_cleared_at is null/);
+    expect(q).toMatch(/psr\.oracle_id in \(\$\d+::uuid, \$\d+::uuid\)/);
+    // Every column is qualified: Drizzle drops the table name in a single-table projection.
+    expect(q).not.toMatch(/[ (]"?(oracle_id|copies|answered_at|created_at)"? /);
+    expect(q).not.toContain("asker_user_id as");
+    expect(params.filter((x) => x === "v")).toHaveLength(2);
   });
 
   it("reads the strip's waiting facts through the friendship", () => {
@@ -231,6 +242,21 @@ describe("loadOfferedTo", () => {
     const out = await loadOfferedTo("v", [A, A], NOW);
     expect(out[A]).toHaveLength(1);
     expect(out[A][0].daysLeft).toBe(12);
+    expect(JSON.stringify(out)).not.toContain('"f"');
+  });
+});
+
+describe("loadPromisedTo", () => {
+  it("groups the Yes rows per card with the day as ISO, names a third party, and reads nothing for no valid ids", async () => {
+    expect(await loadPromisedTo("v", ["nope"])).toEqual({});
+    expect(exec).not.toHaveBeenCalled();
+    exec.mockResolvedValueOnce(rows([
+      { oracle_id: A, request_id: T, copies: 1, at: "2026-11-26T09:30:00.123Z", public_id: PF, display_name: "Colin", commander_oracle_id: null, commander_name: null, commander_art: null, friend_user_id: "f" },
+    ]));
+    const out = await loadPromisedTo("v", [A, A]);
+    expect(out[A]).toHaveLength(1);
+    expect(out[A][0]).toMatchObject({ requestId: T, copies: 1, at: "2026-11-26T09:30:00.123Z" });
+    expect(isThirdPartyName(out[A][0].friend.displayName)).toBe(true);
     expect(JSON.stringify(out)).not.toContain('"f"');
   });
 });
