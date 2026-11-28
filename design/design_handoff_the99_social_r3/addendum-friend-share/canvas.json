@@ -1,0 +1,82 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T20:40:00Z"
+ },
+ "title": "Share spares with a friend",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1760,
+   "title": "Main · the calls and questions · R2b (approved)"
+  },
+  "Play.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 920,
+   "h": 1090,
+   "title": "▶ Prototype · ask, then share",
+   "is_interactive": true
+  },
+  "T-Phone.dc.html": {
+   "x": 0,
+   "y": 1880,
+   "w": 1760,
+   "h": 1080,
+   "title": "T · the box on the friend’s page, phone"
+  },
+  "T-Desktop.dc.html": {
+   "x": 1880,
+   "y": 1880,
+   "w": 1360,
+   "h": 2080,
+   "title": "T · the box, desktop"
+  },
+  "E-Phone.dc.html": {
+   "x": 0,
+   "y": 4080,
+   "w": 1330,
+   "h": 1080,
+   "title": "E · Friend › Spares empty, phone"
+  },
+  "E-Desktop.dc.html": {
+   "x": 1480,
+   "y": 4080,
+   "w": 1360,
+   "h": 1900,
+   "title": "E · Friend › Spares empty, desktop"
+  },
+  "W-Settings.dc.html": {
+   "x": 0,
+   "y": 6100,
+   "w": 2680,
+   "h": 4351,
+   "title": "W · who sees your spares, at 23 friends (Settings)"
+  },
+  "N-Ask.dc.html": {
+   "x": 0,
+   "y": 10660,
+   "w": 1760,
+   "h": 2220,
+   "title": "N · the ask in the feed and as a push"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Play.dc.html",
+  "T-Phone.dc.html",
+  "T-Desktop.dc.html",
+  "E-Phone.dc.html",
+  "E-Desktop.dc.html",
+  "W-Settings.dc.html",
+  "N-Ask.dc.html"
+ ],
+ "notes": {}
+}
