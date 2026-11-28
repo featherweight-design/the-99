@@ -81,6 +81,11 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
 - **Ending a trade:** `Withdraw` your own unanswered offer; `Rescind trade` after an accept (beside Mark traded).
 - **Numbers always carry a word:** `2 friends`, `1 spare`, `4 cards`.
 
+## Addenda
+
+- `addendum-picker-search/` (approved 2026-11-28): search in the trade picker, a trade box that keeps one height while you pick,
+  and each picker tile's single-copy price on the card.
+
 ## Files the plan touches (from `proposal.diff`)
 
 New: `src/components/social/{trade-sheet,trade-tab,trade-rows,trades-head}.tsx`, `src/lib/copy/trades.ts`.
