@@ -33,7 +33,7 @@ export const landingCopy = {
     /** Headline A, chosen. */
     title: "Your next commander is already in your binder.",
     /** READINESS-audit: the tricolon tightened. */
-    line: "The 99 looks for every commander in your collect and then helps you build a deck from them. Anything left is yours to buy or pull.",
+    line: "The 99 looks for every commander in your collection and then helps you build a deck from them. Anything left is yours to buy or pull.",
   },
   /** The hero phone is drawn with a made-up collection; the fit figures belong to the example, not to anyone. */
   phone: {
@@ -79,14 +79,14 @@ export const landingCopy = {
   loop: {
     eyebrow: "How it works",
     /** READINESS-audit finding 13: "binder" stays in the headline alone; the collection is "your cards" everywhere else. */
-    title: "There's something hidden in that beat-up cardboard box",
+    title: "There’s something hidden in that beat-up cardboard box",
     /** READINESS-audit Copy table: the Free chip and "always, no credits, no limits" cut, said once. */
     free: "All four are free.",
     steps: [
       { icon: "collection", title: "Bring your collection", line: "Upload a CSV from the app you use now, or paste a list.", points: ["Reads counts, sets and foils", "Sync a newer export any time"] },
       { icon: "commanders", title: "See what you can build", line: "Every commander your cards can build, ranked by what you already have to support it.", points: ["Why each one fits, in a sentence", "Discover the ones you don’t own yet"] },
       { icon: "decks", title: "Build from what you own", line: "The 99 fills the deck from your cards first and marks what’s missing.", points: ["Analysis, stats and brackets", "Combos you’re one card from"] },
-      { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade your friends before you buy"] },
+      { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade with friends before you buy"] },
     ],
   },
   /** Bring your collection (public landing PR 7a). The export guides are `collection-sources.ts`, shared with the first run. */
@@ -108,11 +108,11 @@ export const landingCopy = {
   written: {
     eyebrow: "Commander and precon pages",
     /** READINESS-audit finding 11: "Most", never "Every". The figure is the catalog's own count. */
-    title: (commanderCount: number) => `Overviews for how to build around ${commanderCount} commanders`,
+    title: (commanderCount: number) => `Overviews for how to build around ${commanderCount.toLocaleString("en-US")} commanders`,
     /** The count is missing: say what the page does, claim no figure. */
     titleNoCount: "Commander pages say why to build them",
     /** Finding 11: "Almost every precon". Said by the sentences that are true of what was drawn. */
-    leadBoth: "Descriptions about each commander's play style, plus a detailed overview of (almost) every single precon ever released.",
+    leadBoth: "Descriptions about each commander’s play style, plus a detailed overview of (almost) every single precon ever released.",
     leadCommanders: "Most commander pages open with why it’s worth building. It’s free to read.",
     leadPrecon: "Almost every precon has an Overview. It’s free to read.",
     commanderKicker: "Why this commander",
@@ -133,7 +133,7 @@ export const landingCopy = {
     /** The section's header, as on the board: it stays through the start, every step and the end. */
     eyebrow: "Try it",
     title: "See it work before you join",
-    lead: (toolCountText: string) => `A simulated player’s collection with The 99's tools, giving you an idea of how they work.`,
+    lead: (toolCountText: string) => `A simulated player’s collection with The 99’s tools, giving you an idea of how they work.`,
     /** The start card, inside the frame: its heading, its paragraph and its button. */
     startTitle: (player: string) => `Try it on ${player}\u2019s cards`,
     startBody: (player: string, toolCountText: string) => `${player} is a made-up player with a real-looking binder. Step through ${toolCountText} of the tools, the way you would with your own cards.`,
@@ -309,7 +309,7 @@ export const landingCopy = {
     foot: "Credits are bought once you have an account. Browsing stays free either way.",
   },
   close: {
-    title: "There's a killer deck in there somewhere.",
+    title: "There’s a killer deck in there somewhere.",
   },
   footer: {
     /** READINESS-audit finding 12: Scryfall and Mana Pool are credited in the Fan Content passages that follow. */
