@@ -1137,11 +1137,77 @@ async function runDone(browser) {
   }
 }
 
+// A search field's placeholder is copy: it is outlined as the field's own box, pressing the outline opens the editor on its
+// row, and the edit lands in storage. Fails when the scan skips fields (the placeholder is an attribute, never a text node).
+async function runPlaceholder(browser) {
+  for (const vp of VIEWPORTS) {
+    const L = `P ${vp.label}`;
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.touch, isMobile: vp.touch });
+    await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "nextjs-portal{display:none!important}"; document.head.appendChild(st); }));
+    const page = await ctx.newPage();
+    await signIn(page);
+    await page.evaluate(() => { localStorage.removeItem("the99.copySubmitted"); localStorage.removeItem("the99.copyEdits"); }).catch(() => {});
+    await enter(page, vp, "/");
+    // Every empty field that draws a placeholder; the first one is scrolled to mid-screen so its outline is measurable.
+    const fieldsNow = () => page.evaluate(() => [...document.querySelectorAll("input[placeholder], textarea[placeholder]")]
+      .filter((el) => !el.closest("[data-copy-editor]") && el.value === "" && el.getAttribute("placeholder").trim() !== "")
+      .map((el) => { const r = el.getBoundingClientRect(); return { text: el.getAttribute("placeholder").trim(), x: r.left, y: r.top, w: r.width, h: r.height }; })
+      .filter((f) => f.w > 8 && f.h > 8));
+    // Home's search panel ("Search cards, or ask a question", `askCopy.placeholder`) is the field Hugh could not edit: it is the one this leg presses.
+    const all = (await fieldsNow()).filter((f) => f.text === "Search cards, or ask a question");
+    check(`${L} P: Home draws the search panel with its placeholder`, all.length > 0, JSON.stringify(all));
+    let fields = [];
+    for (let i = 0; i < all.length && fields.length === 0; i++) {
+      await page.evaluate((n) => [...document.querySelectorAll("input[placeholder], textarea[placeholder]")].filter((el) => !el.closest("[data-copy-editor]") && el.value === "" && el.getBoundingClientRect().width > 8 && el.getAttribute("placeholder") === n)[0]?.scrollIntoView({ block: "center" }), all[i].text);
+      await page.waitForTimeout(400);
+      fields = (await fieldsNow()).filter((f) => f.text === all[i].text).filter((f) => f.y >= 70 && f.y + f.h <= vp.height - 90 && f.x >= 0 && f.x + f.w <= vp.width);
+    }
+    check(`${L} P: the page draws an empty search field with a placeholder`, fields.length > 0, JSON.stringify(fields));
+    const outlines = await listOutlines(page);
+    // An outline that is the field's box: the range selects the field, so the box matches within a pixel or two.
+    const hit = fields.map((f) => ({ f, o: outlines.find((o) => Math.abs(o.left - f.x) <= 3 && Math.abs(o.top - f.y) <= 3 && Math.abs(o.w - f.w) <= 3 && Math.abs(o.h - f.h) <= 3) })).filter((h) => h.o);
+    check(`${L} P: a copy-sourced placeholder is outlined on its field`, hit.length > 0, JSON.stringify({ fields, outlines: outlines.length }));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${vp.label}-placeholder-outline.png` });
+    let done = false;
+    const tried = [];
+    for (const { f, o } of hit) {
+      if (!(await openLine(page, vp, o))) { tried.push(`${f.text.slice(0, 30)}: no dialog`); continue; }
+      let kind = await classify(page);
+      // The same words under two keys ask which one is meant: take the first (a path of its own, so it is still a placeholder row).
+      if (kind === "which") {
+        await page.locator(`${DIALOG} ul button`).first().click();
+        await page.waitForTimeout(250);
+        kind = await classify(page);
+      }
+      tried.push(`${f.text.slice(0, 30)}: ${kind}`);
+      if (kind !== "plain" && kind !== "chip") { await closeDialog(page); continue; }
+      const now = await page.locator(DIALOG).innerText();
+      check(`${L} P: the editor shows the placeholder as the text now on the page`, now.includes(f.text), now.replace(/\s+/g, " ").slice(0, 160));
+      const tb = page.locator(`${DIALOG} [role=textbox]`);
+      await tb.focus();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.type("Probe placeholder", { delay: 10 });
+      const add = page.locator(`${DIALOG} button`, { hasText: /^(Add to edits|Update edit)$/ });
+      check(`${L} P: valid text enables "Add to edits"`, await add.isEnabled());
+      await add.click();
+      await page.waitForTimeout(300);
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("the99.copyEdits") ?? "[]"));
+      check(`${L} P: the edit is stored against the placeholder's row, from the text as deployed`, stored.length === 1 && stored[0].to === "Probe placeholder" && stored[0].from.length > 0, JSON.stringify(stored));
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${vp.label}-placeholder-saved.png` });
+      done = true;
+      break;
+    }
+    check(`${L} P: a placeholder outline opened a single-row editor`, done, tried.join("; "));
+    await ctx.close();
+  }
+}
+
 const browser = await chromium.launch();
 try {
   await clerkSetup();
   if (CLOSED) await runGateClosed(browser);
   else if (process.env.PROBE_ONLY === "done") await runDone(browser);
+  else if (process.env.PROBE_ONLY === "placeholder") await runPlaceholder(browser);
   else {
     if (process.env.PROBE_ONLY === "tray") {
       await runTray(browser);
@@ -1155,6 +1221,7 @@ try {
       if (SHOTS) await editorShots(browser);
       await runTray(browser);
       await runDone(browser);
+      await runPlaceholder(browser);
     }
   }
 } finally {
