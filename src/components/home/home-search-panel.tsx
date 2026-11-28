@@ -108,7 +108,9 @@ export function HomeSearchPanel({ userId, foot }: { userId: string; foot?: React
       aria-labelledby="home-search-title"
       className="relative rounded-[12px] border border-solid border-[color-mix(in_srgb,var(--accent)_55%,var(--border))] bg-[linear-gradient(90deg,color-mix(in_srgb,var(--accent)_10%,var(--surface)),var(--surface)_60%)]"
     >
-      <div className="flex items-start gap-4 px-4 pt-4 pb-4 md:px-5 md:pb-3">
+      {/* Phone only: the title sits level with the middle of the fan beside it (Hugh 11-28). From `md` the fan is
+          absolute and the row keeps its top alignment, unchanged. */}
+      <div data-home-search-head="" className="flex items-center gap-4 px-4 pt-4 pb-4 md:items-start md:px-5 md:pb-3">
         <div className="min-w-0 flex-1">
           <h2 id="home-search-title" className="font-display text-[19px] leading-tight text-[color:var(--fg)] md:text-[21px]">
             {homeSearchCopy.title}
