@@ -12,7 +12,7 @@ export function TilePrice({ cents }: { cents: number | null | undefined }) {
     <span
       aria-hidden
       data-testid="trade-pick-price"
-      className="pointer-events-none absolute bottom-[6px] left-[6px] z-10 inline-flex h-[17px] items-center rounded-[4px] px-[5px] font-mono text-[10px] font-medium tabular-nums leading-none text-[color:var(--accent-text)] [border:1px_solid_var(--accent-dim)]"
+      className="pointer-events-none absolute bottom-[5px] left-[5px] z-10 inline-flex h-[17px] items-center rounded-[4px] px-[5px] font-mono text-[10px] font-medium tabular-nums leading-none text-[color:var(--accent-text)] [border:1px_solid_var(--accent-dim)]"
       style={{ background: PLATE }}
     >
       {formatCents(cents)}
