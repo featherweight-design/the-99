@@ -253,11 +253,12 @@ export function FeedbackList({ filter, read, nowMs }: { filter: FeedbackFilter; 
         >
           {copy.previewCheckIn}
         </button>
-        {previewing && <CheckInForm preview onClose={() => setPreviewing(false)} />}
         <span aria-live="polite" data-testid="feedback-summary" className="basis-full font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-auto md:basis-auto">
           {summary}
         </span>
       </div>
+      {/* Outside the pin bar: its z-[1] stacking context would hold the sheet under the header (z-[2]), hiding the sheet's top. */}
+      {previewing && <CheckInForm preview onClose={() => setPreviewing(false)} />}
       <div className="flex flex-col gap-[12px] px-[16px] pb-[28px] md:px-[28px] md:pb-[40px]">
         {rows.length === 0 ? (
           <p className="m-0 text-pretty text-[13px] leading-[1.6] text-[color:var(--fg-muted)]">{copy.empty}</p>

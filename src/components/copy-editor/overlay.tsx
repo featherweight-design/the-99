@@ -14,6 +14,7 @@ import { Tray } from "./tray";
 import type { EditSession } from "./use-edit-session";
 import type { Edit } from "../../lib/copy-editor/edits";
 import { entryAt, OVERLAY_ATTR, place, scanPage, type Entry, type Placed } from "./scan";
+import { inertExemptProps } from "../../lib/a11y/inert-page";
 
 type Load = { state: "loading" } | { state: "ready"; index: RowIndex; rows: EditorRow[] } | { state: "error"; notBuilt: boolean };
 
@@ -196,7 +197,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
     load.state === "loading" ? copyEditorCopy.bar.loading : load.state === "error" ? (load.notBuilt ? copyEditorCopy.bar.notBuilt : copyEditorCopy.bar.loadFailed) : hint;
 
   return (
-    <div {...{ [OVERLAY_ATTR]: "" }}>
+    <div {...{ [OVERLAY_ATTR]: "" }} {...inertExemptProps}>
       {on && (
         <>
       <div aria-hidden className="pointer-events-none fixed inset-0 z-[35]">

@@ -52,13 +52,21 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
     setTop(below + h > window.innerHeight - 8 ? Math.max(8, box.y - 14 - h) : below);
   }, [box, row]);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
+  // Escape closes this editor first, wherever focus sits: over a sheet it can still be on the sheet's own title when the
+  // editor opens, and the sheet's window listener would take the key and close the sheet under the open editor. A capture
+  // listener on window runs before that one and ends the key here, so the next Escape is the sheet's.
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       onClose();
-      return;
-    }
+    };
+    window.addEventListener("keydown", onEscape, true);
+    return () => window.removeEventListener("keydown", onEscape, true);
+  }, [onClose]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "Tab") return;
     const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [contenteditable="true"]') ?? [])];
     if (items.length === 0) return;
