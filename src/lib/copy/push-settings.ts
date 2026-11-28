@@ -16,8 +16,8 @@ export const pushSettingsCopy = {
     /** The device box's own name. */
     aria: (word: DeviceWord) => `Push on this ${word}`,
     /** `asker` is who shows the prompt: the browser, or the installed iPhone. */
-    notOn: (asker: "browser" | "iPhone") => `Not on yet. Tick here or beside a kind, and your ${asker} asks first.`,
-    on: "On. Sends what you tick under Push. Your other devices have their own switch.",
+    notOn: (asker: "browser" | "iPhone") => `Off. Your ${asker} will confirm permission when you turn it on.`,
+    on: "On. Sends notifications for any selections under \"Push\" for this device.",
     offHere: "Off on this device. Your ticks are kept.",
     /** The lead is drawn in body ink, the rest muted. */
     blocked: {

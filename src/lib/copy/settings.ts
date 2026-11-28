@@ -9,7 +9,7 @@ export const settingsCopy = {
   spares: {
     /** The mono section head, drawn uppercase by CSS. */
     head: "Spares",
-    explain: "A spare is a copy no deck of yours is asking for, committed or draft.",
+    explain: "A spare is a copy no deck of yours needs, committed or in draft.",
     /** The threshold sentence, around the stepper: `Offer a card only when I have [2] or more spare copies.` */
     before: "Offer a card only when I have",
     after: "or more spare copies.",
@@ -39,9 +39,9 @@ export const settingsCopy = {
   decks: {
     head: "Your decks",
     explain: "What friends see on your Decks tab.",
-    see: { name: "Friends can see my decks", line: "Each deck’s name, commander and whole list, read-only." },
+    see: { name: "Friends can see my decks", line: "Each deck’s name, commander, and whole list." },
     unfinished: { name: "Include drafts and decks I’m building", line: "Off: a deck shows once its list is full and committed." },
-    foot: "To keep one deck to yourself, tick Hidden from friends in its ⋯ menu.",
+    foot: "To keep one deck to yourself, select \"Hidden from friends\" in its ⋯ menu.",
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
   // Cart on your wishlist (call 1): after Spares. The switch, the From row's deck picker (`wishlistDecksPanelCopy`) and the foot.
@@ -50,10 +50,10 @@ export const settingsCopy = {
     explain: "Friends see your wishlist, and their spares are matched against it.",
     sync: {
       name: "Keep my shopping on my wishlist",
-      line: "Cards in Shopping for all decks go on your wishlist and follow your decks. Each leaves once you have it.",
+      line: "Cards in Shopping for all decks go on your Wishlist and automatically follow updates to the deck.",
     },
     from: "From",
-    foot: "A new deck joins by itself. You can also leave a deck out from its ⋯ menu. Cards you add yourself never change here.",
+    foot: "New decks are added automatically. You can opt-out specific decks from its ⋯ menu.",
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
 } as const;

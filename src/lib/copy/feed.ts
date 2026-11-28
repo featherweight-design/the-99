@@ -81,7 +81,7 @@ export const feedCopy = {
       combo: { name: "Combos you can make", line: "You now own both halves of a two-card combo." },
     } satisfies Record<FeedKind, { name: string; line: string }>,
     /** After a default-on kind's line (spare requests, board `Friend-Side`): it starts checked and stays so. */
-    defaultOn: "On from the start.",
+    defaultOn: "On by default.",
     /**
      * The mono foot, after a bold `inApp`: `home`, then the push clause while the Push column stands
      * (`pushSettingsCopy.foot`), then `email`.

@@ -7,5 +7,5 @@ export const homeHeroCopy = {
 } as const;
 
 export const homeSearchCopy = {
-  title: "What do you want to do?",
+  title: "Looking for something?",
 } as const;
