@@ -1,0 +1,211 @@
+{
+  "feature": "Friend trades addendum: picker search, steady box, tile prices",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-trade-sheet-fixture.mts (it prints VEE_PUBLIC_ID and RIN_PUBLIC_ID) plus a deck (SPARES_DECK) of the reader's holding SPARES_CARD, a card Rin spares that the reader does not own. Each row opens with a throwaway visit where the first cell lands on the Welcome page. Read-only.",
+  "out": "contact-sheets/friend-trades-picker-search",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "tab-spares",
+      "label": "/friends/<id>/spares: the friend's Spares tab, 70 spares",
+      "view": "src/components/social/trade-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${VEE_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "picker-empty",
+      "label": "Picker, empty box: 60 tiles with prices, Show more, search field under the switch (S1/S2/S8/P1)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${VEE_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "picker-first-pick",
+      "label": "Picker, first card picked: the box keeps its height, the tile reads Added (B5)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${VEE_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-pick-press]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "picker-query",
+      "label": "Picker, a name typed: result line, narrowed tiles (S3)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${VEE_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "fill": "[data-testid=trade-pick-search] input",
+          "text": "Dragon",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "picker-none-hidden",
+      "label": "Picker, no match with a picked card: empty box and the Not shown here line (S5/S6)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${VEE_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-pick-press]",
+          "settle": 600
+        },
+        {
+          "fill": "[data-testid=trade-pick-search] input",
+          "text": "zzzqx",
+          "wait": "[data-testid=trade-pick-hidden]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "picker-friend-small",
+      "label": "Picker with a small friend (Rin): no Show more, wanted first, prices",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "deck-trade-sheet",
+      "label": "/decks/<id> Shopping: the trade sheet from the deck host",
+      "view": "src/components/social/trade-sheet-host.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${SPARES_DECK}",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/${SPARES_DECK}",
+          "wait": "[role=tablist]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Shopping \\d+",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "[Ff]riends with a spare of ${SPARES_CARD}",
+          "wait": "[data-testid=friend-spare-trade]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=friend-spare-trade]"
+        },
+        {
+          "wait": "[data-testid=trade-sheet]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "cart-trade-sheet",
+      "label": "/decks/shopping: the trade sheet from the All shopping host",
+      "view": "src/components/social/trade-sheet-host.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping",
+          "wait": "[data-testid=spare-glyph]",
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Friends with a spare of ${SPARES_CARD}",
+          "wait": "[data-testid=friend-spare-trade]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=friend-spare-trade]"
+        },
+        {
+          "wait": "[data-testid=trade-sheet]",
+          "settle": 1200
+        }
+      ]
+    }
+  ]
+}
