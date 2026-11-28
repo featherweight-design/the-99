@@ -1,0 +1,58 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-28T20:30:00Z"
+ },
+ "title": "Tuning intro",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1570,
+   "title": "Main · the calls, questions and copy · R5"
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 1690,
+   "w": 4020,
+   "h": 1550,
+   "title": "Desktop · first visit, no games, folded"
+  },
+  "Phone.dc.html": {
+   "x": 0,
+   "y": 3360,
+   "w": 1740,
+   "h": 2750,
+   "title": "Phone · first visit, no games, folded"
+  },
+  "Step-3-4.dc.html": {
+   "x": 0,
+   "y": 6230,
+   "w": 3560,
+   "h": 3160,
+   "title": "Strategy chosen, then step 4 · desktop + phone"
+  },
+  "States.dc.html": {
+   "x": 1720,
+   "y": 0,
+   "w": 2600,
+   "h": 1450,
+   "title": "Each step in each state · desktop + phone"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Desktop.dc.html",
+  "Phone.dc.html",
+  "Step-3-4.dc.html",
+  "States.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
