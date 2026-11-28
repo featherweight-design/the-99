@@ -1434,9 +1434,26 @@ export function CardDetailProvider({
   // The action refreshes the page itself (`refresh()`), so every row, the art and the prices
   // move to the new pick together.
   const deckTokens = useDeckTokens();
+  // The deck's pick, held here from the press until the page's own picks catch up. Without it a card reopened
+  // while the write and its refresh are in flight opens on the pick the deck held before. A fresh `deckPrintingPicks`
+  // always wins and drops this, during render (the convention for every optimistic copy of a served list).
+  const [savedPicks, setSavedPicks] = useState<ReadonlyMap<string, PreferredPrinting>>(() => new Map());
+  const [servedPicks, setServedPicks] = useState(deckPrintingPicks);
+  if (servedPicks !== deckPrintingPicks) {
+    setServedPicks(deckPrintingPicks);
+    if (savedPicks.size > 0) setSavedPicks(new Map());
+  }
   const saveDeckPrinting = useCallback(
-    async (oracleId: string, p: PreferredPrinting) =>
-      deckId !== null && (await setDeckPrinting(deckId, oracleId, p)).ok,
+    async (oracleId: string, p: PreferredPrinting) => {
+      if (deckId === null) return false;
+      // The modal calls this inside its write transition, and an update made in that scope waits for the write to
+      // finish: the very lag this holds the pick to remove. A microtask leaves the scope, so the pick paints now.
+      queueMicrotask(() => setSavedPicks((prev) => new Map(prev).set(oracleId, p)));
+      const ok = (await setDeckPrinting(deckId, oracleId, p)).ok;
+      // A refused write holds no pick: the modal settles back on what the server still has.
+      if (!ok) setSavedPicks((prev) => { const next = new Map(prev); next.delete(oracleId); return next; });
+      return ok;
+    },
     [deckId],
   );
   // One of the deck's TOKENS (token printings TP2): the same picker, offering the printings the player holds
@@ -1453,7 +1470,7 @@ export function CardDetailProvider({
       : undefined;
     if (token) return { pick: token.printingPick, save: (p) => saveDeckTokenPrinting(oracleId, p) };
     if (deckPrintingPicks === null) return undefined;
-    const pick = deckPickFor(deckPrintingPicks, deckId, deckOracleIds, oracleId);
+    const pick = savedPicks.get(oracleId) ?? deckPickFor(deckPrintingPicks, deckId, deckOracleIds, oracleId);
     // The deck page: a card the deck holds picks for it.
     if (deckId !== null) {
       return (deckOracleIds ?? EMPTY_IDS).has(oracleId)
