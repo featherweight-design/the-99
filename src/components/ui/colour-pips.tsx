@@ -68,21 +68,28 @@ export type ColourPipsProps = {
    * `sheet` form needs. For the precons' phone row, where the sort shares the line; a fine pointer is as shipped.
    */
   touchSlots?: boolean;
+  /**
+   * The `sheet` form on a row that shares its line, under 390px: 40px pips at 8px gaps (232px) where the 44px at
+   * 10px (260px) would push the neighbouring control off a 296px row. The size comes from classes rather than the
+   * inline style, which no breakpoint class can outrank. Ignored by the `wide` form.
+   */
+  narrowStep?: boolean;
 };
 
-export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots }: ColourPipsProps) {
+export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots, narrowStep }: ColourPipsProps) {
   // Read is case-tolerant so a lowercase caller still lights its pips; the
   // WRITE is always canonical uppercase (`PIP_ORDER`). A caller whose state is
   // lowercase maps on the way out — the commander rack is the only one.
   const on = new Set(value.map((v) => v.toUpperCase()));
   const off = new Set((unavailable ?? []).map((v) => v.toUpperCase()));
   const size = form === "wide" ? DESKTOP_PX : PHONE_PX;
+  const stepped = form === "sheet" && narrowStep;
 
   return (
     <div
       role="group"
       aria-label={legend ?? chassisCopy.colour.legend}
-      className={form === "wide" ? `flex items-center gap-[6px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : "flex items-center gap-[10px]"}
+      className={form === "wide" ? `flex items-center gap-[6px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : `flex items-center gap-[10px]${stepped ? " max-[389px]:gap-[8px]" : ""}`}
     >
       {PIP_ORDER.map((code) => {
         const lit = on.has(code);
@@ -147,6 +154,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               // the touch slots' 44px hit (TOUCH_HIT) sets its own box over this one.
               form === "wide" ? "relative after:absolute after:-inset-[3px] after:rounded-full after:content-['']" : "",
               touchSlots ? `pointer-coarse:mx-[11px] ${TOUCH_HIT}` : "",
+              stepped ? "size-[44px] max-[389px]:size-[40px]" : "",
             ].join(" ")}
             // The symbol is a background rather than an `<img>`: it is
             // decorative here — the button's own `aria-label` names the colour —
@@ -154,8 +162,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
             // `background` for the same reason. It also keeps the lit ring on
             // the button itself rather than around a nested element.
             style={{
-              width: size,
-              height: size,
+              ...(stepped ? {} : { width: size, height: size }),
               // One of five sprite cells. Tailwind cannot compile an interpolated class, and the
               // longhands set only the image, so nothing here outranks a hover colour.
               ...PIP_BACKGROUND[code],
