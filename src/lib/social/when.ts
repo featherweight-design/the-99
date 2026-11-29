@@ -86,3 +86,8 @@ export function clockTime(d: Date, timeZone?: string): string {
 export function tradeDay(at: Date, timeZone?: string): string {
   return fmt({ month: "short", day: "numeric" }, timeZone).format(at);
 }
+
+/** Whole calendar days from `at` to `now` in the zone (`0` the same day): the box's `2 days ago` (Social R3 addendum, T3). */
+export function daysSince(at: Date, now: Date, timeZone?: string): number {
+  return dayNumber(now, timeZone) - dayNumber(at, timeZone);
+}

@@ -3,16 +3,10 @@
 // its field), the modals' Close and the commander picker. The friends list, the open links and the Add a friend
 // dialog arrive with PR C2, the request card with PR D (`landing`) and the pods with PR E (`pods`).
 
-import { joinNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
+import { joinNames, listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 
 /** A count with thousands separators, kept out of the copy editor's `{hN}` slots by living outside the string. */
 const n = (x: number) => x.toLocaleString("en-US");
-
-/** `A`, `A and B`, `A, B, and C` over names, as `Intl.ListFormat` writes it; each name stays a name. */
-const listNames = (names: readonly ThirdPartyName[]): PersonParts =>
-  new Intl.ListFormat("en-US", { type: "conjunction" })
-    .formatToParts(names.map((_, i) => String(i)))
-    .map((part) => (part.type === "element" ? names[Number(part.value)] : part.value));
 
 /**
  * The asker's two answer titles. Home's feed and the push text name the friend as a plain string for now (family D), so

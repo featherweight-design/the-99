@@ -76,6 +76,7 @@
     "probe:home-hero-title": "tsx scripts/probe-home-hero-title.mts",
     "probe:friend-trades-p7": "node scripts/probe-friend-trades-p7.mjs",
     "probe:friend-trades-p8": "node scripts/probe-friend-trades-p8.mjs",
+    "probe:friend-share": "node scripts/probe-friend-share.mjs",
     "probe:launch-landing": "node scripts/probe-launch-landing.mjs",
     "probe:log-reminder": "node scripts/probe-log-reminder.mjs",
     "probe:home-section-heads": "node scripts/probe-home-section-heads.mjs",

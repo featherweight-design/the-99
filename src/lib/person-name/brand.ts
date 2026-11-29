@@ -59,6 +59,16 @@ export function personText(strings: TemplateStringsArray, ...values: ReadonlyArr
   return out;
 }
 
+/**
+ * `A`, `A and B`, `A, B, and C` as `Intl.ListFormat` writes it, as parts: each name stays a name, and a plain word
+ * (`you`) may sit among them.
+ */
+export function listNames(names: ReadonlyArray<string | ThirdPartyName>): PersonParts {
+  return new Intl.ListFormat("en-US", { type: "conjunction" })
+    .formatToParts(names.map((_, i) => String(i)))
+    .map((part) => (part.type === "element" ? names[Number(part.value)] : part.value));
+}
+
 /** Names joined by `sep` as parts: each name stays a name, so the list is drawn by `<PersonText>`. */
 export function joinNames(names: ReadonlyArray<string | ThirdPartyName>, sep = ", "): PersonParts {
   return names.flatMap((n, i) => (i === 0 ? [n] : [sep, n]));

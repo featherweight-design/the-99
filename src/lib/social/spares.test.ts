@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { listSharedPods, committedQuery, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
+import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -164,5 +164,35 @@ describe("readerShare: the reader's part of the committed copies, after every ot
   });
   it("is none with no Yes", () => {
     expect(readerShare(undefined, 0)).toBe(0);
+  });
+});
+
+describe("friendShareBoxQuery (Social R3 addendum, the box)", () => {
+  const FRIEND = "00000000-0000-4000-8000-000000000001";
+  const q = friendShareBoxQuery(VIEWER, FRIEND).toSQL();
+
+  it("reads only the viewer's own friendship with that public id", () => {
+    expect(q.sql).toContain(`where ("friend_links"."user_id" = $5 and "social_profiles"."public_id" = $6) limit $7`);
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER, VIEWER, FRIEND, 1]);
+  });
+
+  it("reads the VIEWER's direct share with the friend, qualified on the link (the viewer is the sharer)", () => {
+    expect(q.sql).toContain(`where ds.user_id = $1 and ds.friend_user_id = "friend_links"."friend_user_id")`);
+  });
+
+  it("names the viewer's pods that reach the friend: the viewer's share, the friend a member", () => {
+    expect(q.sql).toContain(`coalesce((select array_agg(gp.name order by gp.name, gp.id) from "pod_spare_shares" gs`);
+    expect(q.sql).toContain(`join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = "friend_links"."friend_user_id"`);
+    expect(q.sql).toContain(`where gs.user_id = $2), '{}'::text[])`);
+  });
+
+  it("reads the friend's OPEN ask to the viewer, and the viewer's last ask to the friend open or closed", () => {
+    expect(q.sql).toContain(`where ta.asker_user_id = "friend_links"."friend_user_id" and ta.sharer_user_id = $3 and ta.closed_at is null)`);
+    expect(q.sql).toContain(`where ma.asker_user_id = $4 and ma.sharer_user_id = "friend_links"."friend_user_id")`);
+    expect(q.sql).not.toMatch(/ma\.closed_at/);
+  });
+
+  it("reads no spares", () => {
+    expect(q.sql).not.toMatch(/collection_items|deck/);
   });
 });

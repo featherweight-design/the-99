@@ -35,6 +35,8 @@ import { DeckDot, SparesWantedCallout } from "./spares-wanted-callout";
 import { WishGlyph } from "./spare-key-item";
 import { tradeCopy } from "../../lib/copy/trades";
 import { addableCopies } from "../../lib/social/spare-rules";
+import { friendShareCopy } from "../../lib/copy/friend-share";
+import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 
@@ -50,6 +52,14 @@ export type FriendSparesAsks = {
   newestAsOf: Date | null;
   /** Friend trades with this friend (the Trades box, the trade sheet, the spares sheet's Trade press). */
   trades?: TabTrades;
+};
+
+/** Share my spares with a friend (Social R3 addendum), set by the page while `SPARE_SHARE_LIVE`; absent, the tab is as shipped. */
+export type FriendSparesShare = {
+  friend: { publicId: string; displayName: ThirdPartyName; commander: ProfileCommander | null };
+  /** The reader's last ask to this friend, open or answered, or null. */
+  myAskAt: Date | null;
+  nowMs: number;
 };
 
 const p = socialCopy.friendPage;
@@ -79,10 +89,11 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
 
 const NO_LINES: FriendSpareLine[] = [];
 
-function SparesTabBody({ name, spares, asks, deckNeed = NO_NEED, initial = REST_VIEW }: {
+function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial = REST_VIEW }: {
   name: string | ThirdPartyName;
   spares: FriendSpareList | null;
   asks?: FriendSparesAsks;
+  share?: FriendSparesShare;
   /** How many of the reader's decks still need each card (oracle id to count); a failed read is `{}`. */
   deckNeed?: Record<string, number>;
   initial?: SparesView;
@@ -100,7 +111,12 @@ function SparesTabBody({ name, spares, asks, deckNeed = NO_NEED, initial = REST_
     mirrorUrl(url);
   }, []);
   if (spares === null || spares.lines.length === 0) {
-    const empty = spares === null
+    const f = share?.friend;
+    const empty = share && f
+      ? spares === null
+        ? <FriendSharesDown publicId={f.publicId} name={f.displayName} commander={f.commander} myAskAt={share.myAskAt} nowMs={share.nowMs} />
+        : <FriendSharesOpen name={f.displayName} commander={f.commander} title={p.spares.emptyTitle(f.displayName)} />
+      : spares === null
       ? <Empty title={p.spares.noneTitle(name)} body={p.spares.noneBody(name)} />
       : <Empty title={p.spares.emptyTitle(name)} body={p.spares.emptyBody(name)} />;
     return asks ? <>{empty}<SpareLanding asks={asks} find={() => null} /></> : empty;
@@ -129,11 +145,11 @@ function SparesTabBody({ name, spares, asks, deckNeed = NO_NEED, initial = REST_
     <SparesWantedCallout all={all} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
       onWanted={(wanted) => update({ ...view, filters: { ...view.filters, wanted } })} />
   ) : null;
-  if (asks) return <AskTab spares={spares} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
+  if (asks) return <AskTab spares={spares} share={share} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
   return (
     <>
       {frame}
-      <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={p.spares.line(spares.pods)} /></p>
+      <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={share ? friendShareCopy.empty.line(spares.direct, spares.pods) : p.spares.line(spares.pods)} /></p>
       {none}
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>
         {/* The board's grid: two columns on a phone, six from desktop. */}
@@ -191,7 +207,8 @@ const TILE_BOX = "relative block w-full cursor-pointer overflow-hidden p-0 [aspe
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
 const RING_ON_FOCUS = "focus:outline-solid focus:outline-2 focus:outline-offset-[3px] focus:outline-[color:var(--accent)]";
 
-function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
+function AskTab({ spares, share, all, lines, callout, frame, none, asks, onWishlistWrite }: {
+  share?: FriendSparesShare;
   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
   /** Every spare the friend offers: the provider reads all of them and `?spare=` finds any, whatever the filters leave. */
   all: readonly SpareBrowseLine[];
@@ -217,7 +234,7 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
       {callout}
       {frame}
       <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
-        <PersonText text={p.spares.line(spares.pods)} />{asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk}
+        <PersonText text={share ? friendShareCopy.empty.line(spares.direct, spares.pods) : p.spares.line(spares.pods)} />{asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk}
       </p>
       {none}
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>

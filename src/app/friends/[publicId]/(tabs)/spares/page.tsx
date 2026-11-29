@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { requireUserId } from "../../../../../lib/auth";
 import { loadFriend } from "../../../../../lib/social/access";
 import { isUuid } from "../../../../../lib/social/rules";
-import { catalogCardName, friendSpareList } from "../../../../../lib/social/friend-page-data";
+import { SPARE_SHARE_LIVE } from "../../../../../lib/feed/flag";
+import { catalogCardName, friendShareBox, friendSpareList } from "../../../../../lib/social/friend-page-data";
 import { loadPrices } from "../../../../../lib/decks/price-query";
 import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
@@ -32,12 +33,14 @@ export default async function FriendSparesPage({
   // The reader's store prices the modal's buy tag, as its link goes there.
   // Friend trades (no switch: Hugh's ruling): the trades with this friend and the reader's own spares as they see them.
   const now = new Date();
-  const [friend, spares, store, withThem, yours] = await Promise.all([
+  const [friend, spares, store, withThem, yours, box] = await Promise.all([
     loadFriend(userId, publicId),
     friendSpareList(userId, publicId, true),
     requestFlags(userId).then((env) => readerStoreForPage(userId, env)),
     loadTradesWith(userId, publicId, now),
     loadOwnSparesFor(userId, publicId),
+    // Ask {name} to share (Social R3 addendum): the reader's last ask, for the held press. The layout's read, cached.
+    SPARE_SHARE_LIVE ? friendShareBox(userId, publicId).catch(() => null) : null,
   ]);
   if (!friend) notFound();
   const query = (await searchParams) ?? {};
@@ -82,6 +85,9 @@ export default async function FriendSparesPage({
       initial={view}
       name={friend.displayName}
       spares={spares}
+      share={SPARE_SHARE_LIVE
+        ? { friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander }, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }
+        : undefined}
       asks={{
         friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
         spare,
