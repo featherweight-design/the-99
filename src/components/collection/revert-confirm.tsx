@@ -10,7 +10,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../lib/a11y/dialog";
-import { rowDelta } from "../../lib/collection/history-view";
+import { correctionMoveOf, rowDelta } from "../../lib/collection/history-view";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
 import {
   previewRevert, revertCollectionEntry, type RevertPreview,
@@ -179,6 +179,9 @@ export function RevertConfirm({
   }
 
   const copiesChanged = preview ? preview.rows.reduce((n, r) => (r.movedOut ? n : n + Math.abs(rowDelta(r))), 0) : 0;
+  // A revert of a finish or set correction moves copies between printings: its lede says which, never "0 copies".
+  const movedRows = preview ? preview.rows.filter((r) => r.moved) : [];
+  const move = movedRows.length === 1 && preview?.rows.length === 2 ? correctionMoveOf(movedRows[0]) : null;
   const partial = preview?.differs === true;
   const nothingLeft = preview !== null && preview.rows.length === 0;
   const shown = all ? lines : lines.slice(0, SHOWN);
@@ -254,7 +257,7 @@ export function RevertConfirm({
                   <p role="status" className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{collectionEditCopy.shortWarning.changed}</p>
                 ) : null}
                 <p className="m-0 text-[14px] text-[color:var(--fg-body)]">
-                  {copiesChanged === 0 && preview && preview.rows.length > 0 ? c.ledeDetails(when, preview.rows.length) : c.lede(when, copiesChanged)}
+                  {move ? c.ledeMoved(when, move.quantity, move.from, move.to) : copiesChanged === 0 && preview && preview.rows.length > 0 ? c.ledeDetails(when, preview.rows.length) : c.lede(when, copiesChanged)}
                 </p>
                 {partial && !nothingLeft ? (
                   <p className="m-0 rounded-[8px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[10px_12px] text-[13px] leading-[1.5] text-[color:var(--fg-body)]">

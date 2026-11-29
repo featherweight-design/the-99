@@ -408,7 +408,7 @@ export function HistoryEntryItem({
           <span className="truncate text-[14px]" style={{ color: reverted ? "var(--fg-muted)" : "var(--fg)" }}>
             {title} <Chevron kind="disclosure" open={isOpen} className="text-[color:var(--fg-faint)]" />
           </span>
-          <span className="font-mono text-[11.5px] text-[color:var(--fg-muted)]">{c.figures(e.copiesUp, e.copiesDown, e.rowCount)}</span>
+          <span className="font-mono text-[11.5px] text-[color:var(--fg-muted)]">{e.correctionMove ? c.moved(e.correctionMove.quantity, e.correctionMove.from, e.correctionMove.to) : c.figures(e.copiesUp, e.copiesDown, e.rowCount)}</span>
         </span>
       </button>
       {!reverted && e.rowCount > 0 ? (

@@ -70,6 +70,20 @@ describe("revertLines for a finish or set correction", () => {
   });
 });
 
+describe("RevertConfirm for a finish correction", () => {
+  it("says which copies move and how, never a zero count", async () => {
+    const left = { ...row("Sol Ring", 2, 0), movedOut: true as const };
+    const landed = {
+      ...row("Sol Ring", 0, 2),
+      finish: "nonfoil" as const,
+      moved: { from: { setCode: left.setCode, collectorNumber: left.collectorNumber, finish: "foil" }, quantity: 2 },
+    };
+    preview.mockResolvedValue({ ...matches, rows: [left, landed] });
+    open();
+    expect(await screen.findByText(collectionEditCopy.revert.ledeMoved("Oct 9, 14:02", 2, "foil", "nonfoil"))).toBeTruthy();
+  });
+});
+
 describe("RevertConfirm for a Sync (call 7, G3)", () => {
   it("is titled `Revert this sync?` and says the token changes it made stay", async () => {
     preview.mockResolvedValue({ ...matches, syncTokens: 114 });

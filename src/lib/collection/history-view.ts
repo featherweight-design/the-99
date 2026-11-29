@@ -216,3 +216,21 @@ export function displayRows(rows: readonly HistoryRow[]): HistoryRow[] {
 /** Whether a corrected row changed the set (or number) of its printing rather than only its finish. */
 export const movedSet = (r: HistoryRow) =>
   r.moved !== undefined && (r.moved.from.setCode !== r.setCode || r.moved.from.collectorNumber !== r.collectorNumber);
+
+/** What a correction moved, for its count line: how many copies, and the printing (or finish) each side names. */
+export type CorrectionMove = { quantity: number; from: string; to: string };
+
+const printingText = (setCode: string | null, collectorNumber: string | null, finish: string) =>
+  `${(setCode ?? "").toUpperCase()} #${collectorNumber ?? ""}${finish === "nonfoil" ? "" : ` · ${finish}`}`;
+
+/** The move a correction's landing row records, or null for a row that is not one. A finish change names the two finishes; a set change the two printings. */
+export function correctionMoveOf(r: HistoryRow): CorrectionMove | null {
+  if (!r.moved) return null;
+  const quantity = r.moved.quantity;
+  if (!movedSet(r)) return { quantity, from: r.moved.from.finish, to: r.finish };
+  return {
+    quantity,
+    from: printingText(r.moved.from.setCode, r.moved.from.collectorNumber, r.moved.from.finish),
+    to: printingText(r.setCode, r.collectorNumber, r.finish),
+  };
+}

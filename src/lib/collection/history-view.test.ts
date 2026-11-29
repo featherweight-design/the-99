@@ -8,7 +8,7 @@ import { collectionEditCopy } from "../copy/collection-edit";
 
 const entry = (over: Partial<HistoryListEntry>): HistoryListEntry => ({
   id: "e", seq: 1, createdAt: new Date("2026-10-09T14:02:00Z"), kind: "add", source: null, raised: 1, lowered: 0, rowCount: 1,
-  copiesUp: 1, copiesDown: 0, removesOnly: false, correction: null, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
+  copiesUp: 1, copiesDown: 0, removesOnly: false, correction: null, correctionMove: null, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
   uploadFilename: null, firstName: "Sol Ring", shoppingDeck: null, shoppingCart: false, preconName: null, addedFromDeck: null, cartDecks: null, wentTo: null, ...over,
 });
 const row = (before: number | null, after: number | null): HistoryRow => ({

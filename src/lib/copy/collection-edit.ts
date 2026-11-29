@@ -357,6 +357,8 @@ export const collectionEditCopy = {
     confirm: "Revert",
     confirmPartial: "Revert what’s left",
     nothingLeft: "Nothing left to revert. Every card this changed is already back where it was.",
+    /** (new) The lede for a finish or set correction: it moves copies between printings, it does not add or remove any. */
+    ledeMoved: (when: string, quantity: number, from: string, to: string) => `From ${when}. Reverting this moves ${quantity === 1 ? "1 copy" : `${n(quantity)} copies`} back, ${from} to ${to}.`,
     /** (new) The reason beside a row whose copies stay the same but whose printing or condition is restored. */
     reasonDetails: "Printing or condition",
     /** (new) The lede when the revert moves no copies and only restores printings or conditions. */
@@ -409,6 +411,8 @@ export const collectionEditCopy = {
     syncNote: (kept: number, decided: number, t: number) =>
       [kept ? `Kept the ${cards(kept)} you’d changed in the app.` : "", decided ? `You decided ${n(decided)}.` : "", t ? `Changed ${tokens(t)}.` : ""]
         .filter(Boolean).join(" "),
+    /** A finish or set correction states what moved, never a zero: "2 copies, nonfoil to foil". */
+    moved: (quantity: number, from: string, to: string) => `${quantity === 1 ? "1 copy" : `${n(quantity)} copies`}, ${from} to ${to}`,
     figures: (up: number, down: number, cards: number) =>
       // A change that moved no copies (a printing or condition swap, or a Replace that matched the
       // collection exactly) states its zero rather than leaving the figure blank.

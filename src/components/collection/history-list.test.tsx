@@ -42,7 +42,7 @@ afterEach(() => {
 const NOW = Date.parse("2026-10-09T20:00:00Z");
 const entry = (over: Partial<HistoryListEntry>): HistoryListEntry => ({
   id: "e1", seq: 5, createdAt: new Date("2026-10-09T14:02:00Z"), kind: "add", source: null, raised: 1, lowered: 0, rowCount: 1,
-  copiesUp: 2, copiesDown: 0, removesOnly: false, correction: null, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
+  copiesUp: 2, copiesDown: 0, removesOnly: false, correction: null, correctionMove: null, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
   uploadFilename: null, firstName: "Sol Ring", shoppingDeck: null, shoppingCart: false, preconName: null, addedFromDeck: null, cartDecks: null, wentTo: null, ...over,
 });
 const row = (name: string, before: number | null, after: number | null): HistoryRow => ({
@@ -143,12 +143,14 @@ describe("HistoryList", () => {
   });
 
   it("draws a finish correction as one line tagged Finish changed, with the finish it was and no copies moved", async () => {
-    const e = entry({ kind: "edit", source: "details", rowCount: 1, copiesUp: 0, copiesDown: 0, correction: "finish" });
+    const e = entry({ kind: "edit", source: "details", rowCount: 1, copiesUp: 0, copiesDown: 0, correction: "finish", correctionMove: { quantity: 2, from: "nonfoil", to: "foil" } });
     const gone = { ...row("Sol Ring", 2, null), movedOut: true as const };
     const landed = { ...row("Sol Ring", null, 2), finish: "foil", moved: { from: { setCode: "lea", collectorNumber: "1", finish: "nonfoil" }, quantity: 2 } };
     loadEntry.mockResolvedValue(detail(e, [gone, landed]));
     draw([e]);
     expect(screen.getByText(collectionEditCopy.history.kinds.finishChanged)).toBeTruthy();
+    // The count line states what moved, never a zero.
+    expect(screen.getByText(collectionEditCopy.history.moved(2, "nonfoil", "foil"))).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
     expect(await screen.findByText(collectionEditCopy.history.rowFinishChanged)).toBeTruthy();
     expect(screen.getByText(collectionEditCopy.history.rowWas("nonfoil"))).toBeTruthy();
