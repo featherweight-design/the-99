@@ -67,14 +67,14 @@ export const inviteOnlyCopy = {
  */
 export const flyerCopy = {
   kicker: "Magic: The Gathering · Commander",
-  pitch: "Search your library for a commander.",
+  pitch: "I got 99 problems, but a commander ain't one.",
   /** Three things The 99 does that a list app doesn't (flyer copy addendum, B3), drawn as a diamond list under the pitch. */
   points: [
     "Find the commanders hiding in your binder.",
     "Learn which combo is only one card away.",
     "Borrow a friend’s spare before you pay for one.",
   ],
-  sub: "Try it before it launches. Scan, sign up, tell us what you think.",
+  sub: "We're asking people to try our locally built app it before it launches. Scan the QR code, sign up, and tell us what you think.",
   scan: "Scan to join",
   orType: "or type",
   /** The QR's accessible name; `typed` is the address typed under it. */

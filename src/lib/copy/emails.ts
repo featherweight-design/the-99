@@ -33,9 +33,9 @@ export const inviteEmailCopy = {
     `The 99 reads the cards you already own and builds Commander decks from them. Join as ${name}’s friend. Your decks and your collection stay yours.`,
   /** The flyer's three points (`joinCopy`'s), the shipped words. */
   points: [
-    "Find the commanders hiding in your binder.",
-    "Learn which combo is only one card away.",
-    "Borrow a friend’s spare before you pay for one.",
+    "Find the commanders hiding in your collection.",
+    "Learn which combos are only one card away.",
+    "Check your pod's collection before buying more singles.",
   ],
   button: "Join The 99",
   rawLinkLabel: "Button not working? Paste this link into your browser:",
