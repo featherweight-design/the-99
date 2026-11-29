@@ -18,7 +18,7 @@ vi.mock("../social/spare-offers", async (importOriginal) => ({
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -311,6 +311,28 @@ describe("withAnswerDetails", () => {
     const plain = view({ key: "s", kind: "new-set" });
     const out = withAnswerDetails(feed(plain), []);
     expect(out.chosen && out.items[0]).toBe(plain);
+  });
+});
+
+describe("withSpareShareDetails (Share my spares, PR C)", () => {
+  const colin = { publicId: "p_colin", displayName: named("Colin") };
+  const feed = (...items: FeedView[]): HomeFeed => ({ chosen: true, on: ["spare-share"], lead: null, items, unseen: items.length });
+  it("marks an ask shared and gives a granted row its counts, by key", () => {
+    const out = withSpareShareDetails(
+      feed(view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }), view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } })),
+      new Map([["a", { shared: true }], ["g", { counts: { spares: 3, wanted: 1 } }]]),
+    );
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.items[0].spareShare).toEqual({ event: "ask", shared: true });
+    expect(out.items[1].spareShare).toEqual({ event: "granted", counts: { spares: 3, wanted: 1 } });
+  });
+  it("leaves a row with no detail, and every other kind, as it was", () => {
+    const plain = view({ key: "s", kind: "new-set" });
+    const ask = view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } });
+    const out = withSpareShareDetails(feed(plain, ask), new Map([["s", { shared: true }]]));
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.items[0]).toBe(plain);
+    expect(out.items[1]).toBe(ask);
   });
 });
 

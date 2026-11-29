@@ -83,19 +83,20 @@ afterEach(async () => {
 const AS_OF = new Date("2026-10-26T00:00:00Z");
 // Ghalta is priced (the page's `loadPrices`); Sai has no row, so its tag stays bare.
 const PRICES = { [GHALTA]: { cents: 210, foilCents: null, etchedCents: null, asOf: AS_OF } } as unknown as FriendSparesAsks["prices"];
+const SHARE = { friend: { ...COLIN, displayName: named("Colin") }, myAskAt: null, nowMs: Date.parse("2026-11-28T12:00:00Z") };
 const ON = (extra: Partial<FriendSparesAsks> = {}): FriendSparesAsks => ({
   friend: COLIN, spare: null, goneName: null, prices: PRICES, newestAsOf: AS_OF, ...extra,
 });
 async function mount(a: FriendSparesAsks | undefined, query = "") {
   await act(async () => {
-    render(<FriendSparesTab name="Colin" spares={SPARES} asks={a} {...(query ? { initial: parseSpareParams(new URLSearchParams(query)) } : {})} />);
+    render(<FriendSparesTab name="Colin" spares={SPARES} share={SHARE} asks={a} {...(query ? { initial: parseSpareParams(new URLSearchParams(query)) } : {})} />);
   });
 }
 
 describe("the tab, spare requests on", () => {
   it("adds the press sentence to the line", async () => {
     await mount(ON());
-    expect(document.body.textContent).toContain(`${plain(p.line(SPARES.pods))}${p.pressToAsk}`);
+    expect(document.body.textContent).toContain(`${plain(friendShareCopy.empty.line(false, SPARES.pods)!)}${p.pressToAsk}`);
   });
 
   it("opens the card's modal on a tile press: the page's friend first, the wishlist kicker, the tile ringed", async () => {
@@ -220,7 +221,7 @@ describe("the tab, spare requests off", () => {
   it("is as shipped: the line alone, a tile opens card details, no ask on the count line, ?spare= ignored", async () => {
     window.history.replaceState(null, "", `/friends/x?spare=${SAI}`);
     await mount(undefined);
-    expect(screen.getByText(plain(p.line(SPARES.pods)))).toBeTruthy();
+    expect(screen.getByText(plain(friendShareCopy.empty.line(false, SPARES.pods)!))).toBeTruthy();
     expect(screen.queryByTestId("spare-tile-press")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("spare-count")).toBeNull();
@@ -304,7 +305,7 @@ describe("the Wanted call-out", () => {
 
   it("leaves out a card every copy of which a Yes already committed, while its tile stays on the tab", async () => {
     const committed: FriendSpareList = { ...SPARES, lines: SPARES.lines.map((l) => (l.oracleId === GHALTA ? { ...l, committed: 1 } : l)) };
-    await act(async () => { render(<FriendSparesTab name="Colin" spares={committed} asks={ON({ trades: TRADES() })} />); });
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={committed} share={SHARE} asks={ON({ trades: TRADES() })} />); });
     const callout = within(screen.getByTestId("wanted-callout"));
     expect(callout.queryByText(plain(tradeCopy.callout.youWantTitle(named("Colin"), 1)))).toBeNull();
     expect(callout.getByText(plain(tradeCopy.callout.theyWantTitle(named("Colin"), 1)))).toBeTruthy();
@@ -313,7 +314,7 @@ describe("the Wanted call-out", () => {
 
   it("draws the none row when neither side wants a spare, with no switch", async () => {
     const none: FriendSpareList = { ...SPARES, lines: SPARES.lines.map((l) => ({ ...l, onWishlist: false })) };
-    await act(async () => { render(<FriendSparesTab name="Colin" spares={none} asks={ON({ trades: TRADES({ yours: [yours(false)] }) })} />); });
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={none} share={SHARE} asks={ON({ trades: TRADES({ yours: [yours(false)] }) })} />); });
     const callout = within(screen.getByTestId("wanted-callout"));
     expect(callout.getByText(tradeCopy.callout.noneTitle)).toBeTruthy();
     expect(callout.queryByRole("radiogroup")).toBeNull();
@@ -339,7 +340,7 @@ describe("the spares sheet's trade line (S1)", () => {
   });
 });
 
-describe("Share my spares with a friend (SPARE_SHARE_LIVE: the page passes `share`)", () => {
+describe("Share my spares with a friend", () => {
   const e = friendShareCopy.empty;
   const NOW = Date.parse("2026-11-28T12:00:00Z");
   const share = (myAskAt: Date | null = null) => ({ friend: { ...COLIN, displayName: named("Colin") }, myAskAt, nowMs: NOW });
@@ -394,12 +395,21 @@ describe("Share my spares with a friend (SPARE_SHARE_LIVE: the page passes `shar
     expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("open");
     cleanup();
     await mountShare({ ...SPARES, direct: true });
-    expect(screen.getByText(plain(e.line(true, SPARES.pods)))).toBeTruthy();
+    expect(screen.getByText(plain(e.line(true, SPARES.pods)!))).toBeTruthy();
   });
 
-  it("is as shipped without `share`: the old empty states and line", async () => {
-    await act(async () => { render(<FriendSparesTab name="Colin" spares={null} />); });
-    expect(screen.queryByTestId("friend-share-empty")).toBeNull();
-    expect(screen.getByText(plain(p.noneTitle("Colin")))).toBeTruthy();
+  // PR C's must: "Shared with ." with no name never draws, whatever road the share takes.
+  it.each([
+    ["direct only", true, []],
+    ["pods only", false, ["Thursday pod"]],
+    ["both", true, ["Thursday pod"]],
+    ["no road", false, []],
+  ] as const)("names the road on the line, never a blank one: %s", async (_, direct, pods) => {
+    await mountShare({ ...SPARES, direct, pods: pods.map((x) => named(x)) });
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/Shared with \./);
+    expect(text).not.toMatch(/^\s*Press one/m);
+    const line = e.line(direct, pods.map((x) => named(x)));
+    if (line) expect(text).toContain(plain(line));
   });
 });

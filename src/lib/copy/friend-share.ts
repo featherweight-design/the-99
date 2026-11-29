@@ -53,8 +53,9 @@ export const friendShareCopy = {
     /** The ask's failure toast. */
     failed: "We couldn’t send that. Try again.",
     /** E5: the line under the strip, naming a direct share. */
+    /** Null when the share reaches the reader by no road: never a "Shared with ." with no name. */
     line: (direct: boolean, pods: readonly ThirdPartyName[]) =>
-      direct ? personText`Shared with ${listNames(["you", ...pods])}.` : personText`Shared with ${listNames(pods)}.`,
+      direct ? personText`Shared with ${listNames(["you", ...pods])}.` : pods.length > 0 ? personText`Shared with ${listNames(pods)}.` : null,
   },
   feed: {
     /** Settings' News row: one checkbox for the ask and the asker told (the handoff's A6). */
@@ -67,6 +68,18 @@ export const friendShareCopy = {
     title: askTitle,
     line: (friend: ThirdPartyName) => personText`One share lets ${friend} see them, ask for one and offer a trade.`,
     press: "Share my spares",
+    pressAria: (friend: ThirdPartyName) => personText`Share my spares with ${friend}`,
+    /** The row once shared, from the row or the friend's page (N2): the line, then the link to the box. */
+    receiptTitle: (friend: ThirdPartyName) => personText`You share your spares with ${friend}`,
+    receiptLine: (friend: ThirdPartyName) => personText`${friend} can see them now.`,
+    receiptLink: (friend: ThirdPartyName) => personText`Change it on ${friend}’s page ›`,
+    /** The asker's item's kicker (N6): no longer an ask. */
+    grantedKicker: "Spares",
+    /** The asker's item's line, counted when Home is read (G6). Nothing on the wishlist: the count alone. */
+    grantedLine: (friend: ThirdPartyName, spares: number, wanted: number) =>
+      spares === 0
+        ? personText`${friend} has no spares right now.`
+        : personText`${friend} has ${spares === 1 ? "1 spare" : `${spares} spares`}.${wanted === 0 ? "" : wanted === 1 ? " 1 is on your wishlist." : ` ${wanted} are on your wishlist.`}`,
     /** The asker's item: the friend shared, after an open ask (A6). */
     grantedTitle,
     grantedPress: (friend: ThirdPartyName) => personText`See ${friend}’s spares ›`,

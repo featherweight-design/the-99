@@ -115,3 +115,6 @@ export const MAX_SPARES_BATCH = 200;
 /** How long an ask to share spares stands before the asker may ask again (the handoff's 14 days). The server decides it
  *  (`askFriendToShareSpares`); the client only draws the held press's `You can ask again on`. */
 export const SPARE_SHARE_ASK_DAYS = 14;
+
+/** The hash a spares ask's push and Home row land on (Social R3 addendum, N4): the friend page's share box, washed. */
+export const SHARE_ROW_HASH = "share-spares";

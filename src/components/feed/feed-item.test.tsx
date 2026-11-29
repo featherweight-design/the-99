@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const open = vi.hoisted(() => vi.fn());
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => ({ open }) }));
 
 const actions = vi.hoisted(() => ({ answerSpareAction: vi.fn(), answerOfferAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);
+const share = vi.hoisted(() => vi.fn());
+vi.mock("../../app/friends/actions", () => ({ shareSparesWithFriendAction: share }));
 
 import { FeedItemRow } from "./feed-item";
 import type { FeedView } from "../../lib/feed/home";
@@ -13,6 +15,8 @@ import { named } from "../../lib/person-name/mint";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { spareCopy } from "../../lib/copy/social";
 import { feedCopy } from "../../lib/copy/feed";
+import { friendShareCopy } from "../../lib/copy/friend-share";
+import { plain } from "../../lib/person-name/testing";
 
 const NOW = "2026-10-22T12:00:00.000Z";
 const view = (o: Partial<FeedView>): FeedView => ({
@@ -547,5 +551,59 @@ describe("FeedItemRow in the archive's form (small items 11, item 3)", () => {
       list(<FeedItemRow item={drop({}, null)} now={DROP_NOW} />);
       expect(screen.getByText("Four decks.")).toBeInTheDocument();
     });
+  });
+});
+
+// Share my spares with a friend (Social R3 addendum, PR C): the ask (N1), its receipt (N2) and the asker told (N6).
+describe("FeedItemRow, a spares ask or share", () => {
+  const fs = friendShareCopy.feed;
+  const colin = { publicId: "p-colin", displayName: named("Colin") };
+  const shareRow = (spareShare: NonNullable<FeedView["spareShare"]>, href = "/friends/p-colin#share-spares") =>
+    view({ key: `spare-share:${spareShare.event}`, kind: "spare-share", card: null, friend: colin, href, spareShare });
+  const onDismiss = vi.fn();
+
+  it("draws the open ask with a card back, the Share my spares press and the corner ✕", () => {
+    const r = list(<FeedItemRow item={shareRow({ event: "ask" })} now={NOW} onDismiss={onDismiss} />);
+    expect(r.container.querySelector("[data-feed-card-back]")).not.toBeNull();
+    expect(r.container.querySelector('[data-commander-thumb="feed"]')).toBeNull();
+    expect(screen.getByText(plain(fs.title(colin.displayName)))).toBeInTheDocument();
+    const press = screen.getByRole("button", { name: plain(fs.pressAria(colin.displayName)) });
+    expect(press.textContent).toBe(fs.press);
+    expect(r.container.querySelector("[data-row-x]")).not.toBeNull();
+  });
+
+  it("becomes the receipt in place once shared from the row, with no ✕ and a link to the friend's page", async () => {
+    share.mockResolvedValueOnce({ ok: true });
+    const r = list(<FeedItemRow item={shareRow({ event: "ask" })} now={NOW} onDismiss={onDismiss} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(fs.pressAria(colin.displayName)) })); });
+    expect(share).toHaveBeenCalledWith("p-colin", true);
+    expect(screen.getByText(plain(fs.receiptTitle(colin.displayName)))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: plain(fs.pressAria(colin.displayName)) })).toBeNull();
+    expect(r.container.querySelector("[data-row-x]")).toBeNull();
+    expect(r.container.querySelector("[data-feed-unseen]")).toBeNull();
+    expect(r.container.querySelector("[data-feed-receipt-link]")?.getAttribute("href")).toBe("/friends/p-colin");
+  });
+
+  it("keeps the ask and toasts when the share fails", async () => {
+    share.mockRejectedValueOnce(new Error("down"));
+    list(<FeedItemRow item={shareRow({ event: "ask" })} now={NOW} onDismiss={onDismiss} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(fs.pressAria(colin.displayName)) })); });
+    expect(screen.getByText(friendShareCopy.box.failed)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: plain(fs.pressAria(colin.displayName)) })).toBeInTheDocument();
+  });
+
+  it("draws the receipt when Home read the reader already shares (from the friend's page)", () => {
+    const r = list(<FeedItemRow item={shareRow({ event: "ask", shared: true })} now={NOW} onDismiss={onDismiss} />);
+    expect(screen.getByText(plain(fs.receiptTitle(colin.displayName)))).toBeInTheDocument();
+    expect(r.container.querySelector("[data-row-x]")).toBeNull();
+  });
+
+  it("draws the asker told: the Spares kicker, the counts and the See spares press, with no ✕", () => {
+    const r = list(<FeedItemRow item={shareRow({ event: "granted", counts: { spares: 4, wanted: 1 } }, "/friends/p-colin/spares")} now={NOW} onDismiss={onDismiss} />);
+    expect(screen.getByText(fs.grantedKicker)).toBeInTheDocument();
+    expect(screen.getByText(plain(fs.grantedLine(colin.displayName, 4, 1)))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: plain(fs.grantedPress(colin.displayName)) })).toHaveAttribute("href", "/friends/p-colin/spares");
+    expect(r.container.querySelector("[data-row-x]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /dismiss|clear/i })).toBeNull();
   });
 });

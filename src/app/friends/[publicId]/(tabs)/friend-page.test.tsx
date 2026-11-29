@@ -32,7 +32,7 @@ vi.mock("../../../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../../../../lib/social/access", () => ({ loadFriend: m.loadFriend }));
 vi.mock("../../../../lib/social/wishlist", () => ({ loadFriendWishlist: m.loadFriendWishlist }));
 vi.mock("../../../../lib/social/spare-offers", () => ({ loadHaveIt: m.loadHaveIt }));
-vi.mock("../../../../lib/social/spares", () => ({ loadFriendSpareList: m.loadFriendSpareList }));
+vi.mock("../../../../lib/social/spares", () => ({ loadFriendSpareList: m.loadFriendSpareList, loadFriendShareBox: vi.fn(async () => null) }));
 // Friend trades have their own tests (`trade-reads.test.ts`, `trade-tab.test.tsx`): here the tab reads none.
 vi.mock("../../../../lib/social/trade-reads", async (orig) => ({
   ...(await orig<typeof import("../../../../lib/social/trade-reads")>()),
@@ -74,6 +74,7 @@ import { FriendBackFrom, FriendBackProvider } from "../../../../components/socia
 import { tradeCopy } from "../../../../lib/copy/trades";
 import { FriendWishlist } from "../../../../components/social/friend-wishlist";
 import { socialCopy } from "../../../../lib/copy/social";
+import { friendShareCopy } from "../../../../lib/copy/friend-share";
 import { named } from "../../../../lib/person-name/mint";
 import { plain } from "../../../../lib/person-name/testing";
 
@@ -188,7 +189,7 @@ describe("a friend's page group", () => {
 
   it("draws the spares tab: wishlist cards marked and first, each with its count", async () => {
     const html = renderToString(await FriendSparesPage({ params: params() }));
-    expect(html).toContain(plain(p.spares.line([named("Thursday pod")])));
+    expect(html).toContain(plain(friendShareCopy.empty.line(false, [named("Thursday pod")])!));
     expect(m.loadFriendSpareList).toHaveBeenCalledWith("user_viewer", COLIN.publicId, true);
     expect(html.indexOf("Fixture Card")).toBeLessThan(html.indexOf("Sol Ring"));
     expect(html).toContain("2 spares");
@@ -209,7 +210,7 @@ describe("a friend's page group", () => {
 
   it("says a friend who shares nothing with the reader is not sharing, and an empty share is empty", async () => {
     m.loadFriendSpareList.mockResolvedValue(null);
-    expect(renderToString(await FriendSparesPage({ params: params() }))).toContain(plain(p.spares.noneTitle("Colin")));
+    expect(renderToString(await FriendSparesPage({ params: params() }))).toContain(plain(friendShareCopy.empty.downTitle(named("Colin"))));
     m.loadFriendSpareList.mockResolvedValue({ pods: ["Thursday pod"], lines: [] });
     expect(renderToString(await FriendSparesPage({ params: params() }))).toContain(plain(p.spares.emptyTitle("Colin")));
   });

@@ -11,7 +11,6 @@ import { notFound } from "next/navigation";
 import { requireUserId } from "../../../../lib/auth";
 import { loadFriend } from "../../../../lib/social/access";
 import { friendDecks, friendShareBox, friendSpareList, friendWishlist } from "../../../../lib/social/friend-page-data";
-import { SPARE_SHARE_LIVE } from "../../../../lib/feed/flag";
 import { captureServerError } from "../../../../lib/sentry/capture";
 import { tradesWaitingWith } from "../../../../lib/social/trade-reads";
 import { FriendHead } from "../../../../components/social/friend-head";
@@ -36,11 +35,9 @@ export default async function FriendPageLayout({
     friendDecks(userId, publicId),
     // The Spares tab's diamond (friend trades): a failed read draws none rather than failing the page.
     tradesWaitingWith(userId, now).catch(() => new Set<string>()),
-    // Share my spares with this friend (Social R3 addendum): read only once the line is live.
-    // A failed read draws no box rather than failing the page, and is reported.
-    SPARE_SHARE_LIVE
-      ? friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; })
-      : null,
+    // Share my spares with this friend (Social R3 addendum). A failed read draws no box rather than failing the page,
+    // and is reported.
+    friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }),
   ]);
   if (!friend) notFound();
   return (
@@ -51,10 +48,10 @@ export default async function FriendPageLayout({
         <FriendStrip
           publicId={friend.publicId}
           tradeWaits={waiting.has(friend.publicId)}
-          sparesUncounted={SPARE_SHARE_LIVE && spares === null}
+          sparesUncounted={spares === null}
           counts={{
-            // Live, a friend not sharing draws no Spares figure: a 0 would say they have none (E1).
-            ...(SPARE_SHARE_LIVE && spares === null ? {} : { spares: spares?.lines.length ?? 0 }),
+            // A friend not sharing draws no Spares figure: a 0 would say they have none (E1).
+            ...(spares === null ? {} : { spares: spares.lines.length }),
             ...(wishlist ? { wishlist: wishlist.length } : {}),
             decks: decks?.length ?? 0,
           }}
