@@ -224,7 +224,10 @@ describe("the Decks and Spares catch-ups (CATCH-UP.md)", () => {
   });
 
   it("gives way to a retake from About: the tour plays both and stamps them, and the catch-up never claims", async () => {
-    nav.query = new URL(friendPageTourHref(PUBLIC_ID), "http://localhost").search.slice(1);
+    // The run reads the live address (`useLiveQuery`), so the ask goes in both, as the retake test above sets it.
+    const asked = new URL(friendPageTourHref(PUBLIC_ID), "http://localhost");
+    nav.query = asked.search.slice(1);
+    window.history.replaceState(null, "", `${asked.pathname}${asked.search}`);
     render(<FriendPage due={false} catchUp="friendDecks" />);
     await arrive();
     expect(card()).toHaveAccessibleName(TITLE.decks);
