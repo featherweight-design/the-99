@@ -415,12 +415,17 @@ export const collectionEditCopy = {
     /** A finish or set correction states what moved, never a zero: "2 copies, nonfoil to foil". */
     moved: (quantity: number, from: string, to: string) => `${copiesOf(quantity)}, ${from} to ${to}`,
     figures: (up: number, down: number, cards: number) =>
-      // A change that moved no copies (a printing or condition swap, or a Replace that matched the
-      // collection exactly) states its zero rather than leaving the figure blank.
-      (up || down ? [up ? `+${n(up)}` : "", down ? `−${n(down)}` : ""].filter(Boolean).join(" · ") : "0") +
-      ` ${up + down === 1 ? "copy of" : "copies across"} ${n(cards)} ${cards === 1 ? "card" : "cards"}`,
+      // An entry with no rows (a Replace that matched, a revert that found nothing left) has no figure to
+      // draw: "0 copies across 0 cards" read as data. A change that moved no copies but touched cards (a
+      // printing or condition swap) still states its zero.
+      cards === 0
+        ? "Nothing moved"
+        : (up || down ? [up ? `+${n(up)}` : "", down ? `−${n(down)}` : ""].filter(Boolean).join(" · ") : "0") +
+          ` ${up + down === 1 ? "copy of" : "copies across"} ${n(cards)} ${cards === 1 ? "card" : "cards"}`,
     /** (new) An opened entry that recorded no rows: a Replace that matched the collection exactly. */
     noRows: "This change didn’t move anything. Your collection already matched.",
+    /** (new) An opened revert that recorded no rows: what it undid had already changed. */
+    noRowsRevert: "There was nothing left to undo.",
     reverted: "Reverted",
     /** Reads after `reverted` and a separator: "Reverted · by the revert today at 9:30 AM"; `when` is a `whenPhrase`, which carries its own "at". */
     revertedBy: (when: string) => `by the revert ${when}`,

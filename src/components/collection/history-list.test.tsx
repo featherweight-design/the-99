@@ -200,11 +200,20 @@ describe("HistoryList", () => {
     const e = entry({ kind: "upload_replace", uploadFilename: "same.csv", copiesUp: 0, copiesDown: 0, rowCount: 0 });
     loadEntry.mockResolvedValue(detail(e, []));
     draw([e]);
-    expect(screen.getByText("0 copies across 0 cards")).toBeTruthy();
+    expect(screen.getByText(collectionEditCopy.history.figures(0, 0, 0))).toBeTruthy();
     // Nothing to take back, so no Revert: its confirmation could only say there is nothing left.
     expect(screen.queryByRole("button", { name: /^Revert / })).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
     expect(await screen.findByText(/This change didn’t move anything/)).toBeTruthy();
+  });
+
+  it("opens an empty revert on its own sentence, not a Replace's", async () => {
+    const e = entry({ id: "rv0", kind: "revert", revertsId: "gone", revertsVisible: false, firstName: null, rowCount: 0, copiesUp: 0, copiesDown: 0 });
+    loadEntry.mockResolvedValue(detail(e, []));
+    draw([e]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
+    expect(await screen.findByText(collectionEditCopy.history.noRowsRevert)).toBeTruthy();
+    expect(screen.queryByText(collectionEditCopy.history.noRows)).toBeNull();
   });
 
   it("offers no Revert on a revert that recorded no rows, and still offers it on one that did", () => {
@@ -213,6 +222,9 @@ describe("HistoryList", () => {
       entry({ id: "rv1", kind: "revert", revertsId: "gone2", revertsVisible: false, firstName: null, rowCount: 3, copiesUp: 0, copiesDown: 5, createdAt: new Date("2026-10-09T15:00:00Z") }),
     ]);
     expect(screen.getAllByRole("button", { name: /^Revert / })).toHaveLength(1);
+    // The empty one draws words, never a "0 copies across 0 cards" figure; the one with rows keeps its figure.
+    expect(screen.getAllByText(collectionEditCopy.history.figures(0, 0, 0))).toHaveLength(1);
+    expect(screen.getByText(collectionEditCopy.history.figures(0, 5, 3))).toBeTruthy();
   });
 
   it("says a failed read changed nothing and reads again on Try again", async () => {
