@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T02:00:00Z"
+ },
+ "title": "Wanted cards in the trade picker",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1080,
+   "title": "Main · calls, copy and questions · R1"
+  },
+  "W2-Same-chip.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1878,
+   "h": 1420,
+   "title": "W2 · Same chip as the Spares tab"
+  },
+  "W1-Their-side.dc.html": {
+   "x": 0,
+   "y": 1780,
+   "w": 1878,
+   "h": 1460,
+   "title": "W1 · Colin’s spares: what you want, marked"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "W2-Same-chip.dc.html",
+  "W1-Their-side.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
