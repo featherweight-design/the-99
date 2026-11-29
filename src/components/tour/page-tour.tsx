@@ -262,7 +262,6 @@ function PageTourCard<K extends string>({
   }, [targets, stop.target, stop.place, desktop]);
 
   const step = copy.steps[stop.key];
-  const count = stops.length;
   // Stop 1 says only how to skip; no card ends on a foot after that, and the lone catch-up card has none.
   const foot = index === 0 && !catchUp ? tourCopy.skipFoot : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
