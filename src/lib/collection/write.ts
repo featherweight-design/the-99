@@ -1424,7 +1424,10 @@ async function writeRows(tx: Tx, userId: string, plan: Planned[], arrival: Arriv
     quantity: p.after!.quantity, scryfallId: p.after!.scryfallId, condition: p.after!.condition,
     // Only a NEW row takes these: the upsert below leaves a standing holding's date alone. A revert of a
     // removal brings the row back with the date its entry recorded.
-    ...restoredAdded(p.inherits ?? p.after, arrival),
+    // A corrected holding keeps the old row's date even when that row was never dated: null stays null.
+    ...(p.inherits && p.inherits.addedAt === null
+      ? { addedAt: null, addedExact: false }
+      : restoredAdded(p.inherits ?? p.after, arrival)),
   }));
   for (let i = 0; i < kept.length; i += INSERT_BATCH) {
     // The after-states are absolute and were computed under the lock, so the upsert writes

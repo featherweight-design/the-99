@@ -10,6 +10,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../lib/a11y/dialog";
+import { rowDelta } from "../../lib/collection/history-view";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
 import {
   previewRevert, revertCollectionEntry, type RevertPreview,
@@ -176,7 +177,7 @@ export function RevertConfirm({
     }
   }
 
-  const copiesChanged = preview ? preview.rows.reduce((n, r) => n + Math.abs(qty(r.after) - qty(r.before)), 0) : 0;
+  const copiesChanged = preview ? preview.rows.reduce((n, r) => (r.movedOut ? n : n + Math.abs(rowDelta(r))), 0) : 0;
   const partial = preview?.differs === true;
   const nothingLeft = preview !== null && preview.rows.length === 0;
   const shown = all ? lines : lines.slice(0, SHOWN);

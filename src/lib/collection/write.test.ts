@@ -138,6 +138,11 @@ describe("a finish or set correction", () => {
     expect(arrived.inherits).toEqual({ addedAt: DATE, addedExact: true });
   });
 
+  it("carries an undated holding's null date to the arriving row, so writeRows keeps it null", () => {
+    const plan = planEdit(coll({ ...dated, addedAt: null, addedExact: false }), toFoil);
+    expect(plan.find((p) => p.after !== null)!.inherits).toEqual({ addedAt: null, addedExact: false });
+  });
+
   it("marks a set change the same way", () => {
     const plan = planEdit(coll(dated), [{ ...id(A), quantity: 0, expected: 2 }, { ...id(A, "lea2"), quantity: 2, expected: 0, scryfallId: "s3", condition: "NM" }]);
     expect(plan.find((p) => p.after !== null)!.moved?.from.setCode).toBe("lea");

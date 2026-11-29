@@ -312,8 +312,9 @@ export const listColumns = sql`
   h.id, h.seq, h.created_at, h.kind, h.source, h.raised, h.lowered,
   -- A finish or set correction is two rows and one line: the row its copies left is not counted.
   (
-    select count(*) from jsonb_array_elements(h.rows) e where e ->> 'movedOut' is null
-  )::int as row_count,
+    case when h.rows is null then null
+    else (select count(*) from jsonb_array_elements(h.rows) e where e ->> 'movedOut' is null)::int end
+  ) as row_count,
   h.reverts_id, h.reverted_by,
   (
     jsonb_array_length(h.rows) > 0
