@@ -16,7 +16,7 @@ import { ChangeCopyDoor } from "../cards/change-copy-door";
 import type { HistoryEntry, HistoryListEntry } from "../../lib/collection/history";
 import { historyKindOf, type HistoryKind } from "../../lib/collection/history-kind";
 import {
-  GROUP_FIRST, GROUP_STEP, SHORT_ENTRY_ROWS, dayLabel, entryTitle, fullStamp, groupByDay, groupRows, hasRecent, msToLocalMidnight, rowDelta,
+  GROUP_FIRST, GROUP_STEP, SHORT_ENTRY_ROWS, dayLabel, entryTitle, fullStamp, groupByDay, groupRows, displayRows, hasRecent, movedSet, msToLocalMidnight, rowDelta,
   timeSlot, whenPhrase, type RowGroup,
 } from "../../lib/collection/history-view";
 import type { HistoryRow } from "../../db/schema";
@@ -43,6 +43,8 @@ const TAG_INK: Record<HistoryKind, string> = {
   add: "var(--success)",
   deckAdd: "var(--success)",
   edit: "var(--accent-text)",
+  finishChanged: "var(--accent-text)",
+  setChanged: "var(--accent-text)",
   shopping: "var(--success)",
   remove: "var(--danger)",
   revert: "var(--fg-muted)",
@@ -74,6 +76,12 @@ function RowLine({ row, rowDecks, live, onWritten }: {
   onWritten?: (oracleId: string) => void;
 }) {
   const d = rowDelta(row);
+  // A finish or set correction: one line, the printing it left named under the new one.
+  const was = row.moved
+    ? movedSet(row)
+      ? `${row.moved.from.setCode.toUpperCase()} #${row.moved.from.collectorNumber}${row.moved.from.finish === "nonfoil" ? "" : ` · ${row.moved.from.finish}`}`
+      : row.moved.from.finish
+    : null;
   const where = [row.setCode ? row.setCode.toUpperCase() : "", row.collectorNumber ? `#${row.collectorNumber}` : "", row.finish === "nonfoil" ? "" : row.finish]
     .filter(Boolean)
     .join(" · ");
@@ -82,6 +90,7 @@ function RowLine({ row, rowDecks, live, onWritten }: {
       <div className="min-w-0 flex-1">
         <span className="block truncate text-[13.5px] text-[color:var(--fg)]">{row.name}</span>
         {where ? <span className="block font-mono text-[11px] text-[color:var(--fg-faint)]">{where}</span> : null}
+        {was ? <span className="block text-[12px] text-[color:var(--fg-muted)]">{c.rowWas(was)}</span> : null}
         {rowDecks && row.wentTo ? (
           <div className="flex items-baseline justify-between gap-[10px] text-[12px] text-[color:var(--fg-muted)]">
             <span className="min-w-0">
@@ -98,7 +107,7 @@ function RowLine({ row, rowDecks, live, onWritten }: {
         ) : null}
       </div>
       <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--fg-muted)" }}>
-        {d === 0 ? c.rowDetails : c.rowDelta(d)}
+        {d === 0 ? (row.moved ? (movedSet(row) ? c.rowSetChanged : c.rowFinishChanged) : c.rowDetails) : c.rowDelta(d)}
       </span>
     </li>
   );
@@ -222,7 +231,7 @@ function WentToLine({ wentTo, linked, single, cardName, live, onWritten, large }
  * already shows its entry line, which says it: the same sentence an inch apart would be said twice. An entry read
  * before an upload's placement was stamped has no entry line, so its rows speak for themselves.
  */
-function EntryRows({ rows, rowDecks, live, onWritten, picked, onPick }: {
+function EntryRows({ rows: all, rowDecks, live, onWritten, picked, onPick }: {
   rows: HistoryRow[];
   /** The chosen tab, held by the entry so its summary link can open `Can move`. */
   picked: RowGroup | "move" | null;
@@ -231,6 +240,7 @@ function EntryRows({ rows, rowDecks, live, onWritten, picked, onPick }: {
   live?: Readonly<Record<string, HistoryLive>>;
   onWritten?: (oracleId: string) => void;
 }) {
+  const rows = useMemo(() => displayRows(all), [all]);
   const groups = useMemo(() => groupRows(rows), [rows]);
   const [shown, setShown] = useState(GROUP_FIRST);
   const groupIds = useId();

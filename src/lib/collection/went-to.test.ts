@@ -54,3 +54,15 @@ describe("wentByOracle, for a precon start", () => {
     expect(decksOf([{ deckId: "started", copies: 1 }])).toEqual(["senior"]);
   });
 });
+
+describe("annotateWentTo on a correction", () => {
+  const moved = { from: { setCode: "lea", collectorNumber: "1", finish: "nonfoil" }, quantity: 2 };
+  it("stamps nothing when only the printing moved, and stamps a row whose count rose past what it left", () => {
+    const pure = [{ ...row("a", 2, 0), movedOut: true as const }, { ...row("a", 0, 2, "foil"), moved }];
+    annotateWentTo(pure, new Map([["a", held]]));
+    expect(pure.every((r) => r.wentTo === undefined)).toBe(true);
+    const raised = [{ ...row("a", 2, 0), movedOut: true as const }, { ...row("a", 0, 3, "foil"), moved }];
+    annotateWentTo(raised, new Map([["a", held]]));
+    expect(raised[1].wentTo).toBeDefined();
+  });
+});

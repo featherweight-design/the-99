@@ -385,6 +385,9 @@ export const collectionEditCopy = {
       uploadSync: "Sync upload",
       add: "Added in the app",
       edit: "Edited in details",
+      /** A finish or set correction: the card keeps its date and its copies, and only the printing moved. */
+      finishChanged: "Finish changed",
+      setChanged: "Set changed",
       /** A card marked bought from a deck's Shopping list (I got it); its deck line is in i-got-it.ts. */
       shopping: "From Shopping",
       /** An import's `I own these cards` add (no-collection entry, handoff `own.historyKind`). */
@@ -437,6 +440,11 @@ export const collectionEditCopy = {
     groups: { left: "Left", down: "Went down", up: "Went up", new: "New", details: "Details" },
     /** (new) The delta slot of a row whose copies did not move. */
     rowDetails: "details changed",
+    /** The delta slot of a finish or set correction's row: the copies stayed, only the printing moved. */
+    rowFinishChanged: "finish changed",
+    rowSetChanged: "set changed",
+    /** The printing a corrected row was before, under its new one: "was foil". */
+    rowWas: (printing: string) => `was ${printing}`,
     showMore: (moreCount: number, of: number) => `Show ${n(moreCount)} more of ${n(of)}`,
     /** (new) The pager for entries past the first page. */
     olderEntries: "Show older changes",

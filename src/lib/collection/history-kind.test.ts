@@ -31,4 +31,11 @@ describe("historyKindOf", () => {
     // The undo of a deck add is a revert, whatever the source it reverted.
     expect(historyKindOf({ kind: "revert", removesOnly: true, source: "deck:x" })).toBe("revert");
   });
+
+  it("reads an edit that corrected a finish or a set as its own kind, and only an edit", () => {
+    expect(historyKindOf({ kind: "edit", removesOnly: false, source: "details", correction: "finish" })).toBe("finishChanged");
+    expect(historyKindOf({ kind: "edit", removesOnly: false, source: "details", correction: "set" })).toBe("setChanged");
+    expect(historyKindOf({ kind: "edit", removesOnly: false, source: "details", correction: null })).toBe("edit");
+    expect(historyKindOf({ kind: "revert", removesOnly: false, source: "details", correction: "finish" })).toBe("revert");
+  });
 });

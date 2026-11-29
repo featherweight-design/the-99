@@ -162,6 +162,8 @@ export type HistoryListEntry = {
    */
   copiesUp: number;
   copiesDown: number;
+  /** The entry is one finish or set correction (two marked rows): the list draws it as `Finish changed` or `Set changed`. */
+  correction: "finish" | "set" | null;
   /**
    * Every row it changed ends at no copies: an edit the list labels as a removal (plan
    * Decision 2 folds removal into `edit`). Computed from the rows so the list needs no detail read.
@@ -283,6 +285,7 @@ type ListRow = {
   source: string | null; raised: number; lowered: number; row_count: number; removes_only: boolean;
   // bigint: one row's move fits an integer, a sum of rows need not. The driver hands back text.
   copies_up: string | number; copies_down: string | number;
+  correction: "finish" | "set" | null;
   reverts_id: string | null; reverted_by: string | null;
   reverts_visible: boolean; reverted_by_visible: boolean;
   upload_filename: string | null; first_name: string | null;
@@ -307,25 +310,46 @@ const UUID_RE = new RegExp(`^${UUID}$`);
 
 export const listColumns = sql`
   h.id, h.seq, h.created_at, h.kind, h.source, h.raised, h.lowered,
-  jsonb_array_length(h.rows) as row_count, h.reverts_id, h.reverted_by,
+  -- A finish or set correction is two rows and one line: the row its copies left is not counted.
+  (
+    select count(*) from jsonb_array_elements(h.rows) e where e ->> 'movedOut' is null
+  )::int as row_count,
+  h.reverts_id, h.reverted_by,
   (
     jsonb_array_length(h.rows) > 0
     and not exists (
       select 1 from jsonb_array_elements(h.rows) e where jsonb_typeof(e -> 'after') <> 'null'
     )
   ) as removes_only,
+  -- A correction's two rows are one move of the same copies: the row they left counts nothing, and the row
+  -- they landed on counts against the count the old holding held (its \`moved.quantity\`).
   (
-    select coalesce(sum(greatest(
-      coalesce((e -> 'after' ->> 'quantity')::int, 0) - coalesce((e -> 'before' ->> 'quantity')::int, 0), 0
-    )), 0)::bigint
+    select coalesce(sum(case when e ->> 'movedOut' is not null then 0 else greatest(
+      coalesce((e -> 'after' ->> 'quantity')::int, 0)
+        - coalesce((e -> 'before' ->> 'quantity')::int, (e -> 'moved' ->> 'quantity')::int, 0), 0
+    ) end), 0)::bigint
     from jsonb_array_elements(h.rows) e
   ) as copies_up,
   (
-    select coalesce(sum(greatest(
-      coalesce((e -> 'before' ->> 'quantity')::int, 0) - coalesce((e -> 'after' ->> 'quantity')::int, 0), 0
-    )), 0)::bigint
+    select coalesce(sum(case when e ->> 'movedOut' is not null then 0 else greatest(
+      coalesce((e -> 'before' ->> 'quantity')::int, (e -> 'moved' ->> 'quantity')::int, 0)
+        - coalesce((e -> 'after' ->> 'quantity')::int, 0), 0
+    ) end), 0)::bigint
     from jsonb_array_elements(h.rows) e
   ) as copies_down,
+  -- Set when the entry is exactly one finish or set correction (its two marked rows and nothing else).
+  (
+    select case
+      when jsonb_array_length(h.rows) = 2
+        and count(*) filter (where e ->> 'movedOut' is not null) = 1
+        and count(*) filter (where e -> 'moved' is not null) = 1
+      then case when bool_or(
+        e -> 'moved' -> 'from' ->> 'setCode' = e ->> 'setCode'
+        and e -> 'moved' -> 'from' ->> 'collectorNumber' = e ->> 'collectorNumber'
+      ) then 'finish' else 'set' end
+    end
+    from jsonb_array_elements(h.rows) e
+  ) as correction,
   exists (
     select 1 from collection_history t
     where t.id = h.reverts_id and t.rows is not null
@@ -424,7 +448,7 @@ function toListEntry(r: ListRow): HistoryListEntry {
   return {
     id: r.id, seq: Number(r.seq), createdAt: new Date(r.created_at), kind: r.kind, source: r.source,
     raised: r.raised, lowered: r.lowered, rowCount: r.row_count, removesOnly: r.removes_only,
-    copiesUp: Number(r.copies_up), copiesDown: Number(r.copies_down),
+    copiesUp: Number(r.copies_up), copiesDown: Number(r.copies_down), correction: r.correction,
     revertsId: r.reverts_id, revertedBy: r.reverted_by,
     revertsVisible: r.reverts_visible, revertedByVisible: r.reverted_by_visible,
     uploadFilename: r.upload_filename, firstName: r.first_name,
