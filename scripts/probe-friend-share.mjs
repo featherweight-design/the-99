@@ -9,21 +9,30 @@
 //    keeps it; pressing again removes the row and redraws it unchecked. It is under the head on every tab.
 //  - shared with nothing spare (E4): the open fan, and no Ask press.
 //  - nothing wider than the page.
-// With SPARE_SHARE_LIVE off (main), none of the box or the empty states draw, so every leg fails there.
+// PR C (the switch gone, Home's rows, the push tap):
+//  - Gus's Spares tab line names each road and never reads "Shared with ." with no name: direct only, pods only, both.
+//  - Home's open spares ask (Eli asked the reader): a card back, Share my spares and the corner ✕; pressing it writes
+//    the share and turns the row into its receipt in place (no press, no ✕, the link), and a reload draws the receipt.
+//  - Home's asker-told row (Fern granted): the Spares kicker, the count line and See Fern's spares, with no ✕.
+//  - the ask's push tap, /friends/{id}#share-spares, washes the share box.
+// Reverting C (the empty-state fallback, the row's press, the receipt or the wash) fails the matching leg.
 //
 // WRITES (each width): the reader's own ask to DANA and share with DANA, deleted before and after each width.
 // FIXTURE: a SCRATCH branch with the reader friends with DANA (shares nothing, never asked), ELI (shares nothing; the
 // reader asked 3 days ago, and ELI asked the reader) and FERN (shares, nothing spare):
 //   FRIEND_SHARE_PROBE_BRANCH=br-... PROBE_BASE=http://localhost:3058 E2E_AUDIT_USER_EMAIL=...+clerk_test@... \
-//     DANA_PUBLIC_ID=... ELI_PUBLIC_ID=... FERN_PUBLIC_ID=... node scripts/probe-friend-share.mjs
+//     DANA_PUBLIC_ID=... ELI_PUBLIC_ID=... FERN_PUBLIC_ID=... GUS_PUBLIC_ID=... node scripts/probe-friend-share.mjs
+// and GUS (shares directly with the reader). PR C's legs also write, and remove after: a pod of the reader and Gus
+// named PROBE_POD, Gus's share to it, two spare-share Home rows of the reader's, and the reader's share with Eli (with
+// Eli's ask reopened and Eli's granted row deleted).
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 
-const { E2E_AUDIT_USER_EMAIL: EMAIL, DANA_PUBLIC_ID: DANA, ELI_PUBLIC_ID: ELI, FERN_PUBLIC_ID: FERN } =
-  requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DANA_PUBLIC_ID", "ELI_PUBLIC_ID", "FERN_PUBLIC_ID"]);
+const { E2E_AUDIT_USER_EMAIL: EMAIL, DANA_PUBLIC_ID: DANA, ELI_PUBLIC_ID: ELI, FERN_PUBLIC_ID: FERN, GUS_PUBLIC_ID: GUS } =
+  requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DANA_PUBLIC_ID", "ELI_PUBLIC_ID", "FERN_PUBLIC_ID", "GUS_PUBLIC_ID"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
@@ -36,6 +45,11 @@ if (branch !== NAMED) throw new Error(`database reports ${branch}, not ${NAMED}`
 assertScratchBranch(branch, "probe-friend-share");
 const [dana] = await q`select user_id from social_profiles where public_id = ${DANA}`;
 if (!dana) throw new Error("DANA_PUBLIC_ID names no profile");
+const [eli] = await q`select user_id from social_profiles where public_id = ${ELI}`;
+const [fern] = await q`select user_id from social_profiles where public_id = ${FERN}`;
+const [gus] = await q`select user_id from social_profiles where public_id = ${GUS}`;
+if (!eli || !fern || !gus) throw new Error("ELI_PUBLIC_ID, FERN_PUBLIC_ID or GUS_PUBLIC_ID names no profile");
+const PROBE_POD = "Thursday pod";
 
 const WIDTHS = [{ width: 390, height: 844, touch: true }, { width: 1300, height: 900, touch: false }];
 const T = (id) => `[data-testid="${id}"]`;
@@ -193,6 +207,84 @@ async function run(page, touch, tag) {
   await clean(reader);
 }
 
+/** PR C's rows, removed: the probe pod, the two Home rows, the reader's share with Eli, Eli's ask open again. Gus shares directly. */
+async function cleanC(reader) {
+  await q`delete from pods where owner_user_id = ${reader} and name = ${PROBE_POD}`;
+  await q`delete from feed_items where user_id = ${reader} and kind = 'spare-share' and dedupe_key like 'probe-c:%'`;
+  await q`delete from friend_spare_shares where user_id = ${reader} and friend_user_id = ${eli.user_id}`;
+  await q`update spare_share_asks set closed_at = null where asker_user_id = ${eli.user_id} and sharer_user_id = ${reader}`;
+  await q`delete from feed_items where user_id = ${eli.user_id} and kind = 'spare-share' and data->>'event' = 'granted'`;
+  await q`insert into friend_spare_shares (user_id, friend_user_id) values (${gus.user_id}, ${reader}) on conflict do nothing`;
+}
+const lineText = (page) => page.locator(T("friend-spares-line")).first().innerText().catch(() => null);
+const mainText = (page) => page.locator("main").first().innerText().catch(() => "");
+
+async function runC(page, touch, tag, reader) {
+  await cleanC(reader);
+  // The tab line, each road. Gus shares directly (the fixture); then through the pod only; then both.
+  const [pod] = await q`insert into pods (owner_user_id, name) values (${reader}, ${PROBE_POD}) returning id`;
+  await q`insert into pod_members (pod_id, user_id) values (${pod.id}, ${reader}), (${pod.id}, ${gus.user_id})`;
+  const roads = [
+    ["direct only", "Shared with you.", async () => {}],
+    ["pods only", `Shared with ${PROBE_POD}.`, async () => {
+      await q`delete from friend_spare_shares where user_id = ${gus.user_id} and friend_user_id = ${reader}`;
+      await q`insert into pod_spare_shares (user_id, pod_id) values (${gus.user_id}, ${pod.id})`;
+    }],
+    ["both", `Shared with you and ${PROBE_POD}.`, async () => {
+      await q`insert into friend_spare_shares (user_id, friend_user_id) values (${gus.user_id}, ${reader})`;
+    }],
+  ];
+  for (const [road, want, set] of roads) {
+    await set();
+    await visit(page, `${BASE}/friends/${GUS}/spares`);
+    await shown(page, T("friend-spares-line"));
+    const got = await lineText(page);
+    const blank = /Shared with \./.test(await mainText(page));
+    report(`${tag}: Gus's Spares line, ${road}`, got?.startsWith(want) === true && !blank, `line ${JSON.stringify(got)}, blank ${blank}`);
+  }
+
+  // Home: Eli's open ask, then Fern's granted.
+  const [ask] = await q`select ask_id from spare_share_asks where asker_user_id = ${eli.user_id} and sharer_user_id = ${reader}`;
+  await q`insert into feed_items (user_id, kind, dedupe_key, friend_user_id, data, created_at)
+    values (${reader}, 'spare-share', 'probe-c:ask', ${eli.user_id}, ${JSON.stringify({ event: "ask", ask: ask.ask_id })}::jsonb, now()),
+           (${reader}, 'spare-share', 'probe-c:granted', ${fern.user_id}, ${JSON.stringify({ event: "granted", ask: ask.ask_id })}::jsonb, now() - interval '1 minute')`;
+  await visit(page, `${BASE}/`);
+  const open = await shown(page, `li[data-feed-item=spare-share] [data-feed-share]`);
+  const row = page.locator(`li[data-feed-item=spare-share]:has([data-feed-share])`).first();
+  const back = open && (await row.locator("[data-feed-card-back]").count()) === 1;
+  const x = open && (await row.locator("[data-row-x]").count()) === 1;
+  report(`${tag}: Home, Eli's ask: card back, Share my spares, the corner ✕`, open && back && x, `press ${open}, card back ${back}, ✕ ${x}`);
+  if (!open && process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/home-${tag.replace(/\W/g, "")}.png`, fullPage: true });
+  if (open) {
+    await press(page, touch, row.locator("[data-feed-share]"));
+    const receipt = await shown(page, `li[data-feed-item=spare-share] [data-feed-receipt-link][href="/friends/${ELI}"]`);
+    let n = 0;
+    for (let i = 0; i < 40 && n !== 1; i += 1) {
+      [{ n }] = await q`select count(*)::int as n from friend_spare_shares where user_id = ${reader} and friend_user_id = ${eli.user_id}`;
+      if (n !== 1) await new Promise((r) => setTimeout(r, 250));
+    }
+    const left = await count(page, `li[data-feed-item=spare-share] [data-feed-share]`);
+    report(`${tag}: pressing it shares and draws the receipt in place`, receipt && n === 1 && left === 0, `receipt ${receipt}, share rows ${n}, presses left ${left}`);
+    await visit(page, `${BASE}/`);
+    const again = await shown(page, `li[data-feed-item=spare-share] [data-feed-receipt-link]`);
+    const rx = await count(page, `li[data-feed-item=spare-share]:has([data-feed-receipt-link]) [data-row-x]`);
+    report(`${tag}: a reload draws the receipt from the server, with no ✕`, again && rx === 0, `receipt ${again}, ✕ ${rx}`);
+  }
+  const granted = page.locator(`li[data-feed-item=spare-share]:has(a[href="/friends/${FERN}/spares"])`).first();
+  const g = await granted.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+  const gText = g ? await granted.innerText() : "";
+  const gx = g ? await granted.locator("[data-row-x]").count() : -1;
+  report(`${tag}: Home, Fern granted: Spares, the count line, See spares, no ✕`, g && /spares/i.test(gText.split("\n")[0] ?? "") && /Fern has (no spares|\d+ spares?)/.test(gText) && gx === 0, `row ${g}, ✕ ${gx}, text ${JSON.stringify(gText.replace(/\s+/g, " ").slice(0, 120))}`);
+
+  // The ask's push tap.
+  await visit(page, `${BASE}/friends/${DANA}#share-spares`);
+  const washed = await shown(page, `${T("friend-share-box")}[data-washed]`);
+  report(`${tag}: the push tap lands on the share box, washed`, washed, `washed ${washed}`);
+  const over = await wide(page);
+  report(`${tag}: C, nothing wider than the page`, over <= 0, `overflow ${over}px`);
+  await cleanC(reader);
+}
+
 const browser = await chromium.launch();
 try {
   await clerkSetup();
@@ -203,6 +295,7 @@ try {
     try {
       await signIn(page);
       await run(page, size.touch, tag);
+      await runC(page, size.touch, tag, await readerId());
     } catch (error) {
       console.error(`${tag}:`, error.message);
       failures += 1;

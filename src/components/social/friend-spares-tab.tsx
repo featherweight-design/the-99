@@ -147,7 +147,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
   return (
     <>
       {frame}
-      {line ? <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={line} /></p> : null}
+      {line ? <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={line} /></p> : null}
       {none}
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>
         {/* The board's grid: two columns on a phone, six from desktop. */}
@@ -232,7 +232,7 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
     <>
       {callout}
       {frame}
-      <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+      <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
         {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
       </p>
       {none}
