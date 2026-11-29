@@ -160,6 +160,9 @@ describe("HistoryList", () => {
   it("offers Revert on an entry that is not reverted, and opens the confirmation from it", async () => {
     previewRevert.mockReturnValue(new Promise(() => {}));
     draw([entry({ id: "rv", revertedBy: "x", revertedByVisible: false, firstName: "Mana Crypt", createdAt: new Date("2026-10-09T10:00:00Z") }), entry({})]);
+    // The empty one draws words, never a "0 copies across 0 cards" figure; the one with rows keeps its figure.
+    expect(screen.getAllByText(collectionEditCopy.history.figures(0, 0, 0))).toHaveLength(1);
+    expect(screen.getByText(collectionEditCopy.history.figures(0, 5, 3))).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Revert / })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Revert Sol Ring" }));
     expect(await screen.findByRole("dialog", { name: "Revert “Sol Ring”?" })).toBeTruthy();
@@ -200,11 +203,20 @@ describe("HistoryList", () => {
     const e = entry({ kind: "upload_replace", uploadFilename: "same.csv", copiesUp: 0, copiesDown: 0, rowCount: 0 });
     loadEntry.mockResolvedValue(detail(e, []));
     draw([e]);
-    expect(screen.getByText("0 copies across 0 cards")).toBeTruthy();
+    expect(screen.getByText(collectionEditCopy.history.figures(0, 0, 0))).toBeTruthy();
     // Nothing to take back, so no Revert: its confirmation could only say there is nothing left.
     expect(screen.queryByRole("button", { name: /^Revert / })).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
     expect(await screen.findByText(/This change didn’t move anything/)).toBeTruthy();
+  });
+
+  it("opens an empty revert on its own sentence, not a Replace's", async () => {
+    const e = entry({ id: "rv0", kind: "revert", revertsId: "gone", revertsVisible: false, firstName: null, rowCount: 0, copiesUp: 0, copiesDown: 0 });
+    loadEntry.mockResolvedValue(detail(e, []));
+    draw([e]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
+    expect(await screen.findByText(collectionEditCopy.history.noRowsRevert)).toBeTruthy();
+    expect(screen.queryByText(collectionEditCopy.history.noRows)).toBeNull();
   });
 
   it("offers no Revert on a revert that recorded no rows, and still offers it on one that did", () => {

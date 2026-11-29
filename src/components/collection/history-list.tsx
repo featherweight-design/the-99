@@ -231,8 +231,10 @@ function WentToLine({ wentTo, linked, single, cardName, live, onWritten, large }
  * already shows its entry line, which says it: the same sentence an inch apart would be said twice. An entry read
  * before an upload's placement was stamped has no entry line, so its rows speak for themselves.
  */
-function EntryRows({ rows: all, rowDecks, live, onWritten, picked, onPick }: {
+function EntryRows({ rows: all, revert, rowDecks, live, onWritten, picked, onPick }: {
   rows: HistoryRow[];
+  /** A revert's own entry, whose empty state is not a Replace's. */
+  revert: boolean;
   /** The chosen tab, held by the entry so its summary link can open `Can move`. */
   picked: RowGroup | "move" | null;
   onPick: (tab: RowGroup | "move") => void;
@@ -244,7 +246,7 @@ function EntryRows({ rows: all, rowDecks, live, onWritten, picked, onPick }: {
   const groups = useMemo(() => groupRows(rows), [rows]);
   const [shown, setShown] = useState(GROUP_FIRST);
   const groupIds = useId();
-  if (rows.length === 0) return <p className="m-0 py-[6px] text-[13px] text-[color:var(--fg-muted)]">{c.noRows}</p>;
+  if (rows.length === 0) return <p className="m-0 py-[6px] text-[13px] text-[color:var(--fg-muted)]">{revert ? c.noRowsRevert : c.noRows}</p>;
   if (rows.length <= SHORT_ENTRY_ROWS) {
     // No tabs on a short entry: the `Change where N cards go` link narrows the list to the rows that can move instead.
     const only = picked === "move" ? rows.filter((r) => r.wentTo && !r.wentTo.soft && live?.[r.oracleId]?.change === true) : rows;
@@ -460,7 +462,7 @@ export function HistoryEntryItem({
                   {c.syncNote(detail.sync.kept, detail.sync.decided, detail.sync.tokens)}
                 </p>
               ) : null}
-              <EntryRows picked={tab} onPick={setTab} rows={detail.rows} rowDecks={detail.rows.length > 1 || !e.wentTo ? detail.rowDecks : null} live={live} onWritten={onWritten} />
+              <EntryRows revert={e.kind === "revert"} picked={tab} onPick={setTab} rows={detail.rows} rowDecks={detail.rows.length > 1 || !e.wentTo ? detail.rowDecks : null} live={live} onWritten={onWritten} />
             </>
           ) : detail === "failed" ? (
             <p role="alert" className="m-0 text-[13px] text-[color:var(--fg-body)]">
