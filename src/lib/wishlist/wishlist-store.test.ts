@@ -76,6 +76,13 @@ describe("a want's baseline store", () => {
     expect(h.readerStore).toHaveBeenCalledWith("u1", flags);
   });
 
+  it("Add to wishlist's one-more press takes the same resolved switches, and reads no request", async () => {
+    const flags: NodeJS.ProcessEnv = { NODE_ENV: "test", STORE_PREFERENCE_ENABLED: "true" };
+    expect(await wantOneMore("u1", CARD, flags)).toEqual({ status: "wanted", quantity: 1, held: 0 });
+    expect(h.requestFlags).not.toHaveBeenCalled();
+    expect(h.readerStore).toHaveBeenCalledWith("u1", flags);
+  });
+
   it("without switches passed, the want reads the request's", async () => {
     await setWishlistQuantity("u1", CARD, 1);
     expect(h.requestFlags).toHaveBeenCalledWith("u1");

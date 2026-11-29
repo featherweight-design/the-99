@@ -98,11 +98,11 @@ async function main() {
     const prices = await loadPrices([P1, P2, P3, P4]);
     const today = (c: string) => cheapestNow(prices, c)!;
 
-    const want = await wantOneMore(U, P1);
+    const want = await wantOneMore(U, P1, ENV);
     check("the real wishlist write puts the card on the list", want?.status === "wanted");
     let l1 = await line(U, P1);
     check("... with its price at add = today's cheapest, as the buy tag draws it", l1?.at_add === today(P1), `${l1?.at_add} vs ${today(P1)}`);
-    await wantOneMore(U, P1);
+    await wantOneMore(U, P1, ENV);
     check("a second want (quantity up) keeps the price at add", (await line(U, P1))?.at_add === today(P1));
 
     // The price was higher when wishlisted: double, so today's is at most 50% of it.
@@ -230,7 +230,7 @@ async function main() {
     if (!(await shareSparesWith(F, pod.id, true))) throw new Error("shareSparesWith refused");
     // F holds two of V1's first card and no deck asks for them: two spares. U wants it (U holds one, wants two).
     const W = V1.ids[0];
-    const wanted = await wantOneMore(U, W);
+    const wanted = await wantOneMore(U, W, ENV);
     check("U wishes for a card F has spares of", wanted?.status === "wanted");
 
     const n1 = await noticeTradeMatches(U, ENV);

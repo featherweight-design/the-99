@@ -189,9 +189,14 @@ export function wantFloor(requested: number, held: number, current: number | nul
  * Add to wishlist's first press (Social R2 G4): want ONE MORE than the collection holds, capped at 99, so a line
  * lands wanted rather than collected. A player holding 99 or more is answered `held`, with no line.
  */
-export async function wantOneMore(viewerId: string, oracleId: unknown): Promise<WantResult | null> {
+export async function wantOneMore(
+  viewerId: string,
+  oracleId: unknown,
+  /** The reader's resolved switches, for a caller outside a request (a script); the request's otherwise. */
+  flags?: NodeJS.ProcessEnv,
+): Promise<WantResult | null> {
   if (typeof oracleId !== "string" || !UUID.test(oracleId)) return null;
-  return writeWant(viewerId, oracleId, (held) => Math.min(held + 1, MAX_WISHLIST_QUANTITY), true);
+  return writeWant(viewerId, oracleId, (held) => Math.min(held + 1, MAX_WISHLIST_QUANTITY), true, flags);
 }
 
 /**
