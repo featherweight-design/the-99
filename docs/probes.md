@@ -658,6 +658,18 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   cards on its way in. `PROBE_SHOTS` adds `tour-again-open-<step>-<width>.png` and
   `tour-again-locked-<step>-<width>.png`.
 
+  `E2E_AUDIT_USER_EMAIL` must be a `+clerk_test` address (`alpha-test+clerk_test@the99.app`) set in `.env` itself:
+  the sign-in takes Clerk's test code, and `scripts/lib/env.mjs` lets `.env` win over the command line, so an
+  override typed before the command is ignored and the dashboard leg fails with "Incorrect code". Every context hides
+  Next's dev overlay (`nextjs-portal`, `probeContext`): under `pnpm dev` its badge sat over the account button and
+  took the dashboard leg's menu press. A failing check prints what it saw (the ring and card edges at step 1, the
+  stop and ring count at step 6).
+
+  **Known red (2026-11-29): "step 1 at 390: the lit controls clear the docked card".** A real app defect, not the
+  probe: the first-run card's controls (`data-step1-controls`: upload, paste, how to export and the ways group) are
+  about 520px tall, so the 294px docked card covers Import a deck and the rows under it (ring bottom 526, card top
+  450). It stays red until the app is fixed; never loosen the check to green it.
+
 - `pnpm fixtures:about` builds the ONE fully fictional fixture About's screenshots and the landing demo are made from
   (Hugh, 2026-11-08): the invented player Wren Calloway, with about 3,000 owned cards from the CATALOG alone (no user's
   collection is read; `scripts/lib/fictional-fixture/`), 40 generic owned commanders plus the cast's, five decks (`under`
@@ -1989,17 +2001,20 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 
   **Every probe that clears About calls `clearAboutSheet`** (`scripts/lib/about-clear.mjs`) as well as writing
   `about_version_seen` (audit E5): it raises the version floor (never lowering it) and adds every legacy id the About
-  pages' units name (61, variants `entry@SWITCH` included, read from `about-pages.ts`) to `about_seen_ids`, all of them
-  because a probe cannot read the server's switches, so no launch line sits on Home's banner over what a probe measures
-  (those ids are the only seen ids the pages' rule reads besides a unit's own key, `unitSeen` in `pages-visible.ts`; the
-  entry catalog this once read is deleted). The name is the retired sheet's, kept for its callers; since
+  pages' units name (61, variants `entry@SWITCH` included, read from `about-pages.ts`) to `about_seen_ids`, and every
+  unit's own key with each switched sentence's (`unitKeys()`: a label's `region`, a rule's `rule/<id>`, plus
+  `<key>@<SWITCH>`), all of them because a probe cannot read the server's switches, so no launch line sits on Home's
+  banner over what a probe measures. The unit keys matter: a switched unit with no legacy entry (the cart's Decks,
+  views, Ask and buy, new at version 16) is seen by its own key alone (`unitSeen` in `pages-visible.ts`), and until
+  they were written Home kept four "New on Shopping" lines and `probe:tour`'s step 6 lit them. The entry catalog this
+  once read is deleted. The name is the retired sheet's, kept for its callers; since
   About visual PR 6b it sets no cookie and follows no gate redirect, because neither exists. It does not put the row
   back, which says no more than the version write already says. A probe that puts the About columns back captures
   them with `captureAboutSeen` before its first write and restores them with `restoreAboutSeen`, which writes both
   columns (or deletes a row that was not there). `probe:help-me-choose-doors` is the one exception, and a sound one:
   it snapshots the WHOLE `user_prefs` row and restores it in its own transaction. `about-clear.test.mts` sweeps every
   probe that writes the column and fails one that does not call it, and pins `legacyIds()` against the legacy arrays of
-  `ABOUT_SECTIONS` and `ABOUT_RULES`. About 30 probes read `src/lib/copy/about.version.json` (`{ "version": 16 }`, pinned
+  `ABOUT_SECTIONS` and `ABOUT_RULES`, and `unitKeys()` against the keys `labelKey`, `ruleKey` and `sentenceKey` name. About 30 probes read `src/lib/copy/about.version.json` (`{ "version": 16 }`, pinned
   to `ABOUT_VERSION` by `about-version.test.ts`) for the floor they raise `about_version_seen` to: keep that file.
   Its writes go to `.env`'s `DATABASE_URL`, the database each probe's own guard checks, and it prints the branch
   first. Point the worktree's `.env` at a scratch branch for a walk, never `.env.local`, or the dev server reads one
