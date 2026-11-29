@@ -5,7 +5,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { collectionChassisCopy } from "../../lib/copy/collection";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { previewUpload, previewPaste, type UploadPreview } from "../../app/collection/actions";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { parsePasteList } from "../../lib/manabox/paste";
@@ -19,7 +19,7 @@ import { TOUCH_HIT, TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { useTarget } from "../discovery/targets-provider";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
-import { holdSkewReload } from "../../lib/skew/hold";
+import { useSkewHold } from "../../lib/skew/use-skew-hold";
 import { SteadyLabel } from "../ui/steady-label";
 
 type Mode = "dropzone" | "paste";
@@ -69,18 +69,7 @@ export function UploadEntry({
   // the drop zone carries it, so the buttons entry (first run's step-1 card) registers nothing.
   const syncTarget = useTarget("collection-sync");
 
-  // The picker hides a phone's page, and coming back would let the skew guard reload a stale tab and drop the pick. Held
-  // from the press that opens the picker until the preview settles (or the hold's cap, for a cancelled picker).
-  const releaseHold = useRef<(() => void) | null>(null);
-  function hold() {
-    releaseHold.current?.();
-    releaseHold.current = holdSkewReload();
-  }
-  function release() {
-    releaseHold.current?.();
-    releaseHold.current = null;
-  }
-  useEffect(() => release, []);
+  const { hold, release } = useSkewHold();
   function openPicker() {
     hold();
     fileInputRef.current?.click();

@@ -193,6 +193,44 @@ async function walk(browser, vp, csvPath) {
   }
 }
 
+/** The deck import entry (`/decks/import`): the same phone picker, the same stale tab. A reload would drop the page. */
+async function walkImport(browser, vp, csvPath) {
+  console.log(`\n── import entry, ${vp.label}`);
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.phone, isMobile: vp.phone });
+  const page = await context.newPage();
+  await signIn(page);
+  try {
+    await page.goto(`${BASE}/decks/import`, { waitUntil: "networkidle" });
+    let loads = 0;
+    page.on("load", () => (loads += 1));
+    await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b" } }));
+    await page.evaluate(() => {
+      const real = Date.now.bind(Date);
+      Date.now = () => real() + 6 * 60_000;
+      window.__marker = "same-document";
+    });
+    await page.getByRole("tab", { name: /file/i }).click();
+    const chooser = page.waitForEvent("filechooser");
+    await page.locator("#import-file + button").click();
+    const picker = await chooser;
+    const setVisibility = (hidden) =>
+      page.evaluate((h) => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (h ? "hidden" : "visible") });
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+    await setVisibility(true);
+    await page.waitForTimeout(300);
+    await picker.setFiles(csvPath);
+    await setVisibility(false);
+    await page.waitForTimeout(2500);
+    const marker = await page.evaluate(() => window.__marker ?? null).catch(() => null);
+    report(loads === 0 && marker === "same-document", "the import entry is not reloaded while the file is picked", `${loads} reload(s)`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const [{ branch }] = await sql`select current_setting('neon.branch_id', true) as branch`;
   if (!branch || REFUSED.has(branch)) throw new Error(`probe:csv-flash refuses branch ${branch ?? "(unknown)"}; point DATABASE_URL at local-dev or a scratch branch.`);
@@ -202,6 +240,7 @@ async function main() {
   const browser = await chromium.launch();
   try {
     for (const vp of VIEWPORTS) await walk(browser, vp, csvPath);
+    if (process.env.PROBE_SKEW) for (const vp of VIEWPORTS) await walkImport(browser, vp, csvPath);
   } finally {
     await browser.close();
   }
