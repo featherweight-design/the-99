@@ -8,7 +8,7 @@ import { TopOffList } from "./top-off-list";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
-import { CARD_FACTS, cardFactName } from "../../lib/copy/card-mark";
+import { CARD_FACTS, cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
 import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import type { CandidateFacts } from "../../lib/bracket/delta";
 import type { DeckSuggestionWithFacts } from "../../lib/decks/suggest";
@@ -54,6 +54,13 @@ describe("AddSurfaceMarkKey", () => {
   it("glosses the combo glyph these surfaces were already drawing", () => {
     render(<AddSurfaceMarkKey />);
     expect(screen.getByText(comboAwarenessCopy.keyWord)).toBeInTheDocument();
+  });
+
+  it("sits on three columns on a phone, the shared grid (keys addendum K4)", () => {
+    render(<AddSurfaceMarkKey />);
+    const group = screen.getByRole("group", { name: cardMarkCopy.keyRegionAria });
+    expect(group.className).toContain("grid-cols-3");
+    expect(group.className).toContain("md:flex");
   });
 
   it("draws the three facts in the vocabulary's own order", () => {

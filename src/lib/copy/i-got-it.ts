@@ -18,6 +18,8 @@ export const gotItCopy = {
     keyBuy: "press to add",
     /** Replaces `swapToolsCopy.limit.key` in the key while I got it is on (R2 review: shorter). */
     keySwap: "cheaper stand-ins",
+    /** The Shopping key's group name (keys addendum K3), and the all-decks cart's (K7). */
+    keyRegionAria: "Shopping marks",
     /** Card details opened from a Shopping row: on the In your collection label line, in Edit copies' slot. */
     detailsLink: "Bought this card?",
   },

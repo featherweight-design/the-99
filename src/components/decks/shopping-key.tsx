@@ -2,8 +2,8 @@
 
 /**
  * The Shopping head's key with I got it on (R2 review, A10; one grid since the foil addendum R3): `⇄ cheaper stand-ins`,
- * the friend-spare item's position, `[buy] press to add` and the outlined `over $N`, in one row on desktop (as the
- * Collection and Deck details keys sit) and a two-column grid on the phone. The spare item names the other-ways press's
+ * the friend-spare item's position, `[buy] press to add` and the outlined `over $N`, as `MarkKey` entries: one wrapping
+ * row from md and three columns on the phone, the mark key's grid. The spare item names the other-ways press's
  * glyph while a friend holds a spare (Social R2 PR A), and is the key's only item with I got it off. Its own
  * host, because `StandInLimit` returns null without the swap tools, and the buy item draws then too: alone. With I got
  * it off this draws the spare item alone or nothing, and `StandInLimit` keeps main's ⇄ line (E1).
@@ -15,38 +15,69 @@ import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { formatLimit } from "../../lib/swaps/limit";
 import { OVER_LIMIT_RING } from "./buy-tag";
 import { useGotIt } from "./got-it-context";
-import { SpareKeyItem, usePageSpares } from "../social/spare-key-item";
+import { SpareKeyItem, useSpareKeyEntries } from "../social/spare-key-item";
+import { MarkKey, type MarkKeyEntry } from "./mark-key";
 
 const ITEM = "flex items-center gap-[7px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]";
+
+/** `⇄ cheaper stand-ins`, the swap tools' item. */
+export function swapEntry(): MarkKeyEntry {
+  return {
+    id: "swap",
+    sample: <span className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>,
+    word: gotItCopy.row.keySwap,
+  };
+}
+
+/** `[buy] press to add`: the filled buy plate. */
+export function buyEntry(): MarkKeyEntry {
+  return {
+    id: "buy",
+    sample: (
+      <span className="rounded-[3px] px-[4px] text-[color:var(--warning)] bg-[color-mix(in_oklab,var(--warning)_13%,transparent)]">
+        {addPanelCopy.unowned.tag}
+      </span>
+    ),
+    word: gotItCopy.row.keyBuy,
+  };
+}
+
+/** `[buy] over $N`: the outlined plate. Only with the swap tools, which are what mark a row over a limit. */
+export function overEntry(limitCents: number): MarkKeyEntry {
+  return {
+    id: "over",
+    testId: "shopping-key-over",
+    sample: <OverPlate />,
+    word: swapToolsCopy.row.over(formatLimit(limitCents)),
+  };
+}
+
+function OverPlate() {
+  return (
+    <span className="rounded-[3px] px-[4px] text-[color:var(--warning)]" style={{ boxShadow: OVER_LIMIT_RING }}>
+      {addPanelCopy.unowned.tag}
+    </span>
+  );
+}
 
 export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
   const gotIt = useGotIt();
   const tools = useSwapTools();
   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
-  const spares = usePageSpares();
-  const spareShown = spares !== null && spares.byCard.size > 0;
-  if ((!gotIt && !spareShown) || shoppingCount === 0) return null;
+  const spares = useSpareKeyEntries({});
+  if ((!gotIt && spares.length === 0) || shoppingCount === 0) return null;
+  // Keys addendum K3: three columns below md, lined up with the mark key under it in the same keys box, and one wrapping
+  // line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
+  const entries: MarkKeyEntry[] = [];
+  if (gotIt && tools) entries.push(swapEntry());
+  entries.push(...spares);
+  if (gotIt) {
+    entries.push(buyEntry());
+    if (tools) entries.push(overEntry(tools.limitCents));
+  }
   return (
-    <div
-      data-testid="shopping-key"
-      // Phone: a two-column grid. From lg (where the Shopping row goes to one line): one wrapping row. It sits in
-      // the keys' box at the foot of the list (R3-YourDeck), which owns the spacing.
-      className="grid grid-cols-2 items-center gap-x-[12px] gap-y-[6px] lg:flex lg:flex-wrap lg:gap-x-[22px]"
-    >
-      {gotIt && tools ? (
-        <span className={ITEM}>
-          <span aria-hidden="true" className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>
-          {gotItCopy.row.keySwap}
-        </span>
-      ) : null}
-      {/* The spare item sits between the stand-ins and the buy item, drawn while a friend has a spare. */}
-      <SpareKeyItem className={ITEM} />
-      {gotIt ? (
-        <>
-          <ShoppingKeyBuy />
-          <ShoppingKeyOver />
-        </>
-      ) : null}
+    <div data-testid="shopping-key">
+      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
     </div>
   );
 }
@@ -61,12 +92,7 @@ export function ShoppingKeyOver() {
   if (!tools) return null;
   return (
     <span className={ITEM} data-testid="shopping-key-over">
-      <span
-        className="rounded-[3px] px-[4px] text-[color:var(--warning)]"
-        style={{ boxShadow: OVER_LIMIT_RING }}
-      >
-        {addPanelCopy.unowned.tag}
-      </span>
+      <OverPlate />
       {swapToolsCopy.row.over(formatLimit(tools.limitCents))}
     </span>
   );

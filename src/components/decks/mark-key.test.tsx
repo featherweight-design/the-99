@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MarkKey } from "./mark-key";
+import { KEY_BOX, MarkKey } from "./mark-key";
 import { proxyCopy } from "../../lib/copy/proxies";
 
 describe("the mark key", () => {
@@ -57,6 +57,18 @@ describe("the mark key", () => {
     rerender(<MarkKey marks={[proxy, buy]} />);
     // Every other key keeps the wrapping line.
     expect(screen.getByRole("group", { name: proxyCopy.key.regionAria }).className).not.toMatch(/grid/);
+  });
+
+  it("draws the shared key box only when asked, and never on an empty key", () => {
+    const { container, rerender } = render(<MarkKey marks={[proxy, buy]} phoneColumns={3} boxed />);
+    const box = screen.getByRole("group", { name: proxyCopy.key.regionAria }).parentElement as HTMLElement;
+    expect(box.className).toBe(KEY_BOX);
+    expect(box.className).toContain("rounded-[12px]");
+    expect(box.className).toContain("px-[14px]");
+    rerender(<MarkKey marks={[proxy, buy]} phoneColumns={3} />);
+    expect(screen.getByRole("group", { name: proxyCopy.key.regionAria }).parentElement).toBe(container);
+    rerender(<MarkKey marks={[]} boxed />);
+    expect(container.firstChild).toBeNull();
   });
 
   it("keeps the columns from md only when asked, for a key in a narrow desktop column (Rule 0's read)", () => {

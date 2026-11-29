@@ -67,7 +67,7 @@ import type { PendingChangeMove } from "./pending-change";
 import { UnresolvedGroup } from "./unresolved-group";
 import { SweepReceipt } from "./clear-auto";
 import type { SweptRow } from "../../app/decks/actions";
-import { MarkKey } from "./mark-key";
+import { KEY_BOX, MarkKey } from "./mark-key";
 import { ShoppingKey } from "./shopping-key";
 import { buildMarkKeyEntries } from "./mark-key-entries";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
@@ -78,7 +78,7 @@ import { reveal } from "../../lib/ui/reveal";
 
 /** The keys' box at the TOP of a list (Hugh 2026-11-27: a long page's key is met before its first row; a foot is
  *  only for a small section that fits in view, which no list here is). A hairline box that vanishes when no key draws. */
-const KEYS_HEAD = "flex flex-col gap-[8px] rounded-[12px] border border-[color:var(--border)] px-[14px] py-[11px] md:px-[16px] empty:hidden";
+const KEYS_HEAD = KEY_BOX;
 
 // Role order for Shopping groups — matches ROLE_TARGETS keys.
 const SHOPPING_ROLE_ORDER: Array<"ramp" | "draw" | "removal" | "wipes"> = [
@@ -492,14 +492,14 @@ export function Decklist({
   const keyLine = onLockModeChange && filter === "all" ? (
     <div className="grid">
       <div className={`[grid-area:1/1] ${lockMode ? "invisible" : ""}`}>
-        <MarkKey marks={markKey} regionAria={markKeyRegion} />
+        <MarkKey marks={markKey} regionAria={markKeyRegion} phoneColumns={3} />
       </div>
       {/* The key as it will read once a card is locked, held in the cell and never seen: the first
           lock adds an entry to the key, and at 390 that can wrap it to a second line. Reserving the
           room means the slot is the same before and after any lock, so locking moves nothing. */}
       {!markKey.some((m) => m.id === "locked") && (
         <div aria-hidden="true" className="[grid-area:1/1] invisible">
-          <MarkKey marks={markKeyIfLocked} regionAria={markKeyRegion} />
+          <MarkKey marks={markKeyIfLocked} regionAria={markKeyRegion} phoneColumns={3} />
         </div>
       )}
       <div className={`[grid-area:1/1] ${lockMode ? "" : "invisible"}`}>
@@ -509,7 +509,7 @@ export function Decklist({
   ) : lockMode ? (
     <LockModeLine count={lockedCardCount} />
   ) : (
-    <MarkKey marks={markKey} regionAria={markKeyRegion} />
+    <MarkKey marks={markKey} regionAria={markKeyRegion} phoneColumns={3} />
   );
   // The toolbar's lock props, identical on all three of its mounts.
   const lockProps = {

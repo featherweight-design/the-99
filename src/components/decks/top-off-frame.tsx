@@ -12,6 +12,7 @@ import type { ReactNode, Ref } from "react";
 import { topOffCopy } from "../../lib/copy/top-off";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { AddSurfaceMarkKey } from "./add-surface-mark-key";
+import { KEY_BOX } from "./mark-key";
 import { COST_TRACK } from "../ui/cost-pips";
 import { GhostButton } from "../ui/button";
 import { RefusalPlate, TYPE_COL } from "./top-off-rows";
@@ -312,7 +313,7 @@ export function TopOffFrame({
           `AddSurfaceMarkKey` for why it is unconditional here and conditional on the
           decklist: this list ranks a pool of 262 candidates for the average commander and
           shows a window on it. */}
-      <AddSurfaceMarkKey className="px-[8px] md:px-[9px] pb-[10px]" />
+      <div className={`${KEY_BOX} mt-[14px] mb-[12px]`}><AddSurfaceMarkKey /></div>
 
       {/* ── The rows (§4) ──────────────────────────────────────────────── */}
       {/* One preview for the whole list, as the decklist mounts one for its

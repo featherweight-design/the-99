@@ -453,6 +453,8 @@ export const spareCopy = {
   foot: "A spare is a copy none of their decks uses, drafts included. Reach out to offer a trade or bargain your prized family goat, and it’s yours!",
   /** The Shopping key's item, beside the press's spare glyph, at both widths (S2). */
   key: "friend has a spare",
+  /** The key's group name where it stands alone (the Wishlist tab, the all-decks cart: keys addendum K1, K7). */
+  keyRegionAria: "Spare marks",
   /** The other-ways press holding the spare glyph alone, on any row the deck is buying; it opens that card's modal. */
   markerAria: (card: string) => `Friends with a spare of ${card}`,
   /** The row's one press when it holds both ⇄ and a friend's spare (#1875). */
