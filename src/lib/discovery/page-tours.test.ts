@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { type PageToursSeen, catchUpOwed, claimPageTourWrite, isPageTourKey, spendPageTour, stampStopsWrite } from "./page-tours";
+import { type PageToursSeen, catchUpOwed, claimCatchUpWrite, isPageTourKey, spendPageTour, spendTourWrite } from "./page-tours";
 
 const NEVER: PageToursSeen = {
   collection: null,
@@ -13,44 +13,42 @@ const NEVER: PageToursSeen = {
 };
 const seen = new Date("2026-11-29T00:00:00Z");
 
-describe("claimPageTourWrite", () => {
-  const { sql, params } = claimPageTourWrite("user_1", "friends", db).toSQL();
+describe("spendTourWrite", () => {
+  const { sql, params } = spendTourWrite("user_1", "friendPage", ["friendDecks", "friendSpares"], db).toSQL();
 
-  it("stamps the reader's row with the time of the spend, in the tour's own column", () => {
-    expect(sql).toContain(`on conflict ("user_id") do update set "friends_tour_seen_at" = now()`);
+  it("writes the tour and the stops it showed in one statement, each keeping its first date", () => {
+    expect(sql).toContain(`on conflict ("user_id") do update set "friend_page_tour_seen_at" = coalesce(`);
+    expect(sql).toMatch(/"friend_decks_stop_seen_at" = coalesce\("user_prefs"\."friend_decks_stop_seen_at", now\(\)\)/);
+    expect(sql).toMatch(/"friend_spares_stop_seen_at" = coalesce\("user_prefs"\."friend_spares_stop_seen_at", now\(\)\)/);
     expect(params).toContain("user_1");
   });
 
-  it("updates only while the mark is null, so a second spend moves no stamp", () => {
-    expect(sql).toMatch(/ where "user_prefs"\."friends_tour_seen_at" is null returning /);
-  });
-
-  it("returns a row only from the write that set the mark", () => {
-    expect(sql).toMatch(/ returning "friends_tour_seen_at"$/);
-  });
-
-  it("claims a catch-up in the stop's own column", () => {
-    const { sql: stop } = claimPageTourWrite("user_1", "friendSpares", db).toSQL();
-    expect(stop).toMatch(/ where "user_prefs"\."friend_spares_stop_seen_at" is null returning "friend_spares_stop_seen_at"$/);
-  });
-});
-
-describe("stampStopsWrite", () => {
-  const { sql } = stampStopsWrite("user_1", ["friendDecks", "friendSpares"], db).toSQL();
-
-  it("keeps each stop's first date", () => {
-    expect(sql).toMatch(/"friend_decks_stop_seen_at" = coalesce\(("user_prefs"\.)?"friend_decks_stop_seen_at", now\(\)\)/);
-    expect(sql).toMatch(/"friend_spares_stop_seen_at" = coalesce\(("user_prefs"\.)?"friend_spares_stop_seen_at", now\(\)\)/);
-  });
-
-  it("updates only while one of the stops is still null", () => {
+  it("updates only while one of the marks is still null, so a repeat spend writes nothing", () => {
     expect(sql).toMatch(
-      / where \(?"user_prefs"\."friend_decks_stop_seen_at" is null or "user_prefs"\."friend_spares_stop_seen_at" is null\)?$/,
+      / where \("user_prefs"\."friend_page_tour_seen_at" is null or "user_prefs"\."friend_decks_stop_seen_at" is null or "user_prefs"\."friend_spares_stop_seen_at" is null\) returning /,
     );
   });
 
-  it("refuses an empty list", () => {
-    expect(() => stampStopsWrite("user_1", [], db)).toThrow();
+  it("claims only when this statement set the tour's mark", () => {
+    expect(sql).toMatch(/ returning "friend_page_tour_seen_at" = now\(\)$/);
+  });
+
+  it("writes the tour's column alone when it showed no stop", () => {
+    const { sql: lone } = spendTourWrite("user_1", "deck", [], db).toSQL();
+    expect(lone).toMatch(/ do update set "deck_tour_seen_at" = coalesce\("user_prefs"\."deck_tour_seen_at", now\(\)\) where "user_prefs"\."deck_tour_seen_at" is null returning /);
+  });
+});
+
+describe("claimCatchUpWrite", () => {
+  const { sql } = claimCatchUpWrite("user_1", "pods", db).toSQL();
+
+  it("updates an existing row only, never inserting one", () => {
+    expect(sql).toMatch(/^update "user_prefs" set "pods_stop_seen_at" = now\(\)/);
+  });
+
+  it("claims only while the stop's tour is spent and the stop's mark is null", () => {
+    expect(sql).toContain(`"user_prefs"."friends_tour_seen_at" is not null and "user_prefs"."pods_stop_seen_at" is null`);
+    expect(sql).toMatch(/ returning "pods_stop_seen_at"$/);
   });
 });
 
@@ -58,6 +56,7 @@ describe("spendPageTour", () => {
   it("refuses a stop the tour cannot show, before any write", async () => {
     await expect(spendPageTour("user_1", "collection", ["pods"])).rejects.toThrow();
     await expect(spendPageTour("user_1", "friends", ["friendDecks"])).rejects.toThrow();
+    await expect(spendPageTour("user_1", "pods", ["pods"])).rejects.toThrow();
   });
 });
 

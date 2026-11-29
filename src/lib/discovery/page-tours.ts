@@ -1,8 +1,8 @@
-import { eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { userPrefs } from "../../db/schema";
 
-type Writer = Pick<typeof db, "insert">;
+type Writer = Pick<typeof db, "insert" | "update">;
 
 /**
  * The page tours and their catch-ups (walkthroughs plan `2026-11-29-walkthroughs.md`, decisions 16 to 18). Each tour,
@@ -49,9 +49,14 @@ export const TOUR_OF: Record<CatchUpStop, PageTour> = {
 export type PageToursSeen = Record<PageTourKey, Date | null>;
 
 const KEYS = Object.keys(FIELD) as PageTourKey[];
+const TOURS = new Set<PageTourKey>(["collection", "deck", "friends", "friendPage"]);
 
 export function isPageTourKey(value: unknown): value is PageTourKey {
   return typeof value === "string" && (KEYS as string[]).includes(value);
+}
+
+function isCatchUp(key: PageTourKey): key is CatchUpStop {
+  return !TOURS.has(key);
 }
 
 /** Whether a catch-up stop is owed: its tour is spent and the stop's own mark is still null (decision 17). Pure. */
@@ -61,47 +66,25 @@ export function catchUpOwed(seen: PageToursSeen, stop: CatchUpStop): boolean {
 
 /** When each tour and catch-up was spent for this reader, in one select. No row reads as never for all seven. */
 export async function readPageTours(userId: string): Promise<PageToursSeen> {
-  const rows = await db
-    .select({
-      collection: userPrefs.collectionTourSeenAt,
-      deck: userPrefs.deckTourSeenAt,
-      friends: userPrefs.friendsTourSeenAt,
-      friendPage: userPrefs.friendPageTourSeenAt,
-      pods: userPrefs.podsStopSeenAt,
-      friendDecks: userPrefs.friendDecksStopSeenAt,
-      friendSpares: userPrefs.friendSparesStopSeenAt,
-    })
-    .from(userPrefs)
-    .where(eq(userPrefs.userId, userId))
-    .limit(1);
+  const columns = Object.fromEntries(KEYS.map((key) => [key, userPrefs[FIELD[key]]])) as {
+    [K in PageTourKey]: (typeof userPrefs)[(typeof FIELD)[K]];
+  };
+  const rows = await db.select(columns).from(userPrefs).where(eq(userPrefs.userId, userId)).limit(1);
   const row = rows[0];
   return Object.fromEntries(KEYS.map((key) => [key, row?.[key] ?? null])) as PageToursSeen;
 }
 
 /**
- * Claims a tour or a catch-up. Written ONLY while its column is null: `user_prefs` carries the `user_data_touch` stamp
- * trigger (0123), which fires on any UPDATE, a no-op one included, so a second spend would otherwise retire the
- * reader's cached Home and `/decks` for nothing, and would move the first date. Returns a row only from the write that
- * set the mark. Apart so a test can render its SQL.
+ * Spends a tour and stamps the catch-up stops it showed (decision 18), in one statement so the two never part. Every
+ * column keeps its first date (`coalesce`), and the update runs only while one of them is still null: `user_prefs`
+ * carries the `user_data_touch` stamp trigger (0123), which fires on any UPDATE, a no-op one included, so a repeat
+ * spend would otherwise retire the reader's cached Home and `/decks` for nothing. `claimed` is true only from the
+ * statement that set the tour's mark: `now()` is the statement's own transaction time, so the column equals it only
+ * when this write filled it. A retake that stamps a stop returns `claimed: false`. Apart so a test can render its SQL.
  */
-export function claimPageTourWrite(userId: string, key: PageTourKey, q: Writer = db) {
-  const field: Field = FIELD[key];
-  const column = userPrefs[field];
-  return q
-    .insert(userPrefs)
-    .values({ userId, [field]: sql`now()` })
-    .onConflictDoUpdate({ target: userPrefs.userId, set: { [field]: sql`now()` }, setWhere: isNull(column) })
-    .returning({ seenAt: column });
-}
-
-/**
- * Stamps the catch-up stops a tour showed (decision 18), each keeping its first date (`coalesce`). The update runs only
- * while at least one of them is null, for the stamp trigger above, so a retake that plays a stop it already stamped
- * writes nothing. Separate from the claim because a retake stamps a stop without claiming its spent tour.
- */
-export function stampStopsWrite(userId: string, stops: readonly CatchUpStop[], q: Writer = db) {
-  if (stops.length === 0) throw new Error("stampStopsWrite: no stops");
-  const fields = stops.map((stop) => FIELD[stop]);
+export function spendTourWrite(userId: string, tour: PageTour, stops: readonly CatchUpStop[], q: Writer = db) {
+  const fields: Field[] = [FIELD[tour], ...stops.map((stop) => FIELD[stop])];
+  const column = userPrefs[FIELD[tour]];
   return q
     .insert(userPrefs)
     .values({ userId, ...Object.fromEntries(fields.map((field) => [field, sql`now()`])) })
@@ -109,13 +92,28 @@ export function stampStopsWrite(userId: string, stops: readonly CatchUpStop[], q
       target: userPrefs.userId,
       set: Object.fromEntries(fields.map((field) => [field, sql`coalesce(${userPrefs[field]}, now())`])),
       setWhere: or(...fields.map((field) => isNull(userPrefs[field]))),
-    });
+    })
+    .returning({ claimed: sql<boolean>`${column} = now()` });
 }
 
 /**
- * Spends a tour (or a catch-up) for this reader and stamps the catch-up stops it showed. `claimed` is true only for
- * the one call that wrote the key's mark: a second tab, or an earlier visit, gets false and keeps the tour closed.
- * Stops the key cannot show are refused, since the list arrives from the client.
+ * Claims a catch-up stop playing alone: an update, never an insert, written only while its tour is spent and its own
+ * mark is null (decision 17), so a catch-up can never suppress a stop its tour has not yet carried. Returns a row only
+ * from the write that set the mark. Apart so a test can render its SQL.
+ */
+export function claimCatchUpWrite(userId: string, stop: CatchUpStop, q: Writer = db) {
+  const column = userPrefs[FIELD[stop]];
+  return q
+    .update(userPrefs)
+    .set({ [FIELD[stop]]: sql`now()` })
+    .where(and(eq(userPrefs.userId, userId), isNotNull(userPrefs[FIELD[TOUR_OF[stop]]]), isNull(column)))
+    .returning({ seenAt: column });
+}
+
+/**
+ * Spends a tour (or a catch-up) for this reader and stamps the catch-up stops it showed. True only for the one call
+ * that wrote the key's mark: a second tab, or an earlier visit, gets false and keeps the tour closed. Stops the key
+ * cannot show are refused, since the list arrives from the client.
  */
 export async function spendPageTour(
   userId: string,
@@ -125,9 +123,7 @@ export async function spendPageTour(
   const allowed = CATCH_UP_STOPS[key];
   const stops = [...new Set(stopsShown)];
   if (stops.some((stop) => !allowed.includes(stop))) throw new Error(`spendPageTour: a stop ${key} cannot show`);
-  const [claim] = await Promise.all([
-    claimPageTourWrite(userId, key),
-    stops.length > 0 ? stampStopsWrite(userId, stops) : null,
-  ]);
-  return claim.length === 1;
+  if (isCatchUp(key)) return (await claimCatchUpWrite(userId, key)).length === 1;
+  const [row] = await spendTourWrite(userId, key, stops);
+  return row?.claimed === true;
 }
