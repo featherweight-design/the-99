@@ -25,6 +25,8 @@ import { useChangeCommander } from "./change-commander-context";
 import { AvailabilityGlyph } from "../ui/availability-marker";
 import { useMomentAnchor } from "../moments/moments-provider";
 import { footHasSegments, TodoFoot, type TodoFootFacts } from "./todo-foot";
+import { TargetBox } from "../discovery/targets-provider";
+import type { TargetId } from "../../lib/discovery/targets";
 
 const copy = deckVersioningCopy.todoCard;
 
@@ -35,11 +37,13 @@ export interface TodoCardProps {
   renderRow: (row: TodoRowFact) => ReactNode;
   /** The status line under the rows. With no rows it stands alone as the quiet strip. */
   foot?: TodoFootFacts;
+  /** A tour's target on the card (the deck tour's next step). Never on the quiet strip, which has no next step. */
+  target?: TargetId;
 }
 
 const NO_FOOT: TodoFootFacts = { version: null, proxies: 0, provenance: null, otherDrafts: null, nearCombos: null, tokens: null };
 
-export function TodoCard({ todo, deckName, renderRow, foot = NO_FOOT }: TodoCardProps) {
+export function TodoCard({ todo, deckName, renderRow, foot = NO_FOOT, target }: TodoCardProps) {
   const quiet = todo.rows.length === 0;
   if (quiet && !footHasSegments(foot, true)) return null;
   const eyebrow = todo.firstRun ? guidedBannerCopy.head : copy.head(deckName, todo.word);
@@ -52,10 +56,11 @@ export function TodoCard({ todo, deckName, renderRow, foot = NO_FOOT }: TodoCard
       className={
         quiet
           ? "bg-[color:var(--surface-rail)] [border-bottom:1px_solid_var(--border)]"
-          : "mx-[14px] my-[14px] md:mx-[26px] md:my-[18px] overflow-hidden rounded-[12px] " +
+          : `${target ? "relative " : ""}mx-[14px] my-[14px] md:mx-[26px] md:my-[18px] overflow-hidden rounded-[12px] ` +
             "bg-[color:var(--surface-rail)] [border:1px_solid_var(--border-strong)]"
       }
     >
+      {!quiet && target && <TargetBox id={target} />}
       {!quiet && (
         <div className="flex items-center gap-[10px] px-[14px] pt-[12px] pb-[10px]">
           <span className="min-w-0 truncate font-mono uppercase leading-normal text-[9.5px] tracking-[0.14em] text-[color:var(--fg-faint)]">

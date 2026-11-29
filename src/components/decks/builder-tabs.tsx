@@ -13,6 +13,8 @@
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
 import type { BuilderView } from "../../lib/decks/builder-view";
+import type { TargetId } from "../../lib/discovery/targets";
+import { TargetBox } from "../discovery/targets-provider";
 
 export interface BuilderTabSpec {
   id: BuilderView;
@@ -31,10 +33,12 @@ interface BuilderTabsProps {
   /** A moment's anchor on one tab (discovery R1, on Tuning since tool discovery B2: the Tuning tab carries M2, and M3 and M4 when their shortcut is
    *  not drawn): its ref, and the describedby the bubble sets while it shows. */
   anchor?: { view: BuilderView; ref: (el: HTMLElement | null) => void; describedBy?: string };
+  /** A tour's target on a tab (the deck tour's four tab stops), drawn over the tab's own box. */
+  targets?: Partial<Record<BuilderView, TargetId>>;
 }
 
 function Tab({
-  id, panelId, label, count, selected, onSelect, accessibleName, anchorRef, describedBy,
+  id, panelId, label, count, selected, onSelect, accessibleName, anchorRef, describedBy, target,
 }: {
   id: string;
   panelId: string;
@@ -45,6 +49,7 @@ function Tab({
   accessibleName: string;
   anchorRef?: (el: HTMLElement | null) => void;
   describedBy?: string;
+  target?: TargetId;
 }) {
   return (
     <button
@@ -66,7 +71,7 @@ function Tab({
       onClick={onSelect}
       // The idle border is transparent rather than absent so selecting a tab
       // does not shift the bar by 2px.
-      className={`flex flex-1 items-baseline justify-center gap-[6px] whitespace-nowrap min-h-[44px] md:flex-none md:justify-start pb-[8px] md:pb-[10px] bg-transparent cursor-pointer border-0 border-b-2 border-solid ${
+      className={`${target ? "relative " : ""}flex flex-1 items-baseline justify-center gap-[6px] whitespace-nowrap min-h-[44px] md:flex-none md:justify-start pb-[8px] md:pb-[10px] bg-transparent cursor-pointer border-0 border-b-2 border-solid ${
         selected ? "border-b-[color:var(--accent)]" : "border-b-transparent"
       }`}
     >
@@ -77,6 +82,7 @@ function Tab({
       >
         {label}
       </span>
+      {target && <TargetBox id={target} />}
       {typeof count === "number" && (
         <span
           aria-hidden
@@ -93,7 +99,7 @@ function Tab({
   );
 }
 
-export function BuilderTabs({ tabs, view, onViewChange, children, anchor }: BuilderTabsProps) {
+export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets }: BuilderTabsProps) {
   return (
     <div
       className="px-[16px] pt-[10px] md:px-[30px] md:pt-[12px]"
@@ -150,6 +156,7 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor }: Buil
               accessibleName={tab.accessibleName}
               anchorRef={anchor?.view === tab.id ? anchor.ref : undefined}
               describedBy={anchor?.view === tab.id ? anchor.describedBy : undefined}
+              target={targets?.[tab.id]}
             />
           ))}
         </div>

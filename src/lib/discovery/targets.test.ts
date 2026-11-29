@@ -22,6 +22,12 @@ describe("the target registry", () => {
       "tour:collection-history",
       "tour:collection-wishlist",
       "tour:collection-add",
+      "tour:deck-next",
+      "tour:deck-mix",
+      "tour:deck-deck",
+      "tour:deck-analysis",
+      "tour:deck-tuning",
+      "tour:deck-games",
     ]);
     expect(new Set(TARGETS).size).toBe(TARGETS.length);
   });

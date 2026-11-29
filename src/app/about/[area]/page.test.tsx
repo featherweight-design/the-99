@@ -21,6 +21,8 @@ const m = vi.hoisted(() => ({
   asked: [] as (readonly string[] | undefined)[],
   cards: 0,
   stats: vi.fn(async () => ({ uniqueCards: m.cards, totalCards: m.cards })),
+  latestDeck: null as string | null,
+  latest: vi.fn(async () => m.latestDeck),
 }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
@@ -43,6 +45,7 @@ vi.mock("../../../lib/discovery/showcase-input", async () => {
 });
 vi.mock("../../../lib/about/back-read", () => ({
   ownDeckName: vi.fn(async (_userId: string, deckId: string | null) => (deckId === "0b6c2f4e-1111-4222-8333-444455556666" ? "Sai" : null)),
+  latestOwnDeckId: m.latest,
 }));
 vi.mock("../../../lib/home/summary", () => ({ getCollectionStats: m.stats }));
 vi.mock("next/navigation", () => ({ notFound: m.notFound, usePathname: () => "/about/decks", useRouter: () => ({ refresh: () => {} }) }));
@@ -53,6 +56,7 @@ import { RecordPageVisit } from "../../../components/about/pages/record-page-vis
 import { afterVisit, heldAnswer, seenKeysOf, visibleSections } from "../../../lib/about/pages-visible";
 import type { Landable } from "../../../lib/discovery/page-tools";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 
 type El = ReactElement<{
@@ -78,6 +82,7 @@ beforeEach(() => {
   m.env = ALL_ON;
   m.theme = "amonkhet";
   m.cards = 0;
+  m.latestDeck = null;
   m.requestFlags.mockImplementation(async () => m.env);
 });
 
@@ -390,5 +395,29 @@ describe("/about/[area]: the head's tour press (walkthroughs plan, PR C)", () =>
     m.cards = 3;
     expect((await draw("decks")).props.tours).toEqual([]);
     expect(m.stats).not.toHaveBeenCalled();
+  });
+});
+
+describe("/about/[area]: the head's tour press on Decks (walkthroughs plan, PR D)", () => {
+  const LATEST = "7d1e2f30-aaaa-4bbb-8ccc-ddddeeeeffff";
+
+  it("draws Decks' Take the tour → to the tour on the reader's latest deck", async () => {
+    m.latestDeck = LATEST;
+    const el = await draw("decks");
+    expect(el.props.tours).toEqual([{ href: deckTourHref(LATEST), label: tourAgainCopy.aboutPress }]);
+    const press = renderToStaticMarkup(el).match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
+    expect(press?.[0]).toContain(`href="${deckTourHref(LATEST)}"`);
+  });
+
+  it("is absent with no deck to tour (decision 7)", async () => {
+    const el = await draw("decks");
+    expect(el.props.tours).toEqual([]);
+    expect(renderToStaticMarkup(el)).not.toContain("data-tour-again");
+  });
+
+  it("reads the latest deck on Decks' page alone", async () => {
+    m.latestDeck = LATEST;
+    expect((await draw("collection")).props.tours).toEqual([]);
+    expect(m.latest).not.toHaveBeenCalled();
   });
 });

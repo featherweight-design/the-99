@@ -14,6 +14,8 @@ import { useId } from "react";
 import { DeckBox, DeckBoxBand } from "./deck-box";
 import { RoleCounterCell } from "./role-counter-cell";
 import { StripRationale } from "./strip-rationale";
+import { TargetBox } from "../discovery/targets-provider";
+import type { TargetId } from "../../lib/discovery/targets";
 
 /**
  * `onSeeShelf` opens Consider in the builder's Tuning tab, scrolls to that
@@ -58,6 +60,8 @@ type RoleCounterStripProps = {
   onSuggest?: () => void;
   /** The deck is at its size: the land cell's `balance mana →` carries Mana Balance's moment (M4). */
   balanceMoment?: boolean;
+  /** A tour's target on the box (the deck tour's Recommended mix). */
+  target?: TargetId;
 } & (
   | { onSeeShelf: (role: MixRole) => void; rolesWithShelves: ReadonlySet<MixRole> }
   | { onSeeShelf?: never; rolesWithShelves?: never }
@@ -75,6 +79,7 @@ export function RoleCounterStrip({
   onBalanceMana,
   onSuggest,
   balanceMoment,
+  target,
 }: RoleCounterStripProps) {
   const countRoles = roleCounterFor(labelRows);
   const counts = countRoles(cards);
@@ -87,7 +92,8 @@ export function RoleCounterStrip({
       end on desktop and on a line under the band on the phone, the five cells, and the Why foot.
     */
     <div className="px-[16px] pb-[2px] md:px-[30px]">
-      <DeckBox aria-labelledby={headingId} className="!mt-[14px] md:!mt-[18px]">
+      <DeckBox aria-labelledby={headingId} className={`${target ? "relative " : ""}!mt-[14px] md:!mt-[18px]`}>
+        {target && <TargetBox id={target} />}
         <DeckBoxBand
           id={headingId}
           title={roleStripCopy.mixLabel}

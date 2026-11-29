@@ -20,7 +20,7 @@ import { notFound } from "next/navigation";
 import { requireUserId } from "../../../lib/auth";
 import { aboutSeen } from "../../../lib/about/read";
 import { backScreenName, deckIdOf, safeFrom } from "../../../lib/about/back";
-import { ownDeckName } from "../../../lib/about/back-read";
+import { latestOwnDeckId, ownDeckName } from "../../../lib/about/back-read";
 import { pageToolCropFor } from "../../../lib/about/page-shots";
 import { afterVisit, heldAnswer, visibleSections } from "../../../lib/about/pages-visible";
 import { screenModel } from "../../../lib/about/pins";
@@ -33,6 +33,7 @@ import { resolveTheme } from "../../../lib/theme/server";
 import { AreaPage } from "../../../components/about/pages/area-page";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { getCollectionStats } from "../../../lib/home/summary";
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 
@@ -60,15 +61,22 @@ export default async function AboutAreaRoute({
   const here = toolIdsIn(visible, switchesOn(env), area);
   const from = safeFrom(query[FROM_PARAM]);
   const deckId = from === null ? null : deckIdOf(from);
-  const [theme, cardInput, seen, deckName, collectionStats] = await Promise.all([
+  const [theme, cardInput, seen, deckName, collectionStats, latestDeck] = await Promise.all([
     resolveTheme(),
     here.length > 0 ? loadCardInput(userId, env, undefined, here) : null,
     aboutSeen(userId),
     deckId === null ? null : ownDeckName(userId, deckId),
     // Collection's head press needs cards to tour (walkthroughs decision 7); no other page reads them.
     area === "collection" ? getCollectionStats(userId) : null,
+    // Decks' head press tours the reader's latest deck, and is absent with none (decisions 7 and 11).
+    area === "decks" ? latestOwnDeckId(userId) : null,
   ]);
-  const tours = collectionStats && collectionStats.uniqueCards > 0 ? [{ href: COLLECTION_TOUR_HREF, label: tourAgainCopy.aboutPress }] : [];
+  const tours =
+    collectionStats && collectionStats.uniqueCards > 0
+      ? [{ href: COLLECTION_TOUR_HREF, label: tourAgainCopy.aboutPress }]
+      : latestDeck
+        ? [{ href: deckTourHref(latestDeck), label: tourAgainCopy.aboutPress }]
+        : [];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;
   const tools = cardInput ? pageTools(visible, cardInput, area) : new Map<string, PageToolCard[]>();

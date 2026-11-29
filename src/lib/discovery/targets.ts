@@ -27,6 +27,13 @@ export const TOUR_TARGETS = [
   "tour:collection-history",
   "tour:collection-wishlist",
   "tour:collection-add",
+  // The deck tour (walkthroughs plan, PR D): the next-step box, Recommended mix and four tabs.
+  "tour:deck-next",
+  "tour:deck-mix",
+  "tour:deck-deck",
+  "tour:deck-analysis",
+  "tour:deck-tuning",
+  "tour:deck-games",
 ] as const;
 
 export type TargetId = MomentId | (typeof TOOL_TARGETS_WITHOUT_MOMENT)[number] | (typeof TOUR_TARGETS)[number];
