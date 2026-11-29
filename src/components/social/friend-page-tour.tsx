@@ -21,9 +21,8 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "../../lib/commanders/live-query";
 import { TOUR_PARAM } from "../../lib/copy/discovery";
-import { friendPageTourCopy, friendPageTourFoot, type FriendPageTourStop } from "../../lib/copy/friend-page-tour";
+import { friendPageTourCopy, type FriendPageTourStop } from "../../lib/copy/friend-page-tour";
 import type { CatchUpStop } from "../../lib/discovery/page-tours";
-import type { Picture } from "../../lib/discovery/tour-steps";
 import type { ThirdPartyName } from "../../lib/person-name";
 import { PageTour, type PageTourCopy, type PageTourStop } from "../tour/page-tour";
 import { FRIEND_TAB_TARGETS } from "./friend-strip";
@@ -34,12 +33,6 @@ export type FriendPageCatchUp = Extract<CatchUpStop, "friendDecks" | "friendSpar
 /** What the friend's page has: the Decks and Spares figures above 0, and an empty wishlist. */
 export type FriendPageHas = { decks: boolean; spares: boolean; wishlistEmpty: boolean };
 
-/**
- * The empty wishlist's picture (G2). TODO(rebase on G2, `walkthroughs-wishlist-picture`): `"tour-wishlist"` once
- * `PICTURES` holds it. Until then the empty wishlist is lit with no picture.
- */
-const WISHLIST_PICTURE: Picture | undefined = undefined;
-
 /** The stops this page plays, in strip order: Decks and Spares only with a figure above 0. All are slots lit under the tab (boards P1–P3, Q1–Q3). */
 export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPageTourStop>[] {
   const stops: PageTourStop<FriendPageTourStop>[] = [];
@@ -49,7 +42,8 @@ export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPage
     target: FRIEND_TAB_TARGETS.wishlist,
     kind: "slot",
     place: "under",
-    picture: has.wishlistEmpty ? WISHLIST_PICTURE : undefined,
+    // An empty wishlist is lit with its picture filled: Torin's, from About (G2, decision 25).
+    picture: has.wishlistEmpty ? "tour-wishlist" : undefined,
   });
   if (has.spares) stops.push({ key: "spares", target: FRIEND_TAB_TARGETS.spares, kind: "slot", place: "under", stamps: "friendSpares" });
   return stops;
@@ -71,7 +65,6 @@ export function friendPageTourCopyFor(name: ThirdPartyName): PageTourCopy<Friend
       spares: { place: spares.place, title: spares.title(name), body: spares.body(name) },
     },
     lit: friendPageTourCopy.lit,
-    again: friendPageTourCopy.again,
   };
 }
 
@@ -112,7 +105,6 @@ export function FriendPageTour({
         ready
         stops={stops}
         copy={copy}
-        foot={friendPageTourFoot}
         // The Wishlist tab is always drawn (decision 20); Decks may be left out.
         waitFor={FRIEND_TAB_TARGETS.wishlist}
       />
@@ -124,7 +116,6 @@ export function FriendPageTour({
           catchUp
           stops={catchUpStops}
           copy={copy}
-          foot={friendPageTourFoot}
         />
       )}
     </>

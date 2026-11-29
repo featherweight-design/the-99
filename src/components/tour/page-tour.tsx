@@ -56,8 +56,8 @@ export type PageTourCopy<K extends string> = {
   steps: Record<K, { place: string; title: string | PersonParts; body: string | PersonParts; picture?: string; pictureAlt?: string }>;
   /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
   lit: Record<K, string>;
-  /** The last stop's foot. */
-  again: string;
+  /** The last stop's foot. A tour with no foot lines (a friend's page, PR F) leaves it out. */
+  again?: string;
 };
 
 export type PageTourProps<K extends string> = {
@@ -69,8 +69,8 @@ export type PageTourProps<K extends string> = {
   /** Every stop, in page order. */
   stops: readonly PageTourStop<K>[];
   copy: PageTourCopy<K>;
-  /** Stop 1's foot for a run of `count` stops. */
-  foot: (count: number) => string;
+  /** Stop 1's foot for a run of `count` stops. A tour with no foot lines leaves it out. */
+  foot?: (count: number) => string;
   /** The control to wait for before claiming: one the page always draws. The first stop's by default. */
   waitFor?: TargetId;
   /** A catch-up stop playing alone (`CATCH-UP.md`): the lone card's `New` kicker, and `?tour=1` is left to the tour. */
@@ -268,7 +268,7 @@ function PageTourCard<K extends string>({
 
   const step = copy.steps[stop.key];
   const count = stops.length;
-  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor(count) : null;
+  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor?.(count) : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard

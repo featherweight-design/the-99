@@ -15,8 +15,6 @@ export const friendPageTourHref = (publicId: string) => `/friends/${encodeURICom
 
 export type FriendPageTourStop = "decks" | "wishlist" | "spares";
 
-const COUNTS = ["One", "Two", "Three"] as const;
-
 export const friendPageTourCopy = {
   steps: {
     decks: {
@@ -44,19 +42,7 @@ export const friendPageTourCopy = {
     wishlist: 'the Wishlist tab',
     spares: 'the Spares tab',
   },
-  /** Stop 1's foot, counted from the stops this run has (decision 4): one full string per count. */
-  foot: {
-    One: 'One stop · ✕ skips the tour',
-    Two: 'Two stops · ✕ skips the tour',
-    Three: 'Three stops · ✕ skips the tour',
-  },
-  /** The last stop's foot, and each catch-up's (`CATCH-UP.md`). */
-  again: 'See this tour again from About › Friends.',
   /** About › Friends' second head press, drawn as `tourAgainCopy.aboutPress` is. */
   aboutPress: 'Tour a friend’s page →',
 } as const;
 
-/** Stop 1's foot for a run of `count` stops (1 to 3). */
-export function friendPageTourFoot(count: number): string {
-  return friendPageTourCopy.foot[COUNTS[Math.min(Math.max(count, 1), COUNTS.length) - 1]];
-}

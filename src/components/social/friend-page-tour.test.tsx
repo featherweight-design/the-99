@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
-import { friendPageTourCopy, friendPageTourFoot, friendPageTourHref } from "../../lib/copy/friend-page-tour";
+import { friendPageTourCopy, friendPageTourHref } from "../../lib/copy/friend-page-tour";
 import { toursCopy } from "../../lib/copy/tours";
 import { named } from "../../lib/person-name/mint";
 import { NO_CAPTURE } from "../../lib/person-name";
@@ -106,6 +106,12 @@ describe("friendPageTourStops", () => {
     expect(friendPageTourStops({ decks: true, spares: false, wishlistEmpty: false }).map((s) => s.key)).toEqual(["decks", "wishlist"]);
     expect(friendPageTourStops({ decks: false, spares: false, wishlistEmpty: true }).map((s) => s.key)).toEqual(["wishlist"]);
   });
+
+  it("gives an empty wishlist its picture, and a filled one none (decision 25)", () => {
+    const wishlist = (wishlistEmpty: boolean) => friendPageTourStops({ ...ALL, wishlistEmpty }).find((s) => s.key === "wishlist");
+    expect(wishlist(true)?.picture).toBe("tour-wishlist");
+    expect(wishlist(false)?.picture).toBeUndefined();
+  });
 });
 
 describe("FriendPageTour", () => {
@@ -117,12 +123,11 @@ describe("FriendPageTour", () => {
     expect(card()).toHaveAccessibleName(TITLE.decks);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("friendPage", ["friendDecks", "friendSpares"]);
-    expect(within(card()).getByText(friendPageTourFoot(3))).toBeInTheDocument();
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
   });
 
-  it("walks the three stops in strip order, the last foot pointing at About › Friends", async () => {
+  it("walks the three stops in strip order", async () => {
     render(<FriendPage />);
     await arrive();
     expect(card()).toHaveAccessibleName(TITLE.decks);
@@ -130,7 +135,6 @@ describe("FriendPageTour", () => {
     expect(card()).toHaveAccessibleName(TITLE.wishlist);
     next();
     expect(card()).toHaveAccessibleName(TITLE.spares);
-    expect(within(card()).getByText(friendPageTourCopy.again)).toBeInTheDocument();
   });
 
   it("draws the friend's name marked for PostHog, in the title and the body (decision 9)", async () => {
@@ -147,7 +151,6 @@ describe("FriendPageTour", () => {
     await arrive();
     expect(spend).toHaveBeenCalledWith("friendPage", ["friendSpares"]);
     expect(card()).toHaveAccessibleName(TITLE.wishlist);
-    expect(within(card()).getByText(friendPageTourFoot(2))).toBeInTheDocument();
   });
 
   it("is the lone card for a friend sharing only a wishlist (decision 22)", async () => {
@@ -157,6 +160,20 @@ describe("FriendPageTour", () => {
     expect(card()).toHaveAccessibleName(TITLE.wishlist);
     expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
     expect(within(card()).queryByRole("button", { name: /^Next$/ })).toBeNull();
+  });
+
+  it("draws the empty wishlist's picture with its caption and alt text (decision 25)", async () => {
+    render(<FriendPage has={{ decks: false, spares: false, wishlistEmpty: true }} />);
+    await arrive();
+    const picture = within(card()).getByRole("img", { name: friendPageTourCopy.steps.wishlist.pictureAlt });
+    expect(picture.getAttribute("src")).toContain("tour-wishlist");
+    expect(within(card()).getByText(friendPageTourCopy.steps.wishlist.picture)).toBeInTheDocument();
+  });
+
+  it("draws no picture on a filled wishlist", async () => {
+    render(<FriendPage has={{ decks: false, spares: false, wishlistEmpty: false }} />);
+    await arrive();
+    expect(card().querySelector("img")).toBeNull();
   });
 
   it("stays shut once spent with nothing owed, and claims nothing", async () => {
@@ -188,7 +205,6 @@ describe("the Decks and Spares catch-ups (CATCH-UP.md)", () => {
     expect(spend).toHaveBeenCalledWith("friendDecks", []);
     expect(within(card()).getByText(toursCopy.lone.kicker(friendPageTourCopy.steps.decks.place))).toBeInTheDocument();
     expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
-    expect(within(card()).getByText(friendPageTourCopy.again)).toBeInTheDocument();
   });
 
   it("plays Spares alone when it is the one owed", async () => {
