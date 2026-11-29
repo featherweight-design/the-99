@@ -243,35 +243,6 @@ export const explainedCopy = {
     sum: (parts: number[], total: number) => `${parts.join(" + ")} = ${total}.`,
   },
 
-  // ── §5.2 / #346 The committed-card mark ───────────────────────────────
-  // The dot's fill is the channel. These strings are the other two channels: the key that names
-  // each state and the chip's accessible name. Colour is never alone.
-  committed: {
-    /** One clause per dot state, shared by every surface that draws the dots. TWO states now,
-        not three: the committed clause retired with the three-state dot it named, and severity
-        moved to the marker beside each card. One vocabulary for one page — the same colour
-        explained two ways on one screen reads as two different marks.
-
-        The two panels differ in HOW they pick, not in what they say. Role Coverage draws one
-        entry in two forms, `dotFree` while nothing on its four panels carries a marker and
-        `dotOwned` once something does; the synergy panel draws `dotOwned` and `dotUnowned`
-        unconditionally, being the only list in the app that mixes owned and unowned rows.
-
-        NO COUNTS. These replaced a per-panel line that also carried "3 of the 5 shown", which
-        only worked as a footnote under the chips it counted. A key that sits above four panels
-        cannot count for any one of them, and a key is what this is. */
-    /** Drawn while NO marker is anywhere in the four panels. Kept byte-identical
-        to what shipped: `dotOwned` is the honest word once a marker is on screen,
-        but repainting a free player's page to say it would break the one thing
-        this round promised — that a collection covering its decks looks
-        untouched. */
-    dotFree: "Owned and available.",
-    /** Drawn once ANY marker is on screen, because "and available" is then false
-        of a neighbouring chip. */
-    dotOwned: "Owned.",
-    dotUnowned: "Not owned.",
-  },
-
   // ── §5.2 / #347 The Role Coverage sort ────────────────────────────────
   // One control, four panels. Still a menu, but for its sub-lines rather than for a disabled row:
   // ruling 8's justification (an unavailable option needing its reason inline) is gone along with

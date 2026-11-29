@@ -693,7 +693,7 @@ describe("the dot key", () => {
   // *No key asserts availability while a marker is on screen.*
   //
   // Written this way on Design's instruction, and the wording is the reason:
-  // `dotFree` says "Owned and available.", which is a claim about the COMMANDER
+  // `keyFree` says "owned and available", which is a claim about the COMMANDER
   // rather than about the list beneath the key — so it cannot be computed from
   // one panel's cards. A test that counted the role panels would pass the day a
   // third panel starts drawing markers, which is exactly how this broke: the

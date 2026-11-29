@@ -1,9 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  KeyPip,
-  OwnershipDot,
-} from "./ownership-dot";
+import { OwnershipDot } from "./ownership-dot";
 
 function renderDot(ui: React.ReactElement) {
   const { container } = render(ui);
@@ -74,39 +71,5 @@ describe("OwnershipDot", () => {
   it("sizes inline only when a caller computes the size", () => {
     expect(renderDot(<OwnershipDot owned size={7} />).style.width).toBe("7px");
     expect(renderDot(<OwnershipDot owned />).getAttribute("style")).toBeNull();
-  });
-});
-
-describe("KeyPip", () => {
-  // The key renders the dot rather than naming a colour: `--success` is now
-  // redefined by Canopy, so a test naming a hex would be true in five themes.
-  //
-  // Two states, not three. The committed pip retired with the three-state dot —
-  // severity is the marker's job, and the key no longer has a word for it.
-  it("renders the owned dot and stays hidden from assistive tech", () => {
-    const { container } = render(<KeyPip owned />);
-    const wrapper = container.firstElementChild as HTMLElement;
-    expect(wrapper.getAttribute("aria-hidden")).toBe("true");
-    expect((wrapper.firstElementChild as HTMLElement).className).toContain(
-      "bg-[color:var(--success)]",
-    );
-  });
-
-  it("renders the unowned dot dashed and hollow", () => {
-    const { container } = render(<KeyPip owned={false} />);
-    const dot = container.firstElementChild!.firstElementChild as HTMLElement;
-    expect(dot.className).toContain("bg-transparent");
-    expect(dot.className).toContain("border:1px_dashed_var(--fg-locked)");
-  });
-
-  // The offsets `LegendPip` carried, reproduced rather than re-derived: a 6px
-  // circle sits low against 10.5px mono, and Design flagged this baseline as
-  // unverified, so drift here is drift nobody measured.
-  it("keeps the inline offsets the legend has always had", () => {
-    const { container } = render(<KeyPip owned />);
-    const wrapper = container.firstElementChild as HTMLElement;
-    expect(wrapper.style.marginRight).toBe("5px");
-    expect(wrapper.style.top).toBe("-0.5px");
-    expect(wrapper.style.verticalAlign).toBe("baseline");
   });
 });

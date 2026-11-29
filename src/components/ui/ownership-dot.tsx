@@ -1,4 +1,3 @@
-import type { JSX } from "react";
 import { twMerge } from "tailwind-merge";
 
 // Ownership dot — solid green when the card is in the collection, solid
@@ -55,30 +54,5 @@ export function OwnershipDot({
       {...(size === undefined ? {} : { style: { width: size, height: size } })}
       {...(label ? { "aria-label": label } : { "aria-hidden": true })}
     />
-  );
-}
-
-/**
- * A dot inline in a legend sentence.
- *
- * Nudged up half a pixel because a 6px circle sits visually low against 10.5px
- * mono, and given its own right margin so the sentence's word spacing does not
- * have to carry it. Both offsets are `LegendPip`'s, reproduced rather than
- * re-derived — Design flagged this baseline as unverified, so the key sits
- * exactly where it has always sat.
- *
- * Replaces `LegendPip`, which wrapped the retired three-state dot and named its
- * states. The dot is ownership now, so this takes a boolean and the marker
- * beside each row carries severity.
- */
-export function KeyPip({ owned }: { owned: boolean }): JSX.Element {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex items-center"
-      style={{ marginRight: 5, verticalAlign: "baseline", position: "relative", top: -0.5 }}
-    >
-      <OwnershipDot owned={owned} size={6} className="block" />
-    </span>
   );
 }
