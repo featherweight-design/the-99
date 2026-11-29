@@ -25,7 +25,7 @@ export const SHELL_IMPORT =
 
 /** The files that hold an `aria-modal` surface and are deliberately without the phone entry, each with its reason. */
 export const ALLOW = {
-  "src/components/discovery/first-run-tour.tsx": "A tour with its own drawn motion, not a sheet.",
+  "src/components/tour/tour-card.tsx": "The tours' card, with its own drawn motion, not a sheet.",
   "src/components/cards/card-modal.tsx": "The card modal's stack-rise is its own drawn motion.",
   "src/components/decks/guided/guided-run-view.tsx": "The guided run view draws its own motion.",
   "src/components/tracker/sheet.tsx": "Drawn motion in the seat's rotated frame; lane 58 owns the tracker.",
