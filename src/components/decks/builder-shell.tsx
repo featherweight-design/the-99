@@ -10,7 +10,7 @@ import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
 import { landOnDeckTokens, SHOW_DECK_TOKENS } from "./deck-tokens-landing";
 import { useDeckTokens } from "./deck-tokens-context";
 import type { DeckStatsInput } from "../../lib/decks/stats";
-import { printedFaceName } from "../../lib/collection/browse";
+import { printedFaceName, type CardArt } from "../../lib/collection/browse";
 import { useState, useMemo, useCallback, useContext, useEffect, useRef, useTransition } from "react";
 import { deckBodySize } from "../../lib/decks/deck-size";
 import type { DeckDetail } from "../../lib/decks/read";
@@ -365,7 +365,7 @@ const NO_ART: [string, string | null][] = [];
 
 export function BuilderShell({
   mix,
-  deck,
+  deck: served,
   shelf,
   flipDecks,
   flipFacts,
@@ -418,6 +418,34 @@ export function BuilderShell({
   landingRequest = null,
   nearCombos = null,
 }: BuilderShellProps) {
+  // A printing picked in the card details paints on the deck's rows at the press, not when the pick's
+  // server refresh lands (the same pattern as `CollectionClient`). A FRESH SERVER PAYLOAD ALWAYS WINS and
+  // drops the patches on its way past, during render, so the stale art never paints once before it is
+  // corrected. A refused write settles with the art the server still holds, so a rollback arrives here as an
+  // ordinary patch.
+  const [artPicks, setArtPicks] = useState<ReadonlyMap<string, CardArt>>(() => new Map());
+  const [servedSeen, setServedSeen] = useState(served);
+  if (servedSeen !== served) {
+    setServedSeen(served);
+    if (artPicks.size > 0) setArtPicks(new Map());
+  }
+  const onArtChange = useCallback((oracleId: string, art: CardArt | null) => {
+    // Null names no printing to resolve, which is not a statement that the art moved.
+    if (!art) return;
+    setArtPicks((prev) => new Map(prev).set(oracleId, art));
+  }, []);
+  const deck = useMemo(
+    () => artPicks.size === 0
+      ? served
+      : {
+          ...served,
+          cards: served.cards.map((c) => {
+            const art = artPicks.get(c.oracleId);
+            return art ? { ...c, imageUri: art.imageUri, printedName: art.printedName, foil: art.foil } : c;
+          }),
+        },
+    [served, artPicks],
+  );
   // The table's log prefill (Rule 0 PR 8), held here because the Games panel remounts on every tab change.
   const [offeredPrefill, spendPrefill] = useHeldPrefill(gamePrefill);
   // The Tuning intro's `Log a game ›`: the Games tab opens with its log form open, once.
@@ -1709,6 +1737,7 @@ export function BuilderShell({
       comboDeckOracleIds={comboScope}
       comboCommanderOracleIds={comboCommanders}
       deckPrintingPicks={deck.printingPicks ?? null}
+      onArtChange={onArtChange}
     >
       <DeckSiblingsProvider>
       <DeckRowWiringProvider value={LIVE_ROW_WIRING}>

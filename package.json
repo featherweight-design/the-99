@@ -102,6 +102,7 @@
     "probe:carousel-preload": "node scripts/probe-carousel-preload.mjs",
     "probe:carousel-pace": "node scripts/probe-card-carousel-pace.mjs",
     "probe:deck-hero-wash": "node scripts/probe-deck-hero-wash.mjs",
+    "probe:deck-print-pick-sticks": "node scripts/probe-deck-print-pick-sticks.mjs",
     "probe:pwa-offline": "node scripts/probe-pwa-offline.mjs",
     "probe:pwa-install": "node scripts/probe-pwa-install.mjs",
     "probe:stuck-overlay": "node scripts/probe-stuck-overlay.mjs",
