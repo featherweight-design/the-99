@@ -199,7 +199,9 @@ export function CardModalSheet({
       </div>
     ) : null}
     {/* Desktop close button — §Desktop: Close Button. Over a sheet that names itself it
-        becomes the way back to that sheet, in the same slot and on the same plate. */}
+        becomes the way back to that sheet, in the same slot and on the same plate. 
+        z-[3]: these come before the scrolling body in the DOM and form no stacking context of their own, so the
+        body's `relative` tile art (the printings picker) painted over them as it scrolled up. */}
     {back ? (
       <button
         type="button"
@@ -207,7 +209,7 @@ export function CardModalSheet({
         onClick={onClose}
         aria-label={cardSheetCopy.back.a11y(back)}
         data-testid="card-modal-back"
-        className="hidden md:flex absolute items-center gap-[7px] whitespace-nowrap rounded-full bg-[color:var(--surface-raised)] border border-[color:var(--border-strong)] font-mono text-[11px] text-[color:var(--fg)]"
+        className="hidden md:flex absolute z-[3] items-center gap-[7px] whitespace-nowrap rounded-full bg-[color:var(--surface-raised)] border border-[color:var(--border-strong)] font-mono text-[11px] text-[color:var(--fg)]"
         style={{ top: 22, right: 24, height: 34, padding: "0 14px 0 12px" }}
       >
         <span aria-hidden>←</span>
@@ -219,7 +221,7 @@ export function CardModalSheet({
         ref={registerCloseRef}
         onClick={onClose}
         aria-label={cardModalCopy.closeAria}
-        className="hidden md:flex absolute items-center justify-center rounded-full bg-[color:var(--surface-raised)] border border-[color:var(--border-strong)] text-[color:var(--fg-muted)]"
+        className="hidden md:flex absolute z-[3] items-center justify-center rounded-full bg-[color:var(--surface-raised)] border border-[color:var(--border-strong)] text-[color:var(--fg-muted)]"
         style={{ top: 22, right: 24, width: 34, height: 34, fontSize: 15 }}
       >
         ✕

@@ -137,7 +137,10 @@ export function PrintingStrip({
         <div
           ref={row}
           onScroll={measure}
-          className="relative flex gap-[8px] overflow-x-auto pb-[2px]"
+          // overflow-x: auto clips y as well, and the selected thumbnail's ring is a 4px shadow: on md the row
+          // carries 4px of padding on the top and both ends, pulled back by the same negative margin so the
+          // strip's layout does not move. The phone row is unchanged.
+          className="relative flex gap-[8px] overflow-x-auto pb-[2px] md:-mx-[4px] md:-mt-[4px] md:px-[4px] md:pt-[4px]"
           style={{ scrollbarWidth: "none" }}
         >
           {hasTile ? (
