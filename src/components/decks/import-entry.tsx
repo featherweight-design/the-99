@@ -8,7 +8,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importDeck, type ImportCommanderCandidate } from "../../app/decks/import-actions";
 import { deckImportCopy as copy } from "../../lib/copy/deck-import";
@@ -117,6 +117,9 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
   const [pending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { hold, release } = useSkewHold();
+  useEffect(() => {
+    if (!pending) release();
+  }, [pending, release]);
   function openPicker() {
     hold();
     fileInputRef.current?.click();
@@ -189,7 +192,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     // so that is two decks. The ref flips synchronously and closes the gap.
     if (pending || inFlight.current) return;
     inFlight.current = true;
-    release();
+    // Held until the action settles (the effect above releases on `pending` falling): a reload mid-import drops the list.
+    hold();
     // The picker lets the player edit the name, and a failure on the second pass
     // drops them back here. Without this the field would revert to what they
     // typed before the picker and quietly discard the edit.

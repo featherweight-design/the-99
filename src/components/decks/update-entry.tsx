@@ -11,7 +11,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deckImportCopy as copy } from "../../lib/copy/deck-import";
 import { deckPasteCardCount } from "../../lib/decks/paste-count";
@@ -88,6 +88,9 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   const [applying, startApplying] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { hold, release } = useSkewHold();
+  useEffect(() => {
+    if (!comparing && !applying) release();
+  }, [comparing, applying, release]);
   function openPicker() {
     hold();
     fileInputRef.current?.click();
@@ -123,7 +126,8 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   }
 
   function compare() {
-    release();
+    // Held until the action settles (the effect above releases once neither step is pending).
+    hold();
     setFailure(null);
     startComparing(async () => {
       try {
@@ -161,6 +165,7 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   }
 
   function apply(keep: string[], lockedSeen: string[]) {
+    hold();
     setRefused(false);
     startApplying(async () => {
       try {
