@@ -91,7 +91,10 @@ function measureArrows() {
       const r = document.createRange();
       r.setStart(before, 0);
       r.setEnd(before, before.textContent.trimEnd().length);
-      gap = el.getBoundingClientRect().left - r.getBoundingClientRect().right;
+      // An arrow that wrapped onto its own line has no horizontal gap to the label; only a same-line arrow is measured.
+      const rr = r.getBoundingClientRect();
+      const ar = el.getBoundingClientRect();
+      gap = ar.top < rr.bottom - 1 && ar.bottom > rr.top + 1 ? ar.left - rr.right : null;
     }
     out.push({ gap, text: (control.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40), ratio: arrow / label });
   }
