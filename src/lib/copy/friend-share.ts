@@ -52,8 +52,7 @@ export const friendShareCopy = {
     openBody: (name: Name) => personText`${name} shares with you. When they have a copy no deck of theirs is asking for, it shows here.`,
     /** The ask's failure toast. */
     failed: "We couldn’t send that. Try again.",
-    /** E5: the line under the strip, naming a direct share. */
-    /** Null when the share reaches the reader by no road: never a "Shared with ." with no name. */
+    /** E5: the line under the strip, naming each road the share takes. Null when it reaches the reader by none: never a "Shared with ." with no name. */
     line: (direct: boolean, pods: readonly ThirdPartyName[]) =>
       direct ? personText`Shared with ${listNames(["you", ...pods])}.` : pods.length > 0 ? personText`Shared with ${listNames(pods)}.` : null,
   },

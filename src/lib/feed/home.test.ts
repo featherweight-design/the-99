@@ -15,10 +15,21 @@ vi.mock("../social/spare-offers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../social/spare-offers")>()),
   loadIncomingOffers: marks.offers,
 }));
+const share = vi.hoisted(() => ({
+  box: vi.fn(async (..._a: unknown[]): Promise<{ shared: boolean } | null> => null),
+  list: vi.fn(async (..._a: unknown[]): Promise<{ lines: { onWishlist: boolean }[] } | null> => null),
+  capture: vi.fn(),
+}));
+vi.mock("../social/spares", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../social/spares")>()),
+  loadFriendShareBox: share.box,
+  loadFriendSpareList: share.list,
+}));
+vi.mock("../sentry/capture", async (importOriginal) => ({ ...(await importOriginal<typeof import("../sentry/capture")>()), captureServerError: share.capture }));
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -333,6 +344,68 @@ describe("withSpareShareDetails (Share my spares, PR C)", () => {
     if (!out.chosen) throw new Error("chosen");
     expect(out.items[0]).toBe(plain);
     expect(out.items[1]).toBe(ask);
+  });
+  it("drops a granted row whose grant is gone, the lead included, and keeps the rest", () => {
+    const plain = view({ key: "s", kind: "new-set" });
+    const gone = view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } });
+    const out = withSpareShareDetails({ chosen: true, on: ["spare-share"], lead: gone, items: [plain, gone], unseen: 2 }, new Map([["g", { gone: true }]]));
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.lead).toBeNull();
+    expect(out.items).toEqual([plain]);
+  });
+});
+
+describe("spareShareDetails (Share my spares, PR C)", () => {
+  const colin = { publicId: "p_colin", displayName: named("Colin") };
+  const feed = (...items: FeedView[]): HomeFeed => ({ chosen: true, on: ["spare-share"], lead: null, items, unseen: items.length });
+  beforeEach(() => { share.box.mockReset(); share.list.mockReset(); share.capture.mockReset(); });
+
+  it("reads the box for an ask and the list for a granted row, counting the wishlist matches", async () => {
+    share.box.mockResolvedValue({ shared: true });
+    share.list.mockResolvedValue({ lines: [{ onWishlist: true }, { onWishlist: false }, { onWishlist: true }] });
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }),
+      view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(share.box).toHaveBeenCalledWith("u_reader", "p_colin");
+    expect(share.list).toHaveBeenCalledWith("u_reader", "p_colin", true);
+    expect(out.get("a")).toEqual({ shared: true });
+    expect(out.get("g")).toEqual({ counts: { spares: 3, wanted: 2 } });
+  });
+
+  it("reads once per friend and event, however many of that friend's rows the page holds", async () => {
+    share.list.mockResolvedValue({ lines: [] });
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "g1", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+      view({ key: "g2", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(share.list).toHaveBeenCalledTimes(1);
+    expect(out.get("g1")).toEqual({ counts: { spares: 0, wanted: 0 } });
+    expect(out.get("g2")).toEqual({ counts: { spares: 0, wanted: 0 } });
+  });
+
+  it("marks a granted row gone when the grant is, and an unshared ask not shared", async () => {
+    share.box.mockResolvedValue(null);
+    share.list.mockResolvedValue(null);
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }),
+      view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(out.get("a")).toEqual({ shared: false });
+    expect(out.get("g")).toEqual({ gone: true });
+  });
+
+  it("leaves a row with no detail on a failed read, reports it, and never drops the row", async () => {
+    share.list.mockRejectedValue(new Error("db down"));
+    const out = await spareShareDetails("u_reader", feed(view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } })));
+    expect(out.has("g")).toBe(false);
+    expect(share.capture).toHaveBeenCalledWith("feed.spare-share-detail", expect.any(Error));
+  });
+
+  it("reads nothing on a feed with no spare-share row", async () => {
+    await spareShareDetails("u_reader", feed(view({ key: "s", kind: "new-set" })));
+    expect(share.box).not.toHaveBeenCalled();
+    expect(share.list).not.toHaveBeenCalled();
   });
 });
 

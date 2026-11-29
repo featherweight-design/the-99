@@ -455,32 +455,44 @@ export async function loadHomeFeed(
   return waiting ? withAsks(detailed, incoming) : detailed;
 }
 
-type SpareShareDetail = { shared?: boolean; counts?: { spares: number; wanted: number } };
+type SpareShareDetail = { shared?: boolean; counts?: { spares: number; wanted: number }; gone?: true };
 
 /**
  * Each spare-share row's live detail, by item key, read when Home is (G6): an ask, whether the reader shares with the
  * asker directly now (the receipt); granted, how many cards the sharer spares the reader and how many are on the
- * reader's wishlist, by the friend page's own read (the grant joined on the reader). One read per friend named, and
- * none on a feed with no spare-share row.
+ * reader's wishlist, by the friend page's own read (the grant joined on the reader). One read per friend and event,
+ * however many of that friend's rows the page holds, and none on a feed with no spare-share row. A granted row whose
+ * grant is gone (the list reads null: unshared or unfriended) is marked `gone`, and `withSpareShareDetails` drops it.
  */
-async function spareShareDetails(userId: string, feed: HomeFeed): Promise<Map<string, SpareShareDetail>> {
+export async function spareShareDetails(userId: string, feed: HomeFeed): Promise<Map<string, SpareShareDetail>> {
   const out = new Map<string, SpareShareDetail>();
   if (!feed.chosen) return out;
   const rows = [...(feed.lead ? [feed.lead] : []), ...feed.items].filter((v) => v.spareShare && v.friend);
-  // A failed read leaves that row as its push said (no receipt, no counts) rather than failing Home, and is reported.
-  await Promise.all(rows.map(async (v) => {
-    const publicId = v.friend!.publicId;
-    try {
-      if (v.spareShare!.event === "ask") {
-        const box = await loadFriendShareBox(userId, publicId);
-        out.set(v.key, { shared: box?.shared === true });
-      } else {
+  const reads = new Map<string, Promise<SpareShareDetail | null>>();
+  const read = (event: SpareShareEvent, publicId: string): Promise<SpareShareDetail | null> => {
+    const key = `${event}:${publicId}`;
+    const cached = reads.get(key);
+    if (cached) return cached;
+    // A failed read leaves that row as its push said (no receipt, no counts) rather than failing Home, and is reported.
+    const next = (async (): Promise<SpareShareDetail | null> => {
+      try {
+        if (event === "ask") {
+          const box = await loadFriendShareBox(userId, publicId);
+          return { shared: box?.shared === true };
+        }
         const list = await loadFriendSpareList(userId, publicId, true);
-        if (list) out.set(v.key, { counts: { spares: list.lines.length, wanted: list.lines.filter((l) => l.onWishlist).length } });
+        return list ? { counts: { spares: list.lines.length, wanted: list.lines.filter((l) => l.onWishlist).length } } : { gone: true };
+      } catch (e) {
+        captureServerError("feed.spare-share-detail", e);
+        return null;
       }
-    } catch (e) {
-      captureServerError("feed.spare-share-detail", e);
-    }
+    })();
+    reads.set(key, next);
+    return next;
+  };
+  await Promise.all(rows.map(async (v) => {
+    const d = await read(v.spareShare!.event, v.friend!.publicId);
+    if (d) out.set(v.key, d);
   }));
   return out;
 }
@@ -490,9 +502,12 @@ export function withSpareShareDetails(feed: HomeFeed, details: ReadonlyMap<strin
   if (!feed.chosen || details.size === 0) return feed;
   const attach = (v: FeedView): FeedView => {
     const d = v.spareShare ? details.get(v.key) : undefined;
-    return d && v.spareShare ? { ...v, spareShare: { ...v.spareShare, ...d } } : v;
+    if (!d || !v.spareShare) return v;
+    const { gone: _gone, ...rest } = d;
+    return { ...v, spareShare: { ...v.spareShare, ...rest } };
   };
-  return { ...feed, lead: feed.lead && attach(feed.lead), items: feed.items.map(attach) };
+  const live = (v: FeedView) => !(v.spareShare && details.get(v.key)?.gone);
+  return { ...feed, lead: feed.lead && live(feed.lead) ? attach(feed.lead) : null, items: feed.items.filter(live).map(attach) };
 }
 
 /**

@@ -392,7 +392,7 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
       )).reverse()}
       {item.kind === "spare-share" ? (
         // A spares ask or share has no card: a card back, face down (N1), under the friend's face.
-        <span data-feed-card-back className="relative box-border block h-[64px] w-[46px] rounded-[4px] bg-[color:var(--surface-raised)] shadow-[0_2px_6px_rgba(0,0,0,.45)] [border:1px_solid_var(--border-strong)]">
+        <span data-feed-card-back className="relative box-border block h-[64px] w-[46px] rounded-[4px] bg-[color:var(--surface-raised)] [border:1px_solid_var(--border-strong)]">
           <span className="absolute inset-[4px] rounded-[3px] [border:1px_solid_var(--accent-dim)]" />
           <span className="absolute left-[17px] top-[26px] box-border h-[10px] w-[10px] rotate-45 [border:1.5px_solid_var(--accent-dim)]" />
         </span>
@@ -490,7 +490,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
         line: (
           <>
             <PersonText text={fs.receiptLine(shareAsk.displayName)} />{" "}
-            <Link href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} data-feed-receipt-link className="font-medium text-[color:var(--accent-text)] no-underline">
+            <Link href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} data-feed-receipt-link className="text-[color:var(--accent-text)] no-underline">
               <PersonText text={fs.receiptLink(shareAsk.displayName)} />
             </Link>
           </>
@@ -514,7 +514,8 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const sale = item.post?.sale;
   const drop = sale && item.kind === "secret-lair" && saleAhead(sale, new Date(now)) ? dropLines(sale, new Date(now), zone) : null;
   const ageInk = drop?.state === "queue" && !when ? "text-[color:var(--accent-text)]" : drop?.state === "live" && !when ? "text-[color:var(--success)]" : "text-[color:var(--fg-locked)]";
-  const kickerInk = !item.unseen || shareReceipt ? "text-[color:var(--fg-locked)]" : waiting || shareOpen ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]";
+  // An open spares ask keeps the accent until it is answered, seen or not (the N1 board caption).
+  const kickerInk = shareOpen ? "text-[color:var(--accent-text)]" : !item.unseen || shareReceipt ? "text-[color:var(--fg-locked)]" : waiting ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]";
   return (
     <li
       data-feed-item={item.kind}
