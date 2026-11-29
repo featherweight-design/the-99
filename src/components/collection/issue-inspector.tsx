@@ -118,8 +118,9 @@ export function IssueInspector({
     return () => clearTimeout(t);
   }, [rawQuery]);
 
-  // Focus trap + Esc + focus-return + first-focus = filter input.
-  useDialogA11y(dialogRef, onClose, { initialFocusRef: filterInputRef });
+  // Focus trap + Esc + focus-return. Opening does not focus the filter: on a phone that raised the keyboard
+  // over the list the reader came to read, so focus starts on the first control and they search when they choose.
+  useDialogA11y(dialogRef, onClose);
 
   // Filter resets on tab switch (per handoff decision #7).
   // `source` distinguishes click (→ jump focus to filter so typing continues)
