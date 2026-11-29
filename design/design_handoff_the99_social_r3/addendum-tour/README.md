@@ -18,6 +18,9 @@ The tour runs on the page as it is. A lit section that is still empty is lit any
 
 The pictures are captures checked in per theme, like `tour-commanders` and its siblings. `Colin` is the friend's `ThirdPartyName` throughout.
 
+### Catch-up stops
+Pods (before a first friend) and a friend's Decks and Spares (while the friend has none) are skipped when their tour runs and play once, alone, when the section first appears: see `CATCH-UP.md`.
+
 ### Per-friend sharing (#3475)
 The boards predate the per-friend share box merged in #3475. The Spares stop lights the Spares tab only; if the share box changes what that tab says when spares aren't shared, the Spares stop's body should still read true (copy review).
 
