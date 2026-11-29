@@ -16,6 +16,12 @@ describe("the target registry", () => {
       "tour:welcome",
       "tour:friends",
       "tour:install",
+      "tour:collection-cards",
+      "tour:collection-sets",
+      "tour:collection-proxies",
+      "tour:collection-history",
+      "tour:collection-wishlist",
+      "tour:collection-add",
     ]);
     expect(new Set(TARGETS).size).toBe(TARGETS.length);
   });

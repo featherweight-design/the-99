@@ -18,6 +18,8 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
+import { TargetBox } from "../discovery/targets-provider";
+import type { TargetId } from "../../lib/discovery/targets";
 
 export type PlaceTab = {
   place: string;
@@ -40,6 +42,7 @@ export function PlaceStrip({
   testIdPrefix,
   frame = PLACE_STRIP_FRAME,
   fill = false,
+  targets,
   children,
 }: {
   tabs: readonly PlaceTab[];
@@ -56,6 +59,8 @@ export function PlaceStrip({
    * label (`min-w-max`, in place of the 44px floor every phone tab already clears), so a strip too narrow for them scrolls.
    */
   fill?: boolean;
+  /** A page tour's stop per tab, by `place` (walkthroughs plan, PR C): each named tab registers as that target. */
+  targets?: Partial<Record<string, TargetId>>;
   /** The trailing control beside the tabs (Collection's `Add +` / Replace); inside the strip's scroll row. */
   children?: React.ReactNode;
 }) {
@@ -79,6 +84,7 @@ export function PlaceStrip({
     >
       {tabs.map((tab) => {
         const on = tab.place === effective;
+        const target = targets?.[tab.place];
         return (
           <Link
             key={tab.place}
@@ -87,7 +93,7 @@ export function PlaceStrip({
             data-testid={`${testIdPrefix}-${tab.place}`}
             onNavigate={() => setPending(tab.place)}
             className={[
-              `flex min-w-[44px] items-center justify-center ${fill ? "max-md:grow max-md:basis-0 max-md:min-w-max whitespace-nowrap" : ""} ${compact ? "px-[7px]" : "px-[11px]"} md:px-[10px] text-[14px]`,
+              `${target ? "relative " : ""}flex min-w-[44px] items-center justify-center ${fill ? "max-md:grow max-md:basis-0 max-md:min-w-max whitespace-nowrap" : ""} ${compact ? "px-[7px]" : "px-[11px]"} md:px-[10px] text-[14px]`,
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]",
               on
                 ? "font-semibold text-[color:var(--fg)] shadow-[inset_0_-2px_0_var(--accent)]"
@@ -111,6 +117,7 @@ export function PlaceStrip({
               </span>
             )}
             <PendingReporter href={tab.href} />
+            {target && <TargetBox id={target} />}
           </Link>
         );
       })}

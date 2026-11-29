@@ -83,6 +83,21 @@ describe("placeCard, against the boards' step geometry", () => {
     expect(placeCard("below-start", null, card, FRAME)).toEqual({ x: (1280 - CARD_W) / 2, y: (800 - 260) / 2 });
   });
 
+  it("puts a page tour's card 18px under the slot's cutout, at the control's start (walkthroughs decision 13)", () => {
+    // The cutout's 5px of room, then 18: 23 under the control's own box.
+    expect(placeCard("under", { x: 120, y: 90, w: 60, h: 36 }, card, FRAME)).toEqual({ x: 120, y: 90 + 36 + 23 });
+  });
+
+  it("right-aligns an under card to the control when left-aligned would leave the frame", () => {
+    const p = placeCard("under", { x: 1100, y: 90, w: 140, h: 36 }, card, FRAME);
+    expect(p).toEqual({ x: 1100 + 140 - CARD_W, y: 149 });
+  });
+
+  it("clamps an under card into the frame when there is no room below", () => {
+    const p = placeCard("under", { x: 120, y: 700, w: 60, h: 36 }, card, FRAME);
+    expect(p.y).toBe(800 - 260 - 14);
+  });
+
   it("keeps the card 14px inside the frame", () => {
     const p = placeCard("beside", { x: 1200, y: 2, w: 38, h: 38 }, card, FRAME);
     expect(p.x).toBe(1280 - CARD_W - 14);

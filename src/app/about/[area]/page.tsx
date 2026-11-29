@@ -31,6 +31,9 @@ import { loadCardInput, switchesOn } from "../../../lib/discovery/showcase-input
 import { requestFlags } from "../../../lib/flags/request";
 import { resolveTheme } from "../../../lib/theme/server";
 import { AreaPage } from "../../../components/about/pages/area-page";
+import { tourAgainCopy } from "../../../lib/copy/discovery";
+import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { getCollectionStats } from "../../../lib/home/summary";
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 
 const isArea = (v: string): v is AboutArea => (ABOUT_AREA_IDS as readonly string[]).includes(v);
@@ -57,12 +60,15 @@ export default async function AboutAreaRoute({
   const here = toolIdsIn(visible, switchesOn(env), area);
   const from = safeFrom(query[FROM_PARAM]);
   const deckId = from === null ? null : deckIdOf(from);
-  const [theme, cardInput, seen, deckName] = await Promise.all([
+  const [theme, cardInput, seen, deckName, collectionStats] = await Promise.all([
     resolveTheme(),
     here.length > 0 ? loadCardInput(userId, env, undefined, here) : null,
     aboutSeen(userId),
     deckId === null ? null : ownDeckName(userId, deckId),
+    // Collection's head press needs cards to tour (walkthroughs decision 7); no other page reads them.
+    area === "collection" ? getCollectionStats(userId) : null,
   ]);
+  const tours = collectionStats && collectionStats.uniqueCards > 0 ? [{ href: COLLECTION_TOUR_HREF, label: tourAgainCopy.aboutPress }] : [];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;
   const tools = cardInput ? pageTools(visible, cardInput, area) : new Map<string, PageToolCard[]>();
@@ -98,7 +104,7 @@ export default async function AboutAreaRoute({
   const owed = after.version > seen.version || claimed.length > 0;
   return (
     <>
-      <AreaPage area={area} sections={sections} theme={theme} landable={landable} initialLit={initialLit} back={back} />
+      <AreaPage area={area} sections={sections} theme={theme} landable={landable} initialLit={initialLit} back={back} tours={tours} />
       <RecordPageVisit area={area} owed={owed} keys={heldAnswer(visible, seen, null)} claimed={claimed} />
     </>
   );

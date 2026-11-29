@@ -221,6 +221,17 @@ async function run(page, steps) {
         .first()
         .click({ timeout: 15_000 });
     }
+    // A press on the tour card's own control (Next, Back): the card portals to `<body>`, outside `<main>`, so
+    // `clickRole` (page-scoped) never finds it. Scoped to the card marked `data-tour-card`, so the page's own Next can
+    // never stand in for it; the value is the control's accessible name, a regex as `clickRole`'s is.
+    if (step.clickTour !== undefined) {
+      if (typeof step.clickTour !== "string") throw new Error("clickTour takes the control's accessible name");
+      await page
+        .locator("[data-tour-card]")
+        .getByRole("button", { name: new RegExp(expand(step.clickTour, "clickTour", { forRegex: true })) })
+        .first()
+        .click({ timeout: 15_000 });
+    }
     // A field a surface only reaches its interesting state through typing — the
     // set panel narrows its list as you type, and an empty field shows every set.
     if (step.fill !== undefined) {

@@ -49,6 +49,8 @@ import { collectionTabsCopy } from "../../lib/copy/collection";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { refreshCollectionHeader } from "../../app/collection/actions";
 import { wishlistCopy } from "../../lib/copy/wishlist";
+import { TargetBox } from "../discovery/targets-provider";
+import type { TargetId } from "../../lib/discovery/targets";
 
 export type CollectionPlace = "cards" | "sets" | "proxies" | "history" | "wishlist";
 
@@ -59,6 +61,15 @@ const TABS: { place: CollectionPlace; href: string; label: string }[] = [
   { place: "history", href: "/collection/history", label: collectionEditCopy.head.historyTab },
   { place: "wishlist", href: "/collection/wishlist", label: wishlistCopy.tab },
 ];
+
+/** The tour's stop on each tab (walkthroughs plan, PR C); `Add cards` registers on both of its buttons below. */
+export const TAB_TARGETS: Record<CollectionPlace, TargetId> = {
+  cards: "tour:collection-cards",
+  sets: "tour:collection-sets",
+  proxies: "tour:collection-proxies",
+  history: "tour:collection-history",
+  wishlist: "tour:collection-wishlist",
+};
 
 /**
  * Which tabs the strip draws. Sets is ABSENT, not disabled, on an empty collection, as the
@@ -242,10 +253,11 @@ export function CollectionPlaceHead({
               onClick={openAdd}
               aria-haspopup="dialog"
               data-testid="collection-add"
-              className="inline-flex items-center gap-[6px] text-[13px] px-[16px] py-[9px]"
+              className="relative inline-flex items-center gap-[6px] text-[13px] px-[16px] py-[9px]"
             >
               <span aria-hidden className="text-[15px] leading-none">+</span>
               {collectionEditCopy.head.add}
+              <TargetBox id="tour:collection-add" />
             </GhostButton>
           </div>
         ) : hasCollection ? (
@@ -261,7 +273,7 @@ export function CollectionPlaceHead({
 
       {/* Place navigation, so a nav of links rather than ARIA tabs (E10): `PlaceStrip`. */}
       {/* On the phone the tabs share the strip's width equally, `Add +` keeping its own width at the end (Hugh, 2026-11-24). */}
-      <PlaceStrip tabs={tabs} current={current} ariaLabel={collectionTabsCopy.regionAria} testIdPrefix="collection-tab" fill>
+      <PlaceStrip tabs={tabs} current={current} ariaLabel={collectionTabsCopy.regionAria} testIdPrefix="collection-tab" fill targets={TAB_TARGETS}>
         {hasCollection && editEnabled ? (
           // The strip has room for one trailing control beside the tabs: `Add +`, where `↻ Replace`
           // does not fit; the upload moves into the sheet (B0). Its name keeps the visible word.
@@ -273,9 +285,10 @@ export function CollectionPlaceHead({
             aria-label={collectionEditCopy.head.add}
             data-testid="collection-add-phone"
             data-about-press=""
-            className="md:hidden ml-auto flex min-h-[44px] cursor-pointer items-center whitespace-nowrap px-[10px] text-[13px] text-[color:var(--accent-text)]"
+            className="relative md:hidden ml-auto flex min-h-[44px] cursor-pointer items-center whitespace-nowrap px-[10px] text-[13px] text-[color:var(--accent-text)]"
           >
             {collectionEditCopy.head.addShort}
+            <TargetBox id="tour:collection-add" />
           </button>
         ) : hasCollection ? (
           <a

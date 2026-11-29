@@ -23,6 +23,9 @@ import { collectionHasHistory } from "../../../lib/collection/history";
 import { perfRead } from "../../../lib/perf/timing";
 import { CollectionPlaceHead } from "../../../components/collection/collection-place-head";
 import { CollectionContentScope } from "../../../components/collection/collection-content-scope";
+import { CollectionTour } from "../../../components/collection/collection-tour";
+import { readPageTours } from "../../../lib/discovery/page-tours";
+import { captureServerError } from "../../../lib/sentry/capture";
 
 export default async function CollectionListLayout({
   children,
@@ -32,12 +35,19 @@ export default async function CollectionListLayout({
   const userId = await requireUserId();
   // The reader's zone (`the99_tz`), read in the body: the head label and the Date added figures count their calendar days.
   const timeZone = await resolveZone();
-  const [stats, lastUpdated, historyHasEntries] = await Promise.all([
+  const [stats, lastUpdated, historyHasEntries, toursSeen] = await Promise.all([
     getCollectionStats(userId),
     perfRead("collection.lastUpdated", () => getCollectionLastUpdated(userId)),
     // The History tab's gate on an empty collection.
     perfRead("collection.hasHistory", () => collectionHasHistory(userId)),
+    // Collection's tour stamp (walkthroughs plan, PR C): the tour is due once, with cards in. An optional tour never
+    // fails the page: a stamp that cannot be read keeps the tour shut.
+    perfRead("collection.pageTours", () => readPageTours(userId)).catch((e: unknown) => {
+      captureServerError("collection.page-tours", e);
+      return null;
+    }),
   ]);
+  const hasCards = stats.uniqueCards > 0;
   // Formatted here rather than handed down as a raw `Date`: the head is a Client Component
   // and would otherwise recompute the label against the browser's clock and timezone on
   // hydration, which can disagree with what this server render produced.
@@ -48,6 +58,7 @@ export default async function CollectionListLayout({
       <ZoneProvider zone={timeZone}>
         <CollectionContentScope>{children}</CollectionContentScope>
       </ZoneProvider>
+      <CollectionTour due={hasCards && toursSeen !== null && toursSeen.collection === null} cards={hasCards} />
     </>
   );
 }
