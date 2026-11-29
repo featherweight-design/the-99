@@ -2381,6 +2381,23 @@ export const userPrefs = pgTable(
      */
     tuningIntroSeenAt: timestamp("tuning_intro_seen_at", { withTimezone: true }),
     /**
+     * When this reader's page tours were spent (walkthroughs plan `2026-11-29-walkthroughs.md`, decision 16,
+     * `lib/discovery/page-tours.ts`): Collection, their own deck, Friends and a friend's page. Each is written once,
+     * only while null, because of the stamp trigger above. Null is a tour never taken.
+     */
+    collectionTourSeenAt: timestamp("collection_tour_seen_at", { withTimezone: true }),
+    deckTourSeenAt: timestamp("deck_tour_seen_at", { withTimezone: true }),
+    friendsTourSeenAt: timestamp("friends_tour_seen_at", { withTimezone: true }),
+    friendPageTourSeenAt: timestamp("friend_page_tour_seen_at", { withTimezone: true }),
+    /**
+     * When this reader saw the stops that can play as a catch-up (decisions 17 and 18): Pods on Friends, and a friend's
+     * Decks and Spares. Stamped by the tour that showed the stop, or by the catch-up itself, once, only while null.
+     * Null with the tour spent is a catch-up owed.
+     */
+    podsStopSeenAt: timestamp("pods_stop_seen_at", { withTimezone: true }),
+    friendDecksStopSeenAt: timestamp("friend_decks_stop_seen_at", { withTimezone: true }),
+    friendSparesStopSeenAt: timestamp("friend_spares_stop_seen_at", { withTimezone: true }),
+    /**
      * The fewest spare copies of a card this reader offers to friends (menu and Home G3, Settings' Spares
      * stepper, 1 to 9). 1 is every spare, the behavior before the setting existed. Read for a FRIEND only
      * through `src/lib/social/` (`loadFriendSpares`), and written only when it changes, because of the
