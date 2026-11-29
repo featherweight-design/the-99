@@ -11,7 +11,7 @@
 // halo ring and the dialog.
 //
 // Lone mode (decision 23) is a mode of this card, never a second component: a catch-up stop playing alone, or a run of
-// one stop. Its kicker has no count, its ✕ is labelled `Close`, the diamond row is hidden but keeps its `Step 1 of 1`
+// one stop. Its kicker has no count, its ✕ is labelled `Close to skip`, the diamond row is hidden but keeps its `Step 1 of 1`
 // label, and Finish stands alone.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";

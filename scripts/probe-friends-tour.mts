@@ -12,7 +12,7 @@
 //   5. About › Friends' `Take the tour →` press lands on `/friends` with the tour open and `?tour=1` stripped, and a
 //      direct `/friends?tour=1` replays it;
 //   6. the Pods catch-up: with the tour spent and the Pods mark null, a reader who has a friend or pod sees one lone
-//      card (`data-tour-lone`, kicker `New · Friends`, ✕ labelled `Close`) over Pods, and a reload does not reopen it.
+//      card (`data-tour-lone`, kicker `New · Friends`, ✕ labelled `Close to skip`) over Pods, and a reload does not reopen it.
 //      Skipped, with a note, on an account with no friend and no pod (Pods is not drawn): use an account that has one.
 // Writes only its own account's `user_prefs` marks (friends_tour_seen_at, pods_stop_seen_at), resetting them through
 // `PROBE_DATABASE_URL` (the dev server's database), which is refused on production, staging and local-dev by

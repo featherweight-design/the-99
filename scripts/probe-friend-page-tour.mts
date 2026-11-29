@@ -11,7 +11,7 @@
 //   5. About › Friends' `Tour a friend's page →` press lands on a friend's page with the tour open and `?tour=1`
 //      stripped, and a direct `/friends/<id>?tour=1` replays it;
 //   6. the catch-ups: with the tour spent and both catch-up marks null, each open plays at most one lone card
-//      (`data-tour-lone`, ✕ labelled `Close`), Decks before Spares (decision 24), each only when that tab was a stop in
+//      (`data-tour-lone`, ✕ labelled `Close to skip`), Decks before Spares (decision 24), each only when that tab was a stop in
 //      step 1, and a third open plays nothing.
 // Writes only its own account's `user_prefs` marks (friend_page_tour_seen_at, friend_decks_stop_seen_at,
 // friend_spares_stop_seen_at), resetting them through `PROBE_DATABASE_URL` (the dev server's database), which is refused
