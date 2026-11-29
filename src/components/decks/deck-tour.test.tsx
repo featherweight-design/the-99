@@ -37,14 +37,14 @@ function Lit({ id, label }: { id: TargetId; label: string }) {
 function Deck({ due = true, next = true, mix = true, tabs = true }: { due?: boolean; next?: boolean; mix?: boolean; tabs?: boolean }) {
   return (
     <TargetsProvider>
-      {next && <Lit id="tour:deck-next" label="Next step" />}
-      {mix && <Lit id="tour:deck-mix" label="Recommended mix" />}
+      {next && <Lit id="tour:deck-next" label={deckTourCopy.steps.next.place} />}
+      {mix && <Lit id="tour:deck-mix" label={deckTourCopy.steps.mix.place} />}
       {tabs && (
         <div>
-          <Lit id="tour:deck-deck" label="Your deck" />
-          <Lit id="tour:deck-analysis" label="Analysis" />
-          <Lit id="tour:deck-tuning" label="Tuning" />
-          <Lit id="tour:deck-games" label="Games" />
+          <Lit id="tour:deck-deck" label={deckTourCopy.steps.deck.place} />
+          <Lit id="tour:deck-analysis" label={deckTourCopy.steps.analysis.place} />
+          <Lit id="tour:deck-tuning" label={deckTourCopy.steps.tuning.place} />
+          <Lit id="tour:deck-games" label={deckTourCopy.steps.games.place} />
         </div>
       )}
       <DeckTour due={due} />
