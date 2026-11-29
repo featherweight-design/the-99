@@ -301,7 +301,8 @@ export function TourCard({
                 />
               ))}
           </span>
-          <span className="flex flex-none gap-[8px]">
+          {/* `ml-auto`: the lone card's sr-only label leaves the flow, so the presses would start at the left. */}
+          <span className="ml-auto flex flex-none gap-[8px]">
             {index > 0 && (
               <button
                 type="button"

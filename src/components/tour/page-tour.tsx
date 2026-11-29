@@ -16,6 +16,10 @@
 // catch-up is never owed after a run that showed it (decision 18). A catch-up (PR E's Pods) is this same run over its
 // one stop, with `catchUp`: the lone card's `New · Place` kicker, and an ask (`?tour=1`) is never its to take. A lit
 // section that is empty carries its picture, chosen by the page (`picture`), as Home's cards do (decision 25).
+//
+// A stop's title and body may name a friend (PR F, a friend's page): they are `personText` parts, drawn by `PersonText`,
+// so the name reaches the card and its announce as an element and never as a string (decision 9). A run with no stops
+// neither opens nor is spent (decision 21).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
@@ -27,6 +31,7 @@ import type { CatchUpStop, PageTourKey } from "../../lib/discovery/page-tours";
 import type { TargetId } from "../../lib/discovery/targets";
 import { PICTURE_FOCUS, phoneDock, tourPictureSrc, type Picture } from "../../lib/discovery/tour-steps";
 import { DEFAULT_THEME } from "../../lib/theme/themes";
+import { PersonText, type PersonParts } from "../../lib/person-name";
 import { overPageCount, subscribeOverPage } from "../../lib/moments/hold";
 import { takeVisit, withVisitLock } from "../../lib/moments/visit";
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -48,11 +53,11 @@ export type PageTourStop<K extends string> = TourStop & {
 
 export type PageTourCopy<K extends string> = {
   /** `picture` and `pictureAlt`: the caption and alt text of a stop that can carry a picture. */
-  steps: Record<K, { place: string; title: string; body: string; picture?: string; pictureAlt?: string }>;
+  steps: Record<K, { place: string; title: string | PersonParts; body: string | PersonParts; picture?: string; pictureAlt?: string }>;
   /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
   lit: Record<K, string>;
-  /** The last stop's foot. */
-  again: string;
+  /** The last stop's foot. A tour with no foot lines (a friend's page, PR F) leaves it out. */
+  again?: string;
 };
 
 export type PageTourProps<K extends string> = {
@@ -64,8 +69,8 @@ export type PageTourProps<K extends string> = {
   /** Every stop, in page order. */
   stops: readonly PageTourStop<K>[];
   copy: PageTourCopy<K>;
-  /** Stop 1's foot for a run of `count` stops. */
-  foot: (count: number) => string;
+  /** Stop 1's foot for a run of `count` stops. A tour with no foot lines leaves it out. */
+  foot?: (count: number) => string;
   /** The control to wait for before claiming: one the page always draws. The first stop's by default. */
   waitFor?: TargetId;
   /** A catch-up stop playing alone (`CATCH-UP.md`): the lone card's `New` kicker, and `?tour=1` is left to the tour. */
@@ -122,7 +127,8 @@ export function PageTour<K extends string>(props: PageTourProps<K>) {
     mirrorUrl(url, window.history.state);
   }, [asked, runs]);
   // Nothing to tour (decision 7): an ask is stripped and ignored.
-  if (!ready || (!due && runs === 0)) return null;
+  // No stop to show (decision 21): nothing opens and nothing is claimed.
+  if (!ready || props.stops.length === 0 || (!due && runs === 0)) return null;
   return <PageTourOpen key={runs} again={runs > 0} {...props} />;
 }
 
@@ -262,14 +268,14 @@ function PageTourCard<K extends string>({
 
   const step = copy.steps[stop.key];
   const count = stops.length;
-  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor(count) : null;
+  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor?.(count) : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard
       run={tour}
       place={step.place}
-      title={step.title}
-      body={step.body}
+      title={<PersonText text={step.title} />}
+      body={<PersonText text={step.body} />}
       lit={tour.rect ? tourCopy.litAria(copy.lit[stop.key]) : null}
       catchUp={catchUp}
       onEnd={onEnd}

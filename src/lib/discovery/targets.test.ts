@@ -33,6 +33,9 @@ describe("the target registry", () => {
       "tour:friends-requests",
       "tour:friends-list",
       "tour:friends-pods",
+      "tour:friend-decks",
+      "tour:friend-wishlist",
+      "tour:friend-spares",
     ]);
     expect(new Set(TARGETS).size).toBe(TARGETS.length);
   });

@@ -36,6 +36,8 @@ import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { getCollectionStats } from "../../../lib/home/summary";
+import { friendPageTourCopy, friendPageTourHref } from "../../../lib/copy/friend-page-tour";
+import { firstFriendPublicId } from "../../../lib/social/first-friend";
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 
 const isArea = (v: string): v is AboutArea => (ABOUT_AREA_IDS as readonly string[]).includes(v);
@@ -62,7 +64,7 @@ export default async function AboutAreaRoute({
   const here = toolIdsIn(visible, switchesOn(env), area);
   const from = safeFrom(query[FROM_PARAM]);
   const deckId = from === null ? null : deckIdOf(from);
-  const [theme, cardInput, seen, deckName, collectionStats, latestDeck] = await Promise.all([
+  const [theme, cardInput, seen, deckName, collectionStats, latestDeck, firstFriend] = await Promise.all([
     resolveTheme(),
     here.length > 0 ? loadCardInput(userId, env, undefined, here) : null,
     aboutSeen(userId),
@@ -71,6 +73,8 @@ export default async function AboutAreaRoute({
     area === "collection" ? getCollectionStats(userId) : null,
     // Decks' head press tours the reader's latest deck, and is absent with none (decisions 7 and 11).
     area === "decks" ? latestOwnDeckId(userId) : null,
+    // Friends' second head press tours the first friend's page, and is absent with no friend (PR F, decision 7).
+    area === "friends" ? firstFriendPublicId(userId) : null,
   ]);
   // Each area's head press, keyed on the area so one area's read never draws another's press.
   const tourHref =
@@ -88,6 +92,8 @@ export default async function AboutAreaRoute({
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;
   const tools = cardInput ? pageTools(visible, cardInput, area) : new Map<string, PageToolCard[]>();
+  // After the area's own press: `Tour a friend's page →`, on the friend the friends list shows first.
+  const friendPageTours = firstFriend ? [{ href: friendPageTourHref(firstFriend), label: friendPageTourCopy.aboutPress }] : [];
   const cardOf = (card: PageToolCard): PageCard => ({
     card,
     phone: shotFor(theme, toolShotId(card.id)),
@@ -120,7 +126,7 @@ export default async function AboutAreaRoute({
   const owed = after.version > seen.version || claimed.length > 0;
   return (
     <>
-      <AreaPage area={area} sections={sections} theme={theme} landable={landable} initialLit={initialLit} back={back} tours={tours} />
+      <AreaPage area={area} sections={sections} theme={theme} landable={landable} initialLit={initialLit} back={back} tours={[...tours, ...friendPageTours]} />
       <RecordPageVisit area={area} owed={owed} keys={heldAnswer(visible, seen, null)} claimed={claimed} />
     </>
   );

@@ -1,6 +1,6 @@
 {
   "feature": "Walkthroughs: the page tours on one TourCard (Home, Collection, deck, Friends, a friend's page, catch-ups)",
-  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`): Home's directly, each page tour through the shared `PageTour` (`src/components/tour/page-tour.tsx`), which renders it; `check:shared` holds each row's view to importing its binding, so a row joins this file only once its route mounts a tour. Home's row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it. PR C adds Collection's tour and that press. PR D adds the deck page's tour on `DECK_ID`, a draft deck the signed-in reader owns (so stop 1 is the next step; a finished deck drops it), retaken from About › Decks' head press. PR E adds the Friends tour: the new-account rows run `/friends?tour=1` as an account with no friend and no pod (four stops, the requests picture shown), the filled rows as the signed-in reader of the `scripts/seed-trade-sheet-fixture.mts` scratch branch (a friend, five stops). The catch-up row needs the reader's `friends_tour_seen_at` set and `pods_stop_seen_at` null, with a friend: the sheet does not seed it, so reset it on the scratch branch first.",
+  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`): Home's directly, each page tour through the shared `PageTour` (`src/components/tour/page-tour.tsx`), which renders it; `check:shared` holds each row's view to importing its binding, so a row joins this file only once its route mounts a tour. Home's row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it. PR C adds Collection's tour and that press. PR D adds the deck page's tour on `DECK_ID`, a draft deck the signed-in reader owns (so stop 1 is the next step; a finished deck drops it), retaken from About › Decks' head press. PR E adds the Friends tour: the new-account rows run `/friends?tour=1` as an account with no friend and no pod (four stops, the requests picture shown), the filled rows as the signed-in reader of the `scripts/seed-trade-sheet-fixture.mts` scratch branch (a friend, five stops). The catch-up row needs the reader's `friends_tour_seen_at` set and `pods_stop_seen_at` null, with a friend: the sheet does not seed it, so reset it on the scratch branch first. PR F adds a friend's page tour on two friends of the About fixture's cart stage (`pnpm fixtures:about` then `pnpm fixtures:about:cart`, signed in as its player): `TORIN_PUBLIC_ID`, who shares a deck, a filled wishlist and spares, so his tour is all three stops; and `MEREK_PUBLIC_ID`, who shares spares and no deck and wants nothing, so his tour is Wishlist and Spares and the Wishlist stop carries its picture. The two catch-up rows need the reader's `friend_page_tour_seen_at` set and the stop's own mark null (`friend_decks_stop_seen_at`, `friend_spares_stop_seen_at`), one at a time, at each width: the sheet does not seed it, so reset it on the scratch branch before each, and shoot them alone.",
   "out": "contact-sheets/walkthroughs",
   "shares": [
     {
@@ -406,6 +406,102 @@
         {
           "goto": "/friends",
           "waitDialog": "The people you play with",
+          "settle": 1200
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-tour-1",
+      "label": "a friend's page (Torin: a deck, a wishlist and spares), tour stop 1 of 3 (Torin’s decks)",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${TORIN_PUBLIC_ID}?tour=1",
+          "waitDialog": "Torin’s decks",
+          "settle": 1200
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-tour-2",
+      "label": "a friend's page (Torin), tour stop 2 of 3 (What Torin is after, his wishlist filled: no picture)",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${TORIN_PUBLIC_ID}?tour=1",
+          "waitDialog": "Torin’s decks"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What Torin is after",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-tour-3",
+      "label": "a friend's page (Torin), tour stop 3 of 3 (What Torin can spare)",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${TORIN_PUBLIC_ID}?tour=1",
+          "waitDialog": "Torin’s decks"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What Torin is after"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What Torin can spare",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-tour-empty-wishlist",
+      "label": "a friend's page (Merek: spares, no deck, an empty wishlist), tour stop 1 of 2 (What Merek is after, with the wishlist picture)",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${MEREK_PUBLIC_ID}?tour=1",
+          "waitDialog": "What Merek is after",
+          "settle": 1500
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-decks-catch-up",
+      "label": "a friend's page (Torin), the Decks catch-up (lone card, New · Decks): tour spent and Decks mark null",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${TORIN_PUBLIC_ID}",
+          "waitDialog": "Torin’s decks",
+          "settle": 1200
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "friend-page-spares-catch-up",
+      "label": "a friend's page (Torin), the Spares catch-up (lone card, New · Spares): tour spent and Spares mark null",
+      "view": "src/components/social/friend-page-tour.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${TORIN_PUBLIC_ID}",
+          "waitDialog": "What Torin can spare",
           "settle": 1200
         }
       ],

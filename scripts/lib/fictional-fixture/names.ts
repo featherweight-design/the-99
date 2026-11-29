@@ -7,6 +7,8 @@ export const FRIEND_NAMES = ["Alex", "Torin", "Merek", "Varic", "Zev"] as const;
 export const POD_NAMES = { base: "About pod", cartBros: "The Bros", cartThursday: "Thursday pod" } as const;
 export const OPPONENT_LABEL = "Riley";
 export const FRIEND_DECK_NAME = "Alex’s brew";
+/** Torin's one deck (cart stage): committed at its size, so friends see it on the defaults (walkthroughs PR F). */
+export const TORIN_DECK_NAME = "Torin’s gauntlet";
 
 export const DECK_NAMES = {
   under: "Lanternlight Tinkers",
