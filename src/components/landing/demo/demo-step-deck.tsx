@@ -8,7 +8,7 @@ import { useState } from "react";
 import { CardDetailTrigger } from "../../cards/card-detail-context";
 import { DecklistGroupHeader } from "../../decks/decklist-group-header";
 import { DecklistRow } from "../../decks/decklist-row";
-import { MarkKey } from "../../decks/mark-key";
+import { KEY_BOX, MarkKey } from "../../decks/mark-key";
 import { buildMarkKeyEntries } from "../../decks/mark-key-entries";
 import { commanderDisplayName, printedNameOf } from "../../../lib/cards/printed-name";
 import { cardCopies, groupByCardType, isBasicLand, type DeckDetailCard } from "../../../lib/decks/grouping";
@@ -99,8 +99,8 @@ export function StepDeck({ data }: { data: Projected }) {
       <DemoHead deckName={deck.deckName} />
       <CommanderLine deck={deck} />
       <p data-testid="demo-deck-figure" className="m-0 mb-[12px] font-mono text-[12px] text-[color:var(--fg-muted)]">{deckFigure(deck)}</p>
-      <div className="mb-[14px]">
-        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} />
+      <div className={`${KEY_BOX} mb-[14px]`}>
+        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={3} />
       </div>
       {all ? null : (
         <p data-testid="demo-deck-marked" className="m-0 mb-[10px] font-mono text-[12px] text-[color:var(--fg-muted)]">

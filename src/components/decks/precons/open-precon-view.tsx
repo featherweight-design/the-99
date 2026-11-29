@@ -23,7 +23,9 @@ import { DECK_VIEWS, isDeckView } from "../group-toggle";
 import { ReadOnlyCardTile } from "../read-only-card-tile";
 import { BasicsLine, commanderNote, groupOwned } from "../read-only-list";
 import { FoilMark } from "../../cards/foil-mark";
-import { MarkKey } from "../mark-key";
+import { KEY_BOX, MarkKey } from "../mark-key";
+import { OwnershipDot } from "../../ui/ownership-dot";
+import { socialCopy } from "../../../lib/copy/social";
 import { cardMarkCopy } from "../../../lib/copy/card-mark";
 import { foilMarkCopy } from "../../../lib/copy/foil-mark";
 import { useStoredView } from "../../ui/use-stored-view";
@@ -321,14 +323,21 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
           </div>
         </header>
 
-        {foilInView ? (
-          <div className="px-[16px] pt-[10px] md:px-[26px]">
+        {/* The key: the owned dot every row and tile draws, and foil while one is in view, in the house key box on
+            Collection's grid. A friend's deck draws the same two dots with the same words. */}
+        <div className="px-[16px] pt-[10px] md:px-[26px]">
+          <div className={KEY_BOX}>
             <MarkKey
-              marks={[{ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key }]}
+              phoneColumns={3}
+              marks={[
+                { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: socialCopy.friendDeck.keyOwned },
+                { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: socialCopy.friendDeck.keyNotOwned },
+                ...(foilInView ? [{ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key }] : []),
+              ]}
               regionAria={cardMarkCopy.keyRegionAria}
             />
           </div>
-        ) : null}
+        </div>
         {/* No gap: each group carries its own bottom margin. */}
         <HoverPreviewProvider className="flex flex-col px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
           {/* `deckId` is empty: a read-only row calls no deck action, which is all it is read for. */}

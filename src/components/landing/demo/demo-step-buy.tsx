@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 import { FitsViewDrawing, type FitsViewList } from "../../cards/fits-view-drawing";
 import { DecklistGroupHeader } from "../../decks/decklist-group-header";
 import { DecklistRow } from "../../decks/decklist-row";
-import { MarkKey } from "../../decks/mark-key";
+import { KEY_BOX, MarkKey } from "../../decks/mark-key";
 import { buildMarkKeyEntries } from "../../decks/mark-key-entries";
 import { cardCopies, groupByCardType } from "../../../lib/decks/grouping";
 import { deckCardComparator } from "../../../lib/decks/sort-cards";
@@ -57,8 +57,8 @@ function DemoShopping({ deck }: { deck: DemoDeck }) {
   return (
     <div data-testid="demo-shopping">
       <DemoHead deckName={deck.deckName} />
-      <div className="mb-[14px]">
-        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} />
+      <div className={`${KEY_BOX} mb-[14px]`}>
+        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={3} />
       </div>
       {sections.map(({ label, cards }) => (
         <div key={label} className="mb-[16px] md:mb-[20px]">

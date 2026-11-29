@@ -15,7 +15,7 @@ import { middleBrackets, sharedReading, type Headline, type SeatDraw, type Table
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { BracketMark } from "../decks/bracket-mark";
 import { FindingMark } from "../decks/finding-mark";
-import { MarkKey, type MarkKeyEntry } from "../decks/mark-key";
+import { KEY_BOX, MarkKey, type MarkKeyEntry } from "../decks/mark-key";
 import { ProvenanceOpener } from "../decks/provenance-panel";
 import { Face } from "../social/face";
 import { FLAG_INK, flagKind, type FlagKind } from "./flag-tag";
@@ -68,7 +68,12 @@ export function ReadCard({ draw, updated }: { draw: TableDraw; /** `updated just
       ) : null}
       {draw.read.kind === "read" ? <Rail draw={draw} /> : null}
       {/* What the counts on each seat are: the shared key, two columns (three wrap "Two-card infinites" at the card's width), all five marks. */}
-      <MarkKey marks={COUNTS_KEY} regionAria={copy.read.keyLabel} phoneColumns={2} keepColumnsFromMd />
+      {/* The house key box (keys addendum, remaining surfaces A3). The one key that keeps two columns: the read sits in a
+          narrow column at every width (392px on desktop), and inside the box three columns wrap "Game changers",
+          "Mass land denial" and "Two-card infinites" onto two lines each. */}
+      <div className={KEY_BOX}>
+        <MarkKey marks={COUNTS_KEY} regionAria={copy.read.keyLabel} phoneColumns={2} keepColumnsFromMd />
+      </div>
       <div className="flex flex-col gap-[2px] border-t border-[color:var(--border)] pt-[10px] text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">
         <span>{copy.read.honest}</span>
         {/* The opener's sheet draws through the shared modal chrome, which reads the card detail context. */}
