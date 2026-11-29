@@ -193,7 +193,6 @@ export const creatorNoteCopy = {
    * from Scryfall, never a file from `design/`. The face is decoration, so it carries no alt.
    */
   face: {
-    card: 'Dogmeat, Ever Loyal',
     artCrop: 'https://cards.scryfall.io/art_crop/front/8/6/86b45e3e-8460-4678-87d1-d74479936c83.jpg?1783912422',
   },
   /** The letter's closing sentence starts here; it is drawn pulled out, centered between hairlines. */
