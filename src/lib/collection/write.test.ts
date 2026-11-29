@@ -139,7 +139,8 @@ describe("a finish or set correction", () => {
   });
 
   it("carries an undated holding's null date to the arriving row, so writeRows keeps it null", () => {
-    const plan = planEdit(coll({ ...dated, addedAt: null, addedExact: false }), toFoil);
+    const undated = { ...dated, addedAt: null, addedExact: false };
+    const plan = planEdit(coll(undated), toFoil);
     expect(plan.find((p) => p.after !== null)!.inherits).toEqual({ addedAt: null, addedExact: false });
   });
 
