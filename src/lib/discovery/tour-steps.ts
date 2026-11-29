@@ -18,7 +18,7 @@ export type Placement = "below-end" | "beside" | "beside-foot" | "below-start" |
  * Every tour picture the set holds (Home's three, then the Friends tour's, walkthroughs plan decision 25). The About
  * shot set's coverage test requires each in every theme, so a picture named here and not captured fails the build.
  */
-export const PICTURES = ["tour-commanders", "tour-decks", "tour-shopping", "tour-requests", "tour-friends", "tour-pods"] as const;
+export const PICTURES = ["tour-commanders", "tour-decks", "tour-shopping", "tour-requests", "tour-friends", "tour-pods", "tour-wishlist"] as const;
 export type Picture = (typeof PICTURES)[number];
 /**
  * A tour picture in the reader's theme (every one in `PICTURES` is captured in every theme, and its coverage test fails the build
@@ -38,6 +38,8 @@ export const PICTURE_FOCUS: Record<Picture, string> = {
   "tour-requests": "center top",
   "tour-friends": "center top",
   "tour-pods": "center top",
+  // A friend's page from its own top: the name, the strip and the wishlist grid's first row.
+  "tour-wishlist": "center top",
 };
 
 export type Step = {
