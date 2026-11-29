@@ -45,14 +45,14 @@ export function mayReload(read: () => string | null, now: number): boolean {
 }
 
 /** What the tab is doing that a reload would lose. */
-export type Busy = { editing: boolean; dirtyForm: boolean };
+export type Busy = { editing: boolean; dirtyForm: boolean; held: boolean };
 
 /**
  * When a pending skew reload may fire. A route change leaves the page anyway, so it always may; a blur or
  * the moment of detection may only when nothing typed would be lost: no focused field holds text and no
- * field on the page does (typed text waits for the next route change).
+ * field on the page does, and no pick or upload is in flight (`held`). All of those wait for the next route change.
  */
 export function mayReloadNow(busy: Busy, trigger: "detected" | "blur" | "route"): boolean {
   if (trigger === "route") return true;
-  return !busy.editing && !busy.dirtyForm;
+  return !busy.editing && !busy.dirtyForm && !busy.held;
 }

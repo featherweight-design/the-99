@@ -5,7 +5,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { collectionChassisCopy } from "../../lib/copy/collection";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { previewUpload, previewPaste, type UploadPreview } from "../../app/collection/actions";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { parsePasteList } from "../../lib/manabox/paste";
@@ -19,6 +19,7 @@ import { TOUCH_HIT, TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { useTarget } from "../discovery/targets-provider";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { holdSkewReload } from "../../lib/skew/hold";
 import { SteadyLabel } from "../ui/steady-label";
 
 type Mode = "dropzone" | "paste";
@@ -68,6 +69,23 @@ export function UploadEntry({
   // the drop zone carries it, so the buttons entry (first run's step-1 card) registers nothing.
   const syncTarget = useTarget("collection-sync");
 
+  // The picker hides a phone's page, and coming back would let the skew guard reload a stale tab and drop the pick. Held
+  // from the press that opens the picker until the preview settles (or the hold's cap, for a cancelled picker).
+  const releaseHold = useRef<(() => void) | null>(null);
+  function hold() {
+    releaseHold.current?.();
+    releaseHold.current = holdSkewReload();
+  }
+  function release() {
+    releaseHold.current?.();
+    releaseHold.current = null;
+  }
+  useEffect(() => release, []);
+  function openPicker() {
+    hold();
+    fileInputRef.current?.click();
+  }
+
   function handleFile(file: File) {
     if (pending) return;
     setError(null);
@@ -77,6 +95,7 @@ export function UploadEntry({
     // action's own check, and the reader would see a minified React error instead.
     if (file.size > COLLECTION_FILE_MAX_BYTES) {
       setError(importReviewCopy.errors.fileTooLarge(COLLECTION_FILE_MAX_LABEL));
+      release();
       return;
     }
     const fd = new FormData();
@@ -109,6 +128,8 @@ export function UploadEntry({
         captureClientError("import.upload-preview", e);
         setSource(named);
         setError(e instanceof Error ? e.message : importReviewCopy.errors.uploadFailed);
+      } finally {
+        release();
       }
     });
   }
@@ -260,16 +281,16 @@ export function UploadEntry({
       <>
         {mode === "dropzone" ? (
           // §Step 1 — button group
-          <div className="mt-[2px] flex w-full flex-col gap-[8px] sm:mt-[4px] sm:w-auto sm:flex-row">
+          <div aria-busy={pending} className="mt-[2px] flex w-full flex-col gap-[8px] sm:mt-[4px] sm:w-auto sm:flex-row">
             {fileInput}
             <PrimaryButton
               // What the locked nav's "Go to step 1" finds, scrolls to and focuses.
               data-step1-upload
               disabled={pending}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openPicker}
               className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] disabled:opacity-60 disabled:cursor-wait sm:h-[32px] sm:justify-start sm:rounded-[8px] sm:px-[14px] sm:text-[12.5px]"
             >
-              {refreshCopy.firstRun.uploadCsv}
+              <SteadyLabel hold={[importReviewCopy.entry.uploading, refreshCopy.firstRun.uploadCsv]}>{pending ? importReviewCopy.entry.uploading : refreshCopy.firstRun.uploadCsv}</SteadyLabel>
             </PrimaryButton>
             <GhostButton
               disabled={pending}
@@ -368,7 +389,7 @@ export function UploadEntry({
             {/* Browse files button — §"Browse files" Button.
                 Deviation vs handoff (#30): (a) desktop mt/mb 14px added — the flat design put the button flush against format meta above and helper text below; needs breathing room. (b) Background moved from an inline style to a Tailwind utility so the hover-state class actually applies (inline styles outrank hover utilities and were shadowing the color swap). (c) Disabled + label swap while the upload transition is pending so the user gets feedback instead of a silent submit. */}
             <PrimaryButton
-              onClick={(e) => { e.preventDefault(); fileInputRef.current?.click(); }}
+              onClick={(e) => { e.preventDefault(); openPicker(); }}
               disabled={pending}
               className={`${TOUCH_HIT} text-[13px] md:text-[14px] mt-[16px] md:mt-[14px] md:mb-[14px] px-[20px] md:px-[22px] py-[11px] md:whitespace-nowrap disabled:opacity-60 disabled:cursor-wait`}
             >
