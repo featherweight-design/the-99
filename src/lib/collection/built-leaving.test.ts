@@ -3,9 +3,9 @@ import type { HistoryRow } from "../../db/schema";
 import { builtLeaving, type BuiltEntry } from "./built-leaving";
 
 const state = (quantity: number) => ({ quantity, scryfallId: null, condition: null });
-const row = (oracleId: string, before: number | null, after: number | null): HistoryRow => ({
+const row = (oracleId: string, before: number | null, after: number | null, extra: Partial<HistoryRow> = {}): HistoryRow => ({
   oracleId, setCode: "c21", collectorNumber: "1", finish: "nonfoil", name: oracleId,
-  before: before === null ? null : state(before), after: after === null ? null : state(after),
+  before: before === null ? null : state(before), after: after === null ? null : state(after), ...extra,
 });
 const entry = (source: string | null, ...rows: HistoryRow[]): BuiltEntry => ({ source, rows });
 
@@ -63,5 +63,16 @@ describe("builtLeaving (S14)", () => {
     const dry = [row("a", 1, null), row("b", 1, null)];
     const entries: BuiltEntry[] = [entry("precon:x.json", row("a", null, 1)), { source: null, rows: null }];
     expect(builtLeaving(dry, entries)).toEqual({ copies: 2, precons: 1, byHand: true });
+  });
+  // A finish correction moves copies, not their source: the box's copies stay the box's on the foil holding.
+  it("keeps a box's copies attributed to the box across a finish correction", () => {
+    const foil = (before: number | null, after: number | null, extra: Partial<HistoryRow> = {}): HistoryRow =>
+      ({ ...row("a", before, after), finish: "foil", ...extra });
+    const dry = [foil(2, null)];
+    const entries = [
+      entry("precon:x.json", row("a", null, 2)),
+      entry(null, row("a", 2, null, { movedOut: true }), foil(null, 2, { moved: { from: { setCode: "c21", collectorNumber: "1", finish: "nonfoil" }, quantity: 2 } })),
+    ];
+    expect(builtLeaving(dry, entries)).toEqual({ copies: 2, precons: 1, byHand: false });
   });
 });

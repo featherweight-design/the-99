@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { HistoryRow } from "../../db/schema";
 import type { HistoryListEntry } from "./history";
 import {
-  clockLabel, dateLabel, entryTitle, fullStamp, groupByDay, groupRows, hasRecent, historyReachesBack, msToLocalMidnight, rowGroup, timeSlot, whenPhrase,
+  clockLabel, dateLabel, entryTitle, fullStamp, groupByDay, groupRows, displayRows, hasRecent, historyReachesBack, movedSet, msToLocalMidnight, rowDelta, rowGroup, timeSlot, whenPhrase,
 } from "./history-view";
 import { collectionEditCopy } from "../copy/collection-edit";
 
 const entry = (over: Partial<HistoryListEntry>): HistoryListEntry => ({
   id: "e", seq: 1, createdAt: new Date("2026-10-09T14:02:00Z"), kind: "add", source: null, raised: 1, lowered: 0, rowCount: 1,
-  copiesUp: 1, copiesDown: 0, removesOnly: false, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
+  copiesUp: 1, copiesDown: 0, removesOnly: false, correction: null, correctionMove: null, revertsId: null, revertedBy: null, revertsVisible: false, revertedByVisible: false,
   uploadFilename: null, firstName: "Sol Ring", shoppingDeck: null, shoppingCart: false, preconName: null, addedFromDeck: null, cartDecks: null, wentTo: null, ...over,
 });
 const row = (before: number | null, after: number | null): HistoryRow => ({
@@ -217,5 +217,28 @@ describe("rowGroup and groupRows", () => {
     expect(rowGroup(row(2, 2))).toBe("details");
     expect(groupRows([row(null, 1), row(1, 4), row(2, null), row(2, 2)]).map((g) => g.group)).toEqual(["left", "up", "new", "details"]);
     expect(groupRows([row(2, 2)]).map((g) => g.group)).toEqual(["details"]);
+  });
+});
+
+describe("a finish or set correction's rows", () => {
+  const gone: HistoryRow = { ...row(2, null), movedOut: true };
+  const landed: HistoryRow = { ...row(null, 2), finish: "foil", moved: { from: { setCode: "lea", collectorNumber: "1", finish: "nonfoil" }, quantity: 2 } };
+  const other: HistoryRow = { ...row(null, 1), oracleId: "p" };
+
+  it("draws one line: the row its copies left is dropped, and a stray marked row stays", () => {
+    expect(displayRows([gone, landed])).toEqual([landed]);
+    expect(displayRows([gone, other])).toEqual([gone, other]);
+  });
+
+  it("moves no copies and sits in details, and a finish change is not a set change", () => {
+    expect(rowDelta(landed)).toBe(0);
+    expect(rowGroup(landed)).toBe("details");
+    expect(movedSet(landed)).toBe(false);
+    expect(movedSet({ ...landed, setCode: "lea2" })).toBe(true);
+    expect(movedSet(other)).toBe(false);
+  });
+
+  it("still counts the copies a changed count added", () => {
+    expect(rowDelta({ ...landed, after: { ...landed.after!, quantity: 3 } })).toBe(1);
   });
 });

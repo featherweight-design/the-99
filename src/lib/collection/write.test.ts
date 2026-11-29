@@ -123,6 +123,67 @@ describe("planEdit", () => {
   });
 });
 
+describe("a finish or set correction", () => {
+  const DATE = "2026-09-02T12:00:00.000Z";
+  const dated = { ...held(A, 2), addedAt: DATE, addedExact: true };
+  const foil = { ...id(A), finish: "foil" as const };
+  const toFoil = [{ ...id(A), quantity: 0, expected: 2 }, { ...foil, quantity: 2, expected: 0, scryfallId: "s2", condition: "NM" }];
+
+  it("marks the two rows and has the arriving one inherit the old one's added date", () => {
+    const plan = planEdit(coll(dated), toFoil);
+    const gone = plan.find((p) => p.after === null)!;
+    const arrived = plan.find((p) => p.after !== null)!;
+    expect(gone.movedOut).toBe(true);
+    expect(arrived.moved).toEqual({ from: { setCode: "lea", collectorNumber: "1", finish: "nonfoil" }, quantity: 2 });
+    expect(arrived.inherits).toEqual({ addedAt: DATE, addedExact: true });
+  });
+
+  it("carries an undated holding's null date to the arriving row, so writeRows keeps it null", () => {
+    const undated = { ...dated, addedAt: null, addedExact: false };
+    const plan = planEdit(coll(undated), toFoil);
+    expect(plan.find((p) => p.after !== null)!.inherits).toEqual({ addedAt: null, addedExact: false });
+  });
+
+  it("marks a set change the same way", () => {
+    const plan = planEdit(coll(dated), [{ ...id(A), quantity: 0, expected: 2 }, { ...id(A, "lea2"), quantity: 2, expected: 0, scryfallId: "s3", condition: "NM" }]);
+    expect(plan.find((p) => p.after !== null)!.moved?.from.setCode).toBe("lea");
+  });
+
+  it("leaves a card that gains a printing without losing one, or changes condition, as the add and removal it is", () => {
+    expect(planEdit(coll(dated), [{ ...foil, quantity: 1, expected: 0, scryfallId: "s2", condition: "NM" }]).some((p) => p.moved || p.movedOut)).toBe(false);
+    const other = [{ ...id(A), quantity: 0, expected: 2 }, { ...foil, quantity: 2, expected: 0, scryfallId: "s2", condition: "LP" }];
+    expect(planEdit(coll(dated), other).some((p) => p.moved || p.movedOut)).toBe(false);
+  });
+
+  it("records the count change when one edit changes both the count and the finish", () => {
+    const plan = planEdit(coll(dated), [{ ...id(A), quantity: 0, expected: 2 }, { ...foil, quantity: 3, expected: 0, scryfallId: "s2", condition: "NM" }]);
+    const rows = plan.map((p) => ({ before: p.before, after: p.after, moved: p.moved, movedOut: p.movedOut }));
+    expect(countMoves(rows)).toEqual({ raised: 1, lowered: 0 });
+  });
+
+  it("counts a pure correction as no copies up or down", () => {
+    const rows = planEdit(coll(dated), toFoil).map((p) => ({ before: p.before, after: p.after, moved: p.moved, movedOut: p.movedOut }));
+    expect(countMoves(rows)).toEqual({ raised: 0, lowered: 0 });
+  });
+
+  it("undoes by mirroring: the first printing comes back with its date and the new one goes", () => {
+    const plan = planEdit(coll(dated), toFoil);
+    const ledger: HistoryRow[] = plan.map((p) => ({
+      ...identityForTest(p), name: "card a", before: p.before, after: p.after,
+      ...(p.moved ? { moved: p.moved } : {}), ...(p.movedOut ? { movedOut: true as const } : {}),
+    }));
+    const today = coll({ ...foil, quantity: 2, scryfallId: "s2", condition: "NM" });
+    const back = planRevert(today, ledger);
+    const restored = back.find((p) => p.after !== null)!;
+    expect(restored.setCode).toBe("lea");
+    expect(restored.finish).toBe("nonfoil");
+    expect(restored.after).toMatchObject({ quantity: 2, addedAt: DATE });
+    expect(back.find((p) => p.after === null)!.finish).toBe("foil");
+  });
+});
+
+const identityForTest = (p: CollectionItemIdentity) => ({ oracleId: p.oracleId, setCode: p.setCode, collectorNumber: p.collectorNumber, finish: p.finish });
+
 const entryRow = (oracleId: string, before: number | null, after: number | null, attrs = { scryfallId: "s1", condition: "NM" }): HistoryRow => ({
   ...id(oracleId), name: `card ${oracleId}`,
   before: before === null ? null : { quantity: before, ...attrs },

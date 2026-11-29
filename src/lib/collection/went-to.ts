@@ -33,7 +33,8 @@ export function annotateWentTo(rows: HistoryRow[], went: ReadonlyMap<string, Wen
   const done = new Set<string>();
   for (const r of rows) {
     if (done.has(r.oracleId)) continue;
-    if ((r.after?.quantity ?? 0) <= (r.before?.quantity ?? 0)) continue;
+    // A corrected row's copies were already the player's: it rose only past the count the old holding held.
+    if ((r.after?.quantity ?? 0) <= (r.moved?.quantity ?? r.before?.quantity ?? 0)) continue;
     const to = went.has(r.oracleId) ? wentToOf(went.get(r.oracleId)!) : null;
     if (!to) continue;
     r.wentTo = to;

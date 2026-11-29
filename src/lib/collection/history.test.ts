@@ -49,16 +49,17 @@ describe("the list's copies figure", () => {
   const text = new PgDialect().sqlToQuery(listColumns).sql.replace(/\s+/g, " ");
 
   it("counts copies up as after minus before, and down as before minus after, never netted", () => {
+    // A correction's landing row counts against its `moved.quantity`; the row its copies left counts nothing.
     expect(text).toContain(
-      "greatest( coalesce((e -> 'after' ->> 'quantity')::int, 0) - coalesce((e -> 'before' ->> 'quantity')::int, 0), 0 )",
+      "greatest( coalesce((e -> 'after' ->> 'quantity')::int, 0) - coalesce((e -> 'before' ->> 'quantity')::int, (e -> 'moved' ->> 'quantity')::int, 0), 0 )",
     );
     expect(text).toContain(
-      "greatest( coalesce((e -> 'before' ->> 'quantity')::int, 0) - coalesce((e -> 'after' ->> 'quantity')::int, 0), 0 )",
+      "greatest( coalesce((e -> 'before' ->> 'quantity')::int, (e -> 'moved' ->> 'quantity')::int, 0) - coalesce((e -> 'after' ->> 'quantity')::int, 0), 0 )",
     );
   });
 
   it("sums wide, since a sum of integer moves need not fit an integer", () => {
-    expect(text.match(/\)\), 0\)::bigint from jsonb_array_elements\(h\.rows\) e \) as copies_(up|down)/g)).toHaveLength(2);
+    expect(text.match(/\) end\), 0\)::bigint from jsonb_array_elements\(h\.rows\) e \) as copies_(up|down)/g)).toHaveLength(2);
   });
 
   it("names an upload entry by its filename, qualified on both sides and scoped to the entry's own user", () => {

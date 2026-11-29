@@ -16,6 +16,7 @@ const tokensChange = (x: number) => (x === 1 ? "1 token changes" : `${n(x)} toke
 const tokenChanges = (x: number) => (x === 1 ? "1 token change" : `${n(x)} token changes`);
 /** Decimal megabytes (how the models' 3.2 and 14.8 are quoted) to one decimal, a trailing .0 dropped: 7.2, 18. */
 const mb = (bytes: number) => String(Math.round(bytes / 1e5) / 10);
+const copiesOf = (x: number) => (x === 1 ? "1 copy" : `${n(x)} copies`);
 const tokens = (x: number) => (x === 1 ? "1 token" : `${n(x)} tokens`);
 
 export const collectionEditCopy = {
@@ -357,6 +358,8 @@ export const collectionEditCopy = {
     confirm: "Revert",
     confirmPartial: "Revert what’s left",
     nothingLeft: "Nothing left to revert. Every card this changed is already back where it was.",
+    /** (new) The lede for a finish or set correction: it moves copies between printings, it does not add or remove any. */
+    ledeMoved: (when: string, quantity: number, from: string, to: string) => `From ${when}. Reverting this moves ${copiesOf(quantity)} back, ${from} to ${to}.`,
     /** (new) The reason beside a row whose copies stay the same but whose printing or condition is restored. */
     reasonDetails: "Printing or condition",
     /** (new) The lede when the revert moves no copies and only restores printings or conditions. */
@@ -385,6 +388,9 @@ export const collectionEditCopy = {
       uploadSync: "Sync upload",
       add: "Added in the app",
       edit: "Edited in details",
+      /** A finish or set correction: the card keeps its date and its copies, and only the printing moved. */
+      finishChanged: "Finish changed",
+      setChanged: "Set changed",
       /** A card marked bought from a deck's Shopping list (I got it); its deck line is in i-got-it.ts. */
       shopping: "From Shopping",
       /** An import's `I own these cards` add (no-collection entry, handoff `own.historyKind`). */
@@ -406,6 +412,8 @@ export const collectionEditCopy = {
     syncNote: (kept: number, decided: number, t: number) =>
       [kept ? `Kept the ${cards(kept)} you’d changed in the app.` : "", decided ? `You decided ${n(decided)}.` : "", t ? `Changed ${tokens(t)}.` : ""]
         .filter(Boolean).join(" "),
+    /** A finish or set correction states what moved, never a zero: "2 copies, nonfoil to foil". */
+    moved: (quantity: number, from: string, to: string) => `${copiesOf(quantity)}, ${from} to ${to}`,
     figures: (up: number, down: number, cards: number) =>
       // A change that moved no copies (a printing or condition swap, or a Replace that matched the
       // collection exactly) states its zero rather than leaving the figure blank.
@@ -437,6 +445,11 @@ export const collectionEditCopy = {
     groups: { left: "Left", down: "Went down", up: "Went up", new: "New", details: "Details" },
     /** (new) The delta slot of a row whose copies did not move. */
     rowDetails: "details changed",
+    /** The delta slot of a finish or set correction's row: the copies stayed, only the printing moved. */
+    rowFinishChanged: "finish changed",
+    rowSetChanged: "set changed",
+    /** The printing a corrected row was before, under its new one: "was foil". */
+    rowWas: (printing: string) => `was ${printing}`,
     showMore: (moreCount: number, of: number) => `Show ${n(moreCount)} more of ${n(of)}`,
     /** (new) The pager for entries past the first page. */
     olderEntries: "Show older changes",

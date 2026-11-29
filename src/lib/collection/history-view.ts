@@ -175,7 +175,7 @@ const qty = (s: { quantity: number } | null) => s?.quantity ?? 0;
  * Replace records a different printing or condition at the same quantity, so it is `details`, never dropped.
  */
 export function rowGroup(r: HistoryRow): RowGroup {
-  const before = qty(r.before);
+  const before = r.moved ? r.moved.quantity : qty(r.before);
   const after = qty(r.after);
   if (before === after) return "details";
   if (after === 0) return "left";
@@ -201,4 +201,36 @@ export const SHORT_ENTRY_ROWS = 8;
 export const GROUP_FIRST = 8;
 export const GROUP_STEP = 30;
 
-export const rowDelta = (r: HistoryRow) => qty(r.after) - qty(r.before);
+/** A corrected row's copies are counted against the holding they left (`HistoryRow.moved`), so a pure correction moves none. */
+export const rowDelta = (r: HistoryRow) => qty(r.after) - (r.moved ? r.moved.quantity : qty(r.before));
+
+/**
+ * The rows an opened entry draws: a finish or set correction is one line, so the row its copies left is dropped
+ * when the row they landed on names it. A row marked `movedOut` with no partner stays (never lose a record).
+ */
+export function displayRows(rows: readonly HistoryRow[]): HistoryRow[] {
+  const landed = rows.filter((r) => r.moved);
+  return rows.filter((r) => !r.movedOut || !landed.some((l) => l.oracleId === r.oracleId));
+}
+
+/** Whether a corrected row changed the set (or number) of its printing rather than only its finish. */
+export const movedSet = (r: HistoryRow) =>
+  r.moved !== undefined && (r.moved.from.setCode !== r.setCode || r.moved.from.collectorNumber !== r.collectorNumber);
+
+/** What a correction moved, for its count line: how many copies, and the printing (or finish) each side names. */
+export type CorrectionMove = { quantity: number; from: string; to: string };
+
+const printingText = (setCode: string | null, collectorNumber: string | null, finish: string) =>
+  `${(setCode ?? "").toUpperCase()} #${collectorNumber ?? ""}${finish === "nonfoil" ? "" : ` · ${finish}`}`;
+
+/** The move a correction's landing row records, or null for a row that is not one. A finish change names the two finishes; a set change the two printings. */
+export function correctionMoveOf(r: HistoryRow): CorrectionMove | null {
+  if (!r.moved) return null;
+  const quantity = r.moved.quantity;
+  if (!movedSet(r)) return { quantity, from: r.moved.from.finish, to: r.finish };
+  return {
+    quantity,
+    from: printingText(r.moved.from.setCode, r.moved.from.collectorNumber, r.moved.from.finish),
+    to: printingText(r.setCode, r.collectorNumber, r.finish),
+  };
+}

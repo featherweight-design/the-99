@@ -460,11 +460,49 @@ export function settle(quantity: number, attrs: Omit<HistoryRowState, "quantity"
   return quantity > 0 ? { quantity, ...attrs } : null;
 }
 
-/** One planned row, or nothing when the two sides are identical. */
-type Planned = CollectionItemIdentity & { before: HistoryRowState | null; after: HistoryRowState | null };
+/**
+ * One planned row, or nothing when the two sides are identical. `moved` / `movedOut` tie the two rows of a
+ * finish or set correction together (`HistoryRow.moved`); `inherits` is the date the arriving row takes from the
+ * holding it replaces, so a correction keeps the card's added date.
+ */
+type Planned = CollectionItemIdentity & {
+  before: HistoryRowState | null;
+  after: HistoryRowState | null;
+  moved?: NonNullable<HistoryRow["moved"]>;
+  movedOut?: true;
+  inherits?: { addedAt?: string | null; addedExact?: boolean };
+};
 
 function planned(identity: CollectionItemIdentity, before: HistoryRowState | null, after: HistoryRowState | null): Planned[] {
   return sameState(before, after) ? [] : [{ ...identityOf(identity), before, after }];
+}
+
+/**
+ * Ties the two rows of a finish or set correction together. Per card, exactly one holding going to zero and
+ * exactly one new holding arriving is a correction: the copies stayed the player's own and only their printing
+ * moved, so the two rows are marked and the arriving one inherits the old one's date (`inheritDate`, for an
+ * edit). Any other shape (a merge into a held printing, a split, several rows) is left as the adds and removals
+ * it is. `sameCondition` is the edit's check that the line kept its condition, which tells a re-picked line from
+ * an added one; a revert has no such line.
+ */
+function pairCorrections<T extends Planned>(plan: T[], opts: { inheritDate: boolean; sameCondition: boolean }): T[] {
+  const byCard = new Map<string, T[]>();
+  for (const p of plan) byCard.set(p.oracleId, [...(byCard.get(p.oracleId) ?? []), p]);
+  const out = new Map<T, T>();
+  for (const group of byCard.values()) {
+    if (group.length !== 2) continue;
+    const gone = group.find((p) => p.before !== null && p.after === null);
+    const arrived = group.find((p) => p.before === null && p.after !== null);
+    if (!gone || !arrived) continue;
+    if (opts.sameCondition && gone.before!.condition !== arrived.after!.condition) continue;
+    out.set(gone, { ...gone, movedOut: true });
+    out.set(arrived, {
+      ...arrived,
+      moved: { from: { setCode: gone.setCode, collectorNumber: gone.collectorNumber, finish: gone.finish }, quantity: gone.before!.quantity },
+      ...(opts.inheritDate && gone.before!.addedAt !== undefined ? { inherits: dateOf(gone.before!) } : {}),
+    });
+  }
+  return plan.map((p) => out.get(p) ?? p);
 }
 
 /** Normalizes upload items exactly as the insert would, and folds them to one per key. */
@@ -520,7 +558,7 @@ export function planEdit(current: Map<string, Held>, rows: EditRow[]): Planned[]
   if (new Set(rows.map(keyOf)).size !== rows.length) {
     throw new Error("a collection edit names one row twice");
   }
-  return rows.flatMap((r) => {
+  const plan = rows.flatMap((r) => {
     if (!Number.isInteger(r.quantity) || r.quantity < 0) {
       throw new Error(`collection edit quantity must be a non-negative integer, got ${r.quantity}`);
     }
@@ -531,6 +569,7 @@ export function planEdit(current: Map<string, Held>, rows: EditRow[]): Planned[]
       : { scryfallId: r.scryfallId ?? null, condition: r.condition ?? null };
     return planned(r, before, settle(r.quantity, attrs));
   });
+  return pairCorrections(plan, { inheritDate: true, sameCondition: true });
 }
 
 /**
@@ -564,7 +603,7 @@ export function staleEdits(current: Map<string, Held>, rows: EditRow[]): Collect
  * after-columns takes its before-columns.
  */
 export function planRevert(current: Map<string, Held>, rows: HistoryRow[]): (Planned & { name: string })[] {
-  return rows.flatMap((r) => {
+  const plan = rows.flatMap((r) => {
     const c = current.get(keyOf(r as CollectionItemIdentity)) ?? null;
     const delta = qty(r.after) - qty(r.before);
     const quantity = Math.max(0, (c?.quantity ?? 0) - delta);
@@ -579,6 +618,9 @@ export function planRevert(current: Map<string, Held>, rows: HistoryRow[]): (Pla
     return planned(r as CollectionItemIdentity, c && stateOf(c), settle(quantity, attrs))
       .map((p) => ({ ...p, name: r.name }));
   });
+  // Undoing a correction is a correction the other way, so its own entry reads as one line too.
+  const corrected = rows.some((r) => r.moved || r.movedOut);
+  return corrected ? pairCorrections(plan, { inheritDate: false, sameCondition: false }) : plan;
 }
 
 /** Rows a revert would set to a count other than the one its confirmation showed. */
@@ -589,12 +631,16 @@ export function staleRevert(plan: Planned[], expected: Record<string, number>): 
 }
 
 /** How many rows went up and how many went down, for the history list. */
-export function countMoves(rows: { before: HistoryRowState | null; after: HistoryRowState | null }[]) {
+export function countMoves(rows: { before: HistoryRowState | null; after: HistoryRowState | null; moved?: HistoryRow["moved"]; movedOut?: true }[]) {
   let raised = 0;
   let lowered = 0;
   for (const r of rows) {
-    if (qty(r.after) > qty(r.before)) raised += 1;
-    else if (qty(r.after) < qty(r.before)) lowered += 1;
+    // A correction's two rows are one move of the same copies: the row they left counts nothing, and the row
+    // they landed on counts against the count the old holding held.
+    if (r.movedOut) continue;
+    const from = r.moved ? r.moved.quantity : qty(r.before);
+    if (qty(r.after) > from) raised += 1;
+    else if (qty(r.after) < from) lowered += 1;
   }
   return { raised, lowered };
 }
@@ -1049,6 +1095,8 @@ export async function applyCollectionChange(
       const rows: HistoryRow[] = plan.map((p) => ({
         oracleId: p.oracleId, setCode: p.setCode, collectorNumber: p.collectorNumber, finish: p.finish,
         name: nameOf(p), before: p.before, after: p.after,
+        ...(p.moved ? { moved: p.moved } : {}),
+        ...(p.movedOut ? { movedOut: true as const } : {}),
       }));
 
       // ---- 5. The deck check brackets the write: claims before, the rows, claims after.
@@ -1376,7 +1424,10 @@ async function writeRows(tx: Tx, userId: string, plan: Planned[], arrival: Arriv
     quantity: p.after!.quantity, scryfallId: p.after!.scryfallId, condition: p.after!.condition,
     // Only a NEW row takes these: the upsert below leaves a standing holding's date alone. A revert of a
     // removal brings the row back with the date its entry recorded.
-    ...restoredAdded(p.after, arrival),
+    // A corrected holding keeps the old row's date even when that row was never dated: null stays null.
+    ...(p.inherits && p.inherits.addedAt === null
+      ? { addedAt: null, addedExact: false }
+      : restoredAdded(p.inherits ?? p.after, arrival)),
   }));
   for (let i = 0; i < kept.length; i += INSERT_BATCH) {
     // The after-states are absolute and were computed under the lock, so the upsert writes

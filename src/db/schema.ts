@@ -558,6 +558,15 @@ export type HistoryRow = {
    * row and on every entry written before it existed. Unlike `placed`, nothing reads it to undo anything.
    */
   wentTo?: { soft?: true; decks: { deckId: string; copies: number }[] };
+  /**
+   * A finish or set correction is written as two rows, the old holding going to zero and the new key arriving,
+   * and these two markers tie them together so History draws ONE line and counts the copies once. `moved` sits
+   * on the row the copies landed on: `from` is the holding they left and `quantity` the count it held. `movedOut`
+   * sits on the row they left. Neither is read to undo anything (a revert inverts each row by its own key), and
+   * both are absent on every other row and on every entry written before they existed.
+   */
+  moved?: { from: { setCode: string; collectorNumber: string; finish: string }; quantity: number };
+  movedOut?: true;
 };
 
 /**
