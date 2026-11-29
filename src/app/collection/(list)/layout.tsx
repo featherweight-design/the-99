@@ -25,6 +25,7 @@ import { CollectionPlaceHead } from "../../../components/collection/collection-p
 import { CollectionContentScope } from "../../../components/collection/collection-content-scope";
 import { CollectionTour } from "../../../components/collection/collection-tour";
 import { readPageTours } from "../../../lib/discovery/page-tours";
+import { captureServerError } from "../../../lib/sentry/capture";
 
 export default async function CollectionListLayout({
   children,
@@ -39,8 +40,12 @@ export default async function CollectionListLayout({
     perfRead("collection.lastUpdated", () => getCollectionLastUpdated(userId)),
     // The History tab's gate on an empty collection.
     perfRead("collection.hasHistory", () => collectionHasHistory(userId)),
-    // Collection's tour stamp (walkthroughs plan, PR C): the tour is due once, with cards in.
-    perfRead("collection.pageTours", () => readPageTours(userId)),
+    // Collection's tour stamp (walkthroughs plan, PR C): the tour is due once, with cards in. An optional tour never
+    // fails the page: a stamp that cannot be read keeps the tour shut.
+    perfRead("collection.pageTours", () => readPageTours(userId)).catch((e: unknown) => {
+      captureServerError("collection.page-tours", e);
+      return null;
+    }),
   ]);
   const hasCards = stats.uniqueCards > 0;
   // Formatted here rather than handed down as a raw `Date`: the head is a Client Component
@@ -53,7 +58,7 @@ export default async function CollectionListLayout({
       <ZoneProvider zone={timeZone}>
         <CollectionContentScope>{children}</CollectionContentScope>
       </ZoneProvider>
-      <CollectionTour due={hasCards && toursSeen.collection === null} cards={hasCards} />
+      <CollectionTour due={hasCards && toursSeen !== null && toursSeen.collection === null} cards={hasCards} />
     </>
   );
 }

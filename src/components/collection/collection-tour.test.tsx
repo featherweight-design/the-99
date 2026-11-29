@@ -10,7 +10,9 @@ const mirror = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: mirror }));
 const spend = vi.hoisted(() => vi.fn((_tour: string): Promise<{ claimed: boolean }> => Promise.resolve({ claimed: true })));
 vi.mock("../../app/page-tour-actions", () => ({ spendPageTourAction: (tour: string) => spend(tour) }));
-vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ userId: "user_a" }) }));
+// A fresh account per test: the tour keeps a spend in module memory for the tab's life, beside sessionStorage.
+const auth = vi.hoisted(() => ({ n: 0 }));
+vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ userId: `user_${auth.n}` }) }));
 vi.mock("../../lib/ui/reveal", () => ({ reveal: vi.fn(), noteAppScroll: vi.fn() }));
 const takeVisit = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/moments/visit", async (orig) => ({ ...(await orig<object>()), takeVisit: () => takeVisit() }));
@@ -58,6 +60,7 @@ const arrive = async () => {
 const card = () => screen.getByRole("dialog");
 
 beforeEach(() => {
+  auth.n += 1;
   nav.query = "";
   mirror.mockClear();
   spend.mockClear();
@@ -120,6 +123,24 @@ describe("CollectionTour", () => {
     }
     expect(card()).toHaveAccessibleName(collectionTourCopy.steps.add.title);
     expect(within(card()).getByText(collectionTourCopy.again)).toBeInTheDocument();
+  });
+
+  it("never claims twice in one tab when storage is blocked", async () => {
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      const first = render(<Collection />);
+      await arrive();
+      expect(card()).toBeInTheDocument();
+      first.unmount();
+      render(<Collection />);
+      await arrive();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(spend).toHaveBeenCalledTimes(1);
+    } finally {
+      blocked.mockRestore();
+    }
   });
 
   it("never runs twice in one tab (decision 14)", async () => {

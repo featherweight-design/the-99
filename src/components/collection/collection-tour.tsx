@@ -46,8 +46,12 @@ export const COLLECTION_TOUR_STOPS: readonly Stop[] = [
 ];
 
 const spentKey = (account: string) => `the99.collection-tour.spent:${account}`;
+// The tab's own memory of a spend, beside sessionStorage: a layout the router restores with its cached `due` never claims
+// again in this tab, even where storage is blocked.
+const spentInTab = new Set<string>();
 function spentHere(account: string | null | undefined): boolean {
   if (!account) return false;
+  if (spentInTab.has(account)) return true;
   try {
     return sessionStorage.getItem(spentKey(account)) === "1";
   } catch {
@@ -57,6 +61,7 @@ function spentHere(account: string | null | undefined): boolean {
 }
 function markSpentHere(account: string | null | undefined) {
   if (!account) return;
+  spentInTab.add(account);
   try {
     sessionStorage.setItem(spentKey(account), "1");
   } catch {
