@@ -34,6 +34,12 @@ export const TOUR_TARGETS = [
   "tour:deck-analysis",
   "tour:deck-tuning",
   "tour:deck-games",
+  // The Friends tour (walkthroughs plan, PR E): the head, Add a friend, the requests box, the friends list and Pods.
+  "tour:friends-head",
+  "tour:friends-add",
+  "tour:friends-requests",
+  "tour:friends-list",
+  "tour:friends-pods",
 ] as const;
 
 export type TargetId = MomentId | (typeof TOOL_TARGETS_WITHOUT_MOMENT)[number] | (typeof TOUR_TARGETS)[number];

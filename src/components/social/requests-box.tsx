@@ -12,6 +12,7 @@ import { historyCopy } from "../../lib/copy/request-history";
 import { PendingReporter } from "../shell/pending-reporter";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { PANEL, PanelEmpty } from "./section-panel";
+import { TargetBox } from "../discovery/targets-provider";
 import { tradeCopy } from "../../lib/copy/trades";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import { useHydrated } from "../ui/hydrated-art";
@@ -40,7 +41,8 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
   const [tab, setTab] = useState<Tab>(waitingCount > 0 ? "waiting" : tradeWaits ? "trades" : "mine");
   const count = (n: number) => <span className="ml-[6px] font-mono text-[11px] text-[color:var(--fg-faint)]">{n}</span>;
   return (
-    <section aria-label={b.label} data-testid="requests-box" className={PANEL}>
+    <section aria-label={b.label} data-testid="requests-box" className={`relative ${PANEL}`}>
+      <TargetBox id="tour:friends-requests" />
       <div className="flex bg-[color:var(--surface-rail)] p-[6px] [border-bottom:1px_solid_var(--border)]">
         <SegmentedSwitch
           kind="tabs"

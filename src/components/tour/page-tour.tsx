@@ -11,6 +11,11 @@
 // it opens whatever the stamp says, and the parameter is stripped through `mirrorUrl`. A per-tab spent mark keeps a
 // restored page from running it twice (decision 14). Nothing is claimed until a stop is drawn, so a page that draws none
 // keeps its tour. A reader who leaves while the claim is in flight has spent it, as on Home: the claim is the spend.
+//
+// A stop that can play later on its own (`stamps`, decision 17) is stamped by the claim when it is drawn then, so its
+// catch-up is never owed after a run that showed it (decision 18). A catch-up (PR E's Pods) is this same run over its
+// one stop, with `catchUp`: the lone card's `New · Place` kicker, and an ask (`?tour=1`) is never its to take. A lit
+// section that is empty carries its picture, chosen by the page (`picture`), as Home's cards do (decision 25).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
@@ -18,23 +23,32 @@ import { useSearchParams } from "next/navigation";
 import { spendPageTourAction } from "../../app/page-tour-actions";
 import { useLiveQuery } from "../../lib/commanders/live-query";
 import { TOUR_PARAM, tourCopy } from "../../lib/copy/discovery";
-import type { PageTour as PageTourKey } from "../../lib/discovery/page-tours";
+import type { CatchUpStop, PageTourKey } from "../../lib/discovery/page-tours";
 import type { TargetId } from "../../lib/discovery/targets";
-import { phoneDock } from "../../lib/discovery/tour-steps";
+import { PICTURE_FOCUS, phoneDock, tourPictureSrc, type Picture } from "../../lib/discovery/tour-steps";
+import { DEFAULT_THEME } from "../../lib/theme/themes";
 import { overPageCount, subscribeOverPage } from "../../lib/moments/hold";
 import { takeVisit, withVisitLock } from "../../lib/moments/visit";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { reveal } from "../../lib/ui/reveal";
 import { mirrorUrl } from "../../lib/url/mirror";
+import { themeInForce } from "../shell/theme-picker";
 import { useNavLocked, useTargets } from "../discovery/targets-provider";
 import { ARRIVE_MS } from "../moments/moments-provider";
 import { TourCard, useTourRun, type TourStop } from "./tour-card";
 import { useIsDesktop } from "../ui/use-is-desktop";
 
-export type PageTourStop<K extends string> = TourStop & { key: K };
+export type PageTourStop<K extends string> = TourStop & {
+  key: K;
+  /** The lit section is empty: the card carries this picture of it filled, with the step's caption (decision 25). */
+  picture?: Picture;
+  /** The catch-up this stop answers: a claim made while it is drawn stamps it too (decision 18). */
+  stamps?: CatchUpStop;
+};
 
 export type PageTourCopy<K extends string> = {
-  steps: Record<K, { place: string; title: string; body: string }>;
+  /** `picture` and `pictureAlt`: the caption and alt text of a stop that can carry a picture. */
+  steps: Record<K, { place: string; title: string; body: string; picture?: string; pictureAlt?: string }>;
   /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
   lit: Record<K, string>;
   /** The last stop's foot. */
@@ -54,6 +68,8 @@ export type PageTourProps<K extends string> = {
   foot: (count: number) => string;
   /** The control to wait for before claiming: one the page always draws. The first stop's by default. */
   waitFor?: TargetId;
+  /** A catch-up stop playing alone (`CATCH-UP.md`): the lone card's `New` kicker, and `?tour=1` is left to the tour. */
+  catchUp?: boolean;
 };
 
 /** The room a revealed control keeps above the docked phone card, and the card keeps from the frame at desktop width
@@ -88,10 +104,11 @@ function markSpentHere(tour: PageTourKey, account: string | null | undefined) {
 
 /** Each `?tour=1` is its own run, counted during render as Home's `HomeTour` does, so a second ask after the first was stripped starts the tour again. */
 export function PageTour<K extends string>(props: PageTourProps<K>) {
-  const { due, ready } = props;
+  const { due, ready, catchUp } = props;
   // The live query: a second ask from About is a same-route navigation that restores the kept page, which
-  // `useSearchParams` can miss (`live-query.ts`).
-  const asked = new URLSearchParams(useLiveQuery(useSearchParams()?.toString() ?? "")).get(TOUR_PARAM) === "1";
+  // `useSearchParams` can miss (`live-query.ts`). A catch-up never takes an ask: its tour does, and stamps it.
+  const query = useLiveQuery(useSearchParams()?.toString() ?? "");
+  const asked = !catchUp && new URLSearchParams(query).get(TOUR_PARAM) === "1";
   const [seen, setSeen] = useState(asked);
   const [runs, setRuns] = useState(asked ? 1 : 0);
   if (asked !== seen) {
@@ -127,7 +144,12 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
       void withVisitLock(() => takeVisit());
       setPhase("running");
     };
-    const spend = () => spendPageTourAction(tour);
+    // The catch-ups this run shows: its stamped stops that are drawn now, as the run is about to fix its stops.
+    const spend = () =>
+      spendPageTourAction(
+        tour,
+        stops.flatMap((s) => (s.stamps && targets?.targetRect(s.target) ? [s.stamps] : [])),
+      );
     const arm = () => {
       window.clearTimeout(timer);
       if (!clear()) return;
@@ -183,7 +205,7 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
   return null;
 }
 
-type RunProps<K extends string> = Pick<PageTourProps<K>, "stops" | "copy" | "foot"> & { onEnd: () => void };
+type RunProps<K extends string> = Pick<PageTourProps<K>, "stops" | "copy" | "foot" | "catchUp"> & { onEnd: () => void };
 
 function PageTourRun<K extends string>({ stops: all, onEnd, ...rest }: RunProps<K>) {
   const targets = useTargets();
@@ -209,6 +231,7 @@ function PageTourCard<K extends string>({
   onEnd,
   copy,
   foot: footFor,
+  catchUp = false,
 }: RunProps<K> & { desktop: boolean; dock: number }) {
   const targets = useTargets();
   const tour = useTourRun({ stops, desktop, dock, onEscape: onEnd });
@@ -240,6 +263,7 @@ function PageTourCard<K extends string>({
   const step = copy.steps[stop.key];
   const count = stops.length;
   const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor(count) : null;
+  const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard
       run={tour}
@@ -247,8 +271,24 @@ function PageTourCard<K extends string>({
       title={step.title}
       body={step.body}
       lit={tour.rect ? tourCopy.litAria(copy.lit[stop.key]) : null}
+      catchUp={catchUp}
       onEnd={onEnd}
     >
+      {picture && (
+        // Home's picture box (`first-run-tour.tsx`): the capture in the theme in force, its caption under it.
+        <>
+          <div className="mt-[12px] h-[128px] shrink-0 overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] md:h-[118px]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a checked-in capture, sized by its box */}
+            <img
+              src={tourPictureSrc(themeInForce(DEFAULT_THEME), picture)}
+              alt={step.pictureAlt ?? ""}
+              className="block h-full w-full object-cover"
+              style={{ objectPosition: PICTURE_FOCUS[picture] }}
+            />
+          </div>
+          <span className="mt-[6px] font-mono text-[10px] text-[color:var(--fg-faint)]">{step.picture}</span>
+        </>
+      )}
       {foot && <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{foot}</p>}
     </TourCard>
   );

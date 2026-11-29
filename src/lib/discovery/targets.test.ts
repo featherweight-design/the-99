@@ -28,6 +28,11 @@ describe("the target registry", () => {
       "tour:deck-analysis",
       "tour:deck-tuning",
       "tour:deck-games",
+      "tour:friends-head",
+      "tour:friends-add",
+      "tour:friends-requests",
+      "tour:friends-list",
+      "tour:friends-pods",
     ]);
     expect(new Set(TARGETS).size).toBe(TARGETS.length);
   });
