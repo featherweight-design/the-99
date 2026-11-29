@@ -157,10 +157,10 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
         <div tabIndex={0} className="relative min-h-0 flex-1 overflow-y-auto px-[16px] pb-[70px] pt-[16px] text-[14.5px] leading-[1.65] text-[color:var(--fg-body)] md:px-[28px] md:text-[15px]">
           {body.map((p, i) => {
             const pull = p.indexOf(creatorNoteCopy.pullStart);
-            const text = pull > 0 ? p.slice(0, pull).trim() : p;
+            const text = pull >= 0 ? p.slice(0, pull).trim() : p;
             return (
               <div key={i}>
-                <p
+                {text && <p
                   className={`m-0 mb-[14px] ${
                     i === 0
                       ? "first-letter:float-left first-letter:pr-[8px] first-letter:font-display first-letter:text-[46px] first-letter:leading-[0.85] first-letter:text-[color:var(--accent-text)]"
@@ -168,11 +168,11 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
                   } ${i === QUESTIONS ? ITALIC : ""}`}
                 >
                   {i === QUOTING ? <Quoted text={text} /> : text}
-                </p>
+                </p>}
                 {i === RULE_AFTER && <Rule />}
-                {pull > 0 && (
+                {pull >= 0 && (
                   <p className="m-0 mb-[14px] mt-[18px] border-y border-solid border-[color:var(--border-strong)] py-[14px] text-center font-display text-[19px] leading-[21px] text-[color:var(--fg)]">
-                    {p.slice(pull)}
+                    {p.slice(pull).trim()}
                   </p>
                 )}
               </div>
