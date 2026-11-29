@@ -348,8 +348,6 @@ interface BuilderShellProps {
   nearCombos?: NearCombos | null;
 }
 
-// The Games tab's default: a deck nobody has logged against. Hoisted so the
-// default parameter is one object rather than a fresh one per render.
 /** The deck tour's four tab stops (walkthroughs plan, PR D). Versions is not a stop. */
 const DECK_TOUR_TARGETS = {
   deck: "tour:deck-deck",
@@ -358,6 +356,8 @@ const DECK_TOUR_TARGETS = {
   games: "tour:deck-games",
 } as const satisfies Partial<Record<BuilderView, TargetId>>;
 
+// The Games tab's default: a deck nobody has logged against. Hoisted so the
+// default parameter is one object rather than a fresh one per render.
 const NO_GAMES: GameSummary = {
   count: 0,
   marked: 0,
