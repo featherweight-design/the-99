@@ -68,7 +68,9 @@ export const issueInspectorCopy = {
   entry: {
     heading: "Some rows were left out.",
     body: (total: number) =>
-      `${total.toLocaleString("en-US")} ${total === 1 ? "row was" : "rows were"} skipped or couldn’t be read, so ${total === 1 ? "it" : "they"} won’t be imported.`,
+      total === 1
+        ? `${total.toLocaleString("en-US")} row was skipped or couldn’t be read, so it won’t be imported.`
+        : `${total.toLocaleString("en-US")} rows were skipped or couldn’t be read, so they won’t be imported.`,
     cta: (total: number) => `View ${total.toLocaleString("en-US")} issue${total === 1 ? "" : "s"}`,
   },
 };
