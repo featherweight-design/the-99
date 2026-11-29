@@ -126,7 +126,7 @@ describe("FriendsTour", () => {
   it("lights an empty requests box and list anyway, each card carrying its picture and caption (decision 25)", async () => {
     render(<Friends podsPane={false} empty={{ requests: true, friends: true, pods: true }} />);
     await arrive();
-    expect(within(card()).queryByRole("img")).toBeNull();
+    expect(card().querySelector("img")).toBeNull();
     next();
     next();
     const requests = within(card()).getByRole("img", { name: friendsTourCopy.steps.requests.pictureAlt });
@@ -142,10 +142,10 @@ describe("FriendsTour", () => {
     render(<Friends />);
     await arrive();
     for (let i = 0; i < 4; i++) {
-      expect(within(card()).queryByRole("img")).toBeNull();
+      expect(card().querySelector("img")).toBeNull();
       next();
     }
-    expect(within(card()).queryByRole("img")).toBeNull();
+    expect(card().querySelector("img")).toBeNull();
   });
 
   it("stays shut once spent with nothing owed, and claims nothing", async () => {
@@ -192,7 +192,9 @@ describe("the Pods catch-up (CATCH-UP.md)", () => {
   });
 
   it("gives way to a retake from About: the tour plays Pods and stamps it, and the catch-up never claims", async () => {
-    nav.query = new URL(FRIENDS_TOUR_HREF, "http://localhost").search.slice(1);
+    const asked = new URL(FRIENDS_TOUR_HREF, "http://localhost");
+    nav.query = asked.search.slice(1);
+    window.history.replaceState(null, "", `${asked.pathname}${asked.search}`);
     render(<Friends due={false} podsOwed />);
     await arrive();
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.head.title);
