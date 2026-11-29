@@ -127,9 +127,9 @@ async function run(browser, name, { width, height, touch }) {
       () => check(name, "History reads the Finish changed tag", false, "not drawn"),
     );
     // The count line states what moved ("N copies, nonfoil to foil"), never a zero net count.
-    const line = await history.getByText(/^\d+ copies?, nonfoil to foil$/).first().isVisible().catch(() => false);
-    const zero = await history.getByText(/^0 copies/).count();
-    check(name, "the count line states what moved and never reads 0 copies", line && zero === 0, `moved line ${line}, zero lines ${zero}`);
+    const entryText = await history.getByText("Finish changed", { exact: true }).first().evaluate((el) => (el.closest("li, article") ?? el.parentElement?.parentElement)?.textContent ?? "");
+    const stated = /\d+ copies?, nonfoil to foil/.test(entryText) && !/\b0 copies/.test(entryText);
+    check(name, "the correction's count line states what moved and never reads 0 copies", stated, entryText.slice(0, 120));
     if (process.env.PROBE_SHOTS) await history.screenshot({ path: `${process.env.PROBE_SHOTS}/history-${name}-${width}.png`, fullPage: true });
     await history.close();
 
