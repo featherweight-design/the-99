@@ -96,7 +96,7 @@ async function main() {
 
     console.log("\n1. a trade match");
     await add(F, X, 2);
-    await setWishlistQuantity(R, X, 1);
+    await setWishlistQuantity(R, X, 1, ENV);
     await noticeTradeMatches(R, ENV);
     const [match] = await keysOf(R, "trade-match");
     check("the reader has a trade match on Home", Boolean(match), match);

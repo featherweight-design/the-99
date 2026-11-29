@@ -17,6 +17,7 @@ assertScratchBranch(rows[0]?.b, "seed-r2-friend-fixture");
 const friends = await import("../src/lib/social/friends");
 const { setCommander } = await import("../src/lib/social/commander");
 const { setWishlistQuantity } = await import("../src/lib/wishlist/wishlist");
+const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
 
 // A rerun starts clean: the previous run's friends go first, purged with everything they hold.
 const { purgeAccount } = await import("../src/lib/account/purge");
@@ -38,11 +39,13 @@ const mk = async (name: string, face: string | null, wants: [string, number][], 
   if (!t.ok) throw new Error("createInvite refused");
   await friends.redeemInvite(id, t.token);
   if (face) await setCommander(id, face);
-  for (const [card, n] of wants) await setWishlistQuantity(id, card, n);
+  // A script has no request (`headers()` throws outside one): the wants take the account's switches resolved here.
+  const flags = await resolveFlagsStrict(id);
+  for (const [card, n] of wants) await setWishlistQuantity(id, card, n, flags);
   if (collected) {
     // Wanted first, then reached by a collection row written AROUND the chokepoints: the line stands, and only
     // the read's own filter keeps it off the friend page.
-    await setWishlistQuantity(id, collected, 1);
+    await setWishlistQuantity(id, collected, 1, flags);
     await db.execute(sql`insert into collection_items (user_id, oracle_id, quantity, set_code) values (${id}, ${collected}, 1, 'fx')`);
   }
   console.log(`${name.toUpperCase()}_PUBLIC_ID=${p.publicId}`);
