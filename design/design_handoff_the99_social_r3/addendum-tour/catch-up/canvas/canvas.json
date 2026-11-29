@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T00:30:00Z"
+ },
+ "title": "Walkthroughs: the catch-up stop",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1000,
+   "title": "Main · the calls, the question and the copy · R1"
+  },
+  "Card.dc.html": {
+   "x": 0,
+   "y": 1120,
+   "w": 1840,
+   "h": 1000,
+   "title": "The lone-stop card · today’s last stop beside it"
+  },
+  "Surfaces.dc.html": {
+   "x": 0,
+   "y": 2240,
+   "w": 4020,
+   "h": 1960,
+   "title": "The lone stop on Pods, a friend’s Decks and a friend’s Spares · 1300 and 390"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Card.dc.html",
+  "Surfaces.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
