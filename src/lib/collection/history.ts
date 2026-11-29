@@ -344,6 +344,8 @@ export const listColumns = sql`
       when jsonb_array_length(h.rows) = 2
         and count(*) filter (where e ->> 'movedOut' is not null) = 1
         and count(*) filter (where e -> 'moved' is not null) = 1
+        -- A pure correction moves every copy: a count change in the same save is an add or a removal, not a correction.
+        and bool_and(e -> 'moved' is null or (e -> 'moved' ->> 'quantity')::int = coalesce((e -> 'after' ->> 'quantity')::int, 0))
       then case when bool_or(
         e -> 'moved' -> 'from' ->> 'setCode' = e ->> 'setCode'
         and e -> 'moved' -> 'from' ->> 'collectorNumber' = e ->> 'collectorNumber'
