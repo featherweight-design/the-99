@@ -107,7 +107,8 @@ export function WaysGroup({
           {c.lead.rest}
         </p>
       ) : null}
-      <div className={`flex flex-col sm:grid sm:gap-[4px] ${cols}`}>
+      {/* `data-ways-rows`: step 1's phone tour lights down to this list's first row (discovery r4, call 1). */}
+      <div data-ways-rows="" className={`flex flex-col sm:grid sm:gap-[4px] ${cols}`}>
         {precons ? (
           <Link href={pickHref} className={`${PRESS} no-underline`}>
             <WayText label={c.precons} sub={short ? c.preconsSubShort : c.preconsSub} />

@@ -251,13 +251,15 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
     if (step.key === "install") markInstallStopSeen();
   }, [step.key]);
 
-  // At 390 step 1 brings its controls to the top, the fan above the fold, and the Credits stop brings the welcome strip
-  // there (14px under the top, so the docked card sits under it, never over it); every other step reads from the top, and
-  // so does the dashboard's step 1, whose slot is in the fixed tab bar.
+  // At 390 step 1 brings its lit box to the top, the fan above the fold, 22 under it so its cutout (8 of room) sits at 14
+  // (discovery r4, call 3); the Credits stop brings the welcome strip 14 under the top, so the docked card sits under it,
+  // never over it. Every other step reads from the top, and so does the dashboard's step 1, whose slot is in the fixed
+  // tab bar.
   useLayoutEffect(() => {
     const r = !desktop && (step.target === "tour:step-one" || step.target === "tour:welcome") ? targets?.targetRect(step.target) : null;
+    const offset = step.target === "tour:step-one" ? 22 : 14;
     noteAppScroll();
-    window.scrollTo({ top: r ? window.scrollY + r.top - 14 : 0, behavior: "instant" });
+    window.scrollTo({ top: r ? window.scrollY + r.top - offset : 0, behavior: "instant" });
   }, [desktop, step.key, step.target, targets, cardH]);
 
   // Step 6 with no line on Home to light (R3 gap 6): the card stands centred and drops the line's sentence. The Install

@@ -1,4 +1,5 @@
-// probe:tour — the first-run tour (discovery R3·1b), run through in a real browser at 390x844 and 1300x900.
+// probe:tour — the first-run tour (discovery R3·1b), run through in a real browser at 390x844 and 1300x900, and its
+// step 1 at 375x667 (discovery r4, PR A: `stepOneOnPhone` holds the acceptance numbers from `step-geometry.md`).
 //
 // It proves what jsdom cannot: every step's cutout sits on its real control (the ring's box is the control's box plus
 // its room), nothing under the scrim takes a press (the app is inert, so a click on a locked slot opens no note), the
@@ -101,12 +102,19 @@ async function committedSeenAt(userId, ms = 10_000) {
   }
 }
 
+/** Step 1's ways rows on the phone, in order: Precons I own, Scan your cards, Import a deck, Add cards by hand. */
+const WAYS_ROWS = '[data-ways-group="step1"] [data-ways-rows] > *';
+
 /**
- * Each step's real control at this width, and the room its cutout keeps around it. At 390 step 1 lights the card's
- * controls under the fan, and the header's account button is its 38px square inside a 3px pad (1px past the button).
+ * Each step's real control at this width, and the room its cutout keeps around it. Below md step 1 lights a box with
+ * the controls column's x and width, from Upload a CSV's top to the foot of the ways group's first row, Precons I own
+ * (discovery r4, call 1): read off those controls themselves, never off the box the app registers. The header's
+ * account button is its 38px square inside a 3px pad (1px past the button).
  */
 const controls = (phone) => ({
-  collection: phone ? { sel: "[data-step1-controls]", pad: 8 } : { sel: "[data-step1-card]", pad: 8 },
+  collection: phone
+    ? { sel: "[data-step1-controls]", top: "[data-step1-upload]", foot: WAYS_ROWS, pad: 8 }
+    : { sel: "[data-step1-card]", pad: 8 },
   // The slots by their own label, not by the target they register, so a target on the wrong slot fails here.
   commanders: { sel: '[data-locked-slot="Commanders"]', pad: 5 },
   decks: { sel: '[data-locked-slot="Decks"]', pad: 5 },
@@ -118,20 +126,92 @@ const controls = (phone) => ({
 
 /** The ring's box against the first drawn match of the step's control, padded by its room. */
 async function ringOnControl(page, key, phone) {
-  const { sel, pad } = controls(phone)[key];
+  const { sel, top, foot, pad } = controls(phone)[key];
   // The ring glides for 240ms; read it settled.
   await page.waitForTimeout(400);
   return page.evaluate(
-    ({ sel, pad }) => {
+    ({ sel, top, foot, pad }) => {
       const ring = document.querySelector("[data-tour-ring]")?.getBoundingClientRect();
-      const el = [...document.querySelectorAll(sel)].find((e) => e.checkVisibility() && !e.closest("[data-tour]"));
+      const drawn = (s) => [...document.querySelectorAll(s)].find((e) => e.checkVisibility() && !e.closest("[data-tour]"));
+      const el = drawn(sel);
       if (!ring || !el) return { ok: false, why: ring ? "no control drawn" : "no ring" };
-      const r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
+      // A box cut from the control's column: its top from one control, its foot from another.
+      if (top || foot) {
+        const t = top ? drawn(top)?.getBoundingClientRect().top : r.top;
+        const b = foot ? drawn(foot)?.getBoundingClientRect().bottom : r.bottom;
+        if (t === undefined || b === undefined) return { ok: false, why: "no top or foot control drawn" };
+        r = { x: r.x, y: t, width: r.width, height: b - t };
+      }
       const off = Math.max(Math.abs(ring.x - (r.x - pad)), Math.abs(ring.y - (r.y - pad)), Math.abs(ring.width - (r.width + pad * 2)), Math.abs(ring.height - (r.height + pad * 2)));
       return { ok: off <= 2, why: `off by ${off.toFixed(1)}px` };
     },
-    { sel, pad },
+    { sel, top, foot, pad },
   );
+}
+
+/**
+ * Step 1 below md on a bare first run (discovery r4, README › Acceptance, `step-geometry.md`): Upload a CSV and Precons
+ * I own inside the cutout and the three rows after Precons outside it, the cutout's foot 12 or more above the card's
+ * top (the ring's 6px halo, twice), the card docked 14 above the screen's foot over the tab bar, and the cutout 14
+ * under the screen's top, the page scrolled so the lit box sits at 22.
+ */
+async function stepOneOnPhone(page, label) {
+  const m = await page.evaluate((rows) => {
+    const ring = document.querySelector("[data-tour-ring]")?.getBoundingClientRect();
+    const card = document.querySelector("[data-tour-card]")?.getBoundingClientRect();
+    const drawn = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility() && !e.closest("[data-tour]"));
+    const upload = drawn("[data-step1-upload]")[0]?.getBoundingClientRect();
+    const ways = drawn(rows).map((e) => ({ name: e.textContent.replace("›", "").trim(), r: e.getBoundingClientRect() }));
+    if (!ring || !card || !upload || ways.length < 4) return null;
+    const inside = (r) => r.top >= ring.top - 0.5 && r.bottom <= ring.bottom + 0.5 && r.left >= ring.left - 0.5 && r.right <= ring.right + 0.5;
+    const outside = (r) => r.top >= ring.bottom - 0.5 || r.bottom <= ring.top + 0.5;
+    const box = (r) => `${r.x.toFixed(0)}, ${r.y.toFixed(0)}, ${r.width.toFixed(0)} × ${r.height.toFixed(0)}`;
+    return {
+      cutout: box(ring),
+      ringTop: ring.top,
+      ringFoot: ring.bottom,
+      cardTop: card.top,
+      cardFoot: card.bottom,
+      innerHeight: window.innerHeight,
+      scrollY: window.scrollY,
+      lit: [{ name: "Upload a CSV", ok: inside(upload) }, ...ways.slice(0, 1).map((w) => ({ name: w.name, ok: inside(w.r) }))],
+      unlit: ways.slice(1).map((w) => ({ name: w.name, ok: outside(w.r) })),
+    };
+  }, WAYS_ROWS);
+  if (!report(`${label}: step 1 draws its cutout, card, upload and four ways rows`, m !== null)) return;
+  const at = `cutout ${m.cutout}, card ${m.cardTop.toFixed(1)} to ${m.cardFoot.toFixed(1)}, scrollY ${m.scrollY}`;
+  for (const { name, ok } of m.lit) report(`${label}: step 1 lights ${name}`, ok, at);
+  for (const { name, ok } of m.unlit) report(`${label}: step 1 leaves ${name} under the scrim`, ok, at);
+  report(`${label}: step 1's cutout foot keeps 12 or more above the card`, m.ringFoot + 12 <= m.cardTop, `${(m.cardTop - m.ringFoot).toFixed(1)} clear, ${at}`);
+  report(`${label}: step 1's card docks 14 above the screen's foot`, Math.abs(m.innerHeight - 14 - m.cardFoot) <= 1, `foot ${m.cardFoot.toFixed(1)} of ${m.innerHeight}`);
+  report(`${label}: step 1's cutout sits 14 under the screen's top`, Math.abs(m.ringTop - 14) <= 1, `top ${m.ringTop.toFixed(1)}`);
+}
+
+/**
+ * Step 1 alone at a width the full walk does not take (375x667, the short phone): the tour opens on the first-run
+ * Home, step 1 is measured and photographed, and Esc ends it. It writes only the account's `tour_seen_at`, reset to
+ * null first, as the walk does.
+ */
+async function stepOne(browser, vp) {
+  console.log(`\n${vp.label}`);
+  const context = await probeContext(browser, vp);
+  try {
+    const page = await context.newPage();
+    const userId = await signIn(page);
+    await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
+    await sql`update user_prefs set tour_seen_at = null where user_id = ${userId}`;
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const card = page.locator("[data-tour-card]");
+    if (!report(`${vp.label}: the tour opens on a first-run Home`, await card.waitFor({ timeout: 15_000 }).then(() => true, () => false))) return;
+    const at = await ringOnControl(page, "collection", true);
+    await shot(page, vp, `collection-${vp.width}x${vp.height}`);
+    report(`${vp.label}: step collection: the cutout sits on its control`, at.ok, at.why);
+    await stepOneOnPhone(page, vp.label);
+    await page.keyboard.press("Escape");
+  } finally {
+    await context.close();
+  }
 }
 
 /**
@@ -200,15 +280,7 @@ async function walk(browser, vp) {
     await page.waitForFunction((k) => document.querySelector(`[data-tour-card="${k}"]`), key, { timeout: 5_000 });
       const at = await ringOnControl(page, key, vp.width < 768);
       await shot(page, vp, key);
-      if (key === "collection" && vp.width < 768) {
-        // At 390 the page scrolls so the lit controls clear the docked card.
-        const clear = await page.evaluate(() => {
-          const ring = document.querySelector("[data-tour-ring]")?.getBoundingClientRect();
-          const box = document.querySelector("[data-tour-card]")?.getBoundingClientRect();
-          return { ok: !!ring && !!box && ring.bottom <= box.top, why: ring && box ? `ring bottom ${ring.bottom.toFixed(1)}, card top ${box.top.toFixed(1)}, scrollY ${scrollY}` : "no ring or card" };
-        });
-        report("step 1 at 390: the lit controls clear the docked card", clear.ok, clear.why);
-      }
+      if (key === "collection" && vp.width < 768) await stepOneOnPhone(page, `step 1 at ${vp.width}`);
       report(`step ${key}: the cutout sits on its control`, at.ok, at.why);
       if (key === "commanders") {
         // A press where the locked slot is: the scrim and the inert app take nothing, so no note opens.
@@ -469,6 +541,7 @@ const browser = await chromium.launch();
 try {
   await walk(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
   await walk(browser, { label: "phone 390x844", width: 390, height: 844 });
+  await stepOne(browser, { label: "phone 375x667", width: 375, height: 667 });
   await replays(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
   await replays(browser, { label: "phone 390x844", width: 390, height: 844 });
 } finally {
