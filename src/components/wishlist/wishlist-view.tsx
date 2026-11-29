@@ -15,13 +15,17 @@ import { ArrivalDismiss } from "../decks/arrival-strip";
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
 import { GRID_EAGER_TILES } from "../collection/grid-view";
 import { dismissCollectedAction } from "../../app/collection/wishlist/actions";
-import { FriendSparesProvider, SparesSheetHost, SpareKeyItem, usePageSpares } from "../social/spare-markers";
+import { FriendSparesProvider, SparesSheetHost, usePageSpares } from "../social/spare-markers";
+import { useSpareKeyEntries } from "../social/spare-key-item";
+import { MarkKey } from "../decks/mark-key";
+import { useStoredKeys } from "../decks/use-folded-shelves";
+import { spareCopy } from "../../lib/copy/social";
 import { WishlistSearch } from "./wishlist-search";
 import { WishlistSparePress } from "./wishlist-spare-press";
 import type { WishlistTileLine } from "../../lib/wishlist/tile-line";
 import { Parts, WISHLIST_TILE_SHELL, WishlistTileFace, wishlistCaptionText } from "./wishlist-tile";
-import { CartOffer, groupTiles } from "./wishlist-groups";
-import { DeckBox, DeckBoxBand } from "../decks/deck-box";
+import { CartOffer, groupTiles, WISHLIST_FOLD_KEY, WishlistBoxBand } from "./wishlist-groups";
+import { DeckBox } from "../decks/deck-box";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -59,6 +63,8 @@ export function WishlistView({
   const router = useRouter();
   const [sort, setSort] = useState<Sort>("newest");
   const [searching, setSearching] = useState(false);
+  // Which boxes this browser has folded, `hand` or a deck's id; a box that appears later starts open.
+  const folds = useStoredKeys(WISHLIST_FOLD_KEY);
   // The notices this visit's ✕ dismissed, by card and time, so a notice a later refresh brings is still drawn.
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const noticeKey = (n: WishlistViewNotice) => `${n.oracleId}|${n.collectedAt}`;
@@ -163,38 +169,44 @@ export function WishlistView({
               >
                 <span className="flex flex-wrap items-center gap-x-[16px] gap-y-[4px] text-[color:var(--fg-muted)]">
                   {copy.page.meta(tiles.length)}
-                  <SpareKeyItem className="inline-flex items-center gap-[6px] text-[color:var(--fg-faint)]" />
                 </span>
                 {hasFriend && <span className="pt-[6px] text-[color:var(--fg-faint)] md:pt-0">{copy.page.friendsLine}</span>}
               </div>
+              <WishlistKey searching={searching} />
               {boxes ? (
                 <div
                   data-testid="wishlist-behind"
                   className={`flex flex-col gap-[28px] px-[14px] pb-[14px] pt-[24px] transition-opacity md:gap-[50px] md:px-[34px] md:pb-[34px] md:pt-[40px] ${searching ? "mt-[30px] opacity-[.35] md:mt-0 md:opacity-[.4]" : ""}`}
                 >
-                  {boxes.map((b) => (
-                    <DeckBox key={b.key} aria-labelledby={`wishlist-box-${b.key}`} data-testid="wishlist-box" className="!mt-0">
-                      <DeckBoxBand
-                        id={`wishlist-box-${b.key}`}
-                        title={b.title}
-                        count={b.tiles.length}
-                        truncate
-                        aside={
-                          b.deck ? (
-                            <Link
-                              href={`/decks/${b.deck.id}`}
-                              aria-label={copy.page.groups.openDeckAria(b.deck.name)}
-                              className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]"
-                            >
-                              {copy.page.groups.openDeck}
-                              <PendingReporter href={`/decks/${b.deck.id}`} />
-                            </Link>
-                          ) : null
-                        }
-                      />
-                      <WishlistGrid tiles={b.tiles} sort={sort} boxed />
-                    </DeckBox>
-                  ))}
+                  {boxes.map((b) => {
+                    const folded = folds.has(b.key);
+                    const bodyId = `wishlist-box-grid-${b.key}`;
+                    return (
+                      <DeckBox key={b.key} aria-labelledby={`wishlist-box-${b.key}`} data-testid="wishlist-box" data-folded={folded ? "true" : undefined} className="!mt-0">
+                        <WishlistBoxBand
+                          id={`wishlist-box-${b.key}`}
+                          title={b.title}
+                          count={b.tiles.length}
+                          folded={folded}
+                          onToggle={() => folds.toggle(b.key)}
+                          bodyId={bodyId}
+                          aside={
+                            b.deck ? (
+                              <Link
+                                href={`/decks/${b.deck.id}`}
+                                aria-label={copy.page.groups.openDeckAria(b.deck.name)}
+                                className="flex min-h-[44px] flex-none items-center whitespace-nowrap font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-0 md:hover:text-[color:var(--accent-text)]"
+                              >
+                                {copy.page.groups.openDeck}
+                                <PendingReporter href={`/decks/${b.deck.id}`} />
+                              </Link>
+                            ) : null
+                          }
+                        />
+                        {folded ? null : <WishlistGrid id={bodyId} tiles={b.tiles} sort={sort} boxed />}
+                      </DeckBox>
+                    );
+                  })}
                 </div>
               ) : (
                 <WishlistGrid tiles={tiles} sort={sort} searching={searching} />
@@ -220,11 +232,26 @@ export function WishlistView({
 }
 
 /**
+ * The tab's one key (keys addendum K1): the spare item and its requested and accepted marks, each only while a tile
+ * draws it, in the house key box above the boxes. A phone hides it while the search panel covers the list (G2); a
+ * desktop keeps it.
+ */
+function WishlistKey({ searching }: { searching: boolean }) {
+  const entries = useSpareKeyEntries({});
+  if (entries.length === 0) return null;
+  return (
+    <div className={`${searching ? "hidden md:block" : ""} px-[14px] pt-[12px] md:px-[34px] md:pt-[14px]`} data-testid="wishlist-key">
+      <MarkKey marks={entries} regionAria={spareCopy.keyRegionAria} phoneColumns={3} boxed />
+    </div>
+  );
+}
+
+/**
  * The tiles. Inside the spares provider, so `Friends' spares` can order by what the one read found: tiles with a press
  * first, most friends first, then the newest order the list already holds. Until the read lands every tile has none, so
  * the order is Newest, and it moves once, when the read lands.
  */
-function WishlistGrid({ tiles, sort, searching = false, boxed = false }: { tiles: WishlistViewTile[]; sort: Sort; searching?: boolean; boxed?: boolean }) {
+function WishlistGrid({ id, tiles, sort, searching = false, boxed = false }: { id?: string; tiles: WishlistViewTile[]; sort: Sort; searching?: boolean; boxed?: boolean }) {
   const ctx = usePageSpares();
   const ordered = useMemo(() => {
     if (sort !== "friends" || !ctx) return tiles;
@@ -234,6 +261,7 @@ function WishlistGrid({ tiles, sort, searching = false, boxed = false }: { tiles
   const siblings: SiblingCard[] = ordered.map((t) => ({ oracleId: t.oracleId, name: t.name, imageUri: t.imageUri }));
   return (
     <ul
+      id={id}
       data-testid={boxed ? "wishlist-box-grid" : "wishlist-behind"}
       className={
         boxed

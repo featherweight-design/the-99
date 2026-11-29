@@ -37,6 +37,7 @@ vi.mock("../cards/card-detail-provider", () => ({
 }));
 
 import { WishlistView, type WishlistViewTile } from "./wishlist-view";
+import { WISHLIST_FOLD_KEY } from "./wishlist-groups";
 
 const SOL = "11111111-1111-4111-8111-111111111111";
 const ARCANE = "22222222-2222-4222-8222-222222222222";
@@ -423,6 +424,36 @@ describe("cart on your wishlist", () => {
     expect(within(boxes[2]).getByRole("link", { name: wishlistCopy.page.groups.openDeckAria("Chulane") })).toHaveAttribute("href", "/decks/d-c");
     // The meta line counts each card once.
     expect(screen.getByText(wishlistCopy.page.meta(2))).toBeInTheDocument();
+  });
+
+  it("folds a box to its band: tiles unmounted, count kept, Open deck beside it, remembered per browser", () => {
+    window.localStorage.removeItem(WISHLIST_FOLD_KEY);
+    const decks = [{ id: "d-a", name: "Atraxa" }];
+    view({
+      decks,
+      tiles: [
+        tile({ oracleId: SOL, name: "Sol Ring", source: "hand" }),
+        tile({ oracleId: ARCANE, name: "Arcane Signet", source: "deck", deckIds: ["d-a"] }),
+      ],
+    });
+    const [hand, deck] = screen.getAllByTestId("wishlist-box");
+    const press = within(deck).getByRole("button", { name: new RegExp(wishlistCopy.page.groups.deck("Atraxa")) });
+    expect(press).toHaveAttribute("aria-expanded", "true");
+    expect(within(deck).getByText("Arcane Signet")).toBeInTheDocument();
+    fireEvent.click(press);
+    expect(press).toHaveAttribute("aria-expanded", "false");
+    expect(press).not.toHaveAttribute("aria-controls");
+    expect(within(deck).queryByText("Arcane Signet")).toBeNull();
+    // The band keeps the count and Open deck, which is not part of the press.
+    expect(press.textContent).toContain("1");
+    const open = within(deck).getByRole("link", { name: wishlistCopy.page.groups.openDeckAria("Atraxa") });
+    expect(press.contains(open)).toBe(false);
+    // The other box stays open, and the fold is stored under the deck's id.
+    expect(within(hand).getByText("Sol Ring")).toBeInTheDocument();
+    expect(window.localStorage.getItem(WISHLIST_FOLD_KEY)).toContain("d-a");
+    fireEvent.click(press);
+    expect(within(deck).getByText("Arcane Signet")).toBeInTheDocument();
+    window.localStorage.removeItem(WISHLIST_FOLD_KEY);
   });
 
   it("a refused Not now brings the offer back and says so", async () => {

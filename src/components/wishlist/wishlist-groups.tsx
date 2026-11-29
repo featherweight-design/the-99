@@ -2,15 +2,20 @@
 // Cart on your wishlist (handoff `design_handoff_the99_cart_wishlist`): the tab's one-time offer (W1, call 2) and, while
 // the sync is on, the tab split by source into deck boxes (W2, call 3).
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { wishlistCopy } from "../../lib/copy/wishlist";
 import { Bookmark } from "../card-search/search-row";
 import { ArrivalDismiss } from "../decks/arrival-strip";
 import { GhostButton } from "../ui/button";
+import { Chevron } from "../ui/chevron";
+import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, BandTitle } from "../decks/deck-box";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { acceptWishlistOfferAction, dismissWishlistOfferAction } from "../../app/collection/wishlist/actions";
 
 const copy = wishlistCopy.page;
+
+/** The one localStorage list of folded boxes on this browser: `hand` or a deck's id (keys addendum W). */
+export const WISHLIST_FOLD_KEY = "the99.wishlist.folded";
 
 /** A box of the split tab: `Added by you` (deckId null) or one deck's. */
 export type WishlistGroup = { key: string; title: string; deck: { id: string; name: string } | null; oracleIds: string[] };
@@ -103,6 +108,45 @@ export function CartOffer({ cards, onAdded, onFailure }: { cards: number; onAdde
         </GhostButton>
       </div>
       <ArrivalDismiss onDismiss={dismiss} label={copy.offer.dismiss} />
+    </div>
+  );
+}
+
+/**
+ * A box's band with the Consider shelf's fold: the whole title is a disclosure button inside the heading, the chevron
+ * at the far end a second, mouse-only target, and `aside` (Open deck) a sibling that never folds. Folded, the band is
+ * the whole box, so it draws no hairline.
+ */
+export function WishlistBoxBand({ id, title, count, folded, onToggle, bodyId, aside }: {
+  id: string;
+  title: ReactNode;
+  count: number;
+  folded: boolean;
+  onToggle: () => void;
+  /** The id of the tile grid this band folds; the grid is unmounted while folded. */
+  bodyId: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className={`flex ${BAND_HEIGHT} items-center gap-[12px] py-[4px] pl-[14px] pr-[6px] md:pl-[16px] md:pr-[10px] ${BAND_GROUND} ${folded ? "" : BAND_RULE}`}>
+      <h2 id={id} className="m-0 min-w-0 flex-1 font-[inherit] text-[length:inherit] leading-[inherit]">
+        <button
+          type="button"
+          aria-expanded={!folded}
+          aria-controls={folded ? undefined : bodyId}
+          onClick={onToggle}
+          data-testid="wishlist-box-fold"
+          className="flex min-h-[44px] w-full min-w-0 cursor-pointer items-center border-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] text-[color:inherit]"
+        >
+          <span className="min-w-0 flex-1">
+            <BandTitle title={title} count={count} truncate />
+          </span>
+        </button>
+      </h2>
+      {aside}
+      <span aria-hidden onClick={onToggle} className="inline-flex min-h-[44px] min-w-[32px] flex-none cursor-pointer items-center justify-center">
+        <Chevron kind="disclosure" open={!folded} style={{ color: "var(--fg-muted)" }} />
+      </span>
     </div>
   );
 }
