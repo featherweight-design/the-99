@@ -71,12 +71,16 @@ export default async function AboutAreaRoute({
     // Decks' head press tours the reader's latest deck, and is absent with none (decisions 7 and 11).
     area === "decks" ? latestOwnDeckId(userId) : null,
   ]);
-  const tours =
-    collectionStats && collectionStats.uniqueCards > 0
-      ? [{ href: COLLECTION_TOUR_HREF, label: tourAgainCopy.aboutPress }]
-      : latestDeck
-        ? [{ href: deckTourHref(latestDeck), label: tourAgainCopy.aboutPress }]
-        : [];
+  // Each area's head press, keyed on the area so one area's read never draws another's press.
+  const tourHref =
+    area === "collection"
+      ? collectionStats && collectionStats.uniqueCards > 0
+        ? COLLECTION_TOUR_HREF
+        : null
+      : area === "decks" && latestDeck
+        ? deckTourHref(latestDeck)
+        : null;
+  const tours = tourHref === null ? [] : [{ href: tourHref, label: tourAgainCopy.aboutPress }];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;
   const tools = cardInput ? pageTools(visible, cardInput, area) : new Map<string, PageToolCard[]>();
