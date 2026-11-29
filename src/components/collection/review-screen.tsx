@@ -16,6 +16,7 @@ import { collectionEditCopy, rows } from "../../lib/copy/collection-edit";
 import { ReplaceReviewDetail, type ReviewChange } from "./replace-review-detail";
 import { syncBar, syncFigures, type SyncBar, type SyncReviewControls } from "./sync-review";
 import { SteadyLabel } from "../ui/steady-label";
+import { ArrowLabel } from "../ui/chevron";
 
 const INITIAL_LIMIT = 8; // Per-section preview cap; full list lives in the Issue Inspector.
 
@@ -456,6 +457,7 @@ export function ReviewScreen({
           >
             {/* "Importing…" is the confirm modal's own pending label, which this button now
                 carries when a first import skips the modal. */}
+            <ArrowLabel>
             {change
               ? mode === "add"
                 ? pending
@@ -469,6 +471,7 @@ export function ReviewScreen({
                 : isInitialImport
                   ? importReviewCopy.review.continueImport
                   : importReviewCopy.review.continueReplace}
+            </ArrowLabel>
           </PrimaryButton>
         </div>
         )}

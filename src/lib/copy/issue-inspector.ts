@@ -63,13 +63,14 @@ export const issueInspectorCopy = {
     noParseErrors: "Every line was readable.",
     noUnmatched: "Every card found a match.",
   },
-  // Richness pass §Non-safety-critical error moment — the copy gets to be funny
-  // here because nothing was lost. Transcribed from Surfaces v2 §Collection.
-  // Singular forms are derived, not mocked: a one-row import is reachable.
+  // The entry card on the review screen. Plain on purpose: it says what happens to the rows (they stay out), not how
+  // the import went. Singular forms are derived, not mocked: a one-row import is reachable.
   entry: {
-    heading: "That CSV put up a fight.",
+    heading: "Some rows were left out.",
     body: (total: number) =>
-      `${total.toLocaleString("en-US")} ${total === 1 ? "row was" : "rows were"} skipped: quantity columns, mostly. Nothing fatal. Want to see the carnage?`,
+      total === 1
+        ? `${total.toLocaleString("en-US")} row was skipped or couldn’t be read, so it won’t be imported.`
+        : `${total.toLocaleString("en-US")} rows were skipped or couldn’t be read, so they won’t be imported.`,
     cta: (total: number) => `View ${total.toLocaleString("en-US")} issue${total === 1 ? "" : "s"}`,
   },
 };
