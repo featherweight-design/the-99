@@ -4,7 +4,8 @@
 // through the app's own writes. It runs once on a base stage's account; a rerun starts from the base stage again.
 import { assertFixtureOnly, friendId, readFaces, type Ctx } from "./context";
 import type { FRIEND_NAMES } from "./names";
-import { PLAYER_NAME, POD_NAMES } from "./names";
+import { PLAYER_NAME, POD_NAMES, TORIN_DECK_NAME } from "./names";
+import { ABOUT_DECK_IDS, uuidV5 } from "./rng";
 import { ownedFixturePattern } from "../about-fixture-ids.mjs";
 
 const CART_PODS = [POD_NAMES.cartBros, POD_NAMES.cartThursday];
@@ -117,6 +118,16 @@ export async function cartStage(ctx: Ctx): Promise<void> {
   if (!offered) throw new Error("the player offers Torin no spare: Waiting on you would stay empty");
   const incoming = await requests.askForSpare(torin.id, me.publicId, offered.oracleId, torinAskEnv);
   if (!incoming.ok) throw new Error(`askForSpare refused Torin's ask: ${incoming.reason}`);
+  // Torin's one deck, for the friend page tour's Decks stop and its catch-up (walkthroughs PR F): the Tidewrack list,
+  // commander and all, committed once, so it is finished and friends see it on Torin's default rules.
+  const torinDeck = uuidV5("deck:torin-gauntlet");
+  const [source] = (await sql`select commander_oracle_id::text c from decks where id = ${ABOUT_DECK_IDS.versioned}`) as { c: string }[];
+  if (!source) throw new Error("the base stage wrote no Tidewrack deck: Torin's deck copies it");
+  await sql`insert into decks (id, user_id, name, commander_oracle_id) values (${torinDeck}, ${torin.id}, ${TORIN_DECK_NAME}, ${source.c})`;
+  await sql`insert into deck_cards (deck_id, oracle_id, quantity)
+    select ${torinDeck}, oracle_id, quantity from deck_cards where deck_id = ${ABOUT_DECK_IDS.versioned}`;
+  const { commitVersion } = await import("../../../src/lib/decks/versions");
+  await commitVersion(torinDeck, null, undefined, undefined);
   // Torin's wishlist, for the friend page tour's Wishlist picture (walkthroughs plan decision 25, G2): six cards he does
   // not hold, every other one a spare of the player's, so the grid's first row carries the "you can spare" mark and a
   // plain want side by side. Written last; the tab lists newest first, so a spare and a plain want alternate from the first tile.
