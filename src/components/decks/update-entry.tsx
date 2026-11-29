@@ -10,7 +10,8 @@
 // premise is that neither of them changes.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useSkewHold } from "../../lib/skew/use-skew-hold";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deckImportCopy as copy } from "../../lib/copy/deck-import";
 import { deckPasteCardCount } from "../../lib/decks/paste-count";
@@ -86,6 +87,14 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   const [comparing, startComparing] = useTransition();
   const [applying, startApplying] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { hold, release } = useSkewHold();
+  useEffect(() => {
+    if (!comparing && !applying) release();
+  }, [comparing, applying, release]);
+  function openPicker() {
+    hold();
+    fileInputRef.current?.click();
+  }
 
   const pasteCount = useMemo(
     // Read as the import reads it: no section header or sideboard line counts as a card.
@@ -97,6 +106,7 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
     const ext = fileExtension(candidate.name);
     if (!ACCEPTED_EXTENSIONS.includes(ext) || candidate.size > DECK_IMPORT_FILE_MAX_BYTES) {
       setFile(null);
+      release();
       setFailure({
         kind: "fileRejected",
         ext: ext || copy.failures.fileRejected.noExtension,
@@ -116,6 +126,8 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   }
 
   function compare() {
+    // Held until the action settles (the effect above releases once neither step is pending).
+    hold();
     setFailure(null);
     startComparing(async () => {
       try {
@@ -153,6 +165,7 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
   }
 
   function apply(keep: string[], lockedSeen: string[]) {
+    hold();
     setRefused(false);
     startApplying(async () => {
       try {
@@ -345,11 +358,13 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
               onChange={(e) => {
                 const chosen = e.target.files?.[0];
                 e.target.value = "";
+                // The pick stays held until it is used (or refused): on a phone the page can come back before this event.
                 if (chosen) acceptFile(chosen);
+                else release();
               }}
             />
             <PrimaryButton
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openPicker}
               className="text-[15px] md:text-[14px] px-[22px] py-[13px] min-h-[44px]"
             >
               {copy.entry.submitFile}
@@ -367,7 +382,7 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
           onAction={() => {
             const kind = failure.kind;
             setFailure(null);
-            if (kind === "fileRejected") fileInputRef.current?.click();
+            if (kind === "fileRejected") openPicker();
             if (kind === "noneMatched" || kind === "empty" || kind === "badCsv") {
               setPasteText("");
               setFile(null);

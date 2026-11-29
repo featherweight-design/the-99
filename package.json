@@ -75,6 +75,7 @@
     "probe:friend-trades-wanted": "node scripts/probe-friend-trades-wanted.mjs",
     "probe:decks-row-search": "tsx scripts/probe-decks-row-search.mts",
     "probe:home-hero-title": "tsx scripts/probe-home-hero-title.mts",
+    "probe:csv-flash": "node scripts/probe-csv-flash.mjs",
     "probe:friend-trades-p7": "node scripts/probe-friend-trades-p7.mjs",
     "probe:friend-trades-p8": "node scripts/probe-friend-trades-p8.mjs",
     "probe:friend-share": "node scripts/probe-friend-share.mjs",

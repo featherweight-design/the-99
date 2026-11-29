@@ -7,7 +7,8 @@
 // the seam if a third door ever opens.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useSkewHold } from "../../lib/skew/use-skew-hold";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importDeck, type ImportCommanderCandidate } from "../../app/decks/import-actions";
 import { deckImportCopy as copy } from "../../lib/copy/deck-import";
@@ -115,6 +116,14 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
   const lastSubmit = useRef<SubmitArgs | null>(null);
   const [pending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { hold, release } = useSkewHold();
+  useEffect(() => {
+    if (!pending) release();
+  }, [pending, release]);
+  function openPicker() {
+    hold();
+    fileInputRef.current?.click();
+  }
   const inFlight = useRef(false);
 
   const pasteCount = useMemo(
@@ -145,6 +154,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     const ext = fileExtension(candidate.name);
     if (!ACCEPTED_EXTENSIONS.includes(ext) || candidate.size > DECK_IMPORT_FILE_MAX_BYTES) {
       setFile(null);
+      release();
       // A file with no dot has no extension to name, and falling back to the
       // whole filename makes the copy read "That one is a shopping-list at 40 KB".
       fail({
@@ -182,6 +192,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     // so that is two decks. The ref flips synchronously and closes the gap.
     if (pending || inFlight.current) return;
     inFlight.current = true;
+    // Held until the action settles (the effect above releases on `pending` falling): a reload mid-import drops the list.
+    hold();
     // The picker lets the player edit the name, and a failure on the second pass
     // drops them back here. Without this the field would revert to what they
     // typed before the picker and quietly discard the edit.
@@ -413,11 +425,13 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
               onChange={(e) => {
                 const chosen = e.target.files?.[0];
                 e.target.value = "";
+                // The pick stays held until it is used (or refused): on a phone the page can come back before this event.
                 if (chosen) acceptFile(chosen);
+                else release();
               }}
             />
             <PrimaryButton
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openPicker}
               className="text-[15px] md:text-[14px] px-[22px] py-[13px] min-h-[44px]"
             >
               {copy.entry.submitFile}
@@ -441,7 +455,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
               submit(last.commanderOracleId, deckName, last.partnerOracleId);
               return;
             }
-            if (failure.kind === "fileRejected") fileInputRef.current?.click();
+            if (failure.kind === "fileRejected") openPicker();
             // All three offer a fresh start, so all three clear whichever input
             // this mode is actually using — clearing only one leaves the other
             // holding the list the player was just told did not work.

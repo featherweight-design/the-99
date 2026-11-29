@@ -1,3 +1,4 @@
+import { holdSkewReload, skewReloadHeld, SKEW_HOLD_MAX_MS } from "./hold";
 import { describe, expect, it } from "vitest";
 import {
   SKEW_RELOAD_GAP_MS,
@@ -48,14 +49,30 @@ describe("mayReload", () => {
 });
 
 describe("mayReloadNow", () => {
-  const idle = { editing: false, dirtyForm: false };
+  const idle = { editing: false, dirtyForm: false, held: false };
   it("always lets a route change through", () => {
-    expect(mayReloadNow({ editing: true, dirtyForm: true }, "route")).toBe(true);
+    expect(mayReloadNow({ editing: true, dirtyForm: true, held: true }, "route")).toBe(true);
   });
   it("holds a blur or detection while input is typed or a form is dirty", () => {
     expect(mayReloadNow(idle, "blur")).toBe(true);
     expect(mayReloadNow(idle, "detected")).toBe(true);
-    expect(mayReloadNow({ editing: true, dirtyForm: false }, "blur")).toBe(false);
-    expect(mayReloadNow({ editing: false, dirtyForm: true }, "detected")).toBe(false);
+    expect(mayReloadNow({ editing: true, dirtyForm: false, held: false }, "blur")).toBe(false);
+    expect(mayReloadNow({ editing: false, dirtyForm: true, held: false }, "detected")).toBe(false);
+    expect(mayReloadNow({ ...idle, held: true }, "blur")).toBe(false);
+    expect(mayReloadNow({ ...idle, held: true }, "detected")).toBe(false);
+  });
+});
+
+describe("skew hold", () => {
+  it("holds until released", () => {
+    const release = holdSkewReload(1000);
+    expect(skewReloadHeld(1000)).toBe(true);
+    release();
+    expect(skewReloadHeld(1000)).toBe(false);
+  });
+  it("lets go at the cap, so a cancelled picker cannot hold a reload forever", () => {
+    holdSkewReload(5000);
+    expect(skewReloadHeld(5000 + SKEW_HOLD_MAX_MS - 1)).toBe(true);
+    expect(skewReloadHeld(5000 + SKEW_HOLD_MAX_MS)).toBe(false);
   });
 });

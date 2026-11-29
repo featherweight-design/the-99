@@ -20,6 +20,7 @@ import {
   mayReloadNow,
   type Busy,
 } from "../../lib/skew/skew";
+import { skewReloadHeld } from "../../lib/skew/hold";
 
 /** Reloads once under the loop guard; false when the guard refuses. */
 export function reloadForSkew(): boolean {
@@ -58,7 +59,7 @@ function anyTypedText(): boolean {
 }
 
 function busy(): Busy {
-  return { editing: isMidInput(document.activeElement), dirtyForm: anyTypedText() };
+  return { editing: isMidInput(document.activeElement), dirtyForm: anyTypedText(), held: skewReloadHeld() };
 }
 
 export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
