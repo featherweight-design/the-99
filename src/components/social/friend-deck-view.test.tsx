@@ -81,7 +81,9 @@ describe("FriendDeckView", () => {
     draw();
     const key = screen.getByRole("group", { name: socialCopy.friendDeck.keyAria });
     expect(key.textContent).toBe("you own ityou don’t");
-    expect(screen.getByText(socialCopy.friendDeck.keyLead)).toBeTruthy();
+    // The house key box on Collection's grid, with no lead.
+    expect(key.className).toMatch(/grid-cols-3/);
+    expect(key.parentElement!.className).toMatch(/border/);
   });
 
   it("draws every group read-only, the basics at the foot of Lands and out of what you own", () => {

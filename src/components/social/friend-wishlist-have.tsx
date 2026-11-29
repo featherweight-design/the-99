@@ -8,7 +8,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { offerSpareAction } from "../../app/friends/spare-actions";
-import { haveItCopy as h } from "../../lib/copy/social";
+import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
 import type { HaveItCard } from "../../lib/social/spare-offers";
@@ -24,6 +24,7 @@ import { WishlistTileFace, type WishlistTileCard } from "../wishlist/wishlist-ti
 import { SPARE_PRESS_FADE } from "../wishlist/wishlist-spare-press";
 import { AnswerPresses, useSpareAnswer, useSpareToast } from "./spare-answer";
 import { MarkedSpareGlyph, SpareGlyph, type SpareMark } from "./spare-key-item";
+import { KEY_BOX, MarkKey } from "../decks/mark-key";
 import { ASK_INK, ASK_PRESS, ASK_SIZE, STATUS } from "./friend-spares";
 
 export type HaveFilter = "all" | "spare";
@@ -111,14 +112,19 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
             { value: "spare", label: h.callout.filterSpare, count: offerable.length },
           ]}
         />}
-        <ul data-testid="have-key" className="m-0 flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-          {key.map((k) => (
-            <li key={k.label} className="inline-flex items-center gap-[6px]">
-              {k.mark === "under" ? <UnderGlyph size={14} /> : <MarkedSpareGlyph mark={k.mark} size={14} />}
-              {k.label}
-            </li>
-          ))}
-        </ul>
+        {/* The house key box on Collection's grid (keys addendum, remaining surfaces A5): the same entries and show rules as
+            MarkKey entries, full width under the filter so its columns line up with every other key. */}
+        <div data-testid="have-key" className={`${KEY_BOX} self-stretch`}>
+          <MarkKey
+            phoneColumns={3}
+            regionAria={spareCopy.keyRegionAria}
+            marks={key.map((k) => ({
+              id: k.label,
+              sample: k.mark === "under" ? <UnderGlyph size={14} /> : <MarkedSpareGlyph mark={k.mark} size={14} />,
+              word: k.label,
+            }))}
+          />
+        </div>
       </div>
     </div>
   );

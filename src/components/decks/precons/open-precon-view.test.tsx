@@ -60,6 +60,7 @@ vi.mock("../decklist-group", () => ({
 import { OpenPreconView } from "./open-precon-view";
 import { preconsCopy } from "../../../lib/copy/precons";
 import { cardMarkCopy } from "../../../lib/copy/card-mark";
+import { socialCopy } from "../../../lib/copy/social";
 import { foilMarkCopy } from "../../../lib/copy/foil-mark";
 import { viewToggleCopy } from "../../../lib/copy/card-surfaces";
 
@@ -400,55 +401,66 @@ describe("OpenPreconView edition switch", () => {
   });
 });
 
-// The foil key (foil mark addendum M1): one entry, following the cards in view, in Card view (over art) and in List view (no art needed).
-describe("OpenPreconView foil key", () => {
+// The key (foil mark addendum M1, keys addendum remaining surfaces A1): the owned dot's two entries always draw, in the house key
+// box, and `foil` joins them while a card in view is all foil: in Card view over art, and in List view where its rows draw the glint.
+describe("OpenPreconView key", () => {
   const withFoil = () => precon({}, [
     card("Zhulodok", { isCommander: true, typeLine: "Legendary Creature — Eldrazi" }),
     card("Sol Ring", { typeLine: "Artifact", imageUri: "https://cards.example/sol.jpg", quantity: 1, foil: 1 }),
   ]);
-  const key = () => screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria }) ?? screen.queryByLabelText(cardMarkCopy.keyRegionAria);
+  const key = () => screen.getByRole("group", { name: cardMarkCopy.keyRegionAria });
+  const foilWord = () => within(key()).queryByText(foilMarkCopy.key);
 
-  it("names `foil` in Card view when a card in view is all foil over art, and in List view where its rows draw the glint", () => {
+  it("always names the owned dot's two states, in three columns on a phone", () => {
+    window.localStorage.setItem("the99:precons:openView", "list");
+    render(<OpenPreconView precon={precon()} fromNew={false} />);
+    expect(within(key()).getByText(socialCopy.friendDeck.keyOwned)).toBeInTheDocument();
+    expect(within(key()).getByText(socialCopy.friendDeck.keyNotOwned)).toBeInTheDocument();
+    expect(key().className).toMatch(/grid-cols-3/);
+    expect(key().parentElement!.className).toMatch(/border/);
+    expect(foilWord()).toBeNull();
+  });
+
+  it("adds `foil` in Card view when a card in view is all foil over art, and in List view where its rows draw the glint", () => {
     window.localStorage.setItem("the99:precons:openView", "card");
     const { unmount } = render(<OpenPreconView precon={withFoil()} fromNew={false} />);
-    expect(key()).not.toBeNull();
-    expect(within(key()!).getByText(foilMarkCopy.key)).toBeInTheDocument();
+    expect(foilWord()).toBeInTheDocument();
     unmount();
     window.localStorage.setItem("the99:precons:openView", "list");
     render(<OpenPreconView precon={withFoil()} fromNew={false} />);
-    expect(within(key()!).getByText(foilMarkCopy.key)).toBeInTheDocument();
+    expect(foilWord()).toBeInTheDocument();
   });
 
-  it("names `foil` in List view without art (the row replaced a printed `· foil` that needed none), but not in Card view", () => {
+  it("adds `foil` in List view without art (the row replaced a printed `· foil` that needed none), but not in Card view", () => {
     const noArt = () => precon({}, [card("Sol Ring", { typeLine: "Artifact", imageUri: null, quantity: 1, foil: 1 })]);
     window.localStorage.setItem("the99:precons:openView", "list");
     const { unmount } = render(<OpenPreconView precon={noArt()} fromNew={false} />);
-    expect(key()).not.toBeNull();
+    expect(foilWord()).toBeInTheDocument();
     unmount();
     window.localStorage.setItem("the99:precons:openView", "card");
     render(<OpenPreconView precon={noArt()} fromNew={false} />);
-    expect(key()).toBeNull();
+    expect(foilWord()).toBeNull();
   });
 
   it("leaves a foil basic out of List view's key, since its basics are a line of text", () => {
     window.localStorage.setItem("the99:precons:openView", "list");
     render(<OpenPreconView precon={precon({}, [card("Wastes", { typeLine: "Basic Land", basic: true, quantity: 15, foil: 15, imageUri: "https://cards.example/w.jpg" })])} fromNew={false} />);
-    expect(key()).toBeNull();
+    expect(foilWord()).toBeNull();
   });
 
   it("counts a foil basic over art, since Card view draws its tile with the glint", () => {
     window.localStorage.setItem("the99:precons:openView", "card");
     render(<OpenPreconView precon={precon({}, [card("Wastes", { typeLine: "Basic Land", basic: true, quantity: 15, foil: 15, imageUri: "https://cards.example/w.jpg" })])} fromNew={false} />);
-    expect(key()).not.toBeNull();
+    expect(foilWord()).toBeInTheDocument();
   });
 
-  it("is absent when no card is all foil, and in Card view when the foil copies have no art", () => {
+  it("leaves `foil` out when no card is all foil, and in Card view when the foil copies have no art", () => {
     window.localStorage.setItem("the99:precons:openView", "card");
     const { unmount } = render(<OpenPreconView precon={precon()} fromNew={false} />);
-    expect(key()).toBeNull();
+    expect(foilWord()).toBeNull();
     unmount();
     render(<OpenPreconView precon={precon({}, [card("Sol Ring", { typeLine: "Artifact", imageUri: null, foil: 1 })])} fromNew={false} />);
-    expect(key()).toBeNull();
+    expect(foilWord()).toBeNull();
   });
 });
 

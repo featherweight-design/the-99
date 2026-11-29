@@ -21,7 +21,7 @@ import { CardDetailProvider, type ViewPrinting } from "../cards/card-detail-prov
 import { DecklistGroup } from "../decks/decklist-group";
 import { DECK_VIEWS, isDeckView } from "../decks/group-toggle";
 import { HoverPreviewProvider } from "../decks/hover-preview";
-import { MarkKey } from "../decks/mark-key";
+import { KEY_BOX, MarkKey } from "../decks/mark-key";
 import { ReadOnlyCardTile } from "../decks/read-only-card-tile";
 import { BasicsLine, commanderNote, groupOwned } from "../decks/read-only-list";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -161,15 +161,19 @@ export function FriendDeckView({
         </header>
 
         {!empty && (
-          <div className="flex items-center gap-x-[14px] px-[16px] pt-[10px] md:px-[26px]">
-            <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.keyLead}</span>
+          // The house key box (keys addendum, remaining surfaces A2): no lead, as no other key carries one; the two
+          // entries say it (`you own it`, `you don't`), on Collection's grid.
+          <div className="px-[16px] pt-[10px] md:px-[26px]">
+            <div className={KEY_BOX}>
             <MarkKey
+              phoneColumns={3}
               regionAria={copy.keyAria}
               marks={[
                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: copy.keyOwned },
                 { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: copy.keyNotOwned },
               ]}
             />
+            </div>
           </div>
         )}
         {/* No gap: each group carries its own bottom margin. */}

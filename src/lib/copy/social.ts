@@ -198,7 +198,6 @@ export const socialCopy = {
     cards: (count: number) => (count === 1 ? "1 card" : `${count.toLocaleString("en-US")} cards`),
     listNote: "By type, A–Z within each group · press a card for its details, hover for its art",
     listNoteCard: "By type, A–Z within each group · press a card for its details",
-    keyLead: "Your collection",
     keyOwned: "you own it",
     keyNotOwned: "you don’t",
     keyAria: "What the dots mean",
