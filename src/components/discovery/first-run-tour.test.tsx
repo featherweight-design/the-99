@@ -278,7 +278,7 @@ describe("FirstRunTour", () => {
     expect(within(card()).getByText("6 of 7 · Your look")).toBeInTheDocument();
   });
 
-  it("without rows it keeps the shipped six, and its foot says only that the ✕ skips", async () => {
+  it("without rows it keeps the shipped six, and its foot says only Close to skip", async () => {
     render(<Home />);
     await arrive();
     expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();

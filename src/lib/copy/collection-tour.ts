@@ -44,7 +44,7 @@ export const collectionTourCopy = {
       body: 'Search any card by name, or scan it with your camera, and set its printing, foil and how many. Nothing is saved until you press Save.',
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     cards: 'the Cards tab',
     sets: 'the Sets tab',

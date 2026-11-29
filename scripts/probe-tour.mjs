@@ -135,30 +135,38 @@ async function ringOnControl(page, key, phone) {
 }
 
 /**
- * Presses Next and reports the lowest opacity the card itself drew over the next 300ms, and whether it was ever
- * hidden. Sampled every frame from before the press, so a fade on the card (the flash) cannot slip between samples.
+ * Presses Next and reports the lowest opacity the card itself drew over the 300ms after the press landed, and whether
+ * it was ever hidden. Sampled every frame from before the press, and the window opens on the press's own `click`
+ * event, so neither a slow actionability wait nor a fade between samples can hide the flash. A window with no sample
+ * after the press fails rather than passing empty.
  */
 async function nextWithoutFlash(page, card, label) {
   await page.evaluate(() => {
     const w = window;
-    w.__tourFlash = { min: 1, hidden: false, done: false };
-    const t0 = performance.now();
+    w.__tourFlash = { min: 1, hidden: false, done: false, samples: 0, t0: null };
+    document.addEventListener("click", () => { w.__tourFlash.t0 = performance.now(); }, { capture: true, once: true });
     const tick = () => {
+      const f = w.__tourFlash;
       const el = document.querySelector("[data-tour-card]");
-      if (el) {
+      if (el && f.t0 !== null) {
         const cs = getComputedStyle(el);
-        w.__tourFlash.min = Math.min(w.__tourFlash.min, Number(cs.opacity));
-        if (cs.visibility === "hidden") w.__tourFlash.hidden = true;
+        f.min = Math.min(f.min, Number(cs.opacity));
+        if (cs.visibility === "hidden") f.hidden = true;
+        f.samples += 1;
       }
-      if (performance.now() - t0 < 300) requestAnimationFrame(tick);
-      else w.__tourFlash.done = true;
+      if (f.t0 === null || performance.now() - f.t0 < 300) requestAnimationFrame(tick);
+      else f.done = true;
     };
     requestAnimationFrame(tick);
   });
   await card.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForFunction(() => window.__tourFlash.done, null, { timeout: 5_000 });
-  const { min, hidden } = await page.evaluate(() => window.__tourFlash);
-  report(`${label}: the card stays opaque through Next (only its content changes)`, min === 1 && !hidden, `lowest opacity ${min}${hidden ? ", hidden" : ""}`);
+  const { min, hidden, samples } = await page.evaluate(() => window.__tourFlash);
+  report(
+    `${label}: the card stays opaque through Next (only its content changes)`,
+    samples > 0 && min === 1 && !hidden,
+    `lowest opacity ${min}${hidden ? ", hidden" : ""}, ${samples} frames after the press`,
+  );
 }
 
 async function walk(browser, vp) {

@@ -48,7 +48,7 @@ export const friendsTourCopy = {
       pictureAlt: 'A pod, on a real account',
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     head: 'how friends see you',
     add: 'Add a friend',

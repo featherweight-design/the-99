@@ -44,7 +44,7 @@ export const deckTourCopy = {
       body: 'Log a game in seconds: who sat down, who won, what worked. Suggested changes reads them.',
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     next: 'the next step',
     mix: 'Recommended mix',
