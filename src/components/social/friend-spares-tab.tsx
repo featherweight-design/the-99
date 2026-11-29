@@ -114,7 +114,8 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
     const f = share?.friend;
     const empty = share && f
       ? spares === null
-        ? <FriendSharesDown publicId={f.publicId} name={f.displayName} commander={f.commander} myAskAt={share.myAskAt} nowMs={share.nowMs} />
+        // Keyed on the server's last ask, so a refresh that brings a newer one redraws the held press.
+        ? <FriendSharesDown key={share.myAskAt?.getTime() ?? "none"} publicId={f.publicId} name={f.displayName} commander={f.commander} myAskAt={share.myAskAt} nowMs={share.nowMs} />
         : <FriendSharesOpen name={f.displayName} commander={f.commander} title={p.spares.emptyTitle(f.displayName)} />
       : spares === null
       ? <Empty title={p.spares.noneTitle(name)} body={p.spares.noneBody(name)} />
