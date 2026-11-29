@@ -38,7 +38,7 @@ export const PICTURE_FOCUS: Record<Picture, string> = {
   "tour-requests": "center top",
   "tour-friends": "center top",
   "tour-pods": "center top",
-  // A friend's page from its own top: the name, the strip and the wishlist grid's first row.
+  // A friend's wishlist from its own head: the friend's name and count, the spare callout and the filter.
   "tour-wishlist": "center top",
 };
 

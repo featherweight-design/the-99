@@ -18,8 +18,8 @@ const fileOf = (theme: string, id: string) => join(DIR, theme, `${id}.webp`);
 
 describe("the screenshot set's coverage", () => {
   it("needs a crop for every tool and every tour picture", () => {
-    // Pinned, not recomputed from the same formula `REQUIRED_SHOTS` uses: the 14 tools and the tours' 6 pictures (Home's
-    // 3, the Friends tour's 3). A tool or a picture added to its registry moves this on purpose.
+    // Pinned, not recomputed from the same formula `REQUIRED_SHOTS` uses: the 14 tools and the tours' 7 pictures (Home's
+    // 3, the Friends tour's 3, a friend's Wishlist). A tool or a picture added to its registry moves this on purpose.
     expect(REQUIRED_SHOTS).toHaveLength(21);
     expect(TOOLS).toHaveLength(14);
     expect(TOUR_SHOTS).toHaveLength(7);

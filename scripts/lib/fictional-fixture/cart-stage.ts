@@ -119,7 +119,7 @@ export async function cartStage(ctx: Ctx): Promise<void> {
   if (!incoming.ok) throw new Error(`askForSpare refused Torin's ask: ${incoming.reason}`);
   // Torin's wishlist, for the friend page tour's Wishlist picture (walkthroughs plan decision 25, G2): six cards he does
   // not hold, every other one a spare of the player's, so the grid's first row carries the "you can spare" mark and a
-  // plain want side by side. Written last, newest first on the tab, so the spares lead.
+  // plain want side by side. Written last; the tab lists newest first, so a spare and a plain want alternate from the first tile.
   const { setWishlistQuantity } = await import("../../../src/lib/wishlist/wishlist");
   const torinHolds = new Set(((await sql`select oracle_id::text from collection_items where user_id = ${torin.id}`) as { oracle_id: string }[]).map((r) => r.oracle_id));
   const playerSpares = [...(await spares.loadOwnSpareSplit(viewer, owned)).offered.keys()].slice(0, 3);

@@ -251,15 +251,12 @@ function tourShots(f) {
     "tour-requests": { path: "/friends", steps: async (page) => pressTab(page, "Waiting on you"), at: `${PAGE} [data-testid='requests-box']` },
     "tour-friends": { path: "/friends", at: `${PAGE} section[aria-labelledby='friends-head']` },
     "tour-pods": { path: "/friends", at: `${PAGE} [data-testid='pods-pane']` },
-    // Torin's wishlist, shot with the cart frames (it needs the cart stage).
-    "tour-wishlist": {
-      path: `/friends/${f.wishlistFriend}/wishlist`,
+    // Torin's wishlist, shot with the cart frames (it needs the cart stage). Before that stage there is no Torin to open:
+    // the shot is reported missing, once per theme, without loading a page.
+    "tour-wishlist": f.wishlistFriend
       // From the wishlist's own head down (the page's only h2), not Torin's header above it.
-      at: `${PAGE} h2`,
-      steps: async () => {
-        if (!f.wishlistFriend) throw new Error("tour-wishlist is Torin's wishlist: run the cart stage (pnpm fixtures:about:cart) first");
-      },
-    },
+      ? { path: `/friends/${f.wishlistFriend}/wishlist`, at: `${PAGE} h2` }
+      : { unready: "tour-wishlist is Torin's wishlist: run the cart stage (pnpm fixtures:about:cart) first" },
   };
 }
 
@@ -578,6 +575,7 @@ async function restoreFeedSeen() {
 async function shoot(page, theme, f) {
   for (const [id, s] of Object.entries(tourShots(f))) {
     if (!want(id)) continue;
+    if (s.unready) { missed.push(`${theme}/${id}: ${s.unready}`); continue; }
     await attempt(page, theme, id, async () => {
       await open(page, s.path);
       if (s.steps) await s.steps(page);
