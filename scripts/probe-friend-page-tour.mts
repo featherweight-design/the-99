@@ -26,6 +26,7 @@ import { chromium, type Page } from "playwright";
 import { neon } from "@neondatabase/serverless";
 import { requireEnv } from "./lib/env.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
+import { tourCopy } from "../src/lib/copy/discovery";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, PROBE_DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "PROBE_DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -188,11 +189,16 @@ const skip = (page: Page) =>
   page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click().catch(() => {});
 
 /** The lone card an open plays, or null when nothing opens. */
-async function loneStop(page: Page): Promise<string | null> {
+async function loneStop(page: Page, label: string): Promise<string | null> {
   const lone = page.locator("[data-tour-card][data-tour-lone]");
   const open = await lone.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
   if (!open) return null;
   const stop = await lone.getAttribute("data-tour-card");
+  // CATCH-UP.md: the lone card's presses are `Finish alone, at the right`.
+  const [card, finish] = await Promise.all([lone.boundingBox(), lone.getByRole("button", { name: tourCopy.finish, exact: true }).boundingBox()]);
+  const inset = card && finish ? card.x + card.width - (finish.x + finish.width) : null;
+  const lead = card && finish ? finish.x - card.x : null;
+  check(`${label} the ${stop} catch-up's Finish sits at the right`, inset !== null && lead !== null && inset < lead, `right inset ${inset?.toFixed(1)}, left ${lead?.toFixed(1)}`);
   await lone.getByRole("button", { name: "Close", exact: true }).click();
   await page.locator("[data-tour-scrim]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
   return stop;
@@ -245,7 +251,7 @@ async function run(page: Page, label: string, width: number, height: number) {
   for (let i = 0; i <= owed.length; i++) {
     await page.evaluate(() => sessionStorage.clear());
     await visit(page, friendPath);
-    const stop = await loneStop(page);
+    const stop = await loneStop(page, label);
     const want = owed[i] ?? null;
     check(`${label} open ${i + 1} plays ${want ? `the ${want} catch-up alone` : "nothing"}`, stop === want, `played ${stop ?? "nothing"}`);
   }
