@@ -85,6 +85,7 @@
     "probe:precons-pip-row": "node scripts/probe-precons-pip-row.mjs",
     "probe:checkin-edit-copy": "node scripts/probe-checkin-edit-copy.mjs",
     "probe:printing-x-over-tiles": "node scripts/probe-printing-x-over-tiles.mjs",
+    "probe:deck-keys-box": "node scripts/probe-deck-keys-box.mjs",
     "probe:precons-pick-overflow": "node scripts/probe-precons-pick-overflow.mjs",
     "probe:launch-scrollbar": "node scripts/probe-launch-scrollbar.mjs",
     "probe:tab-navs": "node scripts/probe-tab-navs.mjs",

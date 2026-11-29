@@ -11,8 +11,6 @@ export const swapToolsCopy = {
   // ── The limit line (under PriceStrip, Shopping only) ─────────────────
   limit: {
     lead: "Marking cards over",
-    /** The key under the line, after a `⇄` glyph: what a marked row's ⇄ does, and the door's second way in. */
-    key: "on a marked row opens its cheaper stand-ins. Any card’s stand-ins are also in its details.",
     editAria: (figure: string) => `Change the limit, now ${figure}`,
     defaultChip: "default",
     /** The figure is always the $10 default. */

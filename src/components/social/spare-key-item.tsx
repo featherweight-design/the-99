@@ -9,6 +9,7 @@ import type { AskStateLine } from "../../lib/social/spare-requests";
 import { spareCopy } from "../../lib/copy/social";
 import type { RequestsCtx } from "./friend-spares";
 import type { SpareCard } from "./spare-markers";
+import type { MarkKeyEntry } from "../decks/mark-key";
 
 /** An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card). */
 export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
@@ -148,6 +149,25 @@ export function SpareKeyItem({ className, among, reading = false }: {
       ) : null}
     </>
   );
+}
+
+/**
+ * The same three items as `MarkKey` entries (keys addendum K1, K7): the spare glyph while a drawn card has a spare (or
+ * while spares are read), then `requested` and `accepted`, each while a card draws it.
+ */
+export function useSpareKeyEntries({ among, reading = false }: { among?: ReadonlySet<string>; reading?: boolean }): MarkKeyEntry[] {
+  const ctx = usePageSpares();
+  if (!ctx) return [];
+  const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
+  if (drawn.length === 0 && !reading) return [];
+  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id))) : []);
+  const sample = (mark: SpareMark) => (
+    <span className="flex w-[18px] justify-center"><MarkedSpareGlyph mark={mark} size={16} /></span>
+  );
+  const entries: MarkKeyEntry[] = [{ id: "spare", testId: "spare-key", sample: sample(null), word: spareCopy.key }];
+  if (marks.has("requested")) entries.push({ id: "spare-requested", testId: "spare-key-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
+  if (marks.has("accepted")) entries.push({ id: "spare-accepted", testId: "spare-key-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
+  return entries;
 }
 
 /** The wishlist bookmark: the Spares tab's Wanted row, its key and Wishlist chip, and the Friends list's you want chip. */

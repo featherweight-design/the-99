@@ -30,13 +30,23 @@
 import type { ReactNode } from "react";
 import { proxyCopy } from "../../lib/copy/proxies";
 
-export type MarkKeyEntry = { id: string; sample: ReactNode; word: string };
+/**
+ * THE KEY BOX (keys addendum K0, R2): every key at the top of a card list sits in this one box, the deck page's keys box
+ * made the house container. A hairline, 12px corners, no fill, so it reads as a legend over the list and never as a
+ * card in it. A box with more than the key (Lock cards, Consider's notes, the Shopping key over the mark key) stacks
+ * them inside at 8px. `MarkKey boxed` draws it around one key; a caller stacking several keys wraps them in this.
+ */
+export const KEY_BOX = "flex flex-col gap-[8px] rounded-[12px] border border-solid border-[color:var(--border)] px-[14px] py-[11px] md:px-[16px] empty:hidden";
+
+/** `testId` rides on the entry's own span, for a key whose items tests find one by one (the Shopping key's spare and over items). */
+export type MarkKeyEntry = { id: string; sample: ReactNode; word: string; testId?: string };
 
 export function MarkKey({
   marks,
   regionAria = proxyCopy.key.regionAria,
   phoneColumns,
   keepColumnsFromMd,
+  boxed = false,
 }: {
   marks: MarkKeyEntry[];
   /**
@@ -51,6 +61,8 @@ export function MarkKey({
    * small items: Rule 0 revisions item 1). Without `phoneColumns` it does nothing; every other key wraps from `md` as before.
    */
   keepColumnsFromMd?: boolean;
+  /** Draw the key inside `KEY_BOX`. Off by default so a key a caller already boxes (or one in the out-of-scope surfaces) is unchanged. */
+  boxed?: boolean;
   /**
    * The group's own label, taken as data for the same reason the marks are: the
    * card view mounts a second instance over cards rather than rows, and its
@@ -59,7 +71,7 @@ export function MarkKey({
   regionAria?: string;
 }) {
   if (marks.length === 0) return null;
-  return (
+  const key = (
     <div
       role="group"
       aria-label={regionAria}
@@ -78,7 +90,7 @@ export function MarkKey({
       {marks.map((mark) => (
         // The real mark at its real size beside the word, so the line is a
         // SAMPLE rather than a description of one.
-        <span key={mark.id} className="inline-flex items-center gap-[5px]">
+        <span key={mark.id} data-testid={mark.testId} className="inline-flex items-center gap-[5px]">
           {/* The sample is DECORATIVE here: it is the same component the rows
               draw, so it carries that mark's own `sr-only` word — and this line
               says the word right beside it. Left spoken, every key entry read
@@ -96,4 +108,5 @@ export function MarkKey({
           dead. When it lands, this is where it goes. */}
     </div>
   );
+  return boxed ? <div className={KEY_BOX}>{key}</div> : key;
 }

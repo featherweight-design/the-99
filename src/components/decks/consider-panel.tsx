@@ -19,6 +19,7 @@ import { preferByTypeGap, tallyTypes, typeDeficits } from "../../lib/decks/fill-
 import type { ProvenanceForm } from "../../lib/decks/price";
 import { SuggestionTile } from "./suggestion-tile";
 import { AddSurfaceMarkKey } from "./add-surface-mark-key";
+import { KEY_BOX } from "./mark-key";
 import type { Bracket } from "../../lib/bracket/types";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import { ConsiderToolbar, type SortKey } from "./consider-toolbar";
@@ -602,13 +603,11 @@ export function ConsiderPanel({
               Unconditional, unlike the decklist's: a shelf is a WINDOW capped at `SHELF_CAP`
               behind a `Show all`, so "no Game Changer on this screen" is not "none among the
               candidates". See `AddSurfaceMarkKey`. */}
-          <DeckBox className="!mt-0 mb-[14px]">
-            <div className="flex flex-col gap-[8px] px-[14px] py-[12px] md:px-[16px]">
-              <AddSurfaceMarkKey />
-              <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyAdd}</p>
-              <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyFolded}</p>
-            </div>
-          </DeckBox>
+          <div className={`${KEY_BOX} mb-[14px]`}>
+            <AddSurfaceMarkKey />
+            <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyAdd}</p>
+            <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{addPanelCopy.consider.keyFolded}</p>
+          </div>
 
           {shelves.map((shelf, i) => (
             <ShelfSection
