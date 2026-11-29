@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys on phone, part 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1928px; height: 5400px; box-sizing: border-box; padding: 48px 64px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 120px; row-gap: 80px; align-items: start">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 22px; font-weight: 700">{{p.title}}</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #b9b1a3; height: 66px">{{p.note}}</p>
+<div style="display: flex; gap: 60px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #3a342d; color: #d6cfc2">TODAY</span>
+<img src="{{p.today}}" alt="{{p.todayAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block; opacity: .92">
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #cf8745; color: #1a120a">PROPOSED</span>
+<img src="{{p.prop}}" alt="{{p.propAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block">
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1928,"height":5400}}'>
+class Component extends DCLogic {
+renderVals() {
+const B = {"p-precon": "0e1cb963c3122159164a7d0dc4f9f660", "tp-precon": "2d6ab02c5e8278b348ed9ebbb6f2ff0d", "p-precon-card": "f8cab0180665151fe64ca0d01107e459", "tp-precon-card": "b3130db1483a058d808747c540086c44", "p-fdeck": "ec9e1b1ded3dbf32d4cc6ed5cfaff682", "tp-fdeck": "1d59e1337d04e7a1a40954e5c3b5cacb", "p-rule0": "208b5de499bd213f8c62008a7ec73361", "tp-rule0": "6242fdb5a5f56fd80a44e507af807fb0", "p-demo-deck": "187a16333b6c741cc093a06d4903bc9c", "tp-demo-deck": "56b790e29d4a36c4b806562f756c3c82", "p-demo-buy": "00f7eb33d74f5901c24edb014bb32c89", "tp-demo-buy": "add5b0570ac9fb46f896112f0d204cd1", "p-fwish": "51ffa56232aa4b4d38cdfcec867d31a4", "tp-fwish": "600022a3313664482061a3a027b87717", "p-shop": "56ec026750f7d839f668b05dfc649dcd", "tp-shop": "b25e7cb1cbb301f390e4e73d20607a51", "p-lineup": "fbf5bfea99f785728df3c0bcff73ada4", "tp-lineup": "a839a89c88ea64f3ecf9ab01ad692951", "p-games": "9d17767c554dcba613f5c6402e93857a", "tp-games": "e0966f4f780498528e08c370d6e56497", "p-synergy": "798d7a60e0b78a346e1eb47ea7f28c0d", "tp-synergy": "a2cfc26758e8b1f9afcda34c204f49f0", "p-coverage": "3fa28db24806f6d55fb35449b29278c0", "tp-coverage": "e19b21b0b9583ec68849a98417b286b0"};
+const P = (title, note, id, h) => ({ title, note, today: '/_blob/' + B['tp-' + id], prop: '/_blob/' + B['p-' + id], hpx: h + 'px', todayAlt: title + ', today', propAlt: title + ', proposed' });
+return { pairs: [
+P('A5 · A friend’s wishlist', 'Today: the have-it key wraps as a line under the filter. Proposed: the same five entries, boxed, 3 columns, full width.', 'fwish', 1250),
+P('A6 · Shopping, I got it off', 'Today: the ⇄ sentence and buy over $5 sit under the limit line. Proposed: both join the Shopping key in the box, as with I got it on.', 'shop', 1300),
+P('A7 · /decks Stats', 'Cards your decks share (2 entries) and This deck among yours (3 entries) become boxed keys in the house type.', 'lineup', 1450),
+P('B · Games, Matchups', 'Joins. The row’s own square as the sample, 16px. 4 entries: 3 + 1.', 'games', 1700),
+P('B · Commander, Synergy', 'Joins. The figure line and the dot line become one key: +pts synergy, % of decks, owned, not owned.', 'synergy', 1100),
+P('B · Commander, Role coverage', 'Joins. The dot key and the chips’ dash line become one box under the subcaption; the dash once, not under each panel.', 'coverage', 1500)
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+diff --git a/src/components/ui/use-stored-view.ts b/src/components/ui/use-stored-view.ts
+index 9bb450b..454bb20 100644
+--- a/src/components/ui/use-stored-view.ts
++++ b/src/components/ui/use-stored-view.ts
+@@ -64,7 +64,7 @@ export function useStoredView<T extends string>(
+       const raw = readRaw(key);
+       return raw !== null && isValid(raw) ? raw : serverValue;
+     },
+-    () => serverValue,
++    () => (globalThis as any).__STORE?.[key] ?? serverValue,
+   );
+ 
+   // A reader who chose before the mirror existed holds the choice in storage and no cookie, so

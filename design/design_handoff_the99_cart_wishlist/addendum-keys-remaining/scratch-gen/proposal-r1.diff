@@ -1,0 +1,674 @@
+diff --git a/src/components/commanders/coverage-section.tsx b/src/components/commanders/coverage-section.tsx
+index 9f5e368..595eb53 100644
+--- a/src/components/commanders/coverage-section.tsx
++++ b/src/components/commanders/coverage-section.tsx
+@@ -10,7 +10,8 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
+ import { useRouter } from "next/navigation";
+ import { CoverageChip, CoverageRow, CoverageDisclosure, COVERAGE_CAP, COVERAGE_EXPANDED_CAP } from "./coverage-chip";
+ import { explainedCopy, ROLE_SUBJECTS } from "../../lib/copy/commander-explained";
+-import { KeyPip } from "../ui/ownership-dot";
++import { OwnershipDot } from "../ui/ownership-dot";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { drawsMarker } from "../../lib/decks/availability";
+ import {
+   CoverageSortMenu,
+@@ -44,6 +45,7 @@ function DotKey({
+   roleCards,
+   markerElsewhere,
+   isDesktop,
++  dash,
+ }: {
+   roleCards: Record<RoleName, RoleCard[]>;
+   /**
+@@ -70,6 +72,8 @@ function DotKey({
+    */
+   markerElsewhere: boolean;
+   isDesktop: boolean;
++  /** A visible chip draws `—` (no EDHREC figure): the key's second entry. */
++  dash: boolean;
+ }): JSX.Element | null {
+   const all = ROLE_ORDER.flatMap((role) => roleCards[role]);
+   if (all.length === 0) return null;
+@@ -77,30 +81,19 @@ function DotKey({
+   // screen — here or anywhere else.
+   const markerOnPage = markerElsewhere || all.some(drawsMarker);
+ 
++  // The house key box on Collection's grid (keys addendum, remaining surfaces B): the dot's one entry, and the chips'
++  // `—` once for the section while a panel's visible chips draw one (it was a line under each such panel).
+   return (
+-    <p
+-      className="font-mono text-fg-locked m-0"
+-      style={{ fontSize: 10.5, marginTop: isDesktop ? 8 : 10, lineHeight: 1.4 }}
+-    >
+-      {/* One entry, two forms, picked by `markerOnPage` — an availability
+-          question, page-wide. A SOFT claim with no committed deck selects
+-          `dotOwned`, where the retired `committedTo` read would have left the
+-          free form standing over a panel already drawing a marker.
+-
+-          Four of the five readings print glyph + number + word and legend
+-          themselves; the dot is the only mark here that is a colour with no word
+-          beside it, so it is the only thing left to key.
+-
+-          The free form is kept BYTE-IDENTICAL rather than reworded. `Owned.` is
+-          the honest word for an ownership-only dot, but shipping it
+-          unconditionally would repaint a free player's page for no gain — and a
+-          player whose collection covers their decks seeing nothing changed is
+-          this round's one unusual constraint. */}
+-      <KeyPip owned />
+-      {markerOnPage
+-        ? explainedCopy.committed.dotOwned
+-        : explainedCopy.committed.dotFree}
+-    </p>
++    <div className={KEY_BOX} style={{ marginTop: isDesktop ? 10 : 12 }}>
++      <MarkKey
++        phoneColumns={3}
++        regionAria={recommendationsCopy.coverage.keyAria}
++        marks={[
++          { id: "dot", sample: <OwnershipDot owned size={6} className="block" />, word: markerOnPage ? recommendationsCopy.coverage.keyOwned : recommendationsCopy.coverage.keyFree },
++          ...(dash ? [{ id: "dash", sample: <span className="text-[color:var(--fg-body)]">—</span>, word: isDesktop ? recommendationsCopy.coverage.keyNoFigure : recommendationsCopy.coverage.keyNoFigureMobile }] : []),
++        ]}
++      />
++    </div>
+   );
+ }
+ 
+@@ -264,13 +257,6 @@ function RolePanelDesktop({
+               />
+             )}
+           </div>
+-          {/* §7 legend — only where a neighbouring chip actually prints a figure,
+-              so it never explains a dash that is not on screen. */}
+-          {showFigures && visible.some((c) => !Number.isFinite(c.inclusionPct)) && (
+-            <p className="font-mono text-[10px] text-fg-locked m-0 mt-[10px]">
+-              {recommendationsCopy.coverage.chipNoFigureLegend}
+-            </p>
+-          )}
+         </>
+       )}
+     </section>
+@@ -377,12 +363,6 @@ function RolePanelPhone({
+                 onToggle={onToggle}
+               />
+             )}
+-            {/* §7 legend — phone copy is the shorter of the two. */}
+-            {showFigures && visible.some((c) => !Number.isFinite(c.inclusionPct)) && (
+-              <p className="font-mono text-[10px] text-fg-locked m-0">
+-                {recommendationsCopy.coverage.chipNoFigureLegendMobile}
+-              </p>
+-            )}
+           </>
+         )}
+       </div>
+@@ -546,7 +526,7 @@ export function CoverageSection({
+       <p className="m-0 font-mono mt-[2px]" style={{ fontSize: 12, color: "var(--fg-faint)" }}>
+         {subcaption}
+       </p>
+-      <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} />
++      <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} dash={showFigures && ROLE_ORDER.some((role) => roleCards[role].slice(0, COVERAGE_CAP[isDesktop ? "desktop" : "phone"]).some((c) => !Number.isFinite(c.inclusionPct)))} />
+       {!isDesktop && (
+         <div className="mt-[10px]">
+           <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop={false} onChange={chooseSort} />
+diff --git a/src/components/commanders/synergy-panel.tsx b/src/components/commanders/synergy-panel.tsx
+index 03e6a25..f405448 100644
+--- a/src/components/commanders/synergy-panel.tsx
++++ b/src/components/commanders/synergy-panel.tsx
+@@ -16,9 +16,9 @@ import { useState, useId } from "react";
+ import type { CardFacet } from "../../lib/cards/facet";
+ import type { SynergyCard } from "../../lib/commanders/synergy-cards";
+ import { facetCounts } from "../../lib/commanders/synergy-cards";
+-import { explainedCopy } from "../../lib/copy/commander-explained";
+ import { commandersCopy } from "../../lib/copy/commanders";
+-import { KeyPip } from "../ui/ownership-dot";
++import { OwnershipDot } from "../ui/ownership-dot";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { synergyCopy } from "../../lib/copy/synergy-discovery";
+ import { useDiscardedScroll } from "../ui/scroll-reset";
+ import { FacetStrip } from "./facet-strip";
+@@ -250,62 +250,21 @@ export function SynergyPanel({
+         <FacetStrip counts={counts} selected={facet} onSelect={selectFacet} />
+       </div>
+ 
+-      {/* Figure legend — 9.5px phone, 10px desktop; margin-bottom 10px/12px */}
+-      <p
+-        className="m-0 font-mono"
+-        style={{
+-          fontSize: isPhone ? 9.5 : 10,
+-          color: "var(--fg-locked)",
+-          marginTop: 0,
+-          marginBottom: isPhone ? 10 : 12,
+-          lineHeight: 1.4,
+-        }}
+-      >
+-        <span style={{ color: "var(--accent-text)" }}>{synergyCopy.panel.legendToken}</span>{" "}
+-        {isPhone ? synergyCopy.panel.legendRestMobile : synergyCopy.panel.legendRest}
+-      </p>
+-
+-      {/* The dot legend, drawn ALWAYS (handoff K.4).
+-      
+-          It was conditional on a visible committed row, because the mark it
+-          explained was the committed dot and that dot was often absent.
+-      
+-          Unconditional is Design's ruling (K.4), and it is a claim about the
+-          PANEL rather than about any one render: this is the only list in the app
+-          that mixes owned and unowned rows, so both dots are what it is for. A
+-          render where every visible row happens to be owned still prints
+-          `Not owned.` — the key describes the list's vocabulary, not its current
+-          contents. The alternative reads the visible slice and changes the key
+-          under a reader who scrolls, which is what the role panels' own key
+-          deliberately avoids by reading all four panels rather than the capped
+-          slice.
+-      
+-          Each clause is preceded by the dot it describes, drawn by the same
+-          component the rows use, so no clause has to name a colour. That matters
+-          more than it did: Canopy now overrides --success, so a legend naming a
+-          hex would be wrong in one of six themes. */}
+-      <p
+-          className="m-0 font-mono"
+-          style={{
+-            fontSize: 10,
+-            color: "var(--fg-locked)",
+-            marginTop: 0,
+-            marginBottom: isPhone ? 10 : 12,
+-            lineHeight: 1.4,
+-          }}
+-        >
+-          {/* TWO entries, not three. The committed dot is gone with the
+-              three-state dot it named: the marker beside each row carries
+-              severity now, and this panel's dot is ownership alone.
+-
+-              Unlike Role Coverage's key, both entries are unconditional — this
+-              is the only panel that can draw an unowned row, so both states are
+-              always reachable and neither needs a condition. */}
+-          <KeyPip owned />
+-          {explainedCopy.committed.dotOwned}{" "}
+-          <KeyPip owned={false} />
+-          {explainedCopy.committed.dotUnowned}
+-      </p>
++      {/* The key (keys addendum, remaining surfaces B): the figure legend's two figures and the dot legend's two dots, one
++          house key box on Collection's grid. The `— no figure` entry is desktop's, as the legend's clause was. */}
++      <div className={KEY_BOX} style={{ marginBottom: isPhone ? 10 : 12 }}>
++        <MarkKey
++          phoneColumns={3}
++          regionAria={synergyCopy.panel.keyAria}
++          marks={[
++            { id: "pts", sample: <span style={{ color: "var(--accent-text)" }}>{synergyCopy.panel.legendToken}</span>, word: synergyCopy.panel.keyPts },
++            { id: "pct", sample: <span style={{ color: "var(--fg-body)" }}>%</span>, word: synergyCopy.panel.keyPct },
++            ...(isPhone ? [] : [{ id: "none", sample: <span style={{ color: "var(--fg-body)" }}>—</span>, word: synergyCopy.panel.keyNone }]),
++            { id: "owned", sample: <OwnershipDot owned size={6} className="block" />, word: synergyCopy.panel.keyOwned },
++            { id: "not-owned", sample: <OwnershipDot owned={false} size={6} className="block" />, word: synergyCopy.panel.keyNotOwned },
++          ]}
++        />
++      </div>
+ 
+       {/* Column header row — desktop only; 9.5px mono uppercase 0.14em tracking */}
+       {!isPhone && (
+diff --git a/src/components/decks/game-matchups.tsx b/src/components/decks/game-matchups.tsx
+index 3fbdd79..dfbb9b6 100644
+--- a/src/components/decks/game-matchups.tsx
++++ b/src/components/decks/game-matchups.tsx
+@@ -13,6 +13,7 @@ import { useMomentAnchor } from "../moments/moments-provider";
+ import { useTarget } from "../discovery/targets-provider";
+ import { useMergedRef } from "../ui/use-merged-ref";
+ import { useRef, useState, type KeyboardEvent } from "react";
++import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
+ import { gameMatchupsCopy } from "../../lib/copy/game-matchups";
+ import { matchupRows, singleGameCaption, type MatchupRow, type MatchupSplit, type Thumb } from "../../lib/decks/matchup-rows";
+ import type { GameMark, Matchups } from "../../lib/decks/matchups";
+@@ -134,25 +135,45 @@ export function GameMatchups({ matchups }: { matchups: Matchups }) {
+         <div className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] px-[12px] pb-[10px] pt-[4px] md:rounded-[11px] md:px-[18px] md:pb-[12px] md:pt-[6px]">
+           {caption && <p className="m-0 mb-[2px] mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[11px]">{caption === "allOne" ? copy.allOne : copy.mostlyOne}</p>}
+           <ul className="m-0 list-none p-0">{rows.map((r) => <Row key={r.key} row={r} />)}</ul>
+-          <p data-matchups-key className="m-0 mt-[10px] flex flex-wrap items-center gap-x-[12px] gap-y-[4px] font-mono text-[10px] leading-[1.5] text-[color:var(--fg-faint)] md:text-[10.5px]">
+-            <KeyItem mark="W" label={copy.keyWon} />
+-            <KeyItem mark="L" label={copy.keyLost} />
+-            {rows.some((r) => r.squares?.includes("D") || r.counts?.includes("D ")) && <KeyItem mark="D" label={copy.keyDrawn} />}
+-            <KeyItem mark="-" label={copy.keyOther} />
+-          </p>
++          <div data-matchups-key className={`${KEY_BOX} mt-[10px]`}>
++            {/* The house key box on Collection's grid (keys addendum, remaining surfaces B): the row's own square as the sample. */}
++            <MarkKey
++              phoneColumns={3}
++              regionAria={copy.keyAria}
++              marks={[
++                keyEntry("W", copy.keyWon),
++                keyEntry("L", copy.keyLost),
++                ...(rows.some((r) => r.squares?.includes("D") || r.counts?.includes("D ")) ? [keyEntry("D", copy.keyDrawn)] : []),
++                keyEntry("-", copy.keyOther),
++              ]}
++            />
++          </div>
+         </div>
+       )}
+     </section>
+   );
+ }
+ 
+-function KeyItem({ mark, label }: { mark: GameMark; label: string }) {
+-  return (
+-    <span className="inline-flex items-center gap-[5px]">
+-      <span aria-hidden className="font-semibold text-[color:var(--fg-body)]">{mark === "-" ? "–" : mark}</span>
+-      {label}
+-    </span>
+-  );
++/** A key entry: the row's square for the mark, a size down (16px), beside its word. */
++function keyEntry(mark: GameMark, word: string): MarkKeyEntry {
++  return {
++    id: mark,
++    word,
++    sample: (
++      <i
++        className={
++          "box-border flex h-[16px] w-[16px] items-center justify-center rounded-[4px] border font-mono text-[9px] font-semibold not-italic " +
++          (mark === "W"
++            ? "border-solid border-[color:var(--success)] text-[color:var(--success)]"
++            : mark === "-"
++              ? "border-dashed border-[color:var(--border-dashed)] text-[color:var(--fg-faint)]"
++              : "border-solid border-[color:var(--border-strong)] text-[color:var(--fg-body)]")
++        }
++      >
++        {mark === "-" ? "–" : mark}
++      </i>
++    ),
++  };
+ }
+ 
+ function SplitButton({ on, label, buttonRef, onKeyDown, onPick, className }: {
+diff --git a/src/components/decks/lineup/among-card.tsx b/src/components/decks/lineup/among-card.tsx
+index 33940b3..d1444a8 100644
+--- a/src/components/decks/lineup/among-card.tsx
++++ b/src/components/decks/lineup/among-card.tsx
+@@ -9,6 +9,7 @@ import { decksStatsCopy } from "../../../lib/copy/decks-stats";
+ import { strip, type BuildKey } from "../../../lib/lineup/among";
+ import type { LineupDeck } from "../../../lib/lineup/types";
+ import { DeckSelect } from "./deck-select";
++import { KEY_BOX, MarkKey } from "../mark-key";
+ 
+ const copy = decksStatsCopy.among;
+ const GROUPS: { name: keyof typeof copy.groups; keys: BuildKey[] }[] = [
+@@ -69,10 +70,17 @@ export function AmongBody({ decks, chosen, onChoose }: { decks: readonly LineupD
+           </div>
+         ))}
+       </div>
+-      <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[6px] text-[11.5px] text-[color:var(--fg-body)]">
+-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[10px] w-[10px] rounded-full bg-[var(--accent)]" />{chosen.name}</span>
+-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[10px] w-[2px] bg-[var(--fg-faint)]" />{copy.others(decks.length - 1)}</span>
+-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[14px] w-[2px] bg-[var(--fg)]" />{copy.medianLegend}</span>
++      {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the strip's three marks. */}
++      <div className={KEY_BOX}>
++        <MarkKey
++          phoneColumns={3}
++          regionAria={copy.keyAria}
++          marks={[
++            { id: "chosen", sample: <span className="block h-[10px] w-[10px] rounded-full bg-[var(--accent)]" />, word: chosen.name },
++            { id: "others", sample: <span className="block h-[10px] w-[2px] bg-[var(--fg-faint)]" />, word: copy.others(decks.length - 1) },
++            { id: "median", sample: <span className="block h-[14px] w-[2px] bg-[var(--fg)]" />, word: copy.medianLegend },
++          ]}
++        />
+       </div>
+     </>
+   );
+diff --git a/src/components/decks/lineup/shared-card.tsx b/src/components/decks/lineup/shared-card.tsx
+index d553d15..113da15 100644
+--- a/src/components/decks/lineup/shared-card.tsx
++++ b/src/components/decks/lineup/shared-card.tsx
+@@ -14,6 +14,7 @@ import { CardDetailTrigger } from "../../cards/card-detail-provider";
+ import { PendingReporter } from "../../shell/pending-reporter";
+ import { HoverPreviewProvider } from "../hover-preview";
+ import { SegmentedSwitch } from "../../ui/segmented-switch";
++import { KEY_BOX, MarkKey } from "../mark-key";
+ 
+ const copy = decksStatsCopy.shared;
+ const SQUARE = "h-[11px] w-[11px] rounded-[2px] md:h-[13px] md:w-[13px]";
+@@ -93,9 +94,16 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
+           );
+         })}
+       </HoverPreviewProvider>
+-      <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[6px] text-[11.5px] text-[color:var(--fg-body)]">
+-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className={`${SQUARE} bg-[var(--fg-muted)]`} />{copy.legendHeld}</span>
+-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className={`${SQUARE} box-border border border-dashed border-[color:var(--fg-muted)]`} />{copy.legendWanted}</span>
++      {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the squares the rows draw, at their size. */}
++      <div className={KEY_BOX}>
++        <MarkKey
++          phoneColumns={3}
++          regionAria={copy.keyAria}
++          marks={[
++            { id: "held", sample: <span className={`${SQUARE} block bg-[var(--fg-muted)]`} />, word: copy.legendHeld },
++            { id: "wanted", sample: <span className={`${SQUARE} box-border block border border-dashed border-[color:var(--fg-muted)]`} />, word: copy.legendWanted },
++          ]}
++        />
+       </div>
+       <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.caption(v.twoPlus, v.fivePlus)}</span>
+     </>
+diff --git a/src/components/decks/precons/open-precon-view.tsx b/src/components/decks/precons/open-precon-view.tsx
+index a83c9fd..1b3af08 100644
+--- a/src/components/decks/precons/open-precon-view.tsx
++++ b/src/components/decks/precons/open-precon-view.tsx
+@@ -23,7 +23,9 @@ import { DECK_VIEWS, isDeckView } from "../group-toggle";
+ import { ReadOnlyCardTile } from "../read-only-card-tile";
+ import { BasicsLine, commanderNote, groupOwned } from "../read-only-list";
+ import { FoilMark } from "../../cards/foil-mark";
+-import { MarkKey } from "../mark-key";
++import { KEY_BOX, MarkKey } from "../mark-key";
++import { OwnershipDot } from "../../ui/ownership-dot";
++import { socialCopy } from "../../../lib/copy/social";
+ import { cardMarkCopy } from "../../../lib/copy/card-mark";
+ import { foilMarkCopy } from "../../../lib/copy/foil-mark";
+ import { useStoredView } from "../../ui/use-stored-view";
+@@ -321,14 +323,21 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
+           </div>
+         </header>
+ 
+-        {foilInView ? (
+-          <div className="px-[16px] pt-[10px] md:px-[26px]">
++        {/* The key (keys addendum, remaining surfaces A1): the owned dot every row draws, and foil while a row in view
++            draws one, in the house key box on Collection's grid. A friend's deck draws the same two dots with the same words. */}
++        <div className="px-[16px] pt-[10px] md:px-[26px]">
++          <div className={KEY_BOX}>
+             <MarkKey
+-              marks={[{ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key }]}
++              phoneColumns={3}
++              marks={[
++                { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: socialCopy.friendDeck.keyOwned },
++                { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: socialCopy.friendDeck.keyNotOwned },
++                ...(foilInView ? [{ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key }] : []),
++              ]}
+               regionAria={cardMarkCopy.keyRegionAria}
+             />
+           </div>
+-        ) : null}
++        </div>
+         {/* No gap: each group carries its own bottom margin. */}
+         <HoverPreviewProvider className="flex flex-col px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
+           {/* `deckId` is empty: a read-only row calls no deck action, which is all it is read for. */}
+diff --git a/src/components/decks/shopping-key.tsx b/src/components/decks/shopping-key.tsx
+index 794b5c4..646f583 100644
+--- a/src/components/decks/shopping-key.tsx
++++ b/src/components/decks/shopping-key.tsx
+@@ -25,16 +25,16 @@ export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
+   const tools = useSwapTools();
+   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
+   const spares = useSpareKeyEntries({});
+-  if ((!gotIt && spares.length === 0) || shoppingCount === 0) return null;
++  // The swap tools' items draw with I got it off too (remaining surfaces A6): the limit line's `⇄` sentence and its
++  // `over $N` item move into this key, so a Shopping list has one key, in the box, whichever switch is on.
++  if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return null;
+   // Collection's grid (keys addendum K3): three columns below md, lined up with the mark key under it in the same keys box,
+   // and one wrapping line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
+   const entries: MarkKeyEntry[] = [];
+-  if (gotIt && tools) entries.push(swapEntry());
++  if (tools) entries.push(swapEntry());
+   entries.push(...spares);
+-  if (gotIt) {
+-    entries.push(buyEntry());
+-    if (tools) entries.push(overEntry(tools.limitCents));
+-  }
++  if (gotIt) entries.push(buyEntry());
++  if (tools) entries.push(overEntry(tools.limitCents));
+   return (
+     <div data-testid="shopping-key">
+       <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
+diff --git a/src/components/decks/stand-in-limit.tsx b/src/components/decks/stand-in-limit.tsx
+index aec28c4..5617356 100644
+--- a/src/components/decks/stand-in-limit.tsx
++++ b/src/components/decks/stand-in-limit.tsx
+@@ -15,8 +15,6 @@ import { swapToolsCopy as copy } from "../../lib/copy/swap-tools";
+ import { setShoppingLimitAction } from "../../lib/swaps/actions";
+ import { useSwapTools } from "../../lib/swaps/context";
+ import { DEFAULT_LIMIT_CENTS, formatLimit, parseLimitDollars } from "../../lib/swaps/limit";
+-import { useGotIt } from "./got-it";
+-import { ShoppingKeyOver } from "./shopping-key";
+ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
+ 
+ export function StandInLimit({
+@@ -34,7 +32,6 @@ export function StandInLimit({
+   onClose?: () => void;
+ }) {
+   const tools = useSwapTools();
+-  const gotIt = useGotIt();
+   const [editingOwn, setEditing] = useState(false);
+   // Null until typed: the field then reads the current limit, so opening the editor needs no effect to seed it.
+   const [draftText, setDraft] = useState<string | null>(null);
+@@ -181,15 +178,8 @@ export function StandInLimit({
+           {copy.limit.invalid}
+         </p>
+       ) : null}
+-      {/* The key: what a marked row's ⇄ does, and that the card's details hold the same door. With
+-          I got it on, `ShoppingKey` draws it instead, beside the buy item (R2 review). */}
+-      {gotIt ? null : (
+-        <p className="m-0 font-mono text-[10px] leading-[1.5]" style={{ color: "var(--fg-faint)" }}>
+-          <span aria-hidden="true" style={{ color: "var(--warning)" }}>⇄</span> {copy.limit.key}
+-        </p>
+-      )}
+-      {/* Option B's key item, for the deck without I got it (with it, `ShoppingKey` draws the item). */}
+-      {gotIt ? null : <ShoppingKeyOver />}
++      {/* The ⇄ and `over $N` key items live in `ShoppingKey`, in the list's key box, with I got it on or off
++          (keys addendum, remaining surfaces A6). */}
+       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
+     </div>
+   );
+diff --git a/src/components/landing/demo/demo-step-buy.tsx b/src/components/landing/demo/demo-step-buy.tsx
+index b2220d1..617d051 100644
+--- a/src/components/landing/demo/demo-step-buy.tsx
++++ b/src/components/landing/demo/demo-step-buy.tsx
+@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
+ import { FitsViewDrawing, type FitsViewList } from "../../cards/fits-view-drawing";
+ import { DecklistGroupHeader } from "../../decks/decklist-group-header";
+ import { DecklistRow } from "../../decks/decklist-row";
+-import { MarkKey } from "../../decks/mark-key";
++import { KEY_BOX, MarkKey } from "../../decks/mark-key";
+ import { buildMarkKeyEntries } from "../../decks/mark-key-entries";
+ import { cardCopies, groupByCardType } from "../../../lib/decks/grouping";
+ import { deckCardComparator } from "../../../lib/decks/sort-cards";
+@@ -57,8 +57,8 @@ function DemoShopping({ deck }: { deck: DemoDeck }) {
+   return (
+     <div data-testid="demo-shopping">
+       <DemoHead deckName={deck.deckName} />
+-      <div className="mb-[14px]">
+-        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} />
++      <div className={`${KEY_BOX} mb-[14px]`}>
++        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={3} />
+       </div>
+       {sections.map(({ label, cards }) => (
+         <div key={label} className="mb-[16px] md:mb-[20px]">
+diff --git a/src/components/landing/demo/demo-step-deck.tsx b/src/components/landing/demo/demo-step-deck.tsx
+index 2339407..101ba43 100644
+--- a/src/components/landing/demo/demo-step-deck.tsx
++++ b/src/components/landing/demo/demo-step-deck.tsx
+@@ -8,7 +8,7 @@ import { useState } from "react";
+ import { CardDetailTrigger } from "../../cards/card-detail-context";
+ import { DecklistGroupHeader } from "../../decks/decklist-group-header";
+ import { DecklistRow } from "../../decks/decklist-row";
+-import { MarkKey } from "../../decks/mark-key";
++import { KEY_BOX, MarkKey } from "../../decks/mark-key";
+ import { buildMarkKeyEntries } from "../../decks/mark-key-entries";
+ import { commanderDisplayName, printedNameOf } from "../../../lib/cards/printed-name";
+ import { cardCopies, groupByCardType, isBasicLand, type DeckDetailCard } from "../../../lib/decks/grouping";
+@@ -99,8 +99,8 @@ export function StepDeck({ data }: { data: Projected }) {
+       <DemoHead deckName={deck.deckName} />
+       <CommanderLine deck={deck} />
+       <p data-testid="demo-deck-figure" className="m-0 mb-[12px] font-mono text-[12px] text-[color:var(--fg-muted)]">{deckFigure(deck)}</p>
+-      <div className="mb-[14px]">
+-        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} />
++      <div className={`${KEY_BOX} mb-[14px]`}>
++        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={3} />
+       </div>
+       {all ? null : (
+         <p data-testid="demo-deck-marked" className="m-0 mb-[10px] font-mono text-[12px] text-[color:var(--fg-muted)]">
+diff --git a/src/components/rule-zero/read-card.tsx b/src/components/rule-zero/read-card.tsx
+index 68f6060..c1242fe 100644
+--- a/src/components/rule-zero/read-card.tsx
++++ b/src/components/rule-zero/read-card.tsx
+@@ -15,7 +15,7 @@ import { middleBrackets, sharedReading, type Headline, type SeatDraw, type Table
+ import { CardDetailProvider } from "../cards/card-detail-provider";
+ import { BracketMark } from "../decks/bracket-mark";
+ import { FindingMark } from "../decks/finding-mark";
+-import { MarkKey, type MarkKeyEntry } from "../decks/mark-key";
++import { KEY_BOX, MarkKey, type MarkKeyEntry } from "../decks/mark-key";
+ import { ProvenanceOpener } from "../decks/provenance-panel";
+ import { Face } from "../social/face";
+ import { FLAG_INK, flagKind, type FlagKind } from "./flag-tag";
+@@ -68,7 +68,12 @@ export function ReadCard({ draw, updated }: { draw: TableDraw; /** `updated just
+       ) : null}
+       {draw.read.kind === "read" ? <Rail draw={draw} /> : null}
+       {/* What the counts on each seat are: the shared key, two columns (three wrap "Two-card infinites" at the card's width), all five marks. */}
+-      <MarkKey marks={COUNTS_KEY} regionAria={copy.read.keyLabel} phoneColumns={2} keepColumnsFromMd />
++      {/* The house key box (keys addendum, remaining surfaces A3). The one key that keeps two columns: the read sits in a
++          narrow column at every width (392px on desktop), and inside the box three columns wrap "Game changers",
++          "Mass land denial" and "Two-card infinites" onto two lines each. */}
++      <div className={KEY_BOX}>
++        <MarkKey marks={COUNTS_KEY} regionAria={copy.read.keyLabel} phoneColumns={2} keepColumnsFromMd />
++      </div>
+       <div className="flex flex-col gap-[2px] border-t border-[color:var(--border)] pt-[10px] text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">
+         <span>{copy.read.honest}</span>
+         {/* The opener's sheet draws through the shared modal chrome, which reads the card detail context. */}
+diff --git a/src/components/social/friend-deck-view.tsx b/src/components/social/friend-deck-view.tsx
+index 3e69f92..f803f4e 100644
+--- a/src/components/social/friend-deck-view.tsx
++++ b/src/components/social/friend-deck-view.tsx
+@@ -21,7 +21,7 @@ import { CardDetailProvider, type ViewPrinting } from "../cards/card-detail-prov
+ import { DecklistGroup } from "../decks/decklist-group";
+ import { DECK_VIEWS, isDeckView } from "../decks/group-toggle";
+ import { HoverPreviewProvider } from "../decks/hover-preview";
+-import { MarkKey } from "../decks/mark-key";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { ReadOnlyCardTile } from "../decks/read-only-card-tile";
+ import { BasicsLine, commanderNote, groupOwned } from "../decks/read-only-list";
+ import { PendingReporter } from "../shell/pending-reporter";
+@@ -161,15 +161,19 @@ export function FriendDeckView({
+         </header>
+ 
+         {!empty && (
+-          <div className="flex items-center gap-x-[14px] px-[16px] pt-[10px] md:px-[26px]">
+-            <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.keyLead}</span>
++          // The house key box (keys addendum, remaining surfaces A2): the `Your collection` lead goes, as no other key
++          // carries one; the two entries say it (`you own it`, `you don't`), on Collection's grid.
++          <div className="px-[16px] pt-[10px] md:px-[26px]">
++            <div className={KEY_BOX}>
+             <MarkKey
++              phoneColumns={3}
+               regionAria={copy.keyAria}
+               marks={[
+                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: copy.keyOwned },
+                 { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: copy.keyNotOwned },
+               ]}
+             />
++            </div>
+           </div>
+         )}
+         {/* No gap: each group carries its own bottom margin. */}
+diff --git a/src/components/social/friend-wishlist-have.tsx b/src/components/social/friend-wishlist-have.tsx
+index fbb7bea..96c91e9 100644
+--- a/src/components/social/friend-wishlist-have.tsx
++++ b/src/components/social/friend-wishlist-have.tsx
+@@ -8,7 +8,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
+ import Link from "next/link";
+ import { useRef, useState } from "react";
+ import { offerSpareAction } from "../../app/friends/spare-actions";
+-import { haveItCopy as h } from "../../lib/copy/social";
++import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
+ import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
+ import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
+ import type { HaveItCard } from "../../lib/social/spare-offers";
+@@ -24,6 +24,7 @@ import { WishlistTileFace, type WishlistTileCard } from "../wishlist/wishlist-ti
+ import { SPARE_PRESS_FADE } from "../wishlist/wishlist-spare-press";
+ import { AnswerPresses, useSpareAnswer, useSpareToast } from "./spare-answer";
+ import { MarkedSpareGlyph, SpareGlyph, type SpareMark } from "./spare-key-item";
++import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { ASK_INK, ASK_PRESS, ASK_SIZE, STATUS } from "./friend-spares";
+ 
+ export type HaveFilter = "all" | "spare";
+@@ -111,14 +112,19 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
+             { value: "spare", label: h.callout.filterSpare, count: offerable.length },
+           ]}
+         />}
+-        <ul data-testid="have-key" className="m-0 flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+-          {key.map((k) => (
+-            <li key={k.label} className="inline-flex items-center gap-[6px]">
+-              {k.mark === "under" ? <UnderGlyph size={14} /> : <MarkedSpareGlyph mark={k.mark} size={14} />}
+-              {k.label}
+-            </li>
+-          ))}
+-        </ul>
++        {/* The house key box on Collection's grid (keys addendum, remaining surfaces A5): the same entries and show rules,
++            as MarkKey entries. Full width under the filter, so its columns line up with every other key. */}
++        <div data-testid="have-key" className={`${KEY_BOX} self-stretch`}>
++          <MarkKey
++            phoneColumns={3}
++            regionAria={spareCopy.keyRegionAria}
++            marks={key.map((k) => ({
++              id: k.label,
++              sample: k.mark === "under" ? <UnderGlyph size={14} /> : <MarkedSpareGlyph mark={k.mark} size={14} />,
++              word: k.label,
++            }))}
++          />
++        </div>
+       </div>
+     </div>
+   );
+diff --git a/src/lib/copy/decks-stats.ts b/src/lib/copy/decks-stats.ts
+index 206ca72..e5333aa 100644
+--- a/src/lib/copy/decks-stats.ts
++++ b/src/lib/copy/decks-stats.ts
+@@ -101,6 +101,7 @@ export const decksStatsCopy = {
+     median: (medianValue: string) => `median ${medianValue}`,
+     others: (deckCount: number) => `the other ${n(deckCount)}`,
+     medianLegend: "the median deck",
++    keyAria: "What the strip marks mean",
+     money,
+     /** A strip's two ends, short: whole dollars for value. */
+     moneyShort: (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`,
+@@ -143,6 +144,7 @@ export const decksStatsCopy = {
+     toCart: (cardCount: number) => `${n(cardCount)} on Shopping for all decks`,
+     legendHeld: "has a copy",
+     legendWanted: "no copy left",
++    keyAria: "What the squares mean",
+     caption: (twoPlusCardCount: number, five: number) => `${n(twoPlusCardCount)} ${twoPlusCardCount === 1 ? "card" : "cards"} in 2+ decks · ${n(five)} in 5+ · basics not counted`,
+     one: "Needs two decks.",
+     open: (card: string) => `Copies left of ${card}`,
+diff --git a/src/lib/copy/game-matchups.ts b/src/lib/copy/game-matchups.ts
+index 02eae2b..6f30d8b 100644
+--- a/src/lib/copy/game-matchups.ts
++++ b/src/lib/copy/game-matchups.ts
+@@ -29,6 +29,7 @@ export const gameMatchupsCopy = {
+       [winCount && `${winCount} won`, drawCount && `${drawCount} drawn`, lossCount && `${lossCount} lost to them`, otherWinCount && `${otherWinCount} won by someone else`].filter(Boolean).join(", "),
+     /** The key under the rows: one entry per square. */
+     keyWon: "you won",
++    keyAria: "What the squares mean",
+     keyLost: "they won",
+     keyDrawn: "drawn",
+     keyOther: "someone else won",
+diff --git a/src/lib/copy/recommendations.ts b/src/lib/copy/recommendations.ts
+index 8d98fee..6d629de 100644
+--- a/src/lib/copy/recommendations.ts
++++ b/src/lib/copy/recommendations.ts
+@@ -61,6 +61,12 @@ export const recommendationsCopy = {
+     // Absence, never 0%. Drawn only where neighbouring chips carry figures.
+     chipNoFigure: '—',
+     chipNoFigureLegend: '— = no EDHREC figure for this card',
++    // The key's entries (keys addendum, remaining surfaces B).
++    keyAria: 'What the marks mean',
++    keyOwned: 'owned',
++    keyFree: 'owned and available',
++    keyNoFigure: 'no EDHREC figure for this card',
++    keyNoFigureMobile: 'no EDHREC figure',
+     // The phone drops "for this card": the row it explains is directly above,
+     // and the line has a full-width row to live in, not a wrap of chips.
+     chipNoFigureLegendMobile: '— = no EDHREC figure',
+diff --git a/src/lib/copy/synergy-discovery.ts b/src/lib/copy/synergy-discovery.ts
+index 283acd3..4301683 100644
+--- a/src/lib/copy/synergy-discovery.ts
++++ b/src/lib/copy/synergy-discovery.ts
+@@ -35,6 +35,13 @@ export const synergyCopy = {
+     legendRest:
+       '= how much more often it appears here than in decks generally · % = decks running it · — = no figure',
+     legendRestMobile: '= synergy vs. all decks · % = decks running it',
++    // The key's words (keys addendum, remaining surfaces B): the legend line's clauses as entries.
++    keyAria: 'What the figures and dots mean',
++    keyPts: 'synergy',
++    keyPct: 'of decks',
++    keyNone: 'no figure',
++    keyOwned: 'owned',
++    keyNotOwned: 'not owned',
+ 
+     // Column header row, desktop only. Three words, so they are strings and not
+     // a formatter.

@@ -61,6 +61,8 @@ Two new region labels, no visible strings:
 ## Out of scope, unchanged
 
 The precon open view, a friend's deck ("key:"), Rule Zero, the landing demo and the Commander Fit legend.
+The first four (and more) were brought onto the house key later, and the chart legends ruled on, in
+[`../addendum-keys-remaining/`](../addendum-keys-remaining/) (2026-11-29).
 
 ## For the build
 
