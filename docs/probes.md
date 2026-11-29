@@ -645,7 +645,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   in a step-1-only leg, 375x667: the cutout sits on the box from Upload a CSV's top to Precons I own's foot (read off
   those controls, not the registered box), both are inside it and Scan your cards, Import a deck and Add cards by hand
   are outside, its foot keeps 12 or more above the card's top, the card's foot is 14 above the screen's, and the cutout
-  is 14 under the screen's top. Last, two
+  is 14 under the screen's top. The 375x667 leg then widens to 1300 with step 1 up (the cutout moves to the whole
+  card) and narrows back (the phone box is measured afresh). Last, two
   tabs on one first-run Home open the tour once between them: only the tab whose claim stamps `tour_seen_at` runs it. Each width
   resets the account's `tour_seen_at` and About state, and restores the About state after. It refuses staging and
   production by `neon.branch_id`, and an account holding cards or decks. `PROBE_SHOTS=<dir>` photographs every step
@@ -671,11 +672,6 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   Next's dev overlay (`nextjs-portal`, `probeContext`): under `pnpm dev` its badge sat over the account button and
   took the dashboard leg's menu press. A failing check prints what it saw (the ring and card edges at step 1, the
   stop and ring count at step 6).
-
-  **Known red (2026-11-29): "step 1 at 390: the lit controls clear the docked card".** A real app defect, not the
-  probe: the first-run card's controls (`data-step1-controls`: upload, paste, how to export and the ways group) are
-  about 520px tall, so the 294px docked card covers Import a deck and the rows under it (ring bottom 526, card top
-  450). It stays red until the app is fixed; never loosen the check to green it.
 
 - `pnpm fixtures:about` builds the ONE fully fictional fixture About's screenshots and the landing demo are made from
   (Hugh, 2026-11-08): the invented player Wren Calloway, with about 3,000 owned cards from the CATALOG alone (no user's

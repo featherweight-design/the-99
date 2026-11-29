@@ -191,8 +191,9 @@ async function stepOneOnPhone(page, label) {
 
 /**
  * Step 1 alone at a width the full walk does not take (375x667, the short phone): the tour opens on the first-run
- * Home, step 1 is measured and photographed, and Esc ends it. It writes only the account's `tour_seen_at`, reset to
- * null first, as the walk does.
+ * Home, step 1 is measured and photographed, widened to 1300 and narrowed back (the lit box's md crossing), and Esc
+ * ends it. It writes the account's `tour_seen_at`, reset to null first, as the walk does, and marks every About entry
+ * seen so no sheet covers Home, restoring the About state after.
  */
 async function stepOne(browser, vp) {
   console.log(`\n${vp.label}`);
@@ -201,15 +202,31 @@ async function stepOne(browser, vp) {
     const page = await context.newPage();
     const userId = await signIn(page);
     await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
-    await sql`update user_prefs set tour_seen_at = null where user_id = ${userId}`;
-    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-    const card = page.locator("[data-tour-card]");
-    if (!report(`${vp.label}: the tour opens on a first-run Home`, await card.waitFor({ timeout: 15_000 }).then(() => true, () => false))) return;
-    const at = await ringOnControl(page, "collection", true);
-    await shot(page, vp, `collection-${vp.width}x${vp.height}`);
-    report(`${vp.label}: step collection: the cutout sits on its control`, at.ok, at.why);
-    await stepOneOnPhone(page, vp.label);
-    await page.keyboard.press("Escape");
+    const about = await captureAboutSeen(userId, sql);
+    try {
+      // No About sheet over Home, so the tour opens on its own; restored in the `finally`.
+      await clearAboutSheet(page, userId);
+      await sql`update user_prefs set tour_seen_at = null where user_id = ${userId}`;
+      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      const card = page.locator("[data-tour-card]");
+      if (!report(`${vp.label}: the tour opens on a first-run Home`, await card.waitFor({ timeout: 15_000 }).then(() => true, () => false))) return;
+      const at = await ringOnControl(page, "collection", true);
+      await shot(page, vp, `collection-${vp.width}x${vp.height}`);
+      report(`${vp.label}: step collection: the cutout sits on its control`, at.ok, at.why);
+      await stepOneOnPhone(page, vp.label);
+      // Across md and back with step 1 up: the lit box hands the target to the whole card at desktop, and takes it
+      // back on the phone, measured afresh.
+      await page.setViewportSize({ width: 1300, height: 900 });
+      await page.waitForTimeout(600);
+      const wide = await ringOnControl(page, "collection", false);
+      report(`${vp.label}: widened to 1300 with step 1 up, the cutout moves to the whole card`, wide.ok, wide.why);
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(600);
+      await stepOneOnPhone(page, `${vp.label}, back from 1300`);
+      await page.keyboard.press("Escape");
+    } finally {
+      await restoreAboutSeen(about, sql);
+    }
   } finally {
     await context.close();
   }
