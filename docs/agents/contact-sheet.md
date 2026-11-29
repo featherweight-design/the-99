@@ -56,6 +56,9 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   as `clickRole`'s is; `role` defaults to `button`). Scoped to the deck toast stack and that kind, for the same reason as
   `waitToast`: `clickRole` searches only `<main>`, and the toast is not in it. It runs after `clickRole` and before
   `fill`/`wait`, so a step can press Undo and wait for the dialog it opens.
+- **`clickTour`** presses a control on a page tour's card by its accessible name (`"clickTour": "^Next$"`, a regex as
+  `clickRole`'s is). The card portals to `<body>`, outside `<main>`, so `clickRole` never finds it; this verb is scoped
+  to `[data-tour-card]` instead (walkthroughs PR C).
 - **`THEME=<key>`** draws every row in one theme (`amonkhet`, `kamigawa`, `ixalan`, `phyrexia`, `eldraine`,
   `kaldheim`). It sets the `the99_theme` cookie the server reads, on the context before the first page loads, and
   writes the run into `<out>/<key>/`, so one theme's pass never overwrites another's. Unset, every run draws Low Sun

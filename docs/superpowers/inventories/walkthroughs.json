@@ -22,7 +22,7 @@
     },
     {
       "id": "collection-tour-1",
-      "label": "/collection : Collection's tour taken again, stop 1 Cards (PR C)",
+      "label": "/collection, tour stop 1 (Everything you own)",
       "view": "src/components/collection/collection-tour.tsx",
       "steps": [
         {
@@ -34,8 +34,8 @@
       ]
     },
     {
-      "id": "collection-tour-4",
-      "label": "/collection : stop 4 History",
+      "id": "collection-tour-2",
+      "label": "/collection, tour stop 2 (How close you are to a set)",
       "view": "src/components/collection/collection-tour.tsx",
       "steps": [
         {
@@ -44,16 +44,54 @@
           "waitDialog": "Everything you own"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "waitDialog": "How close you are to a set",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-3",
+      "label": "/collection, tour stop 3 (What you’re printing)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What you’re printing",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-4",
+      "label": "/collection, tour stop 4 (Every change, and a way back)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
         },
         {
           "waitDialog": "Every change, and a way back",
@@ -62,8 +100,8 @@
       ]
     },
     {
-      "id": "collection-tour-6",
-      "label": "/collection : stop 6 Add cards, last foot",
+      "id": "collection-tour-5",
+      "label": "/collection, tour stop 5 (Cards you’re after)",
       "view": "src/components/collection/collection-tour.tsx",
       "steps": [
         {
@@ -72,24 +110,47 @@
           "waitDialog": "Everything you own"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "clickTour": "^Next$"
         },
         {
-          "clickRole": "button",
-          "name": "^Next$"
+          "waitDialog": "Cards you’re after",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-6",
+      "label": "/collection, tour stop 6 (New cards, as you get them)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
         },
         {
           "waitDialog": "New cards, as you get them",
