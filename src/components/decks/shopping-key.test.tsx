@@ -27,18 +27,23 @@ const withTools = (ui: React.ReactNode) => (
 afterEach(cleanup);
 
 describe("the Shopping head's key", () => {
-  it("is main's ⇄ line with I got it off", () => {
+  it("with I got it off draws the stand-in and over items and leaves the buy item to the mark key", () => {
     render(withTools(head()));
-    expect(screen.getByText(swapToolsCopy.limit.key, { exact: false })).toBeInTheDocument();
-    expect(screen.queryByTestId("shopping-key")).toBeNull();
-    expect(screen.queryByText(gotItCopy.row.keyBuy)).toBeNull();
+    const key = screen.getByTestId("shopping-key");
+    expect(within(key).getByText(gotItCopy.row.keySwap)).toBeInTheDocument();
+    expect(within(key).getByTestId("shopping-key-over")).toBeInTheDocument();
+    expect(within(key).queryByText(gotItCopy.row.keyBuy)).toBeNull();
   });
 
-  it("draws both short items with I got it and the swap tools on, and drops the shipped ⇄ line", () => {
+  it("draws every item in order with I got it and the swap tools on: stand-ins, buy, over", () => {
     render(withTools(<GotItProvider deckId={DECK}>{head()}</GotItProvider>));
-    expect(screen.getByText(gotItCopy.row.keySwap)).toBeInTheDocument();
-    expect(screen.getByText(gotItCopy.row.keyBuy)).toBeInTheDocument();
-    expect(screen.queryByText(swapToolsCopy.limit.key, { exact: false })).toBeNull();
+    const group = within(screen.getByTestId("shopping-key")).getByRole("group");
+    const words = Array.from(group.children).map((c) => c.textContent);
+    expect(words).toEqual([
+      expect.stringContaining(gotItCopy.row.keySwap),
+      expect.stringContaining(gotItCopy.row.keyBuy),
+      expect.stringContaining(swapToolsCopy.row.over("$10")),
+    ]);
   });
 
   it("is the mark key's grid: three columns on the phone, one wrapping row from md", () => {
@@ -73,12 +78,6 @@ describe("the key's `over $N` item (Shopping row option B)", () => {
     // After the buy item, in the key's own grid.
     const group = within(screen.getByTestId("shopping-key")).getByRole("group");
     expect(Array.from(group.children).at(-1)).toBe(item);
-  });
-
-  it("is drawn beside main's ⇄ line when I got it is off", () => {
-    render(on(head()));
-    expect(screen.getByText(swapToolsCopy.limit.key, { exact: false })).toBeInTheDocument();
-    expect(screen.getByTestId("shopping-key-over")).toBeInTheDocument();
   });
 
   it("is absent with the swap tools off", () => {

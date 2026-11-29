@@ -1,12 +1,11 @@
 "use client";
 
 /**
- * The Shopping head's key with I got it on (R2 review, A10; one grid since the foil addendum R3): `⇄ cheaper stand-ins`,
- * the friend-spare item's position, `[buy] press to add` and the outlined `over $N`, as `MarkKey` entries: one wrapping
- * row from md and three columns on the phone, the mark key's grid. The spare item names the other-ways press's
- * glyph while a friend holds a spare (Social R2 PR A), and is the key's only item with I got it off. Its own
- * host, because `StandInLimit` returns null without the swap tools, and the buy item draws then too: alone. With I got
- * it off this draws the spare item alone or nothing, and `StandInLimit` keeps main's ⇄ line (E1).
+ * The Shopping head's key (R2 review, A10; one grid since the foil addendum R3; one key per list since keys addendum A6):
+ * `⇄ cheaper stand-ins` and `over $N` with the swap tools, the friend-spare items, and `[buy] press to add` with I got it
+ * on, as `MarkKey` entries: three columns on the phone and one wrapping row from md, the mark key's grid, in the same box.
+ * With I got it off the mark key keeps the buy item. Its own host, because `StandInLimit` returns null without the swap
+ * tools and the key draws then too.
  */
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { gotItCopy } from "../../lib/copy/i-got-it";
@@ -65,36 +64,18 @@ export function ShoppingKey({ shoppingCount }: { shoppingCount: number }) {
   const tools = useSwapTools();
   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
   const spares = useSpareKeyEntries({});
-  if ((!gotIt && spares.length === 0) || shoppingCount === 0) return null;
+  if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return null;
   // Keys addendum K3: three columns below md, lined up with the mark key under it in the same keys box, and one wrapping
   // line from md. The items keep the shipped order: stand-ins, the spare items, buy, over.
   const entries: MarkKeyEntry[] = [];
-  if (gotIt && tools) entries.push(swapEntry());
+  if (tools) entries.push(swapEntry());
   entries.push(...spares);
-  if (gotIt) {
-    entries.push(buyEntry());
-    if (tools) entries.push(overEntry(tools.limitCents));
-  }
+  if (gotIt) entries.push(buyEntry());
+  if (tools) entries.push(overEntry(tools.limitCents));
   return (
     <div data-testid="shopping-key">
       <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
     </div>
-  );
-}
-
-/**
- * The key's `over $N` item (Social R2 PR 7, every width since the foil addendum R3): an outlined buy plate and `over $N`,
- * the one place the limit is drawn now that it no longer stacks on the tag (below `md` and from `lg`; the md-to-lg band
- * still stacks it). Only with the swap tools, which are what mark a row over a limit.
- */
-export function ShoppingKeyOver() {
-  const tools = useSwapTools();
-  if (!tools) return null;
-  return (
-    <span className={ITEM} data-testid="shopping-key-over">
-      <OverPlate />
-      {swapToolsCopy.row.over(formatLimit(tools.limitCents))}
-    </span>
   );
 }
 
