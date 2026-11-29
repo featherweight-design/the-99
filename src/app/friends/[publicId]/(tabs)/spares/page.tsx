@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { requireUserId } from "../../../../../lib/auth";
 import { loadFriend } from "../../../../../lib/social/access";
 import { isUuid } from "../../../../../lib/social/rules";
-import { SPARE_SHARE_LIVE } from "../../../../../lib/feed/flag";
 import { catalogCardName, friendShareBox, friendSpareList } from "../../../../../lib/social/friend-page-data";
 import { loadPrices } from "../../../../../lib/decks/price-query";
 import { requestFlags } from "../../../../../lib/flags/request";
@@ -40,7 +39,7 @@ export default async function FriendSparesPage({
     loadTradesWith(userId, publicId, now),
     loadOwnSparesFor(userId, publicId),
     // Ask {name} to share (Social R3 addendum): the reader's last ask, for the held press. The layout's read, cached.
-    SPARE_SHARE_LIVE ? friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }) : null,
+    friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }),
   ]);
   if (!friend) notFound();
   const query = (await searchParams) ?? {};
@@ -86,9 +85,7 @@ export default async function FriendSparesPage({
       initial={view}
       name={friend.displayName}
       spares={spares}
-      share={SPARE_SHARE_LIVE
-        ? { friend: who, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }
-        : undefined}
+      share={{ friend: who, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }}
       asks={{
         friend: who,
         spare,

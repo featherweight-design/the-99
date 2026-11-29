@@ -39,6 +39,8 @@ import { KICKER_AGE } from "./kicker-age";
 import { ROLLED_FAN } from "./rolled-fan";
 import { DismissButton } from "./dismiss";
 import { FeedAskBack } from "../social/trade-sheet-host";
+import { useShareFromFeed } from "../social/feed-share";
+import { ACTION_SIZE, PrimaryButton } from "../ui/button";
 import { AnswerPresses, receiptText, useSpareAnswer, type Answer } from "../social/spare-answer";
 import { TradeAskLabel, tradeAskAria, useTradeAsk } from "../social/trade-ask";
 import { useAnswerSheet } from "../home/answer-sheet";
@@ -110,14 +112,15 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
       return { title: f.title(t.event, item.friend?.displayName ?? ""), line, press: t.event === "counter" ? f.pressCounter : f.press };
     }
     case "spare-share": {
-      // Social R3 addendum: hidden until PR C (`feedKindAvailable`), which adds the receipt and the granted line's counts.
-      // Without the friend or the event, the kicker alone, with no press.
+      // Social R3 addendum. Without the friend or the event, the kicker alone, with no press. The ask's receipt (N2) is
+      // `FeedItemRow`'s, as it turns on the row's own press; the granted line counts what Home read (N6), none unread.
       const f = friendShareCopy.feed;
       const who = item.friend?.displayName;
       if (!who || !item.spareShare) return { title: c.kicker["spare-share"], line: null, press: null };
+      const counts = item.spareShare.counts;
       return item.spareShare.event === "ask"
         ? { title: f.title(who), line: <PersonText text={f.line(who)} />, press: f.press }
-        : { title: f.grantedTitle(who), line: null, press: f.grantedPress(who) };
+        : { title: f.grantedTitle(who), line: counts ? <PersonText text={f.grantedLine(who, counts.spares, counts.wanted)} /> : null, press: f.grantedPress(who) };
     }
     case "combo":
       return {
@@ -387,9 +390,17 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
         <img key={b.oracleId} src={b.image!} alt="" data-feed-rolled-card
           className={`absolute block h-[60px] w-[43px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)] bg-[color:var(--surface-raised)] ${ROLLED_FAN[i]}`} />
       )).reverse()}
-      <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup ? "relative" : ""}`}>
-        <CommanderThumb imageUri={item.card?.image ?? null} colorIdentity={item.card?.colorIdentity ?? null} size="feed" />
-      </span>
+      {item.kind === "spare-share" ? (
+        // A spares ask or share has no card: a card back, face down (N1), under the friend's face.
+        <span data-feed-card-back className="relative box-border block h-[64px] w-[46px] rounded-[4px] bg-[color:var(--surface-raised)] [border:1px_solid_var(--border-strong)]">
+          <span className="absolute inset-[4px] rounded-[3px] [border:1px_solid_var(--accent-dim)]" />
+          <span className="absolute left-[17px] top-[26px] box-border h-[10px] w-[10px] rotate-45 [border:1.5px_solid_var(--accent-dim)]" />
+        </span>
+      ) : (
+        <span className={`block rounded-[3px] shadow-[0_2px_6px_rgba(0,0,0,.45)] ${item.trade ? "relative rotate-[3deg]" : item.rollup ? "relative" : ""}`}>
+          <CommanderThumb imageUri={item.card?.image ?? null} colorIdentity={item.card?.colorIdentity ?? null} size="feed" />
+        </span>
+      )}
       {item.friend && (
         <span data-feed-face className="absolute right-[-6px] bottom-[-5px] h-[24px] w-[24px] overflow-hidden rounded-[7px] [border:1.5px_solid_var(--surface-inset)]">
           <Face name={item.friend.displayName} commander={face ?? null} size={24} className="h-full! w-full! rounded-none!" />
@@ -465,12 +476,37 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const cardName = item.card?.name ?? "";
   const offer = ask?.offer !== undefined;
   const receipt = ask && answered ? receiptText(answered, shortName(cardName), friend, offer) : null;
-  const text = receipt
-    ? { title: receipt.title, line: <PersonText text={receipt.detail} />, press: null }
-    : ask
-      ? { ...base, line: <PersonText text={ask.offer ? spareCopy.request.offer.detail(friend, ask.spare, ask.offer.want) : spareCopy.request.incomingDetail(ask.spare, friend, ask.copies, ask.deckName)} /> }
-      : base;
-  const dismiss = receipt || busy ? undefined : onDismiss;
+  // A spares ask (N1) shares from its row; shared, from here or the friend's page (N2), it is the receipt, with no ✕.
+  const sharing = useShareFromFeed();
+  const shareAsk = item.kind === "spare-share" && item.spareShare?.event === "ask" && item.friend ? item.friend : null;
+  const shareReceipt = shareAsk !== null && (sharing.shared || item.spareShare?.shared === true);
+  const shareOpen = shareAsk !== null && !shareReceipt;
+  // The asker told (N6): the row stands while the share does, so it has no ✕.
+  const granted = item.kind === "spare-share" && item.spareShare?.event === "granted";
+  const fs = friendShareCopy.feed;
+  const text = shareAsk && shareReceipt
+    ? {
+        title: fs.receiptTitle(shareAsk.displayName),
+        line: (
+          <>
+            <PersonText text={fs.receiptLine(shareAsk.displayName)} />{" "}
+            <Link href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} data-feed-receipt-link className="text-[color:var(--accent-text)] no-underline">
+              <PersonText text={fs.receiptLink(shareAsk.displayName)} />
+              <PendingReporter href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} />
+            </Link>
+          </>
+        ),
+        press: null,
+      }
+    : receipt
+      ? { title: receipt.title, line: <PersonText text={receipt.detail} />, press: null }
+      : ask
+        ? { ...base, line: <PersonText text={ask.offer ? spareCopy.request.offer.detail(friend, ask.spare, ask.offer.want) : spareCopy.request.incomingDetail(ask.spare, friend, ask.copies, ask.deckName)} /> }
+        : base;
+  const dismiss = receipt || busy || shareReceipt || sharing.busy || granted ? undefined : onDismiss;
+  // An open answer and an open spares ask draw their ✕ in the row's corner.
+  const corner = !!ask || shareOpen;
+  const pressAttrs = shareAsk ? personAttrs({ label: fs.pressAria(shareAsk.displayName) }) : null;
   async function press(a: Answer) {
     if (!ask || busy) return;
     if (await answer(ask.id, a, offer)) setAnswered(a);
@@ -479,7 +515,8 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const sale = item.post?.sale;
   const drop = sale && item.kind === "secret-lair" && saleAhead(sale, new Date(now)) ? dropLines(sale, new Date(now), zone) : null;
   const ageInk = drop?.state === "queue" && !when ? "text-[color:var(--accent-text)]" : drop?.state === "live" && !when ? "text-[color:var(--success)]" : "text-[color:var(--fg-locked)]";
-  const kickerInk = !item.unseen ? "text-[color:var(--fg-locked)]" : waiting ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]";
+  // An open spares ask keeps the accent until it is answered, seen or not (the N1 board caption).
+  const kickerInk = shareOpen ? "text-[color:var(--accent-text)]" : !item.unseen || shareReceipt ? "text-[color:var(--fg-locked)]" : waiting ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]";
   return (
     <li
       data-feed-item={item.kind}
@@ -490,10 +527,10 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
       <Picture item={item} face={face} compact={compact} />
       {/* An ask's ✕ sits in the row's corner (below), so the text column keeps clear of it at every width: a compact or rail
           row keeps the phone layout past `md`. The 44px box at 4px from the edge reaches 34px past the row's padding. */}
-      <div data-feed-text className={`flex min-w-0 flex-col gap-[3px] ${ask && dismiss ? "pr-[34px]" : ""}`}>
+      <div data-feed-text className={`flex min-w-0 flex-col gap-[3px] ${corner && dismiss ? "pr-[34px]" : ""}`}>
         <div className="flex min-w-0 items-center gap-[7px]">
-          {item.unseen && <span data-feed-unseen aria-hidden className="h-[6px] w-[6px] flex-none rotate-45 bg-[color:var(--accent)]" />}
-          <span className={`truncate font-mono text-[9.5px] font-medium tracking-[.12em] uppercase ${kickerInk}`}>{receipt ? receipt.kind : item.answer ? (item.offer ? c.offerAnswerKicker : c.answerKicker) : item.offer ? c.offerKicker : c.kicker[item.kind]}</span>
+          {item.unseen && !shareReceipt && <span data-feed-unseen aria-hidden className="h-[6px] w-[6px] flex-none rotate-45 bg-[color:var(--accent)]" />}
+          <span className={`truncate font-mono text-[9.5px] font-medium tracking-[.12em] uppercase ${kickerInk}`}>{receipt ? receipt.kind : granted ? fs.grantedKicker : item.answer ? (item.offer ? c.offerAnswerKicker : c.answerKicker) : item.offer ? c.offerKicker : c.kicker[item.kind]}</span>
           {/* The time follows the kind at both widths (small items R1b: `Trade match · 6h ago`). */}
           <small data-feed-age className={`${KICKER_AGE} ${ageInk}`}>{when ?? drop?.age ?? feedAge(item.at, now)}</small>
         </div>
@@ -522,9 +559,36 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
           <FeedAskBack item={item} answered={answered} size="row" />
         </div>
       )}
-      {ask && dismiss && <span data-row-x className="absolute right-[4px] top-[4px] md:right-[8px] md:top-[8px]"><DismissButton title={text.title} onPress={dismiss} /></span>}
+      {shareOpen && pressAttrs && (
+        <div data-feed-actions data-row-ask className="col-start-2 mt-[7px] flex min-w-0 items-center md:max-[1179px]:col-start-2">
+          <PrimaryButton
+            type="button"
+            data-feed-share
+            onClick={() => void sharing.share(shareAsk.publicId)}
+            disabled={sharing.busy}
+            aria-busy={sharing.busy || undefined}
+            aria-label={pressAttrs.label}
+            className={`${ACTION_SIZE} px-[14px] font-semibold ${pressAttrs.className ?? ""}`}
+          >
+            {fs.press}
+          </PrimaryButton>
+        </div>
+      )}
+      {granted && text.press && (
+        <div data-feed-actions className="col-start-2 mt-[7px] flex min-w-0 items-center md:max-[1179px]:col-start-2">
+          <FeedPress
+            item={item}
+            label={text.press}
+            describedBy={titleId}
+            stretch="after:absolute after:inset-0 after:content-['']"
+            className="flex min-h-[44px] min-w-0 items-center font-sans text-[13.5px] font-medium whitespace-nowrap text-[color:var(--accent-text)]"
+          />
+        </div>
+      )}
+      {shareAsk && sharing.toast}
+      {corner && dismiss && <span data-row-x className="absolute right-[4px] top-[4px] md:right-[8px] md:top-[8px]"><DismissButton title={text.title} onPress={dismiss} /></span>}
       {toast}
-      {!ask && (text.press || onDismiss) && (
+      {!ask && !shareAsk && !granted && (text.press || onDismiss) && (
         <div data-feed-actions className={`col-start-2 mt-[5px] flex min-w-0 flex-nowrap items-center gap-[8px] ${rowMd(compact, "md:col-start-3 md:row-start-1 md:mt-0 md:justify-end md:gap-[12px]", "md:max-[1179px]:col-start-3 md:max-[1179px]:row-start-1 md:max-[1179px]:mt-0 md:max-[1179px]:justify-end md:max-[1179px]:gap-[12px]")}`}>
           {two && text.press ? (
             // Board `.fi .ac .two`: one line on a phone (16px apart), stacked and right-aligned from `md` (28px each).

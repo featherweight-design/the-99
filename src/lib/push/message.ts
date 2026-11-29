@@ -15,6 +15,7 @@ import { pushCopy, type LogResult } from "../copy/push";
 import { NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
 import type { AnnouncementFeedKind, LOG_PUSH_KIND, SEAT_PUSH_KIND, SpareShareEvent, TradeEvent } from "../feed/kinds";
 import { logGameHref } from "../rule-zero/table-view";
+import { SHARE_ROW_HASH } from "../social/client-rules";
 
 export type PushItem =
   | { kind: "new-set"; key: string; batch: string; name: string; cards: number | null; href: string }
@@ -128,11 +129,11 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       });
     }
     case "spare-share": {
-      // Never collapsed: one item, tagged by its key. An ask lands on the friend's page, where the share is made; a granted
+      // Never collapsed: one item, tagged by its key. An ask lands on the friend's page with the share box washed (N4); a granted
       // share lands on the friend's Spares tab.
       const words = c.one.spareShare;
       const page = `/friends/${encodeURIComponent(first.publicId)}`;
-      return home(`spare-share:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.friend), { route: first.event === "granted" ? `${page}/spares` : page });
+      return home(`spare-share:${first.key}`, keys, words.title(first.event, first.friend), words.body(first.event, first.friend), { route: first.event === "granted" ? `${page}/spares` : `${page}#${SHARE_ROW_HASH}` });
     }
     case "rule_zero_seat": {
       // Never collapsed (one table, one reader): the table's own page, tagged by its key so two tables never replace each other.

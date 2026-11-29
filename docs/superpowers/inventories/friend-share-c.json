@@ -1,0 +1,71 @@
+{
+  "feature": "Share my spares with a friend (Social R3 addendum, PR C): live, the tab line per road, Home's ask, receipt and granted rows, the push tap",
+  "clearAbout": true,
+  "note": "Share my spares with a friend, PR C, on a SCRATCH branch made from local-dev, seeded for the sheet by SQL on that branch only: Gus shares directly (direct only); Dana shares only through a pod of the reader, Dana and Fern named Thursday pod (pods only); Fern shares directly and through that pod (both). Dana and Fern each get six of Gus's collection rows, so their Spares tab draws its list and line rather than the empty state. Home holds three spare-share rows of the reader's: Eli's open ask, Dana's ask the reader already answered (the receipt) and Fern's granted row. The seed is removed after the sheet.",
+  "out": "contact-sheets/friend-share-c",
+  "rows": [
+    {
+      "id": "gus-direct",
+      "label": "/friends/Gus/spares: shared directly, \"Shared with you.\"",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${GUS_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-spares-line]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "dana-pods",
+      "label": "/friends/Dana/spares: shared through a pod only, \"Shared with Thursday pod.\"",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${DANA_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-spares-line]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "fern-both",
+      "label": "/friends/Fern/spares: shared directly and through a pod, \"Shared with you and Thursday pod.\"",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${FERN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-spares-line]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "home-rows",
+      "label": "/ (Home): Eli's open ask, Dana's receipt, Fern's granted row",
+      "view": "src/components/feed/feed-item.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "li[data-feed-item=spare-share] [data-feed-share]",
+          "settle": 2500
+        },
+        {
+          "scrollTo": "li[data-feed-item=spare-share]"
+        }
+      ]
+    },
+    {
+      "id": "push-tap",
+      "label": "/friends/Eli#share-spares: the ask's push tap, the box washed",
+      "view": "src/components/social/friend-share-box.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${ELI_PUBLIC_ID}#share-spares",
+          "wait": "[data-testid=friend-share-box][data-washed]",
+          "settle": 300
+        }
+      ]
+    }
+  ]
+}

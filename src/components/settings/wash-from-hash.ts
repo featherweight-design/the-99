@@ -11,8 +11,9 @@ import { noteAppScroll } from "../../lib/ui/reveal";
  * nothing, so a plain `/settings` visit, or a heading's own anchor, never washes.
  */
 export const WASH_MS = 2000;
-export const WASH =
-  "data-[washed]:bg-[color:var(--elevated)] data-[washed]:shadow-[inset_0_0_0_1px_var(--border-strong)] motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500";
+/** The fade every wash shares; a wash that draws its own fill (the friend page's share row) keeps this timing. */
+export const WASH_FADE = "motion-safe:transition-[background-color,box-shadow] motion-safe:duration-500";
+export const WASH = `data-[washed]:bg-[color:var(--elevated)] data-[washed]:shadow-[inset_0_0_0_1px_var(--border-strong)] ${WASH_FADE}`;
 
 /** `ids` must be a stable array (a module constant): it is read once, on mount. */
 export function useWashFromHash(ids: readonly string[]) {

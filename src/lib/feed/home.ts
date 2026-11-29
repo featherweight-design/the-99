@@ -29,8 +29,10 @@ import type { ThirdPartyName } from "../person-name/brand";
 import { answerStandalone, type Answer } from "../social/spare-request-rules";
 import { loadIncomingAsks, type IncomingAsk } from "../social/spare-requests";
 import { loadIncomingOffers, offerAsAsk, type IncomingOffer } from "../social/spare-offers";
-import { loadFriendSpares, type FriendSpare } from "../social/spares";
+import { loadFriendShareBox, loadFriendSpareList, loadFriendSpares, type FriendSpare } from "../social/spares";
 import { noticeTradeMatches } from "../social/trade-match";
+import { SHARE_ROW_HASH } from "../social/client-rules";
+import { captureServerError } from "../sentry/capture";
 import { loadTradeFeedSides, tradeFeedKey, type TradeFeedSides } from "../social/trade-feed";
 import { availableFeedKinds } from "./flag";
 import type { FeedFriend } from "../social/feed-items";
@@ -116,7 +118,13 @@ export type FeedView = {
    * A spare-share item (Social R3 addendum): `ask`, a friend asks the reader to share their spares; `granted`, the friend
    * the reader asked shared with them. Absent on every other kind, and on a malformed item, which draws the kicker alone.
    */
-  spareShare?: { event: SpareShareEvent };
+  spareShare?: {
+    event: SpareShareEvent;
+    /** Home only (`withSpareShareDetails`), an ask: the reader shares with the asker directly now, so the row is the receipt. */
+    shared?: boolean;
+    /** Home only, granted: what the sharer offers the reader, read when the row is (G6), never stored. Absent while unread. */
+    counts?: { spares: number; wanted: number };
+  };
   /**
    * A trade match rolled up with the same friend's other matches that reader-day (`rollTradeMatches`, Cart on your
    * wishlist Q1): every member's key, the row's own first (its ✕ dismisses them all), and their cards, newest first (the
@@ -345,9 +353,9 @@ export function toViews(
         return { ...base, card, opens: c?.first ?? item.oracleId, combo: c && { pieces: c.pieces, added: c.added, variantId: item.variantId } };
       }
       case "spare-share": {
-        // Both events land on the friend's page: the sharer shares from it, the asker sees the spares on its Spares tab.
+        // Both events land on the friend's page: the sharer on its share box, washed (N4); the asker on its Spares tab.
         const event = item.data.event;
-        const href = friend ? `/friends/${encodeURIComponent(friend.publicId)}${event === "granted" ? "/spares" : ""}` : null;
+        const href = friend ? `/friends/${encodeURIComponent(friend.publicId)}${event === "granted" ? "/spares" : `#${SHARE_ROW_HASH}`}` : null;
         return { ...base, card: null, friend, href, ...(isSpareShareEvent(event) ? { spareShare: { event } } : {}) };
       }
       case "spare-request":
@@ -442,8 +450,64 @@ export async function loadHomeFeed(
   const open = answerableKeys(views, asks, offers.map(offerAsLeadAsk));
   const feed = offer.length > 0 ? { ...splitLead(views, on, open), offer } : splitLead(views, on, open);
   const standalone = new Set(items.flatMap((i) => ("answer" in i && i.answer && answerStandalone(i.data) ? [i.key] : [])));
-  const answered = await answerDetails(userId, feed, standalone);
-  return waiting ? withAsks(answered, incoming) : answered;
+  const [answered, shareDetails] = await Promise.all([answerDetails(userId, feed, standalone), spareShareDetails(userId, feed)]);
+  const detailed = withSpareShareDetails(answered, shareDetails);
+  return waiting ? withAsks(detailed, incoming) : detailed;
+}
+
+type SpareShareDetail = { shared?: boolean; counts?: { spares: number; wanted: number }; gone?: true };
+
+/**
+ * Each spare-share row's live detail, by item key, read when Home is (G6): an ask, whether the reader shares with the
+ * asker directly now (the receipt); granted, how many cards the sharer spares the reader and how many are on the
+ * reader's wishlist, by the friend page's own read (the grant joined on the reader). One read per friend and event,
+ * however many of that friend's rows the page holds, and none on a feed with no spare-share row. A granted row whose
+ * grant is gone (the list reads null: unshared or unfriended) is marked `gone`, and `withSpareShareDetails` drops it.
+ */
+export async function spareShareDetails(userId: string, feed: HomeFeed): Promise<Map<string, SpareShareDetail>> {
+  const out = new Map<string, SpareShareDetail>();
+  if (!feed.chosen) return out;
+  const rows = [...(feed.lead ? [feed.lead] : []), ...feed.items].filter((v) => v.spareShare && v.friend);
+  const reads = new Map<string, Promise<SpareShareDetail | null>>();
+  const read = (event: SpareShareEvent, publicId: string): Promise<SpareShareDetail | null> => {
+    const key = `${event}:${publicId}`;
+    const cached = reads.get(key);
+    if (cached) return cached;
+    // A failed read leaves that row as its push said (no receipt, no counts) rather than failing Home, and is reported.
+    const next = (async (): Promise<SpareShareDetail | null> => {
+      try {
+        if (event === "ask") {
+          const box = await loadFriendShareBox(userId, publicId);
+          return { shared: box?.shared === true };
+        }
+        const list = await loadFriendSpareList(userId, publicId, true);
+        return list ? { counts: { spares: list.lines.length, wanted: list.lines.filter((l) => l.onWishlist).length } } : { gone: true };
+      } catch (e) {
+        captureServerError("feed.spare-share-detail", e);
+        return null;
+      }
+    })();
+    reads.set(key, next);
+    return next;
+  };
+  await Promise.all(rows.map(async (v) => {
+    const d = await read(v.spareShare!.event, v.friend!.publicId);
+    if (d) out.set(v.key, d);
+  }));
+  return out;
+}
+
+/** The spare-share rows' details (`spareShareDetails`) attached by key. Pure, for the tests. */
+export function withSpareShareDetails(feed: HomeFeed, details: ReadonlyMap<string, SpareShareDetail>): HomeFeed {
+  if (!feed.chosen || details.size === 0) return feed;
+  const attach = (v: FeedView): FeedView => {
+    const d = v.spareShare ? details.get(v.key) : undefined;
+    if (!d || !v.spareShare) return v;
+    const { gone: _gone, ...rest } = d;
+    return { ...v, spareShare: { ...v.spareShare, ...rest } };
+  };
+  const live = (v: FeedView) => !(v.spareShare && details.get(v.key)?.gone);
+  return { ...feed, lead: feed.lead && live(feed.lead) ? attach(feed.lead) : null, items: feed.items.filter(live).map(attach) };
 }
 
 /**

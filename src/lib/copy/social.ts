@@ -133,8 +133,6 @@ export const socialCopy = {
     tabsAria: "Friend sections",
     tabs: { spares: "Spares", wishlist: "Wishlist", decks: "Decks" },
     spares: {
-      /** The line under the strip: where the share reaches the viewer, and the order. */
-      line: (pods: readonly ThirdPartyName[]) => personText`Shared with ${joinNames(pods)}.`,
       count: (spareCount: number) => (spareCount === 1 ? "1 spare" : `${spareCount} spares`),
       onWishlist: "on your wishlist",
       /** Friend trades: the tile's count chip while the reader's ask is open, and after the friend's yes. */
@@ -147,9 +145,6 @@ export const socialCopy = {
       /** A landing on a spare the friend no longer offers (call 9): the shared toast, and no modal. */
       gone: (name: string | ThirdPartyName, card: string) => personText`${name} no longer has a spare ${card}.`,
       emptyTitle: (name: string | ThirdPartyName) => personText`${name} has no spares to show`,
-      emptyBody: (name: string | ThirdPartyName) => personText`When ${name} has a copy no deck of theirs is asking for, it shows here.`,
-      noneTitle: (name: string | ThirdPartyName) => personText`${name} isn’t sharing spares with you`,
-      noneBody: (name: string | ThirdPartyName) => personText`Spares show here when ${name} shares them with a pod you’re both in.`,
     },
     decks: {
       emptyTitle: (name: ThirdPartyName) => personText`${name} has no decks yet`,

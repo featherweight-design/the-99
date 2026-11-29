@@ -68,7 +68,7 @@ describe("one item of each kind (the handoff's table)", () => {
   it("spare share: an ask lands on the friend's page, a granted share on their Spares tab, never collapsed", () => {
     const share = (key: string, event: "ask" | "granted"): PushItem => ({ kind: "spare-share", key, batch: key, friend: "Colin", publicId: "p-colin", event });
     expect(toMessage([share("ask:1", "ask")])).toMatchObject({
-      title: pushCopy.one.spareShare.title("ask", "Colin"), body: pushCopy.one.spareShare.body("ask", "Colin"), route: "/friends/p-colin", tag: "spare-share:ask:1",
+      title: pushCopy.one.spareShare.title("ask", "Colin"), body: pushCopy.one.spareShare.body("ask", "Colin"), route: "/friends/p-colin#share-spares", tag: "spare-share:ask:1",
     });
     expect(toMessage([share("granted:1", "granted")])).toMatchObject({
       title: pushCopy.one.spareShare.title("granted", "Colin"), body: pushCopy.one.spareShare.body("granted", "Colin"), route: "/friends/p-colin/spares", tag: "spare-share:granted:1",

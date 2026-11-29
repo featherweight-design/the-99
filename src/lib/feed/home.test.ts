@@ -15,10 +15,21 @@ vi.mock("../social/spare-offers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../social/spare-offers")>()),
   loadIncomingOffers: marks.offers,
 }));
+const share = vi.hoisted(() => ({
+  box: vi.fn(async (..._a: unknown[]): Promise<{ shared: boolean } | null> => null),
+  list: vi.fn(async (..._a: unknown[]): Promise<{ lines: { onWishlist: boolean }[] } | null> => null),
+  capture: vi.fn(),
+}));
+vi.mock("../social/spares", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../social/spares")>()),
+  loadFriendShareBox: share.box,
+  loadFriendSpareList: share.list,
+}));
+vi.mock("../sentry/capture", async (importOriginal) => ({ ...(await importOriginal<typeof import("../sentry/capture")>()), captureServerError: share.capture }));
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -52,7 +63,7 @@ const row = (o: Record<string, unknown>) => ({
 describe("loadHomeFeed", () => {
   it("with every kind off after a choice, answers the off box, never the offer, and reads no feed (small items 6, item 6)", async () => {
     // Every kind turned off in Settings, the default-on spare requests included.
-    const declined = fake({}, {}, { declined: ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo"] });
+    const declined = fake({}, {}, { declined: ["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"] });
     expect(await loadHomeFeed("u1", ON, NOW, declined)).toEqual({ chosen: true, on: [], items: [], unseen: 0, lead: null });
     expect((declined as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
   });
@@ -67,7 +78,7 @@ describe("loadHomeFeed", () => {
     it("with nothing in the window, for a reader who never chose, names the kinds on for the quiet line (small items 5)", async () => {
       const feed = await loadHomeFeed("u1", SPARE, NOW, fake({}, {}));
       // `on`: spare requests already show here, so the quiet line over the offer line names them.
-      expect(feed).toEqual({ chosen: false, offer: OFFER, on: ["spare-request", "trade"] });
+      expect(feed).toEqual({ chosen: false, offer: OFFER, on: ["spare-request", "spare-share", "trade"] });
     });
 
     it("stands with items in the window: the first item no longer ends it", async () => {
@@ -87,10 +98,10 @@ describe("loadHomeFeed", () => {
     it("is gone after its ✕, and the empty window is the quiet line alone (no offer line under it), while the default-on kinds stay on as for a reader who never chose", async () => {
       const feed = await loadHomeFeed("u1", SPARE, NOW, fake({}, { feed: [ask()] }, { offerClosedAt: new Date("2026-10-20T00:00:00Z") }));
       expect(feed?.chosen && feed.offer).toBeUndefined();
-      expect(feed?.chosen && feed.on).toEqual(["spare-request", "trade"]);
+      expect(feed?.chosen && feed.on).toEqual(["spare-request", "spare-share", "trade"]);
       expect(feed?.chosen && feed.lead?.key).toBe("item:s");
       const empty = await loadHomeFeed("u1", SPARE, NOW, fake({}, {}, { offerClosedAt: new Date("2026-10-20T00:00:00Z") }));
-      expect(empty).toEqual({ chosen: true, on: ["spare-request", "trade"], items: [], unseen: 0, lead: null });
+      expect(empty).toEqual({ chosen: true, on: ["spare-request", "spare-share", "trade"], items: [], unseen: 0, lead: null });
     });
   });
 
@@ -314,6 +325,90 @@ describe("withAnswerDetails", () => {
   });
 });
 
+describe("withSpareShareDetails (Share my spares, PR C)", () => {
+  const colin = { publicId: "p_colin", displayName: named("Colin") };
+  const feed = (...items: FeedView[]): HomeFeed => ({ chosen: true, on: ["spare-share"], lead: null, items, unseen: items.length });
+  it("marks an ask shared and gives a granted row its counts, by key", () => {
+    const out = withSpareShareDetails(
+      feed(view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }), view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } })),
+      new Map([["a", { shared: true }], ["g", { counts: { spares: 3, wanted: 1 } }]]),
+    );
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.items[0].spareShare).toEqual({ event: "ask", shared: true });
+    expect(out.items[1].spareShare).toEqual({ event: "granted", counts: { spares: 3, wanted: 1 } });
+  });
+  it("leaves a row with no detail, and every other kind, as it was", () => {
+    const plain = view({ key: "s", kind: "new-set" });
+    const ask = view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } });
+    const out = withSpareShareDetails(feed(plain, ask), new Map([["s", { shared: true }]]));
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.items[0]).toBe(plain);
+    expect(out.items[1]).toBe(ask);
+  });
+  it("drops a granted row whose grant is gone, the lead included, and keeps the rest", () => {
+    const plain = view({ key: "s", kind: "new-set" });
+    const gone = view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } });
+    const out = withSpareShareDetails({ chosen: true, on: ["spare-share"], lead: gone, items: [plain, gone], unseen: 2 }, new Map([["g", { gone: true }]]));
+    if (!out.chosen) throw new Error("chosen");
+    expect(out.lead).toBeNull();
+    expect(out.items).toEqual([plain]);
+  });
+});
+
+describe("spareShareDetails (Share my spares, PR C)", () => {
+  const colin = { publicId: "p_colin", displayName: named("Colin") };
+  const feed = (...items: FeedView[]): HomeFeed => ({ chosen: true, on: ["spare-share"], lead: null, items, unseen: items.length });
+  beforeEach(() => { share.box.mockReset(); share.list.mockReset(); share.capture.mockReset(); });
+
+  it("reads the box for an ask and the list for a granted row, counting the wishlist matches", async () => {
+    share.box.mockResolvedValue({ shared: true });
+    share.list.mockResolvedValue({ lines: [{ onWishlist: true }, { onWishlist: false }, { onWishlist: true }] });
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }),
+      view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(share.box).toHaveBeenCalledWith("u_reader", "p_colin");
+    expect(share.list).toHaveBeenCalledWith("u_reader", "p_colin", true);
+    expect(out.get("a")).toEqual({ shared: true });
+    expect(out.get("g")).toEqual({ counts: { spares: 3, wanted: 2 } });
+  });
+
+  it("reads once per friend and event, however many of that friend's rows the page holds", async () => {
+    share.list.mockResolvedValue({ lines: [] });
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "g1", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+      view({ key: "g2", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(share.list).toHaveBeenCalledTimes(1);
+    expect(out.get("g1")).toEqual({ counts: { spares: 0, wanted: 0 } });
+    expect(out.get("g2")).toEqual({ counts: { spares: 0, wanted: 0 } });
+  });
+
+  it("marks a granted row gone when the grant is, and an unshared ask not shared", async () => {
+    share.box.mockResolvedValue(null);
+    share.list.mockResolvedValue(null);
+    const out = await spareShareDetails("u_reader", feed(
+      view({ key: "a", kind: "spare-share", friend: colin, spareShare: { event: "ask" } }),
+      view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } }),
+    ));
+    expect(out.get("a")).toEqual({ shared: false });
+    expect(out.get("g")).toEqual({ gone: true });
+  });
+
+  it("leaves a row with no detail on a failed read, reports it, and never drops the row", async () => {
+    share.list.mockRejectedValue(new Error("db down"));
+    const out = await spareShareDetails("u_reader", feed(view({ key: "g", kind: "spare-share", friend: colin, spareShare: { event: "granted" } })));
+    expect(out.has("g")).toBe(false);
+    expect(share.capture).toHaveBeenCalledWith("feed.spare-share-detail", expect.any(Error));
+  });
+
+  it("reads nothing on a feed with no spare-share row", async () => {
+    await spareShareDetails("u_reader", feed(view({ key: "s", kind: "new-set" })));
+    expect(share.box).not.toHaveBeenCalled();
+    expect(share.list).not.toHaveBeenCalled();
+  });
+});
+
 describe("setCardsQuery", () => {
   it("qualifies every column on its aliases", () => {
     const s = text(setCardsQuery(["sos"]));
@@ -475,7 +570,7 @@ describe("a Wizards post", () => {
     const data = { title: "Magic’s 2027 release schedule", excerpt: "Every set.", hero: null, url: URL_OK, promised: null, lists: 0 };
     const q = fake({}, { feed: [row({ kind: "wizards-news", key: "post:n1", created_at: NOW.toISOString(), name: data.title, data })] });
     const feed = await loadHomeFeed("u1", env, NOW, q);
-    expect(feed).toMatchObject({ chosen: true, on: ["secret-lair", "commander-decklists", "wizards-news", "spare-request", "trade"], lead: null, unseen: 1 });
+    expect(feed).toMatchObject({ chosen: true, on: ["secret-lair", "commander-decklists", "wizards-news", "spare-request", "spare-share", "trade"], lead: null, unseen: 1 });
     // The post does not end the offer (announcements call 3): the kinds still off ride under it.
     expect(feed?.chosen && feed.offer).toEqual(["new-set", "new-precon", "price-drop", "trade-match", "combo"]);
     expect(feed?.chosen && feed.items.map((i) => [i.kind, i.outbound])).toEqual([["wizards-news", "/out/wizards/n1"]]);
@@ -510,7 +605,7 @@ describe("a Wizards post", () => {
 
   it("offers nothing of Wizards' with ANNOUNCEMENTS_ENABLED off", async () => {
     const feed = await loadHomeFeed("u1", {} as unknown as NodeJS.ProcessEnv, NOW, fake({}, {}));
-    expect(feed).toEqual({ chosen: false, offer: ["new-set", "new-precon", "price-drop", "trade-match", "combo"], on: ["spare-request", "trade"] });
+    expect(feed).toEqual({ chosen: false, offer: ["new-set", "new-precon", "price-drop", "trade-match", "combo"], on: ["spare-request", "spare-share", "trade"] });
   });
 });
 

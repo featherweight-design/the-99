@@ -22,9 +22,20 @@ describe("friendShareCopy", () => {
   });
 
   it("names a direct share first on the tab line", () => {
-    expect(plain(friendShareCopy.empty.line(true, []))).toBe("Shared with you.");
-    expect(plain(friendShareCopy.empty.line(true, [a]))).toBe("Shared with you and Thursday pod.");
-    expect(plain(friendShareCopy.empty.line(false, [a, b]))).toBe("Shared with Thursday pod and Cube night.");
+    expect(plain(friendShareCopy.empty.line(true, [])!)).toBe("Shared with you.");
+    expect(plain(friendShareCopy.empty.line(true, [a])!)).toBe("Shared with you and Thursday pod.");
+    expect(plain(friendShareCopy.empty.line(false, [a, b])!)).toBe("Shared with Thursday pod and Cube night.");
+    // No road to the reader: no line at all, never "Shared with ." with no name.
+    expect(friendShareCopy.empty.line(false, [])).toBeNull();
+  });
+
+  it("counts the asker's granted row: none, one, many, and the wishlist share", () => {
+    const f = friendShareCopy.feed;
+    expect(plain(f.grantedLine(ana, 0, 0))).toBe("Ana has no spares right now.");
+    expect(plain(f.grantedLine(ana, 1, 0))).toBe("Ana has 1 spare.");
+    expect(plain(f.grantedLine(ana, 5, 1))).toBe("Ana has 5 spares. 1 is on your wishlist.");
+    expect(plain(f.grantedLine(ana, 5, 3))).toBe("Ana has 5 spares. 3 are on your wishlist.");
+    expect(plain(f.receiptTitle(ana))).toBe("You share your spares with Ana");
   });
 
   it("counts days: today, one day, more", () => {

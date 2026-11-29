@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import type { FriendSpare, FriendSpareLine, FriendSpareList } from "../../lib/social/spares";
 import type { ProfileCommander } from "../../lib/social/commander";
 import { socialCopy, spareCopy, sparesSearchCopy } from "../../lib/copy/social";
-import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
+import { PersonText, type ThirdPartyName } from "../../lib/person-name";
 import { mirrorUrl } from "../../lib/url/mirror";
 import {
   NO_SPARE_FILTERS, filterSpares, hasSpareFilters, sortSpares, withDeckNeed, writeSpareParams,
@@ -54,7 +54,7 @@ export type FriendSparesAsks = {
   trades?: TabTrades;
 };
 
-/** Share my spares with a friend (Social R3 addendum), set by the page while `SPARE_SHARE_LIVE`; absent, the tab is as shipped. */
+/** Share my spares with a friend (Social R3 addendum): the friend, for the empty states, and the reader's last ask. */
 export type FriendSparesShare = {
   friend: { publicId: string; displayName: ThirdPartyName; commander: ProfileCommander | null };
   /** The reader's last ask to this friend, open or answered, or null. */
@@ -93,7 +93,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
   name: string | ThirdPartyName;
   spares: FriendSpareList | null;
   asks?: FriendSparesAsks;
-  share?: FriendSparesShare;
+  share: FriendSparesShare;
   /** How many of the reader's decks still need each card (oracle id to count); a failed read is `{}`. */
   deckNeed?: Record<string, number>;
   initial?: SparesView;
@@ -111,15 +111,11 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
     mirrorUrl(url);
   }, []);
   if (spares === null || spares.lines.length === 0) {
-    const f = share?.friend;
-    const empty = share && f
-      ? spares === null
-        // Keyed on the server's last ask, so a refresh that brings a newer one redraws the held press.
-        ? <FriendSharesDown key={share.myAskAt?.getTime() ?? "none"} publicId={f.publicId} name={f.displayName} commander={f.commander} myAskAt={share.myAskAt} nowMs={share.nowMs} />
-        : <FriendSharesOpen name={f.displayName} commander={f.commander} title={p.spares.emptyTitle(f.displayName)} />
-      : spares === null
-      ? <Empty title={p.spares.noneTitle(name)} body={p.spares.noneBody(name)} />
-      : <Empty title={p.spares.emptyTitle(name)} body={p.spares.emptyBody(name)} />;
+    const f = share.friend;
+    const empty = spares === null
+      // Keyed on the server's last ask, so a refresh that brings a newer one redraws the held press.
+      ? <FriendSharesDown key={share.myAskAt?.getTime() ?? "none"} publicId={f.publicId} name={f.displayName} commander={f.commander} myAskAt={share.myAskAt} nowMs={share.nowMs} />
+      : <FriendSharesOpen name={f.displayName} commander={f.commander} title={p.spares.emptyTitle(f.displayName)} />;
     return asks ? <>{empty}<SpareLanding asks={asks} find={() => null} /></> : empty;
   }
   const siblings: SiblingCard[] = visible.map((l) => ({ oracleId: l.oracleId, name: l.name, imageUri: l.imageUri }));
@@ -146,11 +142,12 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
     <SparesWantedCallout all={all} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
       onWanted={(wanted) => update({ ...view, filters: { ...view.filters, wanted } })} />
   ) : null;
-  if (asks) return <AskTab spares={spares} share={share} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
+  const line = friendShareCopy.empty.line(spares.direct, spares.pods);
+  if (asks) return <AskTab spares={spares} all={all} lines={visible} callout={callout} frame={frame} none={none} asks={asks} onWishlistWrite={onWishlistWrite} />;
   return (
     <>
       {frame}
-      <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={share ? friendShareCopy.empty.line(spares.direct, spares.pods) : p.spares.line(spares.pods)} /></p>
+      {line ? <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]"><PersonText text={line} /></p> : null}
       {none}
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>
         {/* The board's grid: two columns on a phone, six from desktop. */}
@@ -208,8 +205,7 @@ const TILE_BOX = "relative block w-full cursor-pointer overflow-hidden p-0 [aspe
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
 const RING_ON_FOCUS = "focus:outline-solid focus:outline-2 focus:outline-offset-[3px] focus:outline-[color:var(--accent)]";
 
-function AskTab({ spares, share, all, lines, callout, frame, none, asks, onWishlistWrite }: {
-  share?: FriendSparesShare;
+function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
   /** Every spare the friend offers: the provider reads all of them and `?spare=` finds any, whatever the filters leave. */
   all: readonly SpareBrowseLine[];
@@ -230,12 +226,14 @@ function AskTab({ spares, share, all, lines, callout, frame, none, asks, onWishl
   }, [byId, spares.friend]);
   const kickerFor = useCallback((id: string) => (byId.get(id)?.onWishlist ? p.spares.onWishlist : null), [byId]);
   const tiles = useRef(new Map<string, HTMLButtonElement>());
+  const line = friendShareCopy.empty.line(spares.direct, spares.pods);
+  const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
   return (
     <>
       {callout}
       {frame}
-      <p className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
-        <PersonText text={share ? friendShareCopy.empty.line(spares.direct, spares.pods) : p.spares.line(spares.pods)} />{asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk}
+      <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+        {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
       </p>
       {none}
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>
@@ -402,13 +400,4 @@ function SpareLanding({ asks, find }: {
     ctx?.open(found.card);
   }, [asks, find, ctx]);
   return <SocialToast toast={toast} onDone={() => setToast(null)} />;
-}
-
-function Empty({ title, body }: { title: string | PersonParts; body: string | PersonParts }) {
-  return (
-    <div className="mt-[16px] flex flex-col gap-[6px] rounded-[12px] px-[20px] py-[22px] [border:1px_dashed_var(--border-dashed)] md:mt-[18px] md:px-[32px] md:py-[30px]">
-      <p className="m-0 font-display text-[18px] font-bold text-[color:var(--fg)] [overflow-wrap:anywhere] md:text-[19px]"><PersonText text={title} /></p>
-      <p className="m-0 max-w-[600px] text-[14px] leading-[1.6] text-[color:var(--fg-muted)] [overflow-wrap:anywhere]"><PersonText text={body} /></p>
-    </div>
-  );
 }

@@ -11,12 +11,18 @@ import { friendShareCopy } from "../../lib/copy/friend-share";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import type { FriendShareBox as BoxState } from "../../lib/social/spares";
+import { SHARE_ROW_HASH } from "../../lib/social/client-rules";
 import { daysSince } from "../../lib/social/when";
 import { Checkbox } from "../ui/checkbox";
 import { useHydrated } from "../ui/hydrated-art";
 import { SocialToast, type SocialToastState } from "./social-toast";
+import { useWashFromHash, WASH_FADE } from "../settings/wash-from-hash";
 
 const b = friendShareCopy.box;
+
+const WASH_IDS = [SHARE_ROW_HASH] as const;
+// N4: the accent at 12% with an accent-dim ring. The bleed is always there (net zero), so the wash never moves the box.
+const SHARE_WASH = `data-[washed]:bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)] data-[washed]:shadow-[inset_0_0_0_1px_var(--accent-dim)] ${WASH_FADE}`;
 
 export function FriendShareBox({ publicId, name, box, nowMs }: {
   publicId: string;
@@ -33,6 +39,7 @@ export function FriendShareBox({ publicId, name, box, nowMs }: {
   const [toast, setToast] = useState<SocialToastState | null>(null);
   const toastSeq = useRef(0);
   const shared = saving ?? box.shared;
+  useWashFromHash(WASH_IDS);
 
   async function press(on: boolean) {
     if (saving !== null) return;
@@ -57,7 +64,7 @@ export function FriendShareBox({ publicId, name, box, nowMs }: {
   const asked = !shared && box.theirAskAt ? b.asked(name, b.ago(daysSince(box.theirAskAt, new Date(nowMs), timeZone))) : null;
   const aria = personAttrs({ label: b.aria(name) });
   return (
-    <div data-testid="friend-share-box" className="mt-[10px] pb-[2px] md:max-w-[520px]">
+    <div id={SHARE_ROW_HASH} data-testid="friend-share-box" data-share-row className={`-mx-[10px] mt-[10px] rounded-[10px] px-[10px] pb-[6px] md:max-w-[540px] ${SHARE_WASH}`}>
       <label className={`relative flex min-h-[44px] cursor-pointer items-center gap-[10px] font-sans text-[13px] leading-[1.35] text-[color:var(--fg-body)] ${aria.className ?? ""}`}>
         <Checkbox checked={shared} busy={saving !== null} ariaLabel={aria.label} onChange={press} />
         <span>{b.label}</span>

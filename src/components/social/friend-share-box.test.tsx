@@ -69,3 +69,21 @@ describe("FriendShareBox", () => {
     expect(m.refresh).not.toHaveBeenCalled();
   });
 });
+
+// The ask's push and Home row land on `#share-spares` (PR C): the box scrolls in and washes, and only for that hash.
+describe("FriendShareBox, landed on from an ask", () => {
+  beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); });
+  afterEach(() => { window.history.replaceState(null, "", "/"); });
+
+  it("washes on #share-spares, and not on a plain visit", async () => {
+    window.history.replaceState(null, "", "/friends/p-ana#share-spares");
+    await mount();
+    const root = screen.getByTestId("friend-share-box");
+    expect(root.id).toBe("share-spares");
+    expect(root.hasAttribute("data-washed")).toBe(true);
+    cleanup();
+    window.history.replaceState(null, "", "/friends/p-ana");
+    await mount();
+    expect(screen.getByTestId("friend-share-box").hasAttribute("data-washed")).toBe(false);
+  });
+});
