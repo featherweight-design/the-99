@@ -39,6 +39,23 @@ const SHOTS = process.env.PROBE_SHOTS;
 const shot = async (page, vp, name) => SHOTS && page.screenshot({ path: `${SHOTS}/tour-${name}-${vp.width < 768 ? "phone" : "desktop"}.png` });
 const REFUSED = new Set(["br-polished-pond-a6e63y0b", "br-noisy-violet-a6vw4ess"]);
 
+/**
+ * A context at the leg's width with Next's dev overlay hidden. In `pnpm dev` its portal (`nextjs-portal`, the issues
+ * badge in a corner) sits over the page and takes presses meant for the app: the replays' press on the account button
+ * landed on it. It is development chrome, never part of what this probe measures.
+ */
+async function probeContext(browser, vp) {
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  await context.addInitScript(() =>
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { display: none !important; }";
+      document.head.appendChild(style);
+    }),
+  );
+  return context;
+}
+
 let failures = 0;
 function report(label, ok, detail = "") {
   console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? ` — ${detail}` : ""}`);
@@ -115,7 +132,7 @@ async function ringOnControl(page, key, phone) {
 
 async function walk(browser, vp) {
   console.log(`\n${vp.label}`);
-  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  const context = await probeContext(browser, vp);
   const page = await context.newPage();
   const userId = await signIn(page);
   await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
@@ -147,9 +164,9 @@ async function walk(browser, vp) {
         const clear = await page.evaluate(() => {
           const ring = document.querySelector("[data-tour-ring]")?.getBoundingClientRect();
           const box = document.querySelector("[data-tour-card]")?.getBoundingClientRect();
-          return !!ring && !!box && ring.bottom <= box.top;
+          return { ok: !!ring && !!box && ring.bottom <= box.top, why: ring && box ? `ring bottom ${ring.bottom.toFixed(1)}, card top ${box.top.toFixed(1)}, scrollY ${scrollY}` : "no ring or card" };
         });
-        report("step 1 at 390: the lit controls clear the docked card", clear);
+        report("step 1 at 390: the lit controls clear the docked card", clear.ok, clear.why);
       }
       report(`step ${key}: the cutout sits on its control`, at.ok, at.why);
       if (key === "commanders") {
@@ -206,7 +223,8 @@ async function walk(browser, vp) {
     for (let i = 0; i < 5; i++) await card.getByRole("button", { name: "Next", exact: true }).click();
     await page.waitForTimeout(300);
     await shot(page, vp, "whatsNew-fallback");
-    report("with no About line, step 6 lights nothing", (await page.locator("[data-tour-ring]").count()) === 0 && (await page.locator('[data-tour-card="whatsNew"]').count()) === 1);
+    const fallback = await page.evaluate(() => ({ rings: document.querySelectorAll("[data-tour-ring]").length, at: document.querySelector("[data-tour-card]")?.getAttribute("data-tour-card") ?? null }));
+    report("with no About line, step 6 lights nothing", fallback.rings === 0 && fallback.at === "whatsNew", `at ${fallback.at}, ${fallback.rings} ring(s)`);
     await page.keyboard.press("Escape");
     report("Esc ends the tour", (await card.count()) === 0);
 
@@ -332,7 +350,7 @@ async function replays(browser, vp) {
 
   // A first-run account whose tour is spent: the replay is the first-run tour, from About's head.
   {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const context = await probeContext(browser, vp);
     const page = await context.newPage();
     const userId = await signIn(page);
     await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
@@ -361,7 +379,7 @@ async function replays(browser, vp) {
 
   // A decks-only account: a dashboard Home under a locked nav. The dedicated account, given one empty deck.
   {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const context = await probeContext(browser, vp);
     const page = await context.newPage();
     const userId = await signIn(page);
     await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
@@ -381,7 +399,7 @@ async function replays(browser, vp) {
 
   // A dashboard account with cards: the nav unlocked, through the account menu. Its only write is the tour's spend.
   {
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const context = await probeContext(browser, vp);
     const page = await context.newPage();
     const userId = await signIn(page, DASHBOARD_EMAIL);
     const [{ cards }] = await sql`select count(*)::int as cards from collection_items where user_id = ${userId}`;

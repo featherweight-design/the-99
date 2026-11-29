@@ -4,7 +4,7 @@
 // location — every path here would resolve against `http://localhost/`.
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { captureAboutSeen, legacyIds, restoreAboutSeen, markEveryEntrySeen } from "./about-clear.mjs";
+import { captureAboutSeen, legacyIds, restoreAboutSeen, markEveryEntrySeen, unitKeys } from "./about-clear.mjs";
 
 describe("every probe that clears the About gate also clears the sheet (E5)", () => {
   const dir = new URL("../", import.meta.url);
@@ -37,10 +37,32 @@ describe("legacyIds", () => {
     expect(legacyIds().some((id) => id.includes("@"))).toBe(true);
   });
 
-  it("is what markEveryEntrySeen writes", async () => {
+  it("is written by markEveryEntrySeen, with every unit key", async () => {
     const write = fakeSql();
     await markEveryEntrySeen("user_1", write.sql as never, 9);
-    expect(write.calls[0].values[2]).toEqual(legacyIds());
+    expect(write.calls[0].values[2]).toEqual([...new Set([...legacyIds(), ...unitKeys()])]);
+  });
+});
+
+describe("unitKeys", () => {
+  it("reads exactly every unit's own key and each switched sentence's key", async () => {
+    const { ABOUT_SECTIONS, ABOUT_RULES } = await import("../../src/lib/copy/about-pages");
+    const { labelKey, ruleKey, sentenceKey } = await import("../../src/lib/about/pages-visible");
+    const positive = (sw: unknown) => (Array.isArray(sw) ? sw : [sw]).filter((one: string) => !one.startsWith("!"));
+    const keyed = (key: string, sentences: Record<string, unknown> | undefined) => [
+      key,
+      ...[...new Set(Object.values(sentences ?? {}).flatMap(positive))].map((sw) => sentenceKey(key, sw as never)),
+    ];
+    const named = [
+      ...ABOUT_SECTIONS.flatMap((s) => s.labels.flatMap((l) => keyed(labelKey(l), l.sentences))),
+      ...Object.entries(ABOUT_RULES).flatMap(([id, r]) => keyed(ruleKey(id as never), r.sentences)),
+    ];
+    expect(named.length).toBeGreaterThan(60);
+    expect([...unitKeys()].sort()).toEqual([...new Set(named)].sort());
+  });
+
+  it("names a switched unit no legacy entry covers, so Home draws no launch line for it", () => {
+    expect(unitKeys()).toContain("shopping/all-decks/ask");
   });
 });
 
