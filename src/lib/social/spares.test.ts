@@ -253,8 +253,16 @@ describe("loadWhoSees: one row per friend, grouped where they see", () => {
     expect(who.pods).toEqual([named("Friday"), named("Thursday")]);
   });
 
-  it("counts an ask's days in the reader's zone, never below 0", async () => {
-    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([row("Di", false, [], new Date("2026-11-28T13:00:00Z"))]));
+  it("counts an ask's days in the reader's zone", async () => {
+    // 01:00Z on the 28th is still the 27th in Los Angeles: one day in UTC, none there.
+    const at = new Date("2026-11-27T23:00:00Z");
+    const late = new Date("2026-11-28T01:00:00Z");
+    expect((await loadWhoSees(VIEWER, late, "UTC", readerOf([row("Di", false, [], at)]))).asks[0].days).toBe(1);
+    expect((await loadWhoSees(VIEWER, late, "America/Los_Angeles", readerOf([row("Di", false, [], at)]))).asks[0].days).toBe(0);
+  });
+
+  it("never counts an ask below 0 days, even stamped after the server's clock", async () => {
+    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([row("Di", false, [], new Date("2026-11-29T13:00:00Z"))]));
     expect(who.asks[0].days).toBe(0);
   });
 });
