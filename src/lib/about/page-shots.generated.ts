@@ -37,25 +37,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 32932,
+          "bytes": 34096,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -563,20 +563,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50130,
+          "bytes": 50376,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -586,13 +586,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]
@@ -1064,25 +1064,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 31724,
+          "bytes": 33174,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -1590,20 +1590,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49386,
+          "bytes": 48978,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -1613,13 +1613,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]
@@ -2091,25 +2091,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 32876,
+          "bytes": 34010,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -2617,20 +2617,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50438,
+          "bytes": 50650,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -2640,13 +2640,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]
@@ -3118,25 +3118,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 31342,
+          "bytes": 30708,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -3644,20 +3644,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47940,
+          "bytes": 48390,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -3667,13 +3667,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]
@@ -4145,25 +4145,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 31786,
+          "bytes": 32828,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -4671,20 +4671,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49526,
+          "bytes": 48808,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -4694,13 +4694,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]
@@ -5172,25 +5172,25 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-cart": {
           "w": 780,
           "h": 1688,
-          "bytes": 32682,
+          "bytes": 33616,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.041,
-              0.1611,
+              0.0806,
               0.9179,
               0.2189
             ],
             "shopping/all-decks/decks": [
               0.041,
-              0.3943,
+              0.3137,
               0.9179,
-              0.0616
+              0.064
             ],
             "shopping/all-decks/views": [
               0.041,
-              0.4819,
-              0.5948,
+              0.4037,
+              0.9179,
               0.0545
             ],
             "shopping/all-decks/ask": [
@@ -5698,20 +5698,20 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-cart": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49270,
+          "bytes": 49168,
           "quality": 60,
           "regions": {
             "shopping/all-decks/total": [
               0.0646,
-              0.4685,
+              0.4763,
               0.2154,
-              0.2053
+              0.2211
             ],
             "shopping/all-decks/decks": [
               0.0646,
               0.1433,
               0.2154,
-              0.3096
+              0.3174
             ],
             "shopping/all-decks/views": [
               0.2985,
@@ -5721,13 +5721,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "shopping/all-decks/ask": [
               0.9223,
-              0.4603,
+              0.5178,
               0.0492,
               0.0311
             ],
             "shopping/all-decks/buy": [
               0.9063,
-              0.5013,
+              0.5588,
               0.0652,
               0.0181
             ]

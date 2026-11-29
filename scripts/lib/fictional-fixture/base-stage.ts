@@ -131,7 +131,9 @@ export async function baseStage(ctx: Ctx): Promise<void> {
       values (${game}, 2, ${faces[2].oracleId}, ${OPPONENT_LABEL}, false)`;
   }
   for (const body of DECK_NOTES) await sql`insert into deck_notes (deck_id, user_id, body) values (${ABOUT_DECK_IDS.played}, ${viewer}, ${body})`;
-  await setWishlistQuantity(viewer, buys.dear, 1);
+  // A script has no request, so the want's baseline store is read from the account's switches resolved here.
+  const { resolveFlagsStrict: resolveWantFlags } = await import("../../../src/lib/flags/snapshot");
+  await setWishlistQuantity(viewer, buys.dear, 1, await resolveWantFlags(viewer));
 
   const enabledAt = new Date(now - 30 * DAY).toISOString();
   await sql`update user_prefs set feed_kinds = ${JSON.stringify({ "new-set": enabledAt, "price-drop": enabledAt, combo: enabledAt })}::jsonb,

@@ -14,9 +14,14 @@ export type CutoutKind = "card" | "slot" | "account" | "banner";
  * cutout, left-aligned to the control, right-aligned to it when left-aligned would leave the frame.
  */
 export type Placement = "below-end" | "beside" | "beside-foot" | "below-start" | "under";
-export type Picture = "tour-commanders" | "tour-decks" | "tour-shopping";
 /**
- * A tour picture in the reader's theme (R2·4 captures all three in every theme, and its coverage test fails the build
+ * Every tour picture the set holds (Home's three, then the Friends tour's, walkthroughs plan decision 25). The About
+ * shot set's coverage test requires each in every theme, so a picture named here and not captured fails the build.
+ */
+export const PICTURES = ["tour-commanders", "tour-decks", "tour-shopping", "tour-requests", "tour-friends", "tour-pods"] as const;
+export type Picture = (typeof PICTURES)[number];
+/**
+ * A tour picture in the reader's theme (every one in `PICTURES` is captured in every theme, and its coverage test fails the build
  * first if one is missing), the default theme's for an unknown one. Built here rather than through `shotFor`, whose
  * shot map and tool registry would ride into Home's bundle with it.
  */
@@ -29,6 +34,10 @@ export const PICTURE_FOCUS: Record<Picture, string> = {
   "tour-commanders": "center 80%",
   "tour-decks": "center 24%",
   "tour-shopping": "center 64%",
+  // Each is cropped from its section's own top, so the head and the first rows are what the box shows.
+  "tour-requests": "center top",
+  "tour-friends": "center top",
+  "tour-pods": "center top",
 };
 
 export type Step = {

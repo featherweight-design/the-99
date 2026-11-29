@@ -183,6 +183,24 @@ export const SHOTS = {
       "bytes": 11982,
       "quality": 75
     },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 8070,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18468,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15256,
+      "quality": 75
+    },
     "tour-shopping": {
       "width": 780,
       "height": 520,
@@ -369,6 +387,24 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 9606,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7792,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18198,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15122,
       "quality": 75
     },
     "tour-shopping": {
@@ -559,6 +595,24 @@ export const SHOTS = {
       "bytes": 9776,
       "quality": 75
     },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7914,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18488,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15114,
+      "quality": 75
+    },
     "tour-shopping": {
       "width": 780,
       "height": 520,
@@ -745,6 +799,24 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 9796,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7522,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 17614,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14366,
       "quality": 75
     },
     "tour-shopping": {
@@ -935,6 +1007,24 @@ export const SHOTS = {
       "bytes": 9584,
       "quality": 75
     },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7492,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18234,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14882,
+      "quality": 75
+    },
     "tour-shopping": {
       "width": 780,
       "height": 520,
@@ -1121,6 +1211,24 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 9776,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7748,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18328,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14602,
       "quality": 75
     },
     "tour-shopping": {

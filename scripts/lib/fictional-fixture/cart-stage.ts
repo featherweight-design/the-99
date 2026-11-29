@@ -4,7 +4,7 @@
 // through the app's own writes. It runs once on a base stage's account; a rerun starts from the base stage again.
 import { assertFixtureOnly, friendId, readFaces, type Ctx } from "./context";
 import type { FRIEND_NAMES } from "./names";
-import { POD_NAMES } from "./names";
+import { PLAYER_NAME, POD_NAMES } from "./names";
 import { ownedFixturePattern } from "../about-fixture-ids.mjs";
 
 const CART_PODS = [POD_NAMES.cartBros, POD_NAMES.cartThursday];
@@ -103,6 +103,18 @@ export async function cartStage(ctx: Ctx): Promise<void> {
     const answered = await requests.answerSpareRequest(torin.id, asked.id, answer, askEnv);
     if (!answered.ok) throw new Error(`answerSpareRequest refused line ${i}: ${answered.reason}`);
   }
+  // One ask the other way, left open: Torin asks the player for a spare the player shares with Torin's pod, so the
+  // Requests box's Waiting on you has a row (the Friends tour's requests picture, walkthroughs plan decision 25).
+  const bros = cartPods.get(POD_NAMES.cartBros)!;
+  if (!(await spares.shareSparesWith(viewer, bros, true))) throw new Error("shareSparesWith refused the player");
+  const me = await friends.ensureProfile(viewer, PLAYER_NAME);
+  const owned = ((await sql`select ci.oracle_id::text as oracle_id from collection_items ci join cards c on c.oracle_id = ci.oracle_id
+    where ci.user_id = ${viewer} group by ci.oracle_id, c.name order by c.name`) as { oracle_id: string }[]).map((r) => r.oracle_id);
+  const torinAskEnv = await resolveFlagsStrict(torin.id);
+  const offered = (await spares.loadFriendSpares(torin.id, owned)).find((s) => s.friend.publicId === me.publicId);
+  if (!offered) throw new Error("the player offers Torin no spare: Waiting on you would stay empty");
+  const incoming = await requests.askForSpare(torin.id, me.publicId, offered.oracleId, torinAskEnv);
+  if (!incoming.ok) throw new Error(`askForSpare refused Torin's ask: ${incoming.reason}`);
   await assertFixtureOnly(ctx, "after the cart");
   console.log(`cart: ${lines.length} lines; By friend: ${CART_FRIENDS.map((f) => `${f.name} ${f.spares.size} cards · ${[...f.spares.values()].reduce((a, b) => a + b, 0)} spare`).join(", ")}`);
 }

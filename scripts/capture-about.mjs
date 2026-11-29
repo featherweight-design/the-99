@@ -1,11 +1,11 @@
 // capture:about — About's screenshot set (discovery R2·4, plan `2026-10-16-discovery-r2-r3.md` decision 4 as amended
-// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's three pictures, in all six themes, at
+// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's six pictures, in all six themes, at
 // 390x844 and 2x, as WebP in `public/about/shots/<theme>/<id>.webp`. It writes `src/lib/about/shots.generated.ts`: per
 // image its size, and per tool its control's box as fractions of its crop.
 //
 // THE ACCOUNT: `E2E_AUDIT_USER_EMAIL`, built by `pnpm fixtures:about` first (`scripts/fictional-fixtures.mts`) (its decks, Alex, and the
 // cart's four friends with their spares and asks, in a SECOND stage, `pnpm fixtures:about:cart`, run only after every
-// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart`). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
+// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,tour-requests`, the requests picture being Torin's open ask to the player). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
 // reader-facing switch on (the registry's, less the plumbing ones and the payments line but for `PAYMENTS_ENABLED` itself;
 // the all-decks cart and the Shopping buy tag each have their own; a deck's Stats and Notes tabs are always on, as are friends, Rule 0 and invites) and
 // `PAYMENTS_ENABLED` ON, so the page captures show the ?, the pod's `Rule 0 check` row and the invite count line.
@@ -201,6 +201,18 @@ async function pressTab(page, label) {
   await settle(page);
 }
 
+/** Scrolls the element `selector` matches to just under the pinned header, so a crop from its top shows the section. */
+async function scrollUnderHeader(page, selector) {
+  await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const header = [...document.querySelectorAll("header")].find((h) => ["sticky", "fixed"].includes(getComputedStyle(h).position));
+    const top = header ? header.getBoundingClientRect().bottom : 0;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - top - 8, behavior: "instant" });
+  }, selector);
+  await settle(page);
+}
+
 /** Scrolls the page so the deck's tab row sits just under the sticky header: a deck view's frame shows the view. */
 async function scrollToTabs(page) {
   await page.evaluate((scope) => {
@@ -231,6 +243,11 @@ function tourShots(f) {
     "tour-commanders": { path: "/commanders" },
     "tour-decks": { path: "/decks" },
     "tour-shopping": { path: `/decks/${f.played}`, steps: async (page) => { await pressTab(page, "Shopping"); await scrollToTabs(page); } },
+    // The Friends tour's pictures (walkthroughs plan decision 25): each section filled, from its own top.
+    // Waiting on you pressed first, whichever tab the box opens on: the picture is a friend's ask (the cart stage's).
+    "tour-requests": { path: "/friends", steps: async (page) => pressTab(page, "Waiting on you"), at: `${PAGE} [data-testid='requests-box']` },
+    "tour-friends": { path: "/friends", at: `${PAGE} section[aria-labelledby='friends-head']` },
+    "tour-pods": { path: "/friends", at: `${PAGE} [data-testid='pods-pane']` },
   };
 }
 
@@ -552,8 +569,13 @@ async function shoot(page, theme, f) {
     await attempt(page, theme, id, async () => {
       await open(page, s.path);
       if (s.steps) await s.steps(page);
-      // From the top of the page's own content down: what opens there, not the shell's chrome above it.
-      const top = await page.evaluate((scope) => Math.max(0, document.querySelector(scope)?.getBoundingClientRect().top ?? 0), PAGE);
+      if (s.at) await scrollUnderHeader(page, s.at);
+      // From the top of the page's own content (or the section `at` names) down: not the shell's chrome above it.
+      const top = await page.evaluate((scope) => {
+        const el = document.querySelector(scope);
+        if (!el) throw new Error(`nothing matches ${scope}`);
+        return Math.max(0, el.getBoundingClientRect().top);
+      }, s.at ?? PAGE);
       const { box } = cropAround({ y: top + CROP_H / 2, height: 0 });
       await save(theme, id, await shot(page), box, null);
     });
