@@ -184,7 +184,7 @@ export function RoleCounterCell({
         </span>
         {onSeeShelf ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            {addPanelCopy.strip.cellLink}
+            <ArrowLabel>{addPanelCopy.strip.cellLink}</ArrowLabel>
           </span>
         ) : balance ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">

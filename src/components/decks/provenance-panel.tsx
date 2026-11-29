@@ -7,6 +7,7 @@ import { howItWorksCopy, type HowMethod } from "../../lib/copy/about";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { formatDeckDate } from "../../lib/decks/format";
 import { MethodTags } from "../ui/method-tag";
+import { ARROW_CLASS } from "../ui/chevron";
 import { ModalChrome } from "./receipt-modal";
 import { LinkOutLabel } from "../ui/link-out-icon";
 
@@ -65,7 +66,7 @@ export function ProvenanceOpener({
         >
           {copy.provenance.toggle}
         </span>
-        <span aria-hidden>→</span>
+        <span aria-hidden className={ARROW_CLASS}>→</span>
       </button>
       {open ? <ProvenanceSheet onClose={() => setOpen(false)} /> : null}
     </>

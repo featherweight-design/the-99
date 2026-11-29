@@ -12,6 +12,7 @@ import { ModalChrome, type FindingArt } from "./receipt-modal";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { LinkOutLabel } from "../ui/link-out-icon";
+import { ARROW_CLASS } from "../ui/chevron";
 
 const copy = deckAnalysisCopy;
 
@@ -93,7 +94,7 @@ export function LeanLine({
       >
         {/* The arrow because it opens a sheet: every opener on the tab carries one (§2). */}
         <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">{copy.lean.open}</span>
-        <span aria-hidden>→</span>
+        <span aria-hidden className={ARROW_CLASS}>→</span>
       </button>
       {open ? (
         <ReasoningModal

@@ -328,7 +328,7 @@ export function SynopsisOverview({
             className="group inline-flex min-h-[44px] items-center gap-[8px] self-start font-mono text-[11px] text-[var(--accent-text)] hover:text-[var(--accent-hover)] md:min-h-0 cursor-pointer transition-colors"
           >
             <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">{synopsisCopy.entry}</span>
-            <span aria-hidden>→</span>
+            <span aria-hidden className={ARROW_CLASS}>→</span>
           </button>
         </DeckBoxFoot>
       ) : null}
