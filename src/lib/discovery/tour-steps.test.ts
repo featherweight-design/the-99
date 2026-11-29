@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_W, PICTURES, PICTURE_FOCUS, STEPS, cutoutFor, placeCard, stepsFor, tourPictureSrc } from "./tour-steps";
+import { CARD_W, FRAME as FRAME_GAP, PICTURES, PICTURE_FOCUS, STEPS, cutoutFor, placeCard, stepsFor, tourPictureSrc } from "./tour-steps";
 import { SHOTS } from "../about/shots.generated";
 import { THEMES } from "../theme/themes";
 
@@ -36,6 +36,16 @@ describe("the tour's stops", () => {
       for (const credits of [false, true])
         for (const install of [false, true]) expect(stepsFor(mode, credits, install)).toBe(stepsFor(mode, credits, install));
     expect(stepsFor("first-run", false, false)).toBe(STEPS);
+  });
+
+  it("docks first run's step 1 at FRAME (discovery r4, call 2), and no other stop, the dashboard's step 1 included", () => {
+    for (const mode of ["first-run", "dashboard"] as const)
+      for (const credits of [false, true])
+        for (const install of [false, true]) {
+          const [first, ...rest] = stepsFor(mode, credits, install);
+          expect(first.dock).toBe(mode === "first-run" ? FRAME_GAP : undefined);
+          for (const step of rest) expect(step.dock).toBeUndefined();
+        }
   });
 });
 

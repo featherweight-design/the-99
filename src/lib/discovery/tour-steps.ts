@@ -50,10 +50,19 @@ export type Step = {
   place: Placement;
   picture: Picture | null;
   lit: "collection" | "collectionSlot" | "commanders" | "decks" | "welcome" | "account" | "banner" | "install";
+  /** This stop's own phone dock, in place of the run's `phoneDock` (`TourStop.dock`). */
+  dock?: number;
 };
 
+/** The card's distance from the lit control's own box, and the least it keeps from the frame (the boards' numbers). */
+export const BESIDE = 24;
+export const FRAME = 14;
+
 export const STEPS: readonly Step[] = [
-  { key: "collection", target: "tour:step-one", kind: "card", place: "below-end", picture: null, lit: "collection" },
+  // First run's step 1 docks at `FRAME` above the screen's foot, over the tab bar (discovery r4, call 2): nothing in the
+  // bar is lit on it, and the bar is inert under the scrim. The dashboard's step 1 (`DASHBOARD_FIRST`) lights the
+  // Collection slot, which is in the bar, so it keeps the run's dock above it, as every other stop does.
+  { key: "collection", target: "tour:step-one", kind: "card", place: "below-end", picture: null, lit: "collection", dock: FRAME },
   { key: "commanders", target: "tour:commanders", kind: "slot", place: "beside", picture: "tour-commanders", lit: "commanders" },
   { key: "decks", target: "tour:decks", kind: "slot", place: "beside", picture: "tour-decks", lit: "decks" },
   // Buying has no slot of its own: it lives inside Decks.
@@ -131,9 +140,6 @@ export function cutoutFor(rect: Box, kind: CutoutKind, phone = false): Cutout {
   return { ...box, r: r === "round" ? Math.min(box.w, box.h) / 2 : r };
 }
 
-/** The card's distance from the lit control's own box, and the least it keeps from the frame (the boards' numbers). */
-export const BESIDE = 24;
-export const FRAME = 14;
 /** Desktop card width; the phone's is the frame less 16 a side. */
 export const CARD_W = 340;
 /**

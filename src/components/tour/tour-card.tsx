@@ -29,19 +29,22 @@ import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 
 const SCRIM = "rgba(6,5,8,.66)";
 
-/** What the run needs of a stop: the control it lights, the cutout's shape, and where the card sits from md up. */
-export type TourStop = { key: string; target: TargetId; kind: CutoutKind; place: Placement };
+/**
+ * What the run needs of a stop: the control it lights, the cutout's shape, and where the card sits from md up. `dock`,
+ * when set, is this stop's own phone dock in place of the run's.
+ */
+export type TourStop = { key: string; target: TargetId; kind: CutoutKind; place: Placement; dock?: number };
 
 export const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
 
 /**
- * One run of a tour over `stops`, fixed for the run. `dock`: the phone card's distance above the tab bar. `onEscape`:
- * Esc, which ends the run as ✕ does.
+ * One run of a tour over `stops`, fixed for the run. `dock`: the phone card's distance above the screen's foot, for every
+ * stop that sets none of its own. `onEscape`: Esc, which ends the run as ✕ does.
  */
 export function useTourRun<S extends TourStop>({
   stops,
   desktop,
-  dock,
+  dock: runDock,
   onEscape,
 }: {
   stops: readonly S[];
@@ -58,6 +61,7 @@ export function useTourRun<S extends TourStop>({
     setIndex(i);
   };
   const stop = stops[index];
+  const dock = stop.dock ?? runDock;
 
   // The card and the scrim live in their own host under <body>, so the app beside it can be inert as a whole.
   const [host] = useState(() => {
@@ -259,7 +263,7 @@ export function TourCard({
             : // At 390 the card is docked above the tab bar, or centred when there is nothing to light (R3 gap 6).
               fallback
               ? { top: Math.max(FRAME, (frame.h - (cardH ?? 0)) / 2), visibility }
-              : // 12px above the tab bar the shell draws (`phoneDock`).
+              : // The stop's dock: 12 above the tab bar the shell draws (`phoneDock`), or first run's step 1 at `FRAME`.
                 { bottom: dock }),
         }}
       >

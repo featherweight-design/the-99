@@ -10,7 +10,7 @@
 // The fan is handed in from the server file rather than drawn here, so this module carries the
 // state and nothing else.
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { settleCollectionWrite } from "../../app/collection/edit-actions";
 import { AddCardsSheet } from "../collection/add-cards-sheet";
 import { ReplaceFlow } from "../collection/replace-flow";
@@ -30,8 +30,8 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
   const saved = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
   const [reviewing, setReviewing] = useState<{ file: string; rows: number } | null>(null);
-  // The tour's step 1 lights this card at desktop, and at 390 its controls under the fan, which stays above the fold
-  // (discovery R3·1b, "Each step").
+  // The tour's step 1 lights this card from md, and below md a box over its controls from Upload a CSV to the ways
+  // group's first row, Precons I own (`PhoneLitBox`), with the fan above the fold (discovery r4, call 1).
   const tourTarget = useTarget("tour:step-one");
   const desktop = useIsDesktop();
   const openAdd = (how: "hand" | "scan") => (el: HTMLElement) => {
@@ -63,9 +63,8 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
           Hugh ruled on 2026-09-28 that the fan stays top-aligned throughout. */}
       <div className={reviewing ? "hidden md:contents" : "contents"}>{fan}</div>
       <div
-        ref={desktop ? undefined : tourTarget}
         data-step1-controls=""
-        className={`flex w-full min-w-0 flex-col gap-[12px] sm:w-auto sm:flex-auto sm:items-stretch sm:gap-[7px] ${
+        className={`relative flex w-full min-w-0 flex-col gap-[12px] sm:w-auto sm:flex-auto sm:items-stretch sm:gap-[7px] ${
           reviewing ? "items-stretch" : "items-center"
         }`}
       >
@@ -98,6 +97,7 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
             they shrank the paste panel to its content (a narrow textarea) and
             centred the review screen's `Unmatched` / `Parse errors` headings
             over lists that are not. Prod walk 2026-09-28, items 9 and 10. */}
+        {desktop ? null : <PhoneLitBox target={tourTarget} />}
         <div className="w-full self-stretch text-left">
           <ReplaceFlow
             currentCardCount={0}
@@ -131,5 +131,44 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Step 1's lit box below md (discovery r4, call 1, `step-geometry.md`): the controls column's x and width, from Upload a
+ * CSV's top to the foot of the ways group's first row, Precons I own. So the two ways the tour card names and what sits
+ * between them are lit, and the rows after Precons I own stay under the scrim. An empty box laid over the column, kept on
+ * those two controls as the column reflows; with either missing (a review open in their place) it covers the column.
+ */
+function PhoneLitBox({ target }: { target: (el: HTMLElement | null) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const column = box?.parentElement;
+    if (!box || !column) return;
+    target(box);
+    const place = () => {
+      const col = column.getBoundingClientRect();
+      const top = column.querySelector("[data-step1-upload]")?.getBoundingClientRect().top;
+      const foot = column.querySelector("[data-ways-rows] > *")?.getBoundingClientRect().bottom;
+      const lit = top !== undefined && foot !== undefined && foot > top;
+      box.style.top = `${lit ? top - col.top : 0}px`;
+      box.style.height = `${lit ? foot - top : col.height}px`;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(column);
+    return () => {
+      ro.disconnect();
+      target(null);
+    };
+  }, [target]);
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      data-step1-lit=""
+      className="pointer-events-none absolute inset-x-0"
+    />
   );
 }
