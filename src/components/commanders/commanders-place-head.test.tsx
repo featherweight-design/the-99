@@ -7,7 +7,7 @@ vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 const refresh = vi.hoisted(() => vi.fn(async () => ({ owned: 1, discover: 2, hidden: 0 })));
 vi.mock("../../app/commanders/actions", () => ({ refreshCommanderCounts: refresh }));
 
-const { CommandersPlaceHead, commandersPlaceFromPathname } = await import("./commanders-place-head");
+const { CommandersPlaceHead, TAB_TARGETS, commandersPlaceFromPathname } = await import("./commanders-place-head");
 
 afterEach(cleanup);
 
@@ -20,6 +20,13 @@ describe("commandersPlaceFromPathname", () => {
     expect(commandersPlaceFromPathname("/commanders/hidden")).toBe("hidden");
     expect(commandersPlaceFromPathname("/commanders/sokka-tenacious-tactician-abc123def456")).toBeNull();
     expect(commandersPlaceFromPathname("/discover")).toBeNull();
+  });
+});
+
+describe("TAB_TARGETS", () => {
+  // Commanders' tour (discovery r4) lights two tabs; For you and Hidden are never stops.
+  it("registers the Discover and Help me choose tabs as the tour's stops, and no other", () => {
+    expect(TAB_TARGETS).toEqual({ discover: "tour:commanders-discover", choose: "tour:commanders-choose" });
   });
 });
 

@@ -44,6 +44,9 @@ export const TOUR_TARGETS = [
   "tour:friend-decks",
   "tour:friend-wishlist",
   "tour:friend-spares",
+  // Commanders' tour (discovery r4): the place strip's Discover and Help me choose tabs.
+  "tour:commanders-discover",
+  "tour:commanders-choose",
 ] as const;
 
 export type TargetId = MomentId | (typeof TOOL_TARGETS_WITHOUT_MOMENT)[number] | (typeof TOUR_TARGETS)[number];

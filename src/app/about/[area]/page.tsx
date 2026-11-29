@@ -33,6 +33,7 @@ import { resolveTheme } from "../../../lib/theme/server";
 import { AreaPage } from "../../../components/about/pages/area-page";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { COMMANDERS_TOUR_HREF } from "../../../lib/copy/commanders-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { getCollectionStats } from "../../../lib/home/summary";
@@ -69,20 +70,27 @@ export default async function AboutAreaRoute({
     here.length > 0 ? loadCardInput(userId, env, undefined, here) : null,
     aboutSeen(userId),
     deckId === null ? null : ownDeckName(userId, deckId),
-    // Collection's head press needs cards to tour (walkthroughs decision 7); no other page reads them.
-    area === "collection" ? getCollectionStats(userId) : null,
+    // Collection's and Commanders' head presses need cards to tour (walkthroughs decision 7, discovery r4); no other
+    // page reads them.
+    area === "collection" || area === "commanders" ? getCollectionStats(userId) : null,
     // Decks' head press tours the reader's latest deck, and is absent with none (decisions 7 and 11).
     area === "decks" ? latestOwnDeckId(userId) : null,
     // Friends' second head press tours the first friend's page, and is absent with no friend (PR F, decision 7).
     area === "friends" ? firstFriendPublicId(userId) : null,
   ]);
   // Each area's head press, keyed on the area so one area's read never draws another's press.
+  const hasCards = collectionStats !== null && collectionStats.uniqueCards > 0;
   const tourHref =
     area === "collection"
-      ? collectionStats && collectionStats.uniqueCards > 0
+      ? hasCards
         ? COLLECTION_TOUR_HREF
         : null
-      : area === "decks" && latestDeck
+      : area === "commanders"
+        ? // Commanders' tour needs cards too (discovery r4: with none, the tabs are Nothing to rank yet).
+          hasCards
+          ? COMMANDERS_TOUR_HREF
+          : null
+        : area === "decks" && latestDeck
         ? deckTourHref(latestDeck)
         : // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
           area === "friends"

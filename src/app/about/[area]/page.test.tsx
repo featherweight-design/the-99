@@ -59,6 +59,7 @@ import { RecordPageVisit } from "../../../components/about/pages/record-page-vis
 import { afterVisit, heldAnswer, seenKeysOf, visibleSections } from "../../../lib/about/pages-visible";
 import type { Landable } from "../../../lib/discovery/page-tools";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { COMMANDERS_TOUR_HREF } from "../../../lib/copy/commanders-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { friendPageTourCopy, friendPageTourHref } from "../../../lib/copy/friend-page-tour";
@@ -397,7 +398,7 @@ describe("/about/[area]: the head's tour press (walkthroughs plan, PR C)", () =>
     expect(renderToStaticMarkup(el)).not.toContain("data-tour-again");
   });
 
-  it("reads the collection on Collection's page alone", async () => {
+  it("reads the collection on Collection's and Commanders' pages alone", async () => {
     m.cards = 3;
     expect((await draw("decks")).props.tours).toEqual([]);
     expect(m.stats).not.toHaveBeenCalled();
@@ -441,6 +442,23 @@ describe("/about/[area]: the head's tour press on Friends (walkthroughs plan, PR
 
   it("is Friends' alone", async () => {
     for (const area of ["home", "commanders", "shopping"] as const) expect((await draw(area)).props.tours).toEqual([]);
+  });
+});
+
+describe("/about/[area]: the head's tour press on Commanders (discovery r4)", () => {
+  it("draws Commanders' Take the tour → for a reader with cards, to the tour on the Discover tab", async () => {
+    m.cards = 3;
+    const el = await draw("commanders");
+    expect(el.props.tours).toEqual([{ href: COMMANDERS_TOUR_HREF, label: tourAgainCopy.aboutPress }]);
+    const press = renderToStaticMarkup(el).match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
+    expect(press?.[0]).toContain(`href="${COMMANDERS_TOUR_HREF}"`);
+    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+  });
+
+  it("is absent, never greyed, with no cards to tour", async () => {
+    const el = await draw("commanders");
+    expect(el.props.tours).toEqual([]);
+    expect(renderToStaticMarkup(el)).not.toContain("data-tour-again");
   });
 });
 

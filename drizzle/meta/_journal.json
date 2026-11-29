@@ -1961,6 +1961,13 @@
       "when": 1795915317258,
       "tag": "0282_user_prefs_walkthroughs",
       "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1795992615909,
+      "tag": "0283_user_prefs_commanders_tour",
+      "breakpoints": true
     }
   ]
 }

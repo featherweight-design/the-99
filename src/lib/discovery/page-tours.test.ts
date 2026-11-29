@@ -7,6 +7,7 @@ const NEVER: PageToursSeen = {
   deck: null,
   friends: null,
   friendPage: null,
+  commanders: null,
   pods: null,
   friendDecks: null,
   friendSpares: null,
@@ -36,6 +37,13 @@ describe("spendTourWrite", () => {
   it("writes the tour's column alone when it showed no stop", () => {
     const { sql: lone } = spendTourWrite("user_1", "deck", [], db).toSQL();
     expect(lone).toMatch(/ do update set "deck_tour_seen_at" = coalesce\("user_prefs"\."deck_tour_seen_at", now\(\)\) where "user_prefs"\."deck_tour_seen_at" is null returning /);
+  });
+
+  it("spends Commanders' tour on its own column (discovery r4)", () => {
+    const { sql: commanders } = spendTourWrite("user_1", "commanders", [], db).toSQL();
+    expect(commanders).toMatch(
+      / do update set "commanders_tour_seen_at" = coalesce\("user_prefs"\."commanders_tour_seen_at", now\(\)\) where "user_prefs"\."commanders_tour_seen_at" is null returning "commanders_tour_seen_at" = now\(\)$/,
+    );
   });
 });
 
@@ -89,6 +97,7 @@ describe("spendPageTour", () => {
     await expect(spendPageTour("user_1", "collection", ["pods"])).rejects.toThrow();
     await expect(spendPageTour("user_1", "friends", ["friendDecks"])).rejects.toThrow();
     await expect(spendPageTour("user_1", "pods", ["pods"])).rejects.toThrow();
+    await expect(spendPageTour("user_1", "commanders", ["pods"])).rejects.toThrow();
   });
 });
 
@@ -108,8 +117,9 @@ describe("catchUpOwed", () => {
 });
 
 describe("isPageTourKey", () => {
-  it("names the seven keys and nothing else", () => {
+  it("names the eight keys and nothing else", () => {
     expect(isPageTourKey("deck")).toBe(true);
+    expect(isPageTourKey("commanders")).toBe(true);
     expect(isPageTourKey("friendSpares")).toBe(true);
     expect(isPageTourKey("home")).toBe(false);
     expect(isPageTourKey(1)).toBe(false);
