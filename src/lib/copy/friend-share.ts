@@ -1,8 +1,8 @@
 // Share my spares with a friend (Social R3 addendum, handoff `design/design_handoff_the99_social_r3/addendum-friend-share/`).
 // A2 carried the feed kind's words; B the box on the friend's page, the Spares tab's empty states and its line (taken from
-// the handoff's `copy strings.ts` after /copy-review). Settings' Who sees them arrives with PR D.
+// the handoff's `copy strings.ts` after /copy-review); D Settings' Who sees them.
 // A friend is a name on Home (`ThirdPartyName`, drawn as parts) and a plain string in a push, as `tradeCopy` takes one.
-import { listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
+import { joinNames, listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 
 function askTitle(friend: string): string;
 function askTitle(friend: ThirdPartyName): PersonParts;
@@ -55,6 +55,36 @@ export const friendShareCopy = {
     /** E5: the line under the strip, naming each road the share takes. Null when it reaches the reader by none: never a "Shared with ." with no name. */
     line: (direct: boolean, pods: readonly ThirdPartyName[]) =>
       direct ? personText`Shared with ${listNames(["you", ...pods])}.` : pods.length > 0 ? personText`Shared with ${listNames(pods)}.` : null,
+  },
+  /** Settings › Spares › Who sees them (W1 to W4): every friend who sees the reader's spares, and how. Pointers, never switches. */
+  whoSees: {
+    head: "Who sees them",
+    /**
+     * W1's count line, naming the split. The singular reads "1 friend sees"; a road with nobody on it is left out; past
+     * three pods the pods are counted, not listed (copy-review). Null with nobody on either road.
+     */
+    count: (direct: number, pod: number, pods: readonly ThirdPartyName[]): PersonParts | null => {
+      const n = direct + pod;
+      if (n === 0) return null;
+      const who = n === 1 ? "1 friend sees your spares" : `${n} friends see your spares`;
+      const through = pods.length > 3 ? `your ${pods.length} pods` : listNames(pods);
+      if (pod === 0) return [`${who} directly.`];
+      if (direct === 0) return personText`${who} through ${through}.`;
+      return personText`${who}: ${direct} directly, ${pod} through ${through}.`;
+    },
+    bandDirect: (n: number) => `Directly · ${n}`,
+    bandPods: (n: number) => `Through your pods · ${n}`,
+    /** A row's line: `Directly`, the pods, or both joined with " · ". */
+    line: (direct: boolean, pods: readonly ThirdPartyName[]) => joinNames(direct ? ["Directly", ...pods] : pods, " · "),
+    /** An open ask's line, under the asker's name; `ago` as "2 days ago". */
+    asked: (ago: string | null) => (ago === null ? "Asked to see them · just now" : `Asked to see them · ${ago}`),
+    showAll: (n: number) => `Show all ${n}`,
+    showFewer: "Show fewer",
+    foot: "You choose on each pod, and on each friend’s page.",
+    friends: "Friends",
+    friendsAria: "Choose who sees your spares in Friends",
+    noneTitle: "Nobody sees your spares yet.",
+    noneBody: "Share them with a pod in Friends, or with one friend from their page.",
   },
   feed: {
     /** Settings' News row: one checkbox for the ask and the asker told (the handoff's A6). */

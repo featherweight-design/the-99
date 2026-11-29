@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
+import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -190,6 +190,36 @@ describe("friendShareBoxQuery (Social R3 addendum, the box)", () => {
     expect(q.sql).toContain(`where ta.asker_user_id = "friend_links"."friend_user_id" and ta.sharer_user_id = $3 and ta.closed_at is null)`);
     expect(q.sql).toContain(`where ma.asker_user_id = $4 and ma.sharer_user_id = "friend_links"."friend_user_id")`);
     expect(q.sql).not.toMatch(/ma\.closed_at/);
+  });
+
+  it("reads no spares", () => {
+    expect(q.sql).not.toMatch(/collection_items|deck/);
+  });
+});
+
+describe("whoSeesQuery (Social R3 addendum, Settings' Who sees them)", () => {
+  const q = whoSeesQuery(VIEWER).toSQL();
+
+  it("lists only the viewer's own friends: a pod member who is not a friend is never read", () => {
+    expect(q.sql).toMatch(/from "friend_links" inner join "social_profiles" on "social_profiles"."user_id" = "friend_links"."friend_user_id"/);
+    expect(q.sql).toMatch(/where \("friend_links"."user_id" = \$\d+ and /);
+    expect(q.params.every((p) => p === VIEWER)).toBe(true);
+  });
+
+  it("reads the viewer's direct share with each friend, qualified on the link (the viewer is the sharer)", () => {
+    expect(q.sql).toMatch(/where ds\.user_id = \$\d+ and ds\.friend_user_id = "friend_links"\."friend_user_id"\)/);
+  });
+
+  it("names the viewer's pods that reach each friend, and keeps a friend reached only through a pod", () => {
+    expect(q.sql).toContain(`coalesce((select array_agg(gp.name order by gp.name, gp.id) from "pod_spare_shares" gs`);
+    expect(q.sql).toContain(`join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = "friend_links"."friend_user_id"`);
+    expect(q.sql).toMatch(/or exists \(\(?select 1 from "pod_spare_shares" gs/);
+  });
+
+  it("reads each friend's OPEN ask to the viewer, and keeps a friend who only asked", () => {
+    const ask = /where wa\.asker_user_id = "friend_links"\."friend_user_id" and wa\.sharer_user_id = \$\d+ and wa\.closed_at is null\)/g;
+    expect(q.sql.match(ask)).toHaveLength(2);
+    expect(q.sql).toMatch(/wa\.closed_at is null\) is not null\)/);
   });
 
   it("reads no spares", () => {

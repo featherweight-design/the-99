@@ -1,0 +1,26 @@
+{
+  "feature": "Share my spares with a friend (Social R3 addendum, PR D): Settings › Spares › Who sees them",
+  "clearAbout": true,
+  "note": "On a SCRATCH branch made from local-dev, seeded by SQL on that branch only: Eli's open ask to the reader; the reader shares directly with Fern and nine seeded friends (Ada to Jun); and through Friday pod, of the reader and Gus. Twelve rows, so the box collapses to eight with Show all 11. The seed is removed after the sheet. The Nobody box is its own inventory, friend-share-d-none.json.",
+  "out": "contact-sheets/friend-share-d",
+  "rows": [
+    {
+      "id": "who-sees-collapsed",
+      "label": "/settings, Who sees them: an ask, ten direct, one through a pod; collapsed to eight, Show all 11",
+      "view": "src/components/settings/spares-section.tsx",
+      "steps": [
+        { "goto": "/settings", "wait": "[data-who-sees]", "scrollTo": "[data-who-sees]", "settle": 2500 }
+      ]
+    },
+    {
+      "id": "who-sees-all",
+      "label": "/settings, Who sees them: Show all pressed, every row, the pods band",
+      "view": "src/components/settings/spares-section.tsx",
+      "steps": [
+        { "goto": "/settings", "wait": "[data-who-sees]", "settle": 3000 },
+        { "clickRole": "button", "name": "^Show all" },
+        { "wait": "[data-who-sees-band=pods]", "scrollTo": "[data-who-sees]", "settle": 1500 }
+      ]
+    }
+  ]
+}

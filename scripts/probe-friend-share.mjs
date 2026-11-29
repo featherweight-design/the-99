@@ -16,6 +16,10 @@
 //  - Home's asker-told row (Fern granted): the Spares kicker, the count line and See Fern's spares, with no ✕.
 //  - the ask's push tap, /friends/{id}#share-spares, washes the share box.
 // Reverting C (the empty-state fallback, the row's press, the receipt or the wash) fails the matching leg.
+// PR D (Settings › Spares › Who sees them): Eli's open ask, Fern direct and Gus through a pod, each a row linking to the
+// friend's page under its band, the count line naming the split, no checkbox; pressing a row opens the page; and with
+// nothing shared and nothing asked, the Nobody box. Its writes: a pod of the reader and Gus named PROBE_POD_D shared by
+// the reader; for Nobody, the reader's direct shares removed and open asks to the reader closed, restored after.
 //
 // WRITES (each width): the reader's own ask to DANA and share with DANA, deleted before and after each width.
 // FIXTURE: a SCRATCH branch with the reader friends with DANA (shares nothing, never asked), ELI (shares nothing; the
@@ -50,6 +54,7 @@ const [fern] = await q`select user_id from social_profiles where public_id = ${F
 const [gus] = await q`select user_id from social_profiles where public_id = ${GUS}`;
 if (!eli || !fern || !gus) throw new Error("ELI_PUBLIC_ID, FERN_PUBLIC_ID or GUS_PUBLIC_ID names no profile");
 const PROBE_POD = "Thursday pod";
+const PROBE_POD_D = "Friday pod";
 
 const WIDTHS = [{ width: 390, height: 844, touch: true }, { width: 1300, height: 900, touch: false }];
 const T = (id) => `[data-testid="${id}"]`;
@@ -243,10 +248,11 @@ async function runC(page, touch, tag, reader) {
     report(`${tag}: Gus's Spares line, ${road}`, got?.startsWith(want) === true && !blank, `line ${JSON.stringify(got)}, blank ${blank}`);
   }
 
-  // Home: Eli's open ask, then Fern's granted.
+  // Home: Eli's open ask, then Fern's granted. Both are backdated: the feed reads only items at or before the server's
+  // clock, and the database's clock can run ahead of it, so an item stamped now() can be in the read's future.
   const [ask] = await q`select ask_id from spare_share_asks where asker_user_id = ${eli.user_id} and sharer_user_id = ${reader}`;
   await q`insert into feed_items (user_id, kind, dedupe_key, friend_user_id, data, created_at)
-    values (${reader}, 'spare-share', 'probe-c:ask', ${eli.user_id}, ${JSON.stringify({ event: "ask", ask: ask.ask_id })}::jsonb, now()),
+    values (${reader}, 'spare-share', 'probe-c:ask', ${eli.user_id}, ${JSON.stringify({ event: "ask", ask: ask.ask_id })}::jsonb, now() - interval '30 seconds'),
            (${reader}, 'spare-share', 'probe-c:granted', ${fern.user_id}, ${JSON.stringify({ event: "granted", ask: ask.ask_id })}::jsonb, now() - interval '1 minute')`;
   await visit(page, `${BASE}/`);
   const open = await shown(page, `li[data-feed-item=spare-share] [data-feed-share]`);
@@ -285,6 +291,56 @@ async function runC(page, touch, tag, reader) {
   await cleanC(reader);
 }
 
+/** PR D's rows, removed: the reader's probe pod (shared), and Fern's direct share and Eli's open ask as the fixture holds them. */
+async function cleanD(reader) {
+  await q`delete from pods where owner_user_id = ${reader} and name = ${PROBE_POD_D}`;
+  await q`insert into friend_spare_shares (user_id, friend_user_id) values (${reader}, ${fern.user_id}) on conflict do nothing`;
+  await q`update spare_share_asks set closed_at = null where asker_user_id = ${eli.user_id} and sharer_user_id = ${reader}`;
+}
+
+async function runD(page, touch, tag, reader) {
+  await cleanD(reader);
+  // Fern sees directly (the fixture), Gus through the probe pod, and Eli's ask is open.
+  const [pod] = await q`insert into pods (owner_user_id, name) values (${reader}, ${PROBE_POD_D}) returning id`;
+  await q`insert into pod_members (pod_id, user_id) values (${pod.id}, ${reader}), (${pod.id}, ${gus.user_id})`;
+  await q`insert into pod_spare_shares (user_id, pod_id) values (${reader}, ${pod.id})`;
+  await visit(page, `${BASE}/settings`);
+  const box = await shown(page, "[data-who-sees]");
+  const rowAt = (kind, id) => `[data-who-sees-row=${kind}][href="/friends/${id}"]`;
+  const ask = await count(page, rowAt("ask", ELI));
+  const direct = await count(page, rowAt("direct", FERN));
+  const viaPod = await count(page, rowAt("pods", GUS));
+  const bands = await page.locator("[data-who-sees-band]").evaluateAll((els) => els.map((e) => e.getAttribute("data-who-sees-band")));
+  const countLine = await page.locator("[data-who-sees-count]").first().innerText().catch(() => null);
+  const boxes = await count(page, "[data-who-sees] input[type=checkbox]");
+  report(`${tag}: Who sees them: Eli asked, Fern directly, Gus through the pod, banded`,
+    box && ask === 1 && direct === 1 && viaPod === 1 && bands.join() === "direct,pods" && boxes === 0,
+    `box ${box}, ask ${ask}, direct ${direct}, pod ${viaPod}, bands ${bands.join()}, checkboxes ${boxes}`);
+  report(`${tag}: the count line names the split`, countLine === `2 friends see your spares: 1 directly, 1 through ${PROBE_POD_D}.`, `line ${JSON.stringify(countLine)}`);
+  const podLine = await page.locator(rowAt("pods", GUS)).innerText().catch(() => "");
+  report(`${tag}: Gus's row names the pod`, podLine.includes(PROBE_POD_D), `row ${JSON.stringify(podLine.replace(/\s+/g, " "))}`);
+  if (direct === 1) {
+    await press(page, touch, page.locator(rowAt("direct", FERN)));
+    const landed = await page.waitForURL((u) => u.pathname === `/friends/${FERN}`, { timeout: 15_000 }).then(() => true, () => false);
+    report(`${tag}: pressing Fern's row opens Fern's page`, landed, `url ${page.url()}`);
+  }
+  const over = await wide(page);
+  report(`${tag}: D, nothing wider than the page`, over <= 0, `overflow ${over}px`);
+
+  // Nobody: no share, no pod, no open ask.
+  await q`delete from pods where owner_user_id = ${reader} and name = ${PROBE_POD_D}`;
+  await q`delete from friend_spare_shares where user_id = ${reader}`;
+  await q`update spare_share_asks set closed_at = now() where sharer_user_id = ${reader} and closed_at is null`;
+  const others = await q`select count(*)::int as n from pod_spare_shares where user_id = ${reader}`;
+  await visit(page, `${BASE}/settings`);
+  const none = await shown(page, "[data-who-sees-none] a[href='/friends']");
+  const rows = await count(page, "[data-who-sees-row]");
+  const noCount = await count(page, "[data-who-sees-count]");
+  report(`${tag}: Nobody: the empty box with its Friends link, no rows, no count`, none && rows === 0 && noCount === 0,
+    `box ${none}, rows ${rows}, count ${noCount}, other pod shares ${others[0].n}`);
+  await cleanD(reader);
+}
+
 const browser = await chromium.launch();
 try {
   await clerkSetup();
@@ -296,6 +352,7 @@ try {
       await signIn(page);
       await run(page, size.touch, tag);
       await runC(page, size.touch, tag, await readerId());
+      await runD(page, size.touch, tag, await readerId());
     } catch (error) {
       console.error(`${tag}:`, error.message);
       failures += 1;

@@ -4,6 +4,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const m = vi.hoisted(() => ({
+  who: { asks: [], direct: [], throughPods: [], pods: ["Thursday pod"] },
   env: {} as Record<string, string>,
   loadCollectionList: vi.fn(),
   loadKeptBack: vi.fn(),
@@ -25,7 +26,7 @@ vi.mock("../../lib/payments/plan-read", () => ({ readPlanFacts: m.readPlanFacts 
 vi.mock("../../components/settings/account-section", () => ({ AccountSection: () => null }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_me" }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => m.env }));
-vi.mock("../../lib/social/spares", () => ({ listSharedPods: async () => [{ podId: "p1", name: "Thursday pod" }] }));
+vi.mock("../../lib/social/spares", () => ({ loadWhoSees: async (userId: string) => (userId === "user_me" ? m.who : null) }));
 vi.mock("../../lib/social/deck-visibility", () => ({ loadFriendDeckPrefs: async () => ({ seeDecks: true, seeUnfinished: false }) }));
 vi.mock("../../lib/social/spare-settings", () => ({ readSpareMin: m.readSpareMin, loadKeptBack: m.loadKeptBack }));
 vi.mock("../../lib/collection/payload", () => ({ loadCollectionList: m.loadCollectionList }));
@@ -106,11 +107,11 @@ describe("/settings", () => {
     spy.mockRestore();
   });
 
-  it("draws the Spares section with the reader's threshold and shared pods", async () => {
+  it("draws the Spares section with the reader's threshold and who sees them", async () => {
     const el = await SettingsPage();
     const section = spares(el)!;
     expect(section.props.spareMin).toBe(2);
-    expect(section.props.pods).toEqual(["Thursday pod"]);
+    expect(section.props.whoSees).toBe(m.who);
     expect(m.loadCollectionList).not.toHaveBeenCalled();
   });
 
