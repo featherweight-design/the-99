@@ -191,7 +191,7 @@ const sweep = (page) =>
       body.scrollTop = Math.min(top, max);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const hit = document.elementFromPoint(cx, cy);
-      const tileUnder = document.elementsFromPoint(cx, cy).some((el) => el !== x && !x.contains(el) && body.contains(el));
+      const tileUnder = document.elementsFromPoint(cx, cy).some((el) => el !== body && body.contains(el) && el.closest('[role="radio"]') !== null);
       stops.push({ top: body.scrollTop, onX: hit === x || x.contains(hit), tileUnder, hit: hit?.tagName ?? null });
       if (top >= max) break;
     }
