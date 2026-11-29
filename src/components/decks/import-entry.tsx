@@ -30,6 +30,7 @@ import { ImportNoCommander } from "./import-no-commander";
 import { DECK_NAME_MAX } from "../../lib/decks/deck-name";
 import { usePendingPush } from "../shell/pending-push";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { ArrowLabel } from "../ui/chevron";
 
 type ImportMode = Extract<DeckImportSource, "paste" | "file">;
 
@@ -500,7 +501,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         disabled={!canSubmit}
         className="w-full md:w-auto mt-[16px] text-[15px] md:text-[14px] py-[13px] md:py-0 md:px-[24px] md:h-[44px] min-h-[44px] md:whitespace-nowrap disabled:opacity-50"
       >
-        {mode === "paste" ? copy.entry.submitPasteCount(pasteCount) : copy.entry.submit}
+        <ArrowLabel>{mode === "paste" ? copy.entry.submitPasteCount(pasteCount) : copy.entry.submit}</ArrowLabel>
       </PrimaryButton>
 
       <p className="mt-[16px] text-[12.5px] leading-[1.55] text-[color:var(--fg-faint)] md:hidden">

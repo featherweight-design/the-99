@@ -29,6 +29,7 @@ import { ThemeRefresh } from "./theme-refresh";
 import { BackBar } from "./back-bar";
 import { AboutText } from "./about-text";
 import { PinDockProvider } from "./pin-dock";
+import { ArrowLabel } from "../../ui/chevron";
 
 export type AreaSection = {
   id: string;
@@ -93,7 +94,7 @@ export function AreaPage({
                   href={t.href}
                   className={`${TOUCH_HIT} whitespace-nowrap py-[10px] text-[14.5px] font-semibold text-[color:var(--accent-text)] hover:underline`}
                 >
-                  {t.label}
+                  <ArrowLabel>{t.label}</ArrowLabel>
                   <PendingReporter href={t.href} />
                 </Link>
               </Fragment>

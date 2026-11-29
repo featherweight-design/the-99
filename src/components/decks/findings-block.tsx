@@ -9,6 +9,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
 import { FindingMark } from "./finding-mark";
 import { ProvenanceOpener } from "./provenance-panel";
 import { ReceiptModal, type FindingArt } from "./receipt-modal";
+import { ARROW_CLASS } from "../ui/chevron";
 
 const copy = deckAnalysisCopy.findings;
 
@@ -142,7 +143,7 @@ function FindingItem({
             >
               <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">
                 {finding.combos ? copy.openCombo(finding.count) : copy.open(finding.count)}
-                <span aria-hidden className="md:hidden"> →</span>
+                <span aria-hidden className={`${ARROW_CLASS} md:hidden`}> →</span>
               </span>
             </button>
           </span>

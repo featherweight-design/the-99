@@ -26,7 +26,7 @@ import { ConsiderToolbar, type SortKey } from "./consider-toolbar";
 import { SHELF_CAP } from "../../lib/decks/shelf-cap";
 import { useFoldedShelves, useStoredKeys } from "./use-folded-shelves";
 import { shelfOpenedKey } from "../../lib/decks/shelf-fold";
-import { Chevron } from "../ui/chevron";
+import { Chevron, ArrowLabel } from "../ui/chevron";
 import { useMinWidth } from "../ui/use-min-width";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox, DeckBoxFoot } from "./deck-box";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
@@ -384,7 +384,7 @@ function ShelfSection({
             aria-label={addPanelCopy.shelf.yoursAria(shelf.coverage!.have, label.toLowerCase())}
             className="flex-none p-0 px-[2px] font-mono text-[11.5px] font-medium text-accent-text cursor-pointer border-none bg-transparent min-h-[44px] inline-flex items-center whitespace-nowrap"
           >
-            {addPanelCopy.shelf.yours(shelf.coverage!.have)}
+            <ArrowLabel>{addPanelCopy.shelf.yours(shelf.coverage!.have)}</ArrowLabel>
           </button>
         )}
         {desktop ? showAllButton : null}

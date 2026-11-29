@@ -16,6 +16,7 @@ import { SynopsisText } from "./synopsis-text";
 import { WorkPulse } from "./work-pulse";
 import { hasCredit } from "../../lib/model/allowance-rule";
 import { creditFirst, creditSpent } from "../../lib/model/credit-line";
+import { ARROW_CLASS } from "../ui/chevron";
 
 /**
  * The Analysis tab's Overview (handoff §2 row 1; `SYNOPSIS-modal.md`): the overview's own
@@ -405,7 +406,7 @@ function CheckLine({ line, withWrite = false, onSee }: { line: string; withWrite
         >
           {/* The dotted rule runs under the arrow too (the frames), unlike the tab's other links. */}
           <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">
-            {deckNoticesCopy.check.seeWhich} <span aria-hidden>→</span>
+            {deckNoticesCopy.check.seeWhich} <span aria-hidden className={ARROW_CLASS}>→</span>
           </span>
         </button>
       </div>

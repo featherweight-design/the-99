@@ -21,6 +21,7 @@ import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
 import { SteadyLabel } from "../ui/steady-label";
+import { ARROW_CLASS } from "../ui/chevron";
 
 type Mode = "dropzone" | "paste";
 
@@ -412,7 +413,7 @@ export function UploadEntry({
           onClick={() => setMode("paste")}
           className="hidden md:inline-block mt-[14px] text-[13px] whitespace-nowrap text-[color:var(--accent-text)]"
         >
-          {collectionChassisCopy.upload.paste} →
+          {collectionChassisCopy.upload.paste} <span className={ARROW_CLASS}>→</span>
         </button>
       )}
 

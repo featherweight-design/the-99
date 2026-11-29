@@ -24,6 +24,7 @@ import { TuningToolMark, type TuningTool } from "./tuning-tool-mark";
 import { ToolPickerSheet, ToolPickerTrigger, type PickerView } from "./tuning-tool-picker";
 import { useTarget } from "../discovery/targets-provider";
 import type { TargetId } from "../../lib/discovery/targets";
+import { ArrowLabel } from "../ui/chevron";
 
 /** While a run is in flight the landing re-reads at the tools' own cadence. */
 const WATCH_MS = 3000;
@@ -725,7 +726,7 @@ function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; on
           onClick={() => onLink(view.link!.go)}
           className="mt-[4px] flex min-h-[44px] w-fit items-center font-mono text-[11.5px] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-[4px] md:min-h-[32px]"
         >
-          {view.link.label}
+          <ArrowLabel>{view.link.label}</ArrowLabel>
         </button>
       ) : null}
       {view.inert ? null : (

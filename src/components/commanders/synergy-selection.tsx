@@ -31,6 +31,7 @@ import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { SynergyPanel } from "./synergy-panel";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { PendingReporter } from "../shell/pending-reporter";
+import { ArrowLabel } from "../ui/chevron";
 
 type SynergySelectionValue = {
   /** Oracle ids currently picked. */
@@ -178,7 +179,7 @@ export function SelectableBuildButton({
   const buildHref = `/decks?${params}`;
   return (
     <Link href={buildHref} className={className}>
-      {guidedBuildCopy.commander.press}
+      <ArrowLabel>{guidedBuildCopy.commander.press}</ArrowLabel>
       <PendingReporter href={buildHref} />
     </Link>
   );

@@ -9,6 +9,7 @@
 
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { GhostButton, PrimaryButton } from "../ui/button";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = deckImportCopy.commander;
 
@@ -102,7 +103,7 @@ export function ImportNoCommander({
           onClick={onStartFromCommander}
           className="w-full md:w-auto text-[15px] md:text-[14px] py-[13px] px-0 md:py-[12px] md:px-[22px] min-h-[44px]"
         >
-          {copy.noneCta}
+          <ArrowLabel>{copy.noneCta}</ArrowLabel>
         </PrimaryButton>
         <GhostButton
           onClick={onBack}

@@ -9,6 +9,7 @@ import type { ComponentProps } from "react";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 import { helpMeChooseHistoryCopy } from "../../lib/copy/help-me-choose-history";
 import { useChoosePath } from "../commanders/place-paths";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = helpMeChooseCopy.door;
 
@@ -36,7 +37,7 @@ export function HelpMeChooseDoor({ pastRuns = false }: { pastRuns?: boolean }) {
         href={choose}
         className="flex h-[44px] flex-none items-center justify-center rounded-[8px] border border-solid border-[color:var(--accent)] px-[16px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline md:h-[38px]"
       >
-        {copy.cta}
+        <ArrowLabel>{copy.cta}</ArrowLabel>
       </Link>
     </div>
   );
@@ -82,7 +83,7 @@ export function DiscoverChooseLink({ colors, exactly, wide }: { colors: readonly
           "after:absolute after:left-0 after:right-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2 after:content-['']",
         ].join(" ")}
       >
-        {copy.cta}
+        <ArrowLabel>{copy.cta}</ArrowLabel>
       </Link>
     </p>
   );
@@ -101,7 +102,7 @@ export function ChooseDoorPress({ className = "", ...rest }: Omit<ComponentProps
       {...rest}
       className={`${className} text-[color:var(--accent-text)] underline decoration-[color:color-mix(in_oklab,var(--accent)_55%,transparent)] underline-offset-[3px]`}
     >
-      {copy.cta}
+      <ArrowLabel>{copy.cta}</ArrowLabel>
     </Link>
   );
 }

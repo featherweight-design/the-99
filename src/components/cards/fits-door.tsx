@@ -13,6 +13,7 @@ import { useTarget } from "../discovery/targets-provider";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { captureToolEvent } from "../../lib/analytics/posthog";
 import { FitsGlyph } from "./fits-glyph";
+import { ARROW_CLASS } from "../ui/chevron";
 
 const copy = swapToolsCopy.fits;
 
@@ -81,7 +82,7 @@ export function FitsDoor({
       }
     >
       <FitsGlyph />
-      <span className="[border-bottom:1px_solid_var(--accent-shadow)]">{copy.callout} →</span>
+      <span className="[border-bottom:1px_solid_var(--accent-shadow)]">{copy.callout} <span className={ARROW_CLASS}>→</span></span>
     </button>
   );
   // One root whether or not a read is running: swapping the root when the note comes or goes would

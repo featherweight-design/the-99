@@ -39,6 +39,7 @@ import { useDockClearance } from "../shell/dock-clearance";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = deckImportCopy.commander;
 
@@ -828,7 +829,7 @@ export function CreatePicker(props: CreatePickerProps) {
             disabled={!canCreate || isPending}
             className="w-full text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-0 min-h-[44px]"
           >
-            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</SteadyLabel>
+            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</ArrowLabel></SteadyLabel>
           </PrimaryButton>
         </div>
 
@@ -885,7 +886,7 @@ export function CreatePicker(props: CreatePickerProps) {
             disabled={!canCreate || isPending}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"
           >
-            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}>{submitLabel}</SteadyLabel>
+            <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{submitLabel}</ArrowLabel></SteadyLabel>
           </PrimaryButton>
         </div>
       </div>

@@ -24,6 +24,7 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
 import { FacetStrip } from "./facet-strip";
 import { SynergyRow } from "./synergy-row";
 import { HoverPreviewProvider } from "../decks/hover-preview";
+import { ARROW_CLASS } from "../ui/chevron";
 
 // Resting cap: how many rows are visible before the disclosure is opened.
 const RESTING_CAP_DESKTOP = 10;
@@ -385,7 +386,7 @@ export function SynergyPanel({
             <>
               {synergyCopy.disclosure.showAll(facetCountStr, facetLabel)}
               {/* Desktop only: trailing arrow glyph — canvas wins over README on this divergence */}
-              {!isPhone && <span aria-hidden="true"> →</span>}
+              {!isPhone && <span aria-hidden="true" className={ARROW_CLASS}> →</span>}
             </>
           )}
         </button>

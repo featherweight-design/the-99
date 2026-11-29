@@ -14,6 +14,7 @@ import { TOUR_HREF, tourAgainCopy } from "../../../lib/copy/discovery";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { TOUCH_HIT } from "../../ui/touch-hit";
 import { ReportRow } from "../../feedback/report-row";
+import { ArrowLabel } from "../../ui/chevron";
 
 /** A tile's picture: a capture and its pixel size. */
 export type IndexShot = { src: string; w: number; h: number };
@@ -69,7 +70,7 @@ export function AboutIndex({ tiles, reportable = false }: { tiles: readonly Inde
               href={TOUR_HREF}
               className={`${TOUCH_HIT} whitespace-nowrap py-[10px] text-[14.5px] font-semibold text-[color:var(--accent-text)] hover:underline`}
             >
-              {tourAgainCopy.aboutPress}
+              <ArrowLabel>{tourAgainCopy.aboutPress}</ArrowLabel>
               <PendingReporter href={TOUR_HREF} />
             </Link>
           </p>

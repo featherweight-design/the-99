@@ -9,6 +9,7 @@ import type { FindingArt } from "../receipt-modal";
 import { PreconSynopsisModal } from "../synopsis-body";
 import { SynopsisText } from "../synopsis-text";
 import { HoverPreviewProvider } from "../hover-preview";
+import { ARROW_CLASS } from "../../ui/chevron";
 
 /**
  * A precon's pre-written Overview on its own page (small items 5, `Precon-Overview` §1): under "You own"
@@ -54,7 +55,7 @@ export function PreconOverview({ overview, preconName, commanderId = null, listA
           className="inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-[6px] text-[13px] font-medium text-[color:var(--accent-text)] transition-colors hover:text-[color:var(--accent-hover)] md:min-h-[32px]"
         >
           {synopsisCopy.entry}
-          <span aria-hidden>→</span>
+          <span aria-hidden className={ARROW_CLASS}>→</span>
         </button>
       </DeckBoxFoot>
       {open ? (

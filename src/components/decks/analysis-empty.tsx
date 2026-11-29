@@ -13,6 +13,7 @@ import { AnalysisRing } from "./analysis-ring";
 import { DeckDescriptionField } from "./deck-description-field";
 import { ProvenanceOpener } from "./provenance-panel";
 import { CreditsText } from "../ui/credits-text";
+import { ARROW_CLASS } from "../ui/chevron";
 
 const copy = deckAnalysisCopy.panel;
 
@@ -267,7 +268,7 @@ export function AnalysisEmpty({
                       data-testid="press-note-see"
                       className="cursor-pointer whitespace-nowrap border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)] text-[color:var(--accent-text)] hover:border-[color:var(--accent-hover)] hover:text-[color:var(--accent-hover)] transition-colors"
                     >
-                      {see.label} <span aria-hidden="true">→</span>
+                      {see.label} <span aria-hidden="true" className={ARROW_CLASS}>→</span>
                     </button>
                   </>
                 ) : null}

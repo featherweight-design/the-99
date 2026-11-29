@@ -1,4 +1,5 @@
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
+import { ArrowLabel } from "../ui/chevron";
 
 /**
  * What a run reads, one row per read (placement addendum v2, canvas :432-437, :459-462,
@@ -110,7 +111,7 @@ export function ManifestRows({
               onClick={onDescribe}
               className="flex h-[44px] flex-none items-center rounded-[6px] px-[12px] text-[12.5px] font-semibold text-[color:var(--accent-text)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] md:h-[38px]"
             >
-              {row.actionLabel}
+              <ArrowLabel>{row.actionLabel}</ArrowLabel>
             </button>
           ) : null}
         </div>

@@ -29,6 +29,7 @@ import { FindingMark } from "./finding-mark";
 import { HoverPreviewProvider } from "./hover-preview";
 import { ModalChrome } from "./receipt-modal";
 import { useZone } from "../zone-context";
+import { ARROW_CLASS } from "../ui/chevron";
 
 export type NoticesFoot =
   | { kind: "none" }
@@ -251,7 +252,7 @@ function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
           className="inline-flex min-h-[44px] flex-none items-center gap-[8px] font-mono text-[11px] text-[color:var(--accent-text)] hover:text-[color:var(--accent-hover)] transition-colors"
         >
           <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">{copy.sheet.foot.toTab}</span>
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true" className={ARROW_CLASS}>→</span>
         </button>
       )}
     </div>

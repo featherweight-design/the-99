@@ -9,6 +9,7 @@ import { momentsCopy } from "../../../lib/copy/moments";
 import { useMomentAnchor } from "../../moments/moments-provider";
 import { preconsCopy } from "../../../lib/copy/precons";
 import { PendingReporter } from "../../shell/pending-reporter";
+import { ArrowLabel } from "../../ui/chevron";
 
 const copy = preconsCopy.door;
 const HREF = "/decks/precons?from=new";
@@ -30,7 +31,7 @@ export function PreconDoor() {
         href={HREF}
         className="flex h-[44px] flex-none items-center justify-center rounded-[8px] border border-solid border-[color:var(--accent)] px-[16px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline md:h-[38px]"
       >
-        {copy.cta}
+        <ArrowLabel>{copy.cta}</ArrowLabel>
         <PendingReporter href={HREF} />
       </Link>
     </div>

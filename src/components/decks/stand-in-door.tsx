@@ -18,6 +18,7 @@ import { useSwapTools } from "../../lib/swaps/context";
 import { priceOf, priceState } from "../../lib/decks/price";
 import { formatLimit, isOverLimit } from "../../lib/swaps/limit";
 import { landOnReceipt } from "./swap-receipt";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = swapToolsCopy.modal;
 
@@ -94,7 +95,7 @@ export function StandInDoor({
       }
     >
       <span aria-hidden="true" className="font-mono">⇄</span>
-      <span className="[border-bottom:1px_solid_var(--accent-shadow)]">{copy.seeStandIns}</span>
+      <span className="[border-bottom:1px_solid_var(--accent-shadow)]"><ArrowLabel>{copy.seeStandIns}</ArrowLabel></span>
     </button>
   );
 

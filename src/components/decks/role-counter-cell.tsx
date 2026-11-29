@@ -16,6 +16,7 @@ import { tuningHubShortcutsCopy } from "../../lib/copy/tuning-hub-shortcuts";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { momentsCopy } from "../../lib/copy/moments";
 import { useMomentAnchor } from "../moments/moments-provider";
+import { ArrowLabel } from "../ui/chevron";
 
 interface RoleCounterCellProps {
   label: string;
@@ -187,17 +188,17 @@ export function RoleCounterCell({
           </span>
         ) : balance ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline">{tuningHubShortcutsCopy.balanceMana}</span>
-            <span className="md:hidden">{tuningHubShortcutsCopy.balanceManaShort}</span>
+            <span className="hidden md:inline"><ArrowLabel>{tuningHubShortcutsCopy.balanceMana}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel>{tuningHubShortcutsCopy.balanceManaShort}</ArrowLabel></span>
           </span>
         ) : seeCards && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            {addPanelCopy.strip.cardsLink}
+            <ArrowLabel>{addPanelCopy.strip.cardsLink}</ArrowLabel>
           </span>
         ) : suggest && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline">{addPanelCopy.strip.suggestLink}</span>
-            <span className="md:hidden">{addPanelCopy.strip.suggestLinkShort}</span>
+            <span className="hidden md:inline"><ArrowLabel>{addPanelCopy.strip.suggestLink}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel>{addPanelCopy.strip.suggestLinkShort}</ArrowLabel></span>
           </span>
         ) : (
           /* Whenever the cell is not a control — met, short with no shelf built

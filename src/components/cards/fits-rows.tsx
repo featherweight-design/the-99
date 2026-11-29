@@ -13,6 +13,7 @@ import { MutationError } from "../decks/mutation-error";
 import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";
 import { CardDetailTrigger } from "./card-detail-context";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = swapToolsCopy.fits;
 
@@ -207,7 +208,7 @@ export function FitsRows({
                 {note}{" "}
                 {inert ? null : (
                   <Link href={`/decks/${deck.id}`} className="text-[color:var(--accent-text)] [border-bottom:1px_solid_var(--accent-shadow)]">
-                    {copy.openDeck}
+                    <ArrowLabel>{copy.openDeck}</ArrowLabel>
                   </Link>
                 )}
               </p>
