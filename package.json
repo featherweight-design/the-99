@@ -501,6 +501,7 @@
     "probe:strategy-focus": "node scripts/probe-strategy-focus.mjs",
     "probe:locked-nav": "node scripts/probe-locked-nav.mjs",
     "probe:lock-shift": "node scripts/probe-lock-shift.mjs",
+    "probe:import-issues": "node scripts/probe-import-issues.mjs",
     "probe:issues-sheet": "node scripts/probe-issues-sheet.mjs",
     "probe:sheet-inert": "node scripts/probe-sheet-inert.mjs",
     "probe:modal-inert": "node scripts/probe-modal-inert.mjs",

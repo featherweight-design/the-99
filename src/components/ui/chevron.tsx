@@ -48,3 +48,22 @@ export function Chevron({
     </span>
   );
 }
+
+/**
+ * The trailing arrow on a forward button ("Continue to import →"). The glyph is inked at the label's own size,
+ * but an arrow's head is short and thin, and on a phone it read small beside a 15px semibold label (Hugh,
+ * 2026-11-29). So it is drawn 1.25em, on its own line box so it does not stretch the label's. The label's text
+ * and the button's accessible name are unchanged: the glyph stays in the copy string, and is split out only here.
+ */
+export const ARROW_CLASS = "text-[1.25em] leading-none align-[-0.08em]";
+
+export function ArrowLabel({ children }: { children: string }) {
+  const at = children.lastIndexOf("→");
+  if (at < 0 || children.slice(at + 1).trim() !== "") return <>{children}</>;
+  return (
+    <>
+      {children.slice(0, at)}
+      <span className={ARROW_CLASS}>→</span>
+    </>
+  );
+}

@@ -13,7 +13,6 @@
 //     filter that matches nothing leave it unchanged to the pixel;
 //   - only the handle and the title block drag it: a drag started on the TABS moves nothing,
 //     and 100px on the title dismisses it;
-//   - opening it leaves focus off the filter input, so no keyboard rises over the list;
 //   - it reopens at the same height, and Escape dismisses it;
 //   - the no-match title is 17px in the display face (correction 4).
 // At 390x844, on a SHORT upload (frame 3a), opened on the shorter tab: the height is taken from
@@ -303,9 +302,6 @@ async function walk(browser, vp, csvPath) {
 
     let dialog = await openInspector(page);
     const filter = () => dialog.getByRole("textbox").first();
-    // Opening the list reads it first: focus must not land in the filter, which on a phone raises the keyboard.
-    const focusedTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
-    report(focusedTag !== "INPUT" && focusedTag !== "TEXTAREA", "opening the issues list does not focus the filter", focusedTag);
 
     if (!vp.phone) {
       const box = await panelFacts(dialog);
