@@ -422,7 +422,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                         </p>
                       ) : (
                         <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade}
-                          aria-label={inTrade ? t.inAria(line.name, figure) : t.addAria(line.name, figure, free === null ? undefined : { n: free, of: line.spare })}
+                          aria-label={inTrade ? t.inAria(line.name, figure) : free === null ? t.addAria(line.name, figure) : t.addFreeAria(line.name, free, line.spare, figure)}
                           disabled={line.oracleId === compose.agreed}
                           onClick={() => toggle(line.oracleId)}
                           className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>

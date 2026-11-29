@@ -116,9 +116,10 @@ export const tradeCopy = {
   /** A picker tile's toggle: one press in, the same press out (aria-pressed). */
   addPress: "Add",
   inPress: "In the trade",
+  addAria: (card: string, price?: string) => (price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`),
   /** Part promised (addendum-promised C3): `free` of `of` copies a Yes has not promised. */
-  addAria: (card: string, price?: string, free?: { n: number; of: number }) =>
-    `${price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`}${free ? `. ${free.n} of ${free.of} free.` : ""}`,
+  addFreeAria: (card: string, free: number, of: number, price?: string) =>
+    price ? `Add ${card}, ${price} to the trade. ${free} of ${of} free.` : `Add ${card} to the trade. ${free} of ${of} free.`,
   /** After "+ Add" on a part-promised card: the copies still free. */
   free: (n: number) => `· ${n} free`,
   /** C1: every copy a Yes promised; the flat label in Add's place, both sides. */

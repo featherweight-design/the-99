@@ -66,7 +66,7 @@ describe("the friend's side", () => {
     sheet({ theirs: [line(ORGANIC, "Organic Extinction", { spare: 3, committed: 1 })] });
     const press = within(tile("Organic Extinction")).getByTestId("trade-pick-press");
     expect(within(press).getByTestId("trade-pick-free").textContent).toBe(t.free(2));
-    expect(press.getAttribute("aria-label")).toBe(t.addAria("Organic Extinction", undefined, { n: 2, of: 3 }));
+    expect(press.getAttribute("aria-label")).toBe(t.addFreeAria("Organic Extinction", 2, 3));
     fireEvent.click(press);
     expect(press.getAttribute("aria-pressed")).toBe("true");
     expect(within(press).queryByTestId("trade-pick-free")).toBeNull();
