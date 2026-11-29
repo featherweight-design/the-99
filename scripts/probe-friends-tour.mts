@@ -167,6 +167,12 @@ async function walk(page: Page, label: string, desktop: boolean, expectPods: boo
       const progress = (await page.locator(`[data-tour-card="${stop}"] [role="img"]`).first().getAttribute("aria-label")) ?? "";
       check(`${label} the stop count reads ${expected.length}`, progress === `Step 1 of ${expected.length}`, progress);
     }
+    // Hugh's walkthrough (2026-11-29): stop 1 ends on "Close to skip" alone, and no later card carries a foot line.
+    {
+      const words = (await page.locator(`[data-tour-card="${stop}"]`).first().textContent()) ?? "";
+      const foot = /stops? ·|See this tour again|skips the tour/.test(words);
+      check(`${label} stop ${i + 1} (${stop}) ${i === 0 ? "carries only the Close to skip foot" : "ends at its buttons, with no foot"}`, i === 0 ? words.includes("Close to skip") && !foot : !words.includes("Close to skip") && !foot, words.slice(-120));
+    }
     const finish = page.locator(`[data-tour-card="${stop}"]`).getByRole("button", { name: "Finish", exact: true });
     if ((await finish.count()) === 1) {
       await finish.click();
@@ -233,6 +239,8 @@ async function run(page: Page, label: string, width: number, height: number) {
   check(`${label} the Pods catch-up plays one lone card`, catchUp);
   if (catchUp) {
     check(`${label} the catch-up's kicker reads New · Friends`, ((await lone.textContent()) ?? "").includes("New · Friends"));
+    const loneWords = (await lone.textContent()) ?? "";
+    check(`${label} the catch-up carries no foot line`, !/Close to skip|stops? ·|See this tour again|skips the tour/.test(loneWords), loneWords.slice(-120));
     const m = await measure(page, "pods");
     check(`${label} the catch-up's target is in view`, !!m.control && m.control.y >= -1 && m.control.y < m.vh, `target ${fmt(m.control)}`);
     if (desktop && m.control && m.card) check(`${label} the catch-up's card covers none of the target`, !overlaps(m.card, m.control), `card ${fmt(m.card)}, target ${fmt(m.control)}`);
