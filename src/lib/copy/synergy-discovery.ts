@@ -32,9 +32,13 @@ export const synergyCopy = {
     // The '+pts' token is split out because it renders in the accent colour
     // while the rest of the line stays locked-grey.
     legendToken: '+pts',
-    legendRest:
-      '= how much more often it appears here than in decks generally · % = decks running it · — = no figure',
-    legendRestMobile: '= synergy vs. all decks · % = decks running it',
+    // The key's words (keys addendum, remaining surfaces B): the legend line's clauses as entries.
+    keyAria: 'What the figures and dots mean',
+    keyPts: 'synergy',
+    keyPct: 'of decks',
+    keyNone: 'no figure',
+    keyOwned: 'owned',
+    keyNotOwned: 'not owned',
 
     // Column header row, desktop only. Three words, so they are strings and not
     // a formatter.

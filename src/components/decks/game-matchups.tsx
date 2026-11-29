@@ -13,6 +13,7 @@ import { useMomentAnchor } from "../moments/moments-provider";
 import { useTarget } from "../discovery/targets-provider";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useRef, useState, type KeyboardEvent } from "react";
+import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
 import { gameMatchupsCopy } from "../../lib/copy/game-matchups";
 import { matchupRows, singleGameCaption, type MatchupRow, type MatchupSplit, type Thumb } from "../../lib/decks/matchup-rows";
 import type { GameMark, Matchups } from "../../lib/decks/matchups";
@@ -134,25 +135,45 @@ export function GameMatchups({ matchups }: { matchups: Matchups }) {
         <div className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] px-[12px] pb-[10px] pt-[4px] md:rounded-[11px] md:px-[18px] md:pb-[12px] md:pt-[6px]">
           {caption && <p className="m-0 mb-[2px] mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[11px]">{caption === "allOne" ? copy.allOne : copy.mostlyOne}</p>}
           <ul className="m-0 list-none p-0">{rows.map((r) => <Row key={r.key} row={r} />)}</ul>
-          <p data-matchups-key className="m-0 mt-[10px] flex flex-wrap items-center gap-x-[12px] gap-y-[4px] font-mono text-[10px] leading-[1.5] text-[color:var(--fg-faint)] md:text-[10.5px]">
-            <KeyItem mark="W" label={copy.keyWon} />
-            <KeyItem mark="L" label={copy.keyLost} />
-            {rows.some((r) => r.squares?.includes("D") || r.counts?.includes("D ")) && <KeyItem mark="D" label={copy.keyDrawn} />}
-            <KeyItem mark="-" label={copy.keyOther} />
-          </p>
+          <div data-matchups-key className={`${KEY_BOX} mt-[10px]`}>
+            {/* The house key box on Collection's grid (keys addendum, remaining surfaces B): the row's own square as the sample. */}
+            <MarkKey
+              phoneColumns={3}
+              regionAria={copy.keyAria}
+              marks={[
+                keyEntry("W", copy.keyWon),
+                keyEntry("L", copy.keyLost),
+                ...(rows.some((r) => r.squares?.includes("D") || r.counts?.includes("D ")) ? [keyEntry("D", copy.keyDrawn)] : []),
+                keyEntry("-", copy.keyOther),
+              ]}
+            />
+          </div>
         </div>
       )}
     </section>
   );
 }
 
-function KeyItem({ mark, label }: { mark: GameMark; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-[5px]">
-      <span aria-hidden className="font-semibold text-[color:var(--fg-body)]">{mark === "-" ? "–" : mark}</span>
-      {label}
-    </span>
-  );
+/** A key entry: the row's square for the mark, a size down (16px), beside its word. */
+function keyEntry(mark: GameMark, word: string): MarkKeyEntry {
+  return {
+    id: mark,
+    word,
+    sample: (
+      <i
+        className={
+          "box-border flex h-[16px] w-[16px] items-center justify-center rounded-[4px] border font-mono text-[9px] font-semibold not-italic " +
+          (mark === "W"
+            ? "border-solid border-[color:var(--success)] text-[color:var(--success)]"
+            : mark === "-"
+              ? "border-dashed border-[color:var(--border-dashed)] text-[color:var(--fg-faint)]"
+              : "border-solid border-[color:var(--border-strong)] text-[color:var(--fg-body)]")
+        }
+      >
+        {mark === "-" ? "–" : mark}
+      </i>
+    ),
+  };
 }
 
 function SplitButton({ on, label, buttonRef, onKeyDown, onPick, className }: {

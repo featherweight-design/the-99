@@ -14,6 +14,7 @@ import { CardDetailTrigger } from "../../cards/card-detail-provider";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { HoverPreviewProvider } from "../hover-preview";
 import { SegmentedSwitch } from "../../ui/segmented-switch";
+import { KEY_BOX, MarkKey } from "../mark-key";
 
 const copy = decksStatsCopy.shared;
 const SQUARE = "h-[11px] w-[11px] rounded-[2px] md:h-[13px] md:w-[13px]";
@@ -93,9 +94,16 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
           );
         })}
       </HoverPreviewProvider>
-      <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[6px] text-[11.5px] text-[color:var(--fg-body)]">
-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className={`${SQUARE} bg-[var(--fg-muted)]`} />{copy.legendHeld}</span>
-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className={`${SQUARE} box-border border border-dashed border-[color:var(--fg-muted)]`} />{copy.legendWanted}</span>
+      {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the squares the rows draw, at their size. */}
+      <div className={KEY_BOX}>
+        <MarkKey
+          phoneColumns={3}
+          regionAria={copy.keyAria}
+          marks={[
+            { id: "held", sample: <span className={`${SQUARE} block bg-[var(--fg-muted)]`} />, word: copy.legendHeld },
+            { id: "wanted", sample: <span className={`${SQUARE} box-border block border border-dashed border-[color:var(--fg-muted)]`} />, word: copy.legendWanted },
+          ]}
+        />
       </div>
       <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.caption(v.twoPlus, v.fivePlus)}</span>
     </>

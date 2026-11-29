@@ -658,7 +658,7 @@ describe("the dot key", () => {
   // key is a statement about the DOT, and the dot no longer knows which deck.
   const committed = (n: number): RoleCard => ({ ...makeCard(n), availability: avail("hard") });
   // One entry, two forms. `KEY` is the form drawn once any marker is on screen.
-  const KEY = explainedCopy.committed.dotOwned;
+  const KEY = recommendationsCopy.coverage.keyOwned;
 
   // One key above four panels, not one footnote under each.
   it("draws the key once for the whole section", () => {
@@ -684,8 +684,8 @@ describe("the dot key", () => {
   // nothing changed, and this key is the sentence that would give it away.
   it("keeps the shipped free string when no card draws a marker", () => {
     renderSection({ roleCards: { ...EMPTY_ROLE_CARDS, ramp: makeCards(3) }, roleCounts: { ...BASE_ROLE_COUNTS, ramp: 3 } });
-    expect(screen.getByText(explainedCopy.committed.dotFree)).toBeInTheDocument();
-    expect(screen.queryByText(explainedCopy.committed.dotOwned)).toBeNull();
+    expect(screen.getByText(recommendationsCopy.coverage.keyFree)).toBeInTheDocument();
+    expect(screen.queryByText(recommendationsCopy.coverage.keyOwned)).toBeNull();
   });
 
   // ── THE INVARIANT, stated as a sentence ────────────────────────────────
@@ -707,8 +707,8 @@ describe("the dot key", () => {
       roleCounts: { ...BASE_ROLE_COUNTS, ramp: 3 },
       markerElsewhere: true, // ...but something on the page is marked.
     });
-    expect(screen.getByText(explainedCopy.committed.dotOwned)).toBeInTheDocument();
-    expect(screen.queryByText(explainedCopy.committed.dotFree)).toBeNull();
+    expect(screen.getByText(recommendationsCopy.coverage.keyOwned)).toBeInTheDocument();
+    expect(screen.queryByText(recommendationsCopy.coverage.keyFree)).toBeNull();
   });
 
   // The other half of the same sentence: with nothing marked anywhere, the
@@ -719,7 +719,7 @@ describe("the dot key", () => {
       roleCounts: { ...BASE_ROLE_COUNTS, ramp: 3 },
       markerElsewhere: false,
     });
-    expect(screen.getByText(explainedCopy.committed.dotFree)).toBeInTheDocument();
+    expect(screen.getByText(recommendationsCopy.coverage.keyFree)).toBeInTheDocument();
   });
 
   // A soft claim is a marker too, so the key moves for it. Under the old
@@ -728,12 +728,12 @@ describe("the dot key", () => {
   it("takes the marker form for a soft claim, not only a hard one", () => {
     const cards = [{ ...makeCard(1), availability: avail("soft") }, ...makeCards(3).slice(1)];
     renderSection({ roleCards: { ...EMPTY_ROLE_CARDS, ramp: cards }, roleCounts: { ...BASE_ROLE_COUNTS, ramp: 3 } });
-    expect(screen.getByText(explainedCopy.committed.dotOwned)).toBeInTheDocument();
+    expect(screen.getByText(recommendationsCopy.coverage.keyOwned)).toBeInTheDocument();
   });
 
   it("draws no key at all when the section has no cards", () => {
     renderSection({ roleCards: EMPTY_ROLE_CARDS, roleCounts: { ...BASE_ROLE_COUNTS, ramp: 0 } });
-    expect(screen.queryByText(explainedCopy.committed.dotFree)).toBeNull();
+    expect(screen.queryByText(recommendationsCopy.coverage.keyFree)).toBeNull();
   });
 
   it("draws the same key at phone width", () => {

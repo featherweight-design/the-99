@@ -101,6 +101,7 @@ export const decksStatsCopy = {
     median: (medianValue: string) => `median ${medianValue}`,
     others: (deckCount: number) => `the other ${n(deckCount)}`,
     medianLegend: "the median deck",
+    keyAria: "What the strip marks mean",
     money,
     /** A strip's two ends, short: whole dollars for value. */
     moneyShort: (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`,
@@ -143,6 +144,7 @@ export const decksStatsCopy = {
     toCart: (cardCount: number) => `${n(cardCount)} on Shopping for all decks`,
     legendHeld: "has a copy",
     legendWanted: "no copy left",
+    keyAria: "What the squares mean",
     caption: (twoPlusCardCount: number, five: number) => `${n(twoPlusCardCount)} ${twoPlusCardCount === 1 ? "card" : "cards"} in 2+ decks · ${n(five)} in 5+ · basics not counted`,
     one: "Needs two decks.",
     open: (card: string) => `Copies left of ${card}`,

@@ -80,8 +80,10 @@ describe("by commander", () => {
     // Cells with equal games order by key, so the rows' order is not the claim: one L and one dash, whichever row holds them.
     expect(marks.sort()).toEqual([["-", "–"], ["L", "L"]]);
     const key = section.querySelector("[data-matchups-key]")!;
-    expect(key.children).toHaveLength(3);
-    expect(key.textContent).toContain("–");
+    const group = within(key as HTMLElement).getByRole("group", { name: copy.keyAria });
+    // W, L and the dash; D draws only once a draw exists.
+    expect(group.children).toHaveLength(3);
+    expect(group.textContent).toContain("–");
   });
 
   it("prints no percentage anywhere in the section", () => {

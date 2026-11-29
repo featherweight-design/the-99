@@ -9,6 +9,7 @@ import { decksStatsCopy } from "../../../lib/copy/decks-stats";
 import { strip, type BuildKey } from "../../../lib/lineup/among";
 import type { LineupDeck } from "../../../lib/lineup/types";
 import { DeckSelect } from "./deck-select";
+import { KEY_BOX, MarkKey } from "../mark-key";
 
 const copy = decksStatsCopy.among;
 const GROUPS: { name: keyof typeof copy.groups; keys: BuildKey[] }[] = [
@@ -69,10 +70,17 @@ export function AmongBody({ decks, chosen, onChoose }: { decks: readonly LineupD
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[6px] text-[11.5px] text-[color:var(--fg-body)]">
-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[10px] w-[10px] rounded-full bg-[var(--accent)]" />{chosen.name}</span>
-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[10px] w-[2px] bg-[var(--fg-faint)]" />{copy.others(decks.length - 1)}</span>
-        <span className="inline-flex items-center gap-[6px]"><span aria-hidden="true" className="h-[14px] w-[2px] bg-[var(--fg)]" />{copy.medianLegend}</span>
+      {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the strip's three marks. */}
+      <div className={KEY_BOX}>
+        <MarkKey
+          phoneColumns={3}
+          regionAria={copy.keyAria}
+          marks={[
+            { id: "chosen", sample: <span className="block h-[10px] w-[10px] rounded-full bg-[var(--accent)]" />, word: chosen.name },
+            { id: "others", sample: <span className="block h-[10px] w-[2px] bg-[var(--fg-faint)]" />, word: copy.others(decks.length - 1) },
+            { id: "median", sample: <span className="block h-[14px] w-[2px] bg-[var(--fg)]" />, word: copy.medianLegend },
+          ]}
+        />
       </div>
     </>
   );

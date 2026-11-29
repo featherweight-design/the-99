@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { act, render, screen, within, fireEvent } from "@testing-library/react";
 import { SynergyPanel } from "./synergy-panel";
-import { explainedCopy } from "../../lib/copy/commander-explained";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { CardDetailProvider } from "../cards/card-detail-provider";
@@ -41,12 +40,12 @@ describe("SynergyPanel", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(30);
   });
 
-  // The three clauses share one paragraph with the three pips, which render no
-  // text, so the paragraph reads as the clauses joined by spaces.
-  const SYNERGY_LEGEND = [
-    explainedCopy.committed.dotOwned,
-    explainedCopy.committed.dotUnowned,
-  ].join(" ");
+  // The key is one house key box: a group named by keyAria, one entry per word. The dots render no text.
+  const keyWords = () => within(screen.getByRole("group", { name: synergyCopy.panel.keyAria }));
+  const expectOwnershipKey = () => {
+    expect(keyWords().getByText(synergyCopy.panel.keyOwned)).toBeInTheDocument();
+    expect(keyWords().getByText(synergyCopy.panel.keyNotOwned)).toBeInTheDocument();
+  };
 
   // TWO states, always. The legend was conditional on a visible committed row,
   // because the mark it explained was the committed dot; the dot is ownership
@@ -54,13 +53,13 @@ describe("SynergyPanel", () => {
   // are reachable on every render.
   it("labels both dot states", () => {
     wrap(<SynergyPanel {...props} cards={make(3)} width="desktop" />);
-    expect(screen.getByText(SYNERGY_LEGEND)).toBeInTheDocument();
+    expectOwnershipKey();
   });
 
   it("draws the legend even when every visible row is owned and free", () => {
     const cards = make(3).map((c) => ({ ...c, owned: true, availability: null }));
     wrap(<SynergyPanel {...props} cards={cards} width="desktop" />);
-    expect(screen.getByText(SYNERGY_LEGEND)).toBeInTheDocument();
+    expectOwnershipKey();
   });
 
   // `committedTo` is set ON PURPOSE. Left unset, the retired code drew no legend
@@ -71,7 +70,7 @@ describe("SynergyPanel", () => {
     const cards = make(3);
     cards[0] = { ...cards[0], committedTo: "Atraxa" };
     wrap(<SynergyPanel {...props} cards={cards} width="desktop" />);
-    expect(screen.getByText(SYNERGY_LEGEND)).toBeInTheDocument();
+    expectOwnershipKey();
     expect(screen.queryByText(/already in a deck/i)).toBeNull();
   });
 
