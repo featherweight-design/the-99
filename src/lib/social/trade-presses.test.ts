@@ -75,7 +75,9 @@ describe("loadTradePresses", () => {
     }) as never);
     vi.mocked(loadFriendSpareList).mockImplementation(async (friend) => ({
       lines: friend === "f1"
-        ? [{ oracleId: "x", name: "Lathliss", onWishlist: true }, { oracleId: "y", name: "Sol Ring", onWishlist: false }]
+        ? [{ oracleId: "x", name: "Lathliss", spare: 2, committed: 1, onWishlist: true }, { oracleId: "y", name: "Sol Ring", spare: 1, committed: 0, onWishlist: false },
+          // Every copy already committed by a Yes (to this friend or another): no longer a card they can have from the reader.
+          { oracleId: "z", name: "Organic Extinction", spare: 1, committed: 1, onWishlist: true }]
         : [],
     }) as never);
     const out = await loadTradePresses("v", [F1, F2, STRANGER, F1], NOW);

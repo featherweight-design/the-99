@@ -17,6 +17,7 @@ import { TodoRow } from "../decks/todo-card";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { SpareGlyph, WishGlyph } from "./spare-key-item";
 import { useOpenTrade, type TabTrades } from "./trades-on-tab";
+import { addableCopies } from "../../lib/social/spare-rules";
 
 const c = tradeCopy.callout;
 const names = haveItCopy.callout.names;
@@ -38,8 +39,10 @@ export function SparesWantedCallout({ all, yours, trades, wanted, onWanted }: {
 }) {
   const open = useOpenTrade();
   const friend = trades.friend.displayName;
-  const youWant = sortSpares(all.filter(wantsIt), "wanted");
-  const theyWant = yours.filter((l) => l.onWishlist);
+  // Only copies a trade can still take: a card a Yes already committed is not one either side can have (accepted asks
+  // leave the trade). The switch's All count stays every spare.
+  const youWant = sortSpares(all.filter((l) => wantsIt(l) && addableCopies(l) > 0), "wanted");
+  const theyWant = yours.filter((l) => l.onWishlist && addableCopies(l) > 0);
   const live = trades.rows.some((r) => r.status === "open" || r.status === "accepted");
   const press = open && !live && !trades.held
     ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: () => open({ kind: "new" }) }

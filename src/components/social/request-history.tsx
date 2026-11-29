@@ -131,10 +131,12 @@ function Rows({ entries, tab, nowMs }: { entries: readonly HistoryEntry[]; tab: 
 
 type Side = { entries: HistoryEntry[]; next: HistoryCursor | null };
 
-export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs }: {
+export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initialTab = "asked" }: {
   asked: Side; ofYou: Side; trades: TradeListRow[]; hiddenCount: number; nowMs: number;
+  /** `?tab=ofYou`: a promise's Open › in the trade sheet lands on the Yes it names (addendum-promised C4). */
+  initialTab?: HistoryTab;
 }) {
-  const [view, setView] = useState<HistoryTab | "trades">("asked");
+  const [view, setView] = useState<HistoryTab | "trades">(initialTab);
   // The request tabs' state is keyed on the last request tab, so Trades leaves their paging as it was.
   const tab: HistoryTab = view === "trades" ? "asked" : view;
   const [sides, setSides] = useState<Record<HistoryTab, Side>>({ asked, ofYou });

@@ -37,8 +37,8 @@ const SPARES: FriendSpareList = {
   friend: { ...COLIN, displayName: named("Colin"), pods: [named("Thursday pod")] },
   wishlist: true,
   lines: [
-    { oracleId: GHALTA, name: "Fixture Card", imageUri: null, typeLine: "Creature", colorIdentity: ["G"], spare: 1, onWishlist: true },
-    { oracleId: SAI, name: "Sai, Master Thopterist", imageUri: null, typeLine: "Creature", colorIdentity: ["U"], spare: 2, onWishlist: false },
+    { oracleId: GHALTA, name: "Fixture Card", imageUri: null, typeLine: "Creature", colorIdentity: ["G"], spare: 1, committed: 0, committedToReader: 0, onWishlist: true },
+    { oracleId: SAI, name: "Sai, Master Thopterist", imageUri: null, typeLine: "Creature", colorIdentity: ["U"], spare: 2, committed: 0, committedToReader: 0, onWishlist: false },
   ],
 };
 const friend = (name: string, publicId: string) => ({ publicId, displayName: named(name), commander: null, pods: [named("Cube night")] });
@@ -255,14 +255,14 @@ describe("SparesSheet's kicker and first", () => {
 
 // Friend trades, PR 6 (boards Spares S0/S4, Ask S1).
 const LATH = "00000000-0000-4000-8000-0000000000d1";
-const yours = (onWishlist: boolean) => ({ oracleId: LATH, name: "Lathliss", imageUri: null, typeLine: "Creature", colorIdentity: ["R"], spare: 1, onWishlist });
+const yours = (onWishlist: boolean) => ({ oracleId: LATH, name: "Lathliss", imageUri: null, typeLine: "Creature", colorIdentity: ["R"], spare: 1, committed: 0, committedToReader: 0, onWishlist });
 const tradeRow = (status: TradeListRow["status"]) => ({
   id: `t-${status}`, friend: { ...COLIN, displayName: named("Colin") }, status, theirs: ["Fixture Card"], yours: ["Lathliss"],
   row: { state: status === "accepted" ? "accepted" : status === "open" ? "offered" : status, waitsOnYou: false, byYou: true },
   theirImage: null, yourImage: null, goneName: null, daysLeft: 10, createdAt: AS_OF, at: AS_OF,
 }) as unknown as TradeListRow;
 const TRADES = (extra: Partial<TabTrades> = {}): TabTrades => ({
-  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], offered: {}, prices: {} as TabTrades["prices"],
+  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], offered: {}, promised: {}, prices: {} as TabTrades["prices"],
   landing: null, now: AS_OF, ...extra,
 });
 
@@ -297,6 +297,15 @@ describe("the Wanted call-out", () => {
     cleanup();
     await mount(ON({ trades: TRADES({ held: true }) }));
     expect(within(screen.getByTestId("wanted-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+  });
+
+  it("leaves out a card every copy of which a Yes already committed, while its tile stays on the tab", async () => {
+    const committed: FriendSpareList = { ...SPARES, lines: SPARES.lines.map((l) => (l.oracleId === GHALTA ? { ...l, committed: 1 } : l)) };
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={committed} asks={ON({ trades: TRADES() })} />); });
+    const callout = within(screen.getByTestId("wanted-callout"));
+    expect(callout.queryByText(plain(tradeCopy.callout.youWantTitle(named("Colin"), 1)))).toBeNull();
+    expect(callout.getByText(plain(tradeCopy.callout.theyWantTitle(named("Colin"), 1)))).toBeTruthy();
+    expect(screen.getAllByTestId("spare-tile-press")).toHaveLength(2);
   });
 
   it("draws the none row when neither side wants a spare, with no switch", async () => {

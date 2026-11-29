@@ -14,7 +14,7 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, friendLinks, printings, socialProfiles, tradeCards, tradeRounds, trades } from "../../db/schema";
+import { cards, friendLinks, printings, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
 import { loadPrices, type PriceRead } from "../decks/price-query";
 import { priceOf, priceState, provenanceForm, type ProvenanceForm } from "../cards/price-fact";
 import { named } from "../person-name/mint";
@@ -25,6 +25,7 @@ import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
 import { faceOf, type OtherSide } from "./spare-requests";
 import { loadFriendSpareList, type FriendSpareLine } from "./spares";
+import { addableCopies } from "./spare-rules";
 import {
   canAct, compareRows, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
@@ -217,7 +218,7 @@ export async function loadTrade(
   const ids = [...new Set(rows.map((r) => r.oracle_id))];
   const [goneSet, prices] = await Promise.all([
     status === "open"
-      ? goneCards(viewer, friend, sidesOf(role, inRound(facts.round).map((r): StoredCard => ({ side: r.side, oracleId: r.oracle_id }))))
+      ? goneCards(viewer, friend, sidesOf(role, inRound(facts.round).map((r): StoredCard => ({ side: r.side, oracleId: r.oracle_id }))), head.from_request_id)
       : Promise.resolve(new Set<string>()),
     tradePrices(ids, store, now),
   ]);
@@ -252,7 +253,7 @@ export const TRADE_ROWS_READ = 200;
  * newest move first, so the cap only ever drops ended rows ahead of a trade still waiting on someone.
  */
 export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, now: Date): SQL {
-  return sql`select ${tradeColumns("ltr")},
+  return sql`select ${tradeColumns("ltr")}, ltr.from_request_id,
       greatest(ltr.created_at, lrd.offered_at, ltr.answered_at, ltr.ended_at, ltr.proposer_marked_at, ltr.recipient_marked_at) as at,
       coalesce((select json_agg(json_build_object('side', ltc.side, 'oracle_id', ltc.oracle_id, 'name', lc.name, 'image_uri', lc.image_uri) order by lc.name, ltc.oracle_id)
         from ${tradeCards} ltc join ${cards} lc on lc.oracle_id = ltc.oracle_id
@@ -268,7 +269,7 @@ export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, 
     limit ${TRADE_ROWS_READ}`;
 }
 
-type ListCols = TradeRowCols & FriendCols & { at: string | Date; cards: ListCard[] | string };
+type ListCols = TradeRowCols & FriendCols & { at: string | Date; cards: ListCard[] | string; from_request_id: string | null };
 type ListCard = { side: TradeRole; oracle_id: string; name: string; image_uri: string | null };
 
 /** The rows, sorted (`compareRows`), with Needs a look read for every open trade. */
@@ -286,7 +287,7 @@ async function listRows(viewerId: string, friendPublicId: string | null, now: Da
     await Promise.all(open.map(async (p) => {
       const stored = p.cards.map((c): StoredCard => ({ side: c.side, oracleId: c.oracle_id }));
       const friend: Party = { userId: p.r.friend_user_id, publicId: p.r.public_id };
-      goneByTrade.set(p.r.id, await goneCards(viewer, friend, sidesOf(sideOf(p.r, viewerId), stored)));
+      goneByTrade.set(p.r.id, await goneCards(viewer, friend, sidesOf(sideOf(p.r, viewerId), stored), p.r.from_request_id ?? null));
     }));
   }
   const out = parsed.map(({ r, facts, cards: cs }) => {
@@ -364,6 +365,42 @@ export async function loadOfferedTo(viewerId: string, oracleIds: readonly unknow
   return out;
 }
 
+/** One Yes of the reader's that promised a spare (addendum-promised C4): who to, the request, when the reader said yes. */
+export type PromisedTo = { requestId: string; friend: OtherSide; at: string };
+
+/**
+ * The reader's own uncleared Yes rows, any friend, an ask or an offer: the copies `committedQuery` holds against every
+ * trade, here with who each went to. Only ever the viewer as holder, and the asker is read through the viewer's own
+ * friendship row in the same statement, so a Yes to a former friend names nobody (and, as there, commits nothing).
+ */
+export function promisedToQuery(viewerId: string, oracleIds: readonly string[]): SQL {
+  return sql`select psr.oracle_id, psr.id as request_id, coalesce(psr.answered_at, psr.created_at) as at,
+      ${friendColumns("pfp", "pfc", "pfcp")}
+    from ${spareRequests} psr
+    join ${friendLinks} pfl on pfl.user_id = ${viewerId} and pfl.friend_user_id = psr.asker_user_id
+    join ${socialProfiles} pfp on pfp.user_id = pfl.friend_user_id
+    left join ${cards} pfc on pfc.oracle_id = pfp.commander_oracle_id
+    left join ${printings} pfcp on pfcp.scryfall_id = pfp.commander_printing_id and pfcp.oracle_id = pfp.commander_oracle_id
+    where psr.holder_user_id = ${viewerId} and psr.status = 'yes' and psr.asker_cleared_at is null
+      and psr.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})
+    order by psr.oracle_id, at, psr.id`;
+}
+
+/**
+ * Per card of `oracleIds` (the reader's own spares), the Yes rows that promised it, oldest first: the picker's promise
+ * chip and its popover (C2, C4). The day is the reader's to format (`tradeDay`, their zone), so `at` is an ISO instant.
+ */
+export async function loadPromisedTo(viewerId: string, oracleIds: readonly unknown[]): Promise<Record<string, PromisedTo[]>> {
+  const ids = [...new Set(oracleIds.filter(isUuid))].slice(0, MAX_SPARES_BATCH);
+  if (ids.length === 0) return {};
+  const rows = (await db.execute<FriendCols & { oracle_id: string; request_id: string; at: string | Date }>(promisedToQuery(viewerId, ids))).rows;
+  const out: Record<string, PromisedTo[]> = {};
+  for (const r of rows) {
+    (out[r.oracle_id] ??= []).push({ requestId: r.request_id, friend: otherSideOf(r), at: new Date(r.at).toISOString() });
+  }
+  return out;
+}
+
 /** Per friend, the facts that decide whether a trade with them waits on the reader. */
 export function tradesWaitingQuery(viewerId: string): SQL {
   return sql`select ${tradeColumns("wtr")}, wfp.public_id::text as public_id
@@ -416,7 +453,8 @@ export async function loadTradePresses(viewerId: string, friendPublicIds: readon
     const facts = rows.filter((r) => r.public_id === id).map(factsOf);
     out[id] = {
       held: offerHeld(facts, viewerId, now),
-      wants: (lists[i]?.lines ?? []).filter((l) => l.onWishlist).map((l) => l.name),
+      // A card every copy of which a Yes already committed is not one this trade can give them (accepted asks leave the trade).
+      wants: (lists[i]?.lines ?? []).filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name),
       open: facts.filter((f) => { const s = tradeStatus(f, now); return s === "open" || s === "accepted"; }).length,
     };
   });
@@ -443,6 +481,8 @@ export type TradeSheetData = {
   theirSpares: FriendSpareLine[];
   yours: FriendSpareLine[];
   offered: Record<string, OfferedTo[]>;
+  /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
+  promised: Record<string, PromisedTo[]>;
   prices: TradePrices;
 };
 
@@ -463,12 +503,15 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   ]);
   const theirSpares = theirs?.lines ?? [];
   const ownIds = yours.map((l) => l.oracleId);
-  const [offered, prices] = await Promise.all([
+  // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
+  const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);
+  const [offered, promised, prices] = await Promise.all([
     loadOfferedTo(viewerId, ownIds, now),
+    loadPromisedTo(viewerId, promisedIds),
     tradePrices([...new Set([...theirSpares.map((l) => l.oracleId), ...ownIds])], store, now),
   ]);
   return {
     friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
-    held: withThem.held, theirSpares, yours, offered, prices,
+    held: withThem.held, theirSpares, yours, offered, promised, prices,
   };
 }

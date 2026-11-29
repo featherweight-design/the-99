@@ -34,6 +34,7 @@ import { TradePressBridge, TradesOnTab, type TabTrades } from "./trades-on-tab";
 import { DeckDot, SparesWantedCallout } from "./spares-wanted-callout";
 import { WishGlyph } from "./spare-key-item";
 import { tradeCopy } from "../../lib/copy/trades";
+import { addableCopies } from "../../lib/social/spare-rules";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { ZERO_PRIMARY, ZERO_SECONDARY, ZeroState } from "../ui/zero-state";
 
@@ -222,7 +223,7 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
       <CardDetailProvider onWishlistWrite={onWishlistWrite}>
         <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false}>
           <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
-            wants={asks.trades?.yours.filter((l) => l.onWishlist).map((l) => l.name) ?? []}
+            wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
             open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
             <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} fallback={fallback} />
           </TradePressBridge>

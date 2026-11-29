@@ -3,14 +3,14 @@ import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: { execute: vi.fn(), transaction: vi.fn() } }));
-vi.mock("./spares", () => ({ loadFriendSpares: vi.fn(async () => []) }));
+vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []) }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn() }));
 vi.mock("./feed-write", () => ({ recordFeedItem: vi.fn(async () => true) }));
 
 import { db } from "../../db";
 import { resolveFriend } from "./access";
 import { recordFeedItem } from "./feed-write";
-import { loadFriendSpares } from "./spares";
+import { loadCommittedCopies, loadFriendSpares } from "./spares";
 import { TRADE_ROUND_MAX, tradeOpenFloor } from "./trade-rules";
 import {
   answerTrade, answerTradeQuery, clearTradeQuery, counterQuery, counterTrade, markTradedQuery, proposeInsertQuery, proposeTrade,
@@ -185,6 +185,7 @@ beforeEach(() => {
   vi.mocked(db.transaction).mockReset();
   vi.mocked(recordFeedItem).mockClear();
   vi.mocked(resolveFriend).mockResolvedValue("f");
+  vi.mocked(loadCommittedCopies).mockReset().mockResolvedValue({});
   allSpare();
 });
 
@@ -236,6 +237,27 @@ describe("proposeTrade", () => {
     vi.mocked(db.execute).mockResolvedValueOnce({ rows: [{ public_id: PV }] } as never);
     respond([{ status: "open", created_at: NOW.toISOString(), proposer_user_id: "f", recipient_user_id: "v", round: 1 }]);
     expect(await proposeTrade("v", PF, SIDES, null, NOW)).toEqual({ ok: true, id: T });
+  });
+
+  it("a copy a Yes already committed refuses, however stale the client that sent it", async () => {
+    vi.mocked(db.execute).mockResolvedValueOnce({ rows: [{ public_id: PV }] } as never);
+    // B's one spare copy is already promised by one of the viewer's Yes rows (to this friend or another).
+    vi.mocked(loadCommittedCopies).mockImplementation(async (_receiver, holder) => (holder === "v" ? { [B]: 1 } : {}) as Record<string, number>);
+    expect(await proposeTrade("v", PF, SIDES, null, NOW)).toEqual({ ok: false, reason: "not-spare" });
+    expect(db.transaction).not.toHaveBeenCalled();
+    // Each side is counted as its receiver sees the holder, with no Yes exempt.
+    expect(vi.mocked(loadCommittedCopies).mock.calls).toEqual(expect.arrayContaining([["v", "f", null], ["f", "v", null]]));
+  });
+
+  it("Make it a trade: the trade's own Yes does not hold its card against it", async () => {
+    vi.mocked(db.execute)
+      .mockResolvedValueOnce({ rows: [{ public_id: PV }] } as never)
+      .mockResolvedValueOnce({ rows: [{ oracle_id: C }] } as never);
+    // C is committed only by REQ, the Yes this trade is made from: read with REQ exempt, it counts nothing.
+    vi.mocked(loadCommittedCopies).mockImplementation(async (_receiver, holder, exempt) => (holder === "v" && exempt !== REQ ? { [C]: 1 } : {}) as Record<string, number>);
+    respond();
+    expect(await proposeTrade("v", PF, SIDES, REQ, NOW)).toEqual({ ok: true, id: T });
+    expect(vi.mocked(loadCommittedCopies).mock.calls).toEqual(expect.arrayContaining([["f", "v", REQ]]));
   });
 
   it("a friendship gone under the lock refuses", async () => {

@@ -19,7 +19,7 @@
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
-import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareShareAsks, userDataStamps } from "../../db/schema";
+import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareRequests, spareShareAsks, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { resolveFriend, type Reader } from "./access";
 import { lockFriendshipQuery, shareAskPairLockQuery } from "./friendship-lock";
@@ -465,6 +465,16 @@ export type FriendSpareLine = {
   spare: number;
   /** The viewer wants this card (a line on their own wishlist). */
   onWishlist: boolean;
+  /**
+   * Of `spare`, the copies a Yes of the holder's already committed, to the viewer or any other friend (`committedQuery`):
+   * drawn as committed and never added to a trade. `addableCopies` is what is left.
+   */
+  committed: number;
+  /**
+   * Of `committed`, the copies the holder's Yes promised to the viewer themself: when they are every committed copy, the
+   * picker reads Agreed (the viewer's own ask) rather than Promised. Never says who else a copy went to.
+   */
+  committedToReader: number;
   /** The catalog's type line, whole: the Spares search reads it and the Type filter reads its front face. */
   typeLine: string;
   /** WUBRG letters, uppercase; empty for a colorless card. */
@@ -487,6 +497,43 @@ export type FriendSpareList = {
   /** Whether the VIEWER's wishlist is read: off, no card is marked or ordered by it, and the line says nothing of it. Always true from the friend page now the wishlist's switch is retired. */
   wishlist: boolean;
 };
+
+/**
+ * The copies `holderId` has already committed (accepted asks leave the trade): per card, the copies of every Yes the
+ * holder gave, an ask or an offer, to any friend, that the asker has not cleared. A Yes never expires (`requestState`),
+ * so nothing else ends it (rulings 2026-11-28: A, and cross-friend: a copy promised to one friend is committed in a trade
+ * with any other). Joins the viewer's own friendship row to the holder in the same statement, and the holder's row to
+ * the asker, so a Yes to a former friend commits nothing. Returns counts only, never who the Yes went to: a third
+ * friend reading these spares must not learn it. `to_reader` is the part promised to the viewer themself (the picker's
+ * Agreed), which tells the viewer only about their own asks. `exemptRequestId` is a trade's own Yes (Make it a trade, its
+ * `from_request_id`): that trade carries the copy the Yes promised, so the Yes does not hold it against that trade.
+ */
+export function committedQuery(viewerId: string, holderId: string, exemptRequestId: string | null = null) {
+  return sql`select csr.oracle_id, sum(csr.copies)::int as copies,
+      coalesce(sum(csr.copies) filter (where csr.asker_user_id = ${viewerId}), 0)::int as to_reader
+    from ${spareRequests} csr
+    join ${friendLinks} cfl on cfl.user_id = ${viewerId} and cfl.friend_user_id = csr.holder_user_id
+    join ${friendLinks} cal on cal.user_id = csr.holder_user_id and cal.friend_user_id = csr.asker_user_id
+    where csr.holder_user_id = ${holderId} and csr.status = 'yes' and csr.asker_cleared_at is null
+      ${exemptRequestId === null ? sql`` : sql`and csr.id <> ${exemptRequestId}::uuid`}
+    group by csr.oracle_id`;
+}
+
+/**
+ * The part of `copies` (the committed copies, clamped to the spare) promised to the reader, counted after every other
+ * friend's Yes: when the holder's Yes rows outnumber the spare, another friend's share uses it up first, so Agreed (all
+ * of it the reader's) shows only when no one else's Yes holds a copy.
+ */
+export function readerShare(held: { copies: number; toReader: number } | undefined, copies: number): number {
+  return held ? Math.max(0, copies - (held.copies - held.toReader)) : 0;
+}
+
+/** `committedQuery` read, by card. */
+export async function loadCommittedCopies(viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const r of (await db.execute<{ oracle_id: string; copies: number }>(committedQuery(viewerId, holderId, exemptRequestId))).rows) out[r.oracle_id] = Number(r.copies);
+  return out;
+}
 
 /**
  * Every spare ONE friend offers the viewer (menu and Home plan, PR 7; erratum 9): `loadFriendSpares` answers only
@@ -514,11 +561,18 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
       const spare = spareCount(a);
       if (isOffered(spare, settings.min, settings.kept.has(oracleId))) offered.push({ oracleId, spare });
     }
-    return { grant, offered };
+    const committed: Record<string, { copies: number; toReader: number }> = {};
+    if (offered.length > 0) {
+      for (const r of (await tx.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedQuery(viewerId, friend))).rows) {
+        committed[r.oracle_id] = { copies: Number(r.copies), toReader: Number(r.to_reader) };
+      }
+    }
+    return { grant, offered, committed };
   }, { isolationLevel: "repeatable read" });
   if (read === null) return null;
   const ids = read.offered.map((o) => o.oracleId);
   const shown = spareFriendOf(read.grant);
+  const committed = read.committed;
   if (ids.length === 0) return { pods: shown.pods, friend: shown, lines: [], wishlist };
   const [info, wanted] = await Promise.all([
     db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity }).from(cards).where(inArray(cards.oracleId, ids)),
@@ -531,7 +585,9 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
   const onList = new Set(wanted.map((w) => w.oracleId));
   const lines = read.offered.flatMap((o) => {
     const c = byId.get(o.oracleId);
-    return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
+    const held = committed[o.oracleId];
+    const copies = Math.min(held?.copies ?? 0, o.spare);
+    return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies), onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
   });
   lines.sort(spareLineOrder);
   return { pods: shown.pods, friend: shown, lines, wishlist };

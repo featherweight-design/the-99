@@ -112,11 +112,28 @@ export const tradeCopy = {
     searchAria: { them: (f: Name) => personText`Search ${f}’s spares by name or type`, you: "Search your spares by name or type" },
   },
   wantsListed: (f: Name, n: number) => personText`${n === 1 ? "One is" : `${n} are`} on ${f}’s wishlist, listed first.`,
-  key: { wants: "wants it", offered: "already offered" },
+  key: { wants: "wants it", offered: "already offered", promised: "promised" },
   /** A picker tile's toggle: one press in, the same press out (aria-pressed). */
   addPress: "Add",
   inPress: "In the trade",
   addAria: (card: string, price?: string) => (price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`),
+  /** Part promised (addendum-promised C3): `free` of `of` copies a Yes has not promised. */
+  addFreeAria: (card: string, free: number, of: number, price?: string) =>
+    price ? `Add ${card}, ${price} to the trade. ${free} of ${of} free.` : `Add ${card} to the trade. ${free} of ${of} free.`,
+  /** After "+ Add" on a part-promised card: the copies still free. */
+  free: (n: number) => `· ${n} free`,
+  /** C1: every copy a Yes promised; the flat label in Add's place, both sides. */
+  promised: "Promised",
+  promisedAria: {
+    yours: (card: string, fs: readonly Name[]) => personText`${card} is promised to ${joinNames(fs, " and ")}, so it can't be added.`,
+    /** The other side never says who. */
+    theirs: (card: string) => `${card} is promised, so it can't be added.`,
+  },
+  /** C5: the friend's Yes to the reader themself (the label reads `socialCopy.friendPage.spares.chipYours`). */
+  agreedAria: (card: string, f: Name) => personText`${card}: ${f} already said yes to you.`,
+  /** C2: the promise chip on your side, one name or `offeredCount`. */
+  promisedChipAria: (fs: readonly Name[]) => personText`Promised to ${joinNames(fs, " and ")}. Show details`,
+  promisedPop: { title: "Promised to", line: (day: string) => `Your yes · ${day}`, open: "Open ›" },
   inAria: (card: string, price?: string) =>
     price ? `${card}, ${price} is in the trade. Select to take it out` : `${card} is in the trade. Select to take it out`,
   onTheirWishlist: (f: Name) => personText`${f} wants it`,
