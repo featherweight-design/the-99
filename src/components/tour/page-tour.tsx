@@ -3,7 +3,7 @@
 // The page tours' shared run (walkthroughs plan `2026-11-29-walkthroughs.md`): Collection's (PR C) and the deck page's
 // (PR D) are this with their own stops and copy. Stops never navigate: each control is lit, never entered (decision 2).
 // The stop list is fixed when the run opens, from the targets that are drawn then (decision 3), so a control the page
-// leaves out is never a stop. Stop 1's foot says Close to skip (`tourCopy.skipFoot`); a lone card has none.
+// leaves out is never a stop. No card carries a foot line (discovery r4): the ✕, named Close to skip, is the way out.
 //
 // It opens as Home's does: once the page has settled, plus `ARRIVE_MS`, with nothing open over it, and opening takes the
 // visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
@@ -26,7 +26,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { spendPageTourAction } from "../../app/page-tour-actions";
 import { useLiveQuery } from "../../lib/commanders/live-query";
-import { TOUR_PARAM, tourCopy } from "../../lib/copy/discovery";
+import { TOUR_PARAM } from "../../lib/copy/discovery";
 import type { CatchUpStop, PageTourKey } from "../../lib/discovery/page-tours";
 import type { TargetId } from "../../lib/discovery/targets";
 import { PICTURE_FOCUS, phoneDock, tourPictureSrc, type Picture } from "../../lib/discovery/tour-steps";
@@ -237,7 +237,6 @@ function PageTourCard<K extends string>({
   const targets = useTargets();
   const tour = useTourRun({ stops, desktop, dock, onEscape: onEnd });
   const stop = tour.stop as PageTourStop<K>;
-  const { index } = tour;
 
   // Each stop brings its control into view (decision 13), sideways too when a phone's row has scrolled it out, and
   // leaves the card its room: the band the control must land in ends where the card begins. On the phone the card docks
@@ -262,9 +261,6 @@ function PageTourCard<K extends string>({
   }, [targets, stop.target, stop.place, desktop]);
 
   const step = copy.steps[stop.key];
-  // Stop 1 says only how to skip; no card ends on a foot after that, and a lone card (one stop, a catch-up always) has
-  // none: its ✕ is the close.
-  const foot = index === 0 && tour.stops.length > 1 ? tourCopy.skipFoot : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard
@@ -291,7 +287,6 @@ function PageTourCard<K extends string>({
           <span className="mt-[6px] font-mono text-[10px] text-[color:var(--fg-faint)]">{step.picture}</span>
         </>
       )}
-      {foot && <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{foot}</p>}
     </TourCard>
   );
 }

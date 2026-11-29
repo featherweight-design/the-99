@@ -1,0 +1,33 @@
+{
+  "feature": "Tours: no foot line on any card, the ✕ named Close to skip (discovery r4) (lone card, desktop)",
+  "note": "The Pods catch-up at desktop width, shot alone after resetting pods_stop_seen_at to null (see tours-close-to-skip.json).",
+  "out": "contact-sheets/tours-close-to-skip-lone-desktop",
+  "shares": [
+    {
+      "binding": "TourCard",
+      "module": "src/components/tour/tour-card"
+    },
+    {
+      "binding": "PageTour",
+      "module": "src/components/tour/page-tour"
+    }
+  ],
+  "rows": [
+    {
+      "id": "friends-pods-catch-up",
+      "label": "/friends, the Pods catch-up (lone card): no foot, ✕ named Close to skip",
+      "view": "src/components/social/friends-tour.tsx",
+      "binding": "PageTour",
+      "widths": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "goto": "/friends",
+          "waitDialog": "The people you play with",
+          "settle": 1200
+        }
+      ]
+    }
+  ]
+}

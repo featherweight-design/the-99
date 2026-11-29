@@ -128,11 +128,11 @@ async function run(page: Page, label: string, width: number, height: number) {
     } else {
       check(`${label} stop ${i + 1} (${stop}) the card docks below the control`, card.y > ring.y + ring.h, `card top ${card.y.toFixed(1)}, ring foot ${(ring.y + ring.h).toFixed(1)}`);
     }
-    // Hugh's walkthrough (2026-11-29): stop 1 ends on "Close to skip" alone, and no later card carries a foot line.
+    // Discovery r4: no card carries a foot line, stop 1 included; the ✕ (named Close to skip) is the way out.
     {
       const words = (await page.locator(`[data-tour-card="${stop}"]`).first().textContent()) ?? "";
       const foot = /stops? ·|See this tour again|skips the tour/.test(words);
-      check(`${label} stop ${i + 1} (${stop}) ${i === 0 ? "carries only the Close to skip foot" : "ends at its buttons, with no foot"}`, i === 0 ? words.includes("Close to skip") && !foot : !words.includes("Close to skip") && !foot, words.slice(-120));
+      check(`${label} stop ${i + 1} (${stop}) ends at its buttons, with no foot`, !words.includes("Close to skip") && !foot, words.slice(-120));
     }
     const finish = page.locator(`[data-tour-card="${stop}"]`).getByRole("button", { name: "Finish", exact: true });
     if ((await finish.count()) === 1) {

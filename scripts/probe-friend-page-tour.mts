@@ -11,7 +11,7 @@
 //   5. About › Friends' `Tour a friend's page →` press lands on a friend's page with the tour open and `?tour=1`
 //      stripped, and a direct `/friends/<id>?tour=1` replays it;
 //   6. the catch-ups: with the tour spent and both catch-up marks null, each open plays at most one lone card
-//      (`data-tour-lone`, ✕ labelled `Close`), Decks before Spares (decision 24), each only when that tab was a stop in
+//      (`data-tour-lone`, ✕ labelled `Close to skip`), Decks before Spares (decision 24), each only when that tab was a stop in
 //      step 1, and a third open plays nothing.
 // Writes only its own account's `user_prefs` marks (friend_page_tour_seen_at, friend_decks_stop_seen_at,
 // friend_spares_stop_seen_at), resetting them through `PROBE_DATABASE_URL` (the dev server's database), which is refused
@@ -186,7 +186,7 @@ async function walk(page: Page, label: string, desktop: boolean): Promise<Stop[]
 }
 
 const skip = (page: Page) =>
-  page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click().catch(() => {});
+  page.locator("[data-tour-card]").first().getByRole("button", { name: "Close to skip", exact: true }).click().catch(() => {});
 
 /** The lone card an open plays, or null when nothing opens. */
 async function loneStop(page: Page, label: string): Promise<string | null> {
@@ -199,7 +199,7 @@ async function loneStop(page: Page, label: string): Promise<string | null> {
   const inset = card && finish ? card.x + card.width - (finish.x + finish.width) : null;
   const lead = card && finish ? finish.x - card.x : null;
   check(`${label} the ${stop} catch-up's Finish sits at the right`, inset !== null && lead !== null && inset < lead, `right inset ${inset?.toFixed(1)}, left ${lead?.toFixed(1)}`);
-  await lone.getByRole("button", { name: "Close", exact: true }).click();
+  await lone.getByRole("button", { name: "Close to skip", exact: true }).click();
   await page.locator("[data-tour-scrim]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
   return stop;
 }

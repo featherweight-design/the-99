@@ -41,13 +41,14 @@ const card = () => screen.getByRole("dialog");
 const diamonds = () => within(card()).getByRole("img", { name: tourCopy.progressAria(1, 1) });
 
 describe("TourCard lone mode (walkthroughs decision 23)", () => {
-  it("draws a one-stop run as the lone card: the place alone, Close, no diamonds, Finish alone", () => {
+  it("draws a one-stop run as the lone card: the place alone, Close to skip, no diamonds, Finish alone", () => {
     const onEnd = vi.fn();
     mount({ stops: ONE, onEnd });
     expect(card()).toHaveAttribute("data-tour-lone");
     expect(within(card()).getByText(PLACE)).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
-    expect(within(card()).queryByRole("button", { name: tourCopy.skip })).toBeNull();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    // One ✕, named as on every card (discovery r4): the lone card has no name of its own for it.
+    expect(within(card()).getAllByRole("button", { name: tourCopy.skip })).toHaveLength(1);
     // The diamond row is hidden but keeps its label for a screen reader.
     expect(diamonds()).toHaveClass("sr-only");
     expect(diamonds().children).toHaveLength(0);
@@ -60,15 +61,15 @@ describe("TourCard lone mode (walkthroughs decision 23)", () => {
   it("draws a catch-up with the New kicker", () => {
     mount({ stops: ONE, catchUp: true, onEnd: vi.fn() });
     expect(within(card()).getByText(toursCopy.lone.kicker(PLACE))).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
     expect(diamonds()).toHaveClass("sr-only");
     expect(within(card()).queryByRole("button", { name: tourCopy.next })).toBeNull();
   });
 
-  it("ends the lone card on Close", () => {
+  it("ends the lone card on Close to skip", () => {
     const onEnd = vi.fn();
     mount({ stops: ONE, onEnd });
-    fireEvent.click(within(card()).getByRole("button", { name: toursCopy.lone.close }));
+    fireEvent.click(within(card()).getByRole("button", { name: tourCopy.skip }));
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 

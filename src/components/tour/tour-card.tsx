@@ -11,7 +11,7 @@
 // halo ring and the dialog.
 //
 // Lone mode (decision 23) is a mode of this card, never a second component: a catch-up stop playing alone, or a run of
-// one stop. Its kicker has no count, its ✕ is labelled `Close`, the diamond row is hidden but keeps its `Step 1 of 1`
+// one stop. Its kicker has no count, its ✕ is labelled `Close to skip`, the diamond row is hidden but keeps its `Step 1 of 1`
 // label, and Finish stands alone.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
@@ -272,7 +272,7 @@ export function TourCard({
             <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{kicker}</span>
             <button
               type="button"
-              aria-label={lone ? toursCopy.lone.close : tourCopy.skip}
+              aria-label={tourCopy.skip}
               onClick={onEnd}
               className="-my-[10px] -mr-[12px] h-[44px] w-[44px] flex-none rounded-[8px] text-[15px] text-[color:var(--fg-faint)] focus-visible:text-[color:var(--fg)] focus-visible:shadow-[0_0_0_2px_var(--accent)] focus-visible:outline-none md:-my-[6px] md:-mr-[8px] md:h-[32px] md:w-[32px] md:text-[13px]"
             >

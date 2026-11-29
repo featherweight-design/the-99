@@ -212,13 +212,12 @@ export const TOUR_HREF = `/?${TOUR_PARAM}=1`;
 export const tourCopy = {
   kicker: (stepNumber: number, stepCount: number, place: string) => `${stepNumber} of ${stepCount} · ${place}`,
   progressAria: (stepNumber: number, stepCount: number) => `Step ${stepNumber} of ${stepCount}`,
-  skip: 'Skip the tour',
+  /** The ✕'s accessible name on every tour card, the lone card included (discovery r4: no card carries a foot line). */
+  skip: 'Close to skip',
   back: 'Back',
   next: 'Next',
   finish: 'Finish',
   litAria: (control: string) => `Pointing at ${control}.`,
-  /** Step 1's foot on every tour (Hugh's walkthrough, 2026-11-29): no stop count, no time. */
-  skipFoot: 'Close to skip',
   lit: {
     collection: 'Add your collection',
     /** The tour taken again on a dashboard (R3·2): step 1 points at the Collection slot. */

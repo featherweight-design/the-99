@@ -265,7 +265,8 @@ describe("FirstRunTour", () => {
     ];
     render(<Home credits={credits} />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 4; i++) next();
     expect(within(card()).getByText("5 of 7 · Credits")).toBeInTheDocument();
     expect(card().getAttribute("data-tour-card")).toBe("credits");
@@ -278,10 +279,11 @@ describe("FirstRunTour", () => {
     expect(within(card()).getByText("6 of 7 · Your look")).toBeInTheDocument();
   });
 
-  it("without rows it keeps the shipped six, and its foot says only Close to skip", async () => {
+  it("without rows it keeps the shipped six, with no foot line (discovery r4)", async () => {
     render(<Home />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     expect(card()).not.toHaveTextContent(/stops|about a minute/);
     expect(screen.queryByText(tourCopy.steps.credits.title)).toBeNull();
   });
@@ -516,7 +518,8 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
   it("comes last when the header's slot draws, lights it, and marks the fallback row seen", async () => {
     render(<Home install="safari" />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 6; i++) next();
     expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.title)).toBeInTheDocument();
@@ -537,7 +540,8 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     const credits: TourCredits = [{ id: "overview", name: "Overview", short: "each", cost: "Fixture cost" }];
     render(<Home credits={credits} install="android" />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 7; i++) next();
     expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(/Your phone asks once\./)).toBeInTheDocument();

@@ -12,7 +12,7 @@
 //   5. About › Friends' `Take the tour →` press lands on `/friends` with the tour open and `?tour=1` stripped, and a
 //      direct `/friends?tour=1` replays it;
 //   6. the Pods catch-up: with the tour spent and the Pods mark null, a reader who has a friend or pod sees one lone
-//      card (`data-tour-lone`, kicker `New · Friends`, ✕ labelled `Close`) over Pods, and a reload does not reopen it.
+//      card (`data-tour-lone`, kicker `New · Friends`, ✕ labelled `Close to skip`) over Pods, and a reload does not reopen it.
 //      Skipped, with a note, on an account with no friend and no pod (Pods is not drawn): use an account that has one.
 // Writes only its own account's `user_prefs` marks (friends_tour_seen_at, pods_stop_seen_at), resetting them through
 // `PROBE_DATABASE_URL` (the dev server's database), which is refused on production, staging and local-dev by
@@ -167,11 +167,11 @@ async function walk(page: Page, label: string, desktop: boolean, expectPods: boo
       const progress = (await page.locator(`[data-tour-card="${stop}"] [role="img"]`).first().getAttribute("aria-label")) ?? "";
       check(`${label} the stop count reads ${expected.length}`, progress === `Step 1 of ${expected.length}`, progress);
     }
-    // Hugh's walkthrough (2026-11-29): stop 1 ends on "Close to skip" alone, and no later card carries a foot line.
+    // Discovery r4: no card carries a foot line, stop 1 included; the ✕ (named Close to skip) is the way out.
     {
       const words = (await page.locator(`[data-tour-card="${stop}"]`).first().textContent()) ?? "";
       const foot = /stops? ·|See this tour again|skips the tour/.test(words);
-      check(`${label} stop ${i + 1} (${stop}) ${i === 0 ? "carries only the Close to skip foot" : "ends at its buttons, with no foot"}`, i === 0 ? words.includes("Close to skip") && !foot : !words.includes("Close to skip") && !foot, words.slice(-120));
+      check(`${label} stop ${i + 1} (${stop}) ends at its buttons, with no foot`, !words.includes("Close to skip") && !foot, words.slice(-120));
     }
     const finish = page.locator(`[data-tour-card="${stop}"]`).getByRole("button", { name: "Finish", exact: true });
     if ((await finish.count()) === 1) {
@@ -203,7 +203,7 @@ async function run(page: Page, label: string, width: number, height: number) {
   await setMarks(page, "null", "null");
   await visit(page, "/friends");
   if (await cardOpens(page)) {
-    await page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click();
+    await page.locator("[data-tour-card]").first().getByRole("button", { name: "Close to skip", exact: true }).click();
     const closed = await page.locator("[data-tour-scrim]").waitFor({ state: "detached", timeout: 5_000 }).then(() => true, () => false);
     check(`${label} ✕ ends the tour`, closed);
     await page.evaluate(() => sessionStorage.clear());
@@ -220,12 +220,12 @@ async function run(page: Page, label: string, width: number, height: number) {
     await page.waitForURL((u) => u.pathname === "/friends", { timeout: 20_000 });
     check(`${label} the press opens the tour`, await cardOpens(page));
     check(`${label} the ask is stripped from the address bar`, !new URL(page.url()).searchParams.has("tour"), page.url().replace(BASE, ""));
-    await page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click();
+    await page.locator("[data-tour-card]").first().getByRole("button", { name: "Close to skip", exact: true }).click();
   }
   await page.evaluate(() => sessionStorage.clear());
   await visit(page, "/friends?tour=1");
   check(`${label} /friends?tour=1 replays the tour`, await cardOpens(page));
-  await page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click().catch(() => {});
+  await page.locator("[data-tour-card]").first().getByRole("button", { name: "Close to skip", exact: true }).click().catch(() => {});
 
   // 6: the Pods catch-up.
   if (!expectPods) {
@@ -244,7 +244,7 @@ async function run(page: Page, label: string, width: number, height: number) {
     const m = await measure(page, "pods");
     check(`${label} the catch-up's target is in view`, !!m.control && m.control.y >= -1 && m.control.y < m.vh, `target ${fmt(m.control)}`);
     if (desktop && m.control && m.card) check(`${label} the catch-up's card covers none of the target`, !overlaps(m.card, m.control), `card ${fmt(m.card)}, target ${fmt(m.control)}`);
-    await lone.getByRole("button", { name: "Close", exact: true }).click();
+    await lone.getByRole("button", { name: "Close to skip", exact: true }).click();
     await page.evaluate(() => sessionStorage.clear());
     await visit(page, "/friends");
     check(`${label} a reload does not reopen the catch-up`, !(await cardOpens(page, 3_000)));
