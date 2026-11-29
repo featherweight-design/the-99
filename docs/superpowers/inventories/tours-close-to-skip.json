@@ -1,0 +1,33 @@
+{
+  "feature": "Tours: no foot line on any card, the ✕ named Close to skip (discovery r4)",
+  "note": "Discovery r4 drops every tour card's foot line and names the ✕ \"Close to skip\" on every card. Three cards stand for the rest: Home's first-run tour (TourCard directly), Collection's tour stop 1 (a multi-stop page tour, where #3514 drew the one foot) and the Pods catch-up (the lone card). The catch-up needs a friend, `friends_tour_seen_at` set and `pods_stop_seen_at` null: seed `scripts/seed-trade-sheet-fixture.mts` on the scratch branch, reset the two marks, and shoot the catch-up one width at a time (it stamps itself on show). Its desktop cell is `tours-close-to-skip-lone-desktop.json`, run after a second reset.",
+  "out": "contact-sheets/tours-close-to-skip",
+  "shares": [
+    { "binding": "TourCard", "module": "src/components/tour/tour-card" },
+    { "binding": "PageTour", "module": "src/components/tour/page-tour" }
+  ],
+  "rows": [
+    {
+      "id": "home-tour",
+      "label": "/ : Home's tour taken again, step 1 (no foot, ✕ named Close to skip)",
+      "view": "src/components/discovery/first-run-tour.tsx",
+      "binding": "TourCard",
+      "steps": [{ "goto": "/?tour=1", "expectRedirect": "/", "waitDialog": "Start with what you own", "settle": 1200 }]
+    },
+    {
+      "id": "collection-tour-1",
+      "label": "/collection, tour stop 1 (where #3514 drew the foot: none now)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "binding": "PageTour",
+      "steps": [{ "goto": "/collection?tour=1", "expectRedirect": "/collection", "waitDialog": "Everything you own", "settle": 1200 }]
+    },
+    {
+      "id": "friends-pods-catch-up",
+      "label": "/friends, the Pods catch-up (lone card): no foot, ✕ named Close to skip",
+      "view": "src/components/social/friends-tour.tsx",
+      "binding": "PageTour",
+      "widths": ["phone"],
+      "steps": [{ "goto": "/friends", "waitDialog": "The people you play with", "settle": 1200 }]
+    }
+  ]
+}
