@@ -254,6 +254,8 @@ function tourShots(f) {
     // Torin's wishlist, shot with the cart frames (it needs the cart stage).
     "tour-wishlist": {
       path: `/friends/${f.wishlistFriend}/wishlist`,
+      // From the wishlist's own head down (the page's only h2), not Torin's header above it.
+      at: `${PAGE} h2`,
       steps: async () => {
         if (!f.wishlistFriend) throw new Error("tour-wishlist is Torin's wishlist: run the cart stage (pnpm fixtures:about:cart) first");
       },
