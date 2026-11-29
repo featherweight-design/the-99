@@ -3,7 +3,7 @@
 // Hugh's face, the band, the letter's pulled-out line and the signature; the italic signature face loads only once the
 // note opens; the band's loops run, and under prefers-reduced-motion nothing animates; the ✕ closes it. It also
 // photographs the row, the note's top and its foot into PROBE_SHEET (default: the OS temp dir) for the contact sheet.
-// Opening About records the visit in the account's `user_prefs`, so point `.env`'s DATABASE_URL at a scratch branch.
+// Opening About records the visit in the probe account's own `user_prefs` row: point DATABASE_URL at local-dev or a scratch branch.
 //
 //   PROBE_BASE=http://localhost:3347 PROBE_SHEET=<dir> pnpm probe:creator-note
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
