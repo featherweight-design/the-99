@@ -87,8 +87,17 @@ async function setMarks(page: Page, tour: Mark, decks: Mark, spares: Mark) {
   await page.evaluate(() => sessionStorage.clear()).catch(() => {});
 }
 
-/** A friend's page: the account's own friend links, read on the probe's own database. */
+/**
+ * A friend's page: `PROBE_FRIEND_PUBLIC_ID` when set (a friend sharing a deck, a wishlist and spares walks every stop;
+ * the About fixture's Torin does), else the first of the account's own friend links, read on the probe's own database.
+ */
 async function findFriend(): Promise<string | null> {
+  const named = process.env.PROBE_FRIEND_PUBLIC_ID;
+  if (named) {
+    const held = await sql`select 1 from friend_links fl join social_profiles sp on sp.user_id = fl.friend_user_id
+      where fl.user_id = ${userId} and sp.public_id::text = ${named}`;
+    return held.length ? `/friends/${encodeURIComponent(named)}` : null;
+  }
   const rows = await sql`select sp.public_id from friend_links fl
     join social_profiles sp on sp.user_id = fl.friend_user_id
     where fl.user_id = ${userId} order by sp.public_id limit 1`;
