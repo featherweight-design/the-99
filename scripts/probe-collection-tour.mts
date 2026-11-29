@@ -8,8 +8,8 @@
 //   3. at 1300 each card sits under its control (decision 13's `under`: its top 18px below the ring, within 2px) and
 //      keeps 14px from the frame; at 390 it docks above the tab bar, below the strip;
 //   4. Finish closes the tour and leaves no scrim.
-// Read-only: a retake opens whatever the stamp says, and its spend writes only while the stamp is null. Needs an
-// account with cards in (the alpha-test account on a scratch branch from local-dev).
+// Writes once: a retake opens whatever the stamp says, and its spend stamps `user_prefs.collection_tour_seen_at` while
+// it is null. Run it on a scratch branch made from local-dev, never local-dev itself, with an account that has cards in.
 //   PROBE_BASE=http://localhost:3217 E2E_AUDIT_USER_EMAIL=alpha-test+clerk_test@the99.app tsx scripts/probe-collection-tour.mts
 // Fails with the stops placed `beside`: check 3 on every desktop stop, and stop 6's card over `Add +`.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";

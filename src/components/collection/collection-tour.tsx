@@ -10,7 +10,8 @@
 // visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
 // it; a claim that fails outright opens it anyway (decision 18). Asked for again (`?tour=1`, About › Collection's head
 // press), it opens whatever the stamp says, and the parameter is stripped through `mirrorUrl`. A per-tab spent mark keeps a
-// restored page from running it twice (decision 14).
+// restored page from running it twice (decision 14). Nothing is claimed until a stop is drawn, so a page with no strip
+// keeps its tour. A reader who leaves while the claim is in flight has spent it, as on Home: the claim is the spend.
 //
 // Mounted by the Collection layout, with `due` from the server: cards in, and the tour unspent.
 
@@ -90,6 +91,7 @@ export function CollectionTour({ due, cards }: { due: boolean; cards: boolean })
 
 function CollectionTourOpen({ again }: { again: boolean }) {
   const { userId: account } = useAuth();
+  const targets = useTargets();
   const [phase, setPhase] = useState<"waiting" | "claiming" | "running" | "done">(() => (!again && spentHere(account) ? "done" : "waiting"));
   const claimed = useRef(false);
   const [armed, setArmed] = useState(0);
@@ -97,6 +99,7 @@ function CollectionTourOpen({ again }: { again: boolean }) {
   useEffect(() => {
     if (phase !== "waiting") return;
     let timer: number | undefined;
+    const drawn = new AbortController();
     const clear = () =>
       document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0;
     const open = () => {
@@ -109,6 +112,11 @@ function CollectionTourOpen({ again }: { again: boolean }) {
       timer = window.setTimeout(() => {
         if (!clear()) return;
         if (claimed.current) return open();
+        // Nothing drawn to light yet: wait, unclaimed, for the strip's Cards tab, then arm again.
+        if (!COLLECTION_TOUR_STOPS.some((s) => targets?.targetRect(s.target))) {
+          void targets?.whenTarget(COLLECTION_TOUR_STOPS[0].target, Infinity, drawn.signal).then((el) => el && arm());
+          return;
+        }
         // A retake opens whatever the stamp says; the spend still runs, and writes only while the stamp is null.
         if (again) {
           claimed.current = true;
@@ -145,8 +153,9 @@ function CollectionTourOpen({ again }: { again: boolean }) {
       window.removeEventListener("load", settled);
       document.removeEventListener("visibilitychange", arm);
       off();
+      drawn.abort();
     };
-  }, [phase, account, armed, again]);
+  }, [phase, account, armed, again, targets]);
 
   if (phase === "running") return <CollectionTourRun onEnd={() => setPhase("done")} />;
   return null;
