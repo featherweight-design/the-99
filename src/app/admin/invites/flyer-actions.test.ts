@@ -36,10 +36,10 @@ beforeEach(() => {
 });
 
 describe("makeCode", () => {
-  it("makes a new group named from the store with daily credits 3, then the code in it", async () => {
+  it("makes a new group named from the store with one daily credit, then the code in it", async () => {
     expect(await makeCode(" Mox Boston ", null)).toEqual({ ok: true, code: "MOX4QK" });
     expect(gate).toHaveBeenCalledTimes(1);
-    expect(writeGroup).toHaveBeenCalledWith("u_hugh", null, { name: "mox-boston", dailyAllowance: 3, members: [] });
+    expect(writeGroup).toHaveBeenCalledWith("u_hugh", null, { name: "mox-boston", dailyAllowance: 1, members: [] });
     expect(makeFlyerCode).toHaveBeenCalledWith("u_hugh", { store: "Mox Boston", groupId: G });
     expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
