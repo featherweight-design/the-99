@@ -88,6 +88,7 @@
     "probe:printing-x-over-tiles": "node scripts/probe-printing-x-over-tiles.mjs",
     "probe:deck-keys-box": "node scripts/probe-deck-keys-box.mjs",
     "probe:surface-keys-box": "node scripts/probe-surface-keys-box.mjs",
+    "probe:wishlist-fold": "node scripts/probe-wishlist-fold.mjs",
     "probe:precons-pick-overflow": "node scripts/probe-precons-pick-overflow.mjs",
     "probe:launch-scrollbar": "node scripts/probe-launch-scrollbar.mjs",
     "probe:tab-navs": "node scripts/probe-tab-navs.mjs",
