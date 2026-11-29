@@ -9,7 +9,11 @@ export type StepKey = "collection" | "commanders" | "decks" | "buying" | "credit
 /** What the cutout is drawn around, which sets its room and its corner. */
 export type CutoutKind = "card" | "slot" | "account" | "banner";
 /** Where the card sits at desktop, relative to the lit control. */
-export type Placement = "below-end" | "beside" | "beside-foot" | "below-start";
+/**
+ * `under` is the page tours' (walkthroughs plan, decision 13; boards `scratch-gen/gen_r6.py`): 18px under the slot's
+ * cutout, left-aligned to the control, right-aligned to it when left-aligned would leave the frame.
+ */
+export type Placement = "below-end" | "beside" | "beside-foot" | "below-start" | "under";
 export type Picture = "tour-commanders" | "tour-decks" | "tour-shopping";
 /**
  * A tour picture in the reader's theme (R2·4 captures all three in every theme, and its coverage test fails the build
@@ -156,6 +160,11 @@ export function placeCard(place: Placement, rect: Box | null, card: { w: number;
       return { x: clamp(rect.x + rect.w + BESIDE, FRAME, maxX), y: clamp(maxY, FRAME, maxY) };
     case "below-start":
       return { x: clamp(rect.x, FRAME, maxX), y: clamp(rect.y + rect.h + 18, FRAME, maxY) };
+    case "under": {
+      // The slot cutout's 5px of room, then the 18px gap: 23 under the control's own box.
+      const x = rect.x + card.w <= frame.w - FRAME ? rect.x : rect.x + rect.w - card.w;
+      return { x: clamp(x, FRAME, maxX), y: clamp(rect.y + rect.h + ROOM.slot.pad + 18, FRAME, maxY) };
+    }
     case "below-end": {
       const below = rect.y + rect.h + FRAME;
       // Below when it fits, else above, else as low as the frame allows.

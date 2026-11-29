@@ -20,6 +20,13 @@ export const TOUR_TARGETS = [
   "tour:welcome",
   "tour:friends",
   "tour:install",
+  // Collection's tour (walkthroughs plan, PR C): its five tabs and Add cards.
+  "tour:collection-cards",
+  "tour:collection-sets",
+  "tour:collection-proxies",
+  "tour:collection-history",
+  "tour:collection-wishlist",
+  "tour:collection-add",
 ] as const;
 
 export type TargetId = MomentId | (typeof TOOL_TARGETS_WITHOUT_MOMENT)[number] | (typeof TOUR_TARGETS)[number];

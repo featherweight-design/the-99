@@ -1,6 +1,6 @@
 {
   "feature": "Walkthroughs: the page tours on one TourCard (Home, Collection, deck, Friends, a friend's page, catch-ups)",
-  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`); `check:shared` holds each row's view to importing it, so a row joins this file only once its route mounts a tour. At PR A only Home's tour is mounted: its row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it.",
+  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`); `check:shared` holds each row's view to importing it, so a row joins this file only once its route mounts a tour. Home's row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it. PR C adds Collection's tour (stops 1, 4 and 6, retaken from About › Collection's head press) and that press.",
   "out": "contact-sheets/walkthroughs",
   "shares": {
     "binding": "TourCard",
@@ -17,6 +17,83 @@
           "expectRedirect": "/",
           "waitDialog": "Start with what you own",
           "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-1",
+      "label": "/collection : Collection's tour taken again, stop 1 Cards (PR C)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-4",
+      "label": "/collection : stop 4 History",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "waitDialog": "Every change, and a way back",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "collection-tour-6",
+      "label": "/collection : stop 6 Add cards, last foot",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Next$"
+        },
+        {
+          "waitDialog": "New cards, as you get them",
+          "settle": 800
         }
       ]
     }

@@ -4,22 +4,27 @@ import type { ReactElement } from "react";
 // The head's collection-edit props (editing, the sheet's way into Precons I own, scanning) are always on: the retired
 // COLLECTION_EDIT_ENABLED is never read.
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
+const m = vi.hoisted(() => ({ cards: 4, seen: null as Date | null }));
 vi.mock("../../../lib/home/summary", () => ({
-  getCollectionStats: async () => ({ uniqueCards: 4, totalCards: 4 }),
+  getCollectionStats: async () => ({ uniqueCards: m.cards, totalCards: m.cards }),
   getCollectionLastUpdated: async () => null,
 }));
 vi.mock("../../../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../../../lib/collection/history", () => ({ collectionHasHistory: async () => false }));
 vi.mock("../../../components/collection/collection-place-head", () => ({ CollectionPlaceHead: () => null }));
 vi.mock("../../../components/collection/collection-content-scope", () => ({ CollectionContentScope: () => null }));
+vi.mock("../../../lib/discovery/page-tours", () => ({ readPageTours: async () => ({ collection: m.seen }) }));
+vi.mock("../../../components/collection/collection-tour", () => ({ CollectionTour: () => null }));
 
 import CollectionListLayout from "./layout";
 import { CollectionPlaceHead } from "../../../components/collection/collection-place-head";
+import { CollectionTour } from "../../../components/collection/collection-tour";
 
-const head = async () => {
+const childOf = async (type: unknown) => {
   const el = (await CollectionListLayout({ children: null })) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>;
-  return el.props.children.find((c) => c.type === CollectionPlaceHead)!;
+  return el.props.children.find((c) => c.type === type)!;
 };
+const head = () => childOf(CollectionPlaceHead);
 
 describe("the collection layout: collection editing (S18)", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -37,5 +42,26 @@ describe("the collection layout: the Wishlist tab (Social R2)", () => {
   it("is always drawn: the retired SOCIAL_WISHLIST_ENABLED is never read", async () => {
     vi.stubEnv("SOCIAL_WISHLIST_ENABLED", "");
     expect((await head()).props.wishlistEnabled).toBe(true);
+  });
+});
+
+describe("the collection layout: Collection's tour (walkthroughs plan, PR C)", () => {
+  afterEach(() => {
+    m.cards = 4;
+    m.seen = null;
+  });
+
+  it("is due with cards in and the tour unspent", async () => {
+    expect((await childOf(CollectionTour)).props).toEqual({ due: true, cards: true });
+  });
+
+  it("is not due once spent, and a retake still has cards to tour", async () => {
+    m.seen = new Date("2026-11-28T00:00:00Z");
+    expect((await childOf(CollectionTour)).props).toEqual({ due: false, cards: true });
+  });
+
+  it("is never due, and takes no retake, on an empty collection", async () => {
+    m.cards = 0;
+    expect((await childOf(CollectionTour)).props).toEqual({ due: false, cards: false });
   });
 });

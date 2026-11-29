@@ -1,16 +1,16 @@
 {
-  "feature": "Walkthroughs: the routes later tours land on, as they stand at PR A",
+  "feature": "Walkthroughs: the routes later tours land on, and About's head presses",
   "note": "No tour is mounted on these routes at PR A, so no row has a view for `check:shared` and this file declares no `shares`. Each row's label names the PR that mounts its tour; that PR moves the row into `walkthroughs.json` with its view. The friend-page row needs a friend: seed a scratch branch made from local-dev with `scripts/seed-trade-sheet-fixture.mts` for the signed-in reader and export the `RIN_PUBLIC_ID` it prints. The deck row opens `DECK_ID`, any deck the signed-in reader owns.",
   "out": "contact-sheets/walkthroughs-routes",
   "rows": [
     {
-      "id": "collection-route",
-      "label": "/collection : no tour at A (Collection tour, PR C)",
+      "id": "about-collection-press",
+      "label": "/about/collection : the head's Take the tour → (PR C)",
       "steps": [
         {
-          "goto": "/collection",
-          "wait": "h1",
-          "settle": 1500
+          "goto": "/about/collection",
+          "wait": "[data-tour-again]",
+          "settle": 1200
         }
       ]
     },

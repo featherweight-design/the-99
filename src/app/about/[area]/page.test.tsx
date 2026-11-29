@@ -19,6 +19,8 @@ const m = vi.hoisted(() => ({
   }),
   seen: { version: 16, ids: [] as string[] },
   asked: [] as (readonly string[] | undefined)[],
+  cards: 0,
+  stats: vi.fn(async () => ({ uniqueCards: m.cards, totalCards: m.cards })),
 }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
@@ -42,6 +44,7 @@ vi.mock("../../../lib/discovery/showcase-input", async () => {
 vi.mock("../../../lib/about/back-read", () => ({
   ownDeckName: vi.fn(async (_userId: string, deckId: string | null) => (deckId === "0b6c2f4e-1111-4222-8333-444455556666" ? "Sai" : null)),
 }));
+vi.mock("../../../lib/home/summary", () => ({ getCollectionStats: m.stats }));
 vi.mock("next/navigation", () => ({ notFound: m.notFound, usePathname: () => "/about/decks", useRouter: () => ({ refresh: () => {} }) }));
 
 import AboutAreaRoute from "./page";
@@ -49,6 +52,8 @@ import { AreaPage, type AreaSection } from "../../../components/about/pages/area
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 import { afterVisit, heldAnswer, seenKeysOf, visibleSections } from "../../../lib/about/pages-visible";
 import type { Landable } from "../../../lib/discovery/page-tools";
+import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { tourAgainCopy } from "../../../lib/copy/discovery";
 
 type El = ReactElement<{
   area: string;
@@ -56,6 +61,7 @@ type El = ReactElement<{
   landable: Landable;
   initialLit: string | null;
   back: { from: string; screen: string } | null;
+  tours: readonly { href: string; label: string }[];
 }>;
 /** The route's two children: the page, and the visit it records once open (PR 6b). */
 const route = async (area: string, query: Record<string, string | string[]> = {}) => {
@@ -71,6 +77,7 @@ beforeEach(() => {
   m.seen = { version: 16, ids: [] };
   m.env = ALL_ON;
   m.theme = "amonkhet";
+  m.cards = 0;
   m.requestFlags.mockImplementation(async () => m.env);
 });
 
@@ -362,3 +369,26 @@ describe("/about/[area], the visit (PR 6b)", () => {
   });
 });
 
+describe("/about/[area]: the head's tour press (walkthroughs plan, PR C)", () => {
+  it("draws Collection's Take the tour → for a reader with cards, after the line, to the tour on the Cards tab", async () => {
+    m.cards = 3;
+    const el = await draw("collection");
+    expect(el.props.tours).toEqual([{ href: COLLECTION_TOUR_HREF, label: tourAgainCopy.aboutPress }]);
+    const html = renderToStaticMarkup(el);
+    const press = html.match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
+    expect(press?.[0]).toContain(`href="${COLLECTION_TOUR_HREF}"`);
+    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+  });
+
+  it("is absent, never greyed, with no cards to tour (decision 7)", async () => {
+    const el = await draw("collection");
+    expect(el.props.tours).toEqual([]);
+    expect(renderToStaticMarkup(el)).not.toContain("data-tour-again");
+  });
+
+  it("reads the collection on Collection's page alone", async () => {
+    m.cards = 3;
+    expect((await draw("decks")).props.tours).toEqual([]);
+    expect(m.stats).not.toHaveBeenCalled();
+  });
+});

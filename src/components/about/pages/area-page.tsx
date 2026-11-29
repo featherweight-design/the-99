@@ -12,7 +12,10 @@
 // each kicker names the section's place among the ones this reader is drawn, "Decks · screen 2 of 4", in the accent.
 // One page dock for the phone's docked labels (`pin-dock.tsx`).
 
+import Link from "next/link";
 import { PlaceStrip, type PlaceTab } from "../../place/place-strip";
+import { PendingReporter } from "../../shell/pending-reporter";
+import { TOUCH_HIT } from "../../ui/touch-hit";
 import { ABOUT_AREAS, ABOUT_PAGE_STRINGS, type AboutArea } from "../../../lib/copy/about-pages";
 import { Fragment } from "react";
 import { aboutMenuCopy } from "../../../lib/copy/about";
@@ -43,7 +46,7 @@ export type AreaSection = {
 const TABS: readonly PlaceTab[] = ABOUT_AREAS.map((a) => ({ place: a.id, href: `/about/${a.id}`, label: a.name }));
 
 export function AreaPage({
-  area, sections, theme, landable = {}, initialLit = null, back = null,
+  area, sections, theme, landable = {}, initialLit = null, back = null, tours = [],
 }: {
   area: AboutArea;
   sections: readonly AreaSection[];
@@ -55,6 +58,11 @@ export function AreaPage({
   initialLit?: string | null;
   /** The ?'s way back: the validated `from` and the screen it names, or null when the request carried none. */
   back?: { from: string; screen: string } | null;
+  /**
+   * The head's tour presses (walkthroughs plan, line 19), after the line as About's own `Take the tour →` is drawn. The
+   * page decides them: a press with nothing to tour is absent, never greyed (decision 7).
+   */
+  tours?: readonly { href: string; label: string }[];
 }) {
   const copy = ABOUT_AREAS.find((a) => a.id === area)!;
   return (
@@ -75,7 +83,22 @@ export function AreaPage({
           <h1 className="m-0 font-display text-[27px] font-semibold text-[color:var(--fg)] md:text-[34px] md:tracking-[0.01em]">
             {copy.name}
           </h1>
-          <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.line}</p>
+          <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)]">
+            {copy.line}
+            {tours.map((t) => (
+              <Fragment key={t.href}>
+                {" "}
+                <Link
+                  data-tour-again
+                  href={t.href}
+                  className={`${TOUCH_HIT} whitespace-nowrap py-[10px] text-[14.5px] font-semibold text-[color:var(--accent-text)] hover:underline`}
+                >
+                  {t.label}
+                  <PendingReporter href={t.href} />
+                </Link>
+              </Fragment>
+            ))}
+          </p>
         </header>
         <PlaceStrip
           tabs={TABS}
