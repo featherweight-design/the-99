@@ -16,6 +16,7 @@ import type { SyncPick } from "../../lib/collection/sync";
 import type { SyncNext, SyncNote } from "./sync-choice-view";
 import type { BuiltLeaving } from "../../lib/collection/built-leaving";
 import { GhostButton, PrimaryButton } from "../ui/button";
+import { ArrowLabel } from "../ui/chevron";
 import { STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
 
 export type ReplaceFacts = {
@@ -492,7 +493,7 @@ export function ChoiceFoot({
           disabled={continueDisabled}
           className="h-[44px] px-[24px] text-[14px] font-semibold disabled:opacity-40"
         >
-          {continueLabel}
+          <ArrowLabel>{continueLabel}</ArrowLabel>
         </PrimaryButton>
       </div>
     </div>
