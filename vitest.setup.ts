@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { redactSecrets } from "./scripts/lib/redact-env.mjs";
 
 // Testing Library only auto-registers its cleanup hook when Vitest runs with
@@ -68,3 +68,9 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     }),
   });
 }
+
+// `next/font/local` is a build-time transform: called at runtime, as every test does, its default export is
+// not a function. A component that declares its own face (the creator note's signature,
+// src/components/about/reference/note-signature-font.ts) would otherwise fail to import in every test that
+// renders it. The stub returns the shape a font call returns; no test asserts on a font's class.
+vi.mock("next/font/local", () => ({ default: () => ({ className: "", style: {}, variable: "" }) }));

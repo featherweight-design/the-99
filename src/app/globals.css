@@ -2233,7 +2233,7 @@ html[data-launch] .launch-loader { display: block; }
 .note-card-back { left: 10px; top: 16px; background: var(--surface-raised); transform: rotate(-14deg); }
 .note-card-mid { left: 26px; top: 10px; background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised)); }
 .note-float { position: absolute; inset: 0; }
-.note-card-front { left: 42px; top: 16px; display: flex; align-items: center; justify-content: center; background: var(--surface); border-color: var(--accent); color: var(--accent); font-family: var(--font-display-face), serif; font-weight: 700; font-size: 24px; transform: rotate(13deg); }
+.note-card-front { left: 42px; top: 16px; display: flex; align-items: center; justify-content: center; background: var(--surface); border-color: var(--accent); color: var(--accent-text); font-family: var(--font-display-face), serif; font-weight: 700; font-size: 24px; transform: rotate(13deg); }
 .note-spark { position: absolute; display: block; }
 .note-spark > span { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 60%, transparent); transform: rotate(45deg); }
 @media (prefers-reduced-motion: no-preference) {

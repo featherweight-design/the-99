@@ -142,7 +142,7 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
         >
           ✕
         </button>
-        <div className="relative z-[1] -mt-[30px] flex flex-none items-start gap-[12px] border-b border-solid border-[color:var(--border)] px-[16px] pb-[14px] md:px-[28px]">
+        <div className="relative z-[1] -mt-[30px] flex flex-none items-start gap-[12px] border-b border-b-solid border-b-[color:var(--border)] px-[16px] pb-[14px] md:px-[28px]">
           <CreatorFace className="h-[56px] w-[56px] rounded-[13px] border-2 border-solid border-[color:var(--surface-rail)] shadow-[0_0_0_1px_var(--border-strong)] md:h-[64px] md:w-[64px]" />
           <div className="mt-[34px] flex flex-col gap-[4px] md:mt-[36px]">
             <h2 className="m-0 font-display text-[20px] font-semibold leading-[1.15] text-[color:var(--fg)] md:text-[24px]">
