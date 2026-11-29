@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys on desktop, part 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2808px; height: {{boardH}}; box-sizing: border-box; padding: 48px 64px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; gap: 80px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 24px; font-weight: 700">{{p.title}}</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #b9b1a3; height: 48px">{{p.note}}</p>
+<div style="display: flex; gap: 52px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 10px; width: 1300px">
+<span style="align-self: flex-start; font-size: 14px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #3a342d; color: #d6cfc2">TODAY</span>
+<img src="{{p.today}}" alt="{{p.todayAlt}}" style="width: 1300px; height: {{p.hpx}}; border-radius: 10px; display: block; opacity: .92">
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; width: 1300px">
+<span style="align-self: flex-start; font-size: 14px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #cf8745; color: #1a120a">PROPOSED</span>
+<img src="{{p.prop}}" alt="{{p.propAlt}}" style="width: 1300px; height: {{p.hpx}}; border-radius: 10px; display: block">
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2808,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() {
+const B = {"d-precon": "f4d5f0129fb2e5faacad072741a29b84", "td-precon": "591cc40b47076dd085ca2a8187f27815", "d-precon-card": "324ba2e4ee5fc19fa8b12b447da09d0b", "td-precon-card": "088df61a4e6ba35756148e675e185344", "d-fdeck": "a81376384045ff0b0fa1621c3de2ca91", "td-fdeck": "da01dd9750cd244f07ceb5f2a7e8d1e1", "d-rule0": "872c74ff4e5485ea058365568a37a230", "td-rule0": "bc4fd8b68a2eec01d6c7582255d71680", "d-demo-deck": "c3ec0e58bcd319695279aacf4d7f524c", "td-demo-deck": "2d5c0861a7a1a9832b208756fe6959ce", "d-demo-buy": "413c7e519db67de8f2850fa1adfd3b83", "td-demo-buy": "7a5cef4590042184d1de7e9d01721e2b", "d-fwish": "ab6593690345a58d3c0efc93d69bcd31", "td-fwish": "3664209e7a894498a031d5b23ac98f9d", "d-shop": "c5a19f6d4aa0766f09cbdee11045ceac", "td-shop": "998421fed9c1d7b7f6d3946d7ba370e0", "d-lineup": "3f751b0a36fe86a145f87d4a4ffc49d7", "td-lineup": "11ec9d56ce5ffbcdd73f32e023d10292", "d-games": "e344bd31def164bf22642fbc902491ab", "td-games": "5b2585903539a3b2b0cdd32167b45814", "d-synergy": "f5ec244e1ed792937c833bb0c9495bcf", "td-synergy": "ada3879bfbfc7fd871a68b1dc5325775", "d-coverage": "7bde07feecee8e51c63700a952ba4caf", "td-coverage": "48fda74ebf28b313dd7b5960334cba12"};
+const P = (title, note, id, h) => ({ title, note, today: '/_blob/' + B['td-' + id], prop: '/_blob/' + B['d-' + id], hpx: h + 'px', todayAlt: title + ', today', propAlt: title + ', proposed' });
+return { boardH: '2500px', pairs: [
+P('B · Commander, Synergy', 'Joins: +pts synergy, % of decks, — no figure, owned, not owned. Panel shown in its column; the left column is left out of the frame.', 'synergy', 900),
+P('B · Commander, Role coverage', 'Joins: the dot and the dash in one box under the subcaption. Section shown in its column; the left column is left out.', 'coverage', 1000)
+] };
+}
+}
+</script>
+</body>
+</html>

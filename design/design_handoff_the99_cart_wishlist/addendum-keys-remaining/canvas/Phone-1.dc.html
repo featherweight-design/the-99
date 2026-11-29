@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys on phone, part 1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1928px; height: 4500px; box-sizing: border-box; padding: 48px 64px 64px; background: #161412; color: #e9e3d8; font-family: system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 120px; row-gap: 80px; align-items: start">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 22px; font-weight: 700">{{p.title}}</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #b9b1a3; height: 66px">{{p.note}}</p>
+<div style="display: flex; gap: 60px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #3a342d; color: #d6cfc2">TODAY</span>
+<img src="{{p.today}}" alt="{{p.todayAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block; opacity: .92">
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; width: 390px">
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 10px; border-radius: 6px; background: #cf8745; color: #1a120a">PROPOSED</span>
+<img src="{{p.prop}}" alt="{{p.propAlt}}" style="width: 390px; height: {{p.hpx}}; border-radius: 10px; display: block">
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1928,"height":4500}}'>
+class Component extends DCLogic {
+renderVals() {
+const B = {"p-precon": "0e1cb963c3122159164a7d0dc4f9f660", "tp-precon": "2d6ab02c5e8278b348ed9ebbb6f2ff0d", "p-precon-card": "f8cab0180665151fe64ca0d01107e459", "tp-precon-card": "b3130db1483a058d808747c540086c44", "p-fdeck": "ec9e1b1ded3dbf32d4cc6ed5cfaff682", "tp-fdeck": "1d59e1337d04e7a1a40954e5c3b5cacb", "p-rule0": "208b5de499bd213f8c62008a7ec73361", "tp-rule0": "6242fdb5a5f56fd80a44e507af807fb0", "p-demo-deck": "187a16333b6c741cc093a06d4903bc9c", "tp-demo-deck": "56b790e29d4a36c4b806562f756c3c82", "p-demo-buy": "00f7eb33d74f5901c24edb014bb32c89", "tp-demo-buy": "add5b0570ac9fb46f896112f0d204cd1", "p-fwish": "51ffa56232aa4b4d38cdfcec867d31a4", "tp-fwish": "600022a3313664482061a3a027b87717", "p-shop": "56ec026750f7d839f668b05dfc649dcd", "tp-shop": "b25e7cb1cbb301f390e4e73d20607a51", "p-lineup": "fbf5bfea99f785728df3c0bcff73ada4", "tp-lineup": "a839a89c88ea64f3ecf9ab01ad692951", "p-games": "9d17767c554dcba613f5c6402e93857a", "tp-games": "e0966f4f780498528e08c370d6e56497", "p-synergy": "798d7a60e0b78a346e1eb47ea7f28c0d", "tp-synergy": "a2cfc26758e8b1f9afcda34c204f49f0", "p-coverage": "3fa28db24806f6d55fb35449b29278c0", "tp-coverage": "e19b21b0b9583ec68849a98417b286b0"};
+const P = (title, note, id, h) => ({ title, note, today: '/_blob/' + B['tp-' + id], prop: '/_blob/' + B['p-' + id], hpx: h + 'px', todayAlt: title + ', today', propAlt: title + ', proposed' });
+return { pairs: [
+P('A1 · Open precon, list', 'Today: foil alone, unboxed, under the view switch. Proposed: you own it, you don’t and foil, boxed, one row of three.', 'precon', 1250),
+P('A1 · Open precon, cards', 'The same key over the tiles, which draw the same dot. Today’s foil-only line becomes the third entry.', 'precon-card', 1250),
+P('A2 · A friend’s deck', 'Today: “Your collection” lead and a wrapping line. Proposed: the two entries boxed in the first two columns.', 'fdeck', 1150),
+P('A3 · Rule 0 table', 'Boxed. Stays 2 columns: in the box, 3 columns wrap three of the five words onto two lines.', 'rule0', 1500),
+P('A4 · Landing demo, the deck step', 'The deck page’s key, so the deck page’s box: 6 entries on 3 columns.', 'demo-deck', 844),
+P('A4 · Landing demo, the buy step', 'Two entries, boxed, first two columns.', 'demo-buy', 844)
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-29T00:40:00Z"},"title":"Keys, remaining surfaces","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1400,"h":1900,"title":"Main · calls and questions (R1)"},
+"Phone-1.dc.html":{"x":1480,"y":0,"w":1928,"h":4500,"title":"Phone 1 · precon, friend's deck, Rule 0, landing demo (today | proposed)"},
+"Phone-2.dc.html":{"x":3488,"y":0,"w":1928,"h":5400,"title":"Phone 2 · friend's wishlist, Shopping, /decks Stats, Games, commander page (today | proposed)"},
+"Desktop-1.dc.html":{"x":0,"y":5520,"w":2808,"h":7300,"title":"Desktop 1 · precon, friend's deck, Rule 0, landing demo (today | proposed)"},
+"Desktop-2.dc.html":{"x":2888,"y":5520,"w":2808,"h":5700,"title":"Desktop 2 · friend's wishlist, Shopping, /decks Stats, Games (today | proposed)"},
+"Desktop-3.dc.html":{"x":5776,"y":5520,"w":2808,"h":2500,"title":"Desktop 3 · commander page: Synergy, Role coverage (today | proposed)"}
+},
+"order":["Main.dc.html","Phone-1.dc.html","Phone-2.dc.html","Desktop-1.dc.html","Desktop-2.dc.html","Desktop-3.dc.html"],
+"notes":{},"designSystems":[]}
