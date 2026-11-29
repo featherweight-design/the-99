@@ -44,6 +44,9 @@ holds Amonkhet, Kaldheim and Eldraine side by side). Copy is in `discovery-r3 ·
 
 ## Step geometry, as drawn
 
+> **Step 1 is superseded by `r4/step-geometry.md`** (2026-11-29): below md it lights Upload a CSV to Precons I own and
+> docks the card at 14. Steps 2 to 6 stand as below.
+
 | Step | 1280 cutout (x, y, w, h) | 1280 card | 390 cutout | 390 page scroll |
 |---|---|---|---|---|
 | 1 | step 1's card: 90, 186, 1162 × 304 | 912, 504 | 16, 14, 358 × 411 | 380 |
