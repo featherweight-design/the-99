@@ -15,6 +15,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { TOUCH_HIT } from "../../ui/touch-hit";
 import { ReportRow } from "../../feedback/report-row";
 import { ArrowLabel } from "../../ui/chevron";
+import { NoteRow } from "../reference/note-row";
 
 /** A tile's picture: a capture and its pixel size. */
 export type IndexShot = { src: string; w: number; h: number };
@@ -75,6 +76,7 @@ export function AboutIndex({ tiles, reportable = false }: { tiles: readonly Inde
             </Link>
           </p>
         </header>
+        <NoteRow />
         <ul
           data-about-index
           className="m-0 grid list-none grid-cols-2 gap-[12px] p-[16px] md:grid-cols-3 md:gap-[18px] md:px-0 md:pb-0 md:pt-[22px]"

@@ -184,6 +184,24 @@ export const SCREEN_WHERE: Record<AboutScreen, string> = {
 export const creatorNoteCopy = {
   title: 'A note from the creator',
   close: 'Close',
+  /** The byline under the title: the name, then the role. */
+  byline: { name: 'Hugh', role: 'creator of The 99' },
+  /** The signature's caption, under the name. */
+  signatureRole: 'Creator of The 99',
+  /**
+   * Hugh's card, drawn beside the title and on About's row: the Pip-Boy showcase Dogmeat, Ever Loyal. Its own art crop
+   * from Scryfall, never a file from `design/`. The face is decoration, so it carries no alt.
+   */
+  face: {
+    artCrop: 'https://cards.scryfall.io/art_crop/front/8/6/86b45e3e-8460-4678-87d1-d74479936c83.jpg?1783912422',
+  },
+  /** The letter's closing sentence starts here; it is drawn pulled out, centered between hairlines. */
+  pullStart: 'Something for nerds',
+  /** About's row (handoff Note board): the title is `title`; the line under it and the press. */
+  row: {
+    line: 'Why I built The 99, and who it’s for.',
+    press: 'Read it',
+  },
 } as const;
 
 // ---- R2·8 · the ? (README-r2 C4; design table `discovery-r2-8-help.md`). Its panel retired with About visual PR 6a:

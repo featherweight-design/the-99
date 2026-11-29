@@ -330,6 +330,7 @@
     "probe:list-stamp": "tsx scripts/probe-list-stamp.ts",
     "list-stamp:triggers": "tsx scripts/list-stamp-triggers.ts",
     "probe:about": "node scripts/probe-about.mjs",
+    "probe:creator-note": "node scripts/probe-creator-note.mjs",
     "probe:demo-inert": "node scripts/probe-demo-inert.mjs",
     "probe:arrivals-banner": "node scripts/probe-arrivals-banner.mjs",
     "probe:tour-credits": "node scripts/probe-tour-credits.mjs",

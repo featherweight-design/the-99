@@ -2224,3 +2224,29 @@ html[data-launch] .launch-loader { display: block; }
     51.2%, 100% { fill: var(--accent); transform: scale(1); }
   }
 }
+
+/* The creator note's band (discovery R4, board `Note`): the first-run card fan drawn big, tokens only. It draws settled by
+   default; the open and the loop live inside no-preference, so reduced motion gets the still band. Transform and opacity
+   only. The elements unmount with the note, which stops the loops. */
+.note-fan { position: absolute; left: 50%; width: 120px; height: 110px; transform-origin: 50% 0; transform: translateX(-50%) scale(var(--note-fan-scale, 1)); }
+.note-card { position: absolute; box-sizing: border-box; width: 66px; height: 90px; border-radius: 8px; border: 1px solid var(--border-strong); }
+.note-card-back { left: 10px; top: 16px; background: var(--surface-raised); transform: rotate(-14deg); }
+.note-card-mid { left: 26px; top: 10px; background: color-mix(in srgb, var(--accent) 7%, var(--surface-raised)); }
+.note-float { position: absolute; inset: 0; }
+.note-card-front { left: 42px; top: 16px; display: flex; align-items: center; justify-content: center; background: var(--surface); border-color: var(--accent); color: var(--accent-text); font-family: var(--font-display-face), serif; font-weight: 700; font-size: 24px; transform: rotate(13deg); }
+.note-spark { position: absolute; display: block; }
+.note-spark > span { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 60%, transparent); transform: rotate(45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .note-card-mid { animation: note-mid 420ms cubic-bezier(.2, .8, .2, 1) backwards; }
+  .note-card-back { animation: note-back 520ms cubic-bezier(.2, .8, .2, 1) 60ms backwards; }
+  .note-card-front { animation: note-front 520ms cubic-bezier(.2, .8, .2, 1) 120ms backwards; }
+  .note-float { animation: note-float 5.6s ease-in-out 600ms infinite; }
+  .note-spark { animation: note-pop 360ms cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(300ms + var(--note-spark-i, 0) * 40ms); }
+  .note-spark > span { animation: note-twinkle var(--note-twinkle, 3s) ease-in-out var(--note-twinkle-delay, 0s) infinite alternate; }
+  @keyframes note-mid { from { transform: translateY(10px); opacity: 0; } }
+  @keyframes note-back { from { transform: translate(16px, -6px) rotate(0); opacity: 0; } }
+  @keyframes note-front { from { transform: translate(-16px, -6px) rotate(0); opacity: 0; } }
+  @keyframes note-float { 50% { transform: translateY(-3px) rotate(1deg); } }
+  @keyframes note-pop { from { transform: scale(0); opacity: 0; } }
+  @keyframes note-twinkle { from { opacity: .35; transform: rotate(45deg) scale(.7); } to { opacity: 1; transform: rotate(45deg) scale(1.1); } }
+}
