@@ -61,6 +61,8 @@ describe("TourCard lone mode (walkthroughs decision 23)", () => {
     mount({ stops: ONE, catchUp: true, onEnd: vi.fn() });
     expect(within(card()).getByText(toursCopy.lone.kicker(PLACE))).toBeInTheDocument();
     expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
+    expect(diamonds()).toHaveClass("sr-only");
+    expect(within(card()).queryByRole("button", { name: tourCopy.next })).toBeNull();
   });
 
   it("ends the lone card on Close", () => {

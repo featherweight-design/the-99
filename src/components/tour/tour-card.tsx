@@ -100,7 +100,8 @@ export function useTourRun<S extends TourStop>({
   // Esc ends the run. The tour scrolls the page itself, so the body is never locked.
   useDialogA11y(cardRef, onEscape, { initialFocusRef: nextRef, lockScroll: false, returnFocusRef: returnTo });
 
-  // Null until the card has been measured once; it is hidden only until then.
+  // Null until the card has been measured once; it is hidden only until then. The card is measured, and the dialog hook
+  // bound, on the run's mount, so a page renders its `TourCard` in the same render as `useTourRun`, never later.
   const [cardH, setCardH] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = cardRef.current;
@@ -173,7 +174,7 @@ export type TourRunState<S extends TourStop = TourStop> = {
  * The card for the run's current stop. `title` and `body` are elements, so a stop can name a friend (`PersonName`)
  * without the name ever becoming a string; the live region is built from the same elements. `lit`: what the cutout
  * lights, for the dialog's description, or null when nothing is lit. `body` null drops the body. `catchUp`: a catch-up
- * stop, drawn as the lone card with a `New` kicker; a run of one stop is the lone card with the place alone. `children`
+ * stop (always a run of one), whose lone card reads `New · place`; any other run of one stop reads the place alone. `children`
  * draws between the body and the foot row, `after` after it, in the card's own focus cycle.
  */
 export function TourCard({
@@ -200,8 +201,10 @@ export function TourCard({
   const { stops, stop, index, go, moved, host, rect, frame, cardRef, nextRef, cardH, desktop, dock } = run;
   const count = stops.length;
   const last = index === count - 1;
-  const lone = catchUp || count === 1;
-  const kicker = catchUp ? toursCopy.lone.kicker(place) : lone ? place : tourCopy.kicker(index + 1, count, place);
+  // A catch-up is always one stop (CATCH-UP.md), so the card is lone exactly when the run has one stop; `catchUp` only
+  // changes the kicker.
+  const lone = count === 1;
+  const kicker = lone ? (catchUp ? toursCopy.lone.kicker(place) : place) : tourCopy.kicker(index + 1, count, place);
 
   const maskId = useId();
   const titleId = useId();
