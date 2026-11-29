@@ -31,9 +31,8 @@ import { rowAsk } from "./friend-spares";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { SparesChassis } from "./spares-chassis";
 import { TradePressBridge, TradesOnTab, type TabTrades } from "./trades-on-tab";
-import { DeckDot, SparesWantedCallout } from "./spares-wanted-callout";
-import { WishGlyph } from "./spare-key-item";
-import { tradeCopy } from "../../lib/copy/trades";
+import { SparesWantedCallout } from "./spares-wanted-callout";
+import { TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
@@ -74,12 +73,14 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
   /** The place Open the trade came from, for the friend head's way back (FromDeck D4); checked on the server. */
   back?: FriendBack | null;
 }) {
-  const { asks, spares } = props;
+  const { asks, spares, deckNeed = NO_NEED } = props;
+  // The trade picker's friend side reads the same wanted order the tab does (wishlist, then deck, then name).
+  const theirSpares = useMemo(() => sortSpares(withDeckNeed(spares?.lines ?? NO_LINES, deckNeed), "wanted"), [spares, deckNeed]);
   return (
     <>
       <FriendBackFrom back={back} />
       {asks?.trades ? (
-        <TradesOnTab friend={asks.trades.friend} theirSpares={spares?.lines ?? NO_LINES} trades={asks.trades}>
+        <TradesOnTab friend={asks.trades.friend} theirSpares={theirSpares} trades={asks.trades}>
           <SparesTabBody {...props} />
         </TradesOnTab>
       ) : <SparesTabBody {...props} />}
@@ -303,31 +304,9 @@ function AskTile({ line, price, eager, friend, tileRef }: {
         ) : (
           <TileChip tone="muted" testId="spare-count" label={count} />
         )}
-        {line.onWishlist ? (
-          <TileChip tone="accent" testId="spare-on-wishlist" glyph={<><WishGlyph size={11} />{line.deckNeed > 0 && <DeckDot />}</>} label={tradeCopy.chipWishlist} />
-        ) : line.deckNeed > 0 ? (
-          <TileChip tone="muted" testId="spare-deck-need" glyph={<DeckDot />} label={tradeCopy.chipDeck} />
-        ) : null}
+        <WantedChip line={line} />
       </span>
     </li>
-  );
-}
-
-const CHIP_TONE = {
-  muted: "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]",
-  accent: "text-[color:var(--accent-text)] bg-[color-mix(in_oklab,var(--accent)_14%,transparent)]",
-  success: "text-[color:var(--success)] bg-[color-mix(in_oklab,var(--success)_14%,transparent)]",
-} as const;
-
-/** A tile's chip: one fills the tile's width, two share it. The label truncates rather than wrapping. */
-function TileChip({ tone, testId, ask, glyph, label }: {
-  tone: keyof typeof CHIP_TONE; testId: string; ask?: "requested" | "accepted"; glyph?: ReactNode; label: string;
-}) {
-  return (
-    <span data-testid={testId} data-ask={ask} className={`inline-flex h-[22px] min-w-0 flex-1 basis-0 items-center gap-[4px] whitespace-nowrap rounded-[4px] px-[6px] font-sans text-[11.5px] font-medium tabular-nums ${CHIP_TONE[tone]}`}>
-      {glyph}
-      <span className="min-w-0 truncate">{label}</span>
-    </span>
   );
 }
 

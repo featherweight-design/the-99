@@ -25,16 +25,16 @@ const ORGANIC = "0b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
 const SOL = "1b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
 const LATH = "3b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
 
-const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> = {}): FriendSpareLine => ({
+const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & { deckNeed?: number } = {}): FriendSpareLine & { deckNeed?: number } => ({
   oracleId, name, imageUri: null, typeLine: "Sorcery", colorIdentity: [], spare: 1, committed: 0, committedToReader: 0, onWishlist: false, ...over,
 });
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
 function sheet({ theirs = [], yours = [], promised = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
-  theirs?: FriendSpareLine[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; open?: TradeOpen; onClose?: () => void;
+  theirs?: (FriendSpareLine & { deckNeed?: number })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; open?: TradeOpen; onClose?: () => void;
 }) {
   return render(
-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs} yourSpares={yours} offered={{}} promised={promised}
+    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, ...l }))} yourSpares={yours} offered={{}} promised={promised}
       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
   );
 }
@@ -70,6 +70,38 @@ describe("the friend's side", () => {
     fireEvent.click(press);
     expect(press.getAttribute("aria-pressed")).toBe("true");
     expect(within(press).queryByTestId("trade-pick-free")).toBeNull();
+  });
+});
+
+describe("wanted cards on the friend's side", () => {
+  const WISH = { onWishlist: true, deckNeed: 0 };
+  it("draws the Wishlist chip, the A deck chip and none, and says how many are listed", () => {
+    sheet({ theirs: [line(SOL, "Sol Ring", WISH), line(LATH, "Lathril", { deckNeed: 2 }), line(ORGANIC, "Organic Extinction")] });
+    expect(within(tile("Sol Ring")).getByTestId("spare-on-wishlist").textContent).toBe(t.chipWishlist);
+    expect(within(tile("Lathril")).getByTestId("spare-deck-need").textContent).toBe(t.chipDeck);
+    expect(within(tile("Organic Extinction")).queryByTestId("spare-on-wishlist")).toBeNull();
+    expect(within(tile("Organic Extinction")).queryByTestId("spare-deck-need")).toBeNull();
+    expect(plain(screen.getByText(plain(t.youWantListed(COLIN.displayName, 2))).textContent ?? "")).toBe(plain(t.youWantListed(COLIN.displayName, 2)));
+    expect(screen.getByTestId("trade-pick-key").textContent).toContain(t.callout.keyDeck);
+  });
+
+  it("says why in the press's label, and keeps the chip on a promised card without counting it", () => {
+    sheet({ theirs: [line(SOL, "Sol Ring", WISH), line(LATH, "Lathril", { deckNeed: 1 }), line(ORGANIC, "Organic Extinction", { ...WISH, committed: 1 })] });
+    expect(within(tile("Sol Ring")).getByTestId("trade-pick-press").getAttribute("aria-label")).toBe(t.addAria("Sol Ring", undefined, t.wantedWhy.wishlist));
+    expect(within(tile("Lathril")).getByTestId("trade-pick-press").getAttribute("aria-label")).toBe(t.addAria("Lathril", undefined, t.wantedWhy.deck));
+    const locked = tile("Organic Extinction");
+    expect(within(locked).getByTestId("spare-on-wishlist")).toBeTruthy();
+    expect(within(locked).getByTestId("trade-pick-promised").textContent).toContain(t.promisedAria.theirs("Organic Extinction", t.wantedWhy.wishlist));
+    expect(screen.getByText(plain(t.youWantListed(COLIN.displayName, 2)))).toBeTruthy();
+  });
+
+  it("draws no chip, no key and today's line when nothing is wanted, and no friend chips on your side", () => {
+    sheet({ theirs: [line(SOL, "Sol Ring")], yours: [line(LATH, "Lathril", { onWishlist: true })] });
+    expect(screen.queryByTestId("spare-on-wishlist")).toBeNull();
+    expect(screen.queryByTestId("trade-pick-key")).toBeNull();
+    expect(screen.getByText(plain(t.pickTheirs(COLIN.displayName)))).toBeTruthy();
+    toYours();
+    expect(screen.queryByTestId("spare-on-wishlist")).toBeNull();
   });
 });
 

@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { mirrorUrl } from "../../lib/url/mirror";
 import { useHydrated } from "../ui/hydrated-art";
 import type { FriendSpareLine } from "../../lib/social/spares";
+import type { SpareBrowseLine } from "../../lib/social/spare-browse";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import type { OfferedTo, PromisedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
 import { TradesHead } from "./trades-head";
@@ -36,7 +37,7 @@ export type TabTrades = {
 const OpenTrade = createContext<((open: TradeOpen) => void) | null>(null);
 
 export function TradesOnTab({ friend, theirSpares, trades, children }: {
-  friend: OtherSide; theirSpares: readonly FriendSpareLine[]; trades: TabTrades; children: ReactNode;
+  friend: OtherSide; theirSpares: readonly SpareBrowseLine[]; trades: TabTrades; children: ReactNode;
 }) {
   const [open, setOpen] = useState<TradeOpen | null>(null);
   const hydrated = useHydrated();

@@ -9,10 +9,12 @@ vi.mock("../../db", () => ({ db: { execute: vi.fn() } }));
 vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []), loadFriendSpareList: vi.fn() }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn(), loadFriend: vi.fn() }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn() }));
+vi.mock("../decks/deck-need", () => ({ loadDeckNeed: vi.fn(async () => ({})) }));
 
 import { db } from "../../db";
 import { loadPrices } from "../decks/price-query";
 import { isThirdPartyName } from "../person-name/brand";
+import { loadDeckNeed } from "../decks/deck-need";
 import { loadFriend, resolveFriend } from "./access";
 import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
 import {
@@ -324,5 +326,24 @@ describe("loadTradeSheet", () => {
     expect(loadFriend).toHaveBeenCalledWith("viewer", PF);
     expect(loadFriendSpareList).not.toHaveBeenCalled();
     expect(exec).not.toHaveBeenCalled();
+  });
+  it("joins the friend's spares to the reader's deck need and orders them wishlist, then deck, then name", async () => {
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
+    exec.mockResolvedValue(rows([]));
+    const spare = (oracleId: string, name: string, onWishlist = false) => ({ oracleId, name, onWishlist, spare: 1, committed: 0, committedToReader: 0 });
+    vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [spare(A, "Plain"), spare(B, "Deck card"), spare(C, "Wish card", true)] } as never);
+    vi.mocked(loadDeckNeed).mockResolvedValue({ [B]: 2 });
+    const sheet = await loadTradeSheet("viewer", PF, "manapool", NOW);
+    expect(loadDeckNeed).toHaveBeenCalledWith("viewer");
+    expect(sheet?.theirSpares.map((l) => [l.name, l.deckNeed])).toEqual([["Wish card", 0], ["Deck card", 2], ["Plain", 0]]);
+  });
+
+  it("reads no deck need for a friend with no spares", async () => {
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
+    exec.mockResolvedValue(rows([]));
+    vi.mocked(loadDeckNeed).mockClear();
+    vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
+    expect((await loadTradeSheet("viewer", PF, "manapool", NOW))?.theirSpares).toEqual([]);
+    expect(loadDeckNeed).not.toHaveBeenCalled();
   });
 });

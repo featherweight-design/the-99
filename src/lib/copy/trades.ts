@@ -37,6 +37,8 @@ function eventTitle(event: TradeEvent, friend: string | ThirdPartyName): string 
 
 type Name = ThirdPartyName;
 
+/** A wanted card's reason, said after its aria (the chip is aria-hidden). Empty when nothing wants it. */
+const said = (line: string, why?: string) => (why ? `${line.replace(/\.$/, "")}. ${why}` : line);
 const days = (n: number) => (n === 1 ? "1 day left" : `${n} days left`);
 
 export const tradeCopy = {
@@ -47,6 +49,10 @@ export const tradeCopy = {
   noneYet: "Nothing yet",
   pickTheirs: (f: Name) => personText`Add from ${f}’s spares below.`,
   pickYours: "Add from your spares below.",
+  /** The friend's side of the picker, when a card the reader wants is shown (the key sits under it). */
+  youWantListed: (f: Name, n: number) => personText`${f} has ${n === 1 ? "1 card" : `${n} cards`} you want, listed first.`,
+  /** Why a spare is wanted, appended to its aria. */
+  wantedWhy: { wishlist: "On your wishlist.", deck: "A deck needs it." },
   /** A counter's figure, under the new one: the side's total in the offer it replaces. */
   was: (figure: string) => `was ${figure}`,
   /** Under a card in a counter: new to this side, or taken out of it. */
@@ -116,10 +122,10 @@ export const tradeCopy = {
   /** A picker tile's toggle: one press in, the same press out (aria-pressed). */
   addPress: "Add",
   inPress: "In the trade",
-  addAria: (card: string, price?: string) => (price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`),
+  addAria: (card: string, price?: string, why?: string) => said(price ? `Add ${card}, ${price} to the trade` : `Add ${card} to the trade`, why),
   /** Part promised (addendum-promised C3): `free` of `of` copies a Yes has not promised. */
-  addFreeAria: (card: string, free: number, of: number, price?: string) =>
-    price ? `Add ${card}, ${price} to the trade. ${free} of ${of} free.` : `Add ${card} to the trade. ${free} of ${of} free.`,
+  addFreeAria: (card: string, free: number, of: number, price?: string, why?: string) =>
+    said(price ? `Add ${card}, ${price} to the trade. ${free} of ${of} free.` : `Add ${card} to the trade. ${free} of ${of} free.`, why),
   /** After "+ Add" on a part-promised card: the copies still free. */
   free: (n: number) => `· ${n} free`,
   /** C1: every copy a Yes promised; the flat label in Add's place, both sides. */
@@ -127,15 +133,15 @@ export const tradeCopy = {
   promisedAria: {
     yours: (card: string, fs: readonly Name[]) => personText`${card} is promised to ${joinNames(fs, " and ")}, so it can't be added.`,
     /** The other side never says who. */
-    theirs: (card: string) => `${card} is promised, so it can't be added.`,
+    theirs: (card: string, why?: string) => said(`${card} is promised, so it can't be added.`, why),
   },
   /** C5: the friend's Yes to the reader themself (the label reads `socialCopy.friendPage.spares.chipYours`). */
-  agreedAria: (card: string, f: Name) => personText`${card}: ${f} already said yes to you.`,
+  agreedAria: (card: string, f: Name, why?: string) => personText`${card}: ${f} already said yes to you.${why ? ` ${why}` : ""}`,
   /** C2: the promise chip on your side, one name or `offeredCount`. */
   promisedChipAria: (fs: readonly Name[]) => personText`Promised to ${joinNames(fs, " and ")}. Show details`,
   promisedPop: { title: "Promised to", line: (day: string) => `Your yes · ${day}`, open: "Open ›" },
-  inAria: (card: string, price?: string) =>
-    price ? `${card}, ${price} is in the trade. Select to take it out` : `${card} is in the trade. Select to take it out`,
+  inAria: (card: string, price?: string, why?: string) =>
+    said(price ? `${card}, ${price} is in the trade. Select to take it out` : `${card} is in the trade. Select to take it out`, why),
   onTheirWishlist: (f: Name) => personText`${f} wants it`,
   /** Q9: a spare may sit in two live offers; the picker says so before you send. */
   alsoOffered: (fs: readonly Name[]) => personText`Offered to ${joinNames(fs, " and ")}`,
