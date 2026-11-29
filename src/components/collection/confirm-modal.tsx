@@ -22,7 +22,6 @@ import { ShortDeckWarning } from "./short-deck-warning";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { SteadyLabel } from "../ui/steady-label";
-import { ARROW_CLASS } from "../ui/chevron";
 
 export function ConfirmModal({
   preview,
@@ -162,7 +161,7 @@ export function ConfirmModal({
             caption={c.nowCaption(preview.currentCollectionCount)}
             captionShort={c.nowCaptionShort(preview.currentCollectionCount)}
           />
-          <span aria-hidden className={`${ARROW_CLASS} font-mono text-[14px] md:text-[15px] text-[color:var(--fg-faint)]`}>→</span>
+          <span aria-hidden className="font-mono text-[17.5px] md:text-[18.75px] leading-none text-[color:var(--fg-faint)]">→</span>
           <Figure
             label={c.after}
             value={c.figure(preview.matchedCardCount)}

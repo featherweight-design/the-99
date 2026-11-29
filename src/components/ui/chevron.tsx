@@ -61,9 +61,9 @@ export function ArrowLabel({ children }: { children: string }) {
   const at = children.lastIndexOf("→");
   if (at < 0 || children.slice(at + 1).trim() !== "") return <>{children}</>;
   return (
-    <>
+    <span>
       {children.slice(0, at)}
       <span className={ARROW_CLASS}>→</span>
-    </>
+    </span>
   );
 }

@@ -19,6 +19,8 @@ const EMAIL = process.env.PROBE_EMAIL ?? "issues-polish-probe+clerk_test@the99.a
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const SHOTS = process.env.PROBE_SHOTS;
 const MIN_RATIO = 1.2;
+// Signs in and walks pages: local dev only, never a deployed host.
+if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error(`refusing PROBE_BASE ${BASE}: local dev only`);
 
 const VIEWPORTS = [
   { tag: "390", width: 390, height: 844 },
@@ -78,12 +80,20 @@ function measureArrows() {
     const control = el?.closest("a,button");
     if (!control) continue;
     const box = control.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0 || getComputedStyle(control).visibility === "hidden") continue;
+    if (el.getClientRects().length === 0 || box.width === 0 || box.height === 0 || getComputedStyle(control).visibility === "hidden") continue;
     // A stretch of text before the arrow in the SAME node means the arrow is plain text in the label: compare it with
     // the node's own size (ratio 1). A separate span carries its own size.
     const arrow = parseFloat(getComputedStyle(el).fontSize);
     const label = parseFloat(getComputedStyle(control).fontSize);
-    out.push({ text: (control.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40), ratio: arrow / label });
+    const before = el.previousSibling ?? null;
+    let gap = null;
+    if (before && before.nodeType === Node.TEXT_NODE && /\S/.test(before.textContent ?? "")) {
+      const r = document.createRange();
+      r.setStart(before, 0);
+      r.setEnd(before, before.textContent.trimEnd().length);
+      gap = el.getBoundingClientRect().left - r.getBoundingClientRect().right;
+    }
+    out.push({ gap, text: (control.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40), ratio: arrow / label });
   }
   return out;
 }
@@ -103,6 +113,8 @@ try {
       const small = arrows.filter((a) => a.ratio < MIN_RATIO);
       report(small.length === 0, `${route.name} @${vp.tag}: ${arrows.length} forward arrow(s) all >= ${MIN_RATIO}x`,
         small.map((a) => `${a.text} ${a.ratio.toFixed(2)}x`).join("; "));
+      const tight = arrows.filter((a) => a.gap !== null && a.gap < 2);
+      report(tight.length === 0, `${route.name} @${vp.tag}: a space before each arrow`, tight.map((a) => a.text).join("; "));
       if (route.expect > 0) report(arrows.length >= route.expect, `${route.name} @${vp.tag}: shows an arrow`, `${arrows.length} found`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${route.name}-${vp.tag}.png` });
     }
