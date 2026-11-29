@@ -9,7 +9,7 @@ const q = sql.replace(/\s+/g, " ");
 describe("storedFeedBranch", () => {
   it("reads only the viewer's own rows of the kinds asked for", () => {
     expect(q).toMatch(/where fi\.user_id = \$1 and fi\.kind = any\(\$2::text\[\]\)/);
-    expect(params).toEqual(["viewer_1", ["trade-match", "combo", "spare-request"], ["spare-request", "trade", "secret-lair", "commander-decklists", "wizards-news"], "2026-10-08T12:00:00.000Z", "2026-10-08T12:00:00.000Z"]);
+    expect(params).toEqual(["viewer_1", ["trade-match", "combo", "spare-request"], ["spare-request", "trade", "spare-share", "secret-lair", "commander-decklists", "wizards-news"], "2026-10-08T12:00:00.000Z", "2026-10-08T12:00:00.000Z"]);
   });
 
   it("left joins the reader's prefs and gates each kind on its effective enabledAt: the stamp, else always for a default-on kind not declined (G4)", () => {
@@ -24,6 +24,12 @@ describe("storedFeedBranch", () => {
 
   it("keeps an ANSWER to the reader's own ask while that ask still holds the answer it reports and is not cleared, the reader as asker", () => {
     expect(q).toContain(`then fsr.status = fi.data ->> 'answer' and (case when fi.data ->> 'offer' is not null then fsr.holder_user_id else fsr.asker_user_id end) = fi.user_id and (fi.data ->> 'offer' is not null or fsr.asker_cleared_at is null) else`);
+  });
+
+  it("keeps a spares ask while it is the pair's current ask, open with no grant yet (a pod share answers it) or answered by a share that stands; a granted while that share stands (Social R3 addendum A2)", () => {
+    expect(q).toContain(`and (fi.kind <> 'spare-share' or (case when fi.data ->> 'event' = 'ask' then exists ( select 1 from "spare_share_asks" fsa where fsa.asker_user_id = fi.friend_user_id and fsa.sharer_user_id = fi.user_id and fsa.ask_id::text = fi.data ->> 'ask' and ((fsa.closed_at is null and not (exists (`);
+    expect(q).toContain(`"pod_spare_shares"`);
+    expect(q).toContain(`when fi.data ->> 'event' = 'granted' then exists ( select 1 from "friend_spare_shares" fss where fss.user_id = fi.friend_user_id and fss.friend_user_id = fi.user_id) else false end))`);
   });
 
   it("keeps a trade item only while its event still stands, the reader a party and the item's friend the other party (friend trades PR 2)", () => {

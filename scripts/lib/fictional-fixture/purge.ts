@@ -40,6 +40,7 @@ export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   friend_invites: ["inviter_user_id"],
   friend_links: ["user_id", "friend_user_id"],
   friend_spare_shares: ["user_id", "friend_user_id"],
+  spare_share_asks: ["asker_user_id", "sharer_user_id"],
   // Deleted here, unlike the account purge (which keeps retired keys): a scratch branch holds no real player's code.
   friend_link_keys: ["user_id"],
   friend_requests: ["requester_user_id", "owner_user_id"],

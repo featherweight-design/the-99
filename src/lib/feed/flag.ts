@@ -7,6 +7,13 @@ import { announcementsEnabled } from "../announcements/flag";
 import { FEED_KINDS, type FeedKind } from "./kinds";
 
 /**
+ * Share my spares with a friend's feed kind and its ask (Social R3 addendum). False until PR C (the Home row, receipt and
+ * push tap) flips it: no Settings box, no read, no push and no ask meanwhile, so nothing shows half-built. A constant,
+ * not a switch (no new feature switch).
+ */
+export const SPARE_SHARE_LIVE: boolean = false;
+
+/**
  * Whether a kind can be offered and read for this reader, the feed itself aside: a price drop is always available (the wishlist's switch is retired); a trade match, a spare request and a trade (friend trades, no switch) are always
  * available too (`SOCIAL_FRIENDS_ENABLED` is retired); Wizards' announcements need `ANNOUNCEMENTS_ENABLED`, all three kinds alike. A kind that is not available is
  * neither offered in Settings nor read, nor pushed (`catalogPushKinds` and the flush's `stillWanted` read this set),
@@ -26,6 +33,8 @@ export function feedKindAvailable(kind: FeedKind, env: NodeJS.ProcessEnv): boole
     case "commander-decklists":
     case "wizards-news":
       return announcementsEnabled(env);
+    case "spare-share":
+      return SPARE_SHARE_LIVE;
   }
 }
 

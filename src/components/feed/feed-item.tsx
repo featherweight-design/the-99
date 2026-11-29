@@ -43,6 +43,7 @@ import { AnswerPresses, receiptText, useSpareAnswer, type Answer } from "../soci
 import { TradeAskLabel, tradeAskAria, useTradeAsk } from "../social/trade-ask";
 import { useAnswerSheet } from "../home/answer-sheet";
 import { feedAge } from "../../lib/feed/age";
+import { friendShareCopy } from "../../lib/copy/friend-share";
 import { shortName } from "../../lib/cards/short-name";
 import { dropLines, saleAhead } from "../../lib/feed/drop-lines";
 
@@ -107,6 +108,16 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
       const yours = cardList(t.yours.map((x) => x.name));
       const line = t.event === "offer" ? f.offerLine(theirs, yours) : t.event === "counter" ? f.counterLine(theirs, yours) : t.event === "accept" ? f.acceptLine : f.declineLine;
       return { title: f.title(t.event, item.friend?.displayName ?? ""), line, press: t.event === "counter" ? f.pressCounter : f.press };
+    }
+    case "spare-share": {
+      // Social R3 addendum: hidden until PR C (`feedKindAvailable`), which adds the receipt and the granted line's counts.
+      // Without the friend or the event, the kicker alone, with no press.
+      const f = friendShareCopy.feed;
+      const who = item.friend?.displayName;
+      if (!who || !item.spareShare) return { title: c.kicker["spare-share"], line: null, press: null };
+      return item.spareShare.event === "ask"
+        ? { title: f.title(who), line: <PersonText text={f.line(who)} />, press: f.press }
+        : { title: f.grantedTitle(who), line: null, press: f.grantedPress(who) };
     }
     case "combo":
       return {

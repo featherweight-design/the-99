@@ -4226,6 +4226,31 @@ export const friendSpareShares = pgTable("friend_spare_shares", {
 ]);
 
 /**
+ * "Ask {name} to share" (Social R3 addendum, A2): `asker_user_id` asked `sharer_user_id` to share their spares
+ * directly. ONE row per pair: a re-ask, allowed once the last ask is 14 days old (`SPARE_SHARE_ASK_DAYS`), rewrites
+ * it in place with a fresh `ask_id`, which names the sharer's feed item for that ask (its dedupe key), so a stored
+ * item is never rewritten and an old ask's item stops standing. `closed_at` is set when the sharer shares with the
+ * asker while the ask is open; only then is the asker told. The foreign key on the asker's own `friend_links` row
+ * cascades, so an unfriend (either side) or an account purge deletes the ask. Written and read only in
+ * `src/lib/social/` (`spares.ts`, the feed's stand rule in `feed-items.ts`; `check:social-reads`). No stamp trigger: nothing here is in a cached payload.
+ */
+export const spareShareAsks = pgTable("spare_share_asks", {
+  askerUserId: text("asker_user_id").notNull(),
+  sharerUserId: text("sharer_user_id").notNull(),
+  askId: uuid("ask_id").notNull().defaultRandom(),
+  askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+}, (t) => [
+  primaryKey({ columns: [t.askerUserId, t.sharerUserId] }),
+  foreignKey({
+    name: "spare_share_asks_friend_links_fk",
+    columns: [t.askerUserId, t.sharerUserId],
+    foreignColumns: [friendLinks.userId, friendLinks.friendUserId],
+  }).onDelete("cascade"),
+  index("spare_share_asks_sharer_idx").on(t.sharerUserId),
+]);
+
+/**
  * Cards an account keeps back from its spares (menu and Home G3, Settings' Kept back): never offered to a
  * friend, however many spare copies it holds. One row per card. Read for a friend only through
  * `src/lib/social/` (`loadFriendSpares`); carries the `user_data_touch` trigger, so keeping a card back

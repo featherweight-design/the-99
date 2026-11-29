@@ -158,6 +158,12 @@ describe("WhatsNew, kinds on", () => {
     expect(teasedKinds([])).toEqual([]);
   });
 
+  it("teases a friend asking to see your spares when that kind alone is on", () => {
+    expect(teasedKinds(["spare-share"])).toEqual(["spare-share"]);
+    const { container } = render(<WhatsNew feed={chosen([], { on: ["spare-share"] })} now={NOW} />);
+    expect(container.querySelector("[data-feed-quiet]")!.textContent).toBe("Nothing new right now. We’ll tell you here when a friend asks to see your spares.");
+  });
+
   it("draws nothing under a lead that was the only item", () => {
     const { container } = render(<WhatsNew feed={chosen([], { lead: view(1, 1, { unseen: true }), unseen: 1 })} now={NOW} />);
     expect(container.querySelector("[data-whats-new]")).toBeNull();

@@ -326,7 +326,7 @@ function Rows({ wide, items, upcoming, now, faces, zone, onShowAll, onDismiss, a
  * with everything on hears about one of each.
  */
 export const TEASE_ORDER: readonly FeedKind[] = [
-  "new-precon", "trade-match", "secret-lair", "spare-request", "trade", "price-drop", "new-set", "commander-decklists", "combo", "wizards-news",
+  "new-precon", "trade-match", "secret-lair", "spare-request", "trade", "spare-share", "price-drop", "new-set", "commander-decklists", "combo", "wizards-news",
 ];
 
 /** The two kinds the quiet box teases: the first two of `on` in `TEASE_ORDER`. Pure. */
@@ -366,6 +366,7 @@ function KindGlyph({ kind, faint = false }: { kind: FeedKind; faint?: boolean })
     case "trade-match":
     case "spare-request":
     case "trade":
+    case "spare-share":
       return <NavIcon href="/friends" />;
     case "new-set":
       return <NavIcon href="/collection" />;

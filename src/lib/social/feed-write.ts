@@ -22,7 +22,7 @@ import { kindEnabledAt } from "../feed/kind-gate";
 import { enqueuePushQuery } from "../push/enqueue";
 import { kickPush } from "../push/kick";
 import { pushKindEnabledAt } from "../push/kind-gate";
-import { isStoredKind, isTradeEvent, type StoredKind } from "../feed/kinds";
+import { isSpareShareEvent, isStoredKind, isTradeEvent, type StoredKind } from "../feed/kinds";
 
 export type FeedItemInput = {
   userId: string;
@@ -67,6 +67,15 @@ export function feedItemProblem(input: FeedItemInput): string | null {
     if (typeof d.trade !== "string" || !UUID.test(d.trade)) return "trade needs data.trade as a uuid";
     if (typeof d.round !== "number" || !Number.isInteger(d.round) || d.round < 1) return "trade needs data.round as a positive integer";
     if (typeof d.event !== "string" || !isTradeEvent(d.event)) return "trade needs data.event of offer, counter, accept or decline";
+  }
+  if (input.kind === "spare-share") {
+    // Social R3 addendum A2: an ask to share spares, or the asker told it was granted. It names the other party and the
+    // ask (`spare_share_asks.ask_id`, which the stand rule compares), never a card: the share is of all the spares.
+    if (!input.friendUserId) return "spare-share needs a friend";
+    if (input.oracleId != null) return "spare-share names no card";
+    const d = input.data ?? {};
+    if (typeof d.event !== "string" || !isSpareShareEvent(d.event)) return "spare-share needs data.event of ask or granted";
+    if (typeof d.ask !== "string" || !UUID.test(d.ask)) return "spare-share needs data.ask as a uuid";
   }
   if (input.kind === "price-drop" && !input.oracleId) return "price-drop needs a card";
   if (input.kind === "combo" && !input.variantId) return "combo needs a variant";

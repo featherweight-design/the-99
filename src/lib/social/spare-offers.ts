@@ -19,9 +19,10 @@ import { resolveFriend } from "./access";
 import { isUuid } from "./rules";
 import { askRefusal, capCopies, daysLeft, isAnswer, offerAnswerData, offerData, openFloor, requestState, type AskRefusal, type PriorAsk, type StoredStatus } from "./spare-request-rules";
 import {
-  askLockQuery, expireStaleQuery, faceOf, inAskTransaction, lockFriendshipQuery, type AnswerOutcome, type AskOutcome, type CloseOutcome,
+  askLockQuery, expireStaleQuery, faceOf, inAskTransaction, type AnswerOutcome, type AskOutcome, type CloseOutcome,
   type IncomingAsk, type OtherSide,
 } from "./spare-requests";
+import { lockFriendshipQuery } from "./friendship-lock";
 import { recordFeedItem } from "./feed-write";
 import { loadFriendSpares, loadOwnOffered, loadOwnSpareSplit } from "./spares";
 import { loadFriendsWantedPairs, loadFriendWantedGap } from "./wishlist";

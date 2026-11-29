@@ -28,6 +28,9 @@ export const SOCIAL_PURGED: Readonly<Record<string, readonly string[]>> = {
   // link, never by a delete of their own first: that would lock a share row before its link, the opposite of the
   // order `shareSparesWithFriend` takes them in, and could deadlock against a friend sharing at that moment.
   friend_spare_shares: ["user_id", "friend_user_id"],
+  // Asks to share spares (Social R3 addendum A2), both sides: cleared by the same cascade from the pair's link, for the
+  // same lock-order reason (`askFriendToShareSpares` locks the links before the ask row).
+  spare_share_asks: ["asker_user_id", "sharer_user_id"],
   social_profiles: ["user_id"],
   rule_zero_tables: ["set_by"],
   rule_zero_seats: ["user_id"],

@@ -5,7 +5,8 @@
 import { feedCopy } from "./feed";
 import { spareCopy } from "./social";
 import { tradeCopy } from "./trades";
-import type { AnnouncementFeedKind, TradeEvent } from "../feed/kinds";
+import { friendShareCopy } from "./friend-share";
+import type { AnnouncementFeedKind, SpareShareEvent, TradeEvent } from "../feed/kinds";
 
 const t = feedCopy.home.title;
 
@@ -34,6 +35,11 @@ export const pushCopy = {
           : event === "counter" ? tradeCopy.feed.counterLine(theirs, yours)
             : event === "accept" ? tradeCopy.feed.acceptLine
               : tradeCopy.feed.declineLine,
+    },
+    /** A friend asks the reader to share their spares, or the friend the reader asked shared them (Social R3 addendum). */
+    spareShare: {
+      title: (event: SpareShareEvent, friend: string) => (event === "ask" ? friendShareCopy.feed.title(friend) : friendShareCopy.feed.grantedTitle(friend)),
+      body: (event: SpareShareEvent, friend: string) => (event === "ask" ? friendShareCopy.feed.pushBody(friend) : friendShareCopy.feed.grantedPushBody),
     },
     /** A friend's offer of a spare the reader wants (You have it): who offers, what, and where to answer. */
     spareOffer: { title: (friend: string, card: string) => `${friend} is offering you ${card}`, body: "Answer in Friends." },

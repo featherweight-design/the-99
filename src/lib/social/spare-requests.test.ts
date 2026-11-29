@@ -9,11 +9,12 @@ vi.mock("./feed-write", () => ({ recordFeedItem: vi.fn(async () => true) }));
 
 import {
   answerQuery, answerSpareRequest, askInsteadForSpare, askLockQuery, clearQuery, closeSpareRequest, expireStaleQuery,
-  incomingAsksQuery, loadAskStates, loadIncomingAsks, loadMyAsks, lockFriendshipQuery, markAnswersSeenQuery,
+  incomingAsksQuery, loadAskStates, loadIncomingAsks, loadMyAsks, markAnswersSeenQuery,
   markAnswerSeenQuery, myAsksQuery, ownDeckQuery, unseenAnswersCountQuery, waitingAsksCount, waitingAsksCountQuery, withdrawForInsteadQuery,
   withdrawQuery,
 } from "./spare-requests";
 import { loadFriendSpares, loadOwnOffered } from "./spares";
+import { lockFriendshipQuery } from "./friendship-lock";
 import { resolveFriend } from "./access";
 import { declineFloor, openFloor, shownFloor } from "./spare-request-rules";
 import { named } from "../person-name/mint";

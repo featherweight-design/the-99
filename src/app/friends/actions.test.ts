@@ -27,6 +27,7 @@ const m = vi.hoisted(() => ({
   leavePod: vi.fn(),
   shareSparesWith: vi.fn(),
   shareSparesWithFriend: vi.fn(),
+  askFriendToShareSpares: vi.fn(),
   listOwnDeckFaces: vi.fn(),
   searchFaceCards: vi.fn(),
   listFacePrintings: vi.fn(),
@@ -60,7 +61,7 @@ vi.mock("../../lib/social/pods", () => ({
   createPod: m.createPod, renamePod: m.renamePod, deletePod: m.deletePod, addMembers: m.addMembers,
   removeMember: m.removeMember, leavePod: m.leavePod,
 }));
-vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith, shareSparesWithFriend: m.shareSparesWithFriend }));
+vi.mock("../../lib/social/spares", () => ({ shareSparesWith: m.shareSparesWith, shareSparesWithFriend: m.shareSparesWithFriend, askFriendToShareSpares: m.askFriendToShareSpares }));
 vi.mock("../../lib/decks/commander-picker", () => ({
   listOwnDeckFaces: m.listOwnDeckFaces, searchFaceCards: m.searchFaceCards, listFacePrintings: m.listFacePrintings,
 }));
@@ -103,6 +104,7 @@ describe("the session", () => {
     ["leavePodAction", () => actions.leavePodAction(POD)],
     ["shareSparesWithAction", () => actions.shareSparesWithAction(POD, true)],
     ["shareSparesWithFriendAction", () => actions.shareSparesWithFriendAction(FRIEND, true)],
+    ["askFriendToShareSparesAction", () => actions.askFriendToShareSparesAction(FRIEND)],
     ["listDeckFacesAction", () => actions.listDeckFacesAction()],
     ["searchFaceCardsAction", () => actions.searchFaceCardsAction("plains")],
     ["listFacePrintingsAction", () => actions.listFacePrintingsAction(FRIEND)],
@@ -371,6 +373,43 @@ describe("friends and pods", () => {
     expect(m.after).toHaveBeenCalled();
     expect(await actions.shareSparesWithFriendAction(FRIEND, "true")).toEqual({ ok: true, on: false });
     expect(m.shareSparesWithFriend).toHaveBeenLastCalledWith("user_1", FRIEND, false);
+  });
+
+  it("refuses an ask to share, writing nothing, until the spare-share kind is live (PR C)", async () => {
+    expect(await actions.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: false, reason: "unavailable" });
+    expect(m.askFriendToShareSpares).not.toHaveBeenCalled();
+    expect(m.after).not.toHaveBeenCalled();
+  });
+
+  describe("once the spare-share kind is live", () => {
+    // `SPARE_SHARE_LIVE` is a constant, so the live mapping is reached through a fresh copy of the module that reads it true.
+    const live = async () => {
+      vi.resetModules();
+      vi.doMock("../../lib/feed/flag", async () => ({ ...(await vi.importActual<object>("../../lib/feed/flag")), SPARE_SHARE_LIVE: true }));
+      const fresh = await import("./actions");
+      vi.doUnmock("../../lib/feed/flag");
+      return fresh;
+    };
+
+    it("asks as the session's reader and redraws after the response", async () => {
+      const a = await live();
+      m.askFriendToShareSpares.mockResolvedValue({ ok: true });
+      expect(await a.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: true });
+      expect(m.askFriendToShareSpares).toHaveBeenLastCalledWith("user_1", FRIEND);
+      expect(m.after).toHaveBeenCalledTimes(1);
+    });
+
+    it("maps held with its date as a string, already and not-friend, redrawing nothing", async () => {
+      const a = await live();
+      const at = new Date("2026-11-20T09:00:00Z");
+      m.askFriendToShareSpares.mockResolvedValueOnce({ ok: false, reason: "held", askedAt: at });
+      expect(await a.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: false, reason: "held", askedAt: at.toISOString() });
+      m.askFriendToShareSpares.mockResolvedValueOnce({ ok: false, reason: "already" });
+      expect(await a.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: false, reason: "already" });
+      m.askFriendToShareSpares.mockResolvedValueOnce({ ok: false, reason: "not-friend" });
+      expect(await a.askFriendToShareSparesAction(FRIEND)).toEqual({ ok: false, reason: "notFriend" });
+      expect(m.after).not.toHaveBeenCalled();
+    });
   });
 });
 

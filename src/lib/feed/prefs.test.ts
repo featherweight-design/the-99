@@ -72,27 +72,27 @@ describe("nextFeedPrefs (the map after a save)", () => {
 describe("a default-on kind (spare-request, G4; Wizards' three)", () => {
   const none = { map: {}, declined: [] as FeedKind[] };
   it("is on for a reader who never chose, and only those", () => {
-    expect(effectiveKinds(none)).toEqual([...POSTS, "spare-request", "trade"]);
-    expect(effectiveKinds({ map: { combo: EARLIER }, declined: [] })).toEqual([...POSTS, "spare-request", "trade", "combo"]);
-    expect(effectiveKinds({ map: {}, declined: ["spare-request"] })).toEqual([...POSTS, "trade"]);
+    expect(effectiveKinds(none)).toEqual([...POSTS, "spare-request", "spare-share", "trade"]);
+    expect(effectiveKinds({ map: { combo: EARLIER }, declined: [] })).toEqual([...POSTS, "spare-request", "spare-share", "trade", "combo"]);
+    expect(effectiveKinds({ map: {}, declined: ["spare-request"] })).toEqual([...POSTS, "spare-share", "trade"]);
     expect(effectiveKinds({ map: {}, declined: [...DEFAULT_ON_KINDS] })).toEqual([]);
   });
 
   it("left alone by a save, writes nothing for it", () => {
-    expect(nextFeedPrefs(none, ["spare-request", "trade"], NOW, noPosts)).toBeNull();
-    expect(nextFeedPrefs(none, ["spare-request", "trade", "combo"], NOW, noPosts)).toEqual({ map: { combo: NOW.toISOString() }, declined: [] });
-    expect(nextFeedPrefs(none, [...POSTS, "spare-request", "trade"], NOW)).toBeNull();
+    expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade"], NOW, noPosts)).toBeNull();
+    expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade", "combo"], NOW, noPosts)).toEqual({ map: { combo: NOW.toISOString() }, declined: [] });
+    expect(nextFeedPrefs(none, [...POSTS, "spare-request", "spare-share", "trade"], NOW)).toBeNull();
   });
 
   it("turned off: off the map and onto the declined list", () => {
-    expect(nextFeedPrefs(none, [], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request", "trade"] });
-    expect(nextFeedPrefs({ map: { "spare-request": EARLIER }, declined: [] }, ["trade"], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request"] });
+    expect(nextFeedPrefs(none, [], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request", "spare-share", "trade"] });
+    expect(nextFeedPrefs({ map: { "spare-request": EARLIER }, declined: [] }, ["spare-share", "trade"], NOW, noPosts)).toEqual({ map: {}, declined: ["spare-request"] });
     // A form that offers them (the switch on) and leaves them unticked declines Wizards' three too, in FEED_KINDS order.
-    expect(nextFeedPrefs(none, ["spare-request", "trade"], NOW)).toEqual({ map: {}, declined: [...POSTS] });
+    expect(nextFeedPrefs(none, ["spare-request", "spare-share", "trade"], NOW)).toEqual({ map: {}, declined: [...POSTS] });
   });
 
   it("turned on again: off the declined list and stamped NOW, so what arrived while off never comes back", () => {
-    expect(nextFeedPrefs({ map: {}, declined: ["spare-request"] }, ["spare-request", "trade"], NOW, noPosts)).toEqual({
+    expect(nextFeedPrefs({ map: {}, declined: ["spare-request"] }, ["spare-request", "spare-share", "trade"], NOW, noPosts)).toEqual({
       map: { "spare-request": NOW.toISOString() }, declined: [],
     });
     expect(nextFeedPrefs({ map: {}, declined: ["secret-lair"] }, ["secret-lair"], NOW, ["secret-lair"])).toEqual({
@@ -162,7 +162,7 @@ describe("setFeedKinds", () => {
 
   it("inserts the reader's row when there is none", async () => {
     const { q, writes } = fake(undefined);
-    expect(await setFeedKinds("u", ["new-set", "spare-request", "trade"], NOW, undefined, q)).toBe(true);
+    expect(await setFeedKinds("u", ["new-set", "spare-request", "spare-share", "trade"], NOW, undefined, q)).toBe(true);
     // The whole set offered, Wizards' three unticked: declined.
     expect(writes).toEqual([{ userId: "u", feedKinds: { "new-set": NOW.toISOString() }, feedKindsDeclined: [...POSTS] }]);
   });

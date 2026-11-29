@@ -32,6 +32,7 @@ import { isUniqueViolation } from "../db-error";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
 import { resolveFriend } from "./access";
+import { lockFriendshipQuery } from "./friendship-lock";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import type { ProfileCommander } from "./commander";
 import { recordFeedItem } from "./feed-write";
@@ -60,14 +61,6 @@ export type AskExtras = { copies?: unknown; deckId?: unknown; standalone?: unkno
  */
 export function askLockQuery(askerId: string, oracleId: string): SQL {
   return sql`select pg_advisory_xact_lock(hashtextextended(${`spare-ask:${askerId}:${oracleId}`}, 0))`;
-}
-
-/** Both directed friendship rows, locked for share in the purge's order. Two rows back means the friendship stands. */
-export function lockFriendshipQuery(a: string, b: string): SQL {
-  return sql`select sfl.user_id from ${friendLinks} sfl
-    where (sfl.user_id = ${a} and sfl.friend_user_id = ${b}) or (sfl.user_id = ${b} and sfl.friend_user_id = ${a})
-    order by sfl.user_id, sfl.friend_user_id
-    for share`;
 }
 
 /**
