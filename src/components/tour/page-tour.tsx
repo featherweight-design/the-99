@@ -3,7 +3,7 @@
 // The page tours' shared run (walkthroughs plan `2026-11-29-walkthroughs.md`): Collection's (PR C) and the deck page's
 // (PR D) are this with their own stops and copy. Stops never navigate: each control is lit, never entered (decision 2).
 // The stop list is fixed when the run opens, from the targets that are drawn then (decision 3), so a control the page
-// leaves out is never a stop. Stop 1's foot says Close to skip (`tourCopy.skipFoot`).
+// leaves out is never a stop. Stop 1's foot says Close to skip (`tourCopy.skipFoot`); a lone card has none.
 //
 // It opens as Home's does: once the page has settled, plus `ARRIVE_MS`, with nothing open over it, and opening takes the
 // visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
@@ -262,8 +262,9 @@ function PageTourCard<K extends string>({
   }, [targets, stop.target, stop.place, desktop]);
 
   const step = copy.steps[stop.key];
-  // Stop 1 says only how to skip; no card ends on a foot after that, and the lone catch-up card has none.
-  const foot = index === 0 && !catchUp ? tourCopy.skipFoot : null;
+  // Stop 1 says only how to skip; no card ends on a foot after that, and a lone card (one stop, a catch-up always) has
+  // none: its ✕ is the close.
+  const foot = index === 0 && tour.stops.length > 1 ? tourCopy.skipFoot : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard

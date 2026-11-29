@@ -126,6 +126,18 @@ describe("CollectionTour", () => {
     expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
+  it("draws no skip foot when only one stop is drawn: the lone card's ✕ is the close", async () => {
+    render(
+      <TargetsProvider>
+        <Lit id="tour:collection-cards" label="Cards" />
+        <CollectionTour due cards />
+      </TargetsProvider>,
+    );
+    await arrive();
+    expect(card()).toHaveAccessibleName(collectionTourCopy.steps.cards.title);
+    expect(within(card()).queryByText(tourCopy.skipFoot)).toBeNull();
+  });
+
   it("names the lit control once in the card's description, wrapped by TourCard alone", async () => {
     render(<Collection />);
     await arrive();

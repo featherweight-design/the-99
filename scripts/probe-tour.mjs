@@ -159,13 +159,15 @@ async function nextWithoutFlash(page, card, label) {
     };
     requestAnimationFrame(tick);
   });
+  const from = await card.getAttribute("data-tour-card");
   await card.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForFunction(() => window.__tourFlash.done, null, { timeout: 5_000 });
   const { min, hidden, samples } = await page.evaluate(() => window.__tourFlash);
+  const to = await card.getAttribute("data-tour-card");
   report(
     `${label}: the card stays opaque through Next (only its content changes)`,
-    samples > 0 && min === 1 && !hidden,
-    `lowest opacity ${min}${hidden ? ", hidden" : ""}, ${samples} frames after the press`,
+    samples > 0 && min === 1 && !hidden && to !== from,
+    `lowest opacity ${min}${hidden ? ", hidden" : ""}, ${samples} frames after the press, ${from} to ${to}`,
   );
 }
 
