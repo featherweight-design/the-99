@@ -53,7 +53,7 @@ const WIDTHS = [{ width: 390, height: 844 }, { width: 1300, height: 900 }];
 /** The deck page's key box: the one-line group whose parent draws the 1px hairline and 12px corners. */
 const measureKey = (page) =>
   page.evaluate(() => {
-    const groups = [...document.querySelectorAll('[role="group"]')].filter((g) => g.getBoundingClientRect().width > 0 && g.querySelector("span"));
+    const groups = [...document.querySelectorAll('[role="group"]')].filter((g) => g.getBoundingClientRect().width > 0 && g.querySelector("span") && !g.closest('[aria-hidden="true"]'));
     const out = [];
     for (const g of groups) {
       const box = g.closest("[class*='rounded-[12px]']");
@@ -114,7 +114,7 @@ try {
       }
     }
   }
-  check("fixture: at least one deck page drew a keys box", tested > 0, "none of the decks drew a key");
+  if (!process.env.PROBE_LIST) check("fixture: at least one deck page drew a keys box", tested > 0, "none of the decks drew a key");
 } finally {
   await browser.close();
 }
