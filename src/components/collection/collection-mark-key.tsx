@@ -90,7 +90,8 @@ const ENTRIES = [
   },
 ];
 
-export function CollectionMarkKey({ className }: { className?: string }) {
+/** `boxed` (keys addendum K0): the key sits in the house key box. Settings' spares section passes false: its own panel is the box. */
+export function CollectionMarkKey({ className, boxed = true }: { className?: string; boxed?: boolean }) {
   // The TILE grid needs `col-span-full` here, exactly as its `Show more` button does: a bare
   // child of that grid takes one CARD CELL — one of two columns at 390px, and one of six
   // ~178px columns at 1300px, stretched to the tile row's height with its entries wrapped
@@ -102,7 +103,7 @@ export function CollectionMarkKey({ className }: { className?: string }) {
       {/* 3, matching the phone grid's own 3 columns (Hugh, 2026-10-03): 2 left every entry
           sitting in the grid's left two-thirds, reading as the whole key shifted left of the
           card grid above and below it, rather than landing on the same three vertical lines. */}
-      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} />
+      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} boxed={boxed} />
     </div>
   );
 }

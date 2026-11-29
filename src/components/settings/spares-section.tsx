@@ -121,7 +121,7 @@ export function SparesSection({ spareMin, pods, kept }: { spareMin: number; pods
         <>
         {/* The kept rows draw /collection's wordless fact marks, so the key that decodes them travels with them
             (collection-mark-key.tsx's surface-local rule). */}
-        <CollectionMarkKey className="mt-[10px]" />
+        <CollectionMarkKey className="mt-[10px]" boxed={false} />
         <ul className="m-0 mt-[10px] flex list-none flex-col gap-[6px] p-0">
           {shown.map((card) => (
             <li key={card.oracleId}>

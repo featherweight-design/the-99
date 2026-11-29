@@ -1,6 +1,6 @@
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import type { DeckListItem } from "../../lib/decks/read";
-import { MarkKey, type MarkKeyEntry } from "./mark-key";
+import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
 import { NoticeMark } from "./notice-tag";
 import { HiddenFromFriendsGlyph } from "./hidden-from-friends-mark";
 import { socialCopy } from "../../lib/copy/social";
@@ -39,8 +39,8 @@ export function DecksMarkKey({ decks, friends = false }: {
   }
   if (marks.length === 0) return null;
   return (
-    <li data-decks-mark-key className="col-span-full flex-none">
-      <MarkKey marks={marks} regionAria={copy.regionAria} />
+    <li data-decks-mark-key className={`col-span-full flex-none ${KEY_BOX}`}>
+      <MarkKey marks={marks} regionAria={copy.regionAria} phoneColumns={3} />
     </li>
   );
 }

@@ -373,9 +373,13 @@ describe("CartView by deck (A5)", () => {
   });
 
   describe("buying from the cart (cart PR 6)", () => {
-    it("draws the buy key beside the switch", () => {
-      render(<CartView cart={cart()} provenance={provenance} />);
+    // Keys addendum K7: the key has its own boxed line under the pinned controls, never inside them.
+    it("draws the buy key in its own boxed line, outside the pinned controls", () => {
+      const { container } = render(<CartView cart={cart()} provenance={provenance} />);
       expect(screen.getByText(gotItCopy.row.keyBuy)).toBeTruthy();
+      const key = screen.getByTestId("cart-key");
+      expect(key.querySelector("[role=group]")!.parentElement!.className).toContain("border-[color:var(--border)]");
+      expect(container.querySelector("[data-cart-controls]")!.contains(key)).toBe(false);
       expect(screen.getAllByRole("button", { name: gotItCopy.row.tagAria("Sol Ring") })).toHaveLength(1);
     });
 

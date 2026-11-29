@@ -248,7 +248,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
         </div>
         {!demo && <UpgradePriceLine store={panel.priceStore} toBuy={run.toBuy} dated={run.pricesDated} />}
       </div>
-      {keyEntries.length > 0 && <MarkKey marks={keyEntries} regionAria={cardMarkCopy.keyRegionAria} />}
+      {keyEntries.length > 0 && <MarkKey marks={keyEntries} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} boxed />}
       {run.refunded && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.short(run.bracketTarget ?? run.bracketAfter ?? 0, run.pairs.length)}</p>}
       {changed && box && lead && (
         <section className="flex flex-col gap-[8px]">

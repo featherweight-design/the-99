@@ -17,6 +17,15 @@ describe("DecksMarkKey (tile marker addendum §3)", () => {
     expect(container.querySelector("li")).toBeNull();
   });
 
+  // Keys addendum K5: the list item is the key box and spans the grid; the key runs in three phone columns.
+  it("is the boxed list item spanning the grid, in three phone columns", () => {
+    const { container } = draw([{ kind: "unread", count: 1 }]);
+    const li = container.querySelector("li[data-decks-mark-key]")!;
+    expect(li.className).toContain("col-span-full");
+    expect(li.className).toContain("border-[color:var(--border)]");
+    expect(screen.getByRole("group").className).toContain("grid-cols-3");
+  });
+
   it("names only the marks a shown tile draws", () => {
     draw([{ kind: "unread", count: 2 }, null]);
     const group = screen.getByRole("group", { name: key.regionAria });

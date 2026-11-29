@@ -24,7 +24,10 @@ import { CartColumns, SpareColumnContext } from "./cart-columns";
 import { NameFitProvider } from "./cart-facts";
 import { CartGotItProvider, useCartGotIt } from "./cart-got-it";
 import { BackBand } from "./back-band";
-import { ShoppingKeyBuy, ShoppingKeySpare } from "../shopping-key";
+import { buyEntry } from "../shopping-key";
+import { MarkKey } from "../mark-key";
+import { useSpareKeyEntries } from "../../social/spare-key-item";
+import { gotItCopy } from "../../../lib/copy/i-got-it";
 import { FriendSparesProvider, SparesSheetHost, usePageSpares } from "../../social/spare-markers";
 import { TradeSheetHost } from "../../social/trade-sheet-host";
 import { TradeFromList } from "../../social/trade-from-list";
@@ -530,19 +533,15 @@ function CartBody({
                 data-cart-controls
                 className={`sticky ${UNDER_HEADER} z-[2] -mx-[16px] flex flex-col gap-[12px] border-b border-b-[color:var(--border)] bg-[color:var(--bg)] px-[16px] py-[10px] md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0`}
               >
-                {/* The switch has nothing to switch between with one deck (E1); the buy key sits
-                    beside it, alone, while there is a line to press. */}
-                <CartKeyRow
+                {/* The switch has nothing to switch between with one deck (E1). The key has its own line below. */}
+                <CartViewRow
                   view={view}
                   onView={chooseView}
                   byDeckView={cart.decks.length >= 2}
                   lines={lines}
                   read={readIds}
                   selected={selected}
-                  showBuy={showKey}
-                  drawn={drawnIds}
                   query={query}
-                  sparesRead={sparesRead}
                 />
                 <CartChassisRow
                   view={view}
@@ -561,6 +560,18 @@ function CartBody({
                   filtering={filtering}
                 />
               </div>
+              {/* Keys addendum K7: the key has its own boxed line between the controls and the list. Phone: it scrolls with
+                  the list, under the pinned controls. Desktop: above the column header. */}
+              <CartKey
+                view={view}
+                lines={lines}
+                read={readIds}
+                selected={selected}
+                showBuy={showKey}
+                drawn={drawnIds}
+                query={query}
+                sparesRead={sparesRead}
+              />
               {/* Desktop: the list is its own scroll box, filling what the page leaves, so the controls above
                   it stay put; focusable and named, so a keyboard reader can scroll it. Phone: the page scrolls. */}
               {/* The provider sits OUTSIDE the scroll box: it draws the modal where it is mounted, and the dialog's
@@ -885,13 +896,11 @@ function CardOrFriendList({
 }
 
 /**
- * The row above the list: the view switch and the key. The switch draws By deck with two decks or more (E1) and By friend
- * from first paint with spare requests on (v2 G2: reading, empty or failed alike), and nothing with only By card. The key names the buy
- * press while a line has one (I got it on, by card or by friend) and the spare glyph while a line draws it (S5), which By
- * friend never does: its line's press is the Ask. Nothing at all with none of the three.
+ * The row above the list: the view switch. It draws By deck with two decks or more (E1) and By friend from first paint with
+ * spare requests on (v2 G2: reading, empty or failed alike), and nothing with only By card.
  */
-function CartKeyRow({
-  view, onView, byDeckView, lines, read, selected, showBuy, drawn, query, sparesRead,
+function CartViewRow({
+  view, onView, byDeckView, lines, read, selected, query,
 }: {
   view: CartViewMode;
   onView: (v: CartViewMode) => void;
@@ -899,37 +908,52 @@ function CartKeyRow({
   lines: SelectedLine[];
   read: ReadonlySet<string>;
   selected: ReadonlySet<string>;
-  showBuy: boolean;
-  drawn: ReadonlySet<string>;
   /** The search, so the switch agrees with the list about which held slots are drawn. */
   query: string;
-  /** The selected cards: after a failed read the spare item is hidden (B2). */
+}) {
+  const withHeld = useWithHeld(lines, read, selected, { query });
+  const friendView = useByFriend(withHeld.lines, withHeld.held) !== null;
+  const v = shown(view, friendView);
+  if (!byDeckView && !friendView) return null;
+  // An explicit `?view=deck` with one deck keeps its own segment, so the switch always shows the view it is on.
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-[14px] gap-y-[10px]">
+      <ViewSwitch view={v} onView={onView} deck={byDeckView || v === "deck"} friend={friendView} />
+    </div>
+  );
+}
+
+/**
+ * The cart's key (keys addendum K7): the spare items while a line draws one (S5), which By friend never does since its
+ * line's press is the Ask, then the buy press while a line has one (I got it on, by card or by friend). Nothing with none.
+ */
+function CartKey({
+  view, lines, read, selected, showBuy, drawn, query, sparesRead,
+}: {
+  view: CartViewMode;
+  lines: SelectedLine[];
+  read: ReadonlySet<string>;
+  selected: ReadonlySet<string>;
+  showBuy: boolean;
+  drawn: ReadonlySet<string>;
+  query: string;
+  /** The selected cards: after a failed read the spare items are hidden (B2). */
   sparesRead: readonly string[];
 }) {
   const spares = usePageSpares();
   const withHeld = useWithHeld(lines, read, selected, { query });
-  // By friend's segment shows from first paint with spare requests on (v2 G2), reading, empty or failed alike.
   const friendView = useByFriend(withHeld.lines, withHeld.held) !== null;
   const v = shown(view, friendView);
-  const viewSwitch = byDeckView || friendView
-    // An explicit `?view=deck` with one deck keeps its own segment, so the switch always shows the view it is on.
-    ? <ViewSwitch view={v} onView={onView} deck={byDeckView || v === "deck"} friend={friendView} />
-    : null;
-  // While a drawn line's spares are still being read, the item shows ahead of them (v2 Loading A, plan A4): the glyph is
-  // about to appear on the rows.
+  // While a drawn line's spares are still being read, the items show ahead of them (v2 Loading A): the glyph is about to appear on the rows.
   const reading = spares !== null && [...drawn].some((id) => !spares.loaded.has(id));
   const failed = spares !== null && spareReadStatus(sparesRead, spares.loaded, spares.failed) === "failed";
   const showSpare = v !== "friend" && spares !== null && !failed && (reading || [...drawn].some((id) => spares.byCard.has(id)));
-  if (!viewSwitch && !showBuy && !showSpare) return null;
+  const spareEntries = useSpareKeyEntries({ among: drawn, reading });
+  const entries = [...(showSpare ? spareEntries : []), ...(showBuy ? [buyEntry()] : [])];
+  if (entries.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-[14px] gap-y-[10px]">
-      {viewSwitch ?? <span />}
-      {showBuy || showSpare ? (
-        <span className="flex flex-wrap items-center gap-x-[14px] gap-y-[6px]">
-          {showSpare ? <ShoppingKeySpare among={drawn} reading={reading} /> : null}
-          {showBuy ? <ShoppingKeyBuy /> : null}
-        </span>
-      ) : null}
+    <div data-testid="cart-key">
+      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} boxed />
     </div>
   );
 }
