@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T20:30:00Z"
+ },
+ "title": "Discovery onboarding r4: step 1 on phones, Commanders tour, creator note",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1240,
+   "title": "Main \u00b7 step 1 at phone width, the calls and the numbers \u00b7 r4"
+  },
+  "Phones.dc.html": {
+   "x": 0,
+   "y": 1360,
+   "w": 1800,
+   "h": 1180,
+   "title": "T1 revised \u00b7 390\u00d7844 and 375\u00d7667, over the shipped 7b block"
+  },
+  "Commanders.dc.html": {
+   "x": 0,
+   "y": 2660,
+   "w": 3000,
+   "h": 2420,
+   "title": "Commanders tour \u00b7 Discover and Help me choose \u00b7 1300 and 390, and no collection yet"
+  },
+  "Note.dc.html": {
+   "x": 0,
+   "y": 5200,
+   "w": 3300,
+   "h": 1980,
+   "title": "A note from the creator \u00b7 R5 \u00b7 animated header, signature 1, paw corner"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phones.dc.html",
+  "Commanders.dc.html",
+  "Note.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

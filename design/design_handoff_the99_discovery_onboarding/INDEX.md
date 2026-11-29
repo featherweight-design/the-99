@@ -83,3 +83,15 @@ artifact in account 1 (`The 99 - Discovery R3 · Tour and tools where the need i
 | `r3/art/` | The staging captures and crops. They are uploaded to the canvas, and the boards reference them by their `/_blob` url. |
 
 *One tour, once; after it, a tool waits where the need is.*
+
+# r4 · step 1 on phones, the Commanders tour, the creator note
+
+An addendum to R3, approved 2026-11-29. Open `r4/*.dc.html` with `r4/support.js` beside them; the spec is `r4/README.md`, the
+numbers `r4/step-geometry.md`, the verdict `r4/READINESS-r4.md`.
+
+| Board | What |
+|---|---|
+| `r4/Main.dc.html` | Step 1 at phone width: the gap, the three calls, the numbers. |
+| `r4/Phones.dc.html` | T1 revised at 390 × 844 and 375 × 667, and the block grown. |
+| `r4/Commanders.dc.html` | The Commanders tour: Discover and Help me choose at 1300 and 390, and no collection yet. |
+| `r4/Note.dc.html` | A note from the creator: band B with its motion (live), the head, the letter, signature and paw. |

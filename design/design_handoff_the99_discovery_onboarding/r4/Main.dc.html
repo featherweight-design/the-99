@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tour step 1 on phones · the calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Cinzel";src:url(art/cinzel-variable.woff2) format("woff2");font-weight:400 900}
+@font-face{font-family:"IBM Plex Sans";src:url(art/ibm-plex-sans-variable.woff2) format("woff2");font-weight:100 700}
+@font-face{font-family:"IBM Plex Mono";src:url(art/ibm-plex-mono-500.woff2) format("woff2");font-weight:500}
+body{margin:0}
+a{color:#CF8745}a:hover{color:#EDE6D8}
+</style>
+</helmet>
+<div style="width:1600px;height:1240px;box-sizing:border-box;padding:44px 40px 48px;background:#0F0D0B;font-family:'IBM Plex Sans',sans-serif;color:#EDE6D8;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:1300px">
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#948B78">Discovery onboarding · r4 addendum · the first-run tour’s step 1 at phone width · Amonkhet</span>
+    <h1 style="margin:0;font-family:'Cinzel',serif;font-weight:600;font-size:30px">Step 1 lights the two ways its card names, and docks over the tab bar</h1>
+    <p style="margin:0;font-size:15px;line-height:1.6;color:#A59C89;max-width:1180px">Landing 7b grew step 1’s controls to 504 tall at 390 (title to Add cards by hand). Lit whole, with the shipped 294 card docked 100 up, the card covers Import a deck and Add cards by hand, and at 375×667 it covers everything under Paste a list. Measured on main 5c71847 from the shipped components; the tour card is the shipped one, untouched.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px;border:1px solid #3A3229;border-radius:14px;background:#1A1611;padding:20px 22px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#CF8745">Call 1 · What it lights</span>
+      <h2 style="margin:0;font-size:19px;font-weight:600">Upload a CSV down to Precons I own</h2>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">The two ways the card’s copy names, a file and <b style="color:#EDE6D8">Precons I own</b>, and what sits between them: Paste a list, How to export, the ways kicker and its lead. The light ends at the first row of the ways group. Scan your cards, Import a deck and Add cards by hand stay under the scrim. 275 tall at both widths.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;border:1px solid #3A3229;border-radius:14px;background:#1A1611;padding:20px 22px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#CF8745">Call 2 · Where the card sits</span>
+      <h2 style="margin:0;font-size:19px;font-weight:600">Docked 14 above the screen’s foot, over the tab bar</h2>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">Nothing in the tab bar is lit on step 1, and the bar is inert under the scrim, so the card takes its 86px. From step 2 the card docks 100 again, where Commanders and Decks are lit in the bar. Same card and copy, less its footnote (footnotes are gone from every tour): 268 tall. No chrome change.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;border:1px solid #3A3229;border-radius:14px;background:#1A1611;padding:20px 22px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#CF8745">Call 3 · The scroll</span>
+      <h2 style="margin:0;font-size:19px;font-weight:600">Lit top at 22, so the cutout sits on the frame</h2>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">The page scrolls Upload’s top to 22, which puts the cutout (8 of room) at 14, the tour’s frame. Today’s scroll puts the lit top at 14 and the cutout at 6. On the bare first run that is a scroll of 357. The title and body scroll off above; the card’s own words carry them.</p>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#948B78">Step geometry · step 1 · r4</span>
+      <table style="border-collapse:collapse;font-size:13.5px;width:100%">
+        <thead>
+          <tr style="text-align:left;color:#948B78;font-family:'IBM Plex Mono',monospace;font-size:11px">
+            <th style="padding:8px 10px;border-bottom:1px solid #3A3229;font-weight:500">Frame</th>
+            <th style="padding:8px 10px;border-bottom:1px solid #3A3229;font-weight:500">Cutout (x, y, w × h)</th>
+            <th style="padding:8px 10px;border-bottom:1px solid #3A3229;font-weight:500">Card top · foot</th>
+            <th style="padding:8px 10px;border-bottom:1px solid #3A3229;font-weight:500">Clear</th>
+            <th style="padding:8px 10px;border-bottom:1px solid #3A3229;font-weight:500">Scroll</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:9px 10px;border-bottom:1px solid #2B241B">1300 (unchanged)</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">82, 118, 1198 × 353</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">477 · 746</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B">card below, 6 (as shipped)</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B">0</td></tr>
+          <tr><td style="padding:9px 10px;border-bottom:1px solid #2B241B;color:#A59C89">390×844 today</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:#A59C89">25, 6, 340 × 520</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:#A59C89">450 · 744</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;color:#C6533F">−77, covers 2 rows</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;color:#A59C89">267</td></tr>
+          <tr><td style="padding:9px 10px;border-bottom:1px solid #2B241B"><b>390×844 r4</b></td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">25, 14, 340 × 291</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">562 · 830</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;color:#6FA368">257</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B">357</td></tr>
+          <tr><td style="padding:9px 10px;border-bottom:1px solid #2B241B"><b>375×667 r4</b></td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">25, 14, 325 × 291</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;font-family:'IBM Plex Mono',monospace;font-size:12.5px">385 · 653</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B;color:#6FA368">80</td><td style="padding:9px 10px;border-bottom:1px solid #2B241B">357</td></tr>
+          <tr><td style="padding:9px 10px">375×667, block grown</td><td style="padding:9px 10px;font-family:'IBM Plex Mono',monospace;font-size:12.5px">25, 14, 325 × 310</td><td style="padding:9px 10px;font-family:'IBM Plex Mono',monospace;font-size:12.5px">385 · 653</td><td style="padding:9px 10px;color:#6FA368">60</td><td style="padding:9px 10px">357</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#948B78">Clear = card top less the cutout’s foot; the ring’s 6px halo needs 12 of it. Scroll is on the bare first run (no About line, welcome strip or table above step 1); the rule is relative, so those move it, not the frame. The card is 268 at 375 and 390 with no footnote, whatever the stop count (294 with today’s footnote).</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #3A3229;padding-top:14px">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#CF8745">If the block grows another row</span>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">It holds. Rows join the ways group under Precons I own, as Scan, Import and Add did, and the light stops at the first row, so a new row never enters it. Only a line above Precons I own grows the light (How to export, the ways lead). 375×667 has 68 to spare, three more lines; 390×844 has 245. The grown frame adds a fifth row and a lead line: 60 clear.</p>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">Even a row added <i>above</i> Precons I own fits: it leaves 36 at 375×667, over the 12 the ring needs.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #3A3229;padding-top:14px">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#CF8745">Desktop at 1300</span>
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6">Unaffected: step 1 still lights the whole card (90, 126, 1182 × 337 with 7b’s two-column ways), and the 340 card sits below it at 477, its foot at 746, inside 886.</p>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #3A3229;padding-top:16px">
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#948B78">For lane 58 · probe:tour step 1 at 390</span>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:#C0B8A6;max-width:1480px">Below md, the first-run step-1 box is Upload a CSV’s top to the ways group’s first row’s foot, at the controls column’s x and width; md and up keep the whole card. Step 1 in first-run mode docks at FRAME (14) below md; every other stop, and the dashboard’s step 1 (the Collection slot in the bar), keeps <span style="font-family:'IBM Plex Mono',monospace">phoneDock</span>. The scroll offset is 22. The probe passes at 390×844 and 375×667 when Upload and Precons I own sit inside the cutout, the cutout’s foot is at least 12 above the card’s top, and the card’s foot is 14 above the screen’s.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1240}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
