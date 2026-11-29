@@ -721,8 +721,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 
 - `pnpm capture:about` photographs About's two image sets and writes their manifests. (1) The tool and tour set, into
   `public/about/shots/<theme>/<id>.webp` and `src/lib/about/shots.generated.ts`: the 14 tool crops (3:2, 390 wide at 2x,
-  centred on the control) with each tool's halo box as fractions of its crop, and the tour's three pictures (3:2, from the
-  top of the page's own content), in all six themes, set by the `the99_theme` cookie. (The Reference's per-screen frames
+  centred on the control) with each tool's halo box as fractions of its crop, and the tour's pictures (`PICTURES`: Home's three and Friends' three; 3:2, from the
+  top of the page's own content, or of the section a picture names), in all six themes, set by the `the99_theme` cookie. (The Reference's per-screen frames
   and `home-feed` were retired with the Reference tab, About deprecation PR 6.) (2) The pages set, `public/about/pages/`
   and `src/lib/about/page-shots.generated.ts`. A deck tool's control is the element its `?tool=` landing haloes,
   photographed once the halo is down; a route tool's is the control its moment anchors. WebP from quality 75, stepped

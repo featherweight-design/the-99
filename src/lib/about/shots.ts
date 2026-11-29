@@ -5,7 +5,7 @@ import { PICTURES } from "../discovery/tour-steps";
 
 /**
  * About's screenshot set (discovery R2·4, plan `2026-10-16-discovery-r2-r3.md`, decision 4): the 14 tool crops and the
- * tour's three pictures, in every theme. Captured by `pnpm capture:about` into `public/about/shots/<theme>/<id>.webp`,
+ * tour's pictures (`PICTURES`, Home's three and Friends' three), in every theme. Captured by `pnpm capture:about` into `public/about/shots/<theme>/<id>.webp`,
  * which writes `shots.generated.ts` beside this.
  *
  * Client-safe: constants only.

@@ -104,12 +104,14 @@ export async function cartStage(ctx: Ctx): Promise<void> {
     if (!answered.ok) throw new Error(`answerSpareRequest refused line ${i}: ${answered.reason}`);
   }
   // One ask the other way, left open: Torin asks the player for a spare the player shares with Torin's pod, so the
-  // Requests box's Waiting on you has a row (the Friends tour's requests picture, walkthroughs plan decision 25).
+  // Requests box's Waiting on you has a row (the Friends tour's requests picture, walkthroughs plan decision 25). The card
+  // is one Torin does not hold, so the ask reads true.
   const bros = cartPods.get(POD_NAMES.cartBros)!;
   if (!(await spares.shareSparesWith(viewer, bros, true))) throw new Error("shareSparesWith refused the player");
   const me = await friends.ensureProfile(viewer, PLAYER_NAME);
   const owned = ((await sql`select ci.oracle_id::text as oracle_id from collection_items ci join cards c on c.oracle_id = ci.oracle_id
-    where ci.user_id = ${viewer} group by ci.oracle_id, c.name order by c.name`) as { oracle_id: string }[]).map((r) => r.oracle_id);
+    where ci.user_id = ${viewer} and not exists (select 1 from collection_items t where t.user_id = ${torin.id} and t.oracle_id = ci.oracle_id)
+    group by ci.oracle_id, c.name order by c.name`) as { oracle_id: string }[]).map((r) => r.oracle_id);
   const torinAskEnv = await resolveFlagsStrict(torin.id);
   const offered = (await spares.loadFriendSpares(torin.id, owned)).find((s) => s.friend.publicId === me.publicId);
   if (!offered) throw new Error("the player offers Torin no spare: Waiting on you would stay empty");

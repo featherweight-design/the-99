@@ -123,7 +123,7 @@ async function main() {
       const add = await applyCollectionChange(OFFERER, { kind: "add", items: [{ oracleId: X, setCode: pr[0].set_code,
         collectorNumber: pr[0].collector_number, scryfallId: pr[0].scryfall_id, finish: "nonfoil" as const, condition: null, quantity: 1 }] }, { id: randomUUID() });
       if (add.status !== "applied") throw new Error(`offerer add refused: ${add.status}`);
-      // Direct rows: `setWishlistQuantity` reads request headers (the store), which a script has none of.
+      // Direct rows: a plain wishlist row, with no price baseline (`setWishlistQuantity` would need the reader's switches passed).
       await db.execute(sql`insert into wishlist_items (user_id, oracle_id, quantity) values (${viewer}, ${X}, 2)`);
       wished.push(X);
       const made = await offers.offerSpare(OFFERER, viewerPublic, X);
