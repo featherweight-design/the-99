@@ -255,8 +255,14 @@ async function main() {
   try {
     await clerkSetup();
     await signIn(page);
-    await run(page, "@1300", 1300, 900);
-    await run(page, "@390", 390, 844);
+    // The account's two marks as found, put back however the run ends.
+    const [found] = await sql`select friends_tour_seen_at as friends, pods_stop_seen_at as pods from user_prefs where user_id = ${userId}`;
+    try {
+      await run(page, "@1300", 1300, 900);
+      await run(page, "@390", 390, 844);
+    } finally {
+      if (found) await sql`update user_prefs set friends_tour_seen_at = ${found.friends}, pods_stop_seen_at = ${found.pods} where user_id = ${userId}`;
+    }
   } finally {
     await browser.close();
   }

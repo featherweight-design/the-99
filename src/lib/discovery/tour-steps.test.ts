@@ -105,6 +105,13 @@ describe("placeCard, against the boards' step geometry", () => {
     expect(placeCard("under", { x: 300, y: 120, w: 446, h: 1178 }, card, FRAME)).toEqual({ x: 300 + 446 + 24, y: 120 });
   });
 
+  it("keeps an under card inside the frame when a tall control leaves no room on either side", () => {
+    const p = placeCard("under", { x: 100, y: 0, w: 1080, h: 1178 }, card, FRAME);
+    expect(p.x).toBeGreaterThanOrEqual(14);
+    expect(p.x + CARD_W).toBeLessThanOrEqual(1280 - 14);
+    expect(p.y + card.h).toBeLessThanOrEqual(800 - 14);
+  });
+
   it("puts a beside-start card 24px beside a tall section, head level with it, and under it when there is no room", () => {
     // Board F3: the requests box's own box at (102, 160, 666 x 530) puts the card at (792, 160).
     expect(placeCard("beside-start", { x: 102, y: 160, w: 666, h: 530 }, card, FRAME)).toEqual({ x: 792, y: 160 });

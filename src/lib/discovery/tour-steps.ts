@@ -190,6 +190,7 @@ export function placeCard(place: Placement, rect: Box | null, card: { w: number;
         const left = rect.x - BESIDE - card.w;
         if (right <= maxX) return { x: right, y: clamp(rect.y, FRAME, maxY) };
         if (left >= FRAME) return { x: left, y: clamp(rect.y, FRAME, maxY) };
+        // Neither side has room (a control about the frame's width): no place clears it, so the card stays in the frame.
       }
       const x = rect.x + card.w <= frame.w - FRAME ? rect.x : rect.x + rect.w - card.w;
       return { x: clamp(x, FRAME, maxX), y: clamp(rect.y + rect.h + gap, FRAME, maxY) };
