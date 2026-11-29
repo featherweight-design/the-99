@@ -38,7 +38,7 @@ function Collection({ due = true, cards = true, strip = true }: { due?: boolean;
           <Lit id="tour:collection-proxies" label="Proxies" />
           <Lit id="tour:collection-history" label="History" />
           <Lit id="tour:collection-wishlist" label="Wishlist" />
-          <Lit id="tour:collection-add" label="Add cards" />
+          <Lit id="tour:collection-add" label="Add" />
         </div>
       )}
       <CollectionTour due={due} cards={cards} />
@@ -104,6 +104,8 @@ describe("CollectionTour", () => {
     expect(spend).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     rerender(<Collection />);
+    // The strip's registration wakes the unclaimed wait in a microtask; let it re-arm before the clock moves.
+    await act(async () => {});
     await arrive();
     expect(spend).toHaveBeenCalledTimes(1);
     expect(card()).toBeInTheDocument();
