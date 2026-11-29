@@ -501,6 +501,7 @@
     "probe:issues-sheet": "node scripts/probe-issues-sheet.mjs",
     "probe:sheet-inert": "node scripts/probe-sheet-inert.mjs",
     "probe:modal-inert": "node scripts/probe-modal-inert.mjs",
+    "probe:collection-finish-correction": "node scripts/probe-collection-finish-correction.mjs",
     "probe:modal-sweep": "node scripts/probe-modal-sweep.mjs",
     "probe:partner-add": "node scripts/probe-partner-add.mjs",
     "probe:deck-loading-art": "node scripts/probe-deck-loading-art.mjs",
