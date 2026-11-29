@@ -1450,8 +1450,16 @@ export function CardDetailProvider({
       // finish: the very lag this holds the pick to remove. A microtask leaves the scope, so the pick paints now.
       queueMicrotask(() => setSavedPicks((prev) => new Map(prev).set(oracleId, p)));
       const ok = (await setDeckPrinting(deckId, oracleId, p)).ok;
-      // A refused write holds no pick: the modal settles back on what the server still has.
-      if (!ok) setSavedPicks((prev) => { const next = new Map(prev); next.delete(oracleId); return next; });
+      // A refused write holds no pick: the modal settles back on what the server still has. Only this call's own
+      // pick is dropped: a newer pick on the same card, still in flight, stays.
+      if (!ok) {
+        setSavedPicks((prev) => {
+          if (prev.get(oracleId) !== p) return prev;
+          const next = new Map(prev);
+          next.delete(oracleId);
+          return next;
+        });
+      }
       return ok;
     },
     [deckId],
