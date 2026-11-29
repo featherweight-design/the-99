@@ -332,17 +332,20 @@ async function runD(page, touch, tag, reader) {
   await q`delete from pods where owner_user_id = ${reader} and name = ${PROBE_POD_D}`;
   const shares = await q`delete from friend_spare_shares where user_id = ${reader} returning friend_user_id, created_at`;
   const closed = await q`update spare_share_asks set closed_at = now() where sharer_user_id = ${reader} and closed_at is null returning ask_id`;
-  const others = await q`select count(*)::int as n from pod_spare_shares where user_id = ${reader}`;
-  await visit(page, `${BASE}/settings`);
-  const none = await shown(page, "[data-who-sees-none] a[href='/friends']");
-  const rows = await count(page, "[data-who-sees-row]");
-  const noCount = await count(page, "[data-who-sees-count]");
-  report(`${tag}: Nobody: the empty box with its Friends link, no rows, no count`, none && rows === 0 && noCount === 0,
-    `box ${none}, rows ${rows}, count ${noCount}, other pod shares ${others[0].n}`);
-  for (const s of shares) {
-    await q`insert into friend_spare_shares (user_id, friend_user_id, created_at) values (${reader}, ${s.friend_user_id}, ${s.created_at}) on conflict do nothing`;
+  try {
+    const others = await q`select count(*)::int as n from pod_spare_shares where user_id = ${reader}`;
+    await visit(page, `${BASE}/settings`);
+    const none = await shown(page, "[data-who-sees-none] a[href='/friends']");
+    const rows = await count(page, "[data-who-sees-row]");
+    const noCount = await count(page, "[data-who-sees-count]");
+    report(`${tag}: Nobody: the empty box with its Friends link, no rows, no count`, none && rows === 0 && noCount === 0,
+      `box ${none}, rows ${rows}, count ${noCount}, other pod shares ${others[0].n}`);
+  } finally {
+    for (const s of shares) {
+      await q`insert into friend_spare_shares (user_id, friend_user_id, created_at) values (${reader}, ${s.friend_user_id}, ${s.created_at}) on conflict do nothing`;
+    }
+    for (const a of closed) await q`update spare_share_asks set closed_at = null where ask_id = ${a.ask_id}`;
   }
-  for (const a of closed) await q`update spare_share_asks set closed_at = null where ask_id = ${a.ask_id}`;
   await cleanD(reader);
 }
 

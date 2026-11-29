@@ -314,8 +314,8 @@ Theme tokens below are the board's dark (`--bg:#14110E` etc.) values. Build with
 | Threshold drawn | value 2 | the drawn frame |
 | Stepper at 1 | value = 1 | − must not step below 1; disabled styling NOT drawn |
 | Stepper at 9 | value = 9 | + must not step above 9; disabled styling NOT drawn |
-| Who sees them, pods sharing | ≥1 pod has spares sharing on | "Offered to" line naming pods in bold + "Friends ›" link (drawn) |
-| Who sees them, no pods sharing | no pod shares | NOT drawn |
+| Who sees them | any share or open ask | Superseded by the Social R3 addendum (W1 to W4): the Who sees them box, see `friend-share-d.md` |
+| Who sees them, nobody | no share and no open ask | Superseded: the addendum's Nobody box (`friend-share-d.md`) |
 | Kept back with rows | `spare_keep` non-empty | head with count, line, search, shipped rows with ✕ (drawn, 3 rows) |
 | Kept back empty | `spare_keep` empty | NOT drawn (head count presumably 0, search shown, no rows) |
 | Search idle | no input | placeholder + icon (drawn) |

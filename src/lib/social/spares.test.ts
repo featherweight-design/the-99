@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery } from "./spares";
+import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery, loadWhoSees } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -226,3 +226,36 @@ describe("whoSeesQuery (Social R3 addendum, Settings' Who sees them)", () => {
     expect(q.sql).not.toMatch(/collection_items|deck/);
   });
 });
+
+describe("loadWhoSees: one row per friend, grouped where they see", () => {
+  const row = (name: string, direct: boolean, pods: string[], askedAt: Date | null) => ({
+    publicId: `pid-${name}`, displayName: name, commanderOracleId: null, commanderName: null, commanderArt: null, direct, pods, askedAt,
+  });
+  const readerOf = (rows: unknown[]) => {
+    const chain: Record<string, unknown> = {};
+    for (const m of ["from", "innerJoin", "leftJoin", "where", "orderBy"]) chain[m] = () => chain;
+    chain.then = (resolve: (v: unknown) => void) => resolve(rows);
+    return { select: () => chain } as never;
+  };
+  const NOW = new Date("2026-11-28T12:00:00Z");
+
+  it("puts a direct share under Directly, a pod-only friend under the pods, and an ask only when neither", async () => {
+    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([
+      row("Ada", true, ["Friday"], new Date("2026-11-27T12:00:00Z")),
+      row("Bo", false, ["Thursday", "Friday"], new Date("2026-11-26T12:00:00Z")),
+      row("Cy", false, ["Friday"], null),
+      row("Di", false, [], new Date("2026-11-26T09:00:00Z")),
+    ]));
+    expect(who.direct.map((f) => f.publicId)).toEqual(["pid-Ada"]);
+    expect(who.throughPods.map((f) => f.publicId)).toEqual(["pid-Bo", "pid-Cy"]);
+    expect(who.asks.map((f) => [f.publicId, f.days])).toEqual([["pid-Di", 2]]);
+    // The pods behind the pod-only friends, once each, in name order; Ada's Friday counts through Bo and Cy, not her.
+    expect(who.pods).toEqual([named("Friday"), named("Thursday")]);
+  });
+
+  it("counts an ask's days in the reader's zone, never below 0", async () => {
+    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([row("Di", false, [], new Date("2026-11-28T13:00:00Z"))]));
+    expect(who.asks[0].days).toBe(0);
+  });
+});
+

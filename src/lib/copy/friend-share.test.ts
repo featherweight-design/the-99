@@ -43,4 +43,18 @@ describe("friendShareCopy", () => {
     expect(friendShareCopy.box.ago(1)).toBe("1 day ago");
     expect(friendShareCopy.box.ago(9)).toBe("9 days ago");
   });
+
+  it("counts Who sees them by road: singular, one road, both, and past three pods counted", () => {
+    const count = (direct: number, pod: number, pods: ReturnType<typeof named>[]) => {
+      const parts = friendShareCopy.whoSees.count(direct, pod, pods);
+      return parts === null ? null : plain(parts);
+    };
+    expect(count(0, 0, [])).toBeNull();
+    expect(count(1, 0, [])).toBe("1 friend sees your spares directly.");
+    expect(count(3, 0, [])).toBe("3 friends see your spares directly.");
+    expect(count(0, 1, [a])).toBe("1 friend sees your spares through Thursday pod.");
+    expect(count(2, 3, [a, b])).toBe("5 friends see your spares: 2 directly, 3 through Thursday pod and Cube night.");
+    expect(count(1, 4, [a, b, c, named("Late")])).toBe("5 friends see your spares: 1 directly, 4 through your 4 pods.");
+  });
 });
+
