@@ -342,14 +342,14 @@ describe("FirstRunTour", () => {
     const { unmount } = render(<Home />);
     await arrive();
     for (let i = 0; i < 5; i++) next();
-    expect(card()).toHaveTextContent("one line on Home says so");
+    expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(document.querySelector("[data-tour-ring]")).not.toBeNull();
     unmount();
     sessionStorage.clear();
     render(<Home banner={false} />);
     await arrive();
     for (let i = 0; i < 5; i++) next();
-    expect(card()).not.toHaveTextContent("one line on Home says so");
+    expect(card()).not.toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.notePress);
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
   });
