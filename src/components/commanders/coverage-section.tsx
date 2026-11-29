@@ -46,8 +46,11 @@ function visibleCards(cards: RoleCard[], expanded: boolean, isDesktop: boolean):
  * expanding a panel must not make a key appear, and a reader who scrolls past
  * one marked chip in the fourth panel needs the key that was above the first.
  *
- * Free is unconditional — every panel holding a card draws that dot, because
- * Role Coverage is built from the owned pool.
+ * The dot entry is unconditional (every panel holding a card draws that dot,
+ * because Role Coverage is built from the owned pool): `keyFree` while no marker
+ * is on screen, `keyOwned` once one is. The dash entry draws only when a chip the
+ * panels are actually showing carries `—`, so it reads the same slice the panels
+ * draw (`visibleCards`), not the capped one.
  */
 function DotKey({
   roleCards,
@@ -60,19 +63,19 @@ function DotKey({
    * Whether a marker is on screen OUTSIDE these four panels.
    *
    * THE INVARIANT IS THE SENTENCE, not the count: *no key asserts availability
-   * while a marker is on screen.* `dotFree` says "Owned and available.", which
+   * while a marker is on screen.* `keyFree` says "owned and available", which
    * is a claim about the COMMANDER rather than about the list beneath the key —
    * and a page-level claim cannot be computed from a panel-level input.
    *
    * This read four panels when four panels were the whole surface. The synergy
    * panel made that definition stale: a commander whose only marked card was a
-   * synergy row printed "Owned and available." here while a marker sat on screen
-   * below, and the synergy panel's own key said "Owned." for the same dot.
+   * synergy row printed "owned and available" here while a marker sat on screen
+   * below, and the synergy panel's own key said "owned" for the same dot.
    *
    * ONLY the outside half is passed in. The role panels' own half is computed
    * here, from the CURRENT cards — because a successful degraded-retry replaces
    * them, and a prop derived from the page's initial set would then show a
-   * marker while the key still read `dotFree`. `router.refresh()` is
+   * marker while the key still read `keyFree`. `router.refresh()` is
    * asynchronous, so the retried cards render before any new prop could arrive.
    *
    * The next panel to draw markers adds itself to the page's expression rather
