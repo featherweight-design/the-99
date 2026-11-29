@@ -23,6 +23,11 @@ import { onPage, onPageRole } from "./lib/surface.mjs";
 
 const { DATABASE_URL } = requireEnv(["DATABASE_URL", "CLERK_SECRET_KEY"]);
 const EMAIL = process.env.PROBE_EMAIL ?? "issues-polish-probe+clerk_test@the99.app";
+// cleanup() deletes this user's whole collection: only a probe-owned address may be pointed at.
+if (!EMAIL.startsWith("issues-polish-probe")) {
+  console.error("PROBE_EMAIL must start with issues-polish-probe: this probe clears that user's collection.");
+  process.exit(2);
+}
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const SHOTS = process.env.PROBE_SHOTS;
 const sql = neon(DATABASE_URL);

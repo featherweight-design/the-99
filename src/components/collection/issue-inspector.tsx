@@ -12,8 +12,9 @@
 //
 // A11y (READINESS #5 baseline + Yellow-item locks):
 // - Focus trap via useDialogA11y; Esc closes; backdrop click closes (desktop).
-// - First focus = filter input, via useDialogA11y's initialFocusRef option
-//   (no focus flash on the close button).
+// - Opening does not focus the filter input: on a phone that raises the keyboard over the list
+//   (Hugh, 2026-11-29). useDialogA11y puts first focus on the first control, and tapping the
+//   filter focuses it as usual. A tab tap does not focus it either, for the same reason.
 // - role=tablist/role=tab/aria-selected + roving arrow-key focus between enabled tabs.
 // - Disabled tab: aria-disabled + native disabled + tabindex=-1.
 // - role=tabpanel + aria-labelledby on each panel.
@@ -130,13 +131,9 @@ export function IssueInspector({
     setTab(next);
     setRawQuery("");
     setQuery("");
-    queueMicrotask(() => {
-      if (source === "keyboard") {
-        document.getElementById(`issue-inspector-tab-${next}`)?.focus();
-      } else {
-        filterInputRef.current?.focus();
-      }
-    });
+    if (source === "keyboard") {
+      queueMicrotask(() => document.getElementById(`issue-inspector-tab-${next}`)?.focus());
+    }
   }
 
   const unmatchedTotal = preview.unmatchedRows.length;
