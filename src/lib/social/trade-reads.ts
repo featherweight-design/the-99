@@ -26,6 +26,8 @@ import { isUuid } from "./rules";
 import { faceOf, type OtherSide } from "./spare-requests";
 import { loadFriendSpareList, type FriendSpareLine } from "./spares";
 import { addableCopies } from "./spare-rules";
+import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
+import { loadDeckNeed } from "../decks/deck-need";
 import {
   canAct, compareRows, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
@@ -478,7 +480,8 @@ export async function loadOwnSparesFor(viewerId: string, friendPublicId: unknown
 export type TradeSheetData = {
   friend: OtherSide;
   held: boolean;
-  theirSpares: FriendSpareLine[];
+  /** The friend's spares joined to the reader's deck need and in Wanted order (the Spares tab's sort). */
+  theirSpares: SpareBrowseLine[];
   yours: FriendSpareLine[];
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
@@ -501,7 +504,9 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
     loadOwnSparesFor(viewerId, friendPublicId),
     loadTradesWith(viewerId, friendPublicId, now),
   ]);
-  const theirSpares = theirs?.lines ?? [];
+  // The Spares tab's wanted read: the decks of the reader's that still need each card, soft to {} (`loadDeckNeed`).
+  const deckNeed = theirs && theirs.lines.length > 0 ? await loadDeckNeed(viewerId) : {};
+  const theirSpares = sortSpares(withDeckNeed(theirs?.lines ?? [], deckNeed), "wanted");
   const ownIds = yours.map((l) => l.oracleId);
   // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
   const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);

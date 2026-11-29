@@ -22,7 +22,7 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg, useHydrated } from "../ui/hydrated-art";
 import { PanelEmpty } from "./section-panel";
-import { SpareGlyph } from "./spare-key-item";
+import { SpareGlyph, WishGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, type ThirdPartyName } from "../../lib/person-name";
 import { TradePicture } from "./trade-rows";
@@ -35,6 +35,9 @@ import { addableCopies } from "../../lib/social/spare-rules";
 import { socialCopy } from "../../lib/copy/social";
 import { useZone } from "../zone-context";
 import type { FriendSpareLine } from "../../lib/social/spares";
+import type { SpareBrowseLine } from "../../lib/social/spare-browse";
+import { WantedChip, wantedKind } from "./tile-chip";
+import { DeckDot } from "./spares-wanted-callout";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
@@ -75,7 +78,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
   held: boolean;
-  theirSpares: readonly FriendSpareLine[];
+  theirSpares: readonly SpareBrowseLine[];
   /** The reader's own spares as this friend sees them; `onWishlist` is the FRIEND's wishlist (`loadOwnSparesFor`). */
   yourSpares: readonly FriendSpareLine[];
   /** Q9: the reader's spares already in an open offer of theirs, by oracle id. */
@@ -251,7 +254,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
 
 function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, offered, promised, exclude, onOpen, onLeave }: {
   friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
-  theirSpares: readonly FriendSpareLine[]; yourSpares: readonly FriendSpareLine[];
+  theirSpares: readonly SpareBrowseLine[]; yourSpares: readonly FriendSpareLine[];
   offered: Readonly<Record<string, readonly OfferedTo[]>>; promised: Readonly<Record<string, readonly PromisedTo[]>>;
   exclude: string | null; onOpen: (next: TradeOpen) => void;
   /** Closes the sheet: a promise popover's Open › leaves for Request history. */
@@ -291,6 +294,10 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
   // so the key still names the glyph.
   const wanted = lines.filter((l) => l.onWishlist && !allPromised(l)).length;
   const anyWants = lines.some((l) => l.onWishlist);
+  // The friend's side: what the reader wants of theirs (the Spares tab's chip). Their lines carry `deckNeed`; yours never do.
+  const theirWhy = (l: FriendSpareLine) => (side === "them" ? wantedKind(l as SpareBrowseLine) : null);
+  const theirWanted = lines.filter((l) => theirWhy(l) && !allPromised(l)).length;
+  const anyTheirWanted = lines.some((l) => theirWhy(l));
   const shownIds = new Set(lines.map((l) => l.oracleId));
   // S6: a picked card the query hides stays in the box above; one line says so.
   const hidden = query.trim() ? all.filter((l) => picked.has(l.oracleId) && !shownIds.has(l.oracleId)).map((l) => shortName(l.name)) : [];
@@ -369,8 +376,14 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
           ) : (
             <>
               <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
-                {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={t.pickTheirs(name)} />}
+                {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={theirWanted ? t.youWantListed(name, theirWanted) : t.pickTheirs(name)} />}
               </p>
+              {side === "them" && anyTheirWanted ? (
+                <ul data-testid="trade-pick-key" className="m-0 mt-[8px] flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+                  <li className="inline-flex items-center gap-[6px] [&>svg]:text-[color:var(--accent-text)]"><WishGlyph size={12} />{t.callout.keyWish}</li>
+                  <li className="inline-flex items-center gap-[6px]"><DeckDot />{t.callout.keyDeck}</li>
+                </ul>
+              ) : null}
               {side === "you" && (anyWants || anyOffered || anyPromised) ? (
                 <ul data-testid="trade-pick-key" className="m-0 mt-[8px] flex list-none flex-wrap items-center gap-x-[14px] gap-y-[4px] p-0 font-mono text-[10.5px] text-[color:var(--fg-faint)]">
                   {anyWants ? <li className="inline-flex items-center gap-[6px]"><span className="inline-flex text-[color:var(--fact)]"><SpareGlyph size={13} /></span>{t.key.wants}</li> : null}
@@ -382,6 +395,8 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                 {drawn.map((line, i) => {
                   const inTrade = picked.has(line.oracleId);
                   const want = side === "you" && line.onWishlist;
+                  const kind = theirWhy(line);
+                  const why = kind ? t.wantedWhy[kind] : undefined;
                   const also = side === "you" ? alsoIn(line.oracleId) : [];
                   const price = cents[line.oracleId] ?? null;
                   const figure = price === null ? undefined : formatCents(price);
@@ -399,6 +414,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   const chips = toWhom.length
                     ? [pop, want ? <WantsChip key="w" friend={name} squeeze={false} /> : null].filter(Boolean)
                     : [want ? <WantsChip key="w" friend={name} squeeze={also.length > 0} /> : null, also.length ? pop : null].filter(Boolean);
+                  const theirChip = kind ? <WantedChip line={line as SpareBrowseLine} size="picker" /> : null;
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
@@ -415,21 +431,24 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                             {agreed ? <>✓ {socialCopy.friendPage.spares.chipYours}</> : <><LockGlyph />{t.promised}</>}
                           </span>
                           <span className="sr-only">
-                            {agreed ? <PersonText text={t.agreedAria(line.name, name)} />
+                            {agreed ? <PersonText text={t.agreedAria(line.name, name, why)} />
                               : toWhom.length ? <PersonText text={t.promisedAria.yours(line.name, toWhom.map((p) => p.friend.displayName))} />
-                              : t.promisedAria.theirs(line.name)}
+                              : t.promisedAria.theirs(line.name, why)}
                           </span>
                         </p>
                       ) : (
                         <button type="button" data-testid="trade-pick-press" aria-pressed={inTrade}
-                          aria-label={inTrade ? t.inAria(line.name, figure) : free === null ? t.addAria(line.name, figure) : t.addFreeAria(line.name, free, line.spare, figure)}
+                          aria-label={inTrade ? t.inAria(line.name, figure, why) : free === null ? t.addAria(line.name, figure, why) : t.addFreeAria(line.name, free, line.spare, figure, why)}
                           disabled={line.oracleId === compose.agreed}
                           onClick={() => toggle(line.oracleId)}
                           className={`mt-[10px] inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${inTrade ? "bg-[color:color-mix(in_oklab,var(--success)_14%,transparent)] text-[color:var(--success)] [border:1px_solid_color-mix(in_oklab,var(--success)_40%,transparent)]" : "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}>
                           {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}{free !== null ? <span data-testid="trade-pick-free" className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{t.free(free)}</span> : null}</>}
                         </button>
                       )}
-                      {chips.length ? (
+                      {theirChip ? (
+                        // W2: the friend's side draws the one chip, the full tile width, with no spacer beside it.
+                        <div aria-hidden className="relative mt-[6px] flex min-w-0 gap-[4px]">{theirChip}</div>
+                      ) : chips.length ? (
                         <div className="relative mt-[6px] flex min-w-0 gap-[4px]">
                           {chips}
                           {chips.length === 1 ? <span className="flex-1 basis-0" /> : null}
