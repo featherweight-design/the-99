@@ -62,6 +62,14 @@ describe("revertLines", () => {
   });
 });
 
+describe("revertLines for a finish or set correction", () => {
+  it("draws one line: the row the copies left is not listed beside the row they landed on", () => {
+    const left = { ...row("Sol Ring", 2, 0), movedOut: true as const };
+    const landed = { ...row("Sol Ring", 0, 2), finish: "foil" as const };
+    expect(revertLines({ entryRows: [left, landed], rows: [] })).toHaveLength(1);
+  });
+});
+
 describe("RevertConfirm for a Sync (call 7, G3)", () => {
   it("is titled `Revert this sync?` and says the token changes it made stay", async () => {
     preview.mockResolvedValue({ ...matches, syncTokens: 114 });

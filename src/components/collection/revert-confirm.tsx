@@ -62,7 +62,8 @@ const sameDetail = (a: HistoryRow["before"], b: HistoryRow["before"]) =>
 export function revertLines(p: Pick<RevertPreview, "rows" | "entryRows">): Line[] {
   const keyOf = (r: HistoryRow) => collectionItemKey(r as CollectionItemIdentity);
   const today = new Map(p.rows.map((r) => [keyOf(r), r]));
-  return p.entryRows.map((e) => {
+  // A correction is one line, as in the History list: the row its copies left is not drawn.
+  return p.entryRows.filter((e) => !e.movedOut).map((e) => {
     const key = keyOf(e);
     const r = today.get(key);
     if (!r) return { key, name: e.name, then: qty(e.before), now: qty(e.before), reason: c.reasonBack };
