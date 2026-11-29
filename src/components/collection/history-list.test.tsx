@@ -160,9 +160,6 @@ describe("HistoryList", () => {
   it("offers Revert on an entry that is not reverted, and opens the confirmation from it", async () => {
     previewRevert.mockReturnValue(new Promise(() => {}));
     draw([entry({ id: "rv", revertedBy: "x", revertedByVisible: false, firstName: "Mana Crypt", createdAt: new Date("2026-10-09T10:00:00Z") }), entry({})]);
-    // The empty one draws words, never a "0 copies across 0 cards" figure; the one with rows keeps its figure.
-    expect(screen.getAllByText(collectionEditCopy.history.figures(0, 0, 0))).toHaveLength(1);
-    expect(screen.getByText(collectionEditCopy.history.figures(0, 5, 3))).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Revert / })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Revert Sol Ring" }));
     expect(await screen.findByRole("dialog", { name: "Revert “Sol Ring”?" })).toBeTruthy();
@@ -225,6 +222,9 @@ describe("HistoryList", () => {
       entry({ id: "rv1", kind: "revert", revertsId: "gone2", revertsVisible: false, firstName: null, rowCount: 3, copiesUp: 0, copiesDown: 5, createdAt: new Date("2026-10-09T15:00:00Z") }),
     ]);
     expect(screen.getAllByRole("button", { name: /^Revert / })).toHaveLength(1);
+    // The empty one draws words, never a "0 copies across 0 cards" figure; the one with rows keeps its figure.
+    expect(screen.getAllByText(collectionEditCopy.history.figures(0, 0, 0))).toHaveLength(1);
+    expect(screen.getByText(collectionEditCopy.history.figures(0, 5, 3))).toBeTruthy();
   });
 
   it("says a failed read changed nothing and reads again on Try again", async () => {
