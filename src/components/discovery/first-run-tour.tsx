@@ -311,16 +311,11 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
         </>
       }
     >
-      {step.key === "collection" && (
-        <>
-          {precons && "precons" in copy && copy.precons && (
-            <p className="m-0 mt-[8px] text-pretty text-[14px] leading-[1.55] md:text-[13.5px]">
-              {c.steps.collection.precons.lead} <b className="font-semibold text-[color:var(--fg)]">{collectionPrecons}</b>{" "}
-              {c.steps.collection.precons.rest}
-            </p>
-          )}
-          <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.skipFoot}</p>
-        </>
+      {step.key === "collection" && precons && "precons" in copy && copy.precons && (
+        <p className="m-0 mt-[8px] text-pretty text-[14px] leading-[1.55] md:text-[13.5px]">
+          {c.steps.collection.precons.lead} <b className="font-semibold text-[color:var(--fg)]">{collectionPrecons}</b>{" "}
+          {c.steps.collection.precons.rest}
+        </p>
       )}
 
       {picture && "pictureAlt" in copy && (

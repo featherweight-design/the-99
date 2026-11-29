@@ -186,7 +186,7 @@ async function walk(page: Page, label: string, desktop: boolean): Promise<Stop[]
 }
 
 const skip = (page: Page) =>
-  page.locator("[data-tour-card]").first().getByRole("button", { name: "Skip the tour", exact: true }).click().catch(() => {});
+  page.locator("[data-tour-card]").first().getByRole("button", { name: "Close to skip", exact: true }).click().catch(() => {});
 
 /** The lone card an open plays, or null when nothing opens. */
 async function loneStop(page: Page, label: string): Promise<string | null> {
@@ -199,7 +199,7 @@ async function loneStop(page: Page, label: string): Promise<string | null> {
   const inset = card && finish ? card.x + card.width - (finish.x + finish.width) : null;
   const lead = card && finish ? finish.x - card.x : null;
   check(`${label} the ${stop} catch-up's Finish sits at the right`, inset !== null && lead !== null && inset < lead, `right inset ${inset?.toFixed(1)}, left ${lead?.toFixed(1)}`);
-  await lone.getByRole("button", { name: "Close", exact: true }).click();
+  await lone.getByRole("button", { name: "Close to skip", exact: true }).click();
   await page.locator("[data-tour-scrim]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
   return stop;
 }

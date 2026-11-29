@@ -236,7 +236,7 @@ async function walk(browser, vp) {
       if (key !== "whatsNew") await nextWithoutFlash(page, card, `step ${key}`);
     }
     // Skip from step 6; the theme chosen at step 5 stays.
-    await card.getByRole("button", { name: "Skip the tour" }).click();
+    await card.getByRole("button", { name: "Close to skip", exact: true }).click();
     report("✕ ends the tour", (await card.count()) === 0);
     report("a theme selected then skipped keeps the theme", (await page.evaluate(() => document.documentElement.dataset.theme)) === "ixalan");
     // Back to a Home the router kept from before the spend: the tab's spent mark keeps the tour from running again.
@@ -410,7 +410,7 @@ async function replays(browser, vp) {
       if (opened) {
         report("first run: the parameter is stripped", await stripped(page));
         report("first run: the replay is the first-run tour (step 1 on its card)", (await ringOnControl(page, "collection", vp.width < 768)).ok);
-        await card.getByRole("button", { name: "Skip the tour" }).click();
+        await card.getByRole("button", { name: "Close to skip", exact: true }).click();
       }
       const after = await seenAt(userId);
       report("first run: the replay moves no stamp", after !== null && after.getTime() === before.getTime());
@@ -453,7 +453,7 @@ async function replays(browser, vp) {
       const { card, opened } = await startReplay(page, "about");
       // The stamp check means nothing unless the second replay ran: an unopened tour writes nothing either.
       report("dashboard: a second replay opens", opened);
-      if (opened) await card.getByRole("button", { name: "Skip the tour" }).click();
+      if (opened) await card.getByRole("button", { name: "Close to skip", exact: true }).click();
       const second = await seenAt(userId);
       report("dashboard: a second replay moves no stamp", opened && !!first && !!second && first.getTime() === second.getTime());
     } finally {

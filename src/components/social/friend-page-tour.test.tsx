@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
 import { friendPageTourCopy, friendPageTourHref } from "../../lib/copy/friend-page-tour";
 import { toursCopy } from "../../lib/copy/tours";
+import { tourCopy } from "../../lib/copy/discovery";
 import { named } from "../../lib/person-name/mint";
 import { NO_CAPTURE } from "../../lib/person-name";
 
@@ -158,7 +159,7 @@ describe("FriendPageTour", () => {
     await arrive();
     expect(spend).toHaveBeenCalledWith("friendPage", []);
     expect(card()).toHaveAccessibleName(TITLE.wishlist);
-    expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
     expect(within(card()).queryByRole("button", { name: /^Next$/ })).toBeNull();
   });
 
@@ -204,7 +205,7 @@ describe("the Decks and Spares catch-ups (CATCH-UP.md)", () => {
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("friendDecks", []);
     expect(within(card()).getByText(toursCopy.lone.kicker(friendPageTourCopy.steps.decks.place))).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
   });
 
   it("plays Spares alone when it is the one owed", async () => {

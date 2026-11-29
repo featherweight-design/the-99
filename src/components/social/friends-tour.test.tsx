@@ -98,7 +98,8 @@ describe("FriendsTour", () => {
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.head.title);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("friends", ["pods"]);
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     expect(card()).not.toHaveTextContent(/stops? ·/);
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
@@ -119,7 +120,8 @@ describe("FriendsTour", () => {
     render(<Friends podsPane={false} />);
     await arrive();
     expect(spend).toHaveBeenCalledWith("friends", []);
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 3; i++) next();
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.friends.title);
     expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
@@ -178,9 +180,9 @@ describe("the Pods catch-up (CATCH-UP.md)", () => {
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("pods", []);
     expect(within(card()).getByText(toursCopy.lone.kicker(friendsTourCopy.steps.pods.place))).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
-    // The lone card carries no foot: neither the skip line nor a way back (Hugh's walkthrough, 2026-11-29).
-    expect(within(card()).queryByText(tourCopy.skipFoot)).toBeNull();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    // The lone card carries no foot line, and its ✕ is named Close to skip like every card (discovery r4).
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
     const pod = within(card()).getByRole("img", { name: friendsTourCopy.steps.pods.pictureAlt });
     expect(pod.getAttribute("src")).toMatch(/\/tour-pods\.webp$/);

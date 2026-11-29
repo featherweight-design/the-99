@@ -109,8 +109,9 @@ async function run() {
       const { context, page, userId: id } = await open(browser, w);
       userId = id;
       check((await kicker(page)) === "1 of 7 · Collection", `${w.name} strip drawn: seven stops`, String(await kicker(page)));
-      // Step 1's foot is the skip line alone: no stop count, no time (Hugh's walkthrough, 2026-11-29).
-      check((await card(page).textContent())?.includes("Close to skip") ?? false, `${w.name} step 1's foot says Close to skip`);
+      // Discovery r4: step 1 carries no foot line; the ✕ is named Close to skip.
+      check(!((await card(page).textContent()) ?? "").includes("Close to skip"), `${w.name} step 1 carries no foot line`);
+      check((await card(page).getByRole("button", { name: "Close to skip", exact: true }).count()) === 1, `${w.name} step 1's ✕ is named Close to skip`);
       check(!/\bstops\b/i.test((await card(page).textContent()) ?? ""), `${w.name} step 1 names no stop count`);
       for (let i = 0; i < 4; i++) await next(page);
       check((await kicker(page)) === "5 of 7 · Credits", `${w.name} the fifth stop is Credits`, String(await kicker(page)));

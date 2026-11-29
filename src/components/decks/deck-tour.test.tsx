@@ -87,7 +87,8 @@ describe("DeckTour", () => {
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.next.title);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("deck");
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
   });
@@ -103,18 +104,20 @@ describe("DeckTour", () => {
     expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
-  it("drops the next step on a finished deck, and stop 1 keeps the skip foot (decision 3)", async () => {
+  it("drops the next step on a finished deck, and stop 1 has no foot line, only the ✕ (decision 3, discovery r4)", async () => {
     render(<Deck next={false} />);
     await arrive();
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.mix.title);
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
   });
 
   it("drops a missing mix box too, and opens on the tabs", async () => {
     render(<Deck next={false} mix={false} />);
     await arrive();
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.deck.title);
-    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
   });
 
   it("claims nothing until the tab row draws, then opens", async () => {
