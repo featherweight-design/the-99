@@ -18,7 +18,8 @@ import { pushableFeedKinds } from "../../lib/push/catalog-rule";
 import { pushConfig } from "../../lib/push/config";
 import { loadPushKinds } from "../../lib/push/prefs";
 import { requestFlags } from "../../lib/flags/request";
-import { listSharedPods } from "../../lib/social/spares";
+import { loadWhoSees } from "../../lib/social/spares";
+import { resolveZone } from "../../lib/zone/server";
 import { loadKeptBack, readSpareMin } from "../../lib/social/spare-settings";
 import { loadCollectionList } from "../../lib/collection/payload";
 import { readerStore, readerStoreForPage } from "../../lib/stores/preference";
@@ -78,10 +79,10 @@ export default async function SettingsPage() {
 }
 
 async function loadSpares(userId: string, env: NodeJS.ProcessEnv) {
-  const [spareMin, shared, kept] = await Promise.all([readSpareMin(userId), listSharedPods(userId), loadKeptBack(userId)]);
+  const [spareMin, whoSees, kept] = await Promise.all([readSpareMin(userId), loadWhoSees(userId, new Date(), (await resolveZone()) ?? undefined), loadKeptBack(userId)]);
   // The kept rows are the shipped collection rows, so they draw from the reader's own cached collection list; it is
   // read only when something is kept back.
   // At the reader's store, the list every other collection surface reads (its cache files one entry per store).
   const collection = kept.length > 0 ? (await loadCollectionList(userId, await readerStoreForPage(userId, env))).cards : [];
-  return { spareMin, pods: shared.map((p) => p.name), kept: keptRows(kept, collection) };
+  return { spareMin, whoSees, kept: keptRows(kept, collection) };
 }

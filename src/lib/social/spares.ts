@@ -33,6 +33,7 @@ import { isUuid } from "./rules";
 import { logEvent } from "../sentry/log-event";
 import { isOffered, isUnder, spareCount } from "./spare-rules";
 import { spareSettingsIn, type SpareSettings } from "./spare-settings";
+import { daysSince } from "./when";
 
 /**
  * The friend (`friend`, an account column) shares spares with the viewer (`viewer`) DIRECTLY (Social R3 addendum,
@@ -436,6 +437,80 @@ export type SharedPod = { podId: string; name: ThirdPartyName };
 /** The pods the viewer shares spares with, for each pod's checkbox (E5). Only pods they are still in. */
 export async function listSharedPods(viewerId: string, q: Reader = db): Promise<SharedPod[]> {
   return (await sharedPodsQuery(viewerId, q)).map((r) => ({ podId: r.podId, name: named(r.name) }));
+}
+
+/**
+ * Settings › Spares › Who sees them (Social R3 addendum, W1 to W4; READINESS D5): every friend who sees the viewer's
+ * spares, and how (directly, through which shared pods), plus every friend with an open ask to see them. One statement
+ * on the viewer's own `friend_links` rows, so a pod member who is not the viewer's friend is never listed (W1). The
+ * grant helpers take (reader, sharer): the friend reads, the viewer shares, as in `friendShareBoxQuery`. Apart so a test
+ * can render its SQL.
+ */
+export function whoSeesQuery(viewerId: string, q: Reader = db) {
+  const viewer = sql`${viewerId}`;
+  const friend = sql`${friendLinks.friendUserId}`;
+  const direct = directGrantSql(friend, viewer);
+  const askedAt = sql`(select wa.asked_at from ${spareShareAsks} wa
+    where wa.asker_user_id = ${friendLinks.friendUserId} and wa.sharer_user_id = ${viewerId} and wa.closed_at is null)`;
+  return q
+    .select({
+      publicId: socialProfiles.publicId,
+      displayName: socialProfiles.displayName,
+      ...commanderColumns,
+      direct: sql<boolean>`${direct}`,
+      pods: sql<string[]>`coalesce((${podGrantsSql(friend, viewer, sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
+      askedAt: sql<Date | null>`${askedAt}`.mapWith(spareShareAsks.askedAt),
+    })
+    .from(friendLinks)
+    .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
+    .leftJoin(commanderCard, eq(commanderCard.oracleId, socialProfiles.commanderOracleId))
+    .leftJoin(facePrinting, faceJoin)
+    .where(and(eq(friendLinks.userId, viewerId), sql`(${direct} or exists (${podGrantsSql(friend, viewer, sql`1`)}) or ${askedAt} is not null)`))
+    .orderBy(sql`lower(${socialProfiles.displayName})`, asc(socialProfiles.publicId));
+}
+
+/** One friend in Who sees them. `pods` is the viewer's pods the friend sees them through, in name order. */
+export type WhoSeesFriend = {
+  publicId: string;
+  displayName: ThirdPartyName;
+  commander: ProfileCommander | null;
+  direct: boolean;
+  pods: ThirdPartyName[];
+};
+
+/**
+ * Who sees them, grouped as W2 draws it, each group in name order. `asks` are friends with an open ask who see nothing
+ * yet: a friend who already sees through a pod is listed where they see (so the count line and the bands agree), and a
+ * direct share closes the ask. `direct` holds friends shared both ways too. `pods` names the pods behind `throughPods`,
+ * once each, in name order, for the count line.
+ */
+export type WhoSees = {
+  /** `days` is how many calendar days the ask has been open in the reader's zone (`0` today), as the box's T3 counts it. */
+  asks: (WhoSeesFriend & { days: number })[];
+  direct: WhoSeesFriend[];
+  throughPods: WhoSeesFriend[];
+  pods: ThirdPartyName[];
+};
+
+export async function loadWhoSees(viewerId: string, now: Date = new Date(), timeZone?: string, q: Reader = db): Promise<WhoSees> {
+  const out: WhoSees = { asks: [], direct: [], throughPods: [], pods: [] };
+  const podNames = new Set<string>();
+  for (const r of await whoSeesQuery(viewerId, q)) {
+    const friend: WhoSeesFriend = {
+      publicId: r.publicId,
+      displayName: named(r.displayName),
+      commander: toCommander(r),
+      direct: r.direct === true,
+      pods: r.pods.map((pod) => named(pod)),
+    };
+    if (friend.direct) out.direct.push(friend);
+    else if (r.pods.length > 0) {
+      out.throughPods.push(friend);
+      for (const pod of r.pods) podNames.add(pod);
+    } else if (r.askedAt !== null) out.asks.push({ ...friend, days: Math.max(0, daysSince(r.askedAt, now, timeZone)) });
+  }
+  out.pods = [...podNames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((pod) => named(pod));
+  return out;
 }
 
 /**

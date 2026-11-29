@@ -1,6 +1,6 @@
 import { cardMarkCopy } from "../../lib/copy/card-mark";
 // Settings' Spares (menu and Home PR 3): the stepper saves as it changes and puts a failed value back with the shared
-// toast; who sees them names the shared pods and points to Friends; a kept card is the shipped collection row with a
+// toast; Who sees them lists each friend who sees them, and how, each a link to their page; a kept card is the shipped collection row with a
 // ✕ that releases it (and comes back on a failure); Keep a card back keeps a searched card.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -28,9 +28,13 @@ import { spokenManaCost } from "../../lib/copy/card-surfaces";
 import { settingsCopy } from "../../lib/copy/settings";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { named } from "../../lib/person-name/mint";
+import { friendShareCopy } from "../../lib/copy/friend-share";
+import type { WhoSees, WhoSeesFriend } from "../../lib/social/spares";
 import { bandName } from "../decks/deck-box";
 
 const C = settingsCopy.spares;
+const W = friendShareCopy.whoSees;
+const NOBODY: WhoSees = { asks: [], direct: [], throughPods: [], pods: [] };
 const SOL = "11111111-1111-4111-8111-111111111111";
 const card = (over: Partial<BrowseListCard> = {}): BrowseListCard => ({
   oracleId: SOL, name: "Sol Ring", typeLine: "Artifact", manaCost: "{1}", rarity: "uncommon", colorIdentity: [],
@@ -43,22 +47,22 @@ afterEach(cleanup);
 describe("the threshold stepper", () => {
   it("saves each step as it changes", async () => {
     m.setMin.mockResolvedValue({ ok: true });
-    render(<SparesSection spareMin={1} pods={[]} kept={[]} />);
+    render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[]} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: C.more })));
     expect(m.setMin).toHaveBeenCalledWith(2);
     expect(screen.getByRole("group", { name: C.stepperLabel }).textContent).toContain("2");
   });
 
   it("stops at 1 and at 9", () => {
-    const { rerender } = render(<SparesSection spareMin={1} pods={[]} kept={[]} />);
+    const { rerender } = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[]} />);
     expect((screen.getByRole("button", { name: C.fewer }) as HTMLButtonElement).disabled).toBe(true);
-    rerender(<SparesSection spareMin={9} pods={[]} kept={[]} />);
+    rerender(<SparesSection spareMin={9} whoSees={NOBODY} kept={[]} />);
     expect((screen.getByRole("button", { name: C.more }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("puts a failed value back and says so in the toast", async () => {
     m.setMin.mockResolvedValue({ ok: false, reason: "invalid" });
-    render(<SparesSection spareMin={2} pods={[]} kept={[]} />);
+    render(<SparesSection spareMin={2} whoSees={NOBODY} kept={[]} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: C.more })));
     expect(screen.getByRole("group", { name: C.stepperLabel }).textContent).toContain("2");
     expect(screen.getByRole("alert").textContent).toContain(C.failed);
@@ -75,7 +79,7 @@ describe("the threshold stepper", () => {
 
   it("holds both buttons while a save is pending, and frees them when it answers", async () => {
     const settle = deferred();
-    render(<SparesSection spareMin={2} pods={[]} kept={[]} />);
+    render(<SparesSection spareMin={2} whoSees={NOBODY} kept={[]} />);
     await act(async () => fireEvent.click(button(C.more)));
     expect(value()).toContain("3");
     expect(button(C.more).disabled).toBe(true);
@@ -91,7 +95,7 @@ describe("the threshold stepper", () => {
     for (const answer of [(s: ReturnType<typeof deferred>) => s.ok({ ok: false, reason: "invalid" }), (s: ReturnType<typeof deferred>) => s.no(new Error("network"))]) {
       m.setMin.mockReset();
       m.setMin.mockResolvedValueOnce({ ok: true });
-      render(<SparesSection spareMin={2} pods={[]} kept={[]} />);
+      render(<SparesSection spareMin={2} whoSees={NOBODY} kept={[]} />);
       await act(async () => fireEvent.click(button(C.more)));
       const settle = deferred();
       await act(async () => fireEvent.click(button(C.more)));
@@ -105,48 +109,95 @@ describe("the threshold stepper", () => {
 
   it("shows the server's value when a redraw lands during or after the save", async () => {
     const settle = deferred();
-    const { rerender } = render(<SparesSection spareMin={2} pods={[]} kept={[]} />);
+    const { rerender } = render(<SparesSection spareMin={2} whoSees={NOBODY} kept={[]} />);
     await act(async () => fireEvent.click(button(C.more)));
-    rerender(<SparesSection spareMin={5} pods={[]} kept={[]} />);
+    rerender(<SparesSection spareMin={5} whoSees={NOBODY} kept={[]} />);
     expect(value()).toContain("5");
     await act(async () => settle.ok({ ok: true }));
-    rerender(<SparesSection spareMin={3} pods={[]} kept={[]} />);
+    rerender(<SparesSection spareMin={3} whoSees={NOBODY} kept={[]} />);
     expect(value()).toContain("3");
   });
 });
 
 describe("who sees them", () => {
-  it("names the shared pods and points to Friends, where each pod's switch lives", () => {
-    render(<SparesSection spareMin={1} pods={[named("Thursday pod"), named("Cube night")]} kept={[]} />);
-    expect(screen.getByText(/Offered to/).textContent).toBe(`${C.offeredTo} Thursday pod and Cube night. ${C.choose}`);
-    expect(screen.getByRole("link", { name: C.friendsAria }).getAttribute("href")).toBe("/friends");
+  const friend = (name: string, over: Partial<WhoSeesFriend> = {}): WhoSeesFriend => ({
+    publicId: `pub-${name.toLowerCase()}`, displayName: named(name), commander: null, direct: false, pods: [], ...over,
+  });
+  const who = (over: Partial<WhoSees> = {}): WhoSees => ({ asks: [], direct: [], throughPods: [], pods: [], ...over });
+
+  it("lists each friend who sees them under how, every row a link to their page, never a switch", () => {
+    const thursday = named("Thursday pod");
+    render(
+      <SparesSection
+        spareMin={1}
+        whoSees={who({
+          asks: [{ ...friend("Ada"), days: 2 }],
+          direct: [friend("Ben", { direct: true, pods: [thursday] })],
+          throughPods: [friend("Cy", { pods: [thursday] })],
+          pods: [thursday],
+        })}
+        kept={[]}
+      />,
+    );
+    expect(document.querySelector("[data-who-sees-count]")?.textContent).toBe("2 friends see your spares: 1 directly, 1 through Thursday pod.");
+    const rows = [...document.querySelectorAll("[data-who-sees-row]")];
+    expect(rows.map((r) => r.getAttribute("data-who-sees-row"))).toEqual(["ask", "direct", "pods"]);
+    expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/friends/pub-ada", "/friends/pub-ben", "/friends/pub-cy"]);
+    expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Ada, Asked to see them · 2 days ago",
+      "Ben, Directly · Thursday pod",
+      "Cy, Thursday pod",
+    ]);
+    expect(rows.every((r) => r.className.includes("ph-no-capture"))).toBe(true);
+    expect([...document.querySelectorAll("[data-who-sees-band]")].map((b) => b.textContent)).toEqual([W.bandDirect(1), W.bandPods(1)]);
+    expect(screen.getByRole("link", { name: W.friendsAria }).getAttribute("href")).toBe("/friends");
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("says when no pod sees them", () => {
-    render(<SparesSection spareMin={1} pods={[]} kept={[]} />);
-    expect(screen.getByText(new RegExp(C.offeredNone)).textContent).toBe(`${C.offeredNone} ${C.choose}`);
+  it("collapses past nine rows to eight, and Show all opens the rest", () => {
+    const many = Array.from({ length: 12 }, (_, i) => friend(`F${String(i).padStart(2, "0")}`, { direct: true }));
+    render(<SparesSection spareMin={1} whoSees={who({ direct: many })} kept={[]} />);
+    expect(document.querySelectorAll("[data-who-sees-row]")).toHaveLength(8);
+    const more = screen.getByRole("button", { name: /Show all 12/ });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(document.querySelectorAll("[data-who-sees-row]")).toHaveLength(12);
+    expect(screen.getByRole("button", { name: /Show fewer/ }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("draws nine rows whole, with no foot", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => friend(`F${i}`, { direct: true }));
+    render(<SparesSection spareMin={1} whoSees={who({ direct: nine })} kept={[]} />);
+    expect(document.querySelectorAll("[data-who-sees-row]")).toHaveLength(9);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("says when nobody sees them, with no count line", () => {
+    render(<SparesSection spareMin={1} whoSees={who()} kept={[]} />);
+    expect(document.querySelector("[data-who-sees-none]")?.textContent).toContain(W.noneTitle);
+    expect(document.querySelector("[data-who-sees-count]")).toBeNull();
+    expect(screen.getByRole("link", { name: W.friendsAria }).getAttribute("href")).toBe("/friends");
   });
 });
 
 describe("kept back", () => {
   it("draws a kept card as the collection row, counted in the head", () => {
-    render(<SparesSection spareMin={1} pods={[]} kept={[card()]} />);
+    render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
     expect(screen.getByRole("heading", { name: bandName(C.keptHead(1)) })).toBeTruthy();
     expect(screen.getByText("Sol Ring")).toBeTruthy();
     expect(screen.getByText("×3")).toBeTruthy();
   });
 
   it("carries the collection's mark key with the kept rows, and none without them", () => {
-    const { unmount } = render(<SparesSection spareMin={1} pods={[]} kept={[card()]} />);
+    const { unmount } = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
     expect(screen.getByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeTruthy();
     unmount();
-    render(<SparesSection spareMin={1} pods={[]} kept={[]} />);
+    render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[]} />);
     expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();
   });
 
   it("speaks the facts the shared cells draw silently: cost, rarity and bracket marks", () => {
-    render(<SparesSection spareMin={1} pods={[]} kept={[card({ facts: ["gameChanger"] })]} />);
+    render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card({ facts: ["gameChanger"] })]} />);
     const x = screen.getByRole("button", { name: C.releaseAria("Sol Ring") });
     const said = x.getAttribute("aria-describedby") && document.getElementById(x.getAttribute("aria-describedby")!)?.textContent;
     expect(said).toBe(collectionRowSpoken(card({ facts: ["gameChanger"] })));
@@ -158,7 +209,7 @@ describe("kept back", () => {
   it("releases a card at once, and brings it back when the write fails", async () => {
     let answer: (v: unknown) => void = () => {};
     m.release.mockReturnValue(new Promise((r) => { answer = r; }));
-    render(<SparesSection spareMin={1} pods={[]} kept={[card()]} />);
+    render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: C.releaseAria("Sol Ring") })));
     expect(m.release).toHaveBeenCalledWith(SOL);
     expect(screen.queryByText("Sol Ring")).toBeNull();
@@ -172,13 +223,13 @@ describe("kept back", () => {
     try {
       m.search.mockResolvedValueOnce({ ok: true, hits: [] });
       m.release.mockResolvedValue({ ok: true });
-      const { rerender } = render(<SparesSection spareMin={1} pods={[]} kept={[card()]} />);
+      const { rerender } = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
       fireEvent.change(screen.getByRole("searchbox", { name: C.searchLabel }), { target: { value: "sol" } });
       await act(async () => { await vi.advanceTimersByTimeAsync(200); });
       expect(screen.getByText(C.noMatch)).toBeTruthy();
       await act(async () => fireEvent.click(screen.getByRole("button", { name: C.releaseAria("Sol Ring") })));
       m.search.mockResolvedValueOnce({ ok: true, hits: [{ oracleId: SOL, name: "Sol Ring", spare: 2 }] });
-      rerender(<SparesSection spareMin={1} pods={[]} kept={[]} />);
+      rerender(<SparesSection spareMin={1} whoSees={NOBODY} kept={[]} />);
       await act(async () => { await vi.advanceTimersByTimeAsync(200); });
       expect(m.search).toHaveBeenCalledTimes(2);
       expect(screen.getByRole("button", { name: C.keepAria("Sol Ring", 2) })).toBeTruthy();
@@ -193,7 +244,7 @@ describe("kept back", () => {
     try {
       m.search.mockResolvedValue({ ok: true, hits: [{ oracleId: SOL, name: "Sol Ring", spare: 2 }] });
       m.keep.mockResolvedValue({ ok: true });
-      render(<SparesSection spareMin={1} pods={[]} kept={[]} />);
+      render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[]} />);
       fireEvent.change(screen.getByRole("searchbox", { name: C.searchLabel }), { target: { value: "sol" } });
       await act(async () => { await vi.advanceTimersByTimeAsync(200); });
       expect(m.search).toHaveBeenCalledWith("sol");

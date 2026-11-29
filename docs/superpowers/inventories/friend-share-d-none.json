@@ -1,0 +1,16 @@
+{
+  "feature": "Share my spares with a friend (Social R3 addendum, PR D): Who sees them, nobody",
+  "clearAbout": true,
+  "note": "On a SCRATCH branch made from local-dev: the reader shares with nobody, directly or through a pod, and no ask to the reader is open. Set by SQL on that branch only and restored after the sheet.",
+  "out": "contact-sheets/friend-share-d-none",
+  "rows": [
+    {
+      "id": "who-sees-none",
+      "label": "/settings, Who sees them: nobody, the empty box and its Friends link",
+      "view": "src/components/settings/spares-section.tsx",
+      "steps": [
+        { "goto": "/settings", "wait": "[data-who-sees-none]", "scrollTo": "[data-who-sees]", "settle": 2500 }
+      ]
+    }
+  ]
+}

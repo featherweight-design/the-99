@@ -18,12 +18,6 @@ export const settingsCopy = {
     stepperLabel: "Spare copies a card needs before it is offered",
     fewer: "Fewer",
     more: "More",
-    /** `Offered to {pods}.` with the pod names bold, joined as a list. */
-    offeredTo: "Offered to",
-    offeredNone: "Not offered to any pod yet.",
-    choose: "You choose on each pod.",
-    friends: "Friends",
-    friendsAria: "Choose who sees your spares, on each pod in Friends",
     keptHead: (spareCount: number) => (spareCount > 0 ? `Kept back · ${spareCount}` : "Kept back"),
     keptExplain: "Never offered, however many spares you have.",
     search: "Keep a card back…",

@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
+import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery, loadWhoSees } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -196,3 +196,74 @@ describe("friendShareBoxQuery (Social R3 addendum, the box)", () => {
     expect(q.sql).not.toMatch(/collection_items|deck/);
   });
 });
+
+describe("whoSeesQuery (Social R3 addendum, Settings' Who sees them)", () => {
+  const q = whoSeesQuery(VIEWER).toSQL();
+
+  it("lists only the viewer's own friends: a pod member who is not a friend is never read", () => {
+    expect(q.sql).toMatch(/from "friend_links" inner join "social_profiles" on "social_profiles"."user_id" = "friend_links"."friend_user_id"/);
+    expect(q.sql).toMatch(/where \("friend_links"."user_id" = \$\d+ and /);
+    expect(q.params.every((p) => p === VIEWER)).toBe(true);
+  });
+
+  it("reads the viewer's direct share with each friend, qualified on the link (the viewer is the sharer)", () => {
+    expect(q.sql).toMatch(/where ds\.user_id = \$\d+ and ds\.friend_user_id = "friend_links"\."friend_user_id"\)/);
+  });
+
+  it("names the viewer's pods that reach each friend, and keeps a friend reached only through a pod", () => {
+    expect(q.sql).toContain(`coalesce((select array_agg(gp.name order by gp.name, gp.id) from "pod_spare_shares" gs`);
+    expect(q.sql).toContain(`join "pod_members" gv on gv.pod_id = gs.pod_id and gv.user_id = "friend_links"."friend_user_id"`);
+    expect(q.sql).toMatch(/or exists \(\(?select 1 from "pod_spare_shares" gs/);
+  });
+
+  it("reads each friend's OPEN ask to the viewer, and keeps a friend who only asked", () => {
+    const ask = /where wa\.asker_user_id = "friend_links"\."friend_user_id" and wa\.sharer_user_id = \$\d+ and wa\.closed_at is null\)/g;
+    expect(q.sql.match(ask)).toHaveLength(2);
+    expect(q.sql).toMatch(/wa\.closed_at is null\) is not null\)/);
+  });
+
+  it("reads no spares", () => {
+    expect(q.sql).not.toMatch(/collection_items|deck/);
+  });
+});
+
+describe("loadWhoSees: one row per friend, grouped where they see", () => {
+  const row = (name: string, direct: boolean, pods: string[], askedAt: Date | null) => ({
+    publicId: `pid-${name}`, displayName: name, commanderOracleId: null, commanderName: null, commanderArt: null, direct, pods, askedAt,
+  });
+  const readerOf = (rows: unknown[]) => {
+    const chain: Record<string, unknown> = {};
+    for (const m of ["from", "innerJoin", "leftJoin", "where", "orderBy"]) chain[m] = () => chain;
+    chain.then = (resolve: (v: unknown) => void) => resolve(rows);
+    return { select: () => chain } as never;
+  };
+  const NOW = new Date("2026-11-28T12:00:00Z");
+
+  it("puts a direct share under Directly, a pod-only friend under the pods, and an ask only when neither", async () => {
+    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([
+      row("Ada", true, ["Friday"], new Date("2026-11-27T12:00:00Z")),
+      row("Bo", false, ["Thursday", "Friday"], new Date("2026-11-26T12:00:00Z")),
+      row("Cy", false, ["Friday"], null),
+      row("Di", false, [], new Date("2026-11-26T09:00:00Z")),
+    ]));
+    expect(who.direct.map((f) => f.publicId)).toEqual(["pid-Ada"]);
+    expect(who.throughPods.map((f) => f.publicId)).toEqual(["pid-Bo", "pid-Cy"]);
+    expect(who.asks.map((f) => [f.publicId, f.days])).toEqual([["pid-Di", 2]]);
+    // The pods behind the pod-only friends, once each, in name order; Ada's Friday counts through Bo and Cy, not her.
+    expect(who.pods).toEqual([named("Friday"), named("Thursday")]);
+  });
+
+  it("counts an ask's days in the reader's zone", async () => {
+    // 01:00Z on the 28th is still the 27th in Los Angeles: one day in UTC, none there.
+    const at = new Date("2026-11-27T23:00:00Z");
+    const late = new Date("2026-11-28T01:00:00Z");
+    expect((await loadWhoSees(VIEWER, late, "UTC", readerOf([row("Di", false, [], at)]))).asks[0].days).toBe(1);
+    expect((await loadWhoSees(VIEWER, late, "America/Los_Angeles", readerOf([row("Di", false, [], at)]))).asks[0].days).toBe(0);
+  });
+
+  it("never counts an ask below 0 days, even stamped after the server's clock", async () => {
+    const who = await loadWhoSees(VIEWER, NOW, "UTC", readerOf([row("Di", false, [], new Date("2026-11-29T13:00:00Z"))]));
+    expect(who.asks[0].days).toBe(0);
+  });
+});
+
