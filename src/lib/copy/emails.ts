@@ -35,7 +35,7 @@ export const inviteEmailCopy = {
   points: [
     "Find the commanders hiding in your collection.",
     "Learn which combos are only one card away.",
-    "Check your pod’s collection before buying more singles.",
+    "Check your pod’s collection before buying singles.",
   ],
   button: "Join The 99",
   rawLinkLabel: "Button not working? Paste this link into your browser:",

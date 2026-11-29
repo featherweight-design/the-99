@@ -72,7 +72,7 @@ export const flyerCopy = {
   points: [
     "Find the commanders hiding in your collection.",
     "Learn which combos are only one card away.",
-    "Check your pod’s collection before buying more singles.",
+    "Check your pod’s collection before buying singles.",
   ],
   sub: "We’re asking people to try our locally built app before it launches. Scan the QR code, sign up, and tell us what you think.",
   scan: "Scan to join",
