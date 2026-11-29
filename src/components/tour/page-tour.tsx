@@ -3,7 +3,7 @@
 // The page tours' shared run (walkthroughs plan `2026-11-29-walkthroughs.md`): Collection's (PR C) and the deck page's
 // (PR D) are this with their own stops and copy. Stops never navigate: each control is lit, never entered (decision 2).
 // The stop list is fixed when the run opens, from the targets that are drawn then (decision 3), so a control the page
-// leaves out is never a stop. Stop 1's foot says the ✕ skips (`tourCopy.skipFoot`).
+// leaves out is never a stop. Stop 1's foot says Close to skip (`tourCopy.skipFoot`).
 //
 // It opens as Home's does: once the page has settled, plus `ARRIVE_MS`, with nothing open over it, and opening takes the
 // visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
@@ -54,7 +54,7 @@ export type PageTourStop<K extends string> = TourStop & {
 export type PageTourCopy<K extends string> = {
   /** `picture` and `pictureAlt`: the caption and alt text of a stop that can carry a picture. */
   steps: Record<K, { place: string; title: string | PersonParts; body: string | PersonParts; picture?: string; pictureAlt?: string }>;
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: Record<K, string>;
 };
 
@@ -271,7 +271,7 @@ function PageTourCard<K extends string>({
       place={step.place}
       title={<PersonText text={step.title} />}
       body={<PersonText text={step.body} />}
-      lit={tour.rect ? tourCopy.litAria(copy.lit[stop.key]) : null}
+      lit={tour.rect ? copy.lit[stop.key] : null}
       catchUp={catchUp}
       onEnd={onEnd}
     >

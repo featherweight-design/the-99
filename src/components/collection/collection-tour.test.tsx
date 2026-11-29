@@ -126,6 +126,13 @@ describe("CollectionTour", () => {
     expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
+  it("names the lit control once in the card's description, wrapped by TourCard alone", async () => {
+    render(<Collection />);
+    await arrive();
+    const description = within(card()).getByText(/^Pointing at /).textContent;
+    expect(description).toBe(tourCopy.litAria(collectionTourCopy.lit.cards));
+  });
+
   it("never claims twice in one tab when storage is blocked", async () => {
     const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
