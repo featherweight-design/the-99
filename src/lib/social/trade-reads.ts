@@ -366,7 +366,7 @@ export async function loadOfferedTo(viewerId: string, oracleIds: readonly unknow
 }
 
 /** One Yes of the reader's that promised a spare (addendum-promised C4): who to, the request, when the reader said yes. */
-export type PromisedTo = { requestId: string; friend: OtherSide; copies: number; at: string };
+export type PromisedTo = { requestId: string; friend: OtherSide; at: string };
 
 /**
  * The reader's own uncleared Yes rows, any friend, an ask or an offer: the copies `committedQuery` holds against every
@@ -374,7 +374,7 @@ export type PromisedTo = { requestId: string; friend: OtherSide; copies: number;
  * friendship row in the same statement, so a Yes to a former friend names nobody (and, as there, commits nothing).
  */
 export function promisedToQuery(viewerId: string, oracleIds: readonly string[]): SQL {
-  return sql`select psr.oracle_id, psr.id as request_id, psr.copies, coalesce(psr.answered_at, psr.created_at) as at,
+  return sql`select psr.oracle_id, psr.id as request_id, coalesce(psr.answered_at, psr.created_at) as at,
       ${friendColumns("pfp", "pfc", "pfcp")}
     from ${spareRequests} psr
     join ${friendLinks} pfl on pfl.user_id = ${viewerId} and pfl.friend_user_id = psr.asker_user_id
@@ -393,10 +393,10 @@ export function promisedToQuery(viewerId: string, oracleIds: readonly string[]):
 export async function loadPromisedTo(viewerId: string, oracleIds: readonly unknown[]): Promise<Record<string, PromisedTo[]>> {
   const ids = [...new Set(oracleIds.filter(isUuid))].slice(0, MAX_SPARES_BATCH);
   if (ids.length === 0) return {};
-  const rows = (await db.execute<FriendCols & { oracle_id: string; request_id: string; copies: number; at: string | Date }>(promisedToQuery(viewerId, ids))).rows;
+  const rows = (await db.execute<FriendCols & { oracle_id: string; request_id: string; at: string | Date }>(promisedToQuery(viewerId, ids))).rows;
   const out: Record<string, PromisedTo[]> = {};
   for (const r of rows) {
-    (out[r.oracle_id] ??= []).push({ requestId: r.request_id, friend: otherSideOf(r), copies: Number(r.copies), at: new Date(r.at).toISOString() });
+    (out[r.oracle_id] ??= []).push({ requestId: r.request_id, friend: otherSideOf(r), at: new Date(r.at).toISOString() });
   }
   return out;
 }

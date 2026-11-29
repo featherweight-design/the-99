@@ -251,11 +251,11 @@ describe("loadPromisedTo", () => {
     expect(await loadPromisedTo("v", ["nope"])).toEqual({});
     expect(exec).not.toHaveBeenCalled();
     exec.mockResolvedValueOnce(rows([
-      { oracle_id: A, request_id: T, copies: 1, at: "2026-11-26T09:30:00.123Z", public_id: PF, display_name: "Colin", commander_oracle_id: null, commander_name: null, commander_art: null, friend_user_id: "f" },
+      { oracle_id: A, request_id: T, at: "2026-11-26T09:30:00.123Z", public_id: PF, display_name: "Colin", commander_oracle_id: null, commander_name: null, commander_art: null, friend_user_id: "f" },
     ]));
     const out = await loadPromisedTo("v", [A, A]);
     expect(out[A]).toHaveLength(1);
-    expect(out[A][0]).toMatchObject({ requestId: T, copies: 1, at: "2026-11-26T09:30:00.123Z" });
+    expect(out[A][0]).toMatchObject({ requestId: T, at: "2026-11-26T09:30:00.123Z" });
     expect(isThirdPartyName(out[A][0].friend.displayName)).toBe(true);
     expect(JSON.stringify(out)).not.toContain('"f"');
   });

@@ -28,7 +28,7 @@ const LATH = "3b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
 const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> = {}): FriendSpareLine => ({
   oracleId, name, imageUri: null, typeLine: "Sorcery", colorIdentity: [], spare: 1, committed: 0, committedToReader: 0, onWishlist: false, ...over,
 });
-const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, copies: 1, at: "2026-11-26T18:00:00.000Z" };
+const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
 function sheet({ theirs = [], yours = [], promised = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
   theirs?: FriendSpareLine[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; open?: TradeOpen; onClose?: () => void;

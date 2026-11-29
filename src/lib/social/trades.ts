@@ -255,6 +255,7 @@ export async function proposeTrade(
   const sides = cleanSides(rawSides);
   if (!sides) return { ok: false, reason: "gone" };
   if (fromRequestId != null && !isUuid(fromRequestId)) return { ok: false, reason: "gone" };
+  const fromRequest = isUuid(fromRequestId) ? fromRequestId : null;
   if (!isUuid(friendPublicId)) return { ok: false, reason: "not-friend" };
   const [friendId, ownRows] = await Promise.all([
     resolveFriend(viewerId, friendPublicId),
@@ -265,8 +266,8 @@ export async function proposeTrade(
   if (!own) return { ok: false, reason: "not-friend" };
 
   let yours = sides.yours;
-  if (fromRequestId != null) {
-    const [req] = (await db.execute<{ oracle_id: string }>(fromRequestQuery(viewerId, friendId, fromRequestId))).rows;
+  if (fromRequest !== null) {
+    const [req] = (await db.execute<{ oracle_id: string }>(fromRequestQuery(viewerId, friendId, fromRequest))).rows;
     if (!req) return { ok: false, reason: "gone" };
     if (!yours.includes(req.oracle_id)) {
       if (yours.length >= TRADE_SIDE_MAX) return { ok: false, reason: "gone" };
@@ -274,7 +275,7 @@ export async function proposeTrade(
     }
   }
   const offer = { theirs: sides.theirs, yours };
-  if (await anyGone({ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }, offer, (fromRequestId as string | null) ?? null)) {
+  if (await anyGone({ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }, offer, fromRequest)) {
     return { ok: false, reason: "not-spare" };
   }
 
@@ -287,7 +288,7 @@ export async function proposeTrade(
       }));
       if (offerHeld(open, viewerId, now)) return { ok: false, reason: "held" };
       const [row] = (await tx.execute<{ id: string }>(
-        proposeInsertQuery(viewerId, friendId, storedCards("proposer", offer), (fromRequestId as string | null) ?? null, now),
+        proposeInsertQuery(viewerId, friendId, storedCards("proposer", offer), fromRequest, now),
       )).rows;
       await tellOther(tx, friendId, viewerId, row.id, 1, "offer", now);
       return { ok: true, id: row.id };

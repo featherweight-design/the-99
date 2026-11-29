@@ -588,8 +588,8 @@ function OfferedChip({ offered, promised, open, solo, friend, onToggle, onClose,
           ) : (
             <p className="m-0 pb-[4px] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{t.offeredPop.title}</p>
           )}
-          {offered.map((o) => (
-            <div key={o.tradeId} className="flex items-center gap-[8px] py-[5px] [border-top:1px_solid_var(--border)] first-of-type:[border-top:0]">
+          {offered.map((o, i) => (
+            <div key={o.tradeId} className={`flex items-center gap-[8px] py-[5px] ${i > 0 ? "[border-top:1px_solid_var(--border)]" : ""}`}>
               <span className="flex min-w-0 flex-1 flex-col">
                 <b className="truncate text-[13px] font-semibold text-[color:var(--fg)]"><PersonName n={o.friend.displayName} /></b>
                 <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{t.offeredPop.line(o.daysLeft)}</span>

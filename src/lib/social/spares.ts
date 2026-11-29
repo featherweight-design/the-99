@@ -519,6 +519,15 @@ export function committedQuery(viewerId: string, holderId: string, exemptRequest
     group by csr.oracle_id`;
 }
 
+/**
+ * The part of `copies` (the committed copies, clamped to the spare) promised to the reader, counted after every other
+ * friend's Yes: when the holder's Yes rows outnumber the spare, another friend's share uses it up first, so Agreed (all
+ * of it the reader's) shows only when no one else's Yes holds a copy.
+ */
+export function readerShare(held: { copies: number; toReader: number } | undefined, copies: number): number {
+  return held ? Math.max(0, copies - (held.copies - held.toReader)) : 0;
+}
+
 /** `committedQuery` read, by card. */
 export async function loadCommittedCopies(viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
@@ -578,7 +587,7 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
     const c = byId.get(o.oracleId);
     const held = committed[o.oracleId];
     const copies = Math.min(held?.copies ?? 0, o.spare);
-    return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: Math.min(held?.toReader ?? 0, copies), onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
+    return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies), onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
   });
   lines.sort(spareLineOrder);
   return { pods: shown.pods, friend: shown, lines, wishlist };

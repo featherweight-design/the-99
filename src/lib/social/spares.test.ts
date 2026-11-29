@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { listSharedPods, committedQuery, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
+import { listSharedPods, committedQuery, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -149,5 +149,20 @@ describe("committedQuery (accepted asks leave the trade)", () => {
     expect(ex.sql.replace(/\s+/g, " ")).toContain("and csr.asker_cleared_at is null and csr.id <> $4::uuid group by csr.oracle_id");
     expect(ex.params).toEqual([VIEWER, VIEWER, "user_holder", "4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b"]);
     expect(q).not.toContain("csr.id <>");
+  });
+});
+
+describe("readerShare: the reader's part of the committed copies, after every other friend's Yes", () => {
+  it("is every committed copy when the reader holds every Yes", () => {
+    expect(readerShare({ copies: 2, toReader: 2 }, 2)).toBe(2);
+  });
+  it("is none when another friend's Yes uses up a spare the Yes rows outnumber", () => {
+    expect(readerShare({ copies: 3, toReader: 1 }, 1)).toBe(0);
+  });
+  it("is the remainder when the spare covers both", () => {
+    expect(readerShare({ copies: 3, toReader: 2 }, 3)).toBe(2);
+  });
+  it("is none with no Yes", () => {
+    expect(readerShare(undefined, 0)).toBe(0);
   });
 });
