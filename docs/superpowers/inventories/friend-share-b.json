@@ -1,0 +1,80 @@
+{
+  "feature": "Share my spares with a friend (Social R3 addendum, PR B): the box and the Friend Spares empty states, SPARE_SHARE_LIVE on locally",
+  "clearAbout": true,
+  "note": "Share my spares with a friend, PR B. Run with SPARE_SHARE_LIVE flipped to true in the worktree only (never committed), on a SCRATCH branch seeded by a scratch-only script: Dana shares nothing and was never asked (E2); Eli shares nothing, the viewer asked 3 days ago and Eli asked the viewer 3 days ago (E3, T3); Fern shares with nothing spare and the viewer shares with Fern (E4, T2); Gus shares six spares directly. friend-share-b-off.json is the same friends with the constant OFF.",
+  "out": "contact-sheets/friend-share-b",
+  "rows": [
+    {
+      "id": "dana-spares",
+      "label": "/friends/Dana: not shared, never asked (E2), box unchecked",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${DANA_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-share-empty][data-state=down]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "dana-wishlist",
+      "label": "/friends/Dana/wishlist: the box on another tab",
+      "view": "src/app/friends/[publicId]/(tabs)/layout.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${DANA_PUBLIC_ID}/wishlist",
+          "wait": "[data-testid=friend-share-box]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "dana-decks",
+      "label": "/friends/Dana/decks: the box on the default tab",
+      "view": "src/app/friends/[publicId]/(tabs)/layout.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${DANA_PUBLIC_ID}",
+          "wait": "[data-testid=friend-share-box]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "eli-spares",
+      "label": "/friends/Eli: asked 3 days ago, press held (E3); Eli asked you (T3)",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${ELI_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-share-empty][data-state=asked]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "fern-spares",
+      "label": "/friends/Fern: shared, none spare (E4); you share with Fern (T2)",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${FERN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-share-empty][data-state=open]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "gus-spares",
+      "label": "/friends/Gus: shared directly, the list with the direct line",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${GUS_PUBLIC_ID}/spares",
+          "wait": "[data-testid=friend-tab-spares]",
+          "settle": 2500
+        }
+      ]
+    }
+  ]
+}

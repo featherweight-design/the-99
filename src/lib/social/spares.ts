@@ -16,6 +16,7 @@
  * Nothing here moves a card or asks for one (no borrowing, no cart change). It is served by
  * `GET /api/friend-spares`, uncached, so no cached key carries a friend's data.
  */
+import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
@@ -342,8 +343,8 @@ export async function shareSparesWithFriend(viewerId: string, friendPublicId: un
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** How long an ask to share stands before the asker may ask again (the handoff's 14 days, decided on the server). */
-export const SPARE_SHARE_ASK_DAYS = 14;
+/** Defined beside the client's rules, which draw the held press's `You can ask again on` from it. */
+export { SPARE_SHARE_ASK_DAYS };
 
 export type ShareAskOutcome =
   | { ok: true }
@@ -486,6 +487,55 @@ export function spareLineOrder(a: FriendSpareLine, b: FriendSpareLine): number {
   return Number(b.onWishlist) - Number(a.onWishlist) || a.name.localeCompare(b.name, "en-US", { sensitivity: "base" }) || (a.oracleId < b.oracleId ? -1 : 1);
 }
 
+/**
+ * The box on a friend's page (Social R3 addendum, T1 to T3, and the Spares tab's E2/E3), from the VIEWER's side: the
+ * viewer's own direct share with the friend (`shared`), the viewer's pods that already reach the friend (`pods`, the
+ * names of the viewer's `pod_spare_shares` for pods the friend is in), the friend's open ask to the viewer
+ * (`theirAskAt`), and the viewer's own last ask to the friend (`myAskAt`, open or closed: the 14 days run from it
+ * either way). One statement on the viewer's own `friend_links` row, so a public id that is not the viewer's friend
+ * reads nothing. Apart so a test can render its SQL.
+ */
+export function friendShareBoxQuery(viewerId: string, friendPublicId: string, q: Reader = db) {
+  const viewer = sql`${viewerId}`;
+  const friend = sql`${friendLinks.friendUserId}`;
+  // The grant helpers take (reader, sharer). The box asks whether the VIEWER shares with the friend, so the friend is
+  // the reader here: the order is deliberate, not a swap.
+  return q
+    .select({
+      shared: sql<boolean>`${directGrantSql(friend, viewer)}`,
+      pods: sql<string[]>`coalesce((${podGrantsSql(friend, viewer, sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
+      theirAskAt: sql<string | Date | null>`(select ta.asked_at from ${spareShareAsks} ta
+        where ta.asker_user_id = ${friendLinks.friendUserId} and ta.sharer_user_id = ${viewerId} and ta.closed_at is null)`,
+      myAskAt: sql<string | Date | null>`(select ma.asked_at from ${spareShareAsks} ma
+        where ma.asker_user_id = ${viewerId} and ma.sharer_user_id = ${friendLinks.friendUserId})`,
+    })
+    .from(friendLinks)
+    .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
+    .where(and(eq(friendLinks.userId, viewerId), eq(socialProfiles.publicId, friendPublicId)))
+    .limit(1);
+}
+
+export type FriendShareBox = {
+  /** The viewer shares their spares with this friend directly. */
+  shared: boolean;
+  /** The viewer's pods that already share with this friend, in name order. */
+  pods: ThirdPartyName[];
+  /** The friend's open ask to see the viewer's spares, or null. */
+  theirAskAt: Date | null;
+  /** The viewer's last ask to the friend, open or answered, or null: held while under `SPARE_SHARE_ASK_DAYS` old. */
+  myAskAt: Date | null;
+};
+
+const asDate = (v: string | Date | null) => (v === null ? null : new Date(v));
+
+/** The box's read (`friendShareBoxQuery`); null when the public id is not the viewer's friend. */
+export async function loadFriendShareBox(viewerId: string, friendPublicId: unknown): Promise<FriendShareBox | null> {
+  if (!isUuid(friendPublicId)) return null;
+  const [row] = await friendShareBoxQuery(viewerId, friendPublicId);
+  if (!row) return null;
+  return { shared: row.shared === true, pods: row.pods.map((pod) => named(pod)), theirAskAt: asDate(row.theirAskAt), myAskAt: asDate(row.myAskAt) };
+}
+
 /** What one friend offers the viewer, for the friend page's Spares tab. */
 export type FriendSpareList = {
   /** The pods the share reaches the viewer through, in name order: `shared with {pod}`. */
@@ -494,6 +544,8 @@ export type FriendSpareList = {
   friend: SpareFriend;
   /** Cards on the viewer's wishlist first, then by name; by name alone while the viewer's wishlist is off. */
   lines: FriendSpareLine[];
+  /** Whether the friend shares with the viewer directly (`friend_spare_shares`), as well as or instead of `pods`. */
+  direct: boolean;
   /** Whether the VIEWER's wishlist is read: off, no card is marked or ordered by it, and the line says nothing of it. Always true from the friend page now the wishlist's switch is retired. */
   wishlist: boolean;
 };
@@ -573,7 +625,8 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
   const ids = read.offered.map((o) => o.oracleId);
   const shown = spareFriendOf(read.grant);
   const committed = read.committed;
-  if (ids.length === 0) return { pods: shown.pods, friend: shown, lines: [], wishlist };
+  const direct = read.grant.direct === true;
+  if (ids.length === 0) return { pods: shown.pods, direct, friend: shown, lines: [], wishlist };
   const [info, wanted] = await Promise.all([
     db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity }).from(cards).where(inArray(cards.oracleId, ids)),
     wishlist
@@ -590,7 +643,7 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
     return c ? [{ oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies), onWishlist: onList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity }] : [];
   });
   lines.sort(spareLineOrder);
-  return { pods: shown.pods, friend: shown, lines, wishlist };
+  return { pods: shown.pods, direct, friend: shown, lines, wishlist };
 }
 
 /**

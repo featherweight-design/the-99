@@ -15,12 +15,14 @@ import { SparesSheet } from "./spare-markers";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import { tradeCopy } from "../../lib/copy/trades";
+import { friendShareCopy } from "../../lib/copy/friend-share";
 import type { TabTrades } from "./trades-on-tab";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 
-const m = vi.hoisted(() => ({ mirrorUrl: vi.fn(), refresh: vi.fn(), ask: vi.fn() }));
+const m = vi.hoisted(() => ({ mirrorUrl: vi.fn(), refresh: vi.fn(), ask: vi.fn(), askShare: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: m.mirrorUrl }));
+vi.mock("../../app/friends/actions", () => ({ askFriendToShareSparesAction: m.askShare }));
 vi.mock("../../app/friends/spare-actions", () => ({ askSpareAction: m.ask, askInsteadAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => ({
   proposeTradeAction: vi.fn(), counterTradeAction: vi.fn(), reviseTradeAction: vi.fn(), answerTradeAction: vi.fn(),
@@ -35,6 +37,7 @@ const COLIN = { publicId: "00000000-0000-4000-8000-000000000002", displayName: "
 const SPARES: FriendSpareList = {
   pods: [named("Thursday pod")],
   friend: { ...COLIN, displayName: named("Colin"), pods: [named("Thursday pod")] },
+  direct: false,
   wishlist: true,
   lines: [
     { oracleId: GHALTA, name: "Fixture Card", imageUri: null, typeLine: "Creature", colorIdentity: ["G"], spare: 1, committed: 0, committedToReader: 0, onWishlist: true },
@@ -333,5 +336,70 @@ describe("the spares sheet's trade line (S1)", () => {
     await mount(ON({ trades: TRADES({ yours: [yours(false)] }) }));
     await act(async () => { fireEvent.click(screen.getAllByTestId("spare-tile-press")[0]); });
     expect(within(screen.getByRole("dialog")).queryByTestId("friend-spare-trade-line")).toBeNull();
+  });
+});
+
+describe("Share my spares with a friend (SPARE_SHARE_LIVE: the page passes `share`)", () => {
+  const e = friendShareCopy.empty;
+  const NOW = Date.parse("2026-11-28T12:00:00Z");
+  const share = (myAskAt: Date | null = null) => ({ friend: { ...COLIN, displayName: named("Colin") }, myAskAt, nowMs: NOW });
+  async function mountShare(spares: FriendSpareList | null, s = share()) {
+    await act(async () => { render(<FriendSparesTab name={named("Colin")} spares={spares} share={s} />); });
+  }
+  beforeEach(() => { m.askShare.mockReset(); m.refresh.mockReset(); });
+
+  it("draws face down with Ask Colin to share when not shared, and the held press once asked", async () => {
+    m.askShare.mockResolvedValue({ ok: true });
+    await mountShare(null);
+    const box = screen.getByTestId("friend-share-empty");
+    expect(box.getAttribute("data-state")).toBe("down");
+    expect(within(box).getByText(plain(e.downTitle(named("Colin"))))).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByTestId("friend-share-ask")); });
+    expect(m.askShare).toHaveBeenCalledWith(COLIN.publicId);
+    expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("asked");
+    expect((screen.getByTestId("friend-share-asked-press") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("holds the press for 14 days from the last ask, then offers it again", async () => {
+    await mountShare(null, share(new Date("2026-11-20T12:00:00Z")));
+    expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("asked");
+    expect(screen.getByText(e.askAgain("Dec 4"))).toBeTruthy();
+    cleanup();
+    await mountShare(null, share(new Date("2026-11-13T12:00:00Z")));
+    expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("down");
+  });
+
+  it("draws the server's date when it holds the ask, and redraws the page when the friend already shares", async () => {
+    m.askShare.mockResolvedValueOnce({ ok: false, reason: "held", askedAt: "2026-11-26T09:00:00Z" });
+    await mountShare(null);
+    await act(async () => { fireEvent.click(screen.getByTestId("friend-share-ask")); });
+    expect(screen.getByText(e.askAgain("Dec 10"))).toBeTruthy();
+    cleanup();
+    m.askShare.mockResolvedValueOnce({ ok: false, reason: "already" });
+    await mountShare(null);
+    await act(async () => { fireEvent.click(screen.getByTestId("friend-share-ask")); });
+    expect(m.refresh).toHaveBeenCalled();
+  });
+
+  it("toasts a failed ask and keeps the press", async () => {
+    m.askShare.mockRejectedValueOnce(new Error("down"));
+    await mountShare(null);
+    await act(async () => { fireEvent.click(screen.getByTestId("friend-share-ask")); });
+    expect(screen.getByText(e.failed)).toBeTruthy();
+    expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("down");
+  });
+
+  it("draws the dashed fan when shared with none spare, and the line naming a direct share", async () => {
+    await mountShare({ ...SPARES, lines: [] });
+    expect(screen.getByTestId("friend-share-empty").getAttribute("data-state")).toBe("open");
+    cleanup();
+    await mountShare({ ...SPARES, direct: true });
+    expect(screen.getByText(plain(e.line(true, SPARES.pods)))).toBeTruthy();
+  });
+
+  it("is as shipped without `share`: the old empty states and line", async () => {
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={null} />); });
+    expect(screen.queryByTestId("friend-share-empty")).toBeNull();
+    expect(screen.getByText(plain(p.noneTitle("Colin")))).toBeTruthy();
   });
 });

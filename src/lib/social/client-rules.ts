@@ -111,3 +111,7 @@ export function friendsReceiptPath(publicId: string): string {
 
 /** The most cards one spares read asks about (`GET /api/friend-spares`): a request past it is refused rather than cut. */
 export const MAX_SPARES_BATCH = 200;
+
+/** How long an ask to share spares stands before the asker may ask again (the handoff's 14 days). The server decides it
+ *  (`askFriendToShareSpares`); the client only draws the held press's `You can ask again on`. */
+export const SPARE_SHARE_ASK_DAYS = 14;

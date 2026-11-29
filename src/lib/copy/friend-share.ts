@@ -1,7 +1,8 @@
 // Share my spares with a friend (Social R3 addendum, handoff `design/design_handoff_the99_social_r3/addendum-friend-share/`).
-// A2 carries the feed kind's words only: the box, the empty states and Settings' Who sees them arrive with PRs B to D.
+// A2 carried the feed kind's words; B the box on the friend's page, the Spares tab's empty states and its line (taken from
+// the handoff's `copy strings.ts` after /copy-review). Settings' Who sees them arrives with PR D.
 // A friend is a name on Home (`ThirdPartyName`, drawn as parts) and a plain string in a push, as `tradeCopy` takes one.
-import { personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
+import { listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
 
 function askTitle(friend: string): string;
 function askTitle(friend: ThirdPartyName): PersonParts;
@@ -17,7 +18,44 @@ function grantedTitle(friend: string | ThirdPartyName): string | PersonParts {
   return typeof friend === "string" ? `${friend} shared their spares with you` : personText`${friend} shared their spares with you`;
 }
 
+type Name = string | ThirdPartyName;
+
 export const friendShareCopy = {
+  /** The box under a friend's head (T1 to T3), on every tab. */
+  box: {
+    label: "Share my spares",
+    /** The checkbox's spoken name. */
+    aria: (name: Name) => personText`Share my spares with ${name}`,
+    /** T2, on. */
+    on: (name: Name) => personText`${name} can see them, ask for one and offer a trade.`,
+    /** T2, off while one of the reader's pods shares with them. */
+    podCovers: (name: Name, pods: readonly ThirdPartyName[]) => personText`${name} already sees them through ${listNames(pods)}.`,
+    /** T2, on while a pod shares too. */
+    podToo: (name: Name, pods: readonly ThirdPartyName[]) => personText`${name} also sees them through ${listNames(pods)}.`,
+    /** T3: the friend's open ask, with how long ago (`ago`). */
+    asked: (name: Name, ago: string) => personText`${name} asked to see them · ${ago}`,
+    ago: (days: number) => (days <= 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`),
+    /** A failed save: the pod card's toast, without its noun (there is no pod here). The box returns to its last state. */
+    failed: "We couldn’t change that. Try again.",
+  },
+  /** Friend › Spares, empty (E2 to E4), and the tab's line (E5). */
+  empty: {
+    downTitle: (name: Name) => personText`${name}’s spares are face down`,
+    downBody: (name: Name) => personText`${name} hasn’t shared them with you yet. Once they do, you’ll see every card they have spare, and can ask for one or offer a trade.`,
+    /** Four words against the three-word button cap: the name is the point (copy-review KEEP). */
+    ask: (name: Name) => personText`Ask ${name} to share`,
+    askNote: (name: Name) => personText`${name} gets one notification. You can ask once every 14 days.`,
+    askedBody: (name: Name, date: string) => personText`You asked ${name} to share on ${date}. When they turn it on, their spares show here.`,
+    /** The held press; its check is an aria-hidden glyph beside it, never read out. */
+    asked: "Asked",
+    askAgain: (date: string) => `You can ask again on ${date}.`,
+    openBody: (name: Name) => personText`${name} shares with you. When they have a copy no deck of theirs is asking for, it shows here.`,
+    /** The ask's failure toast. */
+    failed: "We couldn’t send that. Try again.",
+    /** E5: the line under the strip, naming a direct share. */
+    line: (direct: boolean, pods: readonly ThirdPartyName[]) =>
+      direct ? personText`Shared with ${listNames(["you", ...pods])}.` : personText`Shared with ${listNames(pods)}.`,
+  },
   feed: {
     /** Settings' News row: one checkbox for the ask and the asker told (the handoff's A6). */
     settings: { name: "Friends asking to see your spares", line: "A friend asks to see your spares, or shares theirs after you ask." },

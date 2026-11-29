@@ -1,0 +1,32 @@
+{
+  "feature": "Share my spares with a friend, PR B: SPARE_SHARE_LIVE OFF, the Friend Spares tab exactly as main draws it",
+  "clearAbout": true,
+  "note": "Share my spares with a friend, PR B. Run with SPARE_SHARE_LIVE as committed (false), the same scratch branch and friends as friend-share-b.json: Dana shares nothing and was never asked (E2); Gus shares six spares directly. Proof nothing leaks: no box under the head, no Ask, the empty tab and list as main draws them.",
+  "out": "contact-sheets/friend-share-b-off",
+  "rows": [
+    {
+      "id": "dana-spares-off",
+      "label": "/friends/Dana, constant OFF: main's empty tab, no box, no ask",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${DANA_PUBLIC_ID}/spares",
+          "wait": "text=isn’t sharing spares with you",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "gus-spares-off",
+      "label": "/friends/Gus, constant OFF: main's list line, no box",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${GUS_PUBLIC_ID}/spares",
+          "wait": "[data-testid=spare-tile]",
+          "settle": 2500
+        }
+      ]
+    }
+  ]
+}

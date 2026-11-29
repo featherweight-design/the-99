@@ -43,12 +43,16 @@ export function FriendStrip({
   publicId,
   counts,
   tradeWaits = false,
+  sparesUncounted = false,
 }: {
   publicId: string;
   /** Each drawn tab's figure; a tab with no entry is not drawn. Decks is first, the page's default (Hugh, 2026-10-30). */
   counts: Partial<Record<FriendTab, number>>;
   /** A trade with this friend waits on the reader: Spares wears the accent diamond, and is drawn even with no spares. */
   tradeWaits?: boolean;
+  /** The friend shares no spares with the reader (Social R3 addendum, E1): Spares is drawn with no figure, as a 0 would
+   *  say they have none, and stays reachable from every tab for Ask {name} to share. */
+  sparesUncounted?: boolean;
 }) {
   const current = friendTabFromPathname(usePathname(), publicId) ?? "decks";
   const base = `/friends/${publicId}`;
@@ -58,6 +62,6 @@ export function FriendStrip({
     { place: "spares", href: `${base}/spares`, label: p.tabs.spares, count: counts.spares ?? (tradeWaits ? 0 : undefined),
       waits: tradeWaits ? tradeCopy.tabWaits : undefined },
   ];
-  const tabs = all.filter((t) => t.count !== undefined || t.place === current);
+  const tabs = all.filter((t) => t.count !== undefined || t.place === current || (t.place === "spares" && sparesUncounted));
   return <PlaceStrip tabs={tabs} current={current} ariaLabel={p.tabsAria} testIdPrefix="friend-tab" frame={FRIEND_STRIP_FRAME} fill />;
 }
