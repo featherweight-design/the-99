@@ -98,6 +98,13 @@ describe("placeCard, against the boards' step geometry", () => {
     expect(p.y).toBe(800 - 260 - 14);
   });
 
+  it("puts a beside-start card 24px beside a tall section, head level with it, and under it when there is no room", () => {
+    // Board F3: the requests box's own box at (102, 160, 666 x 530) puts the card at (792, 160).
+    expect(placeCard("beside-start", { x: 102, y: 160, w: 666, h: 530 }, card, FRAME)).toEqual({ x: 792, y: 160 });
+    const wide = { x: 100, y: 160, w: 1000, h: 300 };
+    expect(placeCard("beside-start", wide, card, FRAME)).toEqual(placeCard("under", wide, card, FRAME));
+  });
+
   it("keeps the card 14px inside the frame", () => {
     const p = placeCard("beside", { x: 1200, y: 2, w: 38, h: 38 }, card, FRAME);
     expect(p.x).toBe(1280 - CARD_W - 14);

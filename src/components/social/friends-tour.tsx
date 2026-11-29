@@ -21,13 +21,13 @@ import { PageTour, type PageTourStop } from "../tour/page-tour";
 /** What the page draws empty, each lit anyway with its picture. */
 export type FriendsTourEmpty = { requests: boolean; friends: boolean; pods: boolean };
 
-/** Every stop, in page order, with the pictures its empty sections carry. All are lit as slots, the card under them. */
+/** Every stop, in page order, with the pictures its empty sections carry. All are lit as slots; the card goes under the head, Add a friend and Pods, and beside the tall requests box and friends list (boards F3/F4). */
 export function friendsTourStops(empty: FriendsTourEmpty): PageTourStop<FriendsTourStop>[] {
   return [
     { key: "head", target: "tour:friends-head", kind: "slot", place: "under" },
     { key: "add", target: "tour:friends-add", kind: "slot", place: "under" },
-    { key: "requests", target: "tour:friends-requests", kind: "slot", place: "under", picture: empty.requests ? "tour-requests" : undefined },
-    { key: "friends", target: "tour:friends-list", kind: "slot", place: "under", picture: empty.friends ? "tour-friends" : undefined },
+    { key: "requests", target: "tour:friends-requests", kind: "slot", place: "beside-start", picture: empty.requests ? "tour-requests" : undefined },
+    { key: "friends", target: "tour:friends-list", kind: "slot", place: "beside-start", picture: empty.friends ? "tour-friends" : undefined },
     { key: "pods", target: "tour:friends-pods", kind: "slot", place: "under", picture: empty.pods ? "tour-pods" : undefined, stamps: "pods" },
   ];
 }

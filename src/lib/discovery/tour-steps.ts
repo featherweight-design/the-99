@@ -13,7 +13,7 @@ export type CutoutKind = "card" | "slot" | "account" | "banner";
  * `under` is the page tours' (walkthroughs plan, decision 13; boards `scratch-gen/gen_r6.py`): 18px under the slot's
  * cutout, left-aligned to the control, right-aligned to it when left-aligned would leave the frame.
  */
-export type Placement = "below-end" | "beside" | "beside-foot" | "below-start" | "under";
+export type Placement = "below-end" | "beside" | "beside-foot" | "beside-start" | "below-start" | "under";
 /**
  * Every tour picture the set holds (Home's three, then the Friends tour's, walkthroughs plan decision 25). The About
  * shot set's coverage test requires each in every theme, so a picture named here and not captured fails the build.
@@ -171,6 +171,13 @@ export function placeCard(place: Placement, rect: Box | null, card: { w: number;
       return { x: clamp(rect.x + rect.w + BESIDE, FRAME, maxX), y: clamp(maxY, FRAME, maxY) };
     case "below-start":
       return { x: clamp(rect.x, FRAME, maxX), y: clamp(rect.y + rect.h + 18, FRAME, maxY) };
+    case "beside-start": {
+      // A tall section (Friends' requests box and list, boards F3/F4): 24px beside it, the card's head level with the
+      // section's. Where the column leaves no room beside it (narrower desktop widths), the card goes under instead.
+      const x = rect.x + rect.w + BESIDE;
+      if (x <= maxX) return { x, y: clamp(rect.y, FRAME, maxY) };
+      return placeCard("under", rect, card, frame);
+    }
     case "under": {
       // The slot cutout's 5px of room, then the 18px gap: 23 under the control's own box.
       const x = rect.x + card.w <= frame.w - FRAME ? rect.x : rect.x + rect.w - card.w;
