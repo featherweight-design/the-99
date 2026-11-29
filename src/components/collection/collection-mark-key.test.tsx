@@ -5,9 +5,19 @@ import { CARD_FACTS, cardFactName } from "../../lib/copy/card-mark";
 import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { foilMarkCopy } from "../../lib/copy/foil-mark";
+import { KEY_BOX } from "../decks/mark-key";
 import { KEY_DIAMOND_BOX_PX, KEY_DIAMOND_OVER_PX } from "../ui/availability-marker";
 
 describe("the collection mark key", () => {
+  // Keys addendum K0: boxed by default; Settings' spares section opts out because its own panel is the box.
+  it("sits in the key box by default and drops it with boxed={false}", () => {
+    const { unmount } = render(<CollectionMarkKey />);
+    expect(screen.getByRole("group").parentElement!.className).toBe(KEY_BOX);
+    unmount();
+    render(<CollectionMarkKey boxed={false} />);
+    expect(screen.getByRole("group").parentElement!.className).not.toContain("border-[color:var(--border)]");
+  });
+
   // Every fact plus the combo clause, asserted by NAME rather than by count — a count of 5
   // still passes if any one of them were silently swapped for something else.
   it("decodes every fact and the combo clause", () => {
