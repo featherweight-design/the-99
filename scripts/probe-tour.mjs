@@ -165,7 +165,8 @@ async function stepOneOnPhone(page, label) {
     const ways = drawn(rows).map((e) => ({ name: e.textContent.replace("›", "").trim(), r: e.getBoundingClientRect() }));
     if (!ring || !card || !upload || ways.length < 4) return null;
     const inside = (r) => r.top >= ring.top - 0.5 && r.bottom <= ring.bottom + 0.5 && r.left >= ring.left - 0.5 && r.right <= ring.right + 0.5;
-    const outside = (r) => r.top >= ring.bottom - 0.5 || r.bottom <= ring.top + 0.5;
+    // Outside the lit box, the ring less its 8 of room: Scan's top is Precons I own's foot, inside that room.
+    const outside = (r) => r.top >= ring.bottom - 8 - 0.5 || r.bottom <= ring.top + 8 + 0.5;
     const box = (r) => `${r.x.toFixed(0)}, ${r.y.toFixed(0)}, ${r.width.toFixed(0)} × ${r.height.toFixed(0)}`;
     return {
       cutout: box(ring),
