@@ -40,6 +40,10 @@ export const TOUR_TARGETS = [
   "tour:friends-requests",
   "tour:friends-list",
   "tour:friends-pods",
+  // A friend's page tour (walkthroughs plan, PR F): the friend strip's Decks, Wishlist and Spares tabs.
+  "tour:friend-decks",
+  "tour:friend-wishlist",
+  "tour:friend-spares",
 ] as const;
 
 export type TargetId = MomentId | (typeof TOOL_TARGETS_WITHOUT_MOMENT)[number] | (typeof TOUR_TARGETS)[number];

@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy } from "../../lib/copy/trades";
-import { FriendStrip } from "./friend-strip";
+import { FRIEND_TAB_TARGETS, FriendStrip } from "./friend-strip";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/friends/p-colin" }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
@@ -37,5 +37,15 @@ describe("FriendStrip's trade diamond", () => {
     render(<FriendStrip publicId="p-colin" counts={{ decks: 2 }} sparesUncounted />);
     expect(screen.getByTestId("friend-tab-spares")).toBeTruthy();
     expect(screen.queryByTestId("friend-tab-spares-count")).toBeNull();
+  });
+});
+
+// A friend's page tour lights each tab by its target (walkthroughs plan, PR F).
+describe("FriendStrip's tour targets", () => {
+  it("draws each tab's target over that tab", () => {
+    render(<FriendStrip publicId="p-colin" counts={{ decks: 2, wishlist: 1, spares: 3 }} />);
+    for (const tab of ["decks", "wishlist", "spares"] as const) {
+      expect(screen.getByTestId(`friend-tab-${tab}`).querySelector(`[data-target="${FRIEND_TAB_TARGETS[tab]}"]`)).not.toBeNull();
+    }
   });
 });

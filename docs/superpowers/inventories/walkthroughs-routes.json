@@ -37,13 +37,13 @@
       ]
     },
     {
-      "id": "friend-page-route",
-      "label": "a friend's page : no tour or Decks/Spares catch-ups at A (PR F)",
+      "id": "about-friends-friend-page-press",
+      "label": "/about/friends : Tour a friend’s page → (PR F)",
       "steps": [
         {
-          "goto": "/friends/${RIN_PUBLIC_ID}",
-          "wait": "h1",
-          "settle": 2000
+          "goto": "/about/friends",
+          "wait": "[data-tour-again][href^=\"/friends/\"]",
+          "settle": 1200
         }
       ]
     }

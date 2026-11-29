@@ -6,6 +6,7 @@
 import { usePathname } from "next/navigation";
 import { socialCopy } from "../../lib/copy/social";
 import { tradeCopy } from "../../lib/copy/trades";
+import type { TargetId } from "../../lib/discovery/targets";
 import { PlaceStrip, type PlaceTab } from "../place/place-strip";
 import { usePendingContentScope } from "../shell/pending-report";
 
@@ -36,6 +37,13 @@ export function FriendTabsScope({ publicId, children }: { publicId: string; chil
   );
 }
 
+/** A friend's page tour's stops (walkthroughs plan, PR F): each tab registers as its stop's target, lit and never entered. */
+export const FRIEND_TAB_TARGETS: Record<FriendTab, TargetId> = {
+  decks: "tour:friend-decks",
+  wishlist: "tour:friend-wishlist",
+  spares: "tour:friend-spares",
+};
+
 /** The board's friend strip: 18 under the head and bled to the phone's edges, flush left from desktop. */
 const FRIEND_STRIP_FRAME = "mt-[18px] -mx-[14px] pl-[6px] pr-[4px] md:mx-0 md:mt-[22px] md:px-0";
 
@@ -63,5 +71,5 @@ export function FriendStrip({
       waits: tradeWaits ? tradeCopy.tabWaits : undefined },
   ];
   const tabs = all.filter((t) => t.count !== undefined || t.place === current || (t.place === "spares" && sparesUncounted));
-  return <PlaceStrip tabs={tabs} current={current} ariaLabel={p.tabsAria} testIdPrefix="friend-tab" frame={FRIEND_STRIP_FRAME} fill />;
+  return <PlaceStrip tabs={tabs} current={current} ariaLabel={p.tabsAria} testIdPrefix="friend-tab" frame={FRIEND_STRIP_FRAME} fill targets={FRIEND_TAB_TARGETS} />;
 }

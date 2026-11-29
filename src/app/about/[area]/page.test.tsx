@@ -23,6 +23,8 @@ const m = vi.hoisted(() => ({
   stats: vi.fn(async () => ({ uniqueCards: m.cards, totalCards: m.cards })),
   latestDeck: null as string | null,
   latest: vi.fn(async () => m.latestDeck),
+  friend: null as string | null,
+  firstFriend: vi.fn(async () => m.friend),
 }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
@@ -48,6 +50,7 @@ vi.mock("../../../lib/about/back-read", () => ({
   latestOwnDeckId: m.latest,
 }));
 vi.mock("../../../lib/home/summary", () => ({ getCollectionStats: m.stats }));
+vi.mock("../../../lib/social/first-friend", () => ({ firstFriendPublicId: m.firstFriend }));
 vi.mock("next/navigation", () => ({ notFound: m.notFound, usePathname: () => "/about/decks", useRouter: () => ({ refresh: () => {} }) }));
 
 import AboutAreaRoute from "./page";
@@ -58,6 +61,7 @@ import type { Landable } from "../../../lib/discovery/page-tools";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
+import { friendPageTourCopy, friendPageTourHref } from "../../../lib/copy/friend-page-tour";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 
 type El = ReactElement<{
@@ -84,6 +88,7 @@ beforeEach(() => {
   m.theme = "amonkhet";
   m.cards = 0;
   m.latestDeck = null;
+  m.friend = null;
   m.requestFlags.mockImplementation(async () => m.env);
 });
 
@@ -436,5 +441,34 @@ describe("/about/[area]: the head's tour press on Friends (walkthroughs plan, PR
 
   it("is Friends' alone", async () => {
     for (const area of ["home", "commanders", "shopping"] as const) expect((await draw(area)).props.tours).toEqual([]);
+  });
+});
+
+describe("/about/[area]: the friend's page press on Friends (walkthroughs plan, PR F)", () => {
+  const FIRST = "3a4b5c6d-aaaa-4bbb-8ccc-111122223333";
+  // Friends' own `Take the tour →` comes first in `tours`; this press follows it.
+  const friendPress = (tours: readonly { href: string; label: string }[]) =>
+    tours.filter((t) => t.label === friendPageTourCopy.aboutPress);
+
+  it("draws Tour a friend's page → to the tour on the first friend's page", async () => {
+    m.friend = FIRST;
+    const el = await draw("friends");
+    expect(friendPress(el.props.tours)).toEqual([{ href: friendPageTourHref(FIRST), label: friendPageTourCopy.aboutPress }]);
+    const presses = [...renderToStaticMarkup(el).matchAll(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/g)];
+    const press = presses.find((p) => p[0].includes(`href="${friendPageTourHref(FIRST)}"`));
+    expect(press?.[1]).toContain(friendPageTourCopy.aboutPress);
+    expect(m.firstFriend).toHaveBeenCalledWith("u1");
+  });
+
+  it("is absent with no friend (decision 7)", async () => {
+    const el = await draw("friends");
+    expect(friendPress(el.props.tours)).toEqual([]);
+    expect(renderToStaticMarkup(el)).not.toContain(friendPageTourHref(FIRST));
+  });
+
+  it("reads the first friend on Friends' page alone", async () => {
+    m.friend = FIRST;
+    for (const area of ["collection", "decks", "home"] as const) expect(friendPress((await draw(area)).props.tours)).toEqual([]);
+    expect(m.firstFriend).not.toHaveBeenCalled();
   });
 });
