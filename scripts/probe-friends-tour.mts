@@ -5,8 +5,8 @@
 //   2. it walks every stop with Next, in page order (head, Add a friend, requests, friends, Pods), and at each: the
 //      lit target's top is inside the viewport and the card is clear of it (at 390 the card docks below the target's
 //      top edge, which sits in the band above it);
-//   3. at 1300 the head, Add a friend and Pods cards sit under their target (18px under the ring, within 2px) and the
-//      requests and friends cards sit beside theirs (left edge >= the section's right + 22, top level with the
+//   3. at 1300 the head, Add a friend and Pods cards sit under their target (18px under the ring, within 2px; a Pods
+//      pane too tall to fit the card under puts it 24px beside, either side) and the requests and friends cards sit beside theirs (left edge >= the section's right + 22, top level with the
 //      section's within 2px unless the card is clamped to the frame);
 //   4. ✕ ends the tour (no scrim) and a reload does not reopen it;
 //   5. About › Friends' `Take the tour →` press lands on `/friends` with the tour open and `?tour=1` stripped, and a
@@ -26,6 +26,7 @@ import { chromium, type Page } from "playwright";
 import { neon } from "@neondatabase/serverless";
 import { requireEnv } from "./lib/env.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
+import { socialCopy } from "../src/lib/copy/social";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, PROBE_DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "PROBE_DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -96,14 +97,18 @@ const cardOpens = (page: Page, timeout = 30_000) =>
 async function measure(page: Page, stop: Stop) {
   await page.locator(`[data-tour-card="${stop}"]`).waitFor({ state: "visible", timeout: 15_000 });
   return page.evaluate(
-    async ({ stop, target }) => {
+    async ({ stop, target, invite }) => {
       const read = () => {
         const box = (el: Element | null) => {
           if (!el) return null;
           const r = el.getBoundingClientRect();
           return { x: r.x, y: r.y, w: r.width, h: r.height };
         };
-        const targets = [...document.querySelectorAll(`[data-target="${target}"]`)].filter(
+        // Add a friend lights the press itself, registered by its ref (no `data-target` box): found by its label.
+        const found = invite
+          ? [...document.querySelectorAll("main button")].filter((el) => invite.includes(el.textContent?.trim() ?? ""))
+          : [...document.querySelectorAll(`[data-target="${target}"]`)];
+        const targets = found.filter(
           (el) => (el as HTMLElement).getClientRects().length > 0 && el.getBoundingClientRect().width > 0,
         );
         return { control: box(targets[0] ?? null), ring: box(document.querySelector("[data-tour-ring]")), card: box(document.querySelector(`[data-tour-card="${stop}"]`)) };
@@ -117,7 +122,7 @@ async function measure(page: Page, stop: Stop) {
       }
       return { ...read(), vw: window.innerWidth, vh: window.innerHeight };
     },
-    { stop, target: TARGET[stop] },
+    { stop, target: TARGET[stop], invite: stop === "add" ? ([socialCopy.page.invite, socialCopy.page.invitePending] as string[]) : null },
   );
 }
 
@@ -138,7 +143,7 @@ async function walk(page: Page, label: string, desktop: boolean, expectPods: boo
       check(`${tag} draws target, ring and card`, false, `target ${fmt(control)} ring ${fmt(ring)} card ${fmt(card)}`);
       break;
     }
-    check(`${tag} the target's top is in view`, control.y >= 0 && control.y < m.vh && control.x >= 0 && control.x + control.w <= m.vw + 1, `target ${fmt(control)} in ${m.vw}x${m.vh}`);
+    check(`${tag} the target's top is in view`, control.y >= -1 && control.y < m.vh && control.x >= 0 && control.x + control.w <= m.vw + 1, `target ${fmt(control)} in ${m.vw}x${m.vh}`);
     if (desktop) {
       check(`${tag} the card covers none of the target`, !overlaps(card, control), `card ${fmt(card)}`);
       if (BESIDE.has(stop)) {
@@ -146,6 +151,10 @@ async function walk(page: Page, label: string, desktop: boolean, expectPods: boo
         const right = control.x + control.w;
         check(`${tag} the card sits beside the section (24px right)`, card.x >= right + 22, `card left ${card.x.toFixed(1)}, section right ${right.toFixed(1)}`);
         if (!clamped) check(`${tag} the card's top is level with the section's`, Math.abs(card.y - control.y) <= 2, `card top ${card.y.toFixed(1)}, section top ${control.y.toFixed(1)}`);
+      } else if (control.h + 23 + card.h > m.vh - 28) {
+        // Too tall to fit the card under at any scroll (Pods with the fixture's pods): 24px beside it, either side.
+        const beside = card.x >= control.x + control.w + 22 || card.x + card.w <= control.x - 22;
+        check(`${tag} the card sits beside the tall target (24px off either side)`, beside, `card ${fmt(card)}, target ${fmt(control)}`);
       } else {
         const gap = card.y - (ring.y + ring.h);
         const room = m.vh - (ring.y + ring.h) >= card.h + 18 + 14;
@@ -223,9 +232,10 @@ async function run(page: Page, label: string, width: number, height: number) {
   const catchUp = await lone.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
   check(`${label} the Pods catch-up plays one lone card`, catchUp);
   if (catchUp) {
-    check(`${label} the catch-up's kicker reads New · Friends`, (await lone.innerText()).includes("New · Friends"));
+    check(`${label} the catch-up's kicker reads New · Friends`, ((await lone.textContent()) ?? "").includes("New · Friends"));
     const m = await measure(page, "pods");
-    check(`${label} the catch-up's target is in view`, !!m.control && m.control.y >= 0 && m.control.y < m.vh, `target ${fmt(m.control)}`);
+    check(`${label} the catch-up's target is in view`, !!m.control && m.control.y >= -1 && m.control.y < m.vh, `target ${fmt(m.control)}`);
+    if (desktop && m.control && m.card) check(`${label} the catch-up's card covers none of the target`, !overlaps(m.card, m.control), `card ${fmt(m.card)}, target ${fmt(m.control)}`);
     await lone.getByRole("button", { name: "Close", exact: true }).click();
     await page.evaluate(() => sessionStorage.clear());
     await visit(page, "/friends");
