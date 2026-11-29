@@ -146,7 +146,12 @@ async function run(browser, name, { width, height, touch }) {
     await page.waitForFunction(() => [...document.querySelectorAll("button")].some((e) => e.textContent?.trim() === "Revert" && !e.disabled), null, { timeout: 90_000 });
     await press("Revert");
     await dialog.waitFor({ state: "detached", timeout: 30_000 });
-    const back = await holdings(userId, card.oracle_id);
+    // The dialog closes as the write lands: read until the holding flips back (up to 15s) rather than once.
+    let back = await holdings(userId, card.oracle_id);
+    for (let i = 0; i < 15 && !(back.length === 1 && back[0].finish === "nonfoil"); i++) {
+      await new Promise((r) => setTimeout(r, 1000));
+      back = await holdings(userId, card.oracle_id);
+    }
     check(name, "Undo brings the nonfoil holding back with its date", back.length === 1 && back[0].finish === "nonfoil" && iso(back[0].added_at) === seeded, JSON.stringify(back.map((r) => [r.finish, r.quantity, iso(r.added_at)])));
   } catch (error) {
     check(name, "walk completed", false, String(error?.message ?? error).split("\n").slice(0, 8).join(" / "));
