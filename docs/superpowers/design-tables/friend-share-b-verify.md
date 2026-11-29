@@ -38,3 +38,12 @@ Hex to token map (default dark theme, src/app/globals.css): #14110E=--bg, #EDE6D
 5. Saving has no visible busy treatment (row 14).
 
 VERDICT: GAPS (1 state-reachability, 3 visual, 1 minor)
+
+## Confirm (Agent 3, after the fixes in 8078d74e9)
+1. Row 23 / E1: FIXED. `FriendStrip` takes `sparesUncounted`; the layout sets it live when the friend shares none, so Spares is drawn with no figure on every tab. probe:friend-share's E1 check passes at 390 and 1300 and fails both with the prop forced false.
+2. Rows 50-51: FIXED. The asked press is `px-[14px]` with `!text-[color:var(--fg-faint)]`; the sheet's Eli cells show it.
+3. Row 15: FIXED. The `-mt-[8px]` wrapper is always drawn, empty with no line.
+4. Row 46: 🔸 the shared `Face` (`face.tsx`: "the header's own face and the face friends see stay one drawing"). The fan uses the app's one face drawing, not a fourth variant.
+5. Row 14: ✅ the pod card's busy state is the same `Checkbox busy` (pod-card.tsx `busy={sharePending}`), which is what the box passes.
+
+VERDICT: 0 gaps remain.
