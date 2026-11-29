@@ -167,6 +167,10 @@ async function run(page, touch, tag) {
   const box = page.locator(`${T("friend-share-box")} input[type=checkbox]`).first();
   const boxUp = await shown(page, T("friend-share-box"));
   report(`${tag}: the box under the head on the wishlist tab, unchecked`, boxUp && !(await box.isChecked().catch(() => true)), `box ${boxUp}`);
+  // E1: Dana shares nothing, so Spares is in the strip with no figure, and reachable from this tab.
+  const sparesTab = await shown(page, T("friend-tab-spares"));
+  const sparesFigure = await count(page, T("friend-tab-spares-count"));
+  report(`${tag}: E1, Spares in the strip on the wishlist tab with no figure`, sparesTab && sparesFigure === 0, `tab ${sparesTab}, figures ${sparesFigure}`);
   if (boxUp) {
     await press(page, touch, page.locator(`${T("friend-share-box")} label`).first());
     const line = await shown(page, T("friend-share-line"));

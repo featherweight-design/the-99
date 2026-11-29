@@ -108,7 +108,8 @@ export function FriendSharesDown({ publicId, name, commander, myAskAt, nowMs }: 
     setPending(true);
     try {
       const out = await askFriendToShareSparesAction(publicId);
-      if (out.ok) setAskedAt(new Date());
+      // Never before the server's clock, so a client clock running behind still draws the press held.
+      if (out.ok) setAskedAt(new Date(Math.max(Date.now(), nowMs)));
       else if (out.reason === "held") setAskedAt(new Date(out.askedAt));
       // The friend shared meanwhile: the page redraws with their spares.
       else if (out.reason === "already") router.refresh();
@@ -127,7 +128,7 @@ export function FriendSharesDown({ publicId, name, commander, myAskAt, nowMs }: 
         <Box fan="asked" name={name} commander={commander} title={title} body={e.askedBody(name, monthDay(askedAt, timeZone))}
           action={
             <Actions foot={e.askAgain(monthDay(new Date(againAt), timeZone))}>
-              <GhostButton type="button" disabled data-testid="friend-share-asked-press" className={`${ACTION_SIZE} gap-[6px] font-medium`}>
+              <GhostButton type="button" disabled data-testid="friend-share-asked-press" className="inline-flex min-h-[44px] items-center justify-center gap-[6px] rounded-[8px] px-[14px] text-[13px] font-medium !text-[color:var(--fg-faint)]">
                 <span aria-hidden>✓</span>{e.asked}
               </GhostButton>
             </Actions>

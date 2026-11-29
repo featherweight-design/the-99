@@ -32,4 +32,10 @@ describe("FriendStrip's trade diamond", () => {
     render(<FriendStrip publicId="p-colin" counts={{ decks: 2 }} />);
     expect(screen.queryByTestId("friend-tab-spares")).toBeNull();
   });
+
+  it("draws Spares with no figure when the friend shares none with the reader (Social R3 addendum, E1)", () => {
+    render(<FriendStrip publicId="p-colin" counts={{ decks: 2 }} sparesUncounted />);
+    expect(screen.getByTestId("friend-tab-spares")).toBeTruthy();
+    expect(screen.queryByTestId("friend-tab-spares-count")).toBeNull();
+  });
 });

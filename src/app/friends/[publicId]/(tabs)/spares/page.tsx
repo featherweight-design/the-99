@@ -40,7 +40,7 @@ export default async function FriendSparesPage({
     loadTradesWith(userId, publicId, now),
     loadOwnSparesFor(userId, publicId),
     // Ask {name} to share (Social R3 addendum): the reader's last ask, for the held press. The layout's read, cached.
-    SPARE_SHARE_LIVE ? friendShareBox(userId, publicId).catch(() => null) : null,
+    SPARE_SHARE_LIVE ? friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }) : null,
   ]);
   if (!friend) notFound();
   const query = (await searchParams) ?? {};
@@ -78,6 +78,7 @@ export default async function FriendSparesPage({
     ? { prices: new Map([...read.prices].filter(([id]) => theirSet.has(id))), newestAsOf: read.newestAsOf }
     : { prices: new Map(), newestAsOf: null };
   const tradeCents = read ? tradePricesOf(read, tradeIds, store, now) : { store, cents: {}, dated: null };
+  const who = { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander };
   return (
     <FriendSparesTab
       back={back}
@@ -86,16 +87,16 @@ export default async function FriendSparesPage({
       name={friend.displayName}
       spares={spares}
       share={SPARE_SHARE_LIVE
-        ? { friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander }, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }
+        ? { friend: who, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }
         : undefined}
       asks={{
-        friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
+        friend: who,
         spare,
         goneName,
         prices: Object.fromEntries(priced.prices),
         newestAsOf: priced.newestAsOf,
         trades: {
-          friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
+          friend: who,
           rows: withThem.rows,
           held: withThem.held,
           yours,

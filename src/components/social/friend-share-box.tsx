@@ -62,16 +62,19 @@ export function FriendShareBox({ publicId, name, box, nowMs }: {
         <Checkbox checked={shared} busy={saving !== null} ariaLabel={aria.label} onChange={press} />
         <span>{b.label}</span>
       </label>
-      {asked ? (
-        <p data-testid="friend-share-asked" className="m-0 -mt-[8px] flex items-center gap-[7px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]">
-          <span aria-hidden className="inline-block h-[6px] w-[6px] flex-none rotate-45 bg-[color:var(--accent)]" />
-          <PersonText text={asked} />
-        </p>
-      ) : line ? (
-        <p data-testid="friend-share-line" className="m-0 -mt-[8px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">
-          <PersonText text={line} />
-        </p>
-      ) : null}
+      {/* The line's wrapper is always drawn, empty with no line, so the box keeps the board's height (T1). */}
+      <div className="-mt-[8px]">
+        {asked ? (
+          <p data-testid="friend-share-asked" className="m-0 flex items-center gap-[7px] font-mono text-[11px] leading-[1.5] text-[color:var(--accent-text)]">
+            <span aria-hidden className="inline-block h-[6px] w-[6px] flex-none rotate-45 bg-[color:var(--accent)]" />
+            <PersonText text={asked} />
+          </p>
+        ) : line ? (
+          <p data-testid="friend-share-line" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">
+            <PersonText text={line} />
+          </p>
+        ) : null}
+      </div>
       <SocialToast toast={toast} onDone={() => setToast(null)} />
     </div>
   );

@@ -51,6 +51,7 @@ export default async function FriendPageLayout({
         <FriendStrip
           publicId={friend.publicId}
           tradeWaits={waiting.has(friend.publicId)}
+          sparesUncounted={SPARE_SHARE_LIVE && spares === null}
           counts={{
             // Live, a friend not sharing draws no Spares figure: a 0 would say they have none (E1).
             ...(SPARE_SHARE_LIVE && spares === null ? {} : { spares: spares?.lines.length ?? 0 }),

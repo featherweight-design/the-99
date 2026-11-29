@@ -498,6 +498,8 @@ export function spareLineOrder(a: FriendSpareLine, b: FriendSpareLine): number {
 export function friendShareBoxQuery(viewerId: string, friendPublicId: string, q: Reader = db) {
   const viewer = sql`${viewerId}`;
   const friend = sql`${friendLinks.friendUserId}`;
+  // The grant helpers take (reader, sharer). The box asks whether the VIEWER shares with the friend, so the friend is
+  // the reader here: the order is deliberate, not a swap.
   return q
     .select({
       shared: sql<boolean>`${directGrantSql(friend, viewer)}`,
