@@ -10,3 +10,14 @@ export function lockFriendshipQuery(a: string, b: string): SQL {
     order by sfl.user_id, sfl.friend_user_id
     for share`;
 }
+
+/**
+ * The pair's share-and-ask lock, taken after `lockFriendshipQuery` by both a direct share ON and an ask to share. The
+ * friendship rows are locked FOR SHARE, which two writers both hold at once; this serializes the two, so an ask cannot
+ * read "not shared" while a share lands and then leave its ask open against a friend who already shares. Keyed on the
+ * pair in sorted order, so either side takes the same key.
+ */
+export function shareAskPairLockQuery(a: string, b: string): SQL {
+  const [lo, hi] = a < b ? [a, b] : [b, a];
+  return sql`select pg_advisory_xact_lock(hashtextextended(${`spare-share:${lo}:${hi}`}, 0))`;
+}

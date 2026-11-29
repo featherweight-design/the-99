@@ -39,6 +39,7 @@ const FRIEND = "00000000-0000-4000-8000-000000000001";
 const ASK = "7a1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f";
 const NOW = new Date("2026-11-28T12:00:00Z");
 const BOTH = [{ user_id: "user_f" }, { user_id: "user_v" }];
+const PAIR = `select pg_advisory_xact_lock(hashtextextended($1, 0))`;
 const LOCK = `select sfl.user_id from "friend_links" sfl where (sfl.user_id = $1 and sfl.friend_user_id = $2) or (sfl.user_id = $3 and sfl.friend_user_id = $4) order by sfl.user_id, sfl.friend_user_id for share`;
 
 beforeEach(() => {
@@ -54,12 +55,14 @@ describe("shareSparesWithFriend", () => {
     expect(h.queries).toEqual([]);
   });
 
-  it("ON: locks both friendship rows, inserts on the pair's key, then closes the friend's open ask", async () => {
-    h.answers = [BOTH, [], []];
+  it("ON: locks both friendship rows, then the pair's share-and-ask lock, inserts on the pair's key, then closes the friend's open ask", async () => {
+    h.answers = [BOTH, [], [], []];
     expect(await shareSparesWithFriend("user_v", FRIEND, true)).toBe(true);
-    const [lock, insert, close] = h.queries;
+    const [lock, pair, insert, close] = h.queries;
     expect(lock.sql).toBe(LOCK);
     expect(lock.params).toEqual(["user_v", "user_f", "user_f", "user_v"]);
+    expect(pair.sql).toBe(PAIR);
+    expect(pair.params).toEqual(["spare-share:user_f:user_v"]);
     expect(insert.sql).toBe(`insert into "friend_spare_shares" (user_id, friend_user_id) values ($1, $2) on conflict (user_id, friend_user_id) do nothing`);
     expect(insert.params).toEqual(["user_v", "user_f"]);
     // The ask closed is the FRIEND's ask to the viewer: the friend asked, the viewer shares.
@@ -69,7 +72,7 @@ describe("shareSparesWithFriend", () => {
   });
 
   it("ON: an open ask closed tells the asker, keyed on the ask, naming the sharer", async () => {
-    h.answers = [BOTH, [], [{ ask_id: ASK }]];
+    h.answers = [BOTH, [], [], [{ ask_id: ASK }]];
     expect(await shareSparesWithFriend("user_v", FRIEND, true)).toBe(true);
     expect(h.items).toEqual([
       expect.objectContaining({ userId: "user_f", kind: "spare-share", dedupeKey: `granted:${ASK}`, friendUserId: "user_v", data: { event: "granted", ask: ASK } }),
@@ -121,34 +124,36 @@ describe("askFriendToShareSpares", () => {
     expect(h.queries).toHaveLength(1);
   });
 
-  it("locks first, then refuses when the friend already shares with the viewer, asking nothing", async () => {
-    h.answers = [BOTH, [{ granted: true }]];
+  it("locks first, the same pair lock a share takes, then refuses when the friend already shares with the viewer, asking nothing", async () => {
+    h.answers = [BOTH, [], [{ granted: true }]];
     expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: false, reason: "already" });
     expect(h.queries[0].sql).toBe(LOCK);
+    // Keyed on the sorted pair, so the share (viewer user_v sharing with user_f) and this ask take one key.
+    expect(h.queries[1]).toEqual({ sql: PAIR, params: ["spare-share:user_f:user_v"] });
     // The grant is read friend to viewer: does the FRIEND share with the viewer.
-    expect(h.queries[1].sql).toContain(`"friend_spare_shares"`);
-    expect(h.queries).toHaveLength(2);
+    expect(h.queries[2].sql).toContain(`"friend_spare_shares"`);
+    expect(h.queries).toHaveLength(3);
     expect(h.items).toEqual([]);
   });
 
   it("holds a re-ask inside the 14 days and says when the last ask was", async () => {
     const at = new Date("2026-11-20T09:00:00Z");
-    h.answers = [BOTH, [{ granted: false }], [], [{ asked_at: at.toISOString() }]];
+    h.answers = [BOTH, [], [{ granted: false }], [], [{ asked_at: at.toISOString() }]];
     expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: false, reason: "held", askedAt: at });
-    expect(h.queries[3].sql).toBe(`select ssa.asked_at from "spare_share_asks" ssa where ssa.asker_user_id = $1 and ssa.sharer_user_id = $2`);
+    expect(h.queries[4].sql).toBe(`select ssa.asked_at from "spare_share_asks" ssa where ssa.asker_user_id = $1 and ssa.sharer_user_id = $2`);
     expect(h.items).toEqual([]);
   });
 
   it("reads a held ask whose row is gone as refused, never a made-up date", async () => {
-    h.answers = [BOTH, [{ granted: false }], [], []];
+    h.answers = [BOTH, [], [{ granted: false }], [], []];
     expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: false, reason: "not-friend" });
     expect(h.items).toEqual([]);
   });
 
   it("asks: writes the ask and tells the friend, keyed on the ask's own id, naming the asker", async () => {
-    h.answers = [BOTH, [{ granted: false }], [{ ask_id: ASK }]];
+    h.answers = [BOTH, [], [{ granted: false }], [{ ask_id: ASK }]];
     expect(await askFriendToShareSpares("user_v", FRIEND, NOW)).toEqual({ ok: true });
-    expect(h.queries[2].params).toEqual(["user_v", "user_f", NOW.toISOString(), 14]);
+    expect(h.queries[3].params).toEqual(["user_v", "user_f", NOW.toISOString(), 14]);
     expect(h.items).toEqual([
       expect.objectContaining({ userId: "user_f", kind: "spare-share", dedupeKey: `ask:${ASK}`, friendUserId: "user_v", data: { event: "ask", ask: ASK }, now: NOW }),
     ]);

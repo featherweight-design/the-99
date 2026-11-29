@@ -22,7 +22,7 @@ import { ownerLinesQuery } from "../wishlist/lines";
 import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareShareAsks, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { resolveFriend, type Reader } from "./access";
-import { lockFriendshipQuery } from "./friendship-lock";
+import { lockFriendshipQuery, shareAskPairLockQuery } from "./friendship-lock";
 import { recordFeedItem } from "./feed-write";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
 import { named } from "../person-name/mint";
@@ -305,7 +305,9 @@ export async function shareSparesWith(viewerId: string, podId: unknown, on: bool
  * shares with nobody.
  *
  * ON runs in one transaction: both friendship rows FOR SHARE in the purge's order (`lockFriendshipQuery`, as every
- * pair write takes them), the insert, then the friend's open ask to share closed (`closeShareAskIn`). A racing
+ * pair write takes them), the pair's share-and-ask lock (`shareAskPairLockQuery`, so a racing ask either lands first
+ * and is closed here or reads the share and refuses), the insert, then the friend's open ask to share closed
+ * (`closeShareAskIn`). A racing
  * unfriend either waits and then cascades the committed share and ask away, or wins and the lock finds fewer than two
  * rows: refused, never a foreign-key error. No pod lock: an unfriend takes pods before links, and this takes only the
  * links. OFF deletes the viewer's own share row alone. Returns whether the viewer shares with that friend afterwards
@@ -327,6 +329,7 @@ export async function shareSparesWithFriend(viewerId: string, friendPublicId: un
     if (friendId === null) return false;
     const links = await tx.execute(lockFriendshipQuery(viewerId, friendId));
     if (links.rows.length !== 2) return false;
+    await tx.execute(shareAskPairLockQuery(viewerId, friendId));
     await tx.execute(sql`
       insert into ${friendSpareShares} (user_id, friend_user_id) values (${viewerId}, ${friendId})
       on conflict (user_id, friend_user_id) do nothing
@@ -366,7 +369,8 @@ export function shareAskUpsertQuery(askerId: string, sharerId: string, now: Date
 
 /**
  * "Ask {name} to share" (Social R3 addendum, A2): the viewer asks a friend to share their spares with them. One
- * transaction, both friendship rows locked first like every pair write. Refused for a non-friend, when the friend
+ * transaction, both friendship rows locked first like every pair write, then the pair's share-and-ask lock a direct
+ * share takes, so the grant read below cannot miss a share committing beside it. Refused for a non-friend, when the friend
  * already shares with the viewer (`spareGrantSql`, the one statement of the grant), and inside the 14 days since the
  * last ask. Otherwise the ask is written and the friend told (a `spare-share` item, `event: ask`, and its push), the
  * item keyed on the ask's own id so a re-ask is a new item. Says nothing about whether the friend has spares.
@@ -378,6 +382,7 @@ export async function askFriendToShareSpares(viewerId: string, friendPublicId: u
     if (friendId === null) return { ok: false, reason: "not-friend" };
     const links = await tx.execute(lockFriendshipQuery(viewerId, friendId));
     if (links.rows.length !== 2) return { ok: false, reason: "not-friend" };
+    await tx.execute(shareAskPairLockQuery(viewerId, friendId));
     const granted = await tx.execute<{ granted: boolean }>(sql`select ${spareGrantSql(sql`${viewerId}`, sql`${friendId}`)} as granted`);
     if (granted.rows[0]?.granted === true) return { ok: false, reason: "already" };
     const asked = await tx.execute<{ ask_id: string }>(shareAskUpsertQuery(viewerId, friendId, now));
