@@ -3,7 +3,7 @@
 // The page tours' shared run (walkthroughs plan `2026-11-29-walkthroughs.md`): Collection's (PR C) and the deck page's
 // (PR D) are this with their own stops and copy. Stops never navigate: each control is lit, never entered (decision 2).
 // The stop list is fixed when the run opens, from the targets that are drawn then (decision 3), so a control the page
-// leaves out is never a stop, and stop 1's foot counts what is left (decision 4).
+// leaves out is never a stop. Stop 1's foot says Close to skip (`tourCopy.skipFoot`); a lone card has none.
 //
 // It opens as Home's does: once the page has settled, plus `ARRIVE_MS`, with nothing open over it, and opening takes the
 // visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
@@ -54,10 +54,8 @@ export type PageTourStop<K extends string> = TourStop & {
 export type PageTourCopy<K extends string> = {
   /** `picture` and `pictureAlt`: the caption and alt text of a stop that can carry a picture. */
   steps: Record<K, { place: string; title: string | PersonParts; body: string | PersonParts; picture?: string; pictureAlt?: string }>;
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: Record<K, string>;
-  /** The last stop's foot. A tour with no foot lines (a friend's page, PR F) leaves it out. */
-  again?: string;
 };
 
 export type PageTourProps<K extends string> = {
@@ -69,8 +67,6 @@ export type PageTourProps<K extends string> = {
   /** Every stop, in page order. */
   stops: readonly PageTourStop<K>[];
   copy: PageTourCopy<K>;
-  /** Stop 1's foot for a run of `count` stops. A tour with no foot lines leaves it out. */
-  foot?: (count: number) => string;
   /** The control to wait for before claiming: one the page always draws. The first stop's by default. */
   waitFor?: TargetId;
   /** A catch-up stop playing alone (`CATCH-UP.md`): the lone card's `New` kicker, and `?tour=1` is left to the tour. */
@@ -211,7 +207,7 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
   return null;
 }
 
-type RunProps<K extends string> = Pick<PageTourProps<K>, "stops" | "copy" | "foot" | "catchUp"> & { onEnd: () => void };
+type RunProps<K extends string> = Pick<PageTourProps<K>, "stops" | "copy" | "catchUp"> & { onEnd: () => void };
 
 function PageTourRun<K extends string>({ stops: all, onEnd, ...rest }: RunProps<K>) {
   const targets = useTargets();
@@ -236,7 +232,6 @@ function PageTourCard<K extends string>({
   dock,
   onEnd,
   copy,
-  foot: footFor,
   catchUp = false,
 }: RunProps<K> & { desktop: boolean; dock: number }) {
   const targets = useTargets();
@@ -267,8 +262,9 @@ function PageTourCard<K extends string>({
   }, [targets, stop.target, stop.place, desktop]);
 
   const step = copy.steps[stop.key];
-  const count = stops.length;
-  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor?.(count) : null;
+  // Stop 1 says only how to skip; no card ends on a foot after that, and a lone card (one stop, a catch-up always) has
+  // none: its ✕ is the close.
+  const foot = index === 0 && tour.stops.length > 1 ? tourCopy.skipFoot : null;
   const picture = stop.picture && step.picture ? stop.picture : null;
   return (
     <TourCard
@@ -276,7 +272,7 @@ function PageTourCard<K extends string>({
       place={step.place}
       title={<PersonText text={step.title} />}
       body={<PersonText text={step.body} />}
-      lit={tour.rect ? tourCopy.litAria(copy.lit[stop.key]) : null}
+      lit={tour.rect ? copy.lit[stop.key] : null}
       catchUp={catchUp}
       onEnd={onEnd}
     >

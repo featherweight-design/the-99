@@ -6,7 +6,7 @@
 //
 // Mounted by the Collection layout, with `due` from the server: cards in, and the tour unspent.
 
-import { collectionTourCopy, collectionTourFoot, type CollectionTourStop } from "../../lib/copy/collection-tour";
+import { collectionTourCopy, type CollectionTourStop } from "../../lib/copy/collection-tour";
 import { PageTour, type PageTourStop } from "../tour/page-tour";
 
 /** Every stop, in strip order. All are slots lit under the control. */
@@ -28,7 +28,6 @@ export function CollectionTour({ due, cards }: { due: boolean; cards: boolean })
       ready={cards}
       stops={COLLECTION_TOUR_STOPS}
       copy={collectionTourCopy}
-      foot={collectionTourFoot}
     />
   );
 }

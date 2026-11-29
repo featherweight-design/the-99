@@ -36,7 +36,7 @@ export const friendPageTourCopy = {
       body: (name: ThirdPartyName) => personText`Cards none of ${name}’s decks need. Ask for one, or offer a trade for it. Cards on your wishlist come first.`,
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     decks: 'the Decks tab',
     wishlist: 'the Wishlist tab',

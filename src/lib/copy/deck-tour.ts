@@ -11,8 +11,6 @@ export const deckTourHref = (deckId: string) => `/decks/${deckId}?${TOUR_PARAM}=
 
 export type DeckTourStop = "next" | "mix" | "deck" | "analysis" | "tuning" | "games";
 
-const COUNTS = ["One", "Two", "Three", "Four", "Five", "Six"] as const;
-
 export const deckTourCopy = {
   steps: {
     next: {
@@ -46,7 +44,7 @@ export const deckTourCopy = {
       body: 'Log a game in seconds: who sat down, who won, what worked. Suggested changes reads them.',
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     next: 'the next step',
     mix: 'Recommended mix',
@@ -55,20 +53,4 @@ export const deckTourCopy = {
     tuning: 'the Tuning tab',
     games: 'the Games tab',
   },
-  /** Stop 1's foot, counted from the stops this run has (decision 4): one full string per count. */
-  foot: {
-    One: 'One stop · about a minute · ✕ skips the tour',
-    Two: 'Two stops · about a minute · ✕ skips the tour',
-    Three: 'Three stops · about a minute · ✕ skips the tour',
-    Four: 'Four stops · about a minute · ✕ skips the tour',
-    Five: 'Five stops · about a minute · ✕ skips the tour',
-    Six: 'Six stops · about a minute · ✕ skips the tour',
-  },
-  /** The last stop's foot (decision 8: the shipped area name). */
-  again: 'See this tour again from About › Decks.',
 } as const;
-
-/** Stop 1's foot for a run of `count` stops (1 to 6). */
-export function deckTourFoot(count: number): string {
-  return deckTourCopy.foot[COUNTS[Math.min(Math.max(count, 1), COUNTS.length) - 1]];
-}

@@ -5,6 +5,10 @@
 // tour is spent once as step 1 appears (`tour_seen_at` written, and a reload shows nothing), a theme selected at step 5
 // survives a skip, and step 6 stands centred with no cutout when Home draws no About line (R3 gap 6).
 //
+// NO FLASH BETWEEN STEPS (Hugh's walkthrough, 2026-11-29): every Next samples the card's own opacity and visibility
+// each frame for 300ms. Only the content inside the card crossfades; the card stays opaque, so the page under the
+// scrim never shows through it. The old code faded the whole card from 0, and this check fails on it.
+//
 // FIXTURE. The dedicated empty account on Clerk's development instance (`onboard-probe+clerk_test@the99.app`), which
 // first-run Home is drawn for. Each width resets the account's
 // `tour_seen_at` to null and writes nothing else of the account's but its About seen-state, which it captures first and
@@ -19,10 +23,10 @@
 //     first-run tour itself, strips the parameter and moves no stamp;
 //   - a dashboard account with cards (`E2E_AUDIT_USER_EMAIL`, the nav unlocked), through the account menu's row: step 1
 //     lights the Collection slot with no precon line, Commanders and Decks are lit where the shell draws them, the
-//     replay's captions show, step 6 lights the banner or nothing, and a second replay moves no stamp. The only write to
+//     replay's bodies show (the lock sentence dropped), step 6 lights the banner or nothing, and a second replay moves no stamp. The only write to
 //     that account is the tour's own spend, which writes `tour_seen_at` only while it is null;
 //   - a decks-only account (the dedicated account above, given one empty deck for the leg and deleted after, so its nav
-//     is locked on a dashboard Home): the `once your cards are in` captions;
+//     is locked on a dashboard Home): the Commanders body keeps its lock sentence;
 //
 //   PROBE_BASE=http://localhost:3311 pnpm probe:tour
 import { neon } from "@neondatabase/serverless";
@@ -130,6 +134,43 @@ async function ringOnControl(page, key, phone) {
   );
 }
 
+/**
+ * Presses Next and reports the lowest opacity the card itself drew over the 300ms after the press landed, and whether
+ * it was ever hidden. Sampled every frame from before the press, and the window opens on the press's own `click`
+ * event, so neither a slow actionability wait nor a fade between samples can hide the flash. A window with no sample
+ * after the press fails rather than passing empty.
+ */
+async function nextWithoutFlash(page, card, label) {
+  await page.evaluate(() => {
+    const w = window;
+    w.__tourFlash = { min: 1, hidden: false, done: false, samples: 0, t0: null };
+    document.addEventListener("click", () => { w.__tourFlash.t0 = performance.now(); }, { capture: true, once: true });
+    const tick = () => {
+      const f = w.__tourFlash;
+      const el = document.querySelector("[data-tour-card]");
+      if (el && f.t0 !== null) {
+        const cs = getComputedStyle(el);
+        f.min = Math.min(f.min, Number(cs.opacity));
+        if (cs.visibility === "hidden") f.hidden = true;
+        f.samples += 1;
+      }
+      if (f.t0 === null || performance.now() - f.t0 < 300) requestAnimationFrame(tick);
+      else f.done = true;
+    };
+    requestAnimationFrame(tick);
+  });
+  const from = await card.getAttribute("data-tour-card");
+  await card.getByRole("button", { name: "Next", exact: true }).click();
+  await page.waitForFunction(() => window.__tourFlash.done, null, { timeout: 5_000 });
+  const { min, hidden, samples } = await page.evaluate(() => window.__tourFlash);
+  const to = await card.getAttribute("data-tour-card");
+  report(
+    `${label}: the card stays opaque through Next (only its content changes)`,
+    samples > 0 && min === 1 && !hidden && to !== from,
+    `lowest opacity ${min}${hidden ? ", hidden" : ""}, ${samples} frames after the press, ${from} to ${to}`,
+  );
+}
+
 async function walk(browser, vp) {
   console.log(`\n${vp.label}`);
   const context = await probeContext(browser, vp);
@@ -155,7 +196,7 @@ async function walk(browser, vp) {
 
     for (const key of ["collection", "commanders", "decks", "buying", "look", "whatsNew"]) {
       // An account holding a live welcome lot has a Credits stop between Buying and Your look (`probe:tour-credits` proves it).
-    if (key === "look" && (await page.locator('[data-tour-card="credits"]').count()) > 0) await card.getByRole("button", { name: "Next", exact: true }).click();
+    if (key === "look" && (await page.locator('[data-tour-card="credits"]').count()) > 0) await nextWithoutFlash(page, card, "credits");
     await page.waitForFunction((k) => document.querySelector(`[data-tour-card="${k}"]`), key, { timeout: 5_000 });
       const at = await ringOnControl(page, key, vp.width < 768);
       await shot(page, vp, key);
@@ -192,7 +233,7 @@ async function walk(browser, vp) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.waitForTimeout(300);
       }
-      if (key !== "whatsNew") await card.getByRole("button", { name: "Next", exact: true }).click();
+      if (key !== "whatsNew") await nextWithoutFlash(page, card, `step ${key}`);
     }
     // Skip from step 6; the theme chosen at step 5 stays.
     await card.getByRole("button", { name: "Skip the tour" }).click();
@@ -312,9 +353,10 @@ async function replayDashboard(page, vp, userId, { locked, via }) {
   if (!report(`${locked ? "decks-only" : "dashboard"}: ${via === "about" ? "About's press" : "the menu row"} opens the tour on Home`, opened)) return;
   report("the parameter is stripped", await stripped(page));
   report("the shell draws the nav as expected", (await page.locator("[data-locked-slot]").filter({ visible: true }).count() > 0) === locked);
+  const LOCK = "Unlocked once you import your collection.";
   const captions = locked
-    ? { collection: "Drop in a file from ManaBox", commanders: "Commanders, once your cards are in", decks: "A deck, once you build one" }
-    : { collection: "Drop in a new file whenever it changes.", commanders: "Commanders, on someone else’s cards", decks: "A deck, built by someone else" };
+    ? { collection: "Drop in a file from ManaBox", commanders: LOCK, decks: "Import your existing decks" }
+    : { collection: "Drop in a new file whenever it changes.", commanders: "ranked by how much of the 99 you already own.", decks: "Import your existing decks" };
   for (const key of ["collection", "commanders", "decks", "buying", "look", "whatsNew"]) {
     await page.waitForFunction((k) => document.querySelector(`[data-tour-card="${k}"]`), key, { timeout: 5_000 });
     await shot(page, vp, `again-${locked ? "locked" : "open"}-${key}`);
@@ -335,6 +377,7 @@ async function replayDashboard(page, vp, userId, { locked, via }) {
     }
     if (key === "collection") report("step 1 drops the precon line", !text.includes("Precons I own"));
     if (captions[key]) report(`step ${key} says "${captions[key]}"`, text.includes(captions[key]), text.slice(0, 160));
+    if (key === "commanders" && !locked) report("step commanders drops the lock sentence", !text.includes(LOCK), text.slice(0, 160));
     if (key !== "whatsNew") await card.getByRole("button", { name: "Next", exact: true }).click();
   }
   await card.getByRole("button", { name: "Finish" }).click();

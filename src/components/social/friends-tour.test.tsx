@@ -5,8 +5,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
-import { FRIENDS_TOUR_HREF, friendsTourCopy, friendsTourFoot } from "../../lib/copy/friends-tour";
+import { FRIENDS_TOUR_HREF, friendsTourCopy } from "../../lib/copy/friends-tour";
 import { toursCopy } from "../../lib/copy/tours";
+import { tourCopy } from "../../lib/copy/discovery";
 
 const nav = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
@@ -97,12 +98,13 @@ describe("FriendsTour", () => {
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.head.title);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("friends", ["pods"]);
-    expect(within(card()).getByText(friendsTourFoot(5))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/stops? ·/);
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
   });
 
-  it("walks the five stops in page order, the last foot pointing at About › Friends", async () => {
+  it("walks the five stops in page order, the last card ending at its buttons", async () => {
     render(<Friends />);
     await arrive();
     for (const key of ["head", "add", "requests", "friends"] as const) {
@@ -110,17 +112,17 @@ describe("FriendsTour", () => {
       next();
     }
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.pods.title);
-    expect(within(card()).getByText(friendsTourCopy.again)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
   it("drops Pods where the pane draws nothing: four stops, the list last, and Pods left unstamped (decision 19)", async () => {
     render(<Friends podsPane={false} />);
     await arrive();
     expect(spend).toHaveBeenCalledWith("friends", []);
-    expect(within(card()).getByText(friendsTourFoot(4))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     for (let i = 0; i < 3; i++) next();
     expect(card()).toHaveAccessibleName(friendsTourCopy.steps.friends.title);
-    expect(within(card()).getByText(friendsTourCopy.again)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
   it("lights an empty requests box and list anyway, each card carrying its picture and caption (decision 25)", async () => {
@@ -177,7 +179,9 @@ describe("the Pods catch-up (CATCH-UP.md)", () => {
     expect(spend).toHaveBeenCalledWith("pods", []);
     expect(within(card()).getByText(toursCopy.lone.kicker(friendsTourCopy.steps.pods.place))).toBeInTheDocument();
     expect(within(card()).getByRole("button", { name: toursCopy.lone.close })).toBeInTheDocument();
-    expect(within(card()).getByText(friendsTourCopy.again)).toBeInTheDocument();
+    // The lone card carries no foot: neither the skip line nor a way back (Hugh's walkthrough, 2026-11-29).
+    expect(within(card()).queryByText(tourCopy.skipFoot)).toBeNull();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
     const pod = within(card()).getByRole("img", { name: friendsTourCopy.steps.pods.pictureAlt });
     expect(pod.getAttribute("src")).toMatch(/\/tour-pods\.webp$/);
     expect(within(card()).getByText(friendsTourCopy.steps.pods.picture)).toBeInTheDocument();

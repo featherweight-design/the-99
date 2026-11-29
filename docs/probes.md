@@ -638,7 +638,10 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   About switch is needed; the tour is always on). It proves every step's cutout sits on its real control (the ring's box is the control's box
   plus its room, within 2px), the app is inert under the scrim and a press on a locked slot opens no note, the tour is
   spent once as step 1 appears (`tour_seen_at` written, a reload shows nothing, the date unmoved), a theme chosen at
-  step 5 survives a skip, and with every About entry seen step 6 lights nothing (R3 gap 6) and Esc ends it. Last, two
+  step 5 survives a skip, and with every About entry seen step 6 lights nothing (R3 gap 6) and Esc ends it. Every Next
+  samples the card's own opacity each frame for 300ms: only the content inside the card crossfades, so the card never
+  dips below 1 and the page under the scrim never shows through it (Hugh's walkthrough, 2026-11-29; it fails on the
+  old whole-card fade). Last, two
   tabs on one first-run Home open the tour once between them: only the tab whose claim stamps `tour_seen_at` runs it. Each width
   resets the account's `tour_seen_at` and About state, and restores the About state after. It refuses staging and
   production by `neon.branch_id`, and an account holding cards or decks. `PROBE_SHOTS=<dir>` photographs every step
@@ -648,9 +651,9 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   spent: Home opens nothing by itself, About's `Take the tour →` lands on `/?tour=1`, the first-run tour runs, the
   parameter is stripped and the stamp does not move. A decks-only account (the dedicated account given one empty deck
   for the leg, deleted in a `finally`, so Home is the dashboard under a locked nav): every stop sits on its real-app
-  slot and the `once your cards are in` captions show. A dashboard account with cards (`E2E_AUDIT_USER_EMAIL`, nav
+  slot and the Commanders body keeps its lock sentence (`Unlocked once you import your collection.`). A dashboard account with cards (`E2E_AUDIT_USER_EMAIL`, nav
   unlocked), started from the account menu's row, which must sit directly under `About The 99`: step 1 lights the
-  Collection slot with no precon line, the replay's captions show, step 6 lights the banner or nothing, and a second
+  Collection slot with no precon line, the replay's Commanders body drops the lock sentence, step 6 lights the banner or nothing, and a second
   replay moves no stamp. That account's only write is the tour's own spend, which writes `tour_seen_at` only while it
   is null. Last, the switch OFF for the dedicated account, by an ACCOUNT override on `flag_overrides` (waited past the
   resolver's 30-second memo, deleted in a `finally`): no press at About's head, no menu row, and `/?tour=1` runs
@@ -3563,7 +3566,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 - `pnpm probe:tour-credits` presses the first-run tour's Credits stop (welcome credits addendum onboarding, PR 2) at 390x844
   and 1300x900. With a live welcome lot and the strip drawn the tour is seven stops and the fifth, `5 of 7 · Credits`, lights
   the strip (the ring is its box plus 8px), lists six rows and, at 390, brings the strip to 14px under the top with the docked
-  card under it. With `welcome_strip_dismissed_at` set the same tour is six stops, `Six stops` in its foot, no Credits stop.
+  card under it. With `welcome_strip_dismissed_at` set the same tour is six stops, with no stop count in its foot and no Credits stop.
   `TOUR_CREDITS_DASHBOARD_EMAIL` adds the dashboard replay leg for an account with cards and a live lot. FIXTURES: a kept
   `probe:welcome-strip` account (`WELCOME_PROBE_KEEP=1 WELCOME_PROBE_STAGE=first-run`) named in `TOUR_CREDITS_EMAIL`; the one
   write is that account's `welcome_strip_dismissed_at`, set for the closed leg and put back in a `finally`. The database is

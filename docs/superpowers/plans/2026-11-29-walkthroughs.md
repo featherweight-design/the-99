@@ -94,7 +94,7 @@ Voice and vocabulary come from `.claude/fwd/copy-review.md`. Every claim was che
 | Friends, pods (body) | …Tick one to share your spares with it… | RENAME | …Select one to share your spares with it… | `select` replaced `tick` app-wide in #3467. |
 | Friend's page, spares (body) | …Ask for one, or trade for it from both sides… | TIGHTEN | Cards none of Colin's decks need. Ask for one, or offer a trade for it. Cards on your wishlist come first. | "From both sides" does not say anything a reader can act on. The tab's own line is "ask for it or trade for it". |
 | Friends, requests (body) | …it lands here with its next step… | KEEP, re-check | unchanged | Each row's action is re-read in PR E. If a row has no press, the clause becomes "it lands here". |
-| Every stop-1 foot | `Six stops · …` and siblings | KEEP | one full string per count, `One` to `Six` | Decision 4. No optional clause inside `${}`. |
+| Every stop-1 foot | `Six stops · …` and siblings | SUPERSEDED | `Close to skip` on stop 1 only, no count | Hugh's walkthrough feedback, 2026-11-29 (tour copy batch). |
 | Captions, lone keys, presses | as the handoff has them | KEEP | unchanged | No em dash, US spelling, inside the caps. |
 
 Two small mechanical rules apply to all of them. Apostrophes follow the receiving copy file's convention, and the handoff's curly quotes are not copied blindly. Captions for pictures that are never built (a friend's Decks and Spares) are not added.

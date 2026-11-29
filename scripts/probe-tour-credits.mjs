@@ -3,9 +3,9 @@
 //
 // What jsdom cannot see, and the unit tests therefore do not prove:
 //   - With a live welcome lot and the strip drawn, the tour has seven stops and the fifth, `5 of 7 · Credits`, lights the
-//     strip: the ring is the strip's own box plus the banner's 8px of room, and the card lists the six rows.
+//     strip: the ring is the strip's own box plus the banner's 8px of room, and the card lists the six rows and ends at them.
 //   - At 390 the stop brings the strip to 14px under the top, and the docked card sits under it, never over it.
-//   - With the strip closed (`welcome_strip_dismissed_at` set) the same tour has six stops, its foot says `Six stops`, and
+//   - With the strip closed (`welcome_strip_dismissed_at` set) the same tour has six stops, its foot names no count, and
 //     there is no Credits stop.
 //
 // FIXTURE: a kept `pnpm probe:welcome-strip` account (WELCOME_PROBE_KEEP=1 WELCOME_PROBE_STAGE=first-run), named in
@@ -109,7 +109,9 @@ async function run() {
       const { context, page, userId: id } = await open(browser, w);
       userId = id;
       check((await kicker(page)) === "1 of 7 · Collection", `${w.name} strip drawn: seven stops`, String(await kicker(page)));
-      check((await card(page).textContent())?.includes("Seven stops") ?? false, `${w.name} step 1's foot says Seven stops`);
+      // Step 1's foot is the skip line alone: no stop count, no time (Hugh's walkthrough, 2026-11-29).
+      check((await card(page).textContent())?.includes("Close to skip") ?? false, `${w.name} step 1's foot says Close to skip`);
+      check(!/\bstops\b/i.test((await card(page).textContent()) ?? ""), `${w.name} step 1 names no stop count`);
       for (let i = 0; i < 4; i++) await next(page);
       check((await kicker(page)) === "5 of 7 · Credits", `${w.name} the fifth stop is Credits`, String(await kicker(page)));
       check((await card(page).locator("[data-tour-credits] li").count()) === 6, `${w.name} the card lists six rows (the sixth, Upgrade, needs PRECON_UPGRADE_ENABLED on)`);
@@ -142,7 +144,7 @@ async function run() {
     for (const w of WIDTHS) {
       const { context, page } = await open(browser, w);
       check((await kicker(page)) === "1 of 6 · Collection", `${w.name} strip closed: six stops`, String(await kicker(page)));
-      check((await card(page).textContent())?.includes("Six stops") ?? false, `${w.name} step 1's foot says Six stops`);
+      check(!/\bstops\b/i.test((await card(page).textContent()) ?? ""), `${w.name} strip closed: step 1 names no stop count`);
       for (let i = 0; i < 4; i++) await next(page);
       check((await kicker(page)) === "5 of 6 · Your look", `${w.name} no Credits stop between Buying and Your look`, String(await kicker(page)));
       await context.close();

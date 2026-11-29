@@ -15,7 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "../../lib/commanders/live-query";
 import { TOUR_PARAM } from "../../lib/copy/discovery";
-import { friendsTourCopy, friendsTourFoot, type FriendsTourStop } from "../../lib/copy/friends-tour";
+import { friendsTourCopy, type FriendsTourStop } from "../../lib/copy/friends-tour";
 import { PageTour, type PageTourStop } from "../tour/page-tour";
 
 /** What the page draws empty, each lit anyway with its picture. */
@@ -50,7 +50,6 @@ export function FriendsTour({ due, podsOwed, empty }: { due: boolean; podsOwed: 
         ready
         stops={stops}
         copy={friendsTourCopy}
-        foot={friendsTourFoot}
         // The head is always drawn; the panes below it may not be.
         waitFor="tour:friends-head"
       />
@@ -62,7 +61,6 @@ export function FriendsTour({ due, podsOwed, empty }: { due: boolean; podsOwed: 
           catchUp
           stops={catchUpStops}
           copy={friendsTourCopy}
-          foot={friendsTourFoot}
         />
       )}
     </>

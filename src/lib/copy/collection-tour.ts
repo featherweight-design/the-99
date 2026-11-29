@@ -11,8 +11,6 @@ export const COLLECTION_TOUR_HREF = `/collection?${TOUR_PARAM}=1`;
 
 export type CollectionTourStop = "cards" | "sets" | "proxies" | "history" | "wishlist" | "add";
 
-const COUNTS = ["One", "Two", "Three", "Four", "Five", "Six"] as const;
-
 export const collectionTourCopy = {
   steps: {
     cards: {
@@ -46,7 +44,7 @@ export const collectionTourCopy = {
       body: 'Search any card by name, or scan it with your camera, and set its printing, foil and how many. Nothing is saved until you press Save.',
     },
   },
-  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
     cards: 'the Cards tab',
     sets: 'the Sets tab',
@@ -55,20 +53,4 @@ export const collectionTourCopy = {
     wishlist: 'the Wishlist tab',
     add: 'Add cards',
   },
-  /** Stop 1's foot, counted from the stops this run has (decision 4): one full string per count. */
-  foot: {
-    One: 'One stop · about a minute · ✕ skips the tour',
-    Two: 'Two stops · about a minute · ✕ skips the tour',
-    Three: 'Three stops · about a minute · ✕ skips the tour',
-    Four: 'Four stops · about a minute · ✕ skips the tour',
-    Five: 'Five stops · about a minute · ✕ skips the tour',
-    Six: 'Six stops · about a minute · ✕ skips the tour',
-  },
-  /** The last stop's foot. */
-  again: 'See this tour again from About › Collection.',
 } as const;
-
-/** Stop 1's foot for a run of `count` stops (1 to 6). */
-export function collectionTourFoot(count: number): string {
-  return collectionTourCopy.foot[COUNTS[Math.min(Math.max(count, 1), COUNTS.length) - 1]];
-}

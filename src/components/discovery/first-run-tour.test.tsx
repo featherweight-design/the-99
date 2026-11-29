@@ -265,22 +265,24 @@ describe("FirstRunTour", () => {
     ];
     render(<Home credits={credits} />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.steps.collection.footSeven)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     for (let i = 0; i < 4; i++) next();
     expect(within(card()).getByText("5 of 7 · Credits")).toBeInTheDocument();
     expect(card().getAttribute("data-tour-card")).toBe("credits");
     expect(within(card()).getByText(tourCopy.steps.credits.title)).toBeInTheDocument();
     const rows = within(card()).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual(["OvervieweachFixture cost", "Fixture upgradefixture shortFixture cost two"]);
-    expect(within(card()).getByText(tourCopy.steps.credits.foot)).toBeInTheDocument();
+    // The card ends at its rows: no foot under them (Hugh's walkthrough, 2026-11-29).
+    expect(within(card()).queryByText(/Where they work/)).toBeNull();
     next();
     expect(within(card()).getByText("6 of 7 · Your look")).toBeInTheDocument();
   });
 
-  it("without rows it keeps the shipped six and its foot", async () => {
+  it("without rows it keeps the shipped six, and its foot says only Close to skip", async () => {
     render(<Home />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.steps.collection.foot)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/stops|about a minute/);
     expect(screen.queryByText(tourCopy.steps.credits.title)).toBeNull();
   });
 
@@ -340,14 +342,14 @@ describe("FirstRunTour", () => {
     const { unmount } = render(<Home />);
     await arrive();
     for (let i = 0; i < 5; i++) next();
-    expect(card()).toHaveTextContent("one line on Home says so");
+    expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(document.querySelector("[data-tour-ring]")).not.toBeNull();
     unmount();
     sessionStorage.clear();
     render(<Home banner={false} />);
     await arrive();
     for (let i = 0; i < 5; i++) next();
-    expect(card()).not.toHaveTextContent("one line on Home says so");
+    expect(card()).not.toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.notePress);
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
   });
@@ -474,28 +476,30 @@ describe("FirstRunTour taken again on a dashboard (R3·2)", () => {
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
   });
 
-  it("takes the replay's body and captions with the shell's nav unlocked", async () => {
+  it("takes the replay's bodies with the shell's nav unlocked, and the pictures carry no caption", async () => {
     render(<Dashboard locked={false} />);
     await arrive();
     expect(card()).toHaveTextContent("Drop in a new file whenever it changes.");
     next();
-    expect(card()).toHaveTextContent(tourCopy.steps.commanders.replayPicture);
-    expect(card()).not.toHaveTextContent("once your cards are in");
+    expect(card()).toHaveTextContent(tourCopy.steps.commanders.replayBody);
+    expect(card()).not.toHaveTextContent("Unlocked once you import your collection.");
+    expect(within(card()).getByRole("img", { name: tourCopy.steps.commanders.pictureAlt })).toBeInTheDocument();
     next();
-    expect(card()).toHaveTextContent(tourCopy.steps.decks.replayPicture);
+    expect(within(card()).getByRole("img", { name: tourCopy.steps.decks.pictureAlt })).toBeInTheDocument();
     next();
-    expect(card()).toHaveTextContent(tourCopy.steps.buying.picture);
+    expect(within(card()).getByRole("img", { name: tourCopy.steps.buying.pictureAlt })).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent("Shopping, inside every deck");
   });
 
-  it("keeps the once-your-cards-are-in copy while the shell's nav is locked (decks, no cards)", async () => {
+  it("keeps the lock sentence while the shell's nav is locked (decks, no cards)", async () => {
     render(<Dashboard locked />);
     await arrive();
     expect(card()).toHaveTextContent("Drop in a file from ManaBox");
     next();
-    expect(card()).toHaveTextContent(tourCopy.steps.commanders.picture);
-    expect(card()).toHaveTextContent("It opens once your cards are in.");
+    expect(card()).toHaveTextContent(tourCopy.steps.commanders.body);
+    expect(card()).toHaveTextContent("Unlocked once you import your collection.");
     next();
-    expect(card()).toHaveTextContent(tourCopy.steps.decks.picture);
+    expect(card()).toHaveTextContent(tourCopy.steps.decks.body);
   });
 
   it("is the same six stops, spent through the same action (which writes only while the stamp is null)", async () => {
@@ -512,12 +516,12 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
   it("comes last when the header's slot draws, lights it, and marks the fallback row seen", async () => {
     render(<Home install="safari" />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.steps.collection.footSeven)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     for (let i = 0; i < 6; i++) next();
     expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.title)).toBeInTheDocument();
     expect(within(card()).getByText(/it can send the alerts you choose/)).toBeInTheDocument();
-    expect(within(card()).getByText(tourCopy.steps.install.foot)).toBeInTheDocument();
+    expect(within(card()).queryByText(/up top now/)).toBeNull();
     expect(within(card()).getByText("Pointing at the Install button.")).toBeInTheDocument();
     expect(localStorage.getItem(INSTALL_ROW_KEY)).toBe("seen");
     // Finish only closes the tour: the slot keeps its own press.
@@ -533,7 +537,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     const credits: TourCredits = [{ id: "overview", name: "Overview", short: "each", cost: "Fixture cost" }];
     render(<Home credits={credits} install="android" />);
     await arrive();
-    expect(within(card()).getByText(tourCopy.steps.collection.footEight)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     for (let i = 0; i < 7; i++) next();
     expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(/Your phone asks once\./)).toBeInTheDocument();
