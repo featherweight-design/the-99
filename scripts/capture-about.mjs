@@ -1,11 +1,11 @@
 // capture:about — About's screenshot set (discovery R2·4, plan `2026-10-16-discovery-r2-r3.md` decision 4 as amended
-// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's six pictures, in all six themes, at
+// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's seven pictures, in all six themes, at
 // 390x844 and 2x, as WebP in `public/about/shots/<theme>/<id>.webp`. It writes `src/lib/about/shots.generated.ts`: per
 // image its size, and per tool its control's box as fractions of its crop.
 //
 // THE ACCOUNT: `E2E_AUDIT_USER_EMAIL`, built by `pnpm fixtures:about` first (`scripts/fictional-fixtures.mts`) (its decks, Alex, and the
 // cart's four friends with their spares and asks, in a SECOND stage, `pnpm fixtures:about:cart`, run only after every
-// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,tour-requests`, the requests picture being Torin's open ask to the player). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
+// other frame, Friends among them, is shot: then `CAPTURE_IDS=p-cart,d-cart,tour-requests,tour-wishlist`, the requests picture being Torin's open ask to the player and the wishlist picture Torin's wishlist). THE SERVER: `next start` of a build whose `.env` names the same scratch branch, started with EVERY
 // reader-facing switch on (the registry's, less the plumbing ones and the payments line but for `PAYMENTS_ENABLED` itself;
 // the all-decks cart and the Shopping buy tag each have their own; a deck's Stats and Notes tabs are always on, as are friends, Rule 0 and invites) and
 // `PAYMENTS_ENABLED` ON, so the page captures show the ?, the pod's `Rule 0 check` row and the invite count line.
@@ -54,6 +54,7 @@ import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about
 import { applyPairs, identityLeftovers, identityOf, identityPlan } from "./lib/about-identity.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 import { ABOUT_DECK_IDS } from "./lib/fictional-fixture/rng.ts";
+import { fixtureFriendId } from "./lib/about-fixture-ids.mjs";
 import { ABOUT_REGIONS, TOOL_REGIONS, fromPage } from "./lib/about-locators.mjs";
 import { PAGE_FRAMES, PAGE_VIEWPORTS, samePixels, toolCrop, visibleRegion } from "./lib/about-page-frames.mjs";
 
@@ -174,6 +175,8 @@ async function fixture(userId) {
     fresh: await byRoleChecked("fresh"),
     versioned: await byRoleChecked("versioned"),
     freeCard: free.oracle_id,
+    // Torin, the cart stage's friend, whose wishlist is the friend page tour's picture: null before the cart stage runs.
+    wishlistFriend: (await sql`select public_id::text from social_profiles where user_id = ${fixtureFriendId(userId, 2)}`)[0]?.public_id ?? null,
   };
 }
 
@@ -248,6 +251,12 @@ function tourShots(f) {
     "tour-requests": { path: "/friends", steps: async (page) => pressTab(page, "Waiting on you"), at: `${PAGE} [data-testid='requests-box']` },
     "tour-friends": { path: "/friends", at: `${PAGE} section[aria-labelledby='friends-head']` },
     "tour-pods": { path: "/friends", at: `${PAGE} [data-testid='pods-pane']` },
+    // Torin's wishlist, shot with the cart frames (it needs the cart stage). Before that stage there is no Torin to open:
+    // the shot is reported missing, once per theme, without loading a page.
+    "tour-wishlist": f.wishlistFriend
+      // From the wishlist's own head down (the page's only h2), not Torin's header above it.
+      ? { path: `/friends/${f.wishlistFriend}/wishlist`, at: `${PAGE} h2` }
+      : { unready: "tour-wishlist is Torin's wishlist: run the cart stage (pnpm fixtures:about:cart) first" },
   };
 }
 
@@ -566,6 +575,7 @@ async function restoreFeedSeen() {
 async function shoot(page, theme, f) {
   for (const [id, s] of Object.entries(tourShots(f))) {
     if (!want(id)) continue;
+    if (s.unready) { missed.push(`${theme}/${id}: ${s.unready}`); continue; }
     await attempt(page, theme, id, async () => {
       await open(page, s.path);
       if (s.steps) await s.steps(page);

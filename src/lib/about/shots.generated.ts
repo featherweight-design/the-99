@@ -206,6 +206,12 @@ export const SHOTS = {
       "height": 520,
       "bytes": 13624,
       "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10362,
+      "quality": 75
     }
   },
   "kamigawa": {
@@ -411,6 +417,12 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 13560,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10150,
       "quality": 75
     }
   },
@@ -618,6 +630,12 @@ export const SHOTS = {
       "height": 520,
       "bytes": 13518,
       "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10372,
+      "quality": 75
     }
   },
   "phyrexia": {
@@ -823,6 +841,12 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 13104,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9910,
       "quality": 75
     }
   },
@@ -1030,6 +1054,12 @@ export const SHOTS = {
       "height": 520,
       "bytes": 13440,
       "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10206,
+      "quality": 75
     }
   },
   "kaldheim": {
@@ -1235,6 +1265,12 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 13388,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10038,
       "quality": 75
     }
   }
