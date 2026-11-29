@@ -10,7 +10,8 @@ import { useDiscardedScroll } from "../ui/scroll-reset";
 import { useRouter } from "next/navigation";
 import { CoverageChip, CoverageRow, CoverageDisclosure, COVERAGE_CAP, COVERAGE_EXPANDED_CAP } from "./coverage-chip";
 import { explainedCopy, ROLE_SUBJECTS } from "../../lib/copy/commander-explained";
-import { KeyPip } from "../ui/ownership-dot";
+import { OwnershipDot } from "../ui/ownership-dot";
+import { KEY_BOX, MarkKey } from "../decks/mark-key";
 import { drawsMarker } from "../../lib/decks/availability";
 import {
   CoverageSortMenu,
@@ -30,6 +31,14 @@ const ROLE_ORDER: RoleOrder = ["ramp", "draw", "removal", "wipes"] as const;
 // ── The dot key ────────────────────────────────────────────────────────────────
 
 /**
+ * The chips a panel draws: the capped slice, or the expanded slice once its role is open. The section's key reads
+ * the same slice, so a dash drawn by an expanded chip is keyed whichever panel opened it.
+ */
+function visibleCards(cards: RoleCard[], expanded: boolean, isDesktop: boolean): RoleCard[] {
+  return cards.slice(0, expanded ? COVERAGE_EXPANDED_CAP : COVERAGE_CAP[isDesktop ? "desktop" : "phone"]);
+}
+
+/**
  * The key for the chip dots, drawn once above all four panels rather than as a
  * footnote under each.
  *
@@ -37,32 +46,36 @@ const ROLE_ORDER: RoleOrder = ["ramp", "draw", "removal", "wipes"] as const;
  * expanding a panel must not make a key appear, and a reader who scrolls past
  * one marked chip in the fourth panel needs the key that was above the first.
  *
- * Free is unconditional — every panel holding a card draws that dot, because
- * Role Coverage is built from the owned pool.
+ * The dot entry is unconditional (every panel holding a card draws that dot,
+ * because Role Coverage is built from the owned pool): `keyFree` while no marker
+ * is on screen, `keyOwned` once one is. The dash entry draws only when a chip the
+ * panels are actually showing carries `—`, so it reads the same slice the panels
+ * draw (`visibleCards`), not the capped one.
  */
 function DotKey({
   roleCards,
   markerElsewhere,
   isDesktop,
+  dash,
 }: {
   roleCards: Record<RoleName, RoleCard[]>;
   /**
    * Whether a marker is on screen OUTSIDE these four panels.
    *
    * THE INVARIANT IS THE SENTENCE, not the count: *no key asserts availability
-   * while a marker is on screen.* `dotFree` says "Owned and available.", which
+   * while a marker is on screen.* `keyFree` says "owned and available", which
    * is a claim about the COMMANDER rather than about the list beneath the key —
    * and a page-level claim cannot be computed from a panel-level input.
    *
    * This read four panels when four panels were the whole surface. The synergy
    * panel made that definition stale: a commander whose only marked card was a
-   * synergy row printed "Owned and available." here while a marker sat on screen
-   * below, and the synergy panel's own key said "Owned." for the same dot.
+   * synergy row printed "owned and available" here while a marker sat on screen
+   * below, and the synergy panel's own key said "owned" for the same dot.
    *
    * ONLY the outside half is passed in. The role panels' own half is computed
    * here, from the CURRENT cards — because a successful degraded-retry replaces
    * them, and a prop derived from the page's initial set would then show a
-   * marker while the key still read `dotFree`. `router.refresh()` is
+   * marker while the key still read `keyFree`. `router.refresh()` is
    * asynchronous, so the retried cards render before any new prop could arrive.
    *
    * The next panel to draw markers adds itself to the page's expression rather
@@ -70,6 +83,8 @@ function DotKey({
    */
   markerElsewhere: boolean;
   isDesktop: boolean;
+  /** A visible chip draws `—` (no EDHREC figure): the key's second entry. */
+  dash: boolean;
 }): JSX.Element | null {
   const all = ROLE_ORDER.flatMap((role) => roleCards[role]);
   if (all.length === 0) return null;
@@ -77,30 +92,19 @@ function DotKey({
   // screen — here or anywhere else.
   const markerOnPage = markerElsewhere || all.some(drawsMarker);
 
+  // The house key box on Collection's grid (keys addendum, remaining surfaces B): the dot's one entry, and the chips'
+  // `—` once for the section while a panel's visible chips draw one (it was a line under each such panel).
   return (
-    <p
-      className="font-mono text-fg-locked m-0"
-      style={{ fontSize: 10.5, marginTop: isDesktop ? 8 : 10, lineHeight: 1.4 }}
-    >
-      {/* One entry, two forms, picked by `markerOnPage` — an availability
-          question, page-wide. A SOFT claim with no committed deck selects
-          `dotOwned`, where the retired `committedTo` read would have left the
-          free form standing over a panel already drawing a marker.
-
-          Four of the five readings print glyph + number + word and legend
-          themselves; the dot is the only mark here that is a colour with no word
-          beside it, so it is the only thing left to key.
-
-          The free form is kept BYTE-IDENTICAL rather than reworded. `Owned.` is
-          the honest word for an ownership-only dot, but shipping it
-          unconditionally would repaint a free player's page for no gain — and a
-          player whose collection covers their decks seeing nothing changed is
-          this round's one unusual constraint. */}
-      <KeyPip owned />
-      {markerOnPage
-        ? explainedCopy.committed.dotOwned
-        : explainedCopy.committed.dotFree}
-    </p>
+    <div className={KEY_BOX} style={{ marginTop: isDesktop ? 10 : 12 }}>
+      <MarkKey
+        phoneColumns={3}
+        regionAria={recommendationsCopy.coverage.keyAria}
+        marks={[
+          { id: "dot", sample: <OwnershipDot owned size={6} className="block" />, word: markerOnPage ? recommendationsCopy.coverage.keyOwned : recommendationsCopy.coverage.keyFree },
+          ...(dash ? [{ id: "dash", sample: <span className="text-[color:var(--fg-body)]">—</span>, word: isDesktop ? recommendationsCopy.coverage.keyNoFigure : recommendationsCopy.coverage.keyNoFigureMobile }] : []),
+        ]}
+      />
+    </div>
   );
 }
 
@@ -205,7 +209,7 @@ function RolePanelDesktop({
   // subsumes the sort key, which reaches this only through the order it puts the
   // ids in.
   const listRef = useDiscardedScroll<HTMLUListElement>([expanded, siblingIds.join()]);
-  const visible = expanded ? cards.slice(0, COVERAGE_EXPANDED_CAP) : cards.slice(0, cap);
+  const visible = visibleCards(cards, expanded, true);
   const hiddenCount = cards.length - cap; // > 0 means disclosure needed
   const beyondExpanded = cards.length > COVERAGE_EXPANDED_CAP
     ? cards.length - COVERAGE_EXPANDED_CAP
@@ -264,13 +268,6 @@ function RolePanelDesktop({
               />
             )}
           </div>
-          {/* §7 legend — only where a neighbouring chip actually prints a figure,
-              so it never explains a dash that is not on screen. */}
-          {showFigures && visible.some((c) => !Number.isFinite(c.inclusionPct)) && (
-            <p className="font-mono text-[10px] text-fg-locked m-0 mt-[10px]">
-              {recommendationsCopy.coverage.chipNoFigureLegend}
-            </p>
-          )}
         </>
       )}
     </section>
@@ -318,7 +315,7 @@ function RolePanelPhone({
   // subsumes the sort key, which reaches this only through the order it puts the
   // ids in.
   const listRef = useDiscardedScroll<HTMLUListElement>([expanded, siblingIds.join()]);
-  const visible = expanded ? cards.slice(0, COVERAGE_EXPANDED_CAP) : cards.slice(0, cap);
+  const visible = visibleCards(cards, expanded, false);
   const hiddenCount = cards.length - cap;
   const beyondExpanded = cards.length > COVERAGE_EXPANDED_CAP
     ? cards.length - COVERAGE_EXPANDED_CAP
@@ -376,12 +373,6 @@ function RolePanelPhone({
                 controls={listId}
                 onToggle={onToggle}
               />
-            )}
-            {/* §7 legend — phone copy is the shorter of the two. */}
-            {showFigures && visible.some((c) => !Number.isFinite(c.inclusionPct)) && (
-              <p className="font-mono text-[10px] text-fg-locked m-0">
-                {recommendationsCopy.coverage.chipNoFigureLegendMobile}
-              </p>
             )}
           </>
         )}
@@ -546,7 +537,7 @@ export function CoverageSection({
       <p className="m-0 font-mono mt-[2px]" style={{ fontSize: 12, color: "var(--fg-faint)" }}>
         {subcaption}
       </p>
-      <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} />
+      <DotKey roleCards={roleCards} markerElsewhere={markerElsewhere} isDesktop={isDesktop} dash={showFigures && ROLE_ORDER.some((role) => visibleCards(sortRoleCards(roleCards[role], sort), expandedRoles.has(role), isDesktop).some((c) => !Number.isFinite(c.inclusionPct)))} />
       {!isDesktop && (
         <div className="mt-[10px]">
           <CoverageSortMenu sort={sort} showFigures={showFigures} isDesktop={false} onChange={chooseSort} />

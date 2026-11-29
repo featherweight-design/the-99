@@ -16,9 +16,9 @@ import { useState, useId } from "react";
 import type { CardFacet } from "../../lib/cards/facet";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { facetCounts } from "../../lib/commanders/synergy-cards";
-import { explainedCopy } from "../../lib/copy/commander-explained";
 import { commandersCopy } from "../../lib/copy/commanders";
-import { KeyPip } from "../ui/ownership-dot";
+import { OwnershipDot } from "../ui/ownership-dot";
+import { KEY_BOX, MarkKey } from "../decks/mark-key";
 import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import { useDiscardedScroll } from "../ui/scroll-reset";
 import { FacetStrip } from "./facet-strip";
@@ -250,62 +250,21 @@ export function SynergyPanel({
         <FacetStrip counts={counts} selected={facet} onSelect={selectFacet} />
       </div>
 
-      {/* Figure legend — 9.5px phone, 10px desktop; margin-bottom 10px/12px */}
-      <p
-        className="m-0 font-mono"
-        style={{
-          fontSize: isPhone ? 9.5 : 10,
-          color: "var(--fg-locked)",
-          marginTop: 0,
-          marginBottom: isPhone ? 10 : 12,
-          lineHeight: 1.4,
-        }}
-      >
-        <span style={{ color: "var(--accent-text)" }}>{synergyCopy.panel.legendToken}</span>{" "}
-        {isPhone ? synergyCopy.panel.legendRestMobile : synergyCopy.panel.legendRest}
-      </p>
-
-      {/* The dot legend, drawn ALWAYS (handoff K.4).
-      
-          It was conditional on a visible committed row, because the mark it
-          explained was the committed dot and that dot was often absent.
-      
-          Unconditional is Design's ruling (K.4), and it is a claim about the
-          PANEL rather than about any one render: this is the only list in the app
-          that mixes owned and unowned rows, so both dots are what it is for. A
-          render where every visible row happens to be owned still prints
-          `Not owned.` — the key describes the list's vocabulary, not its current
-          contents. The alternative reads the visible slice and changes the key
-          under a reader who scrolls, which is what the role panels' own key
-          deliberately avoids by reading all four panels rather than the capped
-          slice.
-      
-          Each clause is preceded by the dot it describes, drawn by the same
-          component the rows use, so no clause has to name a colour. That matters
-          more than it did: Canopy now overrides --success, so a legend naming a
-          hex would be wrong in one of six themes. */}
-      <p
-          className="m-0 font-mono"
-          style={{
-            fontSize: 10,
-            color: "var(--fg-locked)",
-            marginTop: 0,
-            marginBottom: isPhone ? 10 : 12,
-            lineHeight: 1.4,
-          }}
-        >
-          {/* TWO entries, not three. The committed dot is gone with the
-              three-state dot it named: the marker beside each row carries
-              severity now, and this panel's dot is ownership alone.
-
-              Unlike Role Coverage's key, both entries are unconditional — this
-              is the only panel that can draw an unowned row, so both states are
-              always reachable and neither needs a condition. */}
-          <KeyPip owned />
-          {explainedCopy.committed.dotOwned}{" "}
-          <KeyPip owned={false} />
-          {explainedCopy.committed.dotUnowned}
-      </p>
+      {/* The key (keys addendum, remaining surfaces B): the figure legend's two figures and the dot legend's two dots, one
+          house key box on Collection's grid. The `— no figure` entry is desktop's, as the legend's clause was. */}
+      <div className={KEY_BOX} style={{ marginBottom: isPhone ? 10 : 12 }}>
+        <MarkKey
+          phoneColumns={3}
+          regionAria={synergyCopy.panel.keyAria}
+          marks={[
+            { id: "pts", sample: <span style={{ color: "var(--accent-text)" }}>{synergyCopy.panel.legendToken}</span>, word: synergyCopy.panel.keyPts },
+            { id: "pct", sample: <span style={{ color: "var(--fg-body)" }}>%</span>, word: synergyCopy.panel.keyPct },
+            ...(isPhone ? [] : [{ id: "none", sample: <span style={{ color: "var(--fg-body)" }}>—</span>, word: synergyCopy.panel.keyNone }]),
+            { id: "owned", sample: <OwnershipDot owned size={6} className="block" />, word: synergyCopy.panel.keyOwned },
+            { id: "not-owned", sample: <OwnershipDot owned={false} size={6} className="block" />, word: synergyCopy.panel.keyNotOwned },
+          ]}
+        />
+      </div>
 
       {/* Column header row — desktop only; 9.5px mono uppercase 0.14em tracking */}
       {!isPhone && (

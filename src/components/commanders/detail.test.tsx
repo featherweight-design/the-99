@@ -21,7 +21,7 @@ import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import type { CommanderDetailScore } from "../../lib/recs/recommend";
 import type { SynergyState } from "../../lib/recs/synergy-state";
 import { CommanderDetail } from "./detail";
-import { explainedCopy, hideCommanderCopy } from "../../lib/copy/commander-explained";
+import { hideCommanderCopy } from "../../lib/copy/commander-explained";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 
@@ -586,8 +586,8 @@ describe("the dot key reads the synergy panel too", () => {
       />,
     );
     // Role Coverage is entirely free; the marker is in the panel below it.
-    expect(screen.getAllByText(explainedCopy.committed.dotOwned).length).toBeGreaterThan(0);
-    expect(screen.queryByText(explainedCopy.committed.dotFree)).toBeNull();
+    expect(screen.getAllByText(recommendationsCopy.coverage.keyOwned).length).toBeGreaterThan(0);
+    expect(screen.queryByText(recommendationsCopy.coverage.keyFree)).toBeNull();
   });
 
   it("keeps the claim when nothing anywhere is marked", () => {
@@ -602,7 +602,7 @@ describe("the dot key reads the synergy panel too", () => {
         avail="all"
       />,
     );
-    expect(screen.getAllByText(explainedCopy.committed.dotFree).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(recommendationsCopy.coverage.keyFree).length).toBeGreaterThan(0);
   });
 });
 

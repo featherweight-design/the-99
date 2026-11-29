@@ -308,9 +308,9 @@ function report(label, ok, detail) {
  *   2. THE MARKER'S RESOLVED TYPE. Left to inherit, it paints in the page's sans
  *      base — half again the size of the figure beside it — while every class
  *      assertion passes.
- *   3. THE KEY'S PIP BASELINE. `LegendPip` carried inline offsets that `KeyPip`
- *      reproduces; whether the two atoms sit on the same baseline is a question
- *      about laid-out boxes, and Design flagged it unverified.
+ *   3. THE KEY'S PIP BASELINE. the key's dot is `OwnershipDot` inside a key
+ *      entry; whether it sits on the same baseline as the entry's word is a
+ *      question about laid-out boxes.
  *   4. THE SYNERGY SLOT holding its width, so the toggle column does not walk
  *      up and down the list as a reader scans it.
  *

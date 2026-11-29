@@ -60,10 +60,12 @@ export const recommendationsCopy = {
     chipFigure: (percent: string) => `${percent}%`,
     // Absence, never 0%. Drawn only where neighbouring chips carry figures.
     chipNoFigure: '—',
-    chipNoFigureLegend: '— = no EDHREC figure for this card',
-    // The phone drops "for this card": the row it explains is directly above,
-    // and the line has a full-width row to live in, not a wrap of chips.
-    chipNoFigureLegendMobile: '— = no EDHREC figure',
+    // The key's entries (keys addendum, remaining surfaces B).
+    keyAria: 'What the marks mean',
+    keyOwned: 'owned',
+    keyFree: 'owned and available',
+    keyNoFigure: 'no EDHREC figure for this card',
+    keyNoFigureMobile: 'no EDHREC figure',
 
     // Disclosure. Desktop rests on the count; the phone names the action,
     // because a 44px row with "+22 more" in it does not read as a control.

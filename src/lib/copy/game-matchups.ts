@@ -29,6 +29,7 @@ export const gameMatchupsCopy = {
       [winCount && `${winCount} won`, drawCount && `${drawCount} drawn`, lossCount && `${lossCount} lost to them`, otherWinCount && `${otherWinCount} won by someone else`].filter(Boolean).join(", "),
     /** The key under the rows: one entry per square. */
     keyWon: "you won",
+    keyAria: "What the squares mean",
     keyLost: "they won",
     keyDrawn: "drawn",
     keyOther: "someone else won",
