@@ -22,6 +22,7 @@ import { CountStepper } from "../ui/count-stepper";
 import { BracketMark } from "./bracket-mark";
 import { HIGHLIGHT_MS, TuningNotesField, type HighlightTail } from "./tuning-notes-field";
 import { unitsFor } from "../../lib/tuning/v2/charge";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = suggestedChangesV2Copy.intake;
 const REQUEST_MAX = deckDescriptionCopy.notes.maxLength;
@@ -240,7 +241,7 @@ export function DriftLine({ at, over, onTopOff, onProposedCuts }: { at: number; 
       </p>
       {go ? (
         <button type="button" onClick={go} className={`flex min-h-[44px] w-fit items-center font-mono text-[11px] md:min-h-0 ${LINK}`}>
-          {under ? suggestedChangesV2Copy.tile.topOff : suggestedChangesV2Copy.tile.proposedCuts}
+          <ArrowLabel>{under ? suggestedChangesV2Copy.tile.topOff : suggestedChangesV2Copy.tile.proposedCuts}</ArrowLabel>
         </button>
       ) : null}
     </div>

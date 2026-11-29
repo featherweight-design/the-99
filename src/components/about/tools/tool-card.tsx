@@ -17,6 +17,7 @@ import { showcaseCopy } from "../../../lib/copy/discovery";
 import { haloInsets } from "../../../lib/about/halo";
 import type { Shot } from "../../../lib/about/shots";
 import type { ToolCardModel } from "../../../lib/discovery/showcase";
+import { ARROW_CLASS } from "../../ui/chevron";
 
 /** The tool card's halo on its picture: an accent ring with the rest of the picture dimmed. About's labelled screen lights
  *  a pressed label's region with the same look (`labelled-screen.tsx`). */
@@ -123,7 +124,7 @@ export function ToolCard({
           <Link href={press.href} data-tool-card-press className={press.cls}>
             {press.label}
             {/* A door's label carries its own arrow ("Open Friends →"). */}
-            {press.cls === TOOL_PRESS && <span aria-hidden>→</span>}
+            {press.cls === TOOL_PRESS && <span aria-hidden className={ARROW_CLASS}>→</span>}
             <PendingReporter href={press.href} />
           </Link>
         )}

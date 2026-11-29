@@ -37,6 +37,7 @@ import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
+import { ArrowLabel } from "../ui/chevron";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -465,7 +466,7 @@ export function CreatePreFilled({
                 disabled={isPending || deckName.trim().length === 0 || waiting}
                 className="w-full md:w-auto text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-[26px]"
               >
-                <SteadyLabel hold={[createPreFilledCopy.creating, guidedBuildCopy.press[build]]}>{isPending ? createPreFilledCopy.creating : guidedBuildCopy.press[build]}</SteadyLabel>
+                <SteadyLabel hold={[createPreFilledCopy.creating, guidedBuildCopy.press[build]]}><ArrowLabel>{isPending ? createPreFilledCopy.creating : guidedBuildCopy.press[build]}</ArrowLabel></SteadyLabel>
               </PrimaryButton>
 
               {/* §"Change commander" secondary button — ADDENDUM-secondary-cta-colour.md

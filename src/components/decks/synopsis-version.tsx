@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { fetchVersionSynopsis } from "../../app/decks/synopsis-actions";
 import { synopsisCopy } from "../../lib/copy/synopsis";
+import { ARROW_CLASS } from "../ui/chevron";
 import type { CheckedSynopsis } from "../../lib/synopsis/types";
 import { HoverPreviewProvider } from "./hover-preview";
 import type { FindingArt } from "./receipt-modal";
@@ -59,7 +60,7 @@ export function VersionOverviewLink({ versionId }: { versionId: string }) {
           <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">
             {synopsisCopy.version.entry}
           </span>
-          <span aria-hidden>→</span>
+          <span aria-hidden className={ARROW_CLASS}>→</span>
         </button>
       </div>
       {open ? (

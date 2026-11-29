@@ -5,6 +5,7 @@ import { useId } from "react";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { WorkPulse } from "./work-pulse";
 import { CreditsText } from "../ui/credits-text";
+import { ARROW_CLASS } from "../ui/chevron";
 
 /**
  * The staleness banner (Analysis tab handoff, 2i and 2d): the ONE place staleness is said, drawn
@@ -115,7 +116,7 @@ export function AnalysisBanner(props:
                 data-testid="press-note-see"
                 className="cursor-pointer whitespace-nowrap border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)] text-[color:var(--accent-text)] hover:border-[color:var(--accent-hover)] hover:text-[color:var(--accent-hover)] transition-colors"
               >
-                {see.label} <span aria-hidden="true">→</span>
+                {see.label} <span aria-hidden="true" className={ARROW_CLASS}>→</span>
               </button>
             </>
           ) : null}

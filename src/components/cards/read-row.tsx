@@ -13,6 +13,7 @@ import { MutationError } from "../decks/mutation-error";
 import { useCardDetailIfAny } from "./card-detail-context";
 import { PendingReporter } from "../shell/pending-reporter";
 import { PreviewButton } from "../ui/preview-button";
+import { ArrowLabel } from "../ui/chevron";
 
 const copy = swapToolsCopy.fits.read;
 
@@ -180,7 +181,7 @@ export function ReadRow({
               onClick={() => detail?.close()}
               className="whitespace-nowrap text-[color:var(--accent-text)] [border-bottom:1px_solid_var(--accent-shadow)]"
             >
-              {sourceNote.link}
+              <ArrowLabel>{sourceNote.link}</ArrowLabel>
               <PendingReporter href={analysisHref} />
             </Link>
           )}

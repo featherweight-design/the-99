@@ -110,7 +110,7 @@ function Options({ options, column = false }: { options: readonly NarrowOption[]
             </span>
             {/* The first option, the one that brings back most, is lit; the rest step back. */}
             <span className={`flex-none font-mono text-[11px] whitespace-nowrap ${i === 0 ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg-faint)]"}`}>{o.count}</span>
-            <span aria-hidden className={`flex-none text-[13px] ${i === 0 ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>→</span>
+            <span aria-hidden className={`flex-none text-[16.25px] leading-none ${i === 0 ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>→</span>
           </Link>
         </li>
       ))}

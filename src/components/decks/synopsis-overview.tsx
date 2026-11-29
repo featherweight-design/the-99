@@ -16,6 +16,7 @@ import { SynopsisText } from "./synopsis-text";
 import { WorkPulse } from "./work-pulse";
 import { hasCredit } from "../../lib/model/allowance-rule";
 import { creditFirst, creditSpent } from "../../lib/model/credit-line";
+import { ARROW_CLASS } from "../ui/chevron";
 
 /**
  * The Analysis tab's Overview (handoff §2 row 1; `SYNOPSIS-modal.md`): the overview's own
@@ -327,7 +328,7 @@ export function SynopsisOverview({
             className="group inline-flex min-h-[44px] items-center gap-[8px] self-start font-mono text-[11px] text-[var(--accent-text)] hover:text-[var(--accent-hover)] md:min-h-0 cursor-pointer transition-colors"
           >
             <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">{synopsisCopy.entry}</span>
-            <span aria-hidden>→</span>
+            <span aria-hidden className={ARROW_CLASS}>→</span>
           </button>
         </DeckBoxFoot>
       ) : null}
@@ -405,7 +406,7 @@ function CheckLine({ line, withWrite = false, onSee }: { line: string; withWrite
         >
           {/* The dotted rule runs under the arrow too (the frames), unlike the tab's other links. */}
           <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">
-            {deckNoticesCopy.check.seeWhich} <span aria-hidden>→</span>
+            {deckNoticesCopy.check.seeWhich} <span aria-hidden className={ARROW_CLASS}>→</span>
           </span>
         </button>
       </div>

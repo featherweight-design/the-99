@@ -9,6 +9,7 @@ import { formatShortDeckDate } from "../../lib/decks/format";
 import { InfoTip } from "../ui/info-tip";
 import { DeckBox, DeckBoxBand } from "./deck-box";
 import { useZone } from "../zone-context";
+import { ARROW_CLASS } from "../ui/chevron";
 
 /** Which ledger an opener asks for: a graded benchmark, or one dependency row. */
 export type LedgerKey = "velocity" | "flow" | "interaction" | "win" | DependencyWire["row"];
@@ -277,7 +278,7 @@ function Opener({ label, aria, rows, onPress }: { label: string; aria: string; r
     >
       <span className="whitespace-nowrap border-b border-dotted border-b-[color:var(--accent)]">
         {label}
-        <span aria-hidden="true" className={rows ? "" : "md:hidden"}> →</span>
+        <span aria-hidden="true" className={rows ? ARROW_CLASS : `${ARROW_CLASS} md:hidden`}> →</span>
       </span>
     </button>
   );

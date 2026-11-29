@@ -6,6 +6,7 @@ import { Fragment, type MouseEvent } from "react";
 import { CREDITS_HREF, creditsCopy } from "../../lib/copy/credits";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useHydrated } from "./hydrated-art";
+import { ARROW_CLASS } from "./chevron";
 
 /**
  * A credit line as text, with `What uses credits?` drawn as a link to the About `credits` entry
@@ -41,7 +42,7 @@ export function GetMoreLink({ className = "", onClick }: { className?: string; o
       onClick={onClick}
       className={`mt-[2px] flex min-h-[44px] w-fit items-center gap-[7px] font-sans text-[13px] font-semibold text-[color:var(--accent-text)] md:min-h-[32px] ${className}`}
     >
-      {creditsCopy.getMore}<span aria-hidden="true" className="text-[10px]">→</span>
+      {creditsCopy.getMore}<span aria-hidden="true" className={ARROW_CLASS}>→</span>
       <PendingReporter href={BUY_HREF} />
     </Link>
   );

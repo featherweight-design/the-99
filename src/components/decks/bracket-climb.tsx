@@ -14,6 +14,7 @@ import { FindingMark } from "./finding-mark";
 import { AllBracketsSheet } from "./all-brackets-sheet";
 import type { FindingArt } from "./receipt-modal";
 import { UpgradePathSheet } from "./upgrade-path";
+import { ARROW_CLASS } from "../ui/chevron";
 
 /**
  * "Where you sit, and what moves you" — the bracket below, yours, and the one above.
@@ -131,7 +132,7 @@ export function BracketClimb({
           className="group flex min-h-[44px] items-center self-end rounded-[6px] px-[8px] font-mono text-[11px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] active:bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] active:text-[color:var(--accent-hover)] md:h-[28px] md:min-h-0 md:hover:bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] md:hover:text-[color:var(--accent-hover)] transition-colors"
         >
           <span className="border-b border-b-current border-dotted border-current group-active:border-solid md:group-hover:border-solid">
-            {deckAnalysisCopy.bracketsSheet.open} <span aria-hidden="true">→</span>
+            {deckAnalysisCopy.bracketsSheet.open} <span aria-hidden="true" className={ARROW_CLASS}>→</span>
           </span>
         </button>
       </DeckBoxFoot>
@@ -284,7 +285,7 @@ function Rung({
                 className="flex min-h-[44px] items-center font-mono text-[11px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:min-h-0"
               >
                 <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">
-                  {upgradePathCopy.open} <span aria-hidden="true">→</span>
+                  {upgradePathCopy.open} <span aria-hidden="true" className={ARROW_CLASS}>→</span>
                 </span>
               </button>
             </span>
