@@ -79,8 +79,18 @@ const verdict = (label, m, { phoneCols, deskCols }, width) => {
   check(`${label} @${width}: no sideways scroll`, !m.overflowX);
 };
 
-const shot = async (page, name, width) => {
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: false });
+// A contact-sheet cell: seat toasts hidden, the key scrolled to the middle of the screen so it is in view.
+const shot = async (page, name, width, within) => {
+  if (!SHOTS) return;
+  await page.evaluate((within) => {
+    for (const el of document.querySelectorAll("body *")) {
+      if (/seated you at/.test(el.textContent || "") && ["fixed", "sticky"].includes(getComputedStyle(el).position)) el.style.display = "none";
+    }
+    const g = (within ? document.querySelector(within) : document)?.querySelector('[role="group"]');
+    g?.parentElement?.scrollIntoView({ block: "center" });
+  }, within);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: false });
 };
 
 const browser = await chromium.launch();
@@ -103,7 +113,7 @@ try {
       const m = await measure(page, s.words, s.within);
       verdict(s.label, m, s.rule, vp.width);
       if (s.label === "friend deck" && m) check(`friend deck @${vp.width}: no lead word`, !(await page.getByText("Your collection", { exact: true }).count()));
-      await shot(page, s.label.replace(/\W+/g, "-"), vp.width);
+      await shot(page, s.label.replace(/\W+/g, "-"), vp.width, s.within);
     }
   }
   await context.close();
@@ -123,7 +133,7 @@ try {
       if (m) {
         seen++;
         verdict(`landing demo step ${step}`, m, { phoneCols: 3, deskCols: 0 }, vp.width);
-        await shot(lp, `landing-demo-step-${step}`, vp.width);
+        await shot(lp, `landing-demo-step-${step}`, vp.width, '[data-testid="demo-dialog"]');
       }
       if (!(await lp.getByTestId("demo-next").click({ timeout: 3_000 }).then(() => true, () => false))) break;
     }
