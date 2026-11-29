@@ -1,10 +1,11 @@
 import { TOOLS, type ToolId } from "../discovery/tools";
 import { DEFAULT_THEME, isThemeKey } from "../theme/themes";
 import { SHOTS } from "./shots.generated";
+import { PICTURES } from "../discovery/tour-steps";
 
 /**
  * About's screenshot set (discovery R2·4, plan `2026-10-16-discovery-r2-r3.md`, decision 4): the 14 tool crops and the
- * tour's three pictures, in every theme. Captured by `pnpm capture:about` into `public/about/shots/<theme>/<id>.webp`,
+ * tour's pictures (`PICTURES`, Home's three and Friends' three), in every theme. Captured by `pnpm capture:about` into `public/about/shots/<theme>/<id>.webp`,
  * which writes `shots.generated.ts` beside this.
  *
  * Client-safe: constants only.
@@ -14,8 +15,8 @@ export function toolShotId(tool: ToolId): string {
   return `tool-${tool}`;
 }
 
-/** The tour's locked stops' pictures (R3 C5): Commanders, Decks, and Buying's, which is a deck's Shopping. */
-export const TOUR_SHOTS = ["tour-commanders", "tour-decks", "tour-shopping"] as const;
+/** The tours' pictures: Home's (R3 C5: Commanders, Decks, and Buying's, a deck's Shopping), then the Friends tour's. */
+export const TOUR_SHOTS = PICTURES;
 
 /** Every image the set must hold in every theme. */
 export const REQUIRED_SHOTS: readonly string[] = [

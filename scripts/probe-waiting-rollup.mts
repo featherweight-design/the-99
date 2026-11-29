@@ -75,7 +75,7 @@ async function main() {
 
     for (const { oracle_id } of picked) {
       await add(F, oracle_id, 2);
-      // By hand: `setWishlistQuantity` reads the request's switches, and a script has no request.
+      // By hand: a plain wishlist row, with no price baseline (`setWishlistQuantity` would need the reader's switches passed).
       await db.execute(sql`insert into wishlist_items (user_id, oracle_id, quantity) values (${R}, ${oracle_id}, 1) on conflict do nothing`);
     }
     await noticeTradeMatches(R, ENV);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_W, STEPS, cutoutFor, placeCard, stepsFor, tourPictureSrc } from "./tour-steps";
+import { CARD_W, PICTURES, PICTURE_FOCUS, STEPS, cutoutFor, placeCard, stepsFor, tourPictureSrc } from "./tour-steps";
 import { SHOTS } from "../about/shots.generated";
 import { THEMES } from "../theme/themes";
 
@@ -106,13 +106,17 @@ describe("placeCard, against the boards' step geometry", () => {
 });
 
 describe("tourPictureSrc", () => {
-  it("names a capture R2·4 made, in every theme, and the default's for an unknown theme", () => {
+  it("names a capture made for every registered picture, in every theme, and the default's for an unknown theme", () => {
     for (const { key } of THEMES) {
-      for (const p of ["tour-commanders", "tour-decks", "tour-shopping"] as const) {
+      for (const p of PICTURES) {
         expect(tourPictureSrc(key, p)).toBe(`/about/shots/${key}/${p}.webp`);
-        expect(SHOTS[key]?.[p]).toBeTruthy();
+        expect((SHOTS[key] as Record<string, unknown> | undefined)?.[p]).toBeTruthy();
       }
     }
     expect(tourPictureSrc("retired", "tour-decks")).toBe("/about/shots/amonkhet/tour-decks.webp");
+  });
+
+  it("gives every registered picture a focus, and no other", () => {
+    expect(Object.keys(PICTURE_FOCUS).sort()).toEqual([...PICTURES].sort());
   });
 });

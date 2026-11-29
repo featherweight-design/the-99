@@ -17,13 +17,13 @@ const SET = SHOTS as unknown as Record<string, Record<string, Entry>>;
 const fileOf = (theme: string, id: string) => join(DIR, theme, `${id}.webp`);
 
 describe("the screenshot set's coverage", () => {
-  it("needs a crop for every tool and the tour's three pictures", () => {
-    // Pinned, not recomputed from the same formula `REQUIRED_SHOTS` uses: the 14 tools and the tour's 3 pictures. A tool
-    // added to its registry moves this on purpose.
-    expect(REQUIRED_SHOTS).toHaveLength(17);
+  it("needs a crop for every tool and every tour picture", () => {
+    // Pinned, not recomputed from the same formula `REQUIRED_SHOTS` uses: the 14 tools and the tours' 6 pictures (Home's
+    // 3, the Friends tour's 3). A tool or a picture added to its registry moves this on purpose.
+    expect(REQUIRED_SHOTS).toHaveLength(20);
     expect(TOOLS).toHaveLength(14);
-    expect(TOUR_SHOTS).toHaveLength(3);
-    for (const id of ["tool-matchups", "tool-lineup", "tour-decks"]) expect(REQUIRED_SHOTS).toContain(id);
+    expect(TOUR_SHOTS).toHaveLength(6);
+    for (const id of ["tool-matchups", "tool-lineup", "tour-decks", "tour-requests", "tour-friends", "tour-pods"]) expect(REQUIRED_SHOTS).toContain(id);
     for (const t of TOOLS) expect(REQUIRED_SHOTS).toContain(toolShotId(t.id));
   });
 
