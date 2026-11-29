@@ -1,0 +1,51 @@
+{
+  "feature": "Walkthroughs: the routes later tours land on, as they stand at PR A",
+  "note": "No tour is mounted on these routes at PR A, so no row has a view for `check:shared` and this file declares no `shares`. Each row's label names the PR that mounts its tour; that PR moves the row into `walkthroughs.json` with its view. The friend-page row needs a friend: seed a scratch branch made from local-dev with `scripts/seed-trade-sheet-fixture.mts` for the signed-in reader and export the `RIN_PUBLIC_ID` it prints. The deck row opens `DECK_ID`, any deck the signed-in reader owns.",
+  "out": "contact-sheets/walkthroughs-routes",
+  "rows": [
+    {
+      "id": "collection-route",
+      "label": "/collection : no tour at A (Collection tour, PR C)",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "deck-route",
+      "label": "a deck : no tour at A (deck tour, PR D)",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}",
+          "wait": "h1",
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "friends-route",
+      "label": "/friends : no tour or Pods catch-up (lone card) at A (PR E)",
+      "steps": [
+        {
+          "goto": "/friends",
+          "wait": "h1",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "friend-page-route",
+      "label": "a friend's page : no tour or Decks/Spares catch-ups at A (PR F)",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}",
+          "wait": "h1",
+          "settle": 2000
+        }
+      ]
+    }
+  ]
+}

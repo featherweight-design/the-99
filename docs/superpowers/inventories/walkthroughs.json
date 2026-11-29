@@ -1,14 +1,24 @@
 {
   "feature": "Walkthroughs: the page tours on one TourCard (Home, Collection, deck, Friends, a friend's page, catch-ups)",
-  "note": "Plan `2026-11-29-walkthroughs.md`. Every row draws `TourCard` (`src/components/tour/tour-card.tsx`); `check:shared` holds each row's view to importing it. PR A moves Home's first-run tour onto it, so the one row today is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. Home's first-run steps on an empty account are photographed by `PROBE_SHOTS=<dir> pnpm probe:tour`. The lone card (one stop, or a catch-up) has no mount until PR E (the Pods catch-up on `/friends`), which adds its row; until then it is proven by `src/components/tour/tour-card.test.tsx`. Each later PR adds its page's rows. Read-only on the audit account: the replay writes `tour_seen_at` only while it is null.",
+  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`); `check:shared` holds each row's view to importing it, so a row joins this file only once its route mounts a tour. At PR A only Home's tour is mounted: its row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it.",
   "out": "contact-sheets/walkthroughs",
-  "shares": { "binding": "TourCard", "module": "src/components/tour/tour-card" },
+  "shares": {
+    "binding": "TourCard",
+    "module": "src/components/tour/tour-card"
+  },
   "rows": [
     {
       "id": "home-tour",
-      "label": "/ — Home's tour taken again, step 1 (TourCard, counted kicker, diamonds)",
+      "label": "/ : Home's tour taken again, step 1 (TourCard, counted kicker, diamonds)",
       "view": "src/components/discovery/first-run-tour.tsx",
-      "steps": [{ "goto": "/?tour=1", "expectRedirect": "/", "waitDialog": "Start with what you own", "settle": 1200 }]
+      "steps": [
+        {
+          "goto": "/?tour=1",
+          "expectRedirect": "/",
+          "waitDialog": "Start with what you own",
+          "settle": 1200
+        }
+      ]
     }
   ]
 }
