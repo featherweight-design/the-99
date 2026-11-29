@@ -131,7 +131,7 @@ describe("who sees them", () => {
       <SparesSection
         spareMin={1}
         whoSees={who({
-          asks: [{ ...friend("Ada"), ago: "2 days ago" }],
+          asks: [{ ...friend("Ada"), days: 2 }],
           direct: [friend("Ben", { direct: true, pods: [thursday] })],
           throughPods: [friend("Cy", { pods: [thursday] })],
           pods: [thursday],

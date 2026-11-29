@@ -76,8 +76,8 @@ export const friendShareCopy = {
     bandPods: (n: number) => `Through your pods · ${n}`,
     /** A row's line: `Directly`, the pods, or both joined with " · ". */
     line: (direct: boolean, pods: readonly ThirdPartyName[]) => joinNames(direct ? ["Directly", ...pods] : pods, " · "),
-    /** An open ask's line, under the asker's name; `ago` as "2 days ago". */
-    asked: (ago: string | null) => (ago === null ? "Asked to see them · just now" : `Asked to see them · ${ago}`),
+    /** An open ask's line, under the asker's name; `ago` as the box's T3 counts it ("today", "2 days ago"). */
+    asked: (ago: string) => `Asked to see them · ${ago}`,
     showAll: (n: number) => `Show all ${n}`,
     showFewer: "Show fewer",
     foot: "You choose on each pod, and on each friend’s page.",

@@ -27,6 +27,7 @@ vi.mock("../../components/settings/account-section", () => ({ AccountSection: ()
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_me" }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => m.env }));
 vi.mock("../../lib/social/spares", () => ({ loadWhoSees: async (userId: string) => (userId === "user_me" ? m.who : null) }));
+vi.mock("../../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../../lib/social/deck-visibility", () => ({ loadFriendDeckPrefs: async () => ({ seeDecks: true, seeUnfinished: false }) }));
 vi.mock("../../lib/social/spare-settings", () => ({ readSpareMin: m.readSpareMin, loadKeptBack: m.loadKeptBack }));
 vi.mock("../../lib/collection/payload", () => ({ loadCollectionList: m.loadCollectionList }));

@@ -170,7 +170,7 @@ function Stepper({ value, saving, onStep }: { value: number; saving: boolean; on
 const WHO_SEES_MAX = 9;
 const WHO_SEES_COLLAPSED = 8;
 
-type WhoRow = { kind: "ask" | "direct" | "pods"; friend: WhoSeesFriend; ago?: string | null };
+type WhoRow = { kind: "ask" | "direct" | "pods"; friend: WhoSeesFriend; days?: number };
 
 /**
  * Who sees them (W1 to W4): every friend who sees the reader's spares, how, and any open ask, each row a link to the
@@ -179,7 +179,7 @@ type WhoRow = { kind: "ask" | "direct" | "pods"; friend: WhoSeesFriend; ago?: st
 function WhoSees({ who }: { who: WhoSees }) {
   const [all, setAll] = useState(false);
   const rows: WhoRow[] = [
-    ...who.asks.map((friend) => ({ kind: "ask" as const, friend, ago: friend.ago })),
+    ...who.asks.map((friend) => ({ kind: "ask" as const, friend, days: friend.days })),
     ...who.direct.map((friend) => ({ kind: "direct" as const, friend })),
     ...who.throughPods.map((friend) => ({ kind: "pods" as const, friend })),
   ];
@@ -257,7 +257,7 @@ function WhoSees({ who }: { who: WhoSees }) {
 function WhoSeesRow({ row, divided }: { row: WhoRow; divided: boolean }) {
   const { friend } = row;
   const href = `/friends/${friend.publicId}`;
-  const line = row.kind === "ask" ? w.asked(row.ago ?? null) : w.line(friend.direct, friend.pods);
+  const line = row.kind === "ask" ? w.asked(friendShareCopy.box.ago(row.days ?? 0)) : w.line(friend.direct, friend.pods);
   return (
     <Link
       href={href}

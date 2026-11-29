@@ -30,10 +30,10 @@ import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
-import { deviceAgo } from "../account/devices";
 import { logEvent } from "../sentry/log-event";
 import { isOffered, isUnder, spareCount } from "./spare-rules";
 import { spareSettingsIn, type SpareSettings } from "./spare-settings";
+import { daysSince } from "./when";
 
 /**
  * The friend (`friend`, an account column) shares spares with the viewer (`viewer`) DIRECTLY (Social R3 addendum,
@@ -459,7 +459,7 @@ export function whoSeesQuery(viewerId: string, q: Reader = db) {
       ...commanderColumns,
       direct: sql<boolean>`${direct}`,
       pods: sql<string[]>`coalesce((${podGrantsSql(friend, viewer, sql`array_agg(gp.name order by gp.name, gp.id)`)}), '{}'::text[])`,
-      askedAt: sql<string | Date | null>`${askedAt}`,
+      askedAt: sql<Date | null>`${askedAt}`.mapWith(spareShareAsks.askedAt),
     })
     .from(friendLinks)
     .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
@@ -485,14 +485,14 @@ export type WhoSeesFriend = {
  * once each, in name order, for the count line.
  */
 export type WhoSees = {
-  /** `ago` is how long the ask has been open ("2 days ago"), null for under five minutes. */
-  asks: (WhoSeesFriend & { ago: string | null })[];
+  /** `days` is how many calendar days the ask has been open in the reader's zone (`0` today), as the box's T3 counts it. */
+  asks: (WhoSeesFriend & { days: number })[];
   direct: WhoSeesFriend[];
   throughPods: WhoSeesFriend[];
   pods: ThirdPartyName[];
 };
 
-export async function loadWhoSees(viewerId: string, now: Date = new Date(), q: Reader = db): Promise<WhoSees> {
+export async function loadWhoSees(viewerId: string, now: Date = new Date(), timeZone?: string, q: Reader = db): Promise<WhoSees> {
   const out: WhoSees = { asks: [], direct: [], throughPods: [], pods: [] };
   const podNames = new Set<string>();
   for (const r of await whoSeesQuery(viewerId, q)) {
@@ -507,7 +507,7 @@ export async function loadWhoSees(viewerId: string, now: Date = new Date(), q: R
     else if (r.pods.length > 0) {
       out.throughPods.push(friend);
       for (const pod of r.pods) podNames.add(pod);
-    } else if (r.askedAt !== null) out.asks.push({ ...friend, ago: deviceAgo(now.getTime(), new Date(r.askedAt).getTime()) });
+    } else if (r.askedAt !== null) out.asks.push({ ...friend, days: Math.max(0, daysSince(r.askedAt, now, timeZone)) });
   }
   out.pods = [...podNames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((pod) => named(pod));
   return out;
