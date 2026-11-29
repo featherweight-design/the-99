@@ -388,7 +388,7 @@ describe("/about/[area]: the head's tour press (walkthroughs plan, PR C)", () =>
     const html = renderToStaticMarkup(el);
     const press = html.match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
     expect(press?.[0]).toContain(`href="${COLLECTION_TOUR_HREF}"`);
-    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+    expect(press?.[1].replace(/<[^>]+>/g, "")).toContain(tourAgainCopy.aboutPress);
   });
 
   it("is absent, never greyed, with no cards to tour (decision 7)", async () => {
@@ -434,7 +434,7 @@ describe("/about/[area]: the head's tour press on Friends (walkthroughs plan, PR
     expect(el.props.tours).toEqual([{ href: FRIENDS_TOUR_HREF, label: tourAgainCopy.aboutPress }]);
     const press = renderToStaticMarkup(el).match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
     expect(press?.[0]).toContain(`href="${FRIENDS_TOUR_HREF}"`);
-    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+    expect(press?.[1].replace(/<[^>]+>/g, "")).toContain(tourAgainCopy.aboutPress);
     expect(m.stats).not.toHaveBeenCalled();
     expect(m.latest).not.toHaveBeenCalled();
   });

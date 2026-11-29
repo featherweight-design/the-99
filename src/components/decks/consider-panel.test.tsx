@@ -19,6 +19,8 @@ import { recommendedMix } from "../../lib/decks/mix";
 /** The asserted baseline, through the real function rather than restated — a hand-built
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
 const TEST_MIX = recommendedMix(null, false);
+// ArrowLabel splits the trailing arrow into its own span, so match a span by its whole text.
+const spanText = (text: string) => (_: string, el: Element | null) => el?.tagName === "SPAN" && el.textContent === text;
 
 const addCardToDeck = vi.fn(async () => ({ ok: true as const }));
 vi.mock("../../app/decks/actions", () => ({ addCardToDeck }));
@@ -511,13 +513,13 @@ describe("ConsiderPanel — a role at or over target (small items 11, item 2)", 
       deckCards: [deckCard("land", TEST_MIX.cells.land.target)],
       onSeeCards,
     });
-    fireEvent.click(screen.getByText(`your ${TEST_MIX.cells.land.target} →`));
+    fireEvent.click(screen.getByText(spanText(`your ${TEST_MIX.cells.land.target} →`)));
     expect(onSeeCards).toHaveBeenCalledWith("land");
   });
 
   it("draws no your N when no handler is passed", () => {
     mount(mixed());
-    expect(screen.queryByText(/^your \d+ →$/)).toBeNull();
+    expect(screen.queryByText((_, el) => el?.tagName === "SPAN" && /^your \d+ →$/.test(el.textContent ?? ""))).toBeNull();
   });
 });
 
