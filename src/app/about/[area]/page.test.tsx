@@ -456,7 +456,7 @@ describe("/about/[area]: the friend's page press on Friends (walkthroughs plan, 
     expect(friendPress(el.props.tours)).toEqual([{ href: friendPageTourHref(FIRST), label: friendPageTourCopy.aboutPress }]);
     const presses = [...renderToStaticMarkup(el).matchAll(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/g)];
     const press = presses.find((p) => p[0].includes(`href="${friendPageTourHref(FIRST)}"`));
-    expect(press?.[1]).toContain(friendPageTourCopy.aboutPress);
+    expect(press?.[1].replace(/<[^>]+>/g, "")).toContain(friendPageTourCopy.aboutPress);
     expect(m.firstFriend).toHaveBeenCalledWith("u1");
   });
 
