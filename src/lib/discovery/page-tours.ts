@@ -112,18 +112,19 @@ export function claimCatchUpWrite(userId: string, stop: CatchUpStop, q: Writer =
 
 /**
  * Spends a tour (or a catch-up) for this reader and stamps the catch-up stops it showed. True only for the one call
- * that wrote the key's mark: a second tab, or an earlier visit, gets false and keeps the tour closed. Stops the key
- * cannot show are refused, since the list arrives from the client.
+ * that wrote the key's mark: a second tab, an earlier visit or a retake gets false. Stops the key cannot show are
+ * refused, since the list arrives from the client.
  */
 export async function spendPageTour(
   userId: string,
   key: PageTourKey,
   stopsShown: readonly CatchUpStop[],
+  q: Writer = db,
 ): Promise<boolean> {
   const allowed = CATCH_UP_STOPS[key];
   const stops = [...new Set(stopsShown)];
   if (stops.some((stop) => !allowed.includes(stop))) throw new Error(`spendPageTour: a stop ${key} cannot show`);
-  if (isCatchUp(key)) return (await claimCatchUpWrite(userId, key)).length === 1;
-  const [row] = await spendTourWrite(userId, key, stops);
+  if (isCatchUp(key)) return (await claimCatchUpWrite(userId, key, q)).length === 1;
+  const [row] = await spendTourWrite(userId, key, stops, q);
   return row?.claimed === true;
 }

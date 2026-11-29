@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { type PageToursSeen, catchUpOwed, claimCatchUpWrite, isPageTourKey, spendPageTour, spendTourWrite } from "./page-tours";
 
@@ -52,7 +52,39 @@ describe("claimCatchUpWrite", () => {
   });
 });
 
+/** A writer whose insert and update chains resolve to the given rows, recording which one ran and with what. */
+function fakeWriter(rows: unknown[]) {
+  const calls: string[] = [];
+  const chain = (kind: string) => {
+    const link = {
+      values: () => link,
+      onConflictDoUpdate: () => link,
+      set: () => link,
+      where: () => link,
+      returning: async () => rows,
+    };
+    calls.push(kind);
+    return link;
+  };
+  return { calls, q: { insert: vi.fn(() => chain("insert")), update: vi.fn(() => chain("update")) } as never };
+}
+
 describe("spendPageTour", () => {
+  it("spends a tour with one upsert and reports the claim it returned", async () => {
+    const won = fakeWriter([{ claimed: true }]);
+    expect(await spendPageTour("user_1", "friendPage", ["friendDecks"], won.q)).toBe(true);
+    expect(won.calls).toEqual(["insert"]);
+    expect(await spendPageTour("user_1", "friendPage", ["friendDecks"], fakeWriter([{ claimed: false }]).q)).toBe(false);
+    expect(await spendPageTour("user_1", "deck", [], fakeWriter([]).q)).toBe(false);
+  });
+
+  it("claims a catch-up with an update alone, true only when it wrote a row", async () => {
+    const won = fakeWriter([{ seenAt: seen }]);
+    expect(await spendPageTour("user_1", "pods", [], won.q)).toBe(true);
+    expect(won.calls).toEqual(["update"]);
+    expect(await spendPageTour("user_1", "pods", [], fakeWriter([]).q)).toBe(false);
+  });
+
   it("refuses a stop the tour cannot show, before any write", async () => {
     await expect(spendPageTour("user_1", "collection", ["pods"])).rejects.toThrow();
     await expect(spendPageTour("user_1", "friends", ["friendDecks"])).rejects.toThrow();
