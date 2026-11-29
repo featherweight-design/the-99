@@ -331,27 +331,20 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
       )}
 
       {step.key === "credits" && run && (
-        <>
-          <ul role="list" data-tour-credits className="m-0 mt-[10px] flex list-none flex-col p-0">
-            {run.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-[12px] border-0 border-t border-solid border-t-[color:var(--border)] py-[7px]">
-                <span className="min-w-0 text-[13.5px] font-semibold leading-[1.3] text-[color:var(--fg)]">{r.name}</span>
-                <span className="flex-none whitespace-nowrap rounded-full border border-solid border-[color:var(--accent-dim)] px-[9px] py-[2px] font-mono text-[11px] text-[color:var(--accent-text)]">
-                  <span aria-hidden>{r.short}</span>
-                  <span className="sr-only">{r.cost}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 mt-[4px] border-0 border-t border-solid border-t-[color:var(--border)] pt-[9px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-            {c.steps.credits.foot}
-          </p>
-        </>
+        <ul role="list" data-tour-credits className="m-0 mt-[10px] flex list-none flex-col p-0">
+          {run.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-[12px] border-0 border-t border-solid border-t-[color:var(--border)] py-[7px]">
+              <span className="min-w-0 text-[13.5px] font-semibold leading-[1.3] text-[color:var(--fg)]">{r.name}</span>
+              <span className="flex-none whitespace-nowrap rounded-full border border-solid border-[color:var(--accent-dim)] px-[9px] py-[2px] font-mono text-[11px] text-[color:var(--accent-text)]">
+                <span aria-hidden>{r.short}</span>
+                <span className="sr-only">{r.cost}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {step.key === "look" && <ThemePicker current={theme} panel="tour" />}
-
-      {step.key === "install" && <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.steps.install.foot}</p>}
 
       {step.key === "whatsNew" && (
         <div className="mt-[14px] flex flex-col gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[12px]">

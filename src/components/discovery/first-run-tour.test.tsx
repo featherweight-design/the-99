@@ -272,7 +272,8 @@ describe("FirstRunTour", () => {
     expect(within(card()).getByText(tourCopy.steps.credits.title)).toBeInTheDocument();
     const rows = within(card()).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual(["OvervieweachFixture cost", "Fixture upgradefixture shortFixture cost two"]);
-    expect(within(card()).getByText(tourCopy.steps.credits.foot)).toBeInTheDocument();
+    // The card ends at its rows: no foot under them (Hugh's walkthrough, 2026-11-29).
+    expect(within(card()).queryByText(/Where they work/)).toBeNull();
     next();
     expect(within(card()).getByText("6 of 7 · Your look")).toBeInTheDocument();
   });
@@ -520,7 +521,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.title)).toBeInTheDocument();
     expect(within(card()).getByText(/it can send the alerts you choose/)).toBeInTheDocument();
-    expect(within(card()).getByText(tourCopy.steps.install.foot)).toBeInTheDocument();
+    expect(within(card()).queryByText(/up top now/)).toBeNull();
     expect(within(card()).getByText("Pointing at the Install button.")).toBeInTheDocument();
     expect(localStorage.getItem(INSTALL_ROW_KEY)).toBe("seen");
     // Finish only closes the tour: the slot keeps its own press.

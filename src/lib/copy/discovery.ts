@@ -137,7 +137,7 @@ export const writtenForYouCopy = {
     what: SUGGESTED_V2_LINE,
     cost: suggestedChangesV2Cost,
     short: '1 or 2 per run',
-    tour: '1 - 2 per run',
+    tour: '1–2 per run',
   },
   free: 'Finding a deck’s bracket is free, and so is reopening a past Help me choose.',
 } as const;
@@ -250,7 +250,7 @@ export const tourCopy = {
     decks: {
       place: 'Decks',
       title: 'Build it, play it, tune it',
-      body: 'Import your existing decks or pick a commander to lead a new one. The 99 is assembled from your collection and other EDH Recommendations. Then analyze it, fine tune it, and log some games.',
+      body: 'Import your existing decks or pick a commander to lead a new one. The 99 is assembled from your collection and other EDH Recommendations. Then analyze it, fine-tune it, and log some games.',
       pictureAlt: 'A deck page, on a real deck',
     },
     buying: {
@@ -262,13 +262,12 @@ export const tourCopy = {
     /**
      * The Credits stop (welcome credits addendum, 2026-11-12), /copy-review. It lights the welcome strip, drawn only while
      * the strip is. The body is the credits page's own line (`creditsCopy.viewsFree`, Hugh 2026-11-28), one source for
-     * every surface that says what is free. The foot points at the strip's own `Where they work`.
+     * every surface that says what is free.
      */
     credits: {
       place: 'Credits',
       title: 'Where your credits go',
       body: creditsCopy.viewsFree,
-      foot: 'The full list: Where they work, on this line.',
     },
     look: {
       place: 'Your look',
@@ -297,7 +296,6 @@ export const tourCopy = {
         firefox: 'Install puts The 99 on your home screen: full screen and one tap away. It takes about 10 seconds.',
         android: 'Install puts The 99 on your home screen: full screen and one tap away. Your phone asks once.',
       },
-      foot: 'Select the button up top now, or any time. Its ✕ hides it.',
     },
   },
 } as const;
