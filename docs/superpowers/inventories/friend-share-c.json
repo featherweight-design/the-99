@@ -1,7 +1,7 @@
 {
   "feature": "Share my spares with a friend (Social R3 addendum, PR C): live, the tab line per road, Home's ask, receipt and granted rows, the push tap",
   "clearAbout": true,
-  "note": "Share my spares with a friend, PR C, on a SCRATCH branch made from local-dev, seeded for the sheet by SQL on that branch only: Gus shares directly (direct only); Dana shares only through a pod of the reader, Dana and Fern named Thursday pod (pods only); Fern shares directly and through that pod (both). Home holds three spare-share rows of the reader's: Eli's open ask, Dana's ask the reader already answered (the receipt) and Fern's granted row. The seed is removed after the sheet.",
+  "note": "Share my spares with a friend, PR C, on a SCRATCH branch made from local-dev, seeded for the sheet by SQL on that branch only: Gus shares directly (direct only); Dana shares only through a pod of the reader, Dana and Fern named Thursday pod (pods only); Fern shares directly and through that pod (both). Dana and Fern each get six of Gus's collection rows, so their Spares tab draws its list and line rather than the empty state. Home holds three spare-share rows of the reader's: Eli's open ask, Dana's ask the reader already answered (the receipt) and Fern's granted row. The seed is removed after the sheet.",
   "out": "contact-sheets/friend-share-c",
   "rows": [
     {
