@@ -545,7 +545,7 @@ describe("role counter strip: cards → on a cell at or over target (small items
     fireEvent.click(cardsFor("ramp")!);
     fireEvent.click(cardsFor("removal")!);
     expect(onSeeCards.mock.calls).toEqual([["ramp"], ["removal"]]);
-    expect(screen.getAllByText((_, el) => el?.tagName === "SPAN" && el.textContent === addPanelCopy.strip.cardsLink)).toHaveLength(2);
+    expect(screen.getAllByText((_, el) => el?.tagName === "SPAN" && el.textContent === addPanelCopy.strip.cardsLink && ![...el.children].some((c) => c.textContent === el.textContent))).toHaveLength(2);
   });
 
   it("keeps consider → on a cell under target", () => {
