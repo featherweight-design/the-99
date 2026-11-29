@@ -8,6 +8,7 @@ import { availabilityCopy } from "../../lib/copy/availability";
 import { overCopy } from "../../lib/copy/decks-builder";
 import { tuningHubShortcutsCopy } from "../../lib/copy/tuning-hub-shortcuts";
 import { COMMITTED } from "./__fixtures__/draft-state";
+import type { TargetId } from "../../lib/discovery/targets";
 import { deckTodo, type TodoFacts } from "../../lib/decks/todo";
 
 vi.mock("../../app/decks/actions", () => ({ fillDeck: vi.fn() }));
@@ -28,11 +29,12 @@ const unresolved = deckImportCopy.unresolved;
 
 const QUIET: TodoFacts = { firstRun: false, filled: true, cards: 60, unresolved: 0 };
 
-function draw(facts: TodoFacts, onLook = vi.fn()) {
+function draw(facts: TodoFacts, onLook = vi.fn(), target?: TargetId) {
   return render(
     <TodoCard
       todo={deckTodo(facts)}
       deckName="Big Stompy"
+      target={target}
       renderRow={(row) =>
         row.kind === "fillFailed" ? (
           <FillFailedRow deckId="deck-1" next={row.next} />
@@ -48,6 +50,12 @@ describe("TodoCard", () => {
   it("is absent when the deck has nothing to do", () => {
     const { container } = draw(QUIET);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  // The deck tour's next-step stop (walkthroughs plan, PR D) lights the card by its target.
+  it("draws the tour's target over a card with a next step", () => {
+    const { container } = draw({ ...QUIET, unresolved: 2 }, vi.fn(), "tour:deck-next");
+    expect(container.querySelector('[data-target="tour:deck-next"]')).not.toBeNull();
   });
 
   it("heads the card with what the next step is fixing and the count", () => {

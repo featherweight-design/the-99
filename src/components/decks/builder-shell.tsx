@@ -81,6 +81,7 @@ import { Decklist } from "./decklist";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { BuilderTabs, type BuilderView } from "./builder-tabs";
+import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
 import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/decks/builder-view";
 import type { FlipDeck } from "../../lib/decks/flip";
@@ -346,6 +347,14 @@ interface BuilderShellProps {
    *  segment and its list (combos close). Null when the read failed or never ran: no segment. */
   nearCombos?: NearCombos | null;
 }
+
+/** The deck tour's four tab stops (walkthroughs plan, PR D). Versions is not a stop. */
+const DECK_TOUR_TARGETS = {
+  deck: "tour:deck-deck",
+  analysis: "tour:deck-analysis",
+  tuning: "tour:deck-tuning",
+  games: "tour:deck-games",
+} as const satisfies Partial<Record<BuilderView, TargetId>>;
 
 // The Games tab's default: a deck nobody has logged against. Hoisted so the
 // default parameter is one object rather than a fresh one per render.
@@ -1915,6 +1924,7 @@ export function BuilderShell({
                 spokenForTwice: commitments.overCommitted,
               })}
               deckName={deck.name}
+              target="tour:deck-next"
               // The status line under the rows, and the quiet strip with none. The version only while
               // the list matches it: the pending row says otherwise. The provenance ledger leaves
               // when the last auto card does (autoCount, off the optimistic list), and not on a first
@@ -2030,6 +2040,7 @@ export function BuilderShell({
                   }
                 : undefined}
               balanceMoment={atSize && coloredPip}
+              target="tour:deck-mix"
             />
 
             {/* No degraded banner here. The old one ("Synergy data offline")
@@ -2050,6 +2061,7 @@ export function BuilderShell({
               view={view}
               onViewChange={changeView}
               anchor={{ view: "tuning", ref: tuningTabRef, describedBy: tuningTabDescribedBy }}
+              targets={DECK_TOUR_TARGETS}
             />
 
             {view === "analysis" ? (

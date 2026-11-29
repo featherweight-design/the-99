@@ -23,6 +23,8 @@ import { readDeckOriginAndStart } from "../../../lib/precons/start-version";
 import { readDeckUpgrade } from "../../../lib/precons/upgrade/deck-read";
 import { loadDeckStrategy } from "../../../lib/strategy/load";
 import { readTuningIntroSeen } from "../../../lib/tuning/intro-seen";
+import { readPageTours } from "../../../lib/discovery/page-tours";
+import { DeckTour } from "../../../components/decks/deck-tour";
 import { requireUserId } from "../../../lib/auth";
 import { getDeckDetail, listDecksWithStats } from "../../../lib/decks/read";
 import { addPartnerOffer } from "../../../lib/decks/partner";
@@ -303,6 +305,12 @@ async function DeckBuilderBody({
   const tuningIntroRead = early(perf.timed("tuningIntro", () => readTuningIntroSeen(userId)).then((at) => at !== null, (error) => {
     captureServerError("deck-page.tuning-intro-read", error);
     return false;
+  }));
+  // Whether the deck tour is still to come (walkthroughs PR D), per account and uncached, like the intro above. A failed
+  // read shows no tour: a reader who has spent it is never shown it again by an outage.
+  const pageToursRead = early(perf.timed("pageTours", () => readPageTours(userId)).catch((error) => {
+    captureServerError("deck-page.page-tours-read", error);
+    return null;
   }));
   const gamesRead = early(perf.timed("games", () => listDeckGames(id, userId)));
   // Who sat across the table, and the matchups drawn from it (Social R3). Never throws: a failed read draws no
@@ -689,6 +697,7 @@ async function DeckBuilderBody({
   const friendPrefs = await friendPrefsRead;
   const strategy = await strategyRead;
   const tuningIntroSeen = await tuningIntroRead;
+  const toursSeen = await pageToursRead;
   const wishlistKeep = (await wishlistOnRead) && thisDeck ? { kept: thisDeck.offWishlist === true } : undefined;
   const friendHide = friendPrefs && thisDeck ? { hidden: thisDeck.hiddenFromFriends === true, prefs: friendPrefs } : undefined;
   const shelf = folders && thisDeck
@@ -835,6 +844,8 @@ async function DeckBuilderBody({
     >
       {/* The guided build's line (G6): drawn from its own read, so the cached payload above never carries a run. */}
       {preconUpgradeEnabled(env) && <GuidedRunLine deckId={id} deckName={detail.name} refused={query[GUIDED_REFUSED_PARAM] === GUIDED_REFUSED_VALUE} />}
+      {/* The deck tour, from its own uncached read like the guided line: the cached payload never carries it. */}
+      <DeckTour due={toursSeen !== null && toursSeen.deck === null} />
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
         <ZoneProvider zone={await resolveZone()}>{landed}</ZoneProvider>
       </StoreProvider>

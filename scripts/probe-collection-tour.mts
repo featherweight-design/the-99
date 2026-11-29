@@ -9,14 +9,17 @@
 //      keeps 14px from the frame; at 390 it docks above the tab bar, below the strip;
 //   4. Finish closes the tour and leaves no scrim.
 // Writes once: a retake opens whatever the stamp says, and its spend stamps `user_prefs.collection_tour_seen_at` while
-// it is null. Run it on a scratch branch made from local-dev, never local-dev itself, with an account that has cards in.
-//   PROBE_BASE=http://localhost:3217 E2E_AUDIT_USER_EMAIL=alpha-test+clerk_test@the99.app tsx scripts/probe-collection-tour.mts
+// it is null. Run it on a scratch branch made from local-dev, never local-dev itself:
+// `PROBE_DATABASE_URL`, the dev server's database, is refused on production, staging and local-dev by `neon.branch_id`. With an account that has cards in.
+//   PROBE_BASE=http://localhost:3217 PROBE_DATABASE_URL=<the dev server's> E2E_AUDIT_USER_EMAIL=alpha-test+clerk_test@the99.app tsx scripts/probe-collection-tour.mts
 // Fails with the stops placed `beside`: check 3 on every desktop stop, and stop 6's card over `Add +`.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium, type Page } from "playwright";
+import { neon } from "@neondatabase/serverless";
 import { requireEnv } from "./lib/env.mjs";
+import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 
-const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
+const { E2E_AUDIT_USER_EMAIL: EMAIL, PROBE_DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "PROBE_DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const STOPS = ["cards", "sets", "proxies", "history", "wishlist", "add"] as const;
 
@@ -129,6 +132,10 @@ async function run(page: Page, label: string, width: number, height: number) {
 }
 
 async function main() {
+  // The spend writes through the dev server: `PROBE_DATABASE_URL` is the database it was started on, refused on
+  // production, staging and local-dev before the first press.
+  const [{ id: branch }] = await neon(PROBE_DATABASE_URL)`select current_setting('neon.branch_id', true) as id`;
+  assertScratchBranch(branch, "probe:collection-tour");
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1300, height: 900 } });
   // Service workers off, so a cached shell never stands in for the route.

@@ -1,11 +1,17 @@
 {
   "feature": "Walkthroughs: the page tours on one TourCard (Home, Collection, deck, Friends, a friend's page, catch-ups)",
-  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`); `check:shared` holds each row's view to importing it, so a row joins this file only once its route mounts a tour. Home's row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it. PR C adds Collection's tour (stops 1, 4 and 6, retaken from About › Collection's head press) and that press.",
+  "note": "Plan `2026-11-29-walkthroughs.md`. Every tour draws `TourCard` (`src/components/tour/tour-card.tsx`): Home's directly, each page tour through the shared `PageTour` (`src/components/tour/page-tour.tsx`), which renders it; `check:shared` holds each row's view to importing its binding, so a row joins this file only once its route mounts a tour. Home's row is Home's tour taken again (`/?tour=1`) on the audit account, which runs the tour whatever its stamp and moves no stamp that is already set. The routes later tours land on are photographed as they stand by `walkthroughs-routes.json`; PRs C to F move each into this file as its tour shot. The lone card (one stop, or a catch-up) has no mount until PR E; until then `src/components/tour/tour-card.test.tsx` proves it. PR C adds Collection's tour and that press. PR D adds the deck page's tour on `DECK_ID`, a draft deck the signed-in reader owns (so stop 1 is the next step; a finished deck drops it), retaken from About › Decks' head press.",
   "out": "contact-sheets/walkthroughs",
-  "shares": {
-    "binding": "TourCard",
-    "module": "src/components/tour/tour-card"
-  },
+  "shares": [
+    {
+      "binding": "TourCard",
+      "module": "src/components/tour/tour-card"
+    },
+    {
+      "binding": "PageTour",
+      "module": "src/components/tour/page-tour"
+    }
+  ],
   "rows": [
     {
       "id": "home-tour",
@@ -18,7 +24,8 @@
           "waitDialog": "Start with what you own",
           "settle": 1200
         }
-      ]
+      ],
+      "binding": "TourCard"
     },
     {
       "id": "collection-tour-1",
@@ -31,7 +38,8 @@
           "waitDialog": "Everything you own",
           "settle": 1200
         }
-      ]
+      ],
+      "binding": "PageTour"
     },
     {
       "id": "collection-tour-2",
@@ -50,7 +58,8 @@
           "waitDialog": "How close you are to a set",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "PageTour"
     },
     {
       "id": "collection-tour-3",
@@ -72,7 +81,8 @@
           "waitDialog": "What you’re printing",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "PageTour"
     },
     {
       "id": "collection-tour-4",
@@ -97,7 +107,8 @@
           "waitDialog": "Every change, and a way back",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "PageTour"
     },
     {
       "id": "collection-tour-5",
@@ -125,7 +136,8 @@
           "waitDialog": "Cards you’re after",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "PageTour"
     },
     {
       "id": "collection-tour-6",
@@ -156,7 +168,146 @@
           "waitDialog": "New cards, as you get them",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-1",
+      "label": "a draft deck, tour stop 1 (What it needs next)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next",
+          "settle": 1200
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-2",
+      "label": "a draft deck, tour stop 2 (What a deck like this runs)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What a deck like this runs",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-3",
+      "label": "a draft deck, tour stop 3 (The list)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "The list",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-4",
+      "label": "a draft deck, tour stop 4 (What’s in it, and its bracket)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "What’s in it, and its bracket",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-5",
+      "label": "a draft deck, tour stop 5 (Tools to tune it)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "Tools to tune it",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
+      "id": "deck-tour-6",
+      "label": "a draft deck, tour stop 6 (How it plays)",
+      "view": "src/components/decks/deck-tour.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${DECK_ID}?tour=1",
+          "waitDialog": "What it needs next"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "How it plays",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
     }
   ]
 }

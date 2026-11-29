@@ -164,3 +164,24 @@ describe("BuilderTabs — Versions as a fourth tab", () => {
     expect(tab).toHaveAttribute("aria-selected", "true");
   });
 });
+
+// The deck tour lights each tab by its target (walkthroughs plan, PR D): a tab named in `targets` carries that target's
+// box, and a tab left out carries none.
+describe("BuilderTabs — tour targets", () => {
+  it("draws each named tab's target over that tab, and none on a tab left out", () => {
+    render(
+      <BuilderTabs
+        tabs={[DECK_TAB, TUNING_TAB, GAMES_TAB]}
+        view="deck"
+        onViewChange={vi.fn()}
+        targets={{ deck: "tour:deck-deck", games: "tour:deck-games" }}
+      />,
+    );
+    const [deck, tuning, games] = tabs();
+    expect(deck.querySelector('[data-target="tour:deck-deck"]')).not.toBeNull();
+    expect(games.querySelector('[data-target="tour:deck-games"]')).not.toBeNull();
+    expect(tuning.querySelector("[data-target]")).toBeNull();
+    expect(tuning.className).not.toMatch(/\brelative\b/);
+    cleanup();
+  });
+});

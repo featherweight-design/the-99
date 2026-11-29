@@ -1,0 +1,255 @@
+"use client";
+
+// The page tours' shared run (walkthroughs plan `2026-11-29-walkthroughs.md`): Collection's (PR C) and the deck page's
+// (PR D) are this with their own stops and copy. Stops never navigate: each control is lit, never entered (decision 2).
+// The stop list is fixed when the run opens, from the targets that are drawn then (decision 3), so a control the page
+// leaves out is never a stop, and stop 1's foot counts what is left (decision 4).
+//
+// It opens as Home's does: once the page has settled, plus `ARRIVE_MS`, with nothing open over it, and opening takes the
+// visit. A first open claims the tour on the server (`spendPageTourAction`), and only the tab whose claim stamps it opens
+// it; a claim that fails outright opens it anyway (decision 18). Asked for again (`?tour=1`, the About page's head press),
+// it opens whatever the stamp says, and the parameter is stripped through `mirrorUrl`. A per-tab spent mark keeps a
+// restored page from running it twice (decision 14). Nothing is claimed until a stop is drawn, so a page that draws none
+// keeps its tour. A reader who leaves while the claim is in flight has spent it, as on Home: the claim is the spend.
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useSearchParams } from "next/navigation";
+import { spendPageTourAction } from "../../app/page-tour-actions";
+import { useLiveQuery } from "../../lib/commanders/live-query";
+import { TOUR_PARAM, tourCopy } from "../../lib/copy/discovery";
+import type { PageTour as PageTourKey } from "../../lib/discovery/page-tours";
+import type { TargetId } from "../../lib/discovery/targets";
+import { phoneDock } from "../../lib/discovery/tour-steps";
+import { overPageCount, subscribeOverPage } from "../../lib/moments/hold";
+import { takeVisit, withVisitLock } from "../../lib/moments/visit";
+import { captureClientError } from "../../lib/sentry/capture-client";
+import { reveal } from "../../lib/ui/reveal";
+import { mirrorUrl } from "../../lib/url/mirror";
+import { useNavLocked, useTargets } from "../discovery/targets-provider";
+import { ARRIVE_MS } from "../moments/moments-provider";
+import { TourCard, useTourRun, type TourStop } from "./tour-card";
+import { useIsDesktop } from "../ui/use-is-desktop";
+
+export type PageTourStop<K extends string> = TourStop & { key: K };
+
+export type PageTourCopy<K extends string> = {
+  steps: Record<K, { place: string; title: string; body: string }>;
+  /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+  lit: Record<K, string>;
+  /** The last stop's foot. */
+  again: string;
+};
+
+export type PageTourProps<K extends string> = {
+  tour: PageTourKey;
+  /** The server's answer: the tour unspent, and the page has what it tours. */
+  due: boolean;
+  /** The page has anything to tour, without which a retake opens nothing (decision 7). */
+  ready: boolean;
+  /** Every stop, in page order. */
+  stops: readonly PageTourStop<K>[];
+  copy: PageTourCopy<K>;
+  /** Stop 1's foot for a run of `count` stops. */
+  foot: (count: number) => string;
+  /** The control to wait for before claiming: one the page always draws. The first stop's by default. */
+  waitFor?: TargetId;
+};
+
+/** The room a revealed control keeps above the docked phone card, and the card keeps from the frame at desktop width
+ *  (the tours' 14px frame). */
+const FRAME_GAP = 14;
+/** A desktop `under` card's gap below the lit control (the handoffs' 18px). */
+const UNDER_GAP = 18;
+
+const spentKey = (tour: PageTourKey, account: string) => `the99.${tour}-tour.spent:${account}`;
+// The tab's own memory of a spend, beside sessionStorage: a page the router restores with its cached `due` never claims
+// again in this tab, even where storage is blocked.
+const spentInTab = new Set<string>();
+function spentHere(tour: PageTourKey, account: string | null | undefined): boolean {
+  if (!account) return false;
+  if (spentInTab.has(spentKey(tour, account))) return true;
+  try {
+    return sessionStorage.getItem(spentKey(tour, account)) === "1";
+  } catch {
+    // silent-catch: expected: refusal, blocked storage reads as not spent
+    return false;
+  }
+}
+function markSpentHere(tour: PageTourKey, account: string | null | undefined) {
+  if (!account) return;
+  spentInTab.add(spentKey(tour, account));
+  try {
+    sessionStorage.setItem(spentKey(tour, account), "1");
+  } catch {
+    // silent-catch: expected: refusal, not a fallback: without storage a restored page can show the tour once more.
+  }
+}
+
+/** Each `?tour=1` is its own run, counted during render as Home's `HomeTour` does, so a second ask after the first was stripped starts the tour again. */
+export function PageTour<K extends string>(props: PageTourProps<K>) {
+  const { due, ready } = props;
+  // The live query: a second ask from About is a same-route navigation that restores the kept page, which
+  // `useSearchParams` can miss (`live-query.ts`).
+  const asked = new URLSearchParams(useLiveQuery(useSearchParams()?.toString() ?? "")).get(TOUR_PARAM) === "1";
+  const [seen, setSeen] = useState(asked);
+  const [runs, setRuns] = useState(asked ? 1 : 0);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked) setRuns(runs + 1);
+  }
+  useEffect(() => {
+    if (!asked) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(TOUR_PARAM);
+    mirrorUrl(url, window.history.state);
+  }, [asked, runs]);
+  // Nothing to tour (decision 7): an ask is stripped and ignored.
+  if (!ready || (!due && runs === 0)) return null;
+  return <PageTourOpen key={runs} again={runs > 0} {...props} />;
+}
+
+function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }: PageTourProps<K> & { again: boolean }) {
+  const { userId: account } = useAuth();
+  const targets = useTargets();
+  const [phase, setPhase] = useState<"waiting" | "claiming" | "running" | "done">(() => (!again && spentHere(tour, account) ? "done" : "waiting"));
+  const claimed = useRef(false);
+  const [armed, setArmed] = useState(0);
+  const first = waitFor ?? stops[0].target;
+
+  useEffect(() => {
+    if (phase !== "waiting") return;
+    let timer: number | undefined;
+    const drawn = new AbortController();
+    const clear = () =>
+      document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0;
+    const open = () => {
+      void withVisitLock(() => takeVisit());
+      setPhase("running");
+    };
+    const spend = () => spendPageTourAction(tour);
+    const arm = () => {
+      window.clearTimeout(timer);
+      if (!clear()) return;
+      timer = window.setTimeout(() => {
+        if (!clear()) return;
+        if (claimed.current) return open();
+        // Nothing drawn to light yet: wait, unclaimed, for the control the page always draws, then arm again.
+        if (!stops.some((s) => targets?.targetRect(s.target))) {
+          void targets?.whenTarget(first, Infinity, drawn.signal).then((el) => el && arm());
+          return;
+        }
+        // A retake opens whatever the stamp says; the spend still runs, and writes only while the stamp is null.
+        if (again) {
+          claimed.current = true;
+          markSpentHere(tour, account);
+          void spend().catch((e) => captureClientError(`${tour}.tour-spend`, e));
+          return open();
+        }
+        if (spentHere(tour, account)) {
+          setPhase("done");
+          return;
+        }
+        setPhase("claiming");
+        void spend()
+          .then((answer) => answer.claimed, () => true)
+          .then((took) => {
+            markSpentHere(tour, account);
+            if (!took) {
+              setPhase("done");
+              return;
+            }
+            claimed.current = true;
+            setPhase("waiting");
+            setArmed((n) => n + 1);
+          });
+      }, claimed.current ? 0 : ARRIVE_MS);
+    };
+    const settled = () => arm();
+    arm();
+    if (document.readyState !== "complete") window.addEventListener("load", settled, { once: true });
+    const off = subscribeOverPage(arm);
+    document.addEventListener("visibilitychange", arm);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", settled);
+      document.removeEventListener("visibilitychange", arm);
+      off();
+      drawn.abort();
+    };
+  }, [phase, account, armed, again, targets, tour, stops, first]);
+
+  if (phase === "running") return <PageTourRun stops={stops} {...rest} onEnd={() => setPhase("done")} />;
+  return null;
+}
+
+type RunProps<K extends string> = Pick<PageTourProps<K>, "stops" | "copy" | "foot"> & { onEnd: () => void };
+
+function PageTourRun<K extends string>({ stops: all, onEnd, ...rest }: RunProps<K>) {
+  const targets = useTargets();
+  const dock = phoneDock(useNavLocked());
+  const desktop = useIsDesktop();
+  // Fixed once, from what is drawn as the run opens (decision 3).
+  const [stops] = useState(() => {
+    const drawn = all.filter((s) => targets?.targetRect(s.target));
+    return drawn.length > 0 ? drawn : null;
+  });
+  // Nothing drawn to light (the controls went between the claim and the open): the run ends without a card.
+  useLayoutEffect(() => {
+    if (stops === null) onEnd();
+  }, [stops, onEnd]);
+  if (stops === null) return null;
+  return <PageTourCard stops={stops} desktop={desktop} dock={dock} onEnd={onEnd} {...rest} />;
+}
+
+function PageTourCard<K extends string>({
+  stops,
+  desktop,
+  dock,
+  onEnd,
+  copy,
+  foot: footFor,
+}: RunProps<K> & { desktop: boolean; dock: number }) {
+  const targets = useTargets();
+  const tour = useTourRun({ stops, desktop, dock, onEscape: onEnd });
+  const stop = tour.stop as PageTourStop<K>;
+  const { index } = tour;
+
+  // Each stop brings its control into view (decision 13), sideways too when a phone's row has scrolled it out, and
+  // leaves the card its room: the band the control must land in ends where the card begins. On the phone the card docks
+  // over the foot of the screen, so the band ends 14px above it and a control below the fold (the deck's tabs) comes up
+  // into the upper part of the screen. At desktop width an `under` card needs 18px plus its height plus the 14px frame
+  // below the control, so a low control (the deck's mix box and tabs) scrolls up until the card fits under it.
+  useEffect(() => {
+    const ask = new AbortController();
+    const under = stop.place === "under";
+    const view =
+      desktop && !under
+        ? undefined
+        : () => {
+            const card = document.querySelector("[data-tour-card]")?.getBoundingClientRect();
+            if (!card) return { top: 0, bottom: window.innerHeight };
+            return { top: 0, bottom: desktop ? window.innerHeight - FRAME_GAP - card.height - UNDER_GAP : card.top - FRAME_GAP };
+          };
+    void targets?.whenTarget(stop.target, 0, ask.signal).then((el) => {
+      if (el) reveal(el, "nearest", "nearest", view, { beat: false });
+    });
+    return () => ask.abort();
+  }, [targets, stop.target, stop.place, desktop]);
+
+  const step = copy.steps[stop.key];
+  const count = stops.length;
+  const foot = count === 1 || index === count - 1 ? copy.again : index === 0 ? footFor(count) : null;
+  return (
+    <TourCard
+      run={tour}
+      place={step.place}
+      title={step.title}
+      body={step.body}
+      lit={tour.rect ? tourCopy.litAria(copy.lit[stop.key]) : null}
+      onEnd={onEnd}
+    >
+      {foot && <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{foot}</p>}
+    </TourCard>
+  );
+}
