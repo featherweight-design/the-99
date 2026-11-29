@@ -19,7 +19,6 @@ import type { TheReadState } from "../../lib/intake/run-store";
 import type { ChooseParams } from "../../lib/intake/params";
 import { creditsCopy } from "../../lib/copy/credits";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
-import { creatorNoteCopy } from "../../lib/copy/discovery";
 
 const READ = "0000cccc-0000-4000-8000-000000000001";
 const params: ChooseParams = { ...emptyParams(), results: true, words: "something scary", readId: READ };
@@ -70,7 +69,7 @@ const text = () => panel().textContent ?? "";
 
 /** F10, on every state: no press to read on the results, and no `0 left` pill. */
 function noReadIt() {
-  expect(text()).not.toContain(creatorNoteCopy.row.press);
+  expect(text()).not.toContain("Read it");
   expect(text()).not.toMatch(/(^|[^0-9])0 left/);
 }
 
@@ -345,7 +344,7 @@ describe("7l, 7n: unread", () => {
     expect(screen.getByTestId("read-line").textContent).toBe("0 of 10 left");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByTestId("read-tag")).toBeNull();
-    expect(text()).not.toContain(creatorNoteCopy.row.press);
+    expect(text()).not.toContain("Read it");
     expect(screen.getByTestId("results-dim").dataset.reading).toBeUndefined();
   });
 
