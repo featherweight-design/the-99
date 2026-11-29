@@ -1,0 +1,51 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-29T23:05:00Z"
+ },
+ "title": "Flyer trial: card-shop tester note",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1360,
+   "title": "Main \u00b7 the calls, who sees it \u00b7 R6"
+  },
+  "Phone.dc.html": {
+   "x": 0,
+   "y": 1640,
+   "w": 1730,
+   "h": 1120,
+   "title": "Phone \u00b7 390\u00d7844 and 375\u00d7667"
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 2880,
+   "w": 1380,
+   "h": 1120,
+   "title": "Desktop \u00b7 1300\u00d7900"
+  },
+  "Pack.dc.html": {
+   "x": 1720,
+   "y": 0,
+   "w": 1760,
+   "h": 1240,
+   "title": "Pack \u00b7 the banner, live, with Replay \u00b7 R6",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Pack.dc.html",
+  "Phone.dc.html",
+  "Desktop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
