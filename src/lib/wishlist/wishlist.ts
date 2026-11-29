@@ -267,11 +267,11 @@ async function writeWant(
  *
  * The baseline is read in the reader's store and recorded with it (`price_store`, store preference, design #3200).
  */
-export async function setWishlistPrinting(viewerId: string, oracleId: unknown, rawPrintingId: unknown): Promise<WantResult | null> {
+export async function setWishlistPrinting(viewerId: string, oracleId: unknown, rawPrintingId: unknown, flags?: NodeJS.ProcessEnv): Promise<WantResult | null> {
   if (typeof oracleId !== "string" || !UUID.test(oracleId)) return null;
   const printingId = rawPrintingId === null ? null : typeof rawPrintingId === "string" && UUID.test(rawPrintingId) ? rawPrintingId : undefined;
   if (printingId === undefined) return null;
-  const store = await baselineStore(viewerId);
+  const store = await baselineStore(viewerId, flags);
   const read = await loadPrices([oracleId], [], printingId ? [printingId] : [], store);
   const fact = printingId ? read.named?.get(printingId) : undefined;
   const atAdd = printingId ? (fact ? priceOf(fact, priceState(fact, read.newestAsOf)) : null) : cheapestNow(read, oracleId);
