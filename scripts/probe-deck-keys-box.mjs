@@ -6,10 +6,9 @@ import { requireEnv } from "./lib/env.mjs";
 import { onPage } from "./lib/surface.mjs";
 
 const { E2E_AUDIT_USER_EMAIL, CLERK_SECRET_KEY } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
-// A user that owns some card in two printings (the audit user may own none); PROBE_USER_EMAIL picks another.
+// A user with decks (the audit user may own none); PROBE_USER_EMAIL picks another.
 const EMAIL = process.env.PROBE_USER_EMAIL ?? E2E_AUDIT_USER_EMAIL;
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const SHOTS = process.env.PROBE_SHOTS;
 
 
 let failed = 0;
@@ -50,7 +49,6 @@ async function signIn(page) {
 
 
 const WIDTHS = [{ width: 390, height: 844 }, { width: 1300, height: 900 }];
-const KEY_NAMES = /Marks|Shopping marks|Proxy|key/i;
 
 /** The deck page's key box: the one-line group whose parent draws the 1px hairline and 12px corners. */
 const measureKey = (page) =>

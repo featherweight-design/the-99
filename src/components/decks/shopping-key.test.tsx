@@ -69,7 +69,7 @@ describe("the key's `over $N` item (Shopping row option B)", () => {
     const item = screen.getByTestId("shopping-key-over");
     expect(item).toHaveTextContent(swapToolsCopy.row.over("$10"));
     expect(item.className).not.toContain("hidden");
-    expect((item.firstElementChild as HTMLElement).style.boxShadow).toBe(OVER_LIMIT_RING);
+    expect((item.firstElementChild?.firstElementChild as HTMLElement).style.boxShadow).toBe(OVER_LIMIT_RING);
     // After the buy item, in the key's own grid.
     const group = within(screen.getByTestId("shopping-key")).getByRole("group");
     expect(Array.from(group.children).at(-1)).toBe(item);
