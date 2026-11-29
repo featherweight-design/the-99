@@ -7,8 +7,8 @@ import { FLYER_ALPHABET, FLYER_CODE_LENGTH } from "./rules";
 
 /** A store label is Hugh's own note and never reaches a player; it only has to fit a row. */
 export const STORE_MAX = 60;
-/** The daily credits a flyer group is made with (handoff: "daily credits 3"). */
-export const FLYER_GROUP_ALLOWANCE = 3;
+/** The daily credits a flyer group is made with (one a day, Hugh 2026-11-29; the handoff drew 3). */
+export const FLYER_GROUP_ALLOWANCE = 1;
 /** How many codes are drawn before a make gives up: the alphabet holds 32^6, so one retry is already rare. */
 export const MAKE_ATTEMPTS = 8;
 

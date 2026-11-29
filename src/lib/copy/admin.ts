@@ -853,7 +853,7 @@ export const flyerAdminCopy = {
   group: "Group",
   groupNew: (name: string) => `New group: ${name}`,
   groupHelp: "Its sign-ups and the people they invite join it.",
-  facts: ["50 sign-ups", "3 free runs a day", "15 welcome credits", "3 invites each", "ends at launch"],
+  facts: ["50 sign-ups", "1 free run a day", "15 welcome credits", "3 invites each", "ends at launch"],
   spends: "Each sign-up spends one of your invites.",
   make: "Make code",
   cancel: "Cancel",

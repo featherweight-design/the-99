@@ -25,7 +25,7 @@ export type MakeResult =
   | { ok: false; error: "store" | "group" | "off" | "failed" };
 
 /**
- * Makes a code for `store`. `groupId` null is the form's default: a NEW group named from the store, with daily credits 3;
+ * Makes a code for `store`. `groupId` null is the form's default: a NEW group named from the store, with one daily credit;
  * otherwise the sign-ups join that existing group. The group write and the code write are two commits, so a code that
  * fails (or throws) after a new group removes that group again when it is still empty, and a retry names it afresh.
  */
