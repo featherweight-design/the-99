@@ -8,7 +8,7 @@
 // Since entries follow their features' switches (Hugh, 2026-09-25), the version is no
 // longer enough on its own: an entry tied to a switch is seen by its ID, so a switch that is
 // on in the server a probe runs against would still put a card over the page. So this is
-// the ONE place a probe marks switched entries seen. It adds every legacy id the About pages' units name to
+// the ONE place a probe marks switched entries seen. It adds every legacy id and unit key the About pages name to
 // `about_seen_ids`, all of them rather than only the visible ones, because a probe cannot
 // read the server's switches. That write is the guarantee now. The cookie below is only the
 // proxy's fast path, and only while no switch is on: the proxy keys its cookie to the switched
@@ -63,10 +63,34 @@ export function legacyIds(source = readFileSync(PAGES_FILE, "utf8")) {
   return [...new Set(ids)];
 }
 
+/** The positive switches a unit's `sentences` block names (a `!SWITCH` sentence is never announced). */
+const sentenceSwitches = (chunk) => {
+  const block = /\bsentences: \{([\s\S]*?)\n\s*\},/.exec(chunk)?.[1] ?? "";
+  return [...new Set([...block.matchAll(/"([A-Z][A-Z0-9_]*)"/g)].map((m) => m[1]))];
+};
+
+/**
+ * Every unit's own seen key, and each switched sentence's (`<key>@<SWITCH>`), read from the pages' source: a label's
+ * `region`, a rule's `rule/<id>`. A unit with no legacy entry that is switched (a new feature's line, as the cart's
+ * Decks, views, Ask and buy were at version 16) is seen by these keys alone, never by the floor or a legacy id
+ * (`unitSeen` in `src/lib/about/pages-visible.ts`), so without them a probe's Home still drew its launch line.
+ * `about-clear.test.mts` asserts this equals what the TypeScript pages name.
+ */
+export function unitKeys(source = readFileSync(PAGES_FILE, "utf8")) {
+  const rulesAt = source.indexOf("export const ABOUT_RULES");
+  const labels = source.slice(0, rulesAt).split(/(?=^\s+region: ")/m).slice(1);
+  const rules = source.slice(rulesAt).split(/(?=^  "?[a-z][a-z-]*"?: \{$)/m).slice(1);
+  const keyed = [
+    ...labels.map((chunk) => [/region: "([^"]+)"/.exec(chunk)[1], chunk]),
+    ...rules.map((chunk) => [`rule/${/^  "?([a-z][a-z-]*)"?: \{$/m.exec(chunk)[1]}`, chunk]),
+  ];
+  return [...new Set(keyed.flatMap(([key, chunk]) => [key, ...sentenceSwitches(chunk).map((sw) => `${key}@${sw}`)]))];
+}
+
 /**
  * Marks the account as having seen everything: the version floor raised to the current version
- * (never lowered), and every legacy id the pages name added to the seen ids as a union. Both halves, because a
- * probe may call this before writing any row of its own, and a row holding the ids at version 0
+ * (never lowered), and every legacy id and unit key the pages name added to the seen ids as a union. Both halves,
+ * because a probe may call this before writing any row of its own, and a row holding the ids at version 0
  * would still leave every unit WITHOUT a switch unseen.
  */
 export async function markEveryEntrySeen(
@@ -74,7 +98,7 @@ export async function markEveryEntrySeen(
   sql = aboutSql(),
   version = JSON.parse(readFileSync(VERSION_FILE, "utf8")).version,
 ) {
-  const ids = legacyIds();
+  const ids = [...new Set([...legacyIds(), ...unitKeys()])];
   await announce(sql);
   await sql`insert into user_prefs (user_id, about_version_seen, about_seen_ids) values (${userId}, ${version}, ${ids})
     on conflict (user_id) do update set
