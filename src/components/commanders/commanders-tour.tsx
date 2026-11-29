@@ -9,11 +9,12 @@
 
 import { commandersTourCopy, type CommandersTourStop } from "../../lib/copy/commanders-tour";
 import { PageTour, type PageTourStop } from "../tour/page-tour";
+import { TAB_TARGETS } from "./commanders-place-head";
 
-/** Every stop, in strip order. Both are slots lit under the tab. */
+/** Every stop, in strip order. Both are slots lit under the tab, on the targets the strip draws (`TAB_TARGETS`). */
 export const COMMANDERS_TOUR_STOPS: readonly PageTourStop<CommandersTourStop>[] = [
-  { key: "discover", target: "tour:commanders-discover", kind: "slot", place: "under" },
-  { key: "choose", target: "tour:commanders-choose", kind: "slot", place: "under" },
+  { key: "discover", target: TAB_TARGETS.discover, kind: "slot", place: "under" },
+  { key: "choose", target: TAB_TARGETS.choose, kind: "slot", place: "under" },
 ];
 
 /** `due`: the server's answer (cards in, tour unspent). `cards`: the collection has any, without which a retake opens nothing. */

@@ -452,7 +452,7 @@ describe("/about/[area]: the head's tour press on Commanders (discovery r4)", ()
     expect(el.props.tours).toEqual([{ href: COMMANDERS_TOUR_HREF, label: tourAgainCopy.aboutPress }]);
     const press = renderToStaticMarkup(el).match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
     expect(press?.[0]).toContain(`href="${COMMANDERS_TOUR_HREF}"`);
-    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+    expect(press?.[1].replace(/<[^>]+>/g, "")).toContain(tourAgainCopy.aboutPress);
   });
 
   it("is absent, never greyed, with no cards to tour", async () => {

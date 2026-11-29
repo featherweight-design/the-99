@@ -43,6 +43,26 @@ import { RecordPageVisit } from "../../../components/about/pages/record-page-vis
 
 const isArea = (v: string): v is AboutArea => (ABOUT_AREA_IDS as readonly string[]).includes(v);
 
+/** Each area's head press, keyed on the area so one area's read never draws another's press; null draws none. */
+function areaTourHref(area: AboutArea, hasCards: boolean, latestDeck: string | null): string | null {
+  switch (area) {
+    // Collection's and Commanders' tours need cards (walkthroughs decision 7; discovery r4: with none, Commanders'
+    // tabs are Nothing to rank yet).
+    case "collection":
+      return hasCards ? COLLECTION_TOUR_HREF : null;
+    case "commanders":
+      return hasCards ? COMMANDERS_TOUR_HREF : null;
+    // Decks' tours the reader's latest deck, and is absent with none (decisions 7 and 11).
+    case "decks":
+      return latestDeck ? deckTourHref(latestDeck) : null;
+    // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
+    case "friends":
+      return FRIENDS_TOUR_HREF;
+    default:
+      return null;
+  }
+}
+
 /** A tool card's desktop crop as the card draws a picture. */
 function desktopShot(theme: string, tool: string): Shot | null {
   const crop = pageToolCropFor(theme, tool);
@@ -78,24 +98,8 @@ export default async function AboutAreaRoute({
     // Friends' second head press tours the first friend's page, and is absent with no friend (PR F, decision 7).
     area === "friends" ? firstFriendPublicId(userId) : null,
   ]);
-  // Each area's head press, keyed on the area so one area's read never draws another's press.
   const hasCards = collectionStats !== null && collectionStats.uniqueCards > 0;
-  const tourHref =
-    area === "collection"
-      ? hasCards
-        ? COLLECTION_TOUR_HREF
-        : null
-      : area === "commanders"
-        ? // Commanders' tour needs cards too (discovery r4: with none, the tabs are Nothing to rank yet).
-          hasCards
-          ? COMMANDERS_TOUR_HREF
-          : null
-        : area === "decks" && latestDeck
-        ? deckTourHref(latestDeck)
-        : // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
-          area === "friends"
-          ? FRIENDS_TOUR_HREF
-          : null;
+  const tourHref = areaTourHref(area, hasCards, latestDeck);
   const tours = tourHref === null ? [] : [{ href: tourHref, label: tourAgainCopy.aboutPress }];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;

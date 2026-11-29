@@ -66,7 +66,7 @@ export function catchUpOwed(seen: PageToursSeen, stop: CatchUpStop): boolean {
   return seen[TOUR_OF[stop]] !== null && seen[stop] === null;
 }
 
-/** When each tour and catch-up was spent for this reader, in one select. No row reads as never for every one. */
+/** When each tour and catch-up was spent for this reader, in one select. No row reads as never for every tour and catch-up. */
 export async function readPageTours(userId: string): Promise<PageToursSeen> {
   const columns = Object.fromEntries(KEYS.map((key) => [key, userPrefs[FIELD[key]]])) as {
     [K in PageTourKey]: (typeof userPrefs)[(typeof FIELD)[K]];
