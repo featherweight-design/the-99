@@ -57,6 +57,7 @@ import { afterVisit, heldAnswer, seenKeysOf, visibleSections } from "../../../li
 import type { Landable } from "../../../lib/discovery/page-tools";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
+import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 
 type El = ReactElement<{
@@ -419,5 +420,21 @@ describe("/about/[area]: the head's tour press on Decks (walkthroughs plan, PR D
     m.latestDeck = LATEST;
     expect((await draw("collection")).props.tours).toEqual([]);
     expect(m.latest).not.toHaveBeenCalled();
+  });
+});
+
+describe("/about/[area]: the head's tour press on Friends (walkthroughs plan, PR E)", () => {
+  it("draws Friends' Take the tour → to the tour on /friends, friends or not, reading nothing for it", async () => {
+    const el = await draw("friends");
+    expect(el.props.tours).toEqual([{ href: FRIENDS_TOUR_HREF, label: tourAgainCopy.aboutPress }]);
+    const press = renderToStaticMarkup(el).match(/<a [^>]*data-tour-again[^>]*>(.*?)<\/a>/);
+    expect(press?.[0]).toContain(`href="${FRIENDS_TOUR_HREF}"`);
+    expect(press?.[1]).toContain(tourAgainCopy.aboutPress);
+    expect(m.stats).not.toHaveBeenCalled();
+    expect(m.latest).not.toHaveBeenCalled();
+  });
+
+  it("is Friends' alone", async () => {
+    for (const area of ["home", "commanders", "shopping"] as const) expect((await draw(area)).props.tours).toEqual([]);
   });
 });

@@ -28,6 +28,7 @@ import {
 import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 import { PodCard } from "./pod-card";
 import { BAND, PANEL } from "./section-panel";
+import { TargetBox } from "../discovery/targets-provider";
 import { BandText } from "../decks/deck-box";
 import { PodAddFriends } from "./pod-add-friends";
 import { compareNames, type ThirdPartyName } from "../../lib/person-name";
@@ -235,7 +236,8 @@ export function PodsPane({
     : [];
 
   return (
-    <section aria-labelledby="pods-head" className={PANEL} data-testid="pods-pane">
+    <section aria-labelledby="pods-head" className={`relative ${PANEL}`} data-testid="pods-pane">
+      <TargetBox id="tour:friends-pods" />
       <div className={BAND}>
         <h2 id="pods-head" className="m-0 text-[length:inherit] font-[inherit] leading-[inherit]"><BandText text={copy.head(shown.length)} /></h2>
         <button

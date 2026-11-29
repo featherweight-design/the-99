@@ -34,6 +34,7 @@ import { AreaPage } from "../../../components/about/pages/area-page";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
+import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { getCollectionStats } from "../../../lib/home/summary";
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 
@@ -79,7 +80,10 @@ export default async function AboutAreaRoute({
         : null
       : area === "decks" && latestDeck
         ? deckTourHref(latestDeck)
-        : null;
+        : // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
+          area === "friends"
+          ? FRIENDS_TOUR_HREF
+          : null;
   const tours = tourHref === null ? [] : [{ href: tourHref, label: tourAgainCopy.aboutPress }];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;

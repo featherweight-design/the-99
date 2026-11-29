@@ -8,7 +8,7 @@
 // At desktop the field sits in the title column under the h1; at phone it runs the page's width under the row.
 
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { useTarget } from "../discovery/targets-provider";
+import { TargetBox, useTarget } from "../discovery/targets-provider";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { socialCopy } from "../../lib/copy/social";
 import type { ProfileCommander } from "../../lib/social/commander";
@@ -70,7 +70,9 @@ export function FriendsHead({
   const id = useId();
   // Add a friend is Friends and pods' target: Try it lands on `/friends` and haloes it.
   const friendsTarget = useTarget("friends");
-  const inviteTargetRef = useMergedRef(inviteRef, friendsTarget);
+  // The Friends tour's Add stop lights the press itself (walkthroughs plan, PR E).
+  const addTourTarget = useTarget("tour:friends-add");
+  const inviteTargetRef = useMergedRef(inviteRef, friendsTarget, addTourTarget);
 
   function open() {
     setEditing(true);
@@ -128,7 +130,9 @@ export function FriendsHead({
   ) : null;
   return (
     <header className="flex flex-col gap-[16px] md:flex-row md:items-start md:justify-between md:gap-[24px]">
-      <div className="flex min-w-0 flex-col">
+      {/* `relative`: the Friends tour's first stop lights this block, the face, the name line and the lines under it. */}
+      <div className="relative flex min-w-0 flex-col">
+        <TargetBox id="tour:friends-head" />
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-[14px] md:gap-x-[16px]">
           {faceButton}
           <div className="col-start-2 row-start-1 flex min-w-0 flex-col">

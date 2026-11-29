@@ -26,13 +26,13 @@
       ]
     },
     {
-      "id": "friends-route",
-      "label": "/friends : no tour or Pods catch-up (lone card) at A (PR E)",
+      "id": "about-friends-press",
+      "label": "/about/friends : the head's Take the tour → (PR E)",
       "steps": [
         {
-          "goto": "/friends",
-          "wait": "h1",
-          "settle": 1500
+          "goto": "/about/friends",
+          "wait": "[data-tour-again]",
+          "settle": 1200
         }
       ]
     },

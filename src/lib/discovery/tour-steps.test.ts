@@ -98,6 +98,27 @@ describe("placeCard, against the boards' step geometry", () => {
     expect(p.y).toBe(800 - 260 - 14);
   });
 
+  it("puts an under card 24px beside a control too tall to fit it under, on the side the frame has room", () => {
+    // Friends' Pods pane at the right edge, taller than the frame: the card goes on its left, head level with it.
+    expect(placeCard("under", { x: 814, y: 0, w: 446, h: 1178 }, card, FRAME)).toEqual({ x: 814 - 24 - CARD_W, y: 14 });
+    // The same pane with room on its right.
+    expect(placeCard("under", { x: 300, y: 120, w: 446, h: 1178 }, card, FRAME)).toEqual({ x: 300 + 446 + 24, y: 120 });
+  });
+
+  it("keeps an under card inside the frame when a tall control leaves no room on either side", () => {
+    const p = placeCard("under", { x: 100, y: 0, w: 1080, h: 1178 }, card, FRAME);
+    expect(p.x).toBeGreaterThanOrEqual(14);
+    expect(p.x + CARD_W).toBeLessThanOrEqual(1280 - 14);
+    expect(p.y + card.h).toBeLessThanOrEqual(800 - 14);
+  });
+
+  it("puts a beside-start card 24px beside a tall section, head level with it, and under it when there is no room", () => {
+    // Board F3: the requests box's own box at (102, 160, 666 x 530) puts the card at (792, 160).
+    expect(placeCard("beside-start", { x: 102, y: 160, w: 666, h: 530 }, card, FRAME)).toEqual({ x: 792, y: 160 });
+    const wide = { x: 100, y: 160, w: 1000, h: 300 };
+    expect(placeCard("beside-start", wide, card, FRAME)).toEqual(placeCard("under", wide, card, FRAME));
+  });
+
   it("keeps the card 14px inside the frame", () => {
     const p = placeCard("beside", { x: 1200, y: 2, w: 38, h: 38 }, card, FRAME);
     expect(p.x).toBe(1280 - CARD_W - 14);

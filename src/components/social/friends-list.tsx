@@ -20,6 +20,7 @@ import { PersonName, personAttrs, type PersonParts } from "../../lib/person-name
 import { Face } from "./face";
 import { SpareChip, WantChip } from "./spare-key-item";
 import { BAND, PANEL } from "./section-panel";
+import { TargetBox } from "../discovery/targets-provider";
 import { BandText } from "../decks/deck-box";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useMomentHold } from "../../lib/moments/hold";
@@ -74,7 +75,8 @@ export function FriendsList({
   const keyWant = friends.some((x) => (wanted?.[x.publicId] ?? 0) > 0);
   const keySpare = friends.some((x) => (sparable?.[x.publicId] ?? 0) > 0);
   return (
-    <section aria-labelledby="friends-head" className={PANEL}>
+    <section aria-labelledby="friends-head" className={`relative ${PANEL}`}>
+      <TargetBox id="tour:friends-list" />
       <h2 id="friends-head" ref={head} tabIndex={-1} className={BAND}><BandText text={f.head(friends.length)} /></h2>
       {friends.length === 0 ? (
         <div className="m-[12px] flex flex-col gap-[6px] rounded-[12px] px-[18px] py-[20px] md:m-[14px] md:px-[28px] md:py-[26px] [border:1px_dashed_var(--border-strong)]">

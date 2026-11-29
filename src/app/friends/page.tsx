@@ -45,6 +45,9 @@ import { loadYourRequests } from "../../lib/social/your-requests";
 import { YourRequests } from "../../components/social/your-requests";
 import { RequestsBox } from "../../components/social/requests-box";
 import { hasRequestHistory } from "../../lib/social/request-history";
+import { catchUpOwed, readPageTours } from "../../lib/discovery/page-tours";
+import { captureServerError } from "../../lib/sentry/capture";
+import { FriendsTour } from "../../components/social/friends-tour";
 
 export default async function FriendsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const perf = perfRoute("/friends");
@@ -98,7 +101,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const storeRead = readerStoreForPage(userId, env);
   // Friends and open links from one snapshot, so a redraw never drops a redeemed link before its friend's row.
   // Rule 0's pod rows (plan decision 6): read fresh beside the pods, since this page caches nothing.
-  const [profile, { friends, links }, pods, shared, tables, waiting, deckPrefs, mine, hasHistory, sparable, wantedCounts, trades] = await Promise.all([
+  const [profile, { friends, links }, pods, shared, tables, waiting, deckPrefs, mine, hasHistory, sparable, wantedCounts, trades, toursSeen] = await Promise.all([
     perf.timed("ensureProfile", () => ensureProfile(userId, user?.firstName)),
     perf.timed("friendsAndLinks", () => loadFriendsAndLinks(userId, now)),
     perf.timed("pods", () => listPods(userId)),
@@ -118,6 +121,11 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     perf.timed("wantedCounts", () => loadWantedCounts(userId).catch(() => new Map<string, number>())),
     // The Requests box's Trades tab (friend trades L1): five rows, waiting on you first, and the rest's count.
     perf.timed("tradeRows", () => loadTradeRows(userId, { limit: 5 }, now)),
+    // The Friends tour and its Pods catch-up (walkthroughs plan, PR E). An extra: unreadable, neither runs.
+    perf.timed("pageTours", () => readPageTours(userId)).catch((error: unknown) => {
+      captureServerError("friends-page.page-tours-read", error);
+      return null;
+    }),
   ]);
   // After the response, never during the render: record any trade match this reader has not been told about (the next
   // render draws it), then clear the Friends badge up to the instant this page drew. Each writes only when it has
@@ -145,6 +153,16 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   return (
     <>
     <ToolLandingMount landing={landing} request={request} />
+    <FriendsTour
+      due={toursSeen !== null && toursSeen.friends === null}
+      // Owed once the tour is spent without Pods, on the first visit `PodsPane` draws (a friend or a pod, decision 19).
+      podsOwed={toursSeen !== null && catchUpOwed(toursSeen, "pods") && (friends.length > 0 || pods.length > 0)}
+      empty={{
+        requests: waiting.length === 0 && mine.length === 0 && trades.rows.length + trades.rest === 0,
+        friends: friends.length === 0,
+        pods: pods.length === 0,
+      }}
+    />
     <TradeSheetHost>
     <FriendsView
       profile={profile}

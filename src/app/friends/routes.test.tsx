@@ -33,6 +33,12 @@ const m = vi.hoisted(() => ({
   markFriendsSeen: vi.fn(async (..._args: unknown[]) => false),
   readerStoreForPage: vi.fn(async (..._args: unknown[]) => "manapool"),
   loadTradeAsk: vi.fn(async (..._args: unknown[]) => null),
+  // The Friends tour's read (walkthroughs PR E): nothing spent unless a test says otherwise.
+  readPageTours: vi.fn(async (..._args: unknown[]): Promise<Record<string, Date | null>> => ({
+    collection: null, deck: null, friends: null, friendPage: null, pods: null, friendDecks: null, friendSpares: null,
+  })),
+  captureServerError: vi.fn(),
+  friendsTour: vi.fn((_props: unknown) => null),
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("NOT_FOUND"); },
@@ -85,6 +91,13 @@ vi.mock("../../lib/social/trade-reads", async (orig) => ({
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: m.readerStoreForPage }));
 vi.mock("../../lib/feed/prefs", () => ({ markFriendsSeen: m.markFriendsSeen }));
 vi.mock("next/server", () => ({ after: m.after }));
+vi.mock("../../lib/discovery/page-tours", async (orig) => ({
+  ...(await orig<typeof import("../../lib/discovery/page-tours")>()),
+  readPageTours: m.readPageTours,
+}));
+vi.mock("../../lib/sentry/capture", () => ({ captureServerError: m.captureServerError }));
+// The tour's own run is `friends-tour.test.tsx`'s: here, only what the page hands it.
+vi.mock("../../components/social/friends-tour", () => ({ FriendsTour: (props: unknown) => m.friendsTour(props) }));
 vi.mock("./actions", () => ({
   spendFriendLinkAction: m.spendFriendLinkAction,
   redeemInviteAction: m.redeemInviteAction,
@@ -203,6 +216,63 @@ describe("/friends", () => {
   it("draws the receipt after Accept for a friend the reader has, by public id (E10)", async () => {
     render(await FriendsPage({ searchParams: query({ accepted: DAVE.publicId }) }));
     expect(screen.getByRole("status").textContent).toContain(plain(socialCopy.page.accepted("Dave")));
+  });
+
+  describe("the Friends tour (walkthroughs PR E)", () => {
+    const SPENT = new Date("2026-11-20T10:00:00Z");
+    const seen = (over: Record<string, Date | null> = {}) => ({
+      collection: null, deck: null, friends: null, friendPage: null, pods: null, friendDecks: null, friendSpares: null, ...over,
+    });
+    const props = () => m.friendsTour.mock.calls.at(-1)![0] as { due: boolean; podsOwed: boolean; empty: Record<string, boolean> };
+
+    it("is due while the tour is unspent, and no Pods catch-up is owed before it runs", async () => {
+      render(await FriendsPage({ searchParams: query() }));
+      expect(m.readPageTours).toHaveBeenCalledWith("user_1");
+      expect(props().due).toBe(true);
+      expect(props().podsOwed).toBe(false);
+    });
+
+    it("owes the Pods catch-up once the tour is spent without it and the pane draws (a friend)", async () => {
+      m.readPageTours.mockResolvedValue(seen({ friends: SPENT }));
+      render(await FriendsPage({ searchParams: query() }));
+      expect(props().due).toBe(false);
+      expect(props().podsOwed).toBe(true);
+    });
+
+    it("owes no catch-up while the pane draws nothing (no friends, no pods), or once Pods is stamped", async () => {
+      m.readPageTours.mockResolvedValue(seen({ friends: SPENT }));
+      m.listFriends.mockResolvedValue([]);
+      render(await FriendsPage({ searchParams: query() }));
+      expect(props().podsOwed).toBe(false);
+      cleanup();
+      m.listFriends.mockResolvedValue([DAVE]);
+      m.readPageTours.mockResolvedValue(seen({ friends: SPENT, pods: SPENT }));
+      render(await FriendsPage({ searchParams: query() }));
+      expect(props().podsOwed).toBe(false);
+    });
+
+    it("hands over which sections draw empty, for their pictures", async () => {
+      render(await FriendsPage({ searchParams: query() }));
+      expect(props().empty).toEqual({ requests: true, friends: false, pods: true });
+      cleanup();
+      m.listFriends.mockResolvedValue([]);
+      const at = new Date("2026-10-22T10:00:00Z");
+      m.loadYourRequests.mockResolvedValue([{
+        id: "req-1", oracleId: "lathliss", card: { name: "Lathliss, Dragon Queen", imageUri: null }, copies: 1,
+        deckName: "Dragons of Tarkir", deckId: "deck-1", holder: { publicId: "pub-sam", displayName: "Sam", commander: null },
+        state: "open", daysLeft: 13, createdAt: at, answeredAt: null, unseen: false, othersWithSpare: [],
+      }]);
+      render(await FriendsPage({ searchParams: query() }));
+      expect(props().empty).toEqual({ requests: false, friends: true, pods: true });
+    });
+
+    it("draws the page with neither run when the read fails, and reports it", async () => {
+      m.readPageTours.mockRejectedValue(new Error("down"));
+      render(await FriendsPage({ searchParams: query() }));
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(socialCopy.page.title);
+      expect(props()).toMatchObject({ due: false, podsOwed: false });
+      expect(m.captureServerError).toHaveBeenCalledWith("friends-page.page-tours-read", expect.any(Error));
+    });
   });
 
   it("draws no receipt for an id that is not the reader's friend", async () => {
