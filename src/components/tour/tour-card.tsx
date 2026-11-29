@@ -138,17 +138,19 @@ export function useTourRun<S extends TourStop>({
     };
   }, [desktop, cardH, dock]);
 
-  // The card crossfades between steps; reduced motion cuts.
+  // Between steps only the card's content crossfades: the card itself stays opaque, so the page under it never shows
+  // through. Reduced motion cuts.
+  const contentRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (!prefersReducedMotion()) cardRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+    if (!prefersReducedMotion()) contentRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
   }, [index]);
 
-  return { stops, stop, index, go, moved, host, rect, frame, cardRef, nextRef, cardH, desktop, dock };
+  return { stops, stop, index, go, moved, host, rect, frame, cardRef, contentRef, nextRef, cardH, desktop, dock };
 }
 
 export type TourRunState<S extends TourStop = TourStop> = {
@@ -163,6 +165,8 @@ export type TourRunState<S extends TourStop = TourStop> = {
   rect: Box | null;
   frame: { w: number; h: number };
   cardRef: RefObject<HTMLElement | null>;
+  /** Everything the card draws but `after`: what crossfades between steps. */
+  contentRef: RefObject<HTMLDivElement | null>;
   nextRef: RefObject<HTMLButtonElement | null>;
   /** Null until the card has been measured once. */
   cardH: number | null;
@@ -198,7 +202,7 @@ export function TourCard({
   children?: ReactNode;
   after?: ReactNode;
 }) {
-  const { stops, stop, index, go, moved, host, rect, frame, cardRef, nextRef, cardH, desktop, dock } = run;
+  const { stops, stop, index, go, moved, host, rect, frame, cardRef, contentRef, nextRef, cardH, desktop, dock } = run;
   const count = stops.length;
   const last = index === count - 1;
   // A catch-up is always one stop (CATCH-UP.md), so the card is lone exactly when the run has one stop; `catchUp` only
@@ -259,68 +263,70 @@ export function TourCard({
                 { bottom: dock }),
         }}
       >
-        <div className="flex items-center justify-between gap-[10px]">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{kicker}</span>
-          <button
-            type="button"
-            aria-label={lone ? toursCopy.lone.close : tourCopy.skip}
-            onClick={onEnd}
-            className="-my-[10px] -mr-[12px] h-[44px] w-[44px] flex-none rounded-[8px] text-[15px] text-[color:var(--fg-faint)] focus-visible:text-[color:var(--fg)] focus-visible:shadow-[0_0_0_2px_var(--accent)] focus-visible:outline-none md:-my-[6px] md:-mr-[8px] md:h-[32px] md:w-[32px] md:text-[13px]"
-          >
-            ✕
-          </button>
-        </div>
-        <h2 id={titleId} className="m-0 mt-[8px] font-display text-[20px] font-semibold leading-[1.2] text-[color:var(--fg)] md:mt-[6px] md:text-[19px]">
-          {title}
-        </h2>
-        {body !== null && (
-          <p id={bodyId} className="m-0 mt-[6px] text-pretty text-[14px] leading-[1.55] md:text-[13.5px]">
-            {body}
-          </p>
-        )}
-        {lit !== null && <span id={litId} className="sr-only">{tourCopy.litAria(lit)}</span>}
-        <span aria-live="polite" aria-atomic="true" className="sr-only" data-tour-announce>
-          {moved && (
-            <>
-              {kicker}. {title}
-            </>
-          )}
-        </span>
-
-        {children}
-
-        <div className="mt-[14px] flex items-center justify-between gap-[12px]">
-          {/* The lone card hides the diamonds; the row keeps its label for a screen reader. */}
-          <span role="img" aria-label={tourCopy.progressAria(index + 1, count)} className={lone ? "sr-only" : "flex items-center gap-[6px]"}>
-            {!lone &&
-              stops.map((s, i) => (
-                <span
-                  key={s.key}
-                  aria-hidden
-                  className={`rotate-45 ${i === index ? "h-[8px] w-[8px] bg-[color:var(--accent)]" : i < index ? "h-[6px] w-[6px] bg-[color-mix(in_oklab,var(--accent)_45%,transparent)]" : "h-[6px] w-[6px] bg-[color:var(--border-strong)]"}`}
-                />
-              ))}
-          </span>
-          {/* `ml-auto`: the lone card's sr-only label leaves the flow, so the presses would start at the left. */}
-          <span className="ml-auto flex flex-none gap-[8px]">
-            {index > 0 && (
-              <button
-                type="button"
-                onClick={() => go(index - 1)}
-                className="h-[44px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] md:h-[32px] md:rounded-[8px] md:px-[12px] md:text-[12.5px]"
-              >
-                {tourCopy.back}
-              </button>
-            )}
+        <div ref={contentRef} className="flex flex-col">
+          <div className="flex items-center justify-between gap-[10px]">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[color:var(--accent-text)]">{kicker}</span>
             <button
-              ref={nextRef}
               type="button"
-              onClick={() => (last ? onEnd() : go(index + 1))}
-              className="h-[44px] rounded-[10px] border-0 bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[32px] md:rounded-[8px] md:px-[14px] md:text-[12.5px]"
+              aria-label={lone ? toursCopy.lone.close : tourCopy.skip}
+              onClick={onEnd}
+              className="-my-[10px] -mr-[12px] h-[44px] w-[44px] flex-none rounded-[8px] text-[15px] text-[color:var(--fg-faint)] focus-visible:text-[color:var(--fg)] focus-visible:shadow-[0_0_0_2px_var(--accent)] focus-visible:outline-none md:-my-[6px] md:-mr-[8px] md:h-[32px] md:w-[32px] md:text-[13px]"
             >
-              {last ? tourCopy.finish : tourCopy.next}
+              ✕
             </button>
+          </div>
+          <h2 id={titleId} className="m-0 mt-[8px] font-display text-[20px] font-semibold leading-[1.2] text-[color:var(--fg)] md:mt-[6px] md:text-[19px]">
+            {title}
+          </h2>
+          {body !== null && (
+            <p id={bodyId} className="m-0 mt-[6px] text-pretty text-[14px] leading-[1.55] md:text-[13.5px]">
+              {body}
+            </p>
+          )}
+          {lit !== null && <span id={litId} className="sr-only">{tourCopy.litAria(lit)}</span>}
+          <span aria-live="polite" aria-atomic="true" className="sr-only" data-tour-announce>
+            {moved && (
+              <>
+                {kicker}. {title}
+              </>
+            )}
           </span>
+
+          {children}
+
+          <div className="mt-[14px] flex items-center justify-between gap-[12px]">
+            {/* The lone card hides the diamonds; the row keeps its label for a screen reader. */}
+            <span role="img" aria-label={tourCopy.progressAria(index + 1, count)} className={lone ? "sr-only" : "flex items-center gap-[6px]"}>
+              {!lone &&
+                stops.map((s, i) => (
+                  <span
+                    key={s.key}
+                    aria-hidden
+                    className={`rotate-45 ${i === index ? "h-[8px] w-[8px] bg-[color:var(--accent)]" : i < index ? "h-[6px] w-[6px] bg-[color-mix(in_oklab,var(--accent)_45%,transparent)]" : "h-[6px] w-[6px] bg-[color:var(--border-strong)]"}`}
+                  />
+                ))}
+            </span>
+            {/* `ml-auto`: the lone card's sr-only label leaves the flow, so the presses would start at the left. */}
+            <span className="ml-auto flex flex-none gap-[8px]">
+              {index > 0 && (
+                <button
+                  type="button"
+                  onClick={() => go(index - 1)}
+                  className="h-[44px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] md:h-[32px] md:rounded-[8px] md:px-[12px] md:text-[12.5px]"
+                >
+                  {tourCopy.back}
+                </button>
+              )}
+              <button
+                ref={nextRef}
+                type="button"
+                onClick={() => (last ? onEnd() : go(index + 1))}
+                className="h-[44px] rounded-[10px] border-0 bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[32px] md:rounded-[8px] md:px-[14px] md:text-[12.5px]"
+              >
+                {last ? tourCopy.finish : tourCopy.next}
+              </button>
+            </span>
+          </div>
         </div>
         {after}
       </section>

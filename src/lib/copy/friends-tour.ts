@@ -13,8 +13,6 @@ export const FRIENDS_TOUR_HREF = `/friends?${TOUR_PARAM}=1`;
 
 export type FriendsTourStop = "head" | "add" | "requests" | "friends" | "pods";
 
-const COUNTS = ["One", "Two", "Three", "Four", "Five"] as const;
-
 export const friendsTourCopy = {
   steps: {
     head: {
@@ -58,19 +56,5 @@ export const friendsTourCopy = {
     friends: 'your friends',
     pods: 'Pods',
   },
-  /** Stop 1's foot, counted from the stops this run has (decision 4): one full string per count. */
-  foot: {
-    One: 'One stop · ✕ skips the tour',
-    Two: 'Two stops · ✕ skips the tour',
-    Three: 'Three stops · ✕ skips the tour',
-    Four: 'Four stops · ✕ skips the tour',
-    Five: 'Five stops · ✕ skips the tour',
-  },
-  /** The last stop's foot, and the Pods catch-up's (`CATCH-UP.md`). */
-  again: 'See this tour again from About › Friends.',
 } as const;
 
-/** Stop 1's foot for a run of `count` stops (1 to 5). */
-export function friendsTourFoot(count: number): string {
-  return friendsTourCopy.foot[COUNTS[Math.min(Math.max(count, 1), COUNTS.length) - 1]];
-}

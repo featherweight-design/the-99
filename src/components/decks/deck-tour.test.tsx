@@ -4,7 +4,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
-import { deckTourCopy, deckTourFoot, deckTourHref } from "../../lib/copy/deck-tour";
+import { deckTourCopy, deckTourHref } from "../../lib/copy/deck-tour";
+import { tourCopy } from "../../lib/copy/discovery";
 
 const nav = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
@@ -86,12 +87,12 @@ describe("DeckTour", () => {
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.next.title);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("deck");
-    expect(within(card()).getByText(deckTourFoot(6))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
   });
 
-  it("walks the six stops in page order, the last foot pointing at About › Decks", async () => {
+  it("walks the six stops in page order, the last card ending at its buttons", async () => {
     render(<Deck />);
     await arrive();
     for (const key of ["next", "mix", "deck", "analysis", "tuning"] as const) {
@@ -99,21 +100,21 @@ describe("DeckTour", () => {
       next();
     }
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.games.title);
-    expect(within(card()).getByText(deckTourCopy.again)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
-  it("drops the next step on a finished deck, and stop 1's foot counts the five left (decisions 3 and 4)", async () => {
+  it("drops the next step on a finished deck, and stop 1 keeps the skip foot (decision 3)", async () => {
     render(<Deck next={false} />);
     await arrive();
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.mix.title);
-    expect(within(card()).getByText(deckTourFoot(5))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
   });
 
   it("drops a missing mix box too, and opens on the tabs", async () => {
     render(<Deck next={false} mix={false} />);
     await arrive();
     expect(card()).toHaveAccessibleName(deckTourCopy.steps.deck.title);
-    expect(within(card()).getByText(deckTourFoot(4))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
   });
 
   it("claims nothing until the tab row draws, then opens", async () => {

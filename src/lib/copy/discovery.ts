@@ -115,18 +115,20 @@ export const showcaseCopy = {
  * Written for you (R2b): the spenders the welcome sheet lists. The first five are the credits entry's caption lines as
  * they rendered while every switch they followed was retired (always on), held here now the About catalog is retiring;
  * Upgrade this precon is written here and listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`).
+ * `tour` is the row's chip on the first-run tour's Credits stop (Hugh's walkthrough, 2026-11-29); `short` stays the
+ * sheet's and the landing page's pill.
  */
 export const writtenForYouCopy = {
   rows: [
-    { id: 'overview', name: 'Overview', where: 'A deck’s Analysis tab', what: 'Reads the whole list and says what the deck does and how it wins.', cost: '1 credit each', short: 'each' },
-    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, your notes and the list.', cost: '1 credit per run', short: 'per run' },
-    { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run' },
-    { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search' },
-    { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read' },
+    { id: 'overview', name: 'Overview', where: 'A deck’s Analysis tab', what: 'Reads the whole list and says what the deck does and how it wins.', cost: '1 credit each', short: 'each', tour: '1 per deck' },
+    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, your notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run' },
+    { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run' },
+    { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run' },
+    { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run' },
     // The one 2-credit tool: the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run` does; the five
     // 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
-    { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run' },
+    { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run' },
   ],
   /** The `suggested` row's words while the reader's SUGGESTED_CHANGES_V2_ENABLED is on (Hugh 2026-10-30): v2 asks how many
    *  cards to change, up to 20 (`MAX_COUNT`), and costs 1 credit for 1 to 10 changes and 2 for more than 10.
@@ -135,6 +137,7 @@ export const writtenForYouCopy = {
     what: SUGGESTED_V2_LINE,
     cost: suggestedChangesV2Cost,
     short: '1 or 2 per run',
+    tour: '1 - 2 per run',
   },
   free: 'Finding a deck’s bracket is free, and so is reopening a past Help me choose.',
 } as const;
@@ -213,6 +216,8 @@ export const tourCopy = {
   next: 'Next',
   finish: 'Finish',
   litAria: (control: string) => `Pointing at ${control}.`,
+  /** Step 1's foot on every tour (Hugh's walkthrough, 2026-11-29): no stop count, no time. */
+  skipFoot: 'Close to skip',
   lit: {
     collection: 'Add your collection',
     /** The tour taken again on a dashboard (R3·2): step 1 points at the Collection slot. */
@@ -230,39 +235,28 @@ export const tourCopy = {
       title: 'Start with what you own',
       body: 'Everything here is built from your collection. Drop in a file from ManaBox, Moxfield, Archidekt or Deckbox.',
       /** The middle part is the shipped `Precons I own`, drawn in `--fg` 600. */
-      precons: { lead: 'No file?', rest: 'adds every card in the boxes you have, at their own printings.' },
-      foot: 'Six stops · about a minute · ✕ skips the tour',
-      /** With the Credits stop or the Install stop: seven. */
-      footSeven: 'Seven stops · about a minute · ✕ skips the tour',
-      /** With both: eight (install onboarding G3, /copy-review 2026-11-14). */
-      footEight: 'Eight stops · about a minute · ✕ skips the tour',
+      precons: { lead: 'No file?', rest: 'adds every card in the boxes you have. Scan your cards or Add cards by hand to add your collection manually.' },
       /** The tour taken again with the nav unlocked (R3·2); a locked dashboard keeps `body`. /copy-review 2026-10-17. */
       replayBody: 'Everything here is built from your collection. Drop in a new file whenever it changes.',
     },
     commanders: {
       place: 'Commanders',
       title: 'See what you could build',
-      body: 'Every commander your cards can lead, ranked by how much of the 99 you already own. It opens once your cards are in.',
-      picture: 'Commanders, once your cards are in',
+      body: 'Browse every commander in your collection, ranked by how much of the 99 you already own. Unlocked once you import your collection.',
       pictureAlt: 'Commanders, on a real collection',
-      /** Unlocked replay (R3·2): the shipped body less its lock sentence, and a caption with no lock in it. */
-      replayBody: 'Every commander your cards can lead, ranked by how much of the 99 you already own.',
-      replayPicture: 'Commanders, on someone else’s cards',
+      /** Unlocked replay (R3·2): the shipped body less its lock sentence. */
+      replayBody: 'Browse every commander in your collection, ranked by how much of the 99 you already own.',
     },
     decks: {
       place: 'Decks',
-      title: 'Build it, tune it, play it',
-      body: 'Pick a commander and the 99 is assembled from your cards. Then tune it, track it and log the games it plays.',
-      picture: 'A deck, once you build one',
+      title: 'Build it, play it, tune it',
+      body: 'Import your existing decks or pick a commander to lead a new one. The 99 is assembled from your collection and other EDH Recommendations. Then analyze it, fine tune it, and log some games.',
       pictureAlt: 'A deck page, on a real deck',
-      /** Unlocked replay (R3·2). */
-      replayPicture: 'A deck, built by someone else',
     },
     buying: {
       place: 'Buying',
-      title: 'Know what it’s missing',
-      body: 'Each deck’s Shopping lists the cards you still need and what they cost, with one link to buy them. It lives inside Decks.',
-      picture: 'Shopping, inside every deck',
+      title: 'When something’s missing',
+      body: 'Each deck’s Shopping lists the cards you still need and what they cost, with one link to buy them.',
       pictureAlt: 'A deck’s Shopping, on a real deck',
     },
     /**
@@ -279,13 +273,13 @@ export const tourCopy = {
     look: {
       place: 'Your look',
       title: 'Pick your look',
-      body: 'Six themes, one for every playmat. Change it any time in your account menu, under Theme.',
+      body: 'Six themes to match your playmat. Change it any time in your account menu, under Theme.',
     },
     whatsNew: {
       place: 'What’s new',
-      title: 'New things land here',
+      title: 'News lands here',
       /** Dropped when Home draws no line to light (R3 gap 6). */
-      body: 'When the app learns something, one line on Home says so. This one opens About: every tool, mark and figure, by screen.',
+      body: 'As updates are released or you have a notification, we’ll let you know on the Home page. This one opens the About page, which tells you more about every part of The 99.',
       noteLead: 'There are a lot of Magic: The Gathering apps out there and a lot of them do really great things…',
       notePress: 'Read the note ›',
     },

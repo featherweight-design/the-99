@@ -62,9 +62,9 @@ function markSpentHere(account: string | null | undefined) {
 
 /**
  * What a step's card says. The checklist's tour is the shipped copy. The tour taken again on a dashboard (R3·2, plan
- * decision 6) points step 1 at the Collection slot and drops the precon line, and its captions follow the shell's own
- * `locked`: a dashboard with decks and no cards still draws a locked nav, so it keeps the `once your cards are in`
- * captions, and only an unlocked nav takes the replay's. The Install stop's body follows the slot's ask (`install`).
+ * decision 6) points step 1 at the Collection slot and drops the precon line, and its Commanders body follows the shell's
+ * own `locked`: a dashboard with decks and no cards still draws a locked nav, so it keeps the lock sentence, and only an
+ * unlocked nav drops it. The Install stop's body follows the slot's ask (`install`).
  */
 export function stepCopy(step: Step, mode: TourMode, navLocked: boolean | null, install: InstallKind | null = null) {
   const unlocked = navLocked === false;
@@ -75,11 +75,7 @@ export function stepCopy(step: Step, mode: TourMode, navLocked: boolean | null, 
     }
     case "commanders": {
       const s = c.steps.commanders;
-      return unlocked ? { ...s, body: s.replayBody, picture: s.replayPicture } : s;
-    }
-    case "decks": {
-      const s = c.steps.decks;
-      return unlocked ? { ...s, picture: s.replayPicture } : s;
+      return unlocked ? { ...s, body: s.replayBody } : s;
     }
     case "install": {
       const s = c.steps.install;
@@ -323,20 +319,15 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
               {c.steps.collection.precons.rest}
             </p>
           )}
-          <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-            {[c.steps.collection.foot, c.steps.collection.footSeven, c.steps.collection.footEight][(run ? 1 : 0) + (ask ? 1 : 0)]}
-          </p>
+          <p className="m-0 mt-[10px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{c.skipFoot}</p>
         </>
       )}
 
-      {picture && "picture" in copy && (
-        <>
-          <div className="mt-[12px] h-[128px] shrink-0 overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] md:h-[118px]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a checked-in capture, sized by its box */}
-            <img src={picture.src} alt={copy.pictureAlt} className="block h-full w-full object-cover" style={{ objectPosition: step.picture ? PICTURE_FOCUS[step.picture] : undefined }} />
-          </div>
-          <span className="mt-[6px] font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.picture}</span>
-        </>
+      {picture && "pictureAlt" in copy && (
+        <div className="mt-[12px] h-[128px] shrink-0 overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] md:h-[118px]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a checked-in capture, sized by its box */}
+          <img src={picture.src} alt={copy.pictureAlt} className="block h-full w-full object-cover" style={{ objectPosition: step.picture ? PICTURE_FOCUS[step.picture] : undefined }} />
+        </div>
       )}
 
       {step.key === "credits" && run && (

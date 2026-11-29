@@ -51,7 +51,7 @@ export function lotFacts(state: WelcomeState, now: Date, free: number): WelcomeF
 }
 
 /** One of the rows, drawn as name, where and cost; `tryHref` is the shipped resolver's landing, or null. */
-export type SheetRow = { id: WrittenRow["id"] | (typeof welcomeFreeCopy.rows)[number]["id"]; name: string; where: string; short: string; cost: string; tryHref: string | null };
+export type SheetRow = { id: WrittenRow["id"] | (typeof welcomeFreeCopy.rows)[number]["id"]; name: string; where: string; short: string; cost: string; tryHref: string | null; tour?: string };
 
 /**
  * The sheet's list, by the reader's deck state (README R2, "Try it"):
@@ -122,7 +122,7 @@ export function welcomeSheet(input: {
             : state && (state.kind === "deck" || state.kind === "page")
               ? state.href
               : null;
-    return { id: r.id, name: r.name, where: r.where, short: r.short, cost: r.cost, tryHref };
+    return { id: r.id, name: r.name, where: r.where, short: r.short, cost: r.cost, tryHref, tour: r.tour };
   };
   if (input.cards === 0) {
     return { shape: "locked", lead: [], line: { kind: "lock", text: refreshCopy.firstRun.step2Locked }, rows: input.written.map((r) => row(r, false)), freeLine, free: free(false) };
@@ -142,5 +142,6 @@ export function welcomeSheet(input: {
  * sheet: no `Where they work` is drawn then, so the tour has nothing to point at and runs without the stop.
  */
 export function tourCreditsFor(sheet: WelcomeSheet | null): TourCredits | null {
-  return sheet ? [...sheet.lead, ...sheet.rows].map(({ id, name, short, cost }) => ({ id, name, short, cost })) : null;
+  // The tour's chip is the row's `tour` form (`1 per deck`), not the sheet's bare `short` pill.
+  return sheet ? [...sheet.lead, ...sheet.rows].map(({ id, name, short, tour, cost }) => ({ id, name, short: tour ?? short, cost })) : null;
 }

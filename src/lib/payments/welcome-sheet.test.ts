@@ -159,8 +159,10 @@ describe("tourCreditsFor", () => {
     const s = welcomeSheet({ written: rows, cards: 12, decks: 0, groups: groups(null) })!;
     const list = tourCreditsFor(s)!;
     expect(list.map((r) => r.id)).toEqual([...s.lead, ...s.rows].map((r) => r.id));
-    expect(list.find((r) => r.id === "upgrade")).toEqual({ id: "upgrade", name: writtenForYouCopy.rows[5].name, short: writtenForYouCopy.rows[5].short, cost: writtenForYouCopy.rows[5].cost });
+    expect(list.find((r) => r.id === "upgrade")).toEqual({ id: "upgrade", name: writtenForYouCopy.rows[5].name, short: writtenForYouCopy.rows[5].tour, cost: writtenForYouCopy.rows[5].cost });
     expect(Object.keys(list[0]).sort()).toEqual(["cost", "id", "name", "short"]);
+    // Each chip is the row's tour form, never the sheet's bare pill (Hugh's walkthrough, 2026-11-29).
+    expect(list.map((r) => r.short)).toEqual([...s.lead, ...s.rows].map((r) => writtenForYouCopy.rows.find((w) => w.id === r.id)!.tour));
     // The free block never reaches the tour: it lists only what spends a credit.
     expect(list.some((r) => r.id === "consider" || r.id === "find-a-deck")).toBe(false);
     expect(tourCreditsFor(null)).toBeNull();

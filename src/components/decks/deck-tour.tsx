@@ -9,7 +9,7 @@
 //
 // Mounted by the deck page on the reader's own deck only, with `due` from the server: the tour unspent.
 
-import { deckTourCopy, deckTourFoot, type DeckTourStop } from "../../lib/copy/deck-tour";
+import { deckTourCopy, type DeckTourStop } from "../../lib/copy/deck-tour";
 import { PageTour, type PageTourStop } from "../tour/page-tour";
 
 /** Every stop, in page order. All are lit as slots, with the card under the control. */
@@ -30,7 +30,6 @@ export function DeckTour({ due }: { due: boolean }) {
       ready
       stops={DECK_TOUR_STOPS}
       copy={deckTourCopy}
-      foot={deckTourFoot}
       // The tab row is always drawn; the boxes above it may not be.
       waitFor="tour:deck-deck"
     />

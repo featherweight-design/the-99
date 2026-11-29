@@ -2,7 +2,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
-import { collectionTourCopy, collectionTourFoot } from "../../lib/copy/collection-tour";
+import { collectionTourCopy } from "../../lib/copy/collection-tour";
+import { tourCopy } from "../../lib/copy/discovery";
 
 const nav = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
@@ -81,7 +82,7 @@ describe("CollectionTour", () => {
     expect(card()).toHaveAccessibleName(collectionTourCopy.steps.cards.title);
     expect(spend).toHaveBeenCalledTimes(1);
     expect(spend).toHaveBeenCalledWith("collection");
-    expect(within(card()).getByText(collectionTourFoot(6))).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.skipFoot)).toBeInTheDocument();
     await act(async () => {});
     expect(takeVisit).toHaveBeenCalledTimes(1);
   });
@@ -114,7 +115,7 @@ describe("CollectionTour", () => {
     expect(card()).toBeInTheDocument();
   });
 
-  it("walks the six stops in strip order, the last foot pointing at About", async () => {
+  it("walks the six stops in strip order, the last card ending at its buttons", async () => {
     render(<Collection />);
     await arrive();
     for (const key of ["cards", "sets", "proxies", "history", "wishlist"] as const) {
@@ -122,7 +123,7 @@ describe("CollectionTour", () => {
       fireEvent.click(within(card()).getByRole("button", { name: /^Next$/ }));
     }
     expect(card()).toHaveAccessibleName(collectionTourCopy.steps.add.title);
-    expect(within(card()).getByText(collectionTourCopy.again)).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
   });
 
   it("never claims twice in one tab when storage is blocked", async () => {
