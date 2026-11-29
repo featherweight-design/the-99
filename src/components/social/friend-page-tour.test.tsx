@@ -232,3 +232,25 @@ describe("the Decks and Spares catch-ups (CATCH-UP.md)", () => {
     expect(spend).not.toHaveBeenCalledWith("friendDecks", expect.anything());
   });
 });
+
+describe("a run with no stops (decision 21)", () => {
+  it("neither opens nor is spent, though it is due", async () => {
+    const { PageTour } = await import("../tour/page-tour");
+    render(
+      <TargetsProvider>
+        <Lit id="tour:friend-wishlist" label="Wishlist" />
+        <PageTour tour="friendPage" due ready stops={[]} copy={{ steps: {}, lit: {} }} waitFor="tour:friend-wishlist" />
+      </TargetsProvider>,
+    );
+    await arrive();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(spend).not.toHaveBeenCalled();
+  });
+
+  it("a catch-up owed for a tab at 0 plays nothing and spends nothing", async () => {
+    render(<FriendPage due={false} has={{ ...ALL, decks: false }} catchUp="friendDecks" />);
+    await arrive();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(spend).not.toHaveBeenCalled();
+  });
+});

@@ -21,6 +21,9 @@ const m = vi.hoisted(() => ({
   loadPrices: vi.fn(),
   readerStoreForPage: vi.fn(async (): Promise<string> => "manapool"),
   resolveTradeBack: vi.fn(async (): Promise<{ href: string; label: string } | null> => null),
+  readPageTours: vi.fn(),
+  tourProps: vi.fn(),
+  captureServerError: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => m.pathname,
@@ -50,6 +53,18 @@ vi.mock("../../../../lib/decks/price-query", () => ({ loadPrices: m.loadPrices }
 vi.mock("../../../../lib/flags/request", () => ({ requestFlags: vi.fn(async () => ({})) }));
 vi.mock("../../../../lib/stores/preference", () => ({ readerStoreForPage: m.readerStoreForPage }));
 vi.mock("../../../../lib/social/decks", () => ({ loadFriendDecks: m.loadFriendDecks }));
+vi.mock("../../../../lib/discovery/page-tours", async (orig) => ({
+  ...(await orig<typeof import("../../../../lib/discovery/page-tours")>()),
+  readPageTours: m.readPageTours,
+}));
+vi.mock("../../../../lib/sentry/capture", () => ({ captureServerError: m.captureServerError }));
+// The tour is tested on its own (`friend-page-tour.test.tsx`); here the layout only has to hand it the right props.
+vi.mock("../../../../components/social/friend-page-tour", () => ({
+  FriendPageTour: (props: unknown) => {
+    m.tourProps(props);
+    return null;
+  },
+}));
 vi.mock("../../../../components/shell/pending-reporter", () => ({ PendingReporter: () => null }));
 vi.mock("../../actions", () => ({ unfriendAction: m.unfriendAction }));
 vi.mock("../../spare-actions", () => ({ offerSpareAction: vi.fn(), answerSpareAction: vi.fn(), answerOfferAction: vi.fn() }));
@@ -97,8 +112,17 @@ beforeEach(() => {
   m.loadHaveIt.mockResolvedValue([]);
   m.unfriendAction.mockReset();
   m.replace.mockReset();
+  m.readPageTours.mockResolvedValue(SEEN());
+  m.tourProps.mockReset();
+  m.captureServerError.mockReset();
 });
 afterEach(cleanup);
+
+const SPENT = new Date("2026-11-20T12:00:00Z");
+/** Every tour and catch-up unspent, with `spent` stamped. */
+const SEEN = (spent: Partial<Record<"collection" | "deck" | "friends" | "pods" | "friendPage" | "friendDecks" | "friendSpares", Date>> = {}) => ({
+  collection: null, deck: null, friends: null, pods: null, friendPage: null, friendDecks: null, friendSpares: null, ...spent,
+});
 
 const DECK = { id: "11111111-1111-4111-8111-111111111111", name: named("Thopter Factory"), commanderName: "Sai, Master Thopterist", partnerName: null, colorIdentity: ["U"], artCropUri: null, built: 99, bodySize: 99 };
 const SPARE = { oracleId: "00000000-0000-4000-8000-0000000000c1", name: "Fixture Card", imageUri: null, typeLine: "Creature", colorIdentity: ["G"], spare: 2, onWishlist: true };
@@ -257,6 +281,55 @@ describe("a friend's page group", () => {
   it("is not found for a friend whose decks cannot be read for the reader", async () => {
     m.loadFriendDecks.mockResolvedValue(null);
     await expect(FriendDecksPage({ params: params() })).rejects.toThrow("NOT_FOUND");
+  });
+});
+
+describe("a friend's page tour, as the layout mounts it (walkthroughs PR F)", () => {
+  beforeEach(() => {
+    m.loadFriendSpareList.mockResolvedValue({ pods: [], lines: [SPARE], wishlist: true });
+    m.loadFriendDecks.mockResolvedValue([DECK]);
+  });
+  const mount = async () => {
+    renderToString(await FriendPageLayout({ children: null, params: params() }));
+    return m.tourProps.mock.calls.at(-1)?.[0] as { due: boolean; catchUp: string | null; has: Record<string, boolean> } | undefined;
+  };
+
+  it("owes the tour on the first friend's page, with no catch-up, and reads the reader's own marks", async () => {
+    const props = await mount();
+    expect(props).toMatchObject({ due: true, catchUp: null, has: { decks: true, spares: true, wishlistEmpty: false } });
+    expect(m.readPageTours).toHaveBeenCalledWith("user_viewer");
+  });
+
+  it("plays the Decks catch-up first when both are owed, one per open (decision 24)", async () => {
+    m.readPageTours.mockResolvedValue(SEEN({ friendPage: SPENT }));
+    expect(await mount()).toMatchObject({ due: false, catchUp: "friendDecks" });
+  });
+
+  it("plays the Spares catch-up once Decks is spent", async () => {
+    m.readPageTours.mockResolvedValue(SEEN({ friendPage: SPENT, friendDecks: SPENT }));
+    expect(await mount()).toMatchObject({ catchUp: "friendSpares" });
+  });
+
+  it("never owes a catch-up for a tab at 0: no decks plays Spares, and nothing with neither", async () => {
+    m.readPageTours.mockResolvedValue(SEEN({ friendPage: SPENT }));
+    m.loadFriendDecks.mockResolvedValue([]);
+    expect(await mount()).toMatchObject({ catchUp: "friendSpares", has: { decks: false } });
+    m.loadFriendSpareList.mockResolvedValue({ pods: [], lines: [], wishlist: true });
+    expect(await mount()).toMatchObject({ catchUp: null, has: { decks: false, spares: false } });
+  });
+
+  it("plays nothing once both catch-ups are spent", async () => {
+    m.readPageTours.mockResolvedValue(SEEN({ friendPage: SPENT, friendDecks: SPENT, friendSpares: SPENT }));
+    expect(await mount()).toMatchObject({ due: false, catchUp: null });
+  });
+
+  it("mounts no tour when the marks cannot be read, and reports it, rather than failing the page", async () => {
+    const boom = new Error("read failed");
+    m.readPageTours.mockRejectedValue(boom);
+    const html = renderToString(await FriendPageLayout({ children: <p>tab</p>, params: params() }));
+    expect(html).toContain("<p>tab</p>");
+    expect(m.tourProps).not.toHaveBeenCalled();
+    expect(m.captureServerError).toHaveBeenCalledWith("friend-page.page-tours-read", boom);
   });
 });
 

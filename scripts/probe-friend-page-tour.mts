@@ -1,6 +1,6 @@
 // pnpm probe:friend-page-tour (run: tsx scripts/probe-friend-page-tour.mts): a friend's page tour and its Decks and
-// Spares catch-ups (walkthroughs plan, PR F) in a real browser, at 1300x900 and 390x844, on the reader's first friend's
-// page. Per width:
+// Spares catch-ups (walkthroughs plan, PR F) in a real browser, at 1300x900 and 390x844, on the friend `PROBE_FRIEND_PUBLIC_ID`
+// names, else the reader's friend with the lowest public id. Per width:
 //   1. with the account's marks reset, the first visit to the friend's page opens the tour on stop 1, and its progress
 //      reads `Step 1 of N`, N the stops walked: Wishlist always, Decks only when the friend shares a deck, Spares only
 //      when the reader is shown a spare (decisions 19 and 20);

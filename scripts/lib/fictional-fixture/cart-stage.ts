@@ -1,7 +1,7 @@
 // The cart stage: the all-decks cart's By friend (Small items 7, item 6), written in a SECOND step, after the Friends
 // frames are shot, so Friends stays as its board draws it (one friend, Alex, in one pod). Four more friends (Torin,
-// Merek, Varic, Zev) in two pods, sharing spares of cards the player's decks are missing, and three asks to Torin
-// through the app's own writes. It runs once on a base stage's account; a rerun starts from the base stage again.
+// Merek, Varic, Zev) in two pods, sharing spares of cards the player's decks are missing, three asks to Torin through
+// the app's own writes, and one shared deck of Torin's (a raw insert, then the app's `commitVersion`). It runs once on a base stage's account; a rerun starts from the base stage again.
 import { assertFixtureOnly, friendId, readFaces, type Ctx } from "./context";
 import type { FRIEND_NAMES } from "./names";
 import { PLAYER_NAME, POD_NAMES, TORIN_DECK_NAME } from "./names";
