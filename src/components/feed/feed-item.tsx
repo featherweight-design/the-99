@@ -492,6 +492,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
             <PersonText text={fs.receiptLine(shareAsk.displayName)} />{" "}
             <Link href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} data-feed-receipt-link className="text-[color:var(--accent-text)] no-underline">
               <PersonText text={fs.receiptLink(shareAsk.displayName)} />
+              <PendingReporter href={`/friends/${encodeURIComponent(shareAsk.publicId)}`} />
             </Link>
           </>
         ),

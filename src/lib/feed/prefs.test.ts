@@ -230,6 +230,7 @@ describe("loadNewsSettings (Settings' news section)", () => {
       { kind: "price-drop", on: true },
       { kind: "trade-match", on: true },
       { kind: "spare-request", on: true },
+      { kind: "spare-share", on: true },
       { kind: "trade", on: true },
       { kind: "combo", on: true },
     ]);
@@ -238,7 +239,7 @@ describe("loadNewsSettings (Settings' news section)", () => {
   it("offers trade matches and spare requests (SOCIAL_FRIENDS_ENABLED is retired)", async () => {
     const { q } = reader({});
     const rows = await loadNewsSettings("u", env(), q);
-    expect(rows.map((r) => r.kind)).toEqual(["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "trade", "combo"]);
+    expect(rows.map((r) => r.kind)).toEqual(["new-set", "new-precon", "price-drop", "trade-match", "spare-request", "spare-share", "trade", "combo"]);
   });
 
   it("lists New precon with its stored choice", async () => {
@@ -249,6 +250,7 @@ describe("loadNewsSettings (Settings' news section)", () => {
       { kind: "price-drop", on: false },
       { kind: "trade-match", on: false },
       { kind: "spare-request", on: true },
+      { kind: "spare-share", on: true },
       { kind: "trade", on: true },
       { kind: "combo", on: true },
     ]);
