@@ -54,6 +54,11 @@ export function builtLeaving(dryRows: readonly HistoryRow[], entries: readonly B
     lowered.set(keyOf(r), qty(r.before));
   }
   if (copies === 0) return null;
+  // A holding a correction moved copies out of is tracked too: its lots carry to the holding they landed on.
+  const tracked = new Set(lowered.keys());
+  for (const e of entries) {
+    for (const r of e.rows ?? []) if (r.moved) tracked.add(keyOf({ ...r, ...r.moved.from }));
+  }
   const lots = new Map<string, Lot[]>();
   for (const e of entries) {
     // A finish or set correction moves copies, not their source: the row they landed on starts from the lots of the
@@ -69,7 +74,7 @@ export function builtLeaving(dryRows: readonly HistoryRow[], entries: readonly B
       const before = r.moved ? r.moved.quantity : qty(r.before);
       const after = qty(r.after);
       if (r.moved) lots.set(key, carried.get(key) ?? []);
-      if (!lowered.has(key) && !r.moved) continue;
+      if (!tracked.has(key) && !r.moved) continue;
       const held = lots.get(key) ?? [];
       if (after > before) held.push({ source: e.source, n: after - before });
       else if (after < before) takeNewest(held, before - after);
