@@ -68,4 +68,4 @@ export function wordHoles(rows: readonly CopyRow[]): string[] {
  * lowering it is a one-line edit here when a PR splits some into named keys. A new hole that hides words is a new leaf
  * shape to split instead (two keys, or the text inline).
  */
-export const WORD_HOLE_BASELINE = 593;
+export const WORD_HOLE_BASELINE = 589;
