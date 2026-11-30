@@ -1,0 +1,1 @@
+ALTER TABLE "user_prefs" ADD COLUMN "tester_note_seen_at" timestamp with time zone;

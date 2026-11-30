@@ -29,6 +29,8 @@ import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
 import { loadHomeFriends, type HomeFriends } from "../lib/social/home-friends";
 import { readTourSeen, tourDue } from "../lib/discovery/tour";
+import { testerNoteDue } from "../lib/discovery/tester-note";
+import { TesterNote } from "../components/about/reference/tester-note";
 import { aboutLine } from "../lib/about/notice";
 import { visibleSections } from "../lib/about/pages-visible";
 import { aboutSeen } from "../lib/about/read";
@@ -404,6 +406,16 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // SAME token, and closes nothing, because no fresh visit marked anything seen (`PushLanding`).
   const pushVisit = push ? randomUUID() : null;
 
+  // The card-shop tester's note: read per request, outside the cached payload, because a flyer group's membership moves
+  // no data stamp (a cached answer could not see a reader added after the entry was stored). Spending it as it opens
+  // does retire the cache, through the `user_prefs` stamp trigger. A failed read draws no note.
+  let testerNote = false;
+  try {
+    testerNote = await testerNoteDue(userId);
+  } catch {
+    recordSoftFailure();
+  }
+
   if (data.firstRun) {
     const firstRun = (
       <FirstRunChecklist
@@ -428,7 +440,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     );
     // No feed provider on a first run, so a landing opens nothing here; it still strips the address and closes what was
     // delivered, since this visit marks the feed seen too.
-    return pushVisit ? <>{firstRun}<PushLanding visit={pushVisit} /></> : firstRun;
+    const body = testerNote ? <>{firstRun}<TesterNote tourDue={data.tourDue} /></> : firstRun;
+    return pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
   }
 
   // A precon pick's receipt (no-collection entry S5): read per request from the ledger, outside the cached payload,
@@ -475,10 +488,12 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     />
   );
   // On the dashboard the tour runs on the real app, and is never due: only asked for.
-  const page = receipt ? <><PreconPickReceipt receipt={receipt} />{dashboard}</> : dashboard;
+  const withReceipt = receipt ? <><PreconPickReceipt receipt={receipt} />{dashboard}</> : dashboard;
   // The tour taken again (R3·2, plan decision 6): `/?tour=1` starts it whatever `tour_seen_at` says; the client reads and
   // strips the parameter itself.
   // The check-in (flyer trial PR 6) asks for itself after the page settles: its due test is outside the cached payload.
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
+  // Never due for the tour here, so the note's button reads "Close".
+  const page = testerNote ? <>{withReceipt}<TesterNote tourDue={false} /></> : withReceipt;
   return feedbackEnabled(env) ? <>{page}{tour}<CheckInPrompt /></> : <>{page}{tour}</>;
 }

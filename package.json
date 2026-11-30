@@ -498,6 +498,7 @@
     "fetch:fonts": "tsx scripts/fetch-fonts.mts",
     "probe:font-parity": "node scripts/probe-font-parity.mjs",
     "probe:onboarding": "node scripts/probe-onboarding.mjs",
+    "probe:tester-note": "node scripts/probe-tester-note.mjs",
     "probe:tour": "node scripts/probe-tour.mjs",
     "probe:fan-content-notice": "node scripts/probe-fan-content-notice.mjs",
     "probe:strategy-focus": "node scripts/probe-strategy-focus.mjs",
