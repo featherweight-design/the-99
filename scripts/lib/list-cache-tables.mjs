@@ -96,6 +96,10 @@ export const PER_REQUEST_READS = {
   // read fresh beside the feed; a post's sale moves no key Home has.
   // The reader's zone, from the browser's cookie (drop alerts PR 1): a request header, no table, and no stamp could cover it;
   // the Upcoming drops words are drawn from it fresh on every request.
+  // The card-shop tester's thank-you note (addendum-tester-note): whether the reader is in a flyer-fed flag group and has not
+  // opened it. Flyer-group membership moves no stamp, so a cached answer could not see a reader added after the entry was
+  // stored. Read per request outside the cached payload; opening the note writes `user_prefs`, whose trigger retires the entry.
+  "src/lib/discovery/tester-note.ts": "Home's tester note reads the reader's flyer-group membership and its spent stamp fresh on every request; a membership change moves no key Home has",
   "src/lib/zone/server.ts": "Home's drop times are drawn in the zone the browser's cookie names, read fresh on every request; it is no table and moves no key Home has",
   "src/lib/feed/upcoming.ts": "Home's Upcoming drops read the announcements with a sale ahead and the reader's dismissals fresh on every request; a new drop moves no key Home has",
   "src/lib/feed/home.ts": "Home's What's new and lead story read feed_items and the catalog kinds fresh on every request; a new item moves no key Home has",

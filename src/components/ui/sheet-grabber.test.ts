@@ -27,6 +27,7 @@ const ALLOWED: Record<string, [number, string]> = {
   "components/decks/cart/cart-filter-sheet.tsx": [1, "38 wide, dashed ink"],
   "components/decks/got-it-confirm.tsx": [1, "36 wide, dashed ink"],
   "components/about/reference/creator-note.tsx": [1, "dashed ink, 8px top margin"],
+  "components/about/reference/tester-note.tsx": [1, "dashed ink, 8px top margin, the creator note's frame"],
   "components/shell/account-menu.tsx": [1, "40 wide but no md:hidden (a phone-only menu)"],
   "components/cards/card-modal-sheet.tsx": [1, "36 wide, inside the interactive grip button"],
 };

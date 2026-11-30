@@ -13,6 +13,7 @@ import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { CreatorFace } from "./creator-face";
 import { noteSignatureFont } from "./note-signature-font";
+import { ITALIC, Paw } from "./note-parts";
 
 // Which letter paragraphs carry a set piece: the third (the questions) and the fifth (it quotes more) are italic, and the
 // diamond rule follows the fourth.
@@ -29,8 +30,6 @@ const SPARKS = [
   ["64%", "14%", 4, 3.4, 0.5],
   ["34%", "12%", 4, 3.9, 1.4],
 ] as const;
-
-const ITALIC = "font-medium italic text-[color:var(--fg)]";
 
 function Quoted({ text }: { text: string }) {
   return (
@@ -59,26 +58,6 @@ function Rule() {
       </svg>
       <span className="h-px flex-1 bg-[color:var(--border-strong)]" />
     </div>
-  );
-}
-
-function Paw() {
-  return (
-    <svg
-      aria-hidden
-      width="58"
-      height="58"
-      viewBox="0 0 58 58"
-      fill="var(--accent)"
-      className="flex-none opacity-[0.85]"
-      style={{ transform: "rotate(-16deg)" }}
-    >
-      <ellipse cx="29" cy="38" rx="14" ry="11.5" />
-      <ellipse cx="11" cy="24" rx="5.5" ry="7.5" transform="rotate(-18 11 24)" />
-      <ellipse cx="22" cy="14" rx="5.5" ry="8" transform="rotate(-6 22 14)" />
-      <ellipse cx="36" cy="14" rx="5.5" ry="8" transform="rotate(6 36 14)" />
-      <ellipse cx="47" cy="24" rx="5.5" ry="7.5" transform="rotate(18 47 24)" />
-    </svg>
   );
 }
 
