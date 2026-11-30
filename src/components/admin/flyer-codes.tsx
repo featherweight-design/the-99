@@ -5,6 +5,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import Link from "next/link";
 import { flyerAdminCopy } from "../../lib/copy/admin";
 import type { FlyerRowView, FlyersView } from "../../lib/admin/flyers-rule";
+import { TESTER_NOTE_PREVIEW } from "../../lib/discovery/tester-note-preview";
 import { FlyerLaunchCsv, FlyerLaunchCsvAlert, useLaunchCsv } from "./flyer-launch-csv";
 import { FlyerLaunchDate } from "./flyer-launch-date";
 import { FlyerNewForm, type FlyerGroupChoice } from "./flyer-new-form";
@@ -97,11 +98,16 @@ export function FlyerCodes({ view, groups = [] }: { view: FlyersView; groups?: r
       <div className="flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] pt-[10px]">
         <h2 className="m-0 text-[15px] font-semibold text-[color:var(--fg)]">{copy.section}</h2>
         <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{view.meta}</small>
-        {!making && (
-          <button type="button" data-testid="flyer-new-open" onClick={() => setMaking(true)} className={`${TEXT_BUTTON} ml-auto cursor-pointer border-0 bg-transparent md:px-0 md:font-normal`}>
-            {copy.newCode}
-          </button>
-        )}
+        <span className="ml-auto flex items-baseline gap-x-[10px]">
+          <Link href={`/?${TESTER_NOTE_PREVIEW.param}=${TESTER_NOTE_PREVIEW.value}`} data-testid="tester-note-preview" className={`${TEXT_BUTTON} md:px-0 md:font-normal`}>
+            {copy.previewNote}
+          </Link>
+          {!making && (
+            <button type="button" data-testid="flyer-new-open" onClick={() => setMaking(true)} className={`${TEXT_BUTTON} cursor-pointer border-0 bg-transparent md:px-0 md:font-normal`}>
+              {copy.newCode}
+            </button>
+          )}
+        </span>
       </div>
       {making && <FlyerNewForm groups={groups} onClose={() => setMaking(false)} />}
       {view.rows.length === 0 && (

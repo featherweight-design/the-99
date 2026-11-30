@@ -13,6 +13,8 @@ const stub = vi.hoisted(() => ({
   homeFriends: vi.fn(),
   inviteCount: vi.fn(),
   tourSeen: null as Date | null,
+  admin: false,
+  noteDue: vi.fn(async (..._a: unknown[]) => false),
   loadFeed: vi.fn(),
   pool: vi.fn(async () => ({ collection: new Map() })),
   feedAfter: vi.fn(() => async () => {}),
@@ -58,6 +60,8 @@ vi.mock("../lib/precons/pick-receipt-read", () => ({ readPickReceipt: stub.recei
 vi.mock("../lib/social/home-friends", () => ({ loadHomeFriends: stub.homeFriends }));
 vi.mock("../lib/invites/read", () => ({ loadInviteCount: stub.inviteCount }));
 vi.mock("../lib/social/rule-zero-home", () => ({ loadHomeTables: async () => [] }));
+vi.mock("../lib/admin/access", async (orig) => ({ ...(await orig<object>()), isAdmin: () => stub.admin }));
+vi.mock("../lib/discovery/tester-note", async (orig) => ({ ...(await orig<object>()), testerNoteDue: stub.noteDue }));
 vi.mock("../lib/discovery/tour", async (orig) => ({
   ...(await orig<object>()),
   readTourSeen: async () => stub.tourSeen,
@@ -77,6 +81,8 @@ const HomePage: typeof RawHomePage = async (...args) => {
   const kids = page.type === Fragment ? ([] as ReactElement[]).concat(page.props.children ?? []) : [];
   return kids.length === 2 && kids[1]?.type === HomeTour ? kids[0] : page;
 };
+const { TesterNote } = await import("../components/about/reference/tester-note");
+const { TESTER_NOTE_PREVIEW } = await import("../lib/discovery/tester-note-preview");
 const { PushLanding } = await import("../components/push/push-landing");
 const { DeletedToast } = await import("../components/landing/deleted-toast");
 
@@ -170,6 +176,48 @@ describe("Home's arrivals banner", () => {
     expect(stub.arrivals).not.toHaveBeenCalled();
   });
 
+});
+
+describe("Home's tester-note preview", () => {
+  const noteIn = (node: unknown): ReactElement<{ preview?: boolean; tourDue: boolean }> | undefined => {
+    const el = node as ReactElement<{ children?: unknown }> | null;
+    if (!el || typeof el !== "object") return undefined;
+    if (el.type === TesterNote) return el as ReactElement<{ preview?: boolean; tourDue: boolean }>;
+    return ([] as unknown[]).concat(el.props?.children ?? []).map(noteIn).find(Boolean);
+  };
+  const visit = async (query: Record<string, string>) => noteIn(await RawHomePage({ searchParams: Promise.resolve(query) }));
+  const ASKED = { [TESTER_NOTE_PREVIEW.param]: TESTER_NOTE_PREVIEW.value };
+
+  beforeEach(() => {
+    stub.admin = false;
+    stub.noteDue.mockReset();
+    stub.noteDue.mockResolvedValue(false);
+  });
+
+  it("shows the note to an admin who asks, as a preview with no tour lead-in, without reading the due state", async () => {
+    stub.admin = true;
+    const note = await visit(ASKED);
+    expect(note?.props.preview).toBe(true);
+    expect(note?.props.tourDue).toBe(false);
+    expect(stub.noteDue).not.toHaveBeenCalled();
+  });
+
+  it("ignores the parameter for anyone who is not an admin", async () => {
+    expect(await visit(ASKED)).toBeUndefined();
+    expect(stub.noteDue).toHaveBeenCalledWith("user_1");
+  });
+
+  it("draws no note for an admin who does not ask", async () => {
+    stub.admin = true;
+    expect(await visit({})).toBeUndefined();
+  });
+
+  it("still draws the real note, not a preview, when it is due and nothing is asked", async () => {
+    stub.noteDue.mockResolvedValue(true);
+    const note = await visit({});
+    expect(note).toBeDefined();
+    expect(note?.props.preview).toBeFalsy();
+  });
 });
 
 describe("Home's precon pick receipt (no-collection entry S5)", () => {

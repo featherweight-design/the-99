@@ -841,6 +841,8 @@ export const flyerAdminCopy = {
   /** The muted line in the empty section's card (READINESS item 3: one sentence, a colon). */
   empty: "No flyer codes yet: make one for a store, then print its flyer.",
   newCode: "New flyer code",
+  /** An admin's link to Home with the card-shop tester note open and nothing spent. */
+  previewNote: "Preview the tester note",
   cols: { store: "Store", code: "Code", signups: "Sign-ups", group: "Group", made: "Made" },
   used: (usedCount: number, capacity: number) => `${usedCount} of ${capacity}`,
   full: "full",

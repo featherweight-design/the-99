@@ -19,6 +19,7 @@ vi.mock("../../app/admin/invites/flyer-actions", () => ({
 import { flyersView, type FlyerCodeRead } from "../../lib/admin/flyers-rule";
 import { FlyerCodes } from "./flyer-codes";
 import { flyerAdminCopy } from "../../lib/copy/admin";
+import { TESTER_NOTE_PREVIEW } from "../../lib/discovery/tester-note-preview";
 import { adminCopy } from "../../lib/copy/admin";
 
 const day = (d: number, m = 10) => new Date(Date.UTC(2026, m - 1, d, 9));
@@ -50,6 +51,11 @@ describe("FlyerCodes", () => {
     expect(off.getAttribute("data-state")).toBe("revoked");
     expect(off.textContent).toContain("revoked Nov 2");
     expect(within(off as HTMLElement).queryByRole("link", { name: "Print" })).toBeNull();
+  });
+
+  it("links the tester note preview to Home with the preview parameter", () => {
+    render(<FlyerCodes view={view} />);
+    expect(screen.getByRole("link", { name: flyerAdminCopy.previewNote }).getAttribute("href")).toBe(`/?${TESTER_NOTE_PREVIEW.param}=${TESTER_NOTE_PREVIEW.value}`);
   });
 
   it("links Print to the code's print page", () => {
