@@ -30,7 +30,7 @@ import { FriendSparesProvider, SparesSheetHost, usePageSpares, type SpareCard } 
 import { rowAsk } from "./friend-spares";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { SparesChassis } from "./spares-chassis";
-import { TradePressBridge, TradesOnTab, type TabTrades } from "./trades-on-tab";
+import { TradePressBridge, TradesOnTab, useNoteAsk, type TabTrades } from "./trades-on-tab";
 import { SparesWantedCallout } from "./spares-wanted-callout";
 import { AskChip, TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
@@ -229,10 +229,11 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
   const tiles = useRef(new Map<string, HTMLButtonElement>());
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
+  const noteAsk = useNoteAsk();
   // The providers wrap the call-out too: its key names the Asked and Accepted chips the tiles draw (addendum-agreed C10).
   return (
     <CardDetailProvider onWishlistWrite={onWishlistWrite}>
-      <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false}>
+      <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false} onAsk={noteAsk ?? undefined}>
         {callout}
         {frame}
         <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">

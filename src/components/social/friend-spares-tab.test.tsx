@@ -295,6 +295,18 @@ describe("the Wanted call-out", () => {
     expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "false"]);
   });
 
+  it("draws Asked in the trade picker on a card asked for on the tab since the page read (the ask revalidates nothing)", async () => {
+    await mount(ON({ trades: TRADES() }));
+    await act(async () => { fireEvent.click(screen.getAllByTestId("spare-tile-press")[0]); });
+    const colins = screen.getAllByTestId("friend-spare-ask").find((b) => b.getAttribute("aria-label")?.includes("Colin"))!;
+    await act(async () => { fireEvent.click(colins); });
+    expect(m.ask).toHaveBeenCalledWith(expect.objectContaining({ friendPublicId: COLIN.publicId, oracleId: GHALTA }));
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /close/i })); });
+    await act(async () => { fireEvent.click(screen.getByTestId("trades-propose")); });
+    const tile = screen.getAllByTestId("trade-pick-tile").find((el) => el.querySelector("[data-ask=requested]"));
+    expect(tile?.textContent).toContain("Fixture Card");
+  });
+
   it("drops the Trade press while a trade is live or an offer is held", async () => {
     await mount(ON({ trades: TRADES({ rows: [tradeRow("accepted")] }) }));
     expect(within(screen.getByTestId("wanted-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
