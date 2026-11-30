@@ -6,8 +6,7 @@
 //   (a) "Start with this precon" opens the start dialog; focus is not on the deck name field (it is on a control).
 //   (b) "New folder" on /decks opens the folder dialog; focus is not on the folder name field.
 //   (c) a deck's Games tab, "Log a game", then the date button opens the date field; focus is not on it.
-// And the rule's other half: a search field still takes focus where it names itself (the deck filter on /decks, opened
-// from its trigger, when the page has one).
+// A search field naming itself with `initialFocusRef` still takes focus; that half is pinned by `dialog.test.tsx`, not here.
 //
 // Read-only: it signs in as the audit account, reads a precon file name and a deck id, presses, and cancels. It writes
 // nothing. Local-dev or any dev server with a database holding at least one precon and one deck of the account.
