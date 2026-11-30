@@ -143,7 +143,7 @@ function FindingItem({
             >
               <span className="border-b border-b-[color:var(--accent)] border-dotted border-[color:var(--accent)]">
                 {finding.combos ? copy.openCombo(finding.count) : copy.open(finding.count)}
-                <span aria-hidden className={`${ARROW_CLASS} md:hidden`}> →</span>
+                <span aria-hidden className={`${ARROW_CLASS} md:hidden`}>{"\u00a0→"}</span>
               </span>
             </button>
           </span>

@@ -1,0 +1,158 @@
+{
+  "feature": "Forward arrow centred on its label (ARROW_CLASS)",
+  "note": "Read-only, as the local-dev audit user. \"Continue to import\" needs an upload, so probe:arrow-center photographs it (PROBE_SHOTS) as its own user instead. Consumers that render only in fixture states are listed by name in the PR.",
+  "out": "contact-sheets/arrow-center",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone-375",
+      "width": 375,
+      "height": 812
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "decks-new",
+      "label": "/decks/new: Help me choose \u2192, Browse precons \u2192, Create deck \u2192 (ArrowLabel)",
+      "view": "src/components/decks/create-picker.tsx",
+      "steps": [
+        {
+          "goto": "/decks/new",
+          "settle": 500
+        },
+        {
+          "goto": "/decks/new",
+          "wait": "text=Help me choose",
+          "settle": 1200
+        }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
+      ]
+    },
+    {
+      "id": "decks-import",
+      "label": "/decks/import: Import deck \u2192 (ArrowLabel)",
+      "view": "src/components/decks/import-entry.tsx",
+      "steps": [
+        {
+          "goto": "/decks/import",
+          "settle": 500
+        },
+        {
+          "goto": "/decks/import",
+          "wait": "text=Import deck",
+          "settle": 1200
+        }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
+      ]
+    },
+    {
+      "id": "about",
+      "label": "/about: Take the tour \u2192 (ArrowLabel)",
+      "view": "src/components/about/pages/about-index.tsx",
+      "steps": [
+        {
+          "goto": "/about",
+          "settle": 500
+        },
+        {
+          "goto": "/about",
+          "wait": "text=Take the tour",
+          "settle": 1200
+        }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
+      ]
+    },
+    {
+      "id": "about-decks",
+      "label": "/about/decks: tool cards, arrow as a flex item (ARROW_CLASS)",
+      "view": "src/components/about/tools/tool-card.tsx",
+      "steps": [
+        {
+          "goto": "/about/decks",
+          "settle": 500
+        },
+        {
+          "goto": "/about/decks",
+          "wait": "text=Take the tour",
+          "settle": 1200
+        },
+        {
+          "scrollTo": "text=Open Stats",
+          "settle": 500
+        }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
+      ]
+    },
+    {
+      "id": "about-collection",
+      "label": "/about/collection: tool cards, arrow as a flex item (ARROW_CLASS)",
+      "view": "src/components/about/tools/tool-card.tsx",
+      "steps": [
+        {
+          "goto": "/about/collection",
+          "settle": 500
+        },
+        {
+          "goto": "/about/collection",
+          "wait": "text=Take the tour",
+          "settle": 1200
+        },
+        {
+          "scrollTo": "text=Upload a file",
+          "settle": 500
+        }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
+      ]
+    },
+    {
+      "id": "deck-roles",
+      "label": "First deck: role counters, e.g. Ramp 13 / 67 over cards \u2192 (ArrowLabel in role-counter-cell)",
+      "view": "src/components/decks/role-counter-cell.tsx",
+      "steps": [
+        {
+          "goto": "/decks",
+          "settle": 500
+        },
+        {
+          "goto": "/decks",
+          "settle": 1500
+        },
+        {
+          "click": "a[href^='/decks/'][href*='-']"
+        },
+        {
+          "wait": "text=/over|rec/",
+          "settle": 1500
+        },
+        {
+          "scrollTo": "text=Ramp"
+        }
+      ]
+    }
+  ]
+}

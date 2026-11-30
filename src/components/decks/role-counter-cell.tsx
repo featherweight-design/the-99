@@ -100,7 +100,7 @@ export function RoleCounterCell({
     !met && justFilled ? "border-border-strong md:border-border" : "border-border";
   const shell =
     "group flex-1 min-w-0 min-h-[62px] md:min-h-[72px] rounded-[7px] md:rounded-[9px] " +
-    "pt-[7px] px-[2px] pb-[6px] md:px-[14px] md:py-[11px] text-center md:text-left " +
+    "pt-[7px] px-0 pb-[6px] md:px-[14px] md:py-[11px] text-center md:text-left " +
     `bg-surface-sunken border ${borderClass}`;
   const interactive =
     " cursor-pointer hover:bg-elevated-hover hover:border-border-strong " +
@@ -184,21 +184,21 @@ export function RoleCounterCell({
         </span>
         {onSeeShelf ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <ArrowLabel>{addPanelCopy.strip.cellLink}</ArrowLabel>
+            <ArrowLabel tightOnPhone>{addPanelCopy.strip.cellLink}</ArrowLabel>
           </span>
         ) : balance ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline"><ArrowLabel>{tuningHubShortcutsCopy.balanceMana}</ArrowLabel></span>
-            <span className="md:hidden"><ArrowLabel>{tuningHubShortcutsCopy.balanceManaShort}</ArrowLabel></span>
+            <span className="hidden md:inline"><ArrowLabel tightOnPhone>{tuningHubShortcutsCopy.balanceMana}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel tightOnPhone>{tuningHubShortcutsCopy.balanceManaShort}</ArrowLabel></span>
           </span>
         ) : seeCards && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <ArrowLabel>{addPanelCopy.strip.cardsLink}</ArrowLabel>
+            <ArrowLabel tightOnPhone>{addPanelCopy.strip.cardsLink}</ArrowLabel>
           </span>
         ) : suggest && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline"><ArrowLabel>{addPanelCopy.strip.suggestLink}</ArrowLabel></span>
-            <span className="md:hidden"><ArrowLabel>{addPanelCopy.strip.suggestLinkShort}</ArrowLabel></span>
+            <span className="hidden md:inline"><ArrowLabel tightOnPhone>{addPanelCopy.strip.suggestLink}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel tightOnPhone>{addPanelCopy.strip.suggestLinkShort}</ArrowLabel></span>
           </span>
         ) : (
           /* Whenever the cell is not a control — met, short with no shelf built
