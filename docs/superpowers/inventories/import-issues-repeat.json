@@ -1,0 +1,51 @@
+{
+  "feature": "Import issues: one-issue sheet floor, receipt without the repeated issues line",
+  "note": "Two surfaces from the owner's 2026-11-30 import bugs. The first row uploads a CSV with exactly one unknown name on /collection/replace (the signed-in account already has a collection, so the row picks Replace on the choice step; no write happens until the review's confirm, which this row never presses) and opens \"View 1 issue\": on the phone the sheet is held at the 488px floor (first-run onboarding STATES C1 frame 3a) instead of its chrome plus one row; on desktop it stays the 660x640 modal. ONE_ISSUE_CSV names that file: any CSV of real catalog names plus one name the catalog does not have. The second row is the receipt for a confirmed import whose upload HAD issues (the `pnpm seed:summary <userId>` fixture carries 2 unmatched and 1 parse error, SUMMARY_UPLOAD from the environment): it must draw no \"didn't match\" line, because the review showed those issues before the confirm.",
+  "rows": [
+    {
+      "id": "one-issue-sheet",
+      "label": "/collection/replace — View 1 issue, the sheet with one issue",
+      "view": "src/components/collection/issue-inspector.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace",
+          "wait": "text=Browse files",
+          "settle": 2000
+        },
+        {
+          "files": "input[aria-label='Upload collection CSV']",
+          "paths": [
+            "${ONE_ISSUE_CSV}"
+          ],
+          "settle": 1500
+        },
+        {
+          "clickRole": "radio",
+          "name": "^Replace my collection"
+        },
+        {
+          "clickRole": "button",
+          "name": "^Review the replace"
+        },
+        {
+          "clickRole": "button",
+          "name": "^View 1 issue$",
+          "wait": "[role=dialog]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "receipt-with-issues",
+      "label": "/collection/replace/summary — an upload with issues, no issues line",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_UPLOAD}",
+          "wait": "h1",
+          "settle": 2000
+        }
+      ]
+    }
+  ]
+}

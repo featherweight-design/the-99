@@ -512,6 +512,7 @@
     "probe:import-issues": "node scripts/probe-import-issues.mjs",
     "probe:arrow-sweep": "node scripts/probe-arrow-sweep.mjs",
     "probe:issues-sheet": "node scripts/probe-issues-sheet.mjs",
+    "probe:one-issue-import": "node scripts/probe-one-issue-import.mjs",
     "probe:sheet-inert": "node scripts/probe-sheet-inert.mjs",
     "probe:modal-inert": "node scripts/probe-modal-inert.mjs",
     "probe:collection-finish-correction": "node scripts/probe-collection-finish-correction.mjs",
