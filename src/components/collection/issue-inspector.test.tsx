@@ -95,8 +95,8 @@ describe("IssueInspector — phone", () => {
   // out, so the layout is stubbed from the DOM as it stands: each listed row is
   // 100px, the panel is 100px of chrome plus its visible list, and the measuring
   // copy is its own rows. A hook that measured again after a tab switch or a
-  // filter would then read a different height (300px on the 2-row tab, 100px
-  // with no list at all) where a held one keeps 600. Rows are tall enough that
+  // filter would then read a different height (the 488px floor on the 2-row tab
+  // or with no list at all) where a held one keeps 600. Rows are tall enough that
   // 600 clears the 488px floor and sits under jsdom's 660px cap (86% of 768).
   function stubLayout() {
     const ROW = 100;

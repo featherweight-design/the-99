@@ -16,7 +16,7 @@
 //   PROBE_SHOTS=<dir> also photographs each state.
 //
 // Mutations that fail it: drop `SHEET_FLOOR` from `useHeldSheetHeight`'s Math.max (issue-inspector.tsx) and the
-// phone sheet measures ~260px; restore the receipt's issues line (arrivals-summary.tsx) and the receipt check fails.
+// phone sheet measures ~336px at 390x844; restore the receipt's issues line (arrivals-summary.tsx) and the receipt check fails.
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -94,9 +94,10 @@ async function cleanup(userId) {
 async function walk(browser, vp, csvPath) {
   console.log(`\n── ${vp.label}`);
   const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.phone });
-  const page = await context.newPage();
-  const userId = await signIn(page);
+  let userId;
   try {
+    const page = await context.newPage();
+    userId = await signIn(page);
     await cleanup(userId);
     await clearAboutSheet(page, userId);
     // The issues sheet lives on the import review (/collection/replace); Home's first-run review lists its
@@ -128,6 +129,9 @@ async function walk(browser, vp, csvPath) {
     await page.waitForURL(/\/collection\/replace\/summary\//, { timeout: 90_000 });
     await onPage(page, "h1").waitFor();
     await page.waitForTimeout(800);
+    // The receipt-level line ("1 name didn't match.", with its period) is what must go. A Still to buy
+    // row's own reason ("name didn't match", no period) is a deck's demand and stays by design; this
+    // fixture has no deck, so no such row is drawn either way.
     const text = await page.locator("main").innerText();
     report(!/didn.t match\./.test(text) && !/wouldn.t parse/.test(text), "the receipt does not repeat the issue count", /didn.t match\./.test(text) ? "issues line drawn" : "");
     report((await page.getByRole("button", { name: /file again/i }).count()) === 0, "the receipt has no route back to the issues", "");
