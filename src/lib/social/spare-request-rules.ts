@@ -32,6 +32,9 @@ export type RequestState = StoredStatus;
 export const ASKER_STATES = ["open", "yes", "no", "expired", "unavailable", "unneeded"] as const;
 export type AskerState = (typeof ASKER_STATES)[number];
 
+/** The asker's states that are still an open ask (the holder has not answered): unavailable and unneeded included. */
+export const isOpenAskerState = (state: AskerState): boolean => state === "open" || state === "unavailable" || state === "unneeded";
+
 /** The most copies one ask can name (the column's check); the friend's spare count caps it lower. */
 export const MAX_COPIES = 99;
 

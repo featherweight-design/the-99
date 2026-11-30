@@ -11,7 +11,11 @@ import type { RequestsCtx } from "./friend-spares";
 import type { SpareCard } from "./spare-markers";
 import type { MarkKeyEntry } from "../decks/mark-key";
 
-/** An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card). */
+/**
+ * An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card).
+ * The same states as `isOpenAskerState`, spelled out: a public page draws this file, and the public-reads guard keeps
+ * `src/lib/social/` off the public surface.
+ */
 export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
 
 /** The spare glyph's mark on the row and in the key (call 4): requested while an ask is open, accepted after a yes. */
@@ -59,9 +63,9 @@ export function MarkedSpareGlyph({ mark, size, testId }: { mark: SpareMark; size
 }
 
 /** The two-people glyph the spare marker and count chip draw (R3 `.spm`, `.sp2`). */
-export function SpareGlyph({ size }: { size: number }) {
+export function SpareGlyph({ size, stroke = 1.8 }: { size: number; stroke?: number }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round">
       <circle cx="9" cy="8.5" r="3.2" />
       <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
       <circle cx="16.5" cy="9.5" r="2.6" />

@@ -42,7 +42,7 @@
     },
     {
       "id": "them-agreed",
-      "label": "Picker, their side: a spare they said Yes to you for reads Agreed (C5)",
+      "label": "Picker, their side: a spare they said Yes to you for reads Accepted (C5, renamed by addendum-agreed C0)",
       "view": "src/components/social/trade-sheet.tsx",
       "steps": [
         {

@@ -38,7 +38,8 @@ import type { ProfileCommander } from "./commander";
 import { recordFeedItem } from "./feed-write";
 import { isUuid } from "./rules";
 import {
-  answerData, askRefusal, askShown, askerState, capCopies, daysLeft, declineFloor, isAnswer, openFloor, requestState, shownFloor,
+  answerData, askRefusal, askShown, askerState, capCopies, daysLeft, declineFloor, isAnswer, isOpenAskerState, openFloor, requestState,
+  shownFloor,
   type AskRefusal, type AskerState, type Initiator, type PriorAsk, type StoredStatus,
 } from "./spare-request-rules";
 import { loadFriendSpares, loadOwnOffered } from "./spares";
@@ -482,7 +483,7 @@ export function deriveMyAsks(
       offered: offered.has(offerKey(r.oracle_id, r.public_id)),
       needed: r.standalone === true || !stillNeeded || stillNeeded.has(r.oracle_id),
     });
-    const open = state === "open" || state === "unavailable" || state === "unneeded";
+    const open = isOpenAskerState(state);
     return {
       id: r.id, oracleId: r.oracle_id, card: { name: r.card_name, imageUri: r.card_image }, copies: Number(r.copies),
       deckName: r.deck_name, deckId: r.deck_id, holder: { publicId: r.public_id, displayName: named(r.display_name), commander: faceOf(r) },

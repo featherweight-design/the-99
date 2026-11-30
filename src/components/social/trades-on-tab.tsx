@@ -3,7 +3,7 @@
 // the Trades with X box above the spares, the trade sheet over the tab, and the spares sheet's Trade press. One sheet at
 // a time: a Trade press closes the spares sheet before the trade sheet opens on the pressed card. `?trade=<id>` opens
 // that trade on landing, once, and is stripped from the address first (`mirrorUrl`), as `?spare=` is.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { useHydrated } from "../ui/hydrated-art";
 import type { FriendSpareLine } from "../../lib/social/spares";
@@ -12,7 +12,7 @@ import type { OtherSide } from "../../lib/social/spare-requests";
 import type { OfferedTo, PromisedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
 import { TradesHead } from "./trades-head";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
-import { TradePressContext } from "./friend-spares";
+import { TradePressContext, type AskPress } from "./friend-spares";
 import { usePageSpares } from "./spare-markers";
 
 /** What the page read for trades with this friend; absent, the tab draws no trades. */
@@ -28,6 +28,8 @@ export type TabTrades = {
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
   promised: Record<string, PromisedTo[]>;
+  /** The reader's open asks to this friend, by card: the copies asked for (`loadAskedOf`, addendum-agreed C6). */
+  asked: Record<string, number>;
   prices: TradePrices;
   /** `?trade=`'s trade, when it is one of the reader's; null otherwise. */
   landing: TradeView | null;
@@ -35,11 +37,21 @@ export type TabTrades = {
 };
 
 const OpenTrade = createContext<((open: TradeOpen) => void) | null>(null);
+const NoteAsk = createContext<((press: AskPress) => void) | null>(null);
 
 export function TradesOnTab({ friend, theirSpares, trades, children }: {
   friend: OtherSide; theirSpares: readonly SpareBrowseLine[]; trades: TabTrades; children: ReactNode;
 }) {
   const [open, setOpen] = useState<TradeOpen | null>(null);
+  // Asks to this friend that landed on the tab since the page read `trades.asked` (the ask actions revalidate nothing),
+  // so the picker draws Asked on a card asked for a moment ago. A fresh read (a new `trades.asked`) replaces them.
+  const [since, setSince] = useState<{ base: Record<string, number>; asks: Record<string, number> }>({ base: trades.asked, asks: {} });
+  const landedAsks = since.base === trades.asked ? since.asks : NO_ASKS;
+  const asked = useMemo(() => ({ ...trades.asked, ...landedAsks }), [trades.asked, landedAsks]);
+  const noteAsk = useCallback((press: AskPress) => {
+    if (press.friend.publicId !== friend.publicId) return;
+    setSince((now) => ({ base: trades.asked, asks: { ...(now.base === trades.asked ? now.asks : {}), [press.oracleId]: press.copies } }));
+  }, [friend.publicId, trades.asked]);
   const hydrated = useHydrated();
   const timeZone = hydrated ? undefined : "UTC";
   const landed = useRef(false);
@@ -56,15 +68,24 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
   }, [trades.landing]);
   return (
     <OpenTrade.Provider value={setOpen}>
+      <NoteAsk.Provider value={noteAsk}>
       <TradesHead friend={friend.displayName} rows={trades.rows} held={trades.held} now={trades.now} timeZone={timeZone}
         onOpen={(id) => setOpen({ kind: "trade", id })} onPropose={() => setOpen({ kind: "new" })} />
       {children}
       {open ? (
         <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} yourSpares={trades.yours}
-          offered={trades.offered} promised={trades.promised} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
+          offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
       ) : null}
+      </NoteAsk.Provider>
     </OpenTrade.Provider>
   );
+}
+
+const NO_ASKS: Record<string, number> = {};
+
+/** Records an ask that landed on the tab for the trade picker's Asked chip; null outside `TradesOnTab`. */
+export function useNoteAsk(): ((press: AskPress) => void) | null {
+  return useContext(NoteAsk);
 }
 
 /** Opens the tab's trade sheet (the Wanted call-out's Trade press); null outside `TradesOnTab`. */

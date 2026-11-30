@@ -137,7 +137,7 @@ export const socialCopy = {
       onWishlist: "on your wishlist",
       /** Friend trades: the tile's count chip while the reader's ask is open, and after the friend's yes. */
       chipAsked: "Asked",
-      chipYours: "Agreed",
+      chipYours: "Accepted",
       /** Appended to the line with spare requests on (signature card call 8): a tile press opens the card's modal, with Ask. */
       pressToAsk: " Press one to ask for it.",
       /** Friend trades: the tab holds trades too, so its line names both presses. */

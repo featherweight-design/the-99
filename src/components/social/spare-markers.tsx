@@ -32,7 +32,7 @@ import { ModalChrome } from "../decks/receipt-modal";
 import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
 import { SheetLoading } from "../ui/sheet-loading";
 import { askInsteadAction, askSpareAction } from "../../app/friends/spare-actions";
-import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
+import { SPARE_REQUEST_DAYS, isOpenAskerState } from "../../lib/social/spare-request-rules";
 import {
   FriendSpareSection, SpareRequestsContext, type AskPress, type RequestsCtx,
 } from "./friend-spares";
@@ -101,7 +101,7 @@ export function afterAsk(asks: readonly AskStateLine[], press: AskPress, id: str
 }
 
 /** An ask still open to its holder: the press's own when the card was pressed since the read was sent. */
-const isOpenAsk = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
+const isOpenAsk = (a: AskStateLine) => isOpenAskerState(a.state);
 
 /**
  * A read landing over the asks held now. It answers only for the cards it `queried`: every other card keeps what is
@@ -152,8 +152,9 @@ export function FriendSparesProvider({
   /** Moves when the page's own asks changed outside this provider (a Your requests ✕ on /friends): every card's asks are
    *  read again, the ones this visit's presses moved since the read was sent kept as pressed (`mergeRead`). */
   asksVersion?: string;
-  /** Called after an Ask or Ask instead lands, for a page that draws the reader's asks elsewhere (Your requests). */
-  onAsk?: () => void;
+  /** Called after an Ask or Ask instead lands, with its press, for a page that draws the reader's asks elsewhere (Your
+   *  requests, the friend tab's trade picker). */
+  onAsk?: (press: AskPress) => void;
   /** Draw the spares-only modal here. False where it must sit inside a card-detail provider mounted lower (the cart),
    *  which then renders `SparesSheetHost` itself. */
   hostSheet?: boolean;
@@ -250,7 +251,7 @@ export function FriendSparesProvider({
       presses.current.set(press.oracleId, (presses.current.get(press.oracleId) ?? 0) + 1);
       const now = new Date();
       setAsks((prev) => [...afterAsk(prev.filter((a) => a.oracleId === press.oracleId), press, out.id, now), ...prev.filter((a) => a.oracleId !== press.oracleId)]);
-      onAsk?.();
+      onAsk?.(press);
       return true;
     },
     [deckId, standalone, onAsk],

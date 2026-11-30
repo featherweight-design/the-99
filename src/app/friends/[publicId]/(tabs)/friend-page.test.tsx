@@ -42,6 +42,7 @@ vi.mock("../../../../lib/social/trade-reads", async (orig) => ({
   loadTradesWith: async () => ({ rows: [], held: false, waiting: false }),
   loadOwnSparesFor: async () => [],
   loadOfferedTo: async () => ({}),
+  loadAskedOf: async () => ({}),
   loadTrade: async () => null,
   tradesWaitingWith: async () => new Set<string>(),
 }));

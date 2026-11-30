@@ -548,7 +548,7 @@ export type FriendSpareLine = {
   committed: number;
   /**
    * Of `committed`, the copies the holder's Yes promised to the viewer themself: when they are every committed copy, the
-   * picker reads Agreed (the viewer's own ask) rather than Promised. Never says who else a copy went to.
+   * picker reads Accepted (the viewer's own ask) rather than Promised. Never says who else a copy went to.
    */
   committedToReader: number;
   /** The catalog's type line, whole: the Spares search reads it and the Type filter reads its front face. */
@@ -632,7 +632,7 @@ export type FriendSpareList = {
  * with any other). Joins the viewer's own friendship row to the holder in the same statement, and the holder's row to
  * the asker, so a Yes to a former friend commits nothing. Returns counts only, never who the Yes went to: a third
  * friend reading these spares must not learn it. `to_reader` is the part promised to the viewer themself (the picker's
- * Agreed), which tells the viewer only about their own asks. `exemptRequestId` is a trade's own Yes (Make it a trade, its
+ * Accepted), which tells the viewer only about their own asks. `exemptRequestId` is a trade's own Yes (Make it a trade, its
  * `from_request_id`): that trade carries the copy the Yes promised, so the Yes does not hold it against that trade.
  */
 export function committedQuery(viewerId: string, holderId: string, exemptRequestId: string | null = null) {
@@ -648,7 +648,7 @@ export function committedQuery(viewerId: string, holderId: string, exemptRequest
 
 /**
  * The part of `copies` (the committed copies, clamped to the spare) promised to the reader, counted after every other
- * friend's Yes: when the holder's Yes rows outnumber the spare, another friend's share uses it up first, so Agreed (all
+ * friend's Yes: when the holder's Yes rows outnumber the spare, another friend's share uses it up first, so Accepted (all
  * of it the reader's) shows only when no one else's Yes holds a copy.
  */
 export function readerShare(held: { copies: number; toReader: number } | undefined, copies: number): number {

@@ -91,7 +91,7 @@ function HostSheet({ sheet, onSheet, refresh }: {
   const router = useRouter();
   return (
     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
-      theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} prices={sheet.data.prices}
+      theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
       back={sheet.from && sheet.open.kind === "new"
         ? { label: t.sheet.back, aria: t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
         : undefined}

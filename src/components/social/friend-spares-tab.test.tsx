@@ -163,7 +163,7 @@ describe("the tab, spare requests on", () => {
     expect(dialog.queryByText(/\$\d/)).toBeNull();
   });
 
-  it("puts THIS friend's ask in the count chip's place: Asked, ✓ Agreed, and the count for another friend's ask", async () => {
+  it("puts THIS friend's ask in the count chip's place: Asked, ✓ Accepted, and the count for another friend's ask", async () => {
     asks = [ask(GHALTA, COLIN.publicId, "open"), ask(SAI, COLIN.publicId, "yes")];
     await mount(ON());
     expect(screen.queryByTestId("spare-count")).toBeNull();
@@ -266,7 +266,7 @@ const tradeRow = (status: TradeListRow["status"]) => ({
   theirImage: null, yourImage: null, goneName: null, daysLeft: 10, createdAt: AS_OF, at: AS_OF,
 }) as unknown as TradeListRow;
 const TRADES = (extra: Partial<TabTrades> = {}): TabTrades => ({
-  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], offered: {}, promised: {}, prices: {} as TabTrades["prices"],
+  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], offered: {}, promised: {}, asked: {}, prices: {} as TabTrades["prices"],
   landing: null, now: AS_OF, ...extra,
 });
 
@@ -295,6 +295,18 @@ describe("the Wanted call-out", () => {
     expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "false"]);
   });
 
+  it("draws Asked in the trade picker on a card asked for on the tab since the page read (the ask revalidates nothing)", async () => {
+    await mount(ON({ trades: TRADES() }));
+    await act(async () => { fireEvent.click(screen.getAllByTestId("spare-tile-press")[0]); });
+    const colins = screen.getAllByTestId("friend-spare-ask").find((b) => b.getAttribute("aria-label")?.includes("Colin"))!;
+    await act(async () => { fireEvent.click(colins); });
+    expect(m.ask).toHaveBeenCalledWith(expect.objectContaining({ friendPublicId: COLIN.publicId, oracleId: GHALTA }));
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /close/i })); });
+    await act(async () => { fireEvent.click(within(screen.getByTestId("wanted-callout")).getByRole("button", { name: tradeCopy.sheet.press })); });
+    const tile = screen.getAllByTestId("trade-pick-tile").find((el) => el.querySelector("[data-ask=requested]"));
+    expect(tile?.textContent).toContain("Fixture Card");
+  });
+
   it("drops the Trade press while a trade is live or an offer is held", async () => {
     await mount(ON({ trades: TRADES({ rows: [tradeRow("accepted")] }) }));
     expect(within(screen.getByTestId("wanted-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
@@ -319,6 +331,24 @@ describe("the Wanted call-out", () => {
     expect(callout.getByText(tradeCopy.callout.noneTitle)).toBeTruthy();
     expect(callout.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByTestId("wanted-key")).toBeNull();
+  });
+
+  it("puts the Trade press on the you-want row when that row is the last one drawn", async () => {
+    await mount(ON({ trades: TRADES({ yours: [yours(false)] }) }));
+    const callout = within(screen.getByTestId("wanted-callout"));
+    expect(callout.queryByText(plain(tradeCopy.callout.theyWantTitle(named("Colin"), 1)))).toBeNull();
+    expect(callout.getByRole("button", { name: tradeCopy.sheet.press })).toBeTruthy();
+  });
+
+  it("keys the reader's Asked and Accepted chips while a tile draws one, with no switch", async () => {
+    const none: FriendSpareList = { ...SPARES, lines: SPARES.lines.map((l) => ({ ...l, onWishlist: false })) };
+    asks = [ask(GHALTA, COLIN.publicId, "open"), ask(SAI, COLIN.publicId, "yes")];
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={none} share={SHARE} asks={ON({ trades: TRADES({ yours: [yours(false)] }) })} />); });
+    const key = await screen.findByTestId("wanted-key");
+    expect(key.textContent).toContain(tradeCopy.callout.keyAsked);
+    expect(key.textContent).toContain(tradeCopy.callout.keyAccepted);
+    expect(key.textContent).not.toContain(tradeCopy.callout.keyWish);
+    expect(within(screen.getByTestId("wanted-callout")).queryByRole("radiogroup")).toBeNull();
   });
 });
 
