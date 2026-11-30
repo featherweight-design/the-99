@@ -32,7 +32,7 @@ const printing = (over: Partial<PrintingRow>): PrintingRow => ({
   scryfallId: "id", oracleId: "o", setCode: "ecl", collectorNumber: "1",
   imageUri: null, imageUriSmall: null, artCropUri: null, backImageUri: null,
   finishes: ["nonfoil"], isVariant: false,
-  flavorName: null, booster: false, rarity: "common", ...over,
+  flavorName: null, booster: false, rarity: "common", illustrationId: null, ...over,
 });
 
 describe("classifyPrinting", () => {
@@ -53,7 +53,22 @@ describe("classifyPrinting", () => {
       flavorName: null,
       booster: null,
       rarity: null,
+      illustrationId: null,
     });
+  });
+
+  it("carries the artwork's illustration id, from face 0 when the top level has none", () => {
+    const art = "cccccccc-0000-4000-8000-000000000001";
+    expect(asPrinting({ ...plains, illustration_id: art }).illustrationId).toBe(art);
+    const dfc = { ...plains, layout: "transform", image_uris: undefined, card_faces: [
+      { name: "Front", illustration_id: art, image_uris: plains.image_uris },
+      { name: "Back", illustration_id: "cccccccc-0000-4000-8000-000000000002", image_uris: plains.image_uris },
+    ] };
+    expect(asPrinting(dfc).illustrationId).toBe(art);
+  });
+
+  it("stores no illustration id that is not a uuid, so one bad value cannot fail its batch", () => {
+    expect(asPrinting({ ...plains, illustration_id: "not-a-uuid" }).illustrationId).toBeNull();
   });
 
   it("carries a Secret Lair printing's flavor name (#467)", () => {

@@ -1,7 +1,10 @@
 // The face picker's reads (Social R1 PR A, E2, G13). The deck row's query reads the viewer's own decks,
 // newest first; `deckTiles` turns them into tiles; `probe:social` proves both, and the search, on a database.
 import { describe, expect, it } from "vitest";
-import { canLeadADeck, DECK_COMMANDER_TILES, deckCommandersQuery, deckTiles, faceCardsQuery, searchFaceCommanders } from "./commander-picker";
+import {
+  canLeadADeck, DECK_COMMANDER_TILES, deckCommandersQuery, deckTiles, faceCardsQuery, facePrintingsQuery,
+  onePerIllustration, searchFaceCommanders, type FacePrintingRow,
+} from "./commander-picker";
 
 const VIEWER = "user_viewer";
 
@@ -107,9 +110,74 @@ describe("faceCardsQuery (the signature card search)", () => {
     expect(q.sql).toContain(`fp.oracle_id = "cards".oracle_id and fp.art_crop_uri is not null`);
   });
 
+  it("counts artworks, not printings: one per illustration id, and each printing with none", () => {
+    const q = faceCardsQuery("plains")!.toSQL();
+    expect(q.sql).toContain(`count(distinct fp.illustration_id) + count(*) filter (where fp.illustration_id is null)`);
+  });
+
   it("offers game cards only, by the rule setCommander saves by", () => {
     const q = faceCardsQuery("plains")!.toSQL();
     expect(q.sql).toContain(`"cards"."layout" not in (`);
     expect(q.sql).toContain(`limit $`);
+  });
+});
+
+describe("facePrintingsQuery (the printings screen)", () => {
+  it("marks the reader's own holding in a subquery qualified on both sides, and reads no social table", () => {
+    const q = facePrintingsQuery("00000000-0000-4000-8000-000000000001", VIEWER).toSQL();
+    expect(q.sql).toContain(`ci.scryfall_id = "printings".scryfall_id`);
+    expect(q.sql).toContain(`ci.set_code = "printings".set_code`);
+    expect(q.sql).not.toContain(`social_profiles`);
+    expect(q.params).toContain(VIEWER);
+  });
+});
+
+describe("onePerIllustration", () => {
+  const ART_A = "art-a";
+  const ART_B = "art-b";
+  const row = (id: string, over: Partial<FacePrintingRow> = {}): FacePrintingRow => ({
+    scryfallId: id, setCode: "pip", setName: "Fallout", collectorNumber: "1", imageUri: `img/${id}`,
+    artCropUri: `crop/${id}`, illustrationId: ART_A, releasedAt: "2024-03-08", owned: false, saved: false, ...over,
+  });
+  const ids = (rows: FacePrintingRow[]) => rows.map((r) => r.scryfallId);
+
+  // The Wise Mothman on staging: six printings of three artworks, newest set first.
+  const mothman = [
+    row("sld-2455", { setCode: "sld", collectorNumber: "2455", illustrationId: "art-c", releasedAt: "2024-08-01" }),
+    row("pip-4", { collectorNumber: "4" }),
+    row("pip-343", { collectorNumber: "343", illustrationId: ART_B }),
+    row("pip-532", { collectorNumber: "532" }),
+    row("pip-871", { collectorNumber: "871", illustrationId: ART_B }),
+    row("pip-1067", { collectorNumber: "1067" }),
+  ];
+
+  it("draws one tile per artwork: the earliest, then the lowest collector number, in the screen's order", () => {
+    expect(ids(onePerIllustration(mothman))).toEqual(["sld-2455", "pip-4", "pip-343"]);
+  });
+
+  it("compares collector numbers as numbers, so 4 comes before 1067", () => {
+    expect(ids(onePerIllustration([row("pip-1067", { collectorNumber: "1067" }), row("pip-4", { collectorNumber: "4" })])))
+      .toEqual(["pip-4"]);
+  });
+
+  it("keeps the earliest released printing of an artwork over a lower collector number", () => {
+    const rows = [row("reprint", { collectorNumber: "1", releasedAt: "2025-01-01" }), row("first", { collectorNumber: "90", releasedAt: "2020-01-01" })];
+    expect(ids(onePerIllustration(rows))).toEqual(["first"]);
+  });
+
+  it("keeps the printing the reader owns", () => {
+    const owned = mothman.map((r) => (r.scryfallId === "pip-532" ? { ...r, owned: true } : r));
+    expect(ids(onePerIllustration(owned))).toEqual(["sld-2455", "pip-343", "pip-532"]);
+  });
+
+  it("keeps a saved pick this would otherwise hide, over one the reader owns", () => {
+    const rows = mothman.map((r) =>
+      r.scryfallId === "pip-1067" ? { ...r, saved: true } : r.scryfallId === "pip-532" ? { ...r, owned: true } : r);
+    expect(ids(onePerIllustration(rows))).toEqual(["sld-2455", "pip-343", "pip-1067"]);
+  });
+
+  it("leaves every printing with no illustration id on its own", () => {
+    const rows = [row("x", { illustrationId: null }), row("y", { illustrationId: null }), row("z")];
+    expect(ids(onePerIllustration(rows))).toEqual(["x", "y", "z"]);
   });
 });

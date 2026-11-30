@@ -46,6 +46,13 @@ export type PrintingRow = {
    * printing, and is wrong per set: Sacred Foundry is rare in `eoe` and mythic in `exp`.
    */
   rarity: string | null;
+  /**
+   * Scryfall's id for this printing's artwork. A foil, surge foil, etched or thick-stock
+   * printing of one artwork shares it, which is what lets the signature picker draw one
+   * tile per artwork rather than one per finish. Face 0's on a two-faced layout, whose
+   * top level carries none. Null when Scryfall has not assigned one.
+   */
+  illustrationId: string | null;
 };
 
 export type SkippedPrintingRow = { scryfallId: string; layout: string; name: string };
@@ -250,8 +257,18 @@ export function classifyPrinting(raw: Raw): PrintingClassification {
       // writing false would file an unknown printing under extras.
       booster: typeof raw.booster === "boolean" ? raw.booster : null,
       rarity: typeof raw.rarity === "string" && raw.rarity !== "" ? raw.rarity : null,
+      // Checked as a uuid before it reaches a uuid column: one malformed value would fail
+      // its whole upsert batch, and a picker that cannot group a printing loses nothing.
+      illustrationId: uuidOrNull(raw.illustration_id) ?? uuidOrNull(faces?.[0]?.illustration_id),
     },
   };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A uuid string, or null. */
+function uuidOrNull(value: unknown): string | null {
+  return typeof value === "string" && UUID.test(value) ? value : null;
 }
 
 /** A non-empty string, or null — the shape every optional Scryfall text field wants. */

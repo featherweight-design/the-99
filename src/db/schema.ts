@@ -147,6 +147,16 @@ export const printings = pgTable("printings", {
    * Nullable for the same reason as `booster`.
    */
   rarity: text("rarity"),
+  /**
+   * Scryfall's id for the ARTWORK on this printing. Finishes and treatments of one artwork
+   * (a foil, a surge foil, an etched or thick-stock copy) are separate printings with the
+   * same illustration, so a picker that draws the art crop groups on this, not on
+   * `scryfall_id`. Face 0's for a two-faced layout, which carries none at the top level.
+   *
+   * Null on every row written before this column existed, and on the few printings Scryfall
+   * has not assigned one; a reader leaves a null row ungrouped, which is where it stood before.
+   */
+  illustrationId: uuid("illustration_id"),
 }, (t) => [
   index("printings_oracle_set_idx").on(t.oracleId, t.setCode),
   // Set-first, because every set-collection read filters on set_code alone and the

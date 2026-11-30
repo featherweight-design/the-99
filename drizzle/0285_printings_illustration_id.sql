@@ -1,0 +1,1 @@
+ALTER TABLE "printings" ADD COLUMN "illustration_id" uuid;

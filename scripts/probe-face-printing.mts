@@ -100,18 +100,19 @@ async function main() {
     const hits = await picker.searchFaceCards(land.name);
     const hit = hits.find((h) => h.oracleId === land.oracle_id);
     const { rows: counted } = await db.execute<{ n: number }>(sql`
-      select count(*)::int as n from printings where oracle_id = ${land.oracle_id}::uuid and art_crop_uri is not null`);
+      select (count(distinct illustration_id) + count(*) filter (where illustration_id is null))::int as n
+      from printings where oracle_id = ${land.oracle_id}::uuid and art_crop_uri is not null`);
     check("the search finds a card that cannot lead a deck", hit !== undefined, JSON.stringify(hits.map((h) => h.name)));
-    check("with its type line and its count of printings with art", hit?.typeLine.startsWith("Basic Land") === true && hit.printings === counted[0].n,
+    check("with its type line and its count of artworks with a crop", hit?.typeLine.startsWith("Basic Land") === true && hit.printings === counted[0].n,
       `${hit?.typeLine} ${hit?.printings} vs ${counted[0].n}`);
     if (nonGame[0]) {
       const { rows: ng } = await db.execute<{ name: string }>(sql`select name from cards where oracle_id = ${nonGame[0].oracle_id}::uuid`);
       check("the search never offers a card that is not a game card", !(await picker.searchFaceCards(ng[0].name)).some((h) => h.oracleId === nonGame[0].oracle_id));
-      check("nor its printings", (await picker.listFacePrintings(nonGame[0].oracle_id)) === null);
+      check("nor its printings", (await picker.listFacePrintings(nonGame[0].oracle_id, A, null)) === null);
     }
-    const screen = await picker.listFacePrintings(land.oracle_id);
+    const screen = await picker.listFacePrintings(land.oracle_id, A, null);
     check("the printings screen leads with the card's usual art", screen?.usual.artCropUri === land.art, String(screen?.usual.artCropUri));
-    check("and lists every printing with art, the pick among them", screen?.printings.length === counted[0].n && screen.printings.some((x) => x.scryfallId === FIXTURE_PRINTING),
+    check("and lists one printing per artwork, the pick among them", screen?.printings.length === counted[0].n && screen.printings.some((x) => x.scryfallId === FIXTURE_PRINTING),
       `${screen?.printings.length} vs ${counted[0].n}`);
     const { rows: order } = await db.execute<{ id: string }>(sql`
       select p.scryfall_id::text as id from printings p left join sets s on s.code = p.set_code
