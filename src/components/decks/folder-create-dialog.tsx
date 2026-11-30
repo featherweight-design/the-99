@@ -37,7 +37,6 @@ export function FolderCreateDialog({
   onDismiss: () => void;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
 
   // A dismissal mid-flight would unmount the dialog while the write it started
@@ -49,11 +48,8 @@ export function FolderCreateDialog({
     onDismiss();
   };
 
-  // `initialFocusRef`, never native `autoFocus`: the attribute focuses the input
-  // before the hook's mount effect records what to return focus TO, so the hook
-  // would capture this input as its own return target and, on close, focus an
-  // element that no longer exists.
-  useDialogA11y(dialog, dismiss, { initialFocusRef: input });
+  // Only a search field takes focus on open; this name field waits for a press.
+  useDialogA11y(dialog, dismiss);
   const inertRef = useInertWhileOpen(true);
   // Its name field raises the keyboard: on the phone the frame is the visible window and the dialog centers in it (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
@@ -115,7 +111,6 @@ export function FolderCreateDialog({
           className="flex flex-col gap-[10px]"
         >
           <TextField
-            ref={input}
             value={value}
             onChange={(e) => {
               setValue(stripControlChars(e.target.value));

@@ -26,12 +26,11 @@ const FIELD =
 function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: string; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const inertHost = useInertWhileOpen(true);
-  const amountRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [error, setError] = useState<Extract<SettingResult, { ok: false }>["error"] | "unknown" | null>(null);
   const router = useRouter();
   const [pending, start] = useTransition();
-  useDialogA11y(ref, onClose, { initialFocusRef: amountRef, closeOnEscape: !pending });
+  useDialogA11y(ref, onClose, { closeOnEscape: !pending });
   // Its fields raise the keyboard: on the phone the frame is the visible window (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
 
@@ -84,7 +83,7 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
           <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[12px] overflow-y-auto overscroll-contain p-[6px]">
             <label className="flex flex-col gap-[6px] text-[13px] text-[color:var(--fg-body)]">
               {copy.amount}
-              <input ref={amountRef} name="amount" inputMode="decimal" autoComplete="off" required className={`${FIELD} font-mono`} />
+              <input name="amount" inputMode="decimal" autoComplete="off" required className={`${FIELD} font-mono`} />
             </label>
             {kind === "ceiling" && (
               <label className="flex flex-col gap-[6px] text-[13px] text-[color:var(--fg-body)]">

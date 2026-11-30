@@ -1733,7 +1733,6 @@ function DescribingInPlace({
         <textarea
           ref={ref}
           id="tuning-describing-field"
-          autoFocus
           value={field.text}
           {...picker.fieldProps}
           aria-describedby="tuning-describing-field-info"

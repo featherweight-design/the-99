@@ -118,7 +118,6 @@ function SeatView({
             <input
               type="text"
               value={seat.label}
-              autoFocus={naming && !labelled}
               maxLength={SEAT_LABEL_MAX * 2}
               disabled={busy}
               aria-label={copy.labelAria}

@@ -394,7 +394,6 @@ export function GameLogForm({
         {dateOpen ? (
           <input
             type="date"
-            autoFocus
             value={playedAt}
             max={todayKey}
             disabled={busy}
