@@ -446,7 +446,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     );
     // No feed provider on a first run, so a landing opens nothing here; it still strips the address and closes what was
     // delivered, since this visit marks the feed seen too.
-    const body = testerNote ? <>{firstRun}<TesterNote tourDue={!notePreview && data.tourDue} preview={notePreview} /></> : firstRun;
+    const body = testerNote ? <>{firstRun}<TesterNote key={notePreview ? "preview" : "due"} tourDue={!notePreview && data.tourDue} preview={notePreview} /></> : firstRun;
     return pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
   }
 
@@ -500,6 +500,6 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // The check-in (flyer trial PR 6) asks for itself after the page settles: its due test is outside the cached payload.
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
   // Never due for the tour here, so the note's button reads "Close".
-  const page = testerNote ? <>{withReceipt}<TesterNote tourDue={false} preview={notePreview} /></> : withReceipt;
+  const page = testerNote ? <>{withReceipt}<TesterNote key={notePreview ? "preview" : "due"} tourDue={false} preview={notePreview} /></> : withReceipt;
   return feedbackEnabled(env) ? <>{page}{tour}<CheckInPrompt /></> : <>{page}{tour}</>;
 }
