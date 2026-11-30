@@ -46,6 +46,17 @@
           "settle": 1200
         }
       ]
+    },
+    {
+      "id": "about-commanders-press",
+      "label": "/about/commanders : the head's Take the tour → (discovery r4, PR B)",
+      "steps": [
+        {
+          "goto": "/about/commanders",
+          "wait": "[data-tour-again]",
+          "settle": 1200
+        }
+      ]
     }
   ]
 }

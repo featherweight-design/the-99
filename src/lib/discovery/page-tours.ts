@@ -9,8 +9,8 @@ type Writer = Pick<typeof db, "insert" | "update">;
  * and each stop that can play later as a catch-up, has its own nullable `user_prefs` column, written once while null.
  */
 
-/** The four page tours. */
-export type PageTour = "collection" | "deck" | "friends" | "friendPage";
+/** The five page tours. Commanders' is discovery r4's (`design_handoff_the99_discovery_onboarding/r4/`). */
+export type PageTour = "collection" | "deck" | "friends" | "friendPage" | "commanders";
 /** The stops that can play alone later, once their tour is spent (decision 17). */
 export type CatchUpStop = "pods" | "friendDecks" | "friendSpares";
 /** What a spend claims: a tour, or a catch-up stop playing alone. */
@@ -21,6 +21,7 @@ const FIELD = {
   deck: "deckTourSeenAt",
   friends: "friendsTourSeenAt",
   friendPage: "friendPageTourSeenAt",
+  commanders: "commandersTourSeenAt",
   pods: "podsStopSeenAt",
   friendDecks: "friendDecksStopSeenAt",
   friendSpares: "friendSparesStopSeenAt",
@@ -34,6 +35,7 @@ export const CATCH_UP_STOPS: Record<PageTourKey, readonly CatchUpStop[]> = {
   deck: [],
   friends: ["pods"],
   friendPage: ["friendDecks", "friendSpares"],
+  commanders: [],
   pods: [],
   friendDecks: [],
   friendSpares: [],
@@ -49,7 +51,7 @@ export const TOUR_OF: Record<CatchUpStop, PageTour> = {
 export type PageToursSeen = Record<PageTourKey, Date | null>;
 
 const KEYS = Object.keys(FIELD) as PageTourKey[];
-const TOURS = new Set<PageTourKey>(["collection", "deck", "friends", "friendPage"]);
+const TOURS = new Set<PageTourKey>(["collection", "deck", "friends", "friendPage", "commanders"]);
 
 export function isPageTourKey(value: unknown): value is PageTourKey {
   return typeof value === "string" && (KEYS as string[]).includes(value);
@@ -64,7 +66,7 @@ export function catchUpOwed(seen: PageToursSeen, stop: CatchUpStop): boolean {
   return seen[TOUR_OF[stop]] !== null && seen[stop] === null;
 }
 
-/** When each tour and catch-up was spent for this reader, in one select. No row reads as never for all seven. */
+/** When each tour and catch-up was spent for this reader, in one select. No row reads as never for every tour and catch-up. */
 export async function readPageTours(userId: string): Promise<PageToursSeen> {
   const columns = Object.fromEntries(KEYS.map((key) => [key, userPrefs[FIELD[key]]])) as {
     [K in PageTourKey]: (typeof userPrefs)[(typeof FIELD)[K]];

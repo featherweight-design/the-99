@@ -33,6 +33,7 @@ import { resolveTheme } from "../../../lib/theme/server";
 import { AreaPage } from "../../../components/about/pages/area-page";
 import { tourAgainCopy } from "../../../lib/copy/discovery";
 import { COLLECTION_TOUR_HREF } from "../../../lib/copy/collection-tour";
+import { COMMANDERS_TOUR_HREF } from "../../../lib/copy/commanders-tour";
 import { deckTourHref } from "../../../lib/copy/deck-tour";
 import { FRIENDS_TOUR_HREF } from "../../../lib/copy/friends-tour";
 import { getCollectionStats } from "../../../lib/home/summary";
@@ -41,6 +42,26 @@ import { firstFriendPublicId } from "../../../lib/social/first-friend";
 import { RecordPageVisit } from "../../../components/about/pages/record-page-visit";
 
 const isArea = (v: string): v is AboutArea => (ABOUT_AREA_IDS as readonly string[]).includes(v);
+
+/** Each area's head press, keyed on the area so one area's read never draws another's press; null draws none. */
+function areaTourHref(area: AboutArea, hasCards: boolean, latestDeck: string | null): string | null {
+  switch (area) {
+    // Collection's and Commanders' tours need cards (walkthroughs decision 7; discovery r4: with none, Commanders'
+    // tabs are Nothing to rank yet).
+    case "collection":
+      return hasCards ? COLLECTION_TOUR_HREF : null;
+    case "commanders":
+      return hasCards ? COMMANDERS_TOUR_HREF : null;
+    // Decks' tours the reader's latest deck, and is absent with none (decisions 7 and 11).
+    case "decks":
+      return latestDeck ? deckTourHref(latestDeck) : null;
+    // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
+    case "friends":
+      return FRIENDS_TOUR_HREF;
+    default:
+      return null;
+  }
+}
 
 /** A tool card's desktop crop as the card draws a picture. */
 function desktopShot(theme: string, tool: string): Shot | null {
@@ -69,25 +90,16 @@ export default async function AboutAreaRoute({
     here.length > 0 ? loadCardInput(userId, env, undefined, here) : null,
     aboutSeen(userId),
     deckId === null ? null : ownDeckName(userId, deckId),
-    // Collection's head press needs cards to tour (walkthroughs decision 7); no other page reads them.
-    area === "collection" ? getCollectionStats(userId) : null,
+    // Collection's and Commanders' head presses need cards to tour (walkthroughs decision 7, discovery r4); no other
+    // page reads them.
+    area === "collection" || area === "commanders" ? getCollectionStats(userId) : null,
     // Decks' head press tours the reader's latest deck, and is absent with none (decisions 7 and 11).
     area === "decks" ? latestOwnDeckId(userId) : null,
     // Friends' second head press tours the first friend's page, and is absent with no friend (PR F, decision 7).
     area === "friends" ? firstFriendPublicId(userId) : null,
   ]);
-  // Each area's head press, keyed on the area so one area's read never draws another's press.
-  const tourHref =
-    area === "collection"
-      ? collectionStats && collectionStats.uniqueCards > 0
-        ? COLLECTION_TOUR_HREF
-        : null
-      : area === "decks" && latestDeck
-        ? deckTourHref(latestDeck)
-        : // Friends always has a page to tour: friends or not, every stop but Pods is drawn (PR E).
-          area === "friends"
-          ? FRIENDS_TOUR_HREF
-          : null;
+  const hasCards = collectionStats !== null && collectionStats.uniqueCards > 0;
+  const tourHref = areaTourHref(area, hasCards, latestDeck);
   const tours = tourHref === null ? [] : [{ href: tourHref, label: tourAgainCopy.aboutPress }];
   const screen = from === null ? null : backScreenName(from, deckName);
   const back = from !== null && screen !== null ? { from, screen } : null;

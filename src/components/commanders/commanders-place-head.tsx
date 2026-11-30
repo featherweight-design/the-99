@@ -17,6 +17,7 @@ import type { CommanderCounts } from "../../lib/commanders/counts";
 import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
 import { commandersPlaceCopy } from "../../lib/copy/commanders-place";
 import { COMMANDER_COUNTS_STALE_EVENT } from "./counts-event";
+import type { TargetId } from "../../lib/discovery/targets";
 
 export type CommandersPlace = "foryou" | "discover" | "choose" | "hidden";
 
@@ -33,6 +34,12 @@ export function commandersTabs(): readonly (PlaceTab & { place: CommandersPlace 
     { place: "hidden", href: HIDDEN_PATH, label: commandersPlaceCopy.tabs.hidden },
   ];
 }
+
+/** The tour's stop on each tab it lights (discovery r4): Discover and Help me choose. */
+export const TAB_TARGETS = {
+  discover: "tour:commanders-discover",
+  choose: "tour:commanders-choose",
+} as const satisfies Partial<Record<CommandersPlace, TargetId>>;
 
 /** The four routes the head mounts on and nothing past them (`/commanders/[slug]` is outside the group). A path
     the group holds and this does not know is a 500 (the head throws), so each new tab route adds its case here. */
@@ -110,6 +117,7 @@ export function CommandersPlaceHead({ counts: initialCounts }: { counts: Counts 
         ariaLabel={commandersPlaceCopy.regionAria}
         testIdPrefix="commanders-tab"
         fill
+        targets={TAB_TARGETS}
       />
     </div>
   );

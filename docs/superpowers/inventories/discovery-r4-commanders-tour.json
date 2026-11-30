@@ -1,0 +1,98 @@
+{
+  "feature": "Discovery r4, PR B: Commanders' page tour and its About retake",
+  "note": "Handoff `design_handoff_the99_discovery_onboarding/r4`, the Commanders board. The tour is mounted by `src/app/commanders/(list)/layout.tsx` through `CommandersTour` (`src/components/commanders/commanders-tour.tsx`), which renders the shared `PageTour`. Rows take it again with `?tour=1`, which runs it whatever its stamp; the signed-in reader needs cards (the tour is gated on uniqueCards > 0). The For you row opens it from a tab that is not a stop, the rule recorded in the PR's design review. About › Commanders' head press has no tour mounted, so it is photographed by `walkthroughs-routes.json`.",
+  "out": "contact-sheets/discovery-r4-commanders-tour",
+  "shares": [
+    {
+      "binding": "PageTour",
+      "module": "src/components/tour/page-tour"
+    },
+    {
+      "binding": "ArrowLabel",
+      "module": "src/components/ui/chevron"
+    }
+  ],
+  "rows": [
+    {
+      "id": "commanders-tour-1",
+      "label": "/commanders/discover, tour stop 1 (Beyond what you own)",
+      "view": "src/components/commanders/commanders-tour.tsx",
+      "binding": "PageTour",
+      "steps": [
+        {
+          "goto": "/commanders/discover?tour=1",
+          "expectRedirect": "/commanders/discover",
+          "waitDialog": "Beyond what you own",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "commanders-tour-2",
+      "label": "/commanders/discover, tour stop 2 (Not sure what to build?)",
+      "view": "src/components/commanders/commanders-tour.tsx",
+      "binding": "PageTour",
+      "steps": [
+        {
+          "goto": "/commanders/discover?tour=1",
+          "expectRedirect": "/commanders/discover",
+          "waitDialog": "Beyond what you own"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "Not sure what to build?",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "commanders-tour-foryou",
+      "label": "/commanders (For you), tour opened from a tab that is not a stop, stop 1",
+      "view": "src/components/commanders/commanders-tour.tsx",
+      "binding": "PageTour",
+      "steps": [
+        {
+          "goto": "/commanders?tour=1",
+          "expectRedirect": "/commanders",
+          "waitDialog": "Beyond what you own",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "about-commanders-press",
+      "label": "/about/commanders, the head press (Take the tour, ArrowLabel)",
+      "view": "src/components/about/pages/area-page.tsx",
+      "steps": [
+        {
+          "goto": "/about/commanders",
+          "wait": "[data-tour-again]",
+          "scrollTo": "[data-tour-again]",
+          "settle": 800
+        }
+      ],
+      "binding": "ArrowLabel"
+    },
+    {
+      "id": "about-commanders-lands",
+      "label": "/about/commanders, Take the tour pressed: lands on /commanders/discover with stop 1 open",
+      "view": "src/components/commanders/commanders-tour.tsx",
+      "steps": [
+        {
+          "goto": "/about/commanders",
+          "wait": "[data-tour-again]"
+        },
+        {
+          "click": "[data-tour-again]"
+        },
+        {
+          "waitDialog": "Beyond what you own",
+          "settle": 1200
+        }
+      ],
+      "binding": "PageTour"
+    }
+  ]
+}
