@@ -100,7 +100,7 @@ export function RoleCounterCell({
     !met && justFilled ? "border-border-strong md:border-border" : "border-border";
   const shell =
     "group flex-1 min-w-0 min-h-[62px] md:min-h-[72px] rounded-[7px] md:rounded-[9px] " +
-    "pt-[7px] px-[2px] pb-[6px] md:px-[14px] md:py-[11px] text-center md:text-left " +
+    "pt-[7px] px-0 pb-[6px] md:px-[14px] md:py-[11px] text-center md:text-left " +
     `bg-surface-sunken border ${borderClass}`;
   const interactive =
     " cursor-pointer hover:bg-elevated-hover hover:border-border-strong " +

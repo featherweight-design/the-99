@@ -406,7 +406,7 @@ function CheckLine({ line, withWrite = false, onSee }: { line: string; withWrite
         >
           {/* The dotted rule runs under the arrow too (the frames), unlike the tab's other links. */}
           <span className="border-b border-b-[color:var(--accent)] border-dotted border-[var(--accent)] group-hover:border-[var(--accent-hover)] transition-colors">
-            {deckNoticesCopy.check.seeWhich} <span aria-hidden className={ARROW_CLASS}>→</span>
+            {deckNoticesCopy.check.seeWhich}{"\u00a0"}<span aria-hidden className={ARROW_CLASS}>→</span>
           </span>
         </button>
       </div>

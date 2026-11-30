@@ -67,13 +67,23 @@ export function Chevron({
  */
 export const ARROW_CLASS = "relative -top-[0.149em] font-sans text-[1.25em] leading-none align-[-0.114em]";
 
+/**
+ * The arrow never wraps onto a line of its own (Hugh, 2026-11-30): the label's last word and the arrow sit in one
+ * `whitespace-nowrap` span, so a narrow cell carries the word down with the arrow. The text is unchanged, so the
+ * accessible name is too. A consumer drawing the arrow inline after its own text joins them with a no-break space.
+ */
 export function ArrowLabel({ children }: { children: string }) {
   const at = children.lastIndexOf("→");
   if (at < 0 || children.slice(at + 1).trim() !== "") return <>{children}</>;
+  const label = children.slice(0, at);
+  const lastWord = label.search(/\S*\s*$/);
   return (
     <span>
-      {children.slice(0, at)}
-      <span className={ARROW_CLASS}>→</span>
+      {label.slice(0, lastWord)}
+      <span className="whitespace-nowrap">
+        {label.slice(lastWord)}
+        <span className={ARROW_CLASS}>→</span>
+      </span>
     </span>
   );
 }

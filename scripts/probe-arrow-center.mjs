@@ -7,14 +7,17 @@
 // layouts the arrow lives in: inline after text (ArrowLabel), and a flex item in an `inline-flex items-center` row
 // (the About tool cards), where `vertical-align` does nothing.
 //
-// Two walks, each at 390 and 1300:
+// Two walks:
+// Each walk runs at 375, 390 and 1300.
 //   1. IMPORT, as its OWN dev-instance user (IMPORT_EMAIL, default issues-polish-probe+clerk_test@the99.app): uploads
 //      a ~200-name CSV on Home and measures "Continue to import →" on the review screen. It writes only rows keyed to
 //      that user's id (csv_uploads, collection_items), removed in a `finally`, and refuses production and staging by
 //      neon.branch_id. Point it at local-dev.
 //   2. SWEEP, read-only, as the local-dev audit user (SWEEP_EMAIL, default alpha-test+clerk_test@the99.app): ROUTES,
 //      plus the first deck linked from /decks. Each must show at least one forward arrow,
-//      or the probe is measuring nothing. An arrow that wrapped onto its own line is printed as SKIP.
+//      or the probe is measuring nothing. Every arrow must also sit on its label's line: an arrow that wrapped onto
+//      a line of its own fails (Hugh, 2026-11-30), and at 375 and 390 the deck's role counter "… consider →" must measure,
+//      which is the cell where it wrapped.
 //
 //   PROBE_BASE=http://localhost:3341 pnpm probe:arrow-center
 //   PROBE_SHOTS=<dir> also photographs "Continue to import" at each width.
@@ -48,6 +51,8 @@ const PRODUCTION_BRANCH = "br-noisy-violet-a6vw4ess";
 const TOLERANCE = 1;
 
 const VIEWPORTS = [
+  // 375 is the narrowest phone the deck's role counters must fit, arrow and all.
+  { tag: "375", width: 375, height: 812 },
   { tag: "390", width: 390, height: 844 },
   { tag: "1300", width: 1300, height: 900 },
 ];
@@ -122,10 +127,15 @@ function measureArrows(scope) {
       return range.getBoundingClientRect();
     };
     const lastChar = (label.textContent ?? "").trimEnd().length - 1;
-    const lr = charRect(label, lastChar);
+    // Inline, the arrow sits on its label's last line, so it centres on the last character. A flex-item arrow
+    // (blockified, `items-center`) centres on the whole label block, which may run to two lines.
+    const inline = getComputedStyle(el).display === "inline";
+    const whole = document.createRange();
+    whole.selectNodeContents(label);
+    const lr = inline ? charRect(label, lastChar) : whole.getBoundingClientRect();
     const ar = charRect(node, (node.textContent ?? "").indexOf("→"));
     if (lr.height === 0 || ar.height === 0) continue;
-    // An arrow that wrapped onto its own line has no label beside it to centre on: counted, not measured.
+    // An arrow that wrapped onto its own line has no label beside it to centre on: a failure, not a measurement.
     const text = (control.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
     const arrowMid = (ar.top + ar.bottom) / 2;
     if (arrowMid < lr.top || arrowMid > lr.bottom) {
@@ -142,6 +152,10 @@ function measureArrows(scope) {
       display: getComputedStyle(el).display,
       px: parseFloat(getComputedStyle(el).fontSize),
       delta: ink - labelCentre,
+      // Kept on its word's line, the arrow must still fit its control: a nowrap run can push past a narrow cell.
+      // Ink, not the advance, against the inside of the control's border.
+      spill: ar.left + m.actualBoundingBoxRight
+        - (control.getBoundingClientRect().right - parseFloat(getComputedStyle(control).borderRightWidth)),
     });
   }
   return out;
@@ -153,9 +167,10 @@ function check(arrows, where, expect = 1) {
   report(measured >= expect, `${where}: shows a forward arrow`, `${measured} measured, ${arrows.length - measured} wrapped`);
   for (const a of arrows) {
     if (a.wrapped) {
-      console.log(` SKIP  ${where}: "${a.text}" arrow wrapped onto its own line, no label beside it`);
+      report(false, `${where}: "${a.text}" arrow stays on its label's line`, "wrapped onto a line of its own");
       continue;
     }
+    report(a.spill <= 0, `${where}: "${a.text}" arrow stays inside its control`, `${a.spill > 0 ? "+" : ""}${a.spill.toFixed(2)}px past its right edge`);
     report(Math.abs(a.delta) <= TOLERANCE, `${where}: "${a.text}" arrow centred on its label`, `ink centre ${a.delta >= 0 ? "+" : ""}${a.delta.toFixed(2)}px, ${a.font} ${a.px}px ${a.display}`);
   }
 }
@@ -187,7 +202,13 @@ async function sweep(browser, vp) {
     for (const [path, name] of routes) {
       await page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded" });
       await settle(page);
-      check(await page.evaluate(measureArrows, null), `${name} @${vp.tag}`);
+      const arrows = await page.evaluate(measureArrows, null);
+      check(arrows, `${name} @${vp.tag}`);
+      if (vp.width < 768 && name === "/decks/<first deck>") {
+        // The cell Hugh saw wrap: the role counter's "consider →" at phone width.
+        const consider = arrows.filter((a) => /consider/i.test(a.text));
+        report(consider.length > 0 && consider.every((a) => !a.wrapped), `${name} @${vp.tag}: "consider" and its arrow share a line`, `${consider.length} found, ${consider.filter((a) => a.wrapped).length} wrapped`);
+      }
     }
   } finally {
     await context.close();
