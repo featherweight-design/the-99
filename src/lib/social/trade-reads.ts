@@ -23,7 +23,7 @@ import type { Store } from "../stores/rows";
 import { loadFriend, resolveFriend } from "./access";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
-import { faceOf, loadMyAsks, type OtherSide } from "./spare-requests";
+import { deriveMyAsks, faceOf, readShownAsks, type OtherSide } from "./spare-requests";
 import { isOpenAskerState } from "./spare-request-rules";
 import { loadFriendSpareList, type FriendSpareLine } from "./spares";
 import { addableCopies } from "./spare-rules";
@@ -528,16 +528,18 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
 
 /**
  * The reader's open asks to this friend for these cards, by card: the copies asked for. The Spares tab's read
- * (`loadMyAsks`, the reader's own asks only) and its rule (`rowAsk`): a card's open ask is its newest, one per card, and
- * reads Asked only when this friend holds it.
+ * (`readShownAsks`, the reader's own asks only, the read `loadMyAsks` serves the tab) and its rule (`rowAsk`): the
+ * first open ask on a card in that read's order decides, and reads Asked only when this friend holds it. Open, unavailable
+ * and unneeded all read open, so the holders' live offers (`loadFriendSpares`) are not read. In batches of
+ * `MAX_SPARES_BATCH` cards, the size the asks route takes; a card's asks all sit in one batch.
  */
 export async function loadAskedOf(viewerId: string, friendPublicId: string, oracleIds: readonly string[], now: Date): Promise<Record<string, number>> {
-  if (oracleIds.length === 0) return {};
-  // `loadMyAsks` reads no switch (its env is unused), so none is handed on.
-  const asks = await loadMyAsks(viewerId, {} as NodeJS.ProcessEnv, now, { oracleIds: [...oracleIds], keepClearedDeclines: true });
+  const batches: string[][] = [];
+  for (let i = 0; i < oracleIds.length; i += MAX_SPARES_BATCH) batches.push(oracleIds.slice(i, i + MAX_SPARES_BATCH));
+  const shown = (await Promise.all(batches.map((ids) => readShownAsks(viewerId, now, { oracleIds: ids, keepClearedDeclines: true })))).flat();
   const asked: Record<string, number> = {};
   const seen = new Set<string>();
-  for (const a of asks) {
+  for (const a of deriveMyAsks(shown, now, new Set())) {
     if (seen.has(a.oracleId) || !isOpenAskerState(a.state)) continue;
     seen.add(a.oracleId);
     if (a.holder.publicId === friendPublicId) asked[a.oracleId] = a.copies;

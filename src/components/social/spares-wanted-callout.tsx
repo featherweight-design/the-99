@@ -60,14 +60,7 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
   // The tiles' own ask read (`rowAsk`, THIS friend's), so the key names a chip only while one is drawn.
   const requests = usePageSpares()?.requests ?? null;
   const asks = requests ? shown.map((l) => rowAsk(requests.asksFor(l.oracleId), trades.friend.publicId).kind) : [];
-  const marks = [
-    ...(youWant.length > 0 ? [
-      { id: "wish", sample: <span className="inline-flex text-[color:var(--accent-text)]"><WishGlyph size={12} /></span>, word: c.keyWish },
-      { id: "deck", sample: <DeckDot />, word: c.keyDeck },
-    ] : []),
-    ...(asks.includes("requested") ? [{ id: "asked", sample: <span className="inline-flex text-[color:var(--accent-text)]"><AskedDot /></span>, word: c.keyAsked }] : []),
-    ...(asks.includes("accepted") ? [{ id: "accepted", sample: <span className="text-[11px] text-[color:var(--success)]">✓</span>, word: c.keyAccepted }] : []),
-  ];
+  const marks = theirKeyMarks({ wanted: youWant.length > 0, asked: asks.includes("requested"), accepted: asks.includes("accepted") });
   return (
     <div data-testid="wanted-callout" className="mt-[14px] flex flex-col gap-[10px]">
       <div className="overflow-hidden rounded-[10px] bg-[color:var(--surface-rail)] [border:1px_solid_var(--border)]">
@@ -123,6 +116,21 @@ export function SparesWantedCallout({ all, shown, yours, trades, wanted, onWante
       ) : null}
     </div>
   );
+}
+
+/**
+ * The key entries for the friend's spares (C9, C10), in the boards' order: wishlist and deck while a tile wants a card,
+ * then Asked and Accepted while a tile draws that chip. The Spares tab's key and the trade picker's friend side share it.
+ */
+export function theirKeyMarks({ wanted, asked, accepted }: { wanted: boolean; asked: boolean; accepted: boolean }) {
+  return [
+    ...(wanted ? [
+      { id: "wish", sample: <span className="inline-flex text-[color:var(--accent-text)]"><WishGlyph size={12} /></span>, word: c.keyWish },
+      { id: "deck", sample: <DeckDot />, word: c.keyDeck },
+    ] : []),
+    ...(asked ? [{ id: "asked", sample: <span className="inline-flex text-[color:var(--accent-text)]"><AskedDot /></span>, word: c.keyAsked }] : []),
+    ...(accepted ? [{ id: "accepted", sample: <span className="text-[11px] text-[color:var(--success)]">✓</span>, word: c.keyAccepted }] : []),
+  ];
 }
 
 /** The shopping list's "missing" mark: a dashed circle, a deck of the reader's still needs the card. */

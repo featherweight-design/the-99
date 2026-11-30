@@ -22,7 +22,7 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg, useHydrated } from "../ui/hydrated-art";
 import { PanelEmpty } from "./section-panel";
-import { SpareGlyph, WishGlyph } from "./spare-key-item";
+import { SpareGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { TradePicture } from "./trade-rows";
@@ -36,9 +36,9 @@ import { socialCopy } from "../../lib/copy/social";
 import { useZone } from "../zone-context";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { SpareBrowseLine } from "../../lib/social/spare-browse";
-import { AskChip, AskedDot, WantedChip, wantedKind } from "./tile-chip";
+import { AskChip, WantedChip, wantedKind } from "./tile-chip";
 import { KEY_BOX, MarkKey } from "../decks/mark-key";
-import { DeckDot } from "./spares-wanted-callout";
+import { theirKeyMarks } from "./spares-wanted-callout";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
@@ -399,14 +399,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
               {/* C9, C10: the house key box, two columns on a phone. An entry only while a tile it decodes is in the list. */}
               {side === "them" && (anyTheirWanted || anyAsked || anyAccepted) ? (
                 <div data-testid="trade-pick-key" className={`${KEY_BOX} mt-[8px]`}>
-                  <MarkKey phoneColumns={2} regionAria={spareCopy.keyRegionAria} marks={[
-                    ...(anyTheirWanted ? [
-                      { id: "wish", sample: <span className="inline-flex text-[color:var(--accent-text)]"><WishGlyph size={12} /></span>, word: t.callout.keyWish },
-                      { id: "deck", sample: <DeckDot />, word: t.callout.keyDeck },
-                    ] : []),
-                    ...(anyAsked ? [{ id: "asked", sample: <span className="inline-flex text-[color:var(--accent-text)]"><AskedDot /></span>, word: t.callout.keyAsked }] : []),
-                    ...(anyAccepted ? [{ id: "accepted", sample: <span className="text-[11px] text-[color:var(--success)]">✓</span>, word: t.callout.keyAccepted }] : []),
-                  ]} />
+                  <MarkKey phoneColumns={2} regionAria={spareCopy.keyRegionAria} marks={theirKeyMarks({ wanted: anyTheirWanted, asked: anyAsked, accepted: anyAccepted })} />
                 </div>
               ) : null}
               {side === "you" && (anyWants || anyOffered || anyPromised) ? (

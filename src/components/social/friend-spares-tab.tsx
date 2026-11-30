@@ -233,28 +233,28 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
   return (
     <CardDetailProvider onWishlistWrite={onWishlistWrite}>
       <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false}>
-      {callout}
-      {frame}
-      <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
-        {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
-      </p>
-      {none}
-          <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
-            wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
-            open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
-            <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} fallback={fallback} />
-          </TradePressBridge>
-          {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
-          <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
-            {lines.map((line, i) => (
-              <AskTile key={line.oracleId} line={line} price={asks.prices[line.oracleId] ?? null} eager={i < EAGER_TILES} friend={friend.publicId}
-                tileRef={(el) => { if (el) tiles.current.set(line.oracleId, el); else tiles.current.delete(line.oracleId); }} />
-            ))}
-          </ul>
-          <SpareLanding asks={asks} find={(id) => {
-            const line = byId.get(id);
-            return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(id) ?? null } : null;
-          }} />
+        {callout}
+        {frame}
+        <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+          {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
+        </p>
+        {none}
+        <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
+          wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
+          open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
+          <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} fallback={fallback} />
+        </TradePressBridge>
+        {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
+        <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
+          {lines.map((line, i) => (
+            <AskTile key={line.oracleId} line={line} price={asks.prices[line.oracleId] ?? null} eager={i < EAGER_TILES} friend={friend.publicId}
+              tileRef={(el) => { if (el) tiles.current.set(line.oracleId, el); else tiles.current.delete(line.oracleId); }} />
+          ))}
+        </ul>
+        <SpareLanding asks={asks} find={(id) => {
+          const line = byId.get(id);
+          return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(id) ?? null } : null;
+        }} />
       </FriendSparesProvider>
     </CardDetailProvider>
   );
