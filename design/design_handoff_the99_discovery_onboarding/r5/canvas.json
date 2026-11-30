@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T02:30:00Z"
+ },
+ "title": "Discovery onboarding r5: setup rows above step 1",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2760,
+   "h": 1900,
+   "title": "Main \u00b7 the calls, 1300 Home and tour step 1 \u00b7 r5"
+  },
+  "Phones.dc.html": {
+   "x": 0,
+   "y": 2020,
+   "w": 2240,
+   "h": 1960,
+   "title": "Phones \u00b7 390 and 375 Home and tour step 1"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phones.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

@@ -1,5 +1,8 @@
 # Step geometry · r4 (supersedes step 1's row in design-tables/discovery-r3.md)
 
+> **Step 1 is superseded by `r5/step-geometry.md`** (2026-11-30): the setup rows now sit above step 1, and desktop scrolls
+> step 1 to the top too.
+
 Steps 2 to 6 are unchanged from r3. Numbers are the shipped components on main 5c71847, bare first run (no About line,
 welcome strip or table above step 1; those move the scroll, never the frame).
 
