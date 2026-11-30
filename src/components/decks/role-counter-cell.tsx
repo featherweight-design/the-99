@@ -184,21 +184,21 @@ export function RoleCounterCell({
         </span>
         {onSeeShelf ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <ArrowLabel>{addPanelCopy.strip.cellLink}</ArrowLabel>
+            <ArrowLabel tightOnPhone>{addPanelCopy.strip.cellLink}</ArrowLabel>
           </span>
         ) : balance ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline"><ArrowLabel>{tuningHubShortcutsCopy.balanceMana}</ArrowLabel></span>
-            <span className="md:hidden"><ArrowLabel>{tuningHubShortcutsCopy.balanceManaShort}</ArrowLabel></span>
+            <span className="hidden md:inline"><ArrowLabel tightOnPhone>{tuningHubShortcutsCopy.balanceMana}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel tightOnPhone>{tuningHubShortcutsCopy.balanceManaShort}</ArrowLabel></span>
           </span>
         ) : seeCards && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <ArrowLabel>{addPanelCopy.strip.cardsLink}</ArrowLabel>
+            <ArrowLabel tightOnPhone>{addPanelCopy.strip.cardsLink}</ArrowLabel>
           </span>
         ) : suggest && !inFlight ? (
           <span className="block font-mono text-[9px] md:text-[10px] mt-[3px] md:mt-0 text-accent-text group-hover:text-accent-hover group-active:text-accent-mid transition-colors">
-            <span className="hidden md:inline"><ArrowLabel>{addPanelCopy.strip.suggestLink}</ArrowLabel></span>
-            <span className="md:hidden"><ArrowLabel>{addPanelCopy.strip.suggestLinkShort}</ArrowLabel></span>
+            <span className="hidden md:inline"><ArrowLabel tightOnPhone>{addPanelCopy.strip.suggestLink}</ArrowLabel></span>
+            <span className="md:hidden"><ArrowLabel tightOnPhone>{addPanelCopy.strip.suggestLinkShort}</ArrowLabel></span>
           </span>
         ) : (
           /* Whenever the cell is not a control — met, short with no shelf built

@@ -71,17 +71,24 @@ export const ARROW_CLASS = "relative -top-[0.149em] font-sans text-[1.25em] lead
  * The arrow never wraps onto a line of its own (Hugh, 2026-11-30): the label's last word and the arrow sit in one
  * `whitespace-nowrap` span, so a narrow cell carries the word down with the arrow. The text is unchanged, so the
  * accessible name is too. A consumer drawing the arrow inline after its own text joins them with a no-break space.
+ *
+ * `tightOnPhone` drops the space before the arrow below `md` ("consider→"), for the deck's role counter cells, whose
+ * phone width cannot hold the space (Hugh, 2026-11-30). Desktop keeps it.
  */
-export function ArrowLabel({ children }: { children: string }) {
+export function ArrowLabel({ children, tightOnPhone = false }: { children: string; tightOnPhone?: boolean }) {
   const at = children.lastIndexOf("→");
   if (at < 0 || children.slice(at + 1).trim() !== "") return <>{children}</>;
   const label = children.slice(0, at);
   const lastWord = label.search(/\S*\s*$/);
+  const tail = label.slice(lastWord);
+  const word = tail.trimEnd();
+  const space = tail.slice(word.length);
   return (
     <span>
       {label.slice(0, lastWord)}
       <span className="whitespace-nowrap">
-        {label.slice(lastWord)}
+        {word}
+        {tightOnPhone && space ? <span className="hidden md:inline">{space}</span> : space}
         <span className={ARROW_CLASS}>→</span>
       </span>
     </span>

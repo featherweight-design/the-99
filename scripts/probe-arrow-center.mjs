@@ -161,6 +161,46 @@ function measureArrows(scope) {
   return out;
 }
 
+/**
+ * The arrow never wraps alone, however narrow its control: squeeze each control holding an inline arrow to 1px wide,
+ * so its label breaks at every opportunity it has, and read whether the arrow still shares a line with the character
+ * before it. A layout check at the page's own width cannot see this where the label happens to fit.
+ */
+function squeezeArrows() {
+  const out = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const arrows = [];
+  let node;
+  while ((node = walker.nextNode())) if ((node.textContent ?? "").trim() === "→") arrows.push(node);
+  const rect = (text, at) => {
+    const range = document.createRange();
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    return range.getBoundingClientRect();
+  };
+  for (const arrow of arrows) {
+    const el = arrow.parentElement;
+    const control = el?.closest("a,button");
+    if (!control || el.getClientRects().length === 0 || getComputedStyle(el).display !== "inline") continue;
+    const inner = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+    let t;
+    let label = null;
+    while ((t = inner.nextNode()) && t !== arrow) if (/\S/.test(t.textContent ?? "") && t.parentElement?.getClientRects().length) label = t;
+    if (!label) continue;
+    const saved = control.getAttribute("style");
+    control.style.width = "1px";
+    control.style.minWidth = "0";
+    control.style.maxWidth = "1px";
+    const lr = rect(label, (label.textContent ?? "").trimEnd().length - 1);
+    const ar = rect(arrow, (arrow.textContent ?? "").indexOf("→"));
+    const mid = (ar.top + ar.bottom) / 2;
+    out.push({ text: (control.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40), alone: mid < lr.top || mid > lr.bottom });
+    if (saved === null) control.removeAttribute("style");
+    else control.setAttribute("style", saved);
+  }
+  return out;
+}
+
 function check(arrows, where, expect = 1) {
   // Only an arrow beside its label counts: a route whose every arrow wrapped would otherwise pass unmeasured.
   const measured = arrows.filter((a) => !a.wrapped).length;
@@ -204,6 +244,9 @@ async function sweep(browser, vp) {
       await settle(page);
       const arrows = await page.evaluate(measureArrows, null);
       check(arrows, `${name} @${vp.tag}`);
+      for (const a of await page.evaluate(squeezeArrows)) {
+        report(!a.alone, `${name} @${vp.tag}: "${a.text}" arrow keeps its word when squeezed`, a.alone ? "wrapped onto a line of its own" : "");
+      }
       if (vp.width < 768 && name === "/decks/<first deck>") {
         // The cell Hugh saw wrap: the role counter's "consider →" at phone width.
         const consider = arrows.filter((a) => /consider/i.test(a.text));
