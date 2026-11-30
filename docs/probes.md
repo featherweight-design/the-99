@@ -3937,7 +3937,7 @@ Fixture: a scratch branch made from local-dev, which the dev server reads, where
 
 ## probe:no-autofocus
 
-`pnpm probe:no-autofocus` (`PROBE_BASE=http://localhost:3312`, any dev server whose database holds a precon and a deck of the audit account) presses three opens at 390x844 and 1300x900 and reads `document.activeElement` after each: "Start with this precon" (the deck name field), "New folder" (the folder name field) and the game log's date button. Only a search field takes focus on its own (Hugh, 2026-11-30), so none of the three may leave focus in a text field. It is read-only: it presses and cancels. Prove it by restoring `initialFocusRef` on `start-precon.tsx` and watching (a) fail.
+`pnpm probe:no-autofocus` (`PROBE_BASE=http://localhost:3312`, any dev server whose database holds a precon and a deck of the audit account) presses three opens at 390x844 and 1300x900 and reads `document.activeElement` after each: "Start with this precon" (the deck name field), "New folder" (the folder name field) and the game log's date button. Only a search field takes focus on its own (Hugh, 2026-11-30), so none of the three may leave focus in a text field. It is read-only: it presses and cancels. A fourth press reads the other half: the Add cards sheet on `/collection` (a search field still takes focus). Prove it by restoring `initialFocusRef` on `start-precon.tsx` and watching (a) fail, and by making the sheet's search stop naming itself and watching (d) fail.
 
 ## probe:button-busy
 
