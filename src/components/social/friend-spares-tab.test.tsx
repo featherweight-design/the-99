@@ -302,7 +302,7 @@ describe("the Wanted call-out", () => {
     await act(async () => { fireEvent.click(colins); });
     expect(m.ask).toHaveBeenCalledWith(expect.objectContaining({ friendPublicId: COLIN.publicId, oracleId: GHALTA }));
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /close/i })); });
-    await act(async () => { fireEvent.click(screen.getByTestId("trades-propose")); });
+    await act(async () => { fireEvent.click(within(screen.getByTestId("wanted-callout")).getByRole("button", { name: tradeCopy.sheet.press })); });
     const tile = screen.getAllByTestId("trade-pick-tile").find((el) => el.querySelector("[data-ask=requested]"));
     expect(tile?.textContent).toContain("Fixture Card");
   });
