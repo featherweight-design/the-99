@@ -1,0 +1,59 @@
+{
+  "feature": "Account menu: Take the tour starts this page's tour",
+  "note": "Logic only, no layout change (Hugh, 2026-11-30). Each row loads the href the account menu's row now resolves for that page (`tourHrefFrom`, src/lib/discovery/tour-route.ts), so the sheet shows the tour that press opens. The press itself, its same-route restart and the Home fallback are proven by `pnpm probe:account-menu-tour`. The deck row needs `PROBE_DECK_ID`, a deck of the signed-in account.",
+  "out": "contact-sheets/account-menu-page-tour",
+  "rows": [
+    {
+      "id": "collection",
+      "label": "/collection, its tour from the menu row",
+      "view": "src/components/shell/account-menu.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "settle": 1200,
+          "waitDialog": "Everything you own"
+        }
+      ]
+    },
+    {
+      "id": "wishlist",
+      "label": "/collection/wishlist, Collection's tour from a sub-route",
+      "view": "src/components/shell/account-menu.tsx",
+      "steps": [
+        {
+          "goto": "/collection/wishlist?tour=1",
+          "expectRedirect": "/collection/wishlist",
+          "settle": 1200,
+          "waitDialog": "Everything you own"
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "label": "a deck page, the deck's tour from the menu row",
+      "view": "src/components/shell/account-menu.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${PROBE_DECK_ID}?tour=1",
+          "expectRedirect": "/decks/${PROBE_DECK_ID}",
+          "settle": 1200,
+          "waitDialog": "What it needs next"
+        }
+      ]
+    },
+    {
+      "id": "home-fallback",
+      "label": "/settings has no tour: the row lands on Home's tour",
+      "view": "src/components/shell/account-menu.tsx",
+      "steps": [
+        {
+          "goto": "/?tour=1",
+          "expectRedirect": "/",
+          "settle": 1200,
+          "waitDialog": "Start with what you own"
+        }
+      ]
+    }
+  ]
+}

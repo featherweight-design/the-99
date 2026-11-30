@@ -17,7 +17,8 @@ vi.mock("../../lib/push/forget-device", () => ({ forgetThisDevice }));
 
 const push = vi.fn();
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+// The pathname follows the test's own `history.replaceState`, as the router's does after a navigation.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }), usePathname: () => window.location.pathname }));
 const setCommanderAction = vi.hoisted(() => vi.fn());
 vi.mock("../../app/friends/actions", () => ({ setCommanderAction }));
 vi.mock("../social/signature-picker", () => ({
@@ -654,5 +655,37 @@ describe("AccountMenu Take the tour row (discovery R3·2)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: tourAgainCopy.menu }));
     expect(providerPush).toHaveBeenCalledWith("/?tour=1");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("asks for the page's own tour in place on a page that has one, keeping its other parameters", () => {
+    window.history.replaceState(null, "", "/collection/wishlist?q=bolt");
+    const providerPush = vi.fn();
+    render(
+      <Report.Provider value={{ report: () => {}, pathname: "/collection/wishlist", push: providerPush, registerContentScope: () => {} }}>
+        <AccountMenu panel="sheet" theme="amonkhet" />
+      </Report.Provider>,
+    );
+    fireEvent.click(trigger());
+    const row = screen.getByRole("menuitem", { name: tourAgainCopy.menu });
+    expect(row.getAttribute("href")).toBe("/collection/wishlist?tour=1");
+    fireEvent.click(row);
+    expect(providerPush).toHaveBeenCalledWith("/collection/wishlist?q=bolt&tour=1");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("goes to Home's tour from a page without one", () => {
+    window.history.replaceState(null, "", "/settings");
+    const providerPush = vi.fn();
+    render(
+      <Report.Provider value={{ report: () => {}, pathname: "/settings", push: providerPush, registerContentScope: () => {} }}>
+        <AccountMenu panel="popover" theme="amonkhet" />
+      </Report.Provider>,
+    );
+    fireEvent.click(trigger());
+    const row = screen.getByRole("menuitem", { name: tourAgainCopy.menu });
+    expect(row.getAttribute("href")).toBe("/?tour=1");
+    fireEvent.click(row);
+    expect(providerPush).toHaveBeenCalledWith("/?tour=1");
+    window.history.replaceState(null, "", "/");
   });
 });
