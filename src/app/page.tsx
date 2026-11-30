@@ -440,8 +440,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     );
     // No feed provider on a first run, so a landing opens nothing here; it still strips the address and closes what was
     // delivered, since this visit marks the feed seen too.
-    const noteFirst = testerNote ? <TesterNote tourDue={data.tourDue} /> : null;
-    return pushVisit ? <>{firstRun}{noteFirst}<PushLanding visit={pushVisit} /></> : <>{firstRun}{noteFirst}</>;
+    const body = testerNote ? <>{firstRun}<TesterNote tourDue={data.tourDue} /></> : firstRun;
+    return pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
   }
 
   // A precon pick's receipt (no-collection entry S5): read per request from the ledger, outside the cached payload,
@@ -488,12 +488,12 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     />
   );
   // On the dashboard the tour runs on the real app, and is never due: only asked for.
-  const page = receipt ? <><PreconPickReceipt receipt={receipt} />{dashboard}</> : dashboard;
+  const withReceipt = receipt ? <><PreconPickReceipt receipt={receipt} />{dashboard}</> : dashboard;
   // The tour taken again (R3·2, plan decision 6): `/?tour=1` starts it whatever `tour_seen_at` says; the client reads and
   // strips the parameter itself.
   // The check-in (flyer trial PR 6) asks for itself after the page settles: its due test is outside the cached payload.
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
   // Never due for the tour here, so the note's button reads "Close".
-  const note = testerNote ? <TesterNote tourDue={false} /> : null;
-  return feedbackEnabled(env) ? <>{page}{note}{tour}<CheckInPrompt /></> : <>{page}{note}{tour}</>;
+  const page = testerNote ? <>{withReceipt}<TesterNote tourDue={false} /></> : withReceipt;
+  return feedbackEnabled(env) ? <>{page}{tour}<CheckInPrompt /></> : <>{page}{tour}</>;
 }

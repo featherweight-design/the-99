@@ -29,10 +29,11 @@ describe("TesterNote", () => {
 
   it("leads into the tour while it is owed, and reads Close once it is not", async () => {
     const { unmount } = await open(true);
-    expect(screen.getByRole("button", { name: testerNoteCopy.start })).toBeTruthy();
+    expect(document.querySelector("[data-tester-note-button]")?.textContent).toBe(testerNoteCopy.start);
     unmount();
     await open(false);
-    expect(screen.getByRole("button", { name: testerNoteCopy.done })).toBeTruthy();
+    expect(document.querySelector("[data-tester-note-button]")?.textContent).toBe(testerNoteCopy.done);
+    expect(screen.queryByRole("button", { name: testerNoteCopy.start })).toBeNull();
   });
 
   // The tour opens ARRIVE_MS after the lock count reaches zero, so every way out must release it.
