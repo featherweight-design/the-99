@@ -1,0 +1,58 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T16:10:00Z"
+ },
+ "title": "Accepted copy in the trade picker",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1650,
+   "title": "Main · calls, copy and question · R4"
+  },
+  "A2-Agreed-chip.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 2600,
+   "h": 1100,
+   "title": "A2 · Accepted and Asked chips at 2×"
+  },
+  "A1-Their-side.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1878,
+   "h": 1460,
+   "title": "A1 · Colin’s spares: accepted and asked"
+  },
+  "B1-Callout-trade.dc.html": {
+   "x": 1960,
+   "y": 1600,
+   "w": 1878,
+   "h": 900,
+   "title": "B1 · Call-out: Trade on its last row"
+  },
+  "K1-Keys.dc.html": {
+   "x": 1960,
+   "y": 2600,
+   "w": 2300,
+   "h": 1000,
+   "title": "K1 · Keys, today and proposed"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A2-Agreed-chip.dc.html",
+  "A1-Their-side.dc.html",
+  "B1-Callout-trade.dc.html",
+  "K1-Keys.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
