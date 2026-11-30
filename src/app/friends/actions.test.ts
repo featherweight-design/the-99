@@ -31,6 +31,7 @@ const m = vi.hoisted(() => ({
   listOwnDeckFaces: vi.fn(),
   searchFaceCards: vi.fn(),
   listFacePrintings: vi.fn(),
+  ownSignaturePrintingId: vi.fn(),
   skipFacePrompt: vi.fn(),
   enforceHit: vi.fn(),
   updateUser: vi.fn(),
@@ -56,7 +57,7 @@ vi.mock("../../lib/social/friends", () => ({
   redeemInvite: m.redeemInvite, declineInvite: m.declineInvite, readInvite: m.readInvite, unfriend: m.unfriend,
   spendAlreadyFriendsInvite: m.spendAlreadyFriendsInvite,
 }));
-vi.mock("../../lib/social/commander", () => ({ setCommander: m.setCommander }));
+vi.mock("../../lib/social/commander", () => ({ setCommander: m.setCommander, ownSignaturePrintingId: m.ownSignaturePrintingId }));
 vi.mock("../../lib/social/pods", () => ({
   createPod: m.createPod, renamePod: m.renamePod, deletePod: m.deletePod, addMembers: m.addMembers,
   removeMember: m.removeMember, leavePod: m.leavePod,
@@ -414,8 +415,10 @@ describe("the signature card", () => {
     expect(await actions.listFacePrintingsAction("nope")).toEqual({ ok: false, reason: "noCard" });
     expect(m.listFacePrintings).not.toHaveBeenCalled();
     m.listFacePrintings.mockResolvedValue(null);
+    m.ownSignaturePrintingId.mockResolvedValue("saved-printing");
     expect(await actions.listFacePrintingsAction(CARD)).toEqual({ ok: false, reason: "noCard" });
-    expect(m.listFacePrintings).toHaveBeenCalledWith(CARD, "user_1");
+    expect(m.ownSignaturePrintingId).toHaveBeenCalledWith("user_1");
+    expect(m.listFacePrintings).toHaveBeenCalledWith(CARD, "user_1", "saved-printing");
   });
 
   it("stops asking for the session's reader, and redraws Home", async () => {

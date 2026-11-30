@@ -9,7 +9,7 @@
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { cards, collectionItems, decks, printings, sets, socialProfiles } from "../../db/schema";
+import { cards, collectionItems, decks, printings, sets } from "../../db/schema";
 import { nameSearch } from "../cards/name-search";
 import { isCommanderCandidate } from "../recs/score";
 import { isGameCard } from "../cards/game-card";
@@ -256,8 +256,9 @@ export type FacePrintingRow = {
 
 /**
  * `listFacePrintings`' statement: a card's printings with an art crop (a face is drawn from the crop), newest set
- * first, then by collector number, each marked with whether THIS reader owns it and whether it is their saved
- * signature. Both reads are the reader's own rows. Apart so a test can render it.
+ * first, then by collector number, each marked with whether THIS reader owns it (the reader's own rows). The saved
+ * signature is not read here: the profile is a social table, read in `src/lib/social/` and passed to
+ * `listFacePrintings`. Apart so a test can render it.
  */
 export function facePrintingsQuery(oracleId: string, viewerId: string) {
   return db
@@ -278,10 +279,6 @@ export function facePrintingsQuery(oracleId: string, viewerId: string) {
           and (ci.scryfall_id = ${printings}.scryfall_id
             or (ci.scryfall_id is null and ci.set_code = ${printings}.set_code
               and ci.collector_number = ${printings}.collector_number))
-      )`,
-      saved: sql<boolean>`exists (
-        select 1 from ${socialProfiles} sp
-        where sp.user_id = ${viewerId} and sp.commander_printing_id = ${printings}.scryfall_id
       )`,
     })
     .from(printings)
@@ -335,7 +332,11 @@ export function onePerIllustration<T extends FacePrintingRow>(rows: T[]): T[] {
  * A card's printings for the face, one per artwork (`onePerIllustration`), newest set first. Null for a card that is
  * not a game card or not in the catalog, so the screen offers nothing `setCommander` would refuse.
  */
-export async function listFacePrintings(oracleId: string, viewerId: string): Promise<FacePrintings | null> {
+export async function listFacePrintings(
+  oracleId: string,
+  viewerId: string,
+  savedPrintingId: string | null,
+): Promise<FacePrintings | null> {
   const [card] = await db
     .select({
       oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, artCropUri: cards.artCropUri,
@@ -344,7 +345,7 @@ export async function listFacePrintings(oracleId: string, viewerId: string): Pro
     .from(cards)
     .where(eq(cards.oracleId, oracleId));
   if (!card || !isGameCard(card)) return null;
-  const rows = await facePrintingsQuery(oracleId, viewerId);
+  const rows = (await facePrintingsQuery(oracleId, viewerId)).map((r) => ({ ...r, saved: r.scryfallId === savedPrintingId }));
   return {
     oracleId: card.oracleId,
     name: card.name,

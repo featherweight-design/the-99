@@ -108,9 +108,9 @@ async function main() {
     if (nonGame[0]) {
       const { rows: ng } = await db.execute<{ name: string }>(sql`select name from cards where oracle_id = ${nonGame[0].oracle_id}::uuid`);
       check("the search never offers a card that is not a game card", !(await picker.searchFaceCards(ng[0].name)).some((h) => h.oracleId === nonGame[0].oracle_id));
-      check("nor its printings", (await picker.listFacePrintings(nonGame[0].oracle_id, A)) === null);
+      check("nor its printings", (await picker.listFacePrintings(nonGame[0].oracle_id, A, null)) === null);
     }
-    const screen = await picker.listFacePrintings(land.oracle_id, A);
+    const screen = await picker.listFacePrintings(land.oracle_id, A, null);
     check("the printings screen leads with the card's usual art", screen?.usual.artCropUri === land.art, String(screen?.usual.artCropUri));
     check("and lists one printing per artwork, the pick among them", screen?.printings.length === counted[0].n && screen.printings.some((x) => x.scryfallId === FIXTURE_PRINTING),
       `${screen?.printings.length} vs ${counted[0].n}`);

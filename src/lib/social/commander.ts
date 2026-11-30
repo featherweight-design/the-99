@@ -49,6 +49,15 @@ export function toCommander(r: { commanderOracleId: string | null; commanderName
   return { oracleId: r.commanderOracleId, name: r.commanderName, artCropUri: r.commanderArt };
 }
 
+/** The printing the viewer's saved signature is drawn from, or null (no pick, the usual art, or no profile). Own row only. */
+export async function ownSignaturePrintingId(viewerId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ printingId: socialProfiles.commanderPrintingId })
+    .from(socialProfiles)
+    .where(eq(socialProfiles.userId, viewerId));
+  return row?.printingId ?? null;
+}
+
 export type SetCommanderResult = { ok: true } | { ok: false; reason: "noCard" | "badPrinting" | "noProfile" };
 
 /** Postgres's foreign_key_violation, on the error or the cause the driver wrapped it in. */

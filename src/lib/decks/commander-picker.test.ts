@@ -123,11 +123,11 @@ describe("faceCardsQuery (the signature card search)", () => {
 });
 
 describe("facePrintingsQuery (the printings screen)", () => {
-  it("marks the reader's own holding and saved pick in subqueries qualified on both sides", () => {
+  it("marks the reader's own holding in a subquery qualified on both sides, and reads no social table", () => {
     const q = facePrintingsQuery("00000000-0000-4000-8000-000000000001", VIEWER).toSQL();
     expect(q.sql).toContain(`ci.scryfall_id = "printings".scryfall_id`);
     expect(q.sql).toContain(`ci.set_code = "printings".set_code`);
-    expect(q.sql).toContain(`sp.commander_printing_id = "printings".scryfall_id`);
+    expect(q.sql).not.toContain(`social_profiles`);
     expect(q.params).toContain(VIEWER);
   });
 });

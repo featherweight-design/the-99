@@ -23,7 +23,7 @@ import { ensureSenderProfile } from "./sender-profile";
 import {
   createInvite, declineInvite, ownDisplayName, readInvite, redeemInvite, revokeInvite, setDisplayName, spendAlreadyFriendsInvite, unfriend,
 } from "../../lib/social/friends";
-import { setCommander } from "../../lib/social/commander";
+import { ownSignaturePrintingId, setCommander } from "../../lib/social/commander";
 import { addMembers, createPod, deletePod, leavePod, removeMember, renamePod, type LeaveOutcome } from "../../lib/social/pods";
 import { askFriendToShareSpares, shareSparesWith, shareSparesWithFriend } from "../../lib/social/spares";
 import { cleanDisplayName, cleanPodName } from "../../lib/social/rules";
@@ -122,7 +122,7 @@ export type FacePrintingsOutcome = { ok: true; card: FacePrintings } | { ok: fal
 export async function listFacePrintingsAction(oracleId: unknown): Promise<FacePrintingsOutcome> {
   const userId = await requireUserId();
   if (!isUuid(oracleId)) return { ok: false, reason: "noCard" };
-  const card = await listFacePrintings(oracleId, userId);
+  const card = await listFacePrintings(oracleId, userId, await ownSignaturePrintingId(userId));
   return card ? { ok: true, card } : { ok: false, reason: "noCard" };
 }
 
