@@ -9,6 +9,13 @@ import { noteAppScroll } from "../ui/reveal";
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const NON_TEXT_INPUT = /^(button|checkbox|radio|submit|reset|image|file|range|color)$/;
+/** A control the reader types into: a text-like input, a textarea, a select or a contenteditable. */
+function takesText(el: HTMLElement): boolean {
+  if (el instanceof HTMLInputElement) return !NON_TEXT_INPUT.test(el.type);
+  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable;
+}
+
 // Consumers render parallel mobile/desktop trees and hide one via display:none
 // (e.g. ExportDialog) — hidden elements have no client rects and must not
 // receive focus or participate in Tab wrapping.
@@ -785,7 +792,9 @@ export function useDialogA11y(
   }, [returnFocusRef, inert]);
 
   // Focus initialFocusRef when provided (avoids a visible focus flash on the
-  // first DOM-order focusable); otherwise fall back to the first visible child.
+  // first DOM-order focusable); otherwise fall back to the first visible child that is
+  // not a text-entry control. Only a search field may take focus on its own, and it
+  // names itself with `initialFocusRef`; the fallback never lands in a field.
   useEffect(() => {
     if (inert) return;
     if (initialFocusRef?.current) {
@@ -793,7 +802,7 @@ export function useDialogA11y(
       return;
     }
     if (!dialogRef.current) return;
-    visibleFocusables(dialogRef.current)[0]?.focus();
+    visibleFocusables(dialogRef.current).find((el) => !takesText(el))?.focus();
   }, [dialogRef, initialFocusRef, inert]);
 
   useScrollLock(lockScroll && !inert);

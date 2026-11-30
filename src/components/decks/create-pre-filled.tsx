@@ -4,7 +4,7 @@
 // Full-card display (desktop) / thumb (mobile) + name input + Create/Change buttons.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { commanderGradient } from "../../lib/cards/gradients";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
@@ -105,7 +105,6 @@ export function CreatePreFilled({
   const [sheet, setSheet] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const inputRef = useRef<HTMLInputElement>(null);
   const readReach = handOff?.readReach === true && handOff.drawBlock;
   // The Bracket row's reach, read for the inputs the create is handed. A failed read falls back to
   // today's ceiling line and leaves *Create deck* live: the create still builds to the answers.
@@ -419,8 +418,6 @@ export function CreatePreFilled({
             {/* §Deck name input: bg var(--surface-sunken), border 1px var(--accent) (active), br 8/9px */}
             <TextField
               id="deck-name-input"
-              ref={inputRef}
-              autoFocus
               value={deckName}
               onChange={(e) => setDeckName(e.target.value)}
               maxLength={DECK_NAME_MAX}

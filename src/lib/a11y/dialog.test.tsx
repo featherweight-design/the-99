@@ -89,6 +89,38 @@ describe("useDialogA11y focus trap with nothing to focus", () => {
   });
 });
 
+describe("useDialogA11y mount focus", () => {
+  // Only a search field takes focus on its own, and it names itself with initialFocusRef.
+  function mountDialog(opts: { named?: boolean } = {}) {
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const el = document.createElement("div");
+    el.setAttribute("role", "dialog");
+    const input = document.createElement("input");
+    input.type = "text";
+    const button = document.createElement("button");
+    el.append(input, button);
+    document.body.append(el);
+    appended.push(el);
+    renderHook(() => {
+      const ref = useRef<HTMLElement | null>(el);
+      const initial = useRef<HTMLElement | null>(input);
+      useDialogA11y(ref, vi.fn(), { lockScroll: false, initialFocusRef: opts.named ? initial : undefined });
+    });
+    return { input, button };
+  }
+
+  it("skips a text field and lands on the first other control", () => {
+    const { input, button } = mountDialog();
+    expect(document.activeElement).toBe(button);
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it("still focuses the field a dialog names as its initial focus", () => {
+    const { input } = mountDialog({ named: true });
+    expect(document.activeElement).toBe(input);
+  });
+});
+
 describe("useDialogA11y trapTab", () => {
   // A non-modal panel (the ? at 1280) leaves the page usable: a Tab pressed on a page control is the page's.
   function setup(options?: Parameters<typeof useDialogA11y>[2]) {

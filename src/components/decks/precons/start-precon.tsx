@@ -7,7 +7,7 @@
 
 import { captureClientError } from "../../../lib/sentry/capture-client";
 import { useAuth } from "@clerk/nextjs";
-import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { startTransition, useId, useRef, useState, type ReactNode } from "react";
 import { createDeckFromPrecon, startPreconOwned } from "../../../app/decks/precon-actions";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
@@ -140,7 +140,6 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
-  const input = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(row.name.slice(0, DECK_NAME_MAX));
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState<"start" | "add" | "addUnsure" | "upgrade" | "picks" | false>(false);
@@ -152,11 +151,10 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
 
   // A dismissal mid-flight would leave a deck the reader thinks they cancelled.
   const dismiss = () => { if (!pending) onDismiss(); };
-  useDialogA11y(dialog, dismiss, { initialFocusRef: input });
+  useDialogA11y(dialog, dismiss);
   const inertRef = useInertWhileOpen(true);
   // Its field raises the keyboard: on the phone the frame is the visible window (ui/visual-viewport.ts).
   const visible = useVisualViewportFrame();
-  useEffect(() => { input.current?.select(); }, []);
 
   const trimmed = name.trim();
   // The server action's own rule (`validateDeckName`), so a name it would refuse is never sent.
@@ -300,7 +298,6 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
               <label className="flex flex-col gap-[6px]">
                 <span className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.nameLabel}</span>
                 <TextField
-                  ref={input}
                   value={name}
                   onChange={(e) => { setName(e.target.value); setFailed(false); }}
                   maxLength={DECK_NAME_MAX}

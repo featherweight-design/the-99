@@ -110,7 +110,6 @@ export function TuningNotesField({
     if (!el || !highlightTail || shownTail.current === highlightTail.nonce) return;
     shownTail.current = highlightTail.nonce;
     const end = el.value.length;
-    el.focus({ preventScroll: true });
     el.setSelectionRange(Math.max(0, end - highlightTail.length), end);
     const settle = setTimeout(() => {
       if (document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);

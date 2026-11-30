@@ -77,7 +77,6 @@ export function FlyerNewForm({ groups, onClose }: { groups: readonly FlyerGroupC
             onChange={(e) => setStore(e.target.value)}
             maxLength={60}
             autoComplete="off"
-            autoFocus
             aria-describedby={`${id}-store-help`}
             className={FIELD}
           />
