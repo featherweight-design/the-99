@@ -86,9 +86,9 @@ export const feedCopy = {
     defaultOn: "On by default.",
     /**
      * The mono foot, after a bold `inApp`: `home`, then the push clause while the Push column stands
-     * (`pushSettingsCopy.foot`), then `email`.
+     * (`pushSettingsCopy.foot`).
      */
-    foot: { home: ": a count on Home and the list.", email: " No email, ever." },
+    foot: { home: ": a count on Home and the list." },
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
   /**
@@ -199,8 +199,6 @@ export const feedCopy = {
       closeAria: "Hide this for good",
       /** The boxes' save (handoff call 7, as shipped). */
       save: "Show these",
-      /** The boxes' foot (handoff call 7, as shipped). */
-      foot: "In the app only. No email, ever.",
     },
     /** The mono kicker naming each kind. */
     kicker: {

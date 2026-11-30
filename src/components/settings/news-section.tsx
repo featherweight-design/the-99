@@ -424,7 +424,6 @@ export function NewsSection({ kinds, push = null }: { kinds: NewsSetting[]; push
             {p.foot}
           </>
         )}
-        {c.foot.email}
       </p>
       <SocialToast toast={toast} onDone={() => setToast(null)} />
       {sheet && <PushHowSheet onClose={() => setSheet(false)} />}
