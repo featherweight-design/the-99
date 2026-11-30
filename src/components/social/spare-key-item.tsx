@@ -6,14 +6,17 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { FriendSpare } from "../../lib/social/spares";
 import type { AskStateLine } from "../../lib/social/spare-requests";
-import { isOpenAskerState } from "../../lib/social/spare-request-rules";
 import { spareCopy } from "../../lib/copy/social";
 import type { RequestsCtx } from "./friend-spares";
 import type { SpareCard } from "./spare-markers";
 import type { MarkKeyEntry } from "../decks/mark-key";
 
-/** An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card). */
-export const isOpen = (a: AskStateLine) => isOpenAskerState(a.state);
+/**
+ * An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card).
+ * The same states as `isOpenAskerState`, spelled out: a public page draws this file, and the public-reads guard keeps
+ * `src/lib/social/` off the public surface.
+ */
+export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
 
 /** The spare glyph's mark on the row and in the key (call 4): requested while an ask is open, accepted after a yes. */
 export type SpareMark = "requested" | "accepted" | null;
