@@ -188,32 +188,6 @@ export const cardAssignmentsCopy = {
     syncFileStamp: (date: string, filename: string) => `synced ${date} · ${filename}`,
     fileDelta: (cardCount: number) => `${cardCount} cards differ from the old list`,
 
-    /**
-     * The seam with the shipped replace flow. `ReviewScreen` reports problems with the FILE
-     * while the player can still walk away; this page reports consequences for DECKS after they
-     * cannot. So it names the counts and never re-lists the issues — `IssueInspector` is built
-     * for that reading and already did it at the moment it could change the decision.
-     *
-     * "you saw them before you confirmed" is load-bearing: without it the line implies the app
-     * has just discovered something, and a clean replace reads as a failed one.
-     */
-    /**
-     * COUNTS, AND NO CLAIM ABOUT WHICH CARDS ARE MISSING. An earlier form ended "those cards
-     * aren't in your collection now", which is false in both reachable cases: an upload can
-     * carry a good line for a card AND a duplicate line that failed to match it, so the card is
-     * there; and a parse error has no card identity at all, so nothing can be said about what
-     * it was. The per-row `name didn't match` clause is where absence IS asserted, because
-     * there it is asserted about one row the diff proved is still owed.
-     */
-    issues: (unmatched: number, parseErrors: number) =>
-      `${unmatched} ${unmatched === 1 ? "name" : "names"} didn’t match and ${parseErrors} ` +
-      `${parseErrors === 1 ? "line wouldn’t" : "lines wouldn’t"} parse. Any deck still counting ` +
-      "one of those as a card to buy is marked below. You saw them before you confirmed.",
-    issuesUnmatchedOnly: (cardCount: number) =>
-      `${cardCount} ${cardCount === 1 ? "name" : "names"} didn’t match. Any deck still counting ` +
-      `${cardCount === 1 ? "that card" : "one of those"} as a card to buy is marked below. You saw them before you confirmed.`,
-    issuesLink: "Look at the file again",
-
     sectionCleared: (cardCount: number) => `No longer to buy · ${cardCount}`,
     sectionClearedNote: "These arrived, so the decks that counted them as cards to buy stop counting them.",
 

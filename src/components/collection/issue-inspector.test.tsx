@@ -93,12 +93,13 @@ describe("IssueInspector — phone", () => {
 
   // The MEASURED branch, which the case above cannot reach. jsdom lays nothing
   // out, so the layout is stubbed from the DOM as it stands: each listed row is
-  // 50px, the panel is 100px of chrome plus its visible list, and the measuring
+  // 100px, the panel is 100px of chrome plus its visible list, and the measuring
   // copy is its own rows. A hook that measured again after a tab switch or a
-  // filter would then read a different height (200px on the 2-row tab, 100px
-  // with no list at all) where a held one keeps 350.
+  // filter would then read a different height (the 488px floor on the 2-row tab
+  // or with no list at all) where a held one keeps 600. Rows are tall enough that
+  // 600 clears the 488px floor and sits under jsdom's 660px cap (86% of 768).
   function stubLayout() {
-    const ROW = 50;
+    const ROW = 100;
     const visibleRows = (root: Element) =>
       [...root.querySelectorAll("[data-issue-list]")].filter((l) => !l.closest("[data-issue-measure]"))[0]
         ?.querySelectorAll("li").length ?? 0;
@@ -126,16 +127,16 @@ describe("IssueInspector — phone", () => {
     vi.useFakeTimers();
     render(<IssueInspector preview={preview(5, 2)} initialTab="unmatched" onClose={() => {}} />);
     const dialog = screen.getByRole("dialog");
-    // 100 of chrome + the 5-row tab's 250.
-    expect(dialog.style.height).toBe("350px");
+    // 100 of chrome + the 5-row tab's 500.
+    expect(dialog.style.height).toBe("600px");
     fireEvent.click(screen.getByRole("tab", { name: /Unreadable lines/ }));
-    expect(dialog.style.height).toBe("350px");
+    expect(dialog.style.height).toBe("600px");
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "zzz" } });
     act(() => {
       vi.advanceTimersByTime(200);
     });
     expect(screen.getByText(/No names match/)).toBeInTheDocument();
-    expect(dialog.style.height).toBe("350px");
+    expect(dialog.style.height).toBe("600px");
   });
 
   it("takes the longer tab even when it is not the one on screen", () => {
@@ -143,7 +144,25 @@ describe("IssueInspector — phone", () => {
     stubLayout();
     render(<IssueInspector preview={preview(2, 5)} initialTab="unmatched" onClose={() => {}} />);
     // Opened on the 2-row tab: 100 + the OTHER tab's 5 rows, read off the measuring copy.
-    expect(screen.getByRole("dialog").style.height).toBe("350px");
+    expect(screen.getByRole("dialog").style.height).toBe("600px");
+  });
+
+  it("holds one issue at the 488px floor, not at its chrome plus one row", () => {
+    // 100 of chrome + one 100px row measures 200: a sliver to review in. The floor is the drawn
+    // short-list frame (first-run onboarding STATES C1, 488 at 844).
+    stubViewport(390);
+    stubLayout();
+    render(<IssueInspector preview={preview(1, 0)} initialTab="unmatched" onClose={() => {}} />);
+    expect(screen.getByRole("dialog").style.height).toBe("488px");
+  });
+
+  it("lets the 86dvh cap win over the floor on a short viewport", () => {
+    stubViewport(390);
+    stubLayout();
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(500);
+    render(<IssueInspector preview={preview(1, 0)} initialTab="unmatched" onClose={() => {}} />);
+    // 86% of 500.
+    expect(screen.getByRole("dialog").style.height).toBe("430px");
   });
 
   it("gives the count 72px on the phone and 150 from md", () => {

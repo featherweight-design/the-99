@@ -29,7 +29,6 @@ const view = (s: Summary | null, contested: ContestedCard[] = []) => (
   <ArrivalsSummary
     summary={s}
     contested={contested}
-    preview={null}
     filename="collection.csv"
     stampDate="Sep 14, 2026"
   />
@@ -140,17 +139,14 @@ describe("ArrivalsSummary", () => {
     expect(screen.getAllByText("Brushland")).toHaveLength(4);
   });
 
-  it("states the issues as counts and never as the list again", () => {
-    render(view(summary({ issues: { unmatched: 2, parseErrors: 1 } })));
-    expect(screen.getByText(copy.summary.issues(2, 1))).toBeTruthy();
-    // `IssueInspector` read the list out at the moment it could still change the decision.
-    // Re-listing it here would imply the app has just discovered something.
-    expect(screen.queryByRole("list", { name: /unmatched/i })).toBeNull();
-  });
-
-  it("uses the unmatched-only sentence when nothing failed to parse", () => {
-    render(view(summary({ issues: { unmatched: 1, parseErrors: 0 } })));
-    expect(screen.getByText(copy.summary.issuesUnmatchedOnly(1))).toBeTruthy();
+  it("never repeats the issue counts the review already showed before the confirm", () => {
+    // Every upload with issues showed them on the review's "View N issues" strip, from the same
+    // preview payload, before the confirm. Saying "1 name didn't match" again here read as a
+    // fresh problem (owner request, 2026-11-30).
+    render(view(summary({ issues: { unmatched: 1, parseErrors: 1 } })));
+    expect(screen.queryByText(/didn.t match/)).toBeNull();
+    expect(screen.queryByText(/wouldn.t parse/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /file again/i })).toBeNull();
   });
 
   it("says Done is a route, not a save", () => {
@@ -225,7 +221,7 @@ describe("copy.summary.nowShort", () => {
 describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () => {
   const sync = (over: Partial<{ kept: number; decided: number; tokens: number; cards: number }> = {}) => ({ kept: 119, decided: 3, tokens: 114, ...over });
   const synced = (s: Summary | null, sy = sync()) => (
-    <ArrivalsSummary summary={s} contested={[]} preview={null} filename="The Vault.csv" stampDate="Oct 15, 2026" sync={sy} />
+    <ArrivalsSummary summary={s} contested={[]} filename="The Vault.csv" stampDate="Oct 15, 2026" sync={sy} />
   );
 
   it("carries on past `left` with the kept clause and the decided sentence, on the shipped comma join", () => {
@@ -345,7 +341,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
   });
 
   it("a lost Replace receipt claims no deck outcome", () => {
-    render(<ArrivalsSummary summary={null} contested={[]} preview={null} filename="f.csv" stampDate="Oct 15, 2026" />);
+    render(<ArrivalsSummary summary={null} contested={[]} filename="f.csv" stampDate="Oct 15, 2026" />);
     expect(screen.getByText(copy.summary.ledeNoReceipt)).toBeTruthy();
     expect(screen.queryByText(copy.summary.ledeNothingToReport)).toBeNull();
   });
@@ -379,8 +375,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
     <ArrivalsSummary
       summary={s}
       contested={[]}
-      preview={null}
-      filename="collection.csv"
+        filename="collection.csv"
       stampDate="Sep 14, 2026"
       addedCopy={addedCopy}
       chooser={chooser}
@@ -417,8 +412,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
       <ArrivalsSummary
         summary={v4}
         contested={[]}
-        preview={null}
-        filename="collection.csv"
+            filename="collection.csv"
         stampDate="Sep 14, 2026"
         addedCopy
         chooser={{}}
@@ -453,8 +447,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
       <ArrivalsSummary
         summary={v4}
         contested={[{ ...contestedCard(), oracleId: SOL, cardName: "Sol Ring" }]}
-        preview={null}
-        filename="collection.csv"
+            filename="collection.csv"
         stampDate="Sep 14, 2026"
         addedCopy
         chooser={chooser}
@@ -469,7 +462,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
 // collection was replaced or that it is the new file. Only the words differ from a Replace's.
 describe("ArrivalsSummary for an Add", () => {
   const added = (s: Summary | null) => (
-    <ArrivalsSummary summary={s} contested={[]} preview={null} filename="f.csv" stampDate="Oct 15, 2026" mode="add" />
+    <ArrivalsSummary summary={s} contested={[]} filename="f.csv" stampDate="Oct 15, 2026" mode="add" />
   );
 
   it("says cards were added, not that the collection was replaced", () => {
@@ -519,7 +512,7 @@ describe("ArrivalsSummary for an Add", () => {
 describe("the receipt's commanders line slot", () => {
   it("draws the slot, and nothing when there is none", () => {
     const withSlot = (slot: React.ReactNode) => (
-      <ArrivalsSummary summary={summary()} contested={[]} preview={null} filename="collection.csv" stampDate="Sep 14, 2026" commandersLine={slot} />
+      <ArrivalsSummary summary={summary()} contested={[]} filename="collection.csv" stampDate="Sep 14, 2026" commandersLine={slot} />
     );
     const { unmount } = render(withSlot(<p>slot line</p>));
     expect(screen.getByText("slot line")).toBeTruthy();
