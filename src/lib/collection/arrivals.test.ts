@@ -295,8 +295,8 @@ describe("withoutUndecided", () => {
   });
 
   it("keeps an unmatched row, which is about the FILE rather than the allocation", () => {
-    // The issues line promises that any deck still counting an unparsed name as a card to buy is marked below, and
-    // the chooser draws no file-error marker — so this row is the only thing keeping that true.
+    // The row's `name didn't match` reason is the only place the receipt says a deck still counts that card as a card
+    // to buy, and the chooser draws no file-error marker — so this row must survive.
     const s = withoutUndecided(buildArrivalsSummary(input({
       ownedBefore: {},
       ownedAfter: { [CARD]: 1 },

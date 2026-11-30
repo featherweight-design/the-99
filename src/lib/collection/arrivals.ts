@@ -30,8 +30,9 @@
  * summary's copy must never imply a sum across them.
  *
  * PARSE ERRORS ARE COUNTED, NEVER ATTRIBUTED. A `ParseError` carries a line number and
- * a reason and no card name, so there is nothing to join a still-owed row to. They
- * reach the reader through the issues line alone.
+ * a reason and no card name, so there is nothing to join a still-owed row to. The
+ * reader saw them on the review's issues strip before the confirm; the receipt does
+ * not repeat them.
  */
 
 import { normalizeCardName } from "./match";
@@ -381,9 +382,9 @@ export function summaryIsEmpty(s: ArrivalsSummary): boolean {
  * reported nowhere at all.
  *
  * AN UNMATCHED ROW SURVIVES REGARDLESS. That row is about the FILE — a line whose name did not
- * parse — and the issues line at the top of the page promises that any deck still counting one of
- * those as a card to buy is marked below. The chooser draws no file-error marker, so excluding it would leave that
- * promise pointing at nothing.
+ * parse — and its `name didn't match` reason is the only place the receipt says a deck still counts
+ * that card as a card to buy. The chooser draws no file-error marker, so excluding it would leave
+ * that deck's demand reported nowhere.
  */
 export function withoutUndecided(
   summary: ArrivalsSummary,

@@ -195,8 +195,7 @@ export async function loadSummaryView(
   opts: { addedCopy?: boolean } = {},
 ): Promise<SummaryView | null> {
   // Projected, not `select()`. `preview_payload` carries every aggregated row of the import —
-  // thousands of them on a real collection — and this route reads none of it. The issues line's
-  // route back fetches that separately, and only when there are issues to show.
+  // thousands of them on a real collection — and this route reads none of it.
   const [upload] = await db
     .select({
       id: csvUploads.id,

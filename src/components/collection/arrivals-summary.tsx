@@ -14,13 +14,11 @@
 
 import { useState, type ReactNode } from "react";
 import { CopyLines } from "../copy-lines";
-import type { UploadPreview } from "../../app/collection/actions";
 import type { ArrivalsSummary, ClearedRow, StillRow } from "../../lib/collection/arrivals";
 import type { ContestedCard } from "../../lib/collection/summary-read";
 import { cardAssignmentsCopy as copy, type SyncLede } from "../../lib/copy/card-assignments";
 import { addedCopyCopy } from "../../lib/copy/added-copy";
 import { wentSentence } from "../../lib/collection/copy-line";
-import { IssueInspector } from "./issue-inspector";
 import { ContestedCardRow } from "../decks/contested-card-row";
 import { CopyLine } from "../decks/copy-line";
 import { PrimaryButton } from "../ui/button";
@@ -154,7 +152,6 @@ function reasonText(row: StillRow): { text: string; warn: boolean } {
 export function ArrivalsSummary({
   summary,
   contested,
-  preview,
   filename,
   stampDate,
   addedCopy = false,
@@ -166,8 +163,6 @@ export function ArrivalsSummary({
   /** Null when the receipt did not survive its write — renders the nothing-to-report state. */
   summary: ArrivalsSummary | null;
   contested: ContestedCard[];
-  /** For the issues line's route back. Null when the upload had no problems at all. */
-  preview: UploadPreview | null;
   filename: string;
   stampDate: string;
   /** Collection edit on, read by the page. Off, the receipt draws what it always drew. */
@@ -190,7 +185,6 @@ export function ArrivalsSummary({
   commandersLine?: React.ReactNode;
 }) {
   const add = mode === "add" && !sync;
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [showAllCleared, setShowAllCleared] = useState(false);
   const [showAllStill, setShowAllStill] = useState(false);
 
@@ -212,9 +206,6 @@ export function ArrivalsSummary({
   const nothingToReport = cleared.length === 0 && still.length === 0
     && (summary?.contested.length ?? 0) === 0 && nowShort.length === 0;
 
-  const unmatched = summary?.issues.unmatched ?? 0;
-  const parseErrors = summary?.issues.parseErrors ?? 0;
-  const hasIssues = unmatched + parseErrors > 0;
   // A Sync that changed no card row at all changed only its tokens (Y1b), and says so. Decided by the card
   // ROWS it changed (`sync.cards`), never by the receipt's copy delta: `arrived` and `left` count oracle ids,
   // so a Sync that only moved a printing, a finish or a condition reads 0 and 0 there. A summary stored
@@ -286,28 +277,6 @@ export function ArrivalsSummary({
       </p>
 
       {commandersLine}
-
-      {/* The issues line. Counts and a route back, never the list again: `IssueInspector`
-          already read it out at the moment it could still change the decision. */}
-      {hasIssues ? (
-        <p className="text-[12.5px] mt-[14px] mb-0" style={{ color: "var(--warning)" }}>
-          {parseErrors > 0
-            ? copy.summary.issues(unmatched, parseErrors)
-            : copy.summary.issuesUnmatchedOnly(unmatched)}
-          {preview ? (
-            <>
-              {" "}
-              <button
-                type="button"
-                onClick={() => setInspectorOpen(true)}
-                className="underline text-[color:var(--accent-text)]"
-              >
-                {copy.summary.issuesLink}
-              </button>
-            </>
-          ) : null}
-        </p>
-      ) : null}
 
       {cleared.length > 0 ? (
         <section className="mt-[26px]">
@@ -396,13 +365,6 @@ export function ArrivalsSummary({
         <PrimaryButton href="/collection" className="px-[18px] py-[9px] text-[13.5px]">{copy.summary.done}</PrimaryButton>
       </div>
 
-      {inspectorOpen && preview ? (
-        <IssueInspector
-          preview={preview}
-          initialTab={preview.unmatchedRows.length === 0 ? "errors" : "unmatched"}
-          onClose={() => setInspectorOpen(false)}
-        />
-      ) : null}
     </div>
   );
 }

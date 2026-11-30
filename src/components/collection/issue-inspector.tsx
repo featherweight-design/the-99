@@ -42,6 +42,14 @@ import { VIRTUALIZE_THRESHOLD } from "./issue-inspector-list";
 const SHEET_CAP = 0.86;
 
 /**
+ * The phone sheet's height floor, in px: the drawn short-list frame (first-run onboarding STATES
+ * §C C1, frame 3a, 488 at 844). Measured from content alone, one issue held the sheet at its
+ * chrome plus a single row, a sliver to review in (owner request, 2026-11-30). The cap still
+ * wins on a viewport too short for the floor.
+ */
+const SHEET_FLOOR = 488;
+
+/**
  * The phone sheet's held height, measured ONCE on open (handoff D8).
  *
  * Mechanism: on the first layout the panel renders at its natural height with
@@ -50,7 +58,7 @@ const SHEET_CAP = 0.86;
  * before paint:
  *
  *   chrome = panel height − the visible list's box
- *   held   = min(86dvh, chrome + the longer of the two lists' content heights)
+ *   held   = min(86dvh, max(488, chrome + the longer of the two lists' content heights))
  *
  * and the copy unmounts. A list past the virtualisation threshold is taller than
  * any cap it could meet: 151 rows at the smallest measured row (64px on a
@@ -83,7 +91,7 @@ function useHeldSheetHeight(
       const listContent = list?.scrollHeight ?? 0;
       const other = measureRef.current?.getBoundingClientRect().height ?? 0;
       const chrome = panel.getBoundingClientRect().height - listBox;
-      next = Math.min(cap, Math.ceil(chrome + Math.max(listContent, other)));
+      next = Math.min(cap, Math.max(SHEET_FLOOR, Math.ceil(chrome + Math.max(listContent, other))));
     }
     // A measured value has to reach state from a layout effect: it exists only
     // after layout, and setting it here re-renders before paint, so the reader
