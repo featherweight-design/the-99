@@ -104,7 +104,7 @@ function LockedStep({ n, title, reason }: { n: number; title: string; reason: st
 }
 
 /**
- * "Choose your news" (menu and Home handoff, `.frw.new`): last in the checklist, to Settings' Notifications. No feed
+ * "Choose your news" (menu and Home handoff, `.frw.new`): last in the setup group (discovery r5), to Settings' Notifications. No feed
  * before cards, since nothing in it would be about the reader yet; this row is where its choices start. Always on
  * (`HOME_FEED_ENABLED` is retired).
  */
@@ -114,7 +114,7 @@ function FirstRunNewsRow() {
     <Link
       href="/settings"
       data-first-run-news
-      className="flex min-h-[56px] items-center gap-[12px] rounded-[14px] [border:1px_solid_var(--border-strong)] bg-[color:var(--surface-rail)] p-[12px_15px] font-sans no-underline"
+      className="flex min-h-[56px] items-center gap-[12px] p-[12px_15px] font-sans no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
     >
       <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[6px] [border:1.5px_solid_var(--accent-shadow)]">
         <span className="h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
@@ -126,6 +126,36 @@ function FirstRunNewsRow() {
       <span aria-hidden className="text-[color:var(--fg-faint)]">›</span>
       <PendingReporter href="/settings" />
     </Link>
+  );
+}
+
+/**
+ * The setup group (discovery r5): `Make it yours · optional`, then the signature, store and news rows in one box,
+ * divided by hairlines; the rows draw no frame of their own. Stacked below xl, three across from it with the store
+ * row the wide one; a row that does not draw (the store switch off, or no signature row) takes its column with it.
+ */
+function SetupGroup({ signature, store, news }: { signature: React.ReactNode; store: Store | null; news: boolean }) {
+  const c = refreshCopy.firstRun;
+  // From xl each drawn row takes its column (the store row the wide one), so a missing row leaves no empty slot.
+  const cols = [signature && "1fr", store && "1.25fr", news && "1fr"].filter(Boolean);
+  if (cols.length === 0) return null;
+  return (
+    <section aria-labelledby="first-run-setup-kicker" data-setup-group="">
+      <p
+        id="first-run-setup-kicker"
+        className="m-0 mb-[8px] font-mono text-[10px] tracking-[0.16em] text-[color:var(--fg-faint)] uppercase sm:tracking-[0.18em]"
+      >
+        {c.setupKicker}
+      </p>
+      <div
+        style={{ "--setup-cols": cols.join(" ") } as React.CSSProperties}
+        className="divide-y divide-[color:var(--border)] overflow-hidden rounded-[14px] [border:1px_solid_var(--border-strong)] bg-[color:var(--surface-rail)] xl:grid xl:grid-cols-[var(--setup-cols)] xl:divide-x xl:divide-y-0"
+      >
+        {signature}
+        {store && <FirstRunStoreRow store={store} />}
+        {news && <FirstRunNewsRow />}
+      </div>
+    </section>
   );
 }
 
@@ -143,7 +173,7 @@ export function FirstRunChecklist({
 }: {
   /** The reader's store for the first-run store row (store choice, Q1), or null: no row (the switch off, or a failed read). */
   store?: Store | null;
-  /** The Choose your news row, last (always on now). */
+  /** The Choose your news row, last in the setup group (always on now). */
   news?: boolean;
   /** the Commanders place (always on) for the reader: the lock's page line names only the slots the bar locks. */
   commandersPlace?: boolean;
@@ -156,7 +186,7 @@ export function FirstRunChecklist({
   welcome?: React.ReactNode;
   /** The Friends row after step 3 (Discovery R3·3), read per request. Null (a failed read): no row. */
   friends?: FirstRunFriendsProps | null;
-  /** The signature card row (avatar handoff 20, call 4), or null: unnumbered, after step 3 and before Add your friends. */
+  /** The signature card row (avatar handoff 20, call 4), or null: first in the setup group above step 1 (discovery r5). */
   signature?: React.ReactNode;
   /** Rule 0's `Tonight's table` cards: a reader with no cards and no decks can still be seated (their seat waits). */
   tables?: React.ReactNode;
@@ -211,6 +241,10 @@ export function FirstRunChecklist({
       {welcome}
 
       <div className="flex min-h-0 flex-auto flex-col gap-[11px] p-[16px_16px_20px] sm:gap-[12px] sm:p-[20px_28px_26px] max-md:group-has-[[data-reviewing]]/first-run:pt-[8px]">
+        {/* The setup group (discovery r5): signature card, store, news, above step 1, because FirstRun unmounts after the
+            first import and rows under the steps went unseen. Never numbered and never blocking, so the kicker stays
+            Step 1 of 3. */}
+        <SetupGroup signature={signature} store={store} news={news} />
         {/* Step 1 — live. A client component, because the card changes while its review is
             open (D11, 5a); the fan is drawn here and handed in. */}
         <FirstRunStepOne fan={<CardFan />} />
@@ -220,13 +254,9 @@ export function FirstRunChecklist({
         {/* The install row (install onboarding R1c): only for a player who left the tour before its Install stop, and
             decided on the client, so the server draws nothing here. */}
         <InstallRow />
-        {signature}
-        {/* The store row (store choice Q1): after step 3 and the signature row, never numbered and never blocking. */}
-        {store && <FirstRunStoreRow store={store} />}
-        {/* Friends (Discovery R3·3, addendum-friends-home §3): under step 3 and the store row, and never numbered, so the
-            kicker stays Step 1 of 3. Live from the first visit while the steps above it are locked, and it stays once done. */}
+        {/* Friends (Discovery R3·3, addendum-friends-home §3): under step 3, and never numbered, so the kicker stays
+            Step 1 of 3. Live from the first visit while the steps above it are locked, and it stays once done. */}
         {friends && <FirstRunFriendsRow {...friends} />}
-        {news && <FirstRunNewsRow />}
         {/* The tour's precon line follows step 1's ways group, which always offers Precons I own. */}
         {/* Mounted always: `/?tour=1` runs the tour again (discovery R3·2), here the first-run tour itself. */}
         <HomeTour due={tour} mode="first-run" precons credits={tourCredits} />

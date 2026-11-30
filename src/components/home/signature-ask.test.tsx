@@ -44,21 +44,16 @@ describe("SignatureRow", () => {
     expect(await screen.findByRole("dialog", { name: s.title })).toBeTruthy();
   });
 
-  it("Skip takes the row away, puts focus on Home's heading, and stops asking", async () => {
-    render(withHeading(<SignatureRow face={null} name="Sam" />));
-    const skip = screen.getByRole("button", { name: s.skipAria });
-    skip.focus();
-    fireEvent.click(skip);
-    expect(document.querySelector("[data-signature-row]")).toBeNull();
-    expect(document.activeElement?.id).toBe(HOME_HEADING_ID);
-    await act(async () => {});
-    expect(a.skipFacePromptAction).toHaveBeenCalledTimes(1);
+  it("has no Skip (discovery r5, D9): the row's one control is its press, and it never stops asking", () => {
+    render(<SignatureRow face={null} name="Sam" />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(a.skipFacePromptAction).not.toHaveBeenCalled();
   });
 
   it("is done once picked, names the card, and reopens the picker", async () => {
     render(<SignatureRow face={FACE} name="Sam" />);
     expect(document.querySelector("[data-signature-row]")?.getAttribute("data-signature-row")).toBe("done");
-    expect(screen.queryByRole("button", { name: s.skipAria })).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: s.doneAria("Polyraptor") }));
     expect(await screen.findByRole("dialog", { name: s.title })).toBeTruthy();
     // With a face, the picker would offer to clear it; Home opens it to ask for a card, so it does not (call 6).

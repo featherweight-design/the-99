@@ -251,12 +251,28 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
     if (step.key === "install") markInstallStopSeen();
   }, [step.key]);
 
-  // At 390 step 1 brings its lit box to the top, the fan above the fold, 22 under it so its cutout (8 of room) sits at 14
-  // (discovery r4, call 3); the Credits stop brings the welcome strip 14 under the top, so the docked card sits under it,
-  // never over it. Every other step reads from the top, and so does the dashboard's step 1, whose slot is in the fixed
-  // tab bar.
+  // From md the card floats beside its target rather than docking, so TourCard pads no foot; the run pads the page foot
+  // by a viewport instead, so first-run step 1 can scroll to the top of a page shorter than that (discovery r5). A
+  // dashboard's step 1 is a fixed slot, so it gets none. Declared before the scroll below, so the room is there when it
+  // scrolls; it goes when the run ends, back to what the page had.
   useLayoutEffect(() => {
-    const r = !desktop && (step.target === "tour:step-one" || step.target === "tour:welcome") ? targets?.targetRect(step.target) : null;
+    if (!desktop || mode !== "first-run") return;
+    const body = document.body;
+    const prev = body.style.paddingBottom;
+    body.style.paddingBottom = `${window.innerHeight}px`;
+    return () => {
+      body.style.paddingBottom = prev;
+    };
+  }, [desktop, mode]);
+
+  // Step 1 brings its lit box to the top, 22 under it so its cutout (8 of room) sits at 14: on the phone the fan above
+  // the fold (discovery r4, call 3), and from md too, since the setup group above step 1 would push its card past the
+  // fold (r5). The Credits stop, on the phone only, brings the welcome strip 14 under the top, so the docked card sits
+  // under it, never over it. Every other step reads from the top, and so does the dashboard's step 1, whose slot is in
+  // the fixed tab bar.
+  useLayoutEffect(() => {
+    const r =
+      step.target === "tour:step-one" || (!desktop && step.target === "tour:welcome") ? targets?.targetRect(step.target) : null;
     const offset = step.target === "tour:step-one" ? 22 : 14;
     noteAppScroll();
     window.scrollTo({ top: r ? window.scrollY + r.top - offset : 0, behavior: "instant" });

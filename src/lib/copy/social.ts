@@ -295,8 +295,6 @@ export const socialCopy = {
     failed: "We couldn’t save your signature card. Try again.", // toast, role alert
     // Asked once (calls 4, 5): Home's first-run row and its strip. The row's title and the strip's link are `choose`.
     rowSub: "Any card, any printing. Friends see its art beside your name.",
-    skip: "Skip",
-    skipAria: "Skip choosing a signature card",
     /** The row once picked: the title is `title`, the line names the card. */
     doneLine: (card: string) => `${card}. Change it any time on Friends.`,
     doneAria: (card: string) => `Your signature card: ${card}. Change it any time on Friends`,
