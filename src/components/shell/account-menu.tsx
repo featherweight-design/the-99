@@ -14,7 +14,7 @@ import { inertExemptProps } from "@/lib/a11y/inert-page";
 import { forgetThisDevice } from "../../lib/push/forget-device";
 import { clearSavedFields } from "../ui/saved-fields";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { clearRecent } from "../../lib/card-search/recent";
@@ -25,7 +25,8 @@ import Link from "next/link";
 import { shellCopy } from "../../lib/copy/shell";
 import { aboutMenuCopy } from "../../lib/copy/about";
 import { adminCopy } from "../../lib/copy/admin";
-import { TOUR_HREF, tourAgainCopy } from "../../lib/copy/discovery";
+import { tourAgainCopy } from "../../lib/copy/discovery";
+import { tourHrefFrom } from "../../lib/discovery/tour-route";
 import { accountIdentity, withOwnFace, type AccountIdentity, type OwnHeaderFace } from "../../lib/shell/identity";
 import { FaceArt } from "../social/face";
 import { SignaturePicker, type SignaturePick } from "../social/signature-picker";
@@ -82,7 +83,9 @@ type MenuItemsProps = {
   chip: ChipState | null;
   /** Leaves for /credits, as `onAbout` leaves for /about. */
   onCredits: () => void;
-  /** Leaves for `/?tour=1`, which starts the tour on Home, as `onAbout` leaves for /about. */
+  /** Where the tour row points: this page's own tour where it has one, else Home's (`tourHrefFrom`). */
+  tourHref: string;
+  /** Leaves for `tourHref`, read again at the press so the page's other parameters ride along, as `onAbout` leaves for /about. */
   onTour: () => void;
 };
 
@@ -93,14 +96,14 @@ type MenuItemsProps = {
  * (X11). Table ambiguity 3 — the handoff specs hover but no roving-focus
  * visual, so focus reuses the hover background rather than inventing one.
  */
-function MenuItems({ kind, busy, onSignOut, onClose, onAbout, admin, onAdmin, onSettings, onTour }: MenuItemsProps) {
+function MenuItems({ kind, busy, onSignOut, onClose, onAbout, admin, onAdmin, onSettings, tourHref, onTour }: MenuItemsProps) {
   const popover = kind === "popover";
   const [active, setActive] = useState(0);
   // About first, then the tour, then Settings in the row Friends had before it moved into the bar, Admin after them where it applies.
   const links: { href: string; label: string; trailing: string | null; go: () => void }[] = [
     { href: "/about", label: aboutLabel, trailing: null, go: onAbout },
     // The tour taken again sits directly under About, drawn as that row is (plan decision 6).
-    { href: TOUR_HREF, label: tourAgainCopy.menu, trailing: null, go: onTour },
+    { href: tourHref, label: tourAgainCopy.menu, trailing: null, go: onTour },
     // Friends is in the bar, so Settings takes its row, in the same place, and the menu keeps its count of rows
     // (menu and Home handoff, R1 Menu 3).
     { href: "/settings", label: settingsLabel, trailing: null, go: onSettings },
@@ -539,7 +542,11 @@ export function AccountMenu({
       live = false;
     };
   }, [open]);
-  const onTour = () => go(TOUR_HREF);
+  // A page with its own tour asks for it in place, so a press there restarts that tour (Hugh, 2026-11-30); every other
+  // page goes to Home's. The press reads the live location: the layout's pathname can lag a same-route search change.
+  const pathname = usePathname() ?? "/";
+  const tourHref = tourHrefFrom(pathname);
+  const onTour = () => go(tourHrefFrom(window.location.pathname, window.location.search));
   const admin = adminDoor ? (adminEnv ?? "") || null : null;
 
   // A successful sign-out navigates away, so `busy` is only ever released on
@@ -655,6 +662,7 @@ export function AccountMenu({
             onAbout={onAbout}
             admin={admin}
             onSettings={onSettings}
+            tourHref={tourHref}
             onTour={onTour}
             onAdmin={onAdmin}
             chip={chip}
@@ -677,6 +685,7 @@ export function AccountMenu({
             onAbout={onAbout}
             admin={admin}
             onSettings={onSettings}
+            tourHref={tourHref}
             onTour={onTour}
             onAdmin={onAdmin}
             chip={chip}

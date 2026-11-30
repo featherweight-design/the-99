@@ -530,6 +530,7 @@
     "probe:choose-intro": "tsx scripts/probe-choose-intro.mts",
     "probe:tuning-intro": "tsx scripts/probe-tuning-intro.mts",
     "probe:phone-tabs": "tsx scripts/probe-phone-tabs.mts",
+    "probe:account-menu-tour": "tsx scripts/probe-account-menu-tour.mts",
     "probe:collection-tour": "tsx scripts/probe-collection-tour.mts",
     "probe:deck-tour": "tsx scripts/probe-deck-tour.mts",
     "probe:friends-tour": "tsx scripts/probe-friends-tour.mts",
