@@ -1,5 +1,8 @@
 // probe:tour — the first-run tour (discovery R3·1b), run through in a real browser at 390x844 and 1300x900, and its
 // step 1 at 375x667 (discovery r4, PR A: `stepOneOnPhone` holds the acceptance numbers from `step-geometry.md`).
+// Discovery r5 adds step 1 from md at 1300x900, 1280x800 and 768x1024 (`stepOneOnDesktop`): the setup group above it,
+// the cutout scrolled to 14 under the top, and the page foot padded for the run alone. PROBE_ONLY=step-one-desktop runs
+// those legs alone.
 //
 // It proves what jsdom cannot: every step's cutout sits on its real control (the ring's box is the control's box plus
 // its room), nothing under the scrim takes a press (the app is inert, so a click on a locked slot opens no note), the
@@ -224,6 +227,90 @@ async function stepOne(browser, vp) {
       await page.waitForTimeout(600);
       await stepOneOnPhone(page, `${vp.label}, back from 1300`);
       await page.keyboard.press("Escape");
+    } finally {
+      await restoreAboutSeen(about, sql);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * Step 1 from md on a bare first run (discovery r5, `step-geometry.md`): the setup group (signature, store, news) sits
+ * above step 1 and Friends under step 3, so the tour scrolls step 1's card to the top, its cutout 14 under the screen's
+ * top with Upload a CSV inside it, and the tour card clear below the cutout and above the screen's foot. The run pads
+ * the page foot by a viewport so a short page can scroll that far, and the pad goes when the tour ends. Prints the
+ * group's geometry, for the numbers the handoff pins.
+ */
+async function stepOneOnDesktop(page, label) {
+  const m = await page.evaluate(() => {
+    const box = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+    const ring = box("[data-tour-ring]");
+    const card = box("[data-tour-card]");
+    const upload = [...document.querySelectorAll("[data-step1-upload]")].find((e) => e.checkVisibility() && !e.closest("[data-tour]"))?.getBoundingClientRect();
+    const group = document.querySelector("[data-setup-group]");
+    const step1 = document.querySelector("[data-step1-card]");
+    const step3 = document.querySelector("#first-run-step-3-title");
+    const friends = document.querySelector("[data-friends-row]");
+    const follows = (a, b) => !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const rows = group ? ["[data-signature-row]", "[data-first-run-store]", "[data-first-run-news]"].map((s) => group.querySelector(s)) : [];
+    const shown = rows.filter(Boolean);
+    const cols = shown.map((e) => Math.round(e.getBoundingClientRect().width));
+    const kicker = group?.querySelector("p")?.getBoundingClientRect();
+    const frame = shown[0]?.parentElement.getBoundingClientRect();
+    return {
+      ring: ring && { top: ring.top, bottom: ring.bottom, x: ring.x, w: ring.width, h: ring.height },
+      card: card && { top: card.top, bottom: card.bottom, x: card.x },
+      upload: upload && { top: upload.top, bottom: upload.bottom, left: upload.left, right: upload.right },
+      innerHeight: window.innerHeight,
+      scrollY: window.scrollY,
+      pad: document.body.style.paddingBottom,
+      order: shown.length >= 2 && shown.every((e, i) => i === 0 || follows(shown[i - 1], e)) && follows(group, step1),
+      friendsAfterStep3: !friends || follows(step3, friends),
+      rows: shown.length,
+      cols,
+      geometry: kicker && frame ? `kicker ${Math.round(kicker.top + window.scrollY)}, group ${Math.round(frame.top + window.scrollY)} to ${Math.round(frame.bottom + window.scrollY)}, columns ${cols.join("/")}, step 1 ${Math.round(step1.getBoundingClientRect().top + window.scrollY)}` : "(no group)",
+    };
+  });
+  if (!report(`${label}: step 1 draws its cutout, card and upload`, !!(m.ring && m.card && m.upload))) return;
+  const at = `cutout ${m.ring.x.toFixed(0)}, ${m.ring.top.toFixed(0)}, ${m.ring.w.toFixed(0)} x ${m.ring.h.toFixed(0)}, card ${m.card.top.toFixed(0)} to ${m.card.bottom.toFixed(0)} at x ${m.card.x.toFixed(0)}, scrollY ${m.scrollY}`;
+  console.log(`  ${label}: ${m.geometry}; ${at}`);
+  report(`${label}: the setup group's rows come before step 1, in order`, m.order, `${m.rows} rows`);
+  report(`${label}: Friends stays under step 3`, m.friendsAfterStep3);
+  report(`${label}: step 1's cutout sits 14 under the screen's top`, Math.abs(m.ring.top - 14) <= 1, at);
+  const inside = m.upload.top >= m.ring.top - 0.5 && m.upload.bottom <= m.ring.bottom + 0.5 && m.upload.left >= m.ring.x - 0.5 && m.upload.right <= m.ring.x + m.ring.w + 0.5;
+  report(`${label}: Upload a CSV sits inside the cutout`, inside, at);
+  report(`${label}: the tour card clears the cutout`, m.card.top >= m.ring.bottom - 0.5, at);
+  report(`${label}: the tour card stays 14 or more above the screen's foot`, m.card.bottom <= m.innerHeight - 14 + 0.5, `foot ${m.card.bottom.toFixed(1)} of ${m.innerHeight}`);
+  report(`${label}: the run pads the page foot by a viewport`, m.pad === `${m.innerHeight}px`, `padding-bottom ${m.pad || "(none)"}`);
+}
+
+/**
+ * Step 1 from md at each desktop width (discovery r5): opens the tour on the first-run Home, measures step 1, then
+ * ends it with Esc and checks the foot pad went with it. Writes only `tour_seen_at` (reset to null first) and the About
+ * seen-state, restored after, as the walk does.
+ */
+async function stepOneDesktop(browser, vp) {
+  console.log(`\n${vp.label}`);
+  const context = await probeContext(browser, vp);
+  try {
+    const page = await context.newPage();
+    const userId = await signIn(page);
+    await assertDisposableAccount(sql, { email: ONBOARD_PROBE_EMAIL, userId, what: "probe:tour" });
+    const about = await captureAboutSeen(userId, sql);
+    try {
+      await clearAboutSheet(page, userId);
+      await sql`update user_prefs set tour_seen_at = null where user_id = ${userId}`;
+      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      const card = page.locator("[data-tour-card]");
+      if (!report(`${vp.label}: the tour opens on a first-run Home`, await card.waitFor({ timeout: 15_000 }).then(() => true, () => false))) return;
+      await page.waitForTimeout(400);
+      await shot(page, vp, `collection-${vp.width}x${vp.height}`);
+      await stepOneOnDesktop(page, vp.label);
+      await page.keyboard.press("Escape");
+      await card.waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
+      const pad = await page.evaluate(() => document.body.style.paddingBottom);
+      report(`${vp.label}: the foot pad goes when the tour ends`, pad === "", `padding-bottom ${pad || "(none)"}`);
     } finally {
       await restoreAboutSeen(about, sql);
     }
@@ -557,11 +644,20 @@ if (!branch || REFUSED.has(branch)) throw new Error(`probe:tour refuses branch $
 await clerkSetup();
 const browser = await chromium.launch();
 try {
-  await walk(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
-  await walk(browser, { label: "phone 390x844", width: 390, height: 844 });
-  await stepOne(browser, { label: "phone 375x667", width: 375, height: 667 });
-  await replays(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
-  await replays(browser, { label: "phone 390x844", width: 390, height: 844 });
+  // PROBE_ONLY=step-one-desktop runs the r5 desktop step-1 legs alone.
+  for (const vp of [
+    { label: "desktop 1300x900", width: 1300, height: 900 },
+    { label: "desktop 1280x800", width: 1280, height: 800 },
+    { label: "tablet 768x1024", width: 768, height: 1024 },
+  ])
+    await stepOneDesktop(browser, vp);
+  if (process.env.PROBE_ONLY !== "step-one-desktop") {
+    await walk(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
+    await walk(browser, { label: "phone 390x844", width: 390, height: 844 });
+    await stepOne(browser, { label: "phone 375x667", width: 375, height: 667 });
+    await replays(browser, { label: "desktop 1300x900", width: 1300, height: 900 });
+    await replays(browser, { label: "phone 390x844", width: 390, height: 844 });
+  }
 } finally {
   await browser.close();
 }

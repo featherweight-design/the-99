@@ -280,7 +280,7 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
 });
 
 describe("FirstRunChecklist · the install row (install onboarding R1c)", () => {
-  it("draws the row under step 3, before the signature, Friends and news rows, once the header slot offers its ask", async () => {
+  it("draws the row under step 3 (the setup rows sit above step 1), once the header slot offers its ask", async () => {
     const { offerInstallAsk } = await import("../pwa/install-ask");
     render(<FirstRunChecklist news signature={<div data-testid="signature-row" />} />);
     let withdraw = () => {};
@@ -290,12 +290,62 @@ describe("FirstRunChecklist · the install row (install onboarding R1c)", () => 
     const row = document.querySelector("[data-install-row]")!;
     expect(row).not.toBeNull();
     const signature = screen.getByTestId("signature-row");
-    expect(row.compareDocumentPosition(signature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector("#first-run-step-3-title")!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.compareDocumentPosition(signature) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     act(() => withdraw());
   });
 });
 
-// Store choice (#3200, Q1): an unnumbered row after the signature row, before Add your friends, never a step.
+// The setup group (discovery r5): signature card, store, then news, in one box under `Make it yours · optional`, above
+// step 1, so a reader sees them before the first import unmounts the checklist.
+describe("FirstRunChecklist · the setup group above step 1", () => {
+  const group = () => screen.getByRole("region", { name: refreshCopy.firstRun.setupKicker });
+
+  it("draws signature, store and news in that order, in the kicker's group, ahead of the step-1 card", () => {
+    const { container } = render(<FirstRunChecklist news store="tcgplayer" signature={<div data-signature-row="" />} />);
+    const at = (sel: string) => container.querySelector(sel)!;
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const [signature, store, news, step1] = ["[data-signature-row]", "[data-first-run-store]", "[data-first-run-news]", "[data-step1-card]"].map(at);
+    for (const row of [signature, store, news]) expect(group().contains(row)).toBe(true);
+    expect(group().contains(step1)).toBe(false);
+    expect(follows(signature, store)).toBe(true);
+    expect(follows(store, news)).toBe(true);
+    expect(follows(group(), step1)).toBe(true);
+  });
+
+  it("takes three columns from xl with all three rows, and drops the empty one with the store row gone (r5 gap b)", () => {
+    const box = () => group().querySelector("[data-first-run-news]")!.parentElement!;
+    const { unmount } = render(<FirstRunChecklist news store="tcgplayer" signature={<div data-signature-row="" />} />);
+    expect(box().className).toContain("xl:grid-cols-[var(--setup-cols)]");
+    expect(box().style.getPropertyValue("--setup-cols")).toBe("1fr 1.25fr 1fr");
+    expect(box().children).toHaveLength(3);
+    unmount();
+    render(<FirstRunChecklist news store={null} signature={<div data-signature-row="" />} />);
+    expect(box().style.getPropertyValue("--setup-cols")).toBe("1fr 1fr");
+    expect(box().children).toHaveLength(2);
+  });
+
+  it("keeps the store and news rows with no signature row (one skipped before r5, gap d)", () => {
+    render(<FirstRunChecklist news store="tcgplayer" />);
+    const box = group().querySelector("[data-first-run-news]")!.parentElement!;
+    expect(box.style.getPropertyValue("--setup-cols")).toBe("1.25fr 1fr");
+    expect(box.children).toHaveLength(2);
+  });
+
+  it("drops the news column too when it does not draw", () => {
+    render(<FirstRunChecklist store="tcgplayer" signature={<div data-signature-row="" />} />);
+    const box = group().querySelector("[data-first-run-store]")!.parentElement!;
+    expect(box.style.getPropertyValue("--setup-cols")).toBe("1fr 1.25fr");
+    expect(box.children).toHaveLength(2);
+  });
+
+  it("draws no group with nothing to set", () => {
+    render(<FirstRunChecklist store={null} />);
+    expect(screen.queryByRole("region", { name: refreshCopy.firstRun.setupKicker })).toBeNull();
+  });
+});
+
+// Store choice (#3200, Q1): an unnumbered row after the signature row in the setup group, never a step.
 describe("FirstRunChecklist · the store row", () => {
   it("draws the reader's store after the signature row, and the kicker still counts three steps", () => {
     const { container } = render(<FirstRunChecklist store="tcgplayer" signature={<div data-signature-row="" />} />);

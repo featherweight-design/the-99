@@ -251,6 +251,8 @@ export const refreshCopy = {
   firstRun: {
     step: (stepNumber: number, stepTotal: number) => `Step ${stepNumber} of ${stepTotal}`,
     heading: 'Welcome to The 99',
+    /** Discovery r5: the kicker over the setup group (signature card, store, news) above step 1. Drawn in mono caps. */
+    setupKicker: 'Make it yours · optional',
     step1Title: 'Add your collection',
     step1Body:
       'Drop a CSV export from Moxfield, Archidekt, Deckbox or ManaBox. We read owned counts, sets and finishes.',

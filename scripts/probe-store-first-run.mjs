@@ -1,10 +1,10 @@
 // probe:store-first-run — store choice UI-4b (handoff design_handoff_the99_store_choice, Q1; Onboarding O1 to O4):
-// Home's first-run checklist carries an unnumbered "Where do you buy cards?" row after the signature row and before Add
-// your friends, holding the stores as one radio switch at the reader's store; a press is saved at once. Pressed in
+// Home's first-run checklist carries an unnumbered "Where do you buy cards?" row after the signature row and before
+// Choose your news, all above step 1 (Hugh, 2026-11-30), holding the stores as one radio switch at the reader's store; a press is saved at once. Pressed in
 // Chromium at 390x844 and 1300x900.
 //
 // What jsdom cannot prove, and this does:
-//   - The real first-run Home draws the row in its place (after the signature row, before the Friends row), the kicker
+//   - The real first-run Home draws the row in its place (after the signature row, before the news row, above step 1), the kicker
 //     still reads Step 1 of 3, and the reader's store is the chosen segment, not Mana Pool by default.
 //   - The switch fits its box at both widths (no segment clipped or scrolled away).
 //   - A pressed store survives a reload (the server action saved it), and Settings' Store section shows it too.
@@ -112,15 +112,16 @@ async function run(size, start) {
         return e ? Boolean(e.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) : null;
       };
       return {
-        step3: before("#first-run-step-3-title"),
+        // Above step 1 (Hugh, 2026-11-30): the step-1 card follows the row.
+        step1: (() => { const e = document.querySelector("[data-step1-card]"); return e ? Boolean(r.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) : null; })(),
         // Drawn only until the account picks or skips a signature card; null when this account has done so.
         signature: before("[data-signature-row]"),
-        next: r.nextElementSibling?.hasAttribute("data-friends-row") ?? false,
+        next: r.nextElementSibling?.hasAttribute("data-first-run-news") ?? false,
       };
     });
-    check(order.step3 === true, `${size.name}: after step 3`, String(order.step3));
+    check(order.step1 === true, `${size.name}: above step 1`, String(order.step1));
     check(order.signature !== false, `${size.name}: after the signature row, when drawn`, order.signature === null ? "not drawn" : String(order.signature));
-    check(order.next, `${size.name}: Add your friends comes next`, String(order.next));
+    check(order.next, `${size.name}: Choose your news comes next`, String(order.next));
     const kicker = await page.getByText("Step 1 of 3").count();
     check(kicker > 0, `${size.name}: the kicker still reads Step 1 of 3`, `${kicker}`);
     const first = await chosenSegment(row);

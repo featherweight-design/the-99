@@ -2,15 +2,14 @@
 // Asking for a signature card once (avatar handoff 20, calls 4 to 6; Onboarding board O1 to O4, D1 and D2). Two
 // places, one picker:
 //
-// - The first-run row (`SignatureRow`): unnumbered, after step 3 and before Add your friends, in the Choose your news
-//   row's box (the board's `.frw`). To do, it opens the picker over Home and carries a Skip, which takes the row away
-//   for good. Picked, it turns done with the face ("{card}. Change it any time on Friends.") and stays; its press
-//   reopens the picker.
+// - The first-run row (`SignatureRow`): unnumbered, first in Home's setup group above step 1 (discovery r5). To do, it
+//   opens the picker over Home; it has no Skip (r5, D9). Picked, it turns done with the face ("{card}. Change it any
+//   time on Friends.") and stays; its press reopens the picker.
 // - The Home strip (`SignatureStrip`): a player past first run with no face who was never asked. The welcome strip's
 //   shape, a dashed initials mark, Choose your signature card, and a ✕ that ends the asking.
 //
 // Either one's pick goes through `setSignatureCardAction`, which makes a profile first if there is none, and stamps the
-// ask done in the same write; Skip and ✕ go through `skipFacePromptAction`. Both redraw Home in the reply. The picker
+// ask done in the same write; the strip's ✕ goes through `skipFacePromptAction`. Both redraw Home in the reply. The picker
 // stays open while a pick saves and closes when it lands (P4, P6), so nothing here is optimistic but the strip's ✕.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -64,68 +63,51 @@ function useHomePicker(face: OwnCommander | null, returnFocusRef: React.RefObjec
   return { open: () => setOpen(true), overlay };
 }
 
-// The Choose your news row's box (`first-run.tsx`, the board's `.frw`), with Skip as a sibling of the press: a button
-// cannot hold a button.
-const BOX = "flex min-h-[56px] items-center gap-[12px] rounded-[14px] bg-[color:var(--surface-rail)] p-[12px_15px] font-sans";
-const PRESS = `flex min-w-0 flex-1 cursor-pointer items-center gap-[12px] self-stretch border-0 bg-transparent p-0 text-left ${RING}`;
+// A row in first-run Home's setup group (discovery r5, `first-run.tsx`): the group draws the frame and the hairlines, so
+// the row has none of its own, and its press is the whole row. Its focus ring sits inside the row, since the group
+// clips at its rounded edge.
+const PRESS =
+  "flex min-h-[56px] w-full min-w-0 cursor-pointer items-center gap-[12px] border-0 bg-transparent p-[12px_15px] text-left font-sans " +
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]";
 const TEXT = "flex min-w-0 flex-1 flex-col gap-[3px]";
 const TITLE = "font-display text-[15px] font-semibold";
 
-/** `name`: the reader's display name, for the face's initials while its art loads; null with no profile yet. */
+/**
+ * `name`: the reader's display name, for the face's initials while its art loads; null with no profile yet. No Skip
+ * (discovery r5, D9): the row stays until a card is chosen, then shows its done state.
+ */
 export function SignatureRow({ face, name }: { face: OwnCommander | null; name: string | null }) {
   const press = useRef<HTMLButtonElement>(null);
-  const [skipped, setSkipped] = useState(false);
   const picker = useHomePicker(face, press);
-  if (skipped) return null;
-
-  const skip = () => {
-    setSkipped(true);
-    focusHomeHeading();
-    // Gone on the press; a write that fails leaves the row for the next load.
-    void skipFacePromptAction().catch((e) => captureClientError("home.signature-skip", e));
-  };
 
   return (
-    <>
+    <div data-signature-row={face ? "done" : "todo"} className="flex">
       {face ? (
-        <div data-signature-row="done" className={`${BOX} [border:1px_solid_var(--border)]`}>
-          <button ref={press} type="button" onClick={picker.open} aria-label={s.doneAria(face.name)} className={PRESS}>
-            <span aria-hidden className="flex w-[22px] flex-none justify-center text-[14px] font-semibold text-[color:var(--success)]">✓</span>
-            <span className={TEXT}>
-              <span className={`${TITLE} text-[color:var(--fg-body)]`}>{s.title}</span>
-              <span className="text-[12px] text-[color:var(--fg-muted)]">{s.doneLine(face.name)}</span>
-            </span>
-            <span aria-hidden className="flex flex-none items-center gap-[10px] text-[12.5px] text-[color:var(--fg-body)]">
-              <Face name={name ?? ""} commander={face} size={30} />
-              <span className="text-[color:var(--fg-faint)]">›</span>
-            </span>
-          </button>
-        </div>
+        <button ref={press} type="button" onClick={picker.open} aria-label={s.doneAria(face.name)} className={PRESS}>
+          <span aria-hidden className="flex w-[22px] flex-none justify-center text-[14px] font-semibold text-[color:var(--success)]">✓</span>
+          <span className={TEXT}>
+            <span className={`${TITLE} text-[color:var(--fg-body)]`}>{s.title}</span>
+            <span className="text-[12px] text-[color:var(--fg-muted)]">{s.doneLine(face.name)}</span>
+          </span>
+          <span aria-hidden className="flex flex-none items-center gap-[10px] text-[12.5px] text-[color:var(--fg-body)]">
+            <Face name={name ?? ""} commander={face} size={30} />
+            <span className="text-[color:var(--fg-faint)]">›</span>
+          </span>
+        </button>
       ) : (
-        <div data-signature-row="todo" className={`${BOX} [border:1px_solid_var(--border-strong)]`}>
-          <button ref={press} type="button" onClick={picker.open} className={PRESS}>
-            <span aria-hidden className="box-border flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[6px] [border:1.5px_dashed_var(--border-dashed)]">
-              <span className="h-[12px] w-[9px] rounded-[2px] [border:1.4px_solid_var(--fg-muted)]" />
-            </span>
-            <span className={TEXT}>
-              <span className={`${TITLE} text-[color:var(--fg)]`}>{s.choose}</span>
-              <span className="text-[12px] text-[color:var(--fg-muted)]">{s.rowSub}</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={skip}
-            aria-label={s.skipAria}
-            data-signature-skip
-            className={`min-h-[44px] flex-none cursor-pointer border-0 bg-transparent px-[6px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] ${RING}`}
-          >
-            {s.skip}
-          </button>
+        <button ref={press} type="button" onClick={picker.open} className={PRESS}>
+          <span aria-hidden className="box-border flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[6px] [border:1.5px_dashed_var(--border-dashed)]">
+            <span className="h-[12px] w-[9px] rounded-[2px] [border:1.4px_solid_var(--fg-muted)]" />
+          </span>
+          <span className={TEXT}>
+            <span className={`${TITLE} text-[color:var(--fg)]`}>{s.choose}</span>
+            <span className="text-[12px] text-[color:var(--fg-muted)]">{s.rowSub}</span>
+          </span>
           <span aria-hidden className="flex-none text-[color:var(--fg-faint)]">›</span>
-        </div>
+        </button>
       )}
       {picker.overlay}
-    </>
+    </div>
   );
 }
 

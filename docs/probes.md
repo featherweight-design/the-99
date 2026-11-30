@@ -635,7 +635,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   not-found page) fails.
 
 - `pnpm probe:tester-note` presses the card-shop tester's thank-you note (addendum-tester-note) in a real browser at 1300x900, 390x844 and 375x667, signed in as the dedicated first-run account. **Run it on a scratch branch made from local-dev**: it seeds one flag group, one flyer code and one membership and removes them in `finally` (`assertScratchBranch` refuses local-dev, staging and production). It proves the note opens for a flyer-group reader with `tester_note_seen_at` null and spends the stamp as it opens (a reload shows nothing), the first-run tour waits behind the open note and arrives after it closes, the button reads Show me around while the tour is owed and Close once it is spent, the foot button, the ✕, Esc and the scrim each close it, a reader in no flyer group sees nothing, reduced motion pauses every animated piece of the pack band, and at 375x667 the sheet sits inside the screen with the foot button on screen and the letter scrolling under it. `PROBE_SHOTS=<dir>` photographs the open note and the phone sheet.
-- `pnpm probe:tour` runs the first-run tour (discovery R3·1b) in a real browser at 1300x900 and 390x844, signed in as
+- `pnpm probe:tour` runs the first-run tour (discovery R3·1b) in a real browser at 1300x900 and 390x844 (and step 1 alone at 375x667, 1280x800 and 768x1024), signed in as
   the dedicated first-run account (`onboard-probe+clerk_test@the99.app`) (About's sheet and the gate's redirect to `/about` retired in About visual PR 6b, so no
   About switch is needed; the tour is always on). It proves every step's cutout sits on its real control (the ring's box is the control's box
   plus its room, within 2px), the app is inert under the scrim and a press on a locked slot opens no note, the tour is
@@ -648,7 +648,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   those controls, not the registered box), both are inside it and Scan your cards, Import a deck and Add cards by hand
   are outside, its foot keeps 12 or more above the card's top, the card's foot is 14 above the screen's, and the cutout
   is 14 under the screen's top. The 375x667 leg then widens to 1300 with step 1 up (the cutout moves to the whole
-  card) and narrows back (the phone box is measured afresh). Last, two
+  card) and narrows back (the phone box is measured afresh). Step 1 from md is held to discovery r5 (the setup group
+  above step 1, `step-geometry.md`) in step-1-only legs at 1300x900, 1280x800 and 768x1024 (`PROBE_ONLY=step-one-desktop`
+  runs those legs alone): the setup group's rows (signature, store, news) come before step 1's card in that order and
+  Friends stays under step 3, the cutout is 14 under the screen's top with Upload a CSV inside it, the tour card sits
+  below the cutout and 14 or more above the screen's foot, the run pads the page foot by one viewport so a short page
+  can scroll that far, and the pad is gone once Esc ends the tour. It prints the group's geometry (kicker, group,
+  columns, step 1) for the pinned numbers; with `STORE_PREFERENCE_ENABLED` on, 1300x900 reads columns 363/454/363,
+  scroll 281, cutout 82, 14, 1198 x 353 and the card at 373 to 637, x 932 (x 912 at 1280). It fails with the step-one
+  scroll held to the phone (every width's cutout lands off 14) and with the foot pad removed. Last, two
   tabs on one first-run Home open the tour once between them: only the tab whose claim stamps `tour_seen_at` runs it. Each width
   resets the account's `tour_seen_at` and About state, and restores the About state after. It refuses staging and
   production by `neon.branch_id`, and an account holding cards or decks. `PROBE_SHOTS=<dir>` photographs every step

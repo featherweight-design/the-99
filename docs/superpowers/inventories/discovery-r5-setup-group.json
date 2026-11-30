@@ -1,0 +1,47 @@
+{
+  "feature": "Discovery r5: the setup group (signature, store, news) above step 1 on the first-run Home",
+  "note": "Signed in as the onboarding probe account (E2E_AUDIT_USER_EMAIL set to it for the run): no cards, no decks, a profile with no face, its tour spent. Three rows need STORE_PREFERENCE_ENABLED on for the account; with it off the group draws two. Read-only. The tour's step 1 over the group is photographed by `PROBE_SHOTS=<dir> PROBE_ONLY=step-one-desktop pnpm probe:tour`.",
+  "clearAbout": true,
+  "fullPage": true,
+  "widths": [
+    {
+      "label": "phone-375",
+      "width": 375,
+      "height": 667
+    },
+    {
+      "label": "phone-390",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "tablet-768",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "label": "laptop-1280",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "label": "desktop-1300",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "home-setup-group",
+      "label": "/ first run: Make it yours · optional, then signature, store and news in one box above step 1; Friends and Install under step 3",
+      "view": "src/components/home/first-run.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "[data-setup-group]",
+          "settle": 2500
+        }
+      ]
+    }
+  ]
+}
