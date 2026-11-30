@@ -117,13 +117,14 @@ describe("SegmentedSwitch, compact and pending", () => {
     expect(x.tabIndex).toBe(0);
   });
 
-  it("marks a busy segment and draws the pending pip on it alone", () => {
+  it("marks a busy segment and draws the busy edge on it alone, never the pip", () => {
     render(<SegmentedSwitch kind="tabs" ariaLabel="Two" segments={[TWO[0], { ...TWO[1], busy: true }]} value="x" onChange={() => {}} />);
     const [x, y] = screen.getAllByRole("tab");
     expect(y.getAttribute("aria-busy")).toBe("true");
-    expect(y.querySelector("[data-pending]")).not.toBeNull();
+    expect(y.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(y.querySelector(".anim-pending-pip")).toBeNull();
     expect(x.hasAttribute("aria-busy")).toBe(false);
-    expect(x.querySelector("[data-pending]")).toBeNull();
+    expect(x.querySelector("[data-busy-edge]")).toBeNull();
   });
 
   it("names the chosen tab's panel only when a panel id is given, and keeps the stable tab ids either way", () => {

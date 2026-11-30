@@ -182,7 +182,7 @@ async function run(browser, state, width, userId) {
     await throttle(true);
     const link = page.locator('main a[href="/collection/replace"]').first();
     await link.click();
-    const track = link.locator("[data-pending]");
+    const track = link.locator("[data-pending] .pending-track");
     await track.waitFor({ state: "attached", timeout: 10_000 });
     await page.waitForTimeout(400);
     const h = await track.evaluate((el) => el.getBoundingClientRect().height).catch(() => null);
@@ -283,7 +283,7 @@ async function run(browser, state, width, userId) {
         if (nav.mark == null) return null;
         const link = [...document.querySelectorAll(`main ${sel}`)].find((a) => a.querySelector("[data-pending]"));
         if (!link) return { mark: nav.mark, inRow: false, why: "no track in the pressed row" };
-        const track = link.querySelector("[data-pending]");
+        const track = link.querySelector("[data-pending] .pending-track");
         const seg = track.firstElementChild;
         const l = link.getBoundingClientRect();
         const t = track.getBoundingClientRect();
