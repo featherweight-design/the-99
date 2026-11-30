@@ -120,9 +120,9 @@ export type FacePrintingsOutcome = { ok: true; card: FacePrintings } | { ok: fal
 
 /** A card's printings screen (call 2, G3). `noCard`: not a uuid, not in the catalog, or not a game card. */
 export async function listFacePrintingsAction(oracleId: unknown): Promise<FacePrintingsOutcome> {
-  await requireUserId();
+  const userId = await requireUserId();
   if (!isUuid(oracleId)) return { ok: false, reason: "noCard" };
-  const card = await listFacePrintings(oracleId);
+  const card = await listFacePrintings(oracleId, userId);
   return card ? { ok: true, card } : { ok: false, reason: "noCard" };
 }
 

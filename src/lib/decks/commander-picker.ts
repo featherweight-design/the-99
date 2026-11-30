@@ -9,7 +9,7 @@
 import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { cards, decks, printings, sets } from "../../db/schema";
+import { cards, collectionItems, decks, printings, sets, socialProfiles } from "../../db/schema";
 import { nameSearch } from "../cards/name-search";
 import { isCommanderCandidate } from "../recs/score";
 import { isGameCard } from "../cards/game-card";
@@ -204,8 +204,11 @@ export function faceCardsQuery(query: string) {
       artCropUri: cards.artCropUri,
       colorIdentity: cards.colorIdentity,
       // Aliased and qualified on both sides: a correlated subquery in a projection is emitted unqualified (AGENTS.md).
+      // Counts ARTWORKS, the tiles the printings screen draws (`onePerIllustration`): a foil, surge foil or etched
+      // printing of one artwork is one tile, and a printing with no illustration id stands alone.
       printings: sql<number>`(
-        select count(*) from ${printings} fp
+        select count(distinct fp.illustration_id) + count(*) filter (where fp.illustration_id is null)
+        from ${printings} fp
         where fp.oracle_id = ${cards}.oracle_id and fp.art_crop_uri is not null
       )::int`,
     })
@@ -235,12 +238,103 @@ export type FacePrintings = {
   printings: FacePrinting[];
 };
 
+/** One row of `facePrintingsQuery`: a printing, plus what `onePerIllustration` decides a tile by. */
+export type FacePrintingRow = {
+  scryfallId: string;
+  setCode: string;
+  setName: string | null;
+  collectorNumber: string;
+  imageUri: string | null;
+  artCropUri: string | null;
+  illustrationId: string | null;
+  releasedAt: string | null;
+  /** The reader holds this exact printing. */
+  owned: boolean;
+  /** This printing is the reader's saved signature. */
+  saved: boolean;
+};
+
 /**
- * A card's printings for the face: those with an art crop (a face is drawn from the crop), newest set first, then by
- * collector number. Null for a card that is not a game card or not in the catalog, so the screen offers nothing
- * `setCommander` would refuse.
+ * `listFacePrintings`' statement: a card's printings with an art crop (a face is drawn from the crop), newest set
+ * first, then by collector number, each marked with whether THIS reader owns it and whether it is their saved
+ * signature. Both reads are the reader's own rows. Apart so a test can render it.
  */
-export async function listFacePrintings(oracleId: string): Promise<FacePrintings | null> {
+export function facePrintingsQuery(oracleId: string, viewerId: string) {
+  return db
+    .select({
+      scryfallId: printings.scryfallId,
+      setCode: printings.setCode,
+      setName: sets.name,
+      collectorNumber: printings.collectorNumber,
+      imageUri: printings.imageUri,
+      artCropUri: printings.artCropUri,
+      illustrationId: printings.illustrationId,
+      releasedAt: sets.releasedAt,
+      // Aliased and qualified: a correlated subquery in a projection is emitted unqualified (AGENTS.md). A holding
+      // the export named no printing for still owns the printing at its set and collector number.
+      owned: sql<boolean>`exists (
+        select 1 from ${collectionItems} ci
+        where ci.user_id = ${viewerId} and ci.oracle_id = ${printings}.oracle_id
+          and (ci.scryfall_id = ${printings}.scryfall_id
+            or (ci.scryfall_id is null and ci.set_code = ${printings}.set_code
+              and ci.collector_number = ${printings}.collector_number))
+      )`,
+      saved: sql<boolean>`exists (
+        select 1 from ${socialProfiles} sp
+        where sp.user_id = ${viewerId} and sp.commander_printing_id = ${printings}.scryfall_id
+      )`,
+    })
+    .from(printings)
+    .leftJoin(sets, eq(sets.code, printings.setCode))
+    .where(and(eq(printings.oracleId, oracleId), isNotNull(printings.artCropUri)))
+    .orderBy(sql`${sets.releasedAt} desc nulls last`, asc(printings.collectorNumber));
+}
+
+/** Collector numbers in print order: "4" before "12" before "12a"; a number with no digits sorts last. */
+function compareCollectorNumbers(a: string, b: string): number {
+  const na = Number.parseInt(a, 10);
+  const nb = Number.parseInt(b, 10);
+  if (Number.isNaN(na) !== Number.isNaN(nb)) return Number.isNaN(na) ? 1 : -1;
+  if (!Number.isNaN(na) && na !== nb) return na - nb;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Which of two printings of one artwork keeps the tile: lower wins. */
+function keeperOrder(a: FacePrintingRow, b: FacePrintingRow): number {
+  // The saved signature first: a reader whose pick is a finish this would otherwise hide still sees it, selected.
+  if (a.saved !== b.saved) return a.saved ? -1 : 1;
+  if (a.owned !== b.owned) return a.owned ? -1 : 1;
+  // Earliest released, an undated set last.
+  if (a.releasedAt !== b.releasedAt) {
+    if (a.releasedAt === null) return 1;
+    if (b.releasedAt === null) return -1;
+    return a.releasedAt < b.releasedAt ? -1 : 1;
+  }
+  return compareCollectorNumbers(a.collectorNumber, b.collectorNumber);
+}
+
+/**
+ * One tile per ARTWORK (Hugh, 2026-11-30). A face is drawn from the art crop, and a foil, surge foil, etched or
+ * thick-stock printing of one artwork has the same crop, so listing each drew the same picture up to three times
+ * (The Wise Mothman: six printings, three artworks). The kept printing is the reader's saved signature, else one they
+ * own, else the earliest released, ties to the lowest collector number. A row with no illustration id stays, alone.
+ * Order is the input's.
+ */
+export function onePerIllustration<T extends FacePrintingRow>(rows: T[]): T[] {
+  const keep = new Map<string, T>();
+  for (const r of rows) {
+    if (r.illustrationId === null) continue;
+    const held = keep.get(r.illustrationId);
+    if (!held || keeperOrder(r, held) < 0) keep.set(r.illustrationId, r);
+  }
+  return rows.filter((r) => r.illustrationId === null || keep.get(r.illustrationId) === r);
+}
+
+/**
+ * A card's printings for the face, one per artwork (`onePerIllustration`), newest set first. Null for a card that is
+ * not a game card or not in the catalog, so the screen offers nothing `setCommander` would refuse.
+ */
+export async function listFacePrintings(oracleId: string, viewerId: string): Promise<FacePrintings | null> {
   const [card] = await db
     .select({
       oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, artCropUri: cards.artCropUri,
@@ -249,19 +343,7 @@ export async function listFacePrintings(oracleId: string): Promise<FacePrintings
     .from(cards)
     .where(eq(cards.oracleId, oracleId));
   if (!card || !isGameCard(card)) return null;
-  const rows = await db
-    .select({
-      scryfallId: printings.scryfallId,
-      setCode: printings.setCode,
-      setName: sets.name,
-      collectorNumber: printings.collectorNumber,
-      imageUri: printings.imageUri,
-      artCropUri: printings.artCropUri,
-    })
-    .from(printings)
-    .leftJoin(sets, eq(sets.code, printings.setCode))
-    .where(and(eq(printings.oracleId, oracleId), isNotNull(printings.artCropUri)))
-    .orderBy(sql`${sets.releasedAt} desc nulls last`, asc(printings.collectorNumber));
+  const rows = await facePrintingsQuery(oracleId, viewerId);
   return {
     oracleId: card.oracleId,
     name: card.name,
@@ -270,6 +352,13 @@ export async function listFacePrintings(oracleId: string): Promise<FacePrintings
       artCropUri: card.artCropUri,
       setCode: rows.find((r) => r.imageUri !== null && r.imageUri === card.imageUri)?.setCode.toUpperCase() ?? null,
     },
-    printings: rows.map((r) => ({ ...r, setCode: r.setCode.toUpperCase(), artCropUri: r.artCropUri as string })),
+    printings: onePerIllustration(rows).map((r) => ({
+      scryfallId: r.scryfallId,
+      setCode: r.setCode.toUpperCase(),
+      setName: r.setName,
+      collectorNumber: r.collectorNumber,
+      imageUri: r.imageUri,
+      artCropUri: r.artCropUri as string,
+    })),
   };
 }

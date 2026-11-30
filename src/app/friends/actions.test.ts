@@ -410,12 +410,12 @@ describe("the signature card", () => {
     expect(m.searchFaceCards).toHaveBeenCalledWith(42);
   });
 
-  it("refuses a printings screen for a malformed id without reading, and one the catalog has not got", async () => {
+  it("refuses a printings screen for a malformed id without reading, one the catalog has not got, and passes the reader", async () => {
     expect(await actions.listFacePrintingsAction("nope")).toEqual({ ok: false, reason: "noCard" });
     expect(m.listFacePrintings).not.toHaveBeenCalled();
     m.listFacePrintings.mockResolvedValue(null);
     expect(await actions.listFacePrintingsAction(CARD)).toEqual({ ok: false, reason: "noCard" });
-    expect(m.listFacePrintings).toHaveBeenCalledWith(CARD);
+    expect(m.listFacePrintings).toHaveBeenCalledWith(CARD, "user_1");
   });
 
   it("stops asking for the session's reader, and redraws Home", async () => {

@@ -244,6 +244,7 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
         flavorName: sql`excluded.flavor_name`,
         booster: sql`excluded.booster`,
         rarity: sql`excluded.rarity`,
+        illustrationId: sql`excluded.illustration_id`,
       },
     });
     upserted += batch.length;

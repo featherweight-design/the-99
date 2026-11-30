@@ -1,0 +1,29 @@
+{
+  "feature": "Signature card: one printing per artwork (The Wise Mothman, six printings, three artworks)",
+  "clearAbout": true,
+  "note": "Needs SOCIAL_FRIENDS_ENABLED on and printings.illustration_id filled for The Wise Mothman. Until the catalog refresh fills the column, seed it with SQL on a SCRATCH branch only (ids in the PR). Read-only: no row saves.",
+  "out": "contact-sheets/signature-card-one-per-artwork",
+  "rows": [
+    {
+      "id": "search-count",
+      "label": "Search: The Wise Mothman reads 3 printings, one per artwork",
+      "view": "src/components/social/signature-picker.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "h1:visible", "settle": 2500 },
+        { "clickRole": "button", "name": "signature card", "waitDialog": "Your signature card", "settle": 800 },
+        { "fill": "[role=combobox]", "text": "wise mothman", "settle": 2500 }
+      ]
+    },
+    {
+      "id": "printings",
+      "label": "The printings screen: Usual art, then three tiles (SLD 2455, PIP 4, PIP 343)",
+      "view": "src/components/social/signature-picker.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "h1:visible", "settle": 2500 },
+        { "clickRole": "button", "name": "signature card", "waitDialog": "Your signature card", "settle": 800 },
+        { "fill": "[role=combobox]", "text": "wise mothman", "settle": 2500 },
+        { "clickRole": "button", "name": "^The Wise Mothman, \\d+ printings", "waitDialog": "The Wise Mothman", "settle": 3000 }
+      ]
+    }
+  ]
+}
