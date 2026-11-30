@@ -6,6 +6,10 @@
     {
       "binding": "PageTour",
       "module": "src/components/tour/page-tour"
+    },
+    {
+      "binding": "ArrowLabel",
+      "module": "src/components/ui/chevron"
     }
   ],
   "rows": [
@@ -60,7 +64,7 @@
     {
       "id": "about-commanders-press",
       "label": "/about/commanders, the head press (Take the tour, ArrowLabel)",
-      "view": "src/app/about/[area]/page.tsx",
+      "view": "src/components/about/pages/area-page.tsx",
       "steps": [
         {
           "goto": "/about/commanders",
@@ -68,12 +72,13 @@
           "scrollTo": "[data-tour-again]",
           "settle": 800
         }
-      ]
+      ],
+      "binding": "ArrowLabel"
     },
     {
       "id": "about-commanders-lands",
       "label": "/about/commanders, Take the tour pressed: lands on /commanders/discover with stop 1 open",
-      "view": "src/app/about/[area]/page.tsx",
+      "view": "src/components/commanders/commanders-tour.tsx",
       "steps": [
         {
           "goto": "/about/commanders",
@@ -86,7 +91,8 @@
           "waitDialog": "Beyond what you own",
           "settle": 1200
         }
-      ]
+      ],
+      "binding": "PageTour"
     }
   ]
 }
