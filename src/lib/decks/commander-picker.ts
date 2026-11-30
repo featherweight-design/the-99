@@ -318,7 +318,8 @@ function keeperOrder(a: FacePrintingRow, b: FacePrintingRow): number {
  * thick-stock printing of one artwork has the same crop, so listing each drew the same picture up to three times
  * (The Wise Mothman: six printings, three artworks). The kept printing is the reader's saved signature, else one they
  * own, else the earliest released, ties to the lowest collector number. A row with no illustration id stays, alone.
- * Order is the input's.
+ * Order is the input's. `faceCardsQuery` counts these same groups in SQL for the search row's "N printings": a
+ * change to the grouping here changes that count there.
  */
 export function onePerIllustration<T extends FacePrintingRow>(rows: T[]): T[] {
   const keep = new Map<string, T>();

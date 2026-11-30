@@ -7,11 +7,15 @@ const H = vi.hoisted(() => ({
   published: [] as unknown[],
   publishThrows: false,
   inserted: [] as unknown[],
+  conflicts: [] as { table: unknown; set: Record<string, unknown> }[],
 }));
 
 vi.mock("../../db", () => {
   const insertChain = (table: unknown) => ({
-    values: (rows: unknown[]) => { H.inserted.push(...rows); return { onConflictDoUpdate: async () => undefined }; },
+    values: (rows: unknown[]) => {
+      H.inserted.push(...rows);
+      return { onConflictDoUpdate: async (c: { set: Record<string, unknown> }) => { H.conflicts.push({ table, set: c.set }); } };
+    },
     _t: table,
   });
   const tx = {
@@ -40,6 +44,8 @@ vi.mock("../tokens/publish", () => ({
   },
 }));
 
+import { getTableColumns } from "drizzle-orm";
+import { printings } from "../../db/schema";
 import { seedPrintings } from "./seed-printings";
 
 const CARD = "cccccccc-0000-4000-8000-000000000001";
@@ -56,7 +62,7 @@ const entries = () => [
 
 describe("seedPrintings feeds the token collector", () => {
   beforeEach(() => {
-    H.order = []; H.published = []; H.inserted = []; H.publishThrows = false;
+    H.order = []; H.published = []; H.inserted = []; H.conflicts = []; H.publishThrows = false;
     H.entries = entries(); H.known = [{ oracleId: CARD }];
   });
 
@@ -79,5 +85,22 @@ describe("seedPrintings feeds the token collector", () => {
     H.publishThrows = true;
     await expect(seedPrintings()).rejects.toThrow("publish failed");
     expect(H.order).toEqual(["publish", "stamp"]);
+  });
+});
+
+describe("seedPrintings refreshes every printing column on a re-run", () => {
+  beforeEach(() => {
+    H.order = []; H.published = []; H.inserted = []; H.conflicts = []; H.publishThrows = false;
+    H.entries = entries(); H.known = [{ oracleId: CARD }];
+  });
+
+  it("updates every column but the key and the post-load pass's is_representative, illustration_id included", async () => {
+    await seedPrintings();
+    const upsert = H.conflicts.find((c) => c.table === printings);
+    expect(upsert).toBeDefined();
+    // A column left out of the set is filled for new printings only: an existing row keeps its old value forever
+    // (illustration_id would stay null and the signature picker would draw duplicate tiles).
+    const expected = Object.keys(getTableColumns(printings)).filter((k) => k !== "scryfallId" && k !== "isRepresentative");
+    expect(Object.keys(upsert!.set).sort()).toEqual(expected.sort());
   });
 });
