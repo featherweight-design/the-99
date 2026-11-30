@@ -5,6 +5,11 @@
   "clearAbout": true,
   "widths": [
     {
+      "label": "phone-375",
+      "width": 375,
+      "height": 812
+    },
+    {
       "label": "phone",
       "width": 390,
       "height": 844
@@ -30,6 +35,10 @@
           "wait": "text=Help me choose",
           "settle": 1200
         }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
       ]
     },
     {
@@ -46,6 +55,10 @@
           "wait": "text=Import deck",
           "settle": 1200
         }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
       ]
     },
     {
@@ -62,6 +75,10 @@
           "wait": "text=Take the tour",
           "settle": 1200
         }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
       ]
     },
     {
@@ -82,6 +99,10 @@
           "scrollTo": "text=Open Stats",
           "settle": 500
         }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
       ]
     },
     {
@@ -102,6 +123,10 @@
           "scrollTo": "text=Upload a file",
           "settle": 500
         }
+      ],
+      "widths": [
+        "phone",
+        "desktop"
       ]
     },
     {
