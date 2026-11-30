@@ -22,7 +22,7 @@ import { clearInSlices, restoreInSlices } from "../feed/clear-slices";
 import { closeFeedOfferAction, saveFeedKinds } from "../../app/settings/feed-actions";
 import { feedCopy } from "../../lib/copy/feed";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";
-import type { FeedKind } from "../../lib/feed/kinds";
+import { NEWS_SETTINGS_HREF, type FeedKind } from "../../lib/feed/kinds";
 import { FeedItemRow, PostGlyph, type FeedFaces } from "../feed/feed-item";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { NavIcon } from "../shell/nav-icons";
@@ -207,10 +207,10 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
         aside={
           /* The way back, wherever the reader has chosen: the ✕ this visit saved an empty choice too (small items 6). */
           chosen || offerGone ? (
-            <Link href="/settings" className="ml-auto flex items-center gap-[4px] font-sans text-[12.5px] font-normal tracking-normal text-[color:var(--fg-muted)]">
+            <Link href={NEWS_SETTINGS_HREF} className="ml-auto flex items-center gap-[4px] font-sans text-[12.5px] font-normal tracking-normal text-[color:var(--fg-muted)]">
               {c.choose}
               <i aria-hidden className="text-[15px] leading-none text-[color:var(--fg-faint)] not-italic">›</i>
-              <PendingReporter href="/settings" />
+              <PendingReporter href={NEWS_SETTINGS_HREF} />
             </Link>
           ) : null
         }
