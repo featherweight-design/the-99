@@ -189,11 +189,13 @@ export const creatorNoteCopy = {
   /** The signature's caption, under the name. */
   signatureRole: 'Creator of The 99',
   /**
-   * Hugh's card, drawn beside the title and on About's row: the Pip-Boy showcase Dogmeat, Ever Loyal. Its own art crop
-   * from Scryfall, never a file from `design/`. The face is decoration, so it carries no alt.
+   * Hugh's card, drawn beside the title and on About's row: Dogmeat, Ever Loyal, pip 340, the printing Hugh's own account
+   * uses as its signature card. Pinned rather than read live: the note shows to signed-out readers, so there is no viewer
+   * grant to read his profile under. Its own art crop from Scryfall, never a file from `design/`. The face is decoration,
+   * so it carries no alt.
    */
   face: {
-    artCrop: 'https://cards.scryfall.io/art_crop/front/8/6/86b45e3e-8460-4678-87d1-d74479936c83.jpg?1783912422',
+    artCrop: 'https://cards.scryfall.io/art_crop/front/e/c/ecda442d-cee3-4c92-b84b-bc6851d2c046.jpg?1783912307',
   },
   /** The letter's closing sentence starts here; it is drawn pulled out, centered between hairlines. */
   pullStart: 'Something for nerds',
