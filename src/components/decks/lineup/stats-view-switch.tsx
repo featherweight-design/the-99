@@ -37,8 +37,8 @@ export function StatsViewSwitch({ view, onView, busy = false, busyView = "stats"
   const lineupTarget = useTarget("lineup");
   const ref = useMergedRef(lineupMoment.ref, lineupTarget);
   // A press shows in the frame it lands: the segment takes the chosen fill under the finger (`pressFill`) and keeps it
-  // while Stats is read (`drawn`; Tiles gives it up in the same frame), with the shell's pending mark beside the label
-  // (the 4px diamond a nav press draws, after its 120ms beat). `aria-selected` still follows the view alone, and a
+  // while Stats is read (`drawn`; Tiles gives it up in the same frame), with the busy edge along its bottom (the strip an
+  // in-page link draws while it waits, after its 120ms beat). `aria-selected` still follows the view alone, and a
   // read that fails clears `busy`, so both fall back together.
   return (
     <span {...lineupMoment} ref={ref} className="inline-flex rounded-[9px]">

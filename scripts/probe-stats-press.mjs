@@ -8,8 +8,8 @@
 //    FEEDBACK_MS of the pointerdown, and before the view has changed. (The fill is read off the class list: the
 //    off segment's `active:bg-[color:var(--elevated)]` would satisfy a substring match.)
 //  - THE SELECTION: in that same frame Tiles has let go of the selected fill (it never shares it with Stats).
-//  - THE MARK: the pending diamond (`[data-pending]`) is fully opaque in that tab, after its 120ms beat, while
-//    the read runs.
+//  - THE MARK: the busy edge (`[data-busy-edge]`) is fully opaque in that tab, after its 120ms beat, while the
+//    read runs, with its strip on the tab's bottom edge.
 //  - THE RESULT: Stats then lands (`[data-decks-stats]`), the tab loses the mark and its busy flag, and
 //    the feedback came BEFORE it (the read was still pending at the feedback frame).
 //
@@ -85,13 +85,15 @@ const ARM = () => {
       s.tilesFilled = document.querySelector('[data-decks-view="tiles"]')?.classList.contains("bg-[color:var(--elevated)]") ?? null;
       s.statsBefore = landed;
     }
-    // Present is not drawn: the mark rides `.anim-pending-in`, which holds it at opacity 0 for 120ms.
-    // The wrapper is opaque after its beat; the mark itself is the 4px diamond inside it (which also pulses, so
-    // only its box is read), so a wrapper with no diamond in it does not count.
-    const wrap = tab?.querySelector("[data-pending]");
-    const pip = wrap?.querySelector(".anim-pending-pip");
-    if (s.feedback != null && wrap && pip && Number(getComputedStyle(wrap).opacity) >= 0.99
-        && pip.offsetWidth === 4 && pip.offsetHeight === 4) s.mark = true;
+    // Present is not drawn: the edge rides `.anim-pending-in`, which holds it at opacity 0 for 120ms. The
+    // wrapper is opaque after its beat; the edge itself is the strip inside it, which must sit on the tab's
+    // bottom edge and span its width, so a wrapper with no strip on the edge does not count.
+    const wrap = tab?.querySelector("[data-busy-edge]");
+    const strip = wrap?.querySelector(".pending-track")?.getBoundingClientRect();
+    const box = tab?.getBoundingClientRect();
+    if (s.feedback != null && wrap && strip && box && Number(getComputedStyle(wrap).opacity) >= 0.99
+        && strip.height > 0 && strip.height <= 3 && Math.abs(strip.bottom - box.bottom) <= 1.5
+        && strip.width >= box.width - 3) s.mark = true;
     if (s.at != null && landed) { s.landed = performance.now(); return; }
     requestAnimationFrame(tick);
   };
@@ -127,7 +129,7 @@ try {
       report(`${tag}: the pending mark is drawn while the read runs`, s.mark, s.mark ? "drawn" : "never drawn");
       const done = await page.evaluate(() => {
         const t = document.querySelector('[data-decks-view="stats"]');
-        return { busy: t?.getAttribute("aria-busy"), mark: !!t?.querySelector("[data-pending]"), selected: t?.getAttribute("aria-selected") };
+        return { busy: t?.getAttribute("aria-busy"), mark: !!t?.querySelector("[data-busy-edge]"), selected: t?.getAttribute("aria-selected") };
       });
       report(`${tag}: once Stats lands the tab is selected, with no mark and no busy flag`, done.selected === "true" && !done.mark && done.busy === null, JSON.stringify(done));
     } finally {

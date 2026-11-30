@@ -13,7 +13,7 @@
 
 import { useFormStatus } from "react-dom";
 import { GhostButton } from "../ui/button";
-import { PendingLabel } from "../ui/pending-mark";
+import { BUSY_HOST, PendingLabel } from "../ui/pending-mark";
 import { PENDING_OPACITY, PENDING_OPACITY_CLASS } from "./pending";
 
 /** Retry as a ghost CTA. `className` carries the caller's padding and size. */
@@ -35,6 +35,7 @@ export function RetryGhost({
       // scores, which is the same answer arriving later, not a corrupted one.
       className={[
         "inline-flex items-center justify-center",
+        BUSY_HOST,
         pending ? PENDING_OPACITY_CLASS : "",
         className ?? "",
       ]
@@ -60,7 +61,7 @@ export function RetryLink({
       type="submit"
       aria-busy={pending || undefined}
       // brand focus-visible outline treatment inherited from globals.css
-      className="inline-flex items-center align-middle underline cursor-pointer bg-transparent border-0 p-0 font-[inherit] text-[color:var(--accent-text)]"
+      className={`${BUSY_HOST} inline-flex items-center align-middle underline cursor-pointer bg-transparent border-0 p-0 font-[inherit] text-[color:var(--accent-text)]`}
       style={{ fontSize, opacity: pending ? PENDING_OPACITY : undefined }}
     >
       <PendingLabel pending={pending}>{children}</PendingLabel>

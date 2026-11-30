@@ -251,10 +251,11 @@ describe("FilterRack while a ranking flip is in flight", () => {
   it("marks order and nothing else", () => {
     stubWidth(true);
     const { container } = renderRack("discover", defaultParams("discover"), 3301, 3301, true);
-    expect(container.querySelectorAll("[data-pending-mark]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-busy-edge]")).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: "Order · Best fit" }).querySelector("[data-pending-mark]"),
+      screen.getByRole("button", { name: "Order · Best fit" }).querySelector("[data-busy-edge]"),
     ).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-pending-mark]")).toHaveLength(0);
     // The pips narrow a list already in memory whatever is in flight, so they
     // stay live and unmarked.
     expect(screen.getByRole("group", { name: filterCopy.colour.legend })).not.toHaveAttribute(
@@ -267,7 +268,7 @@ describe("FilterRack while a ranking flip is in flight", () => {
   it("gives the owned lane no pending state at all", () => {
     stubWidth(true);
     const { container } = renderRack("owned");
-    expect(container.querySelectorAll("[data-pending-mark]")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-busy-edge]")).toHaveLength(0);
     expect(container.querySelectorAll("[aria-busy]")).toHaveLength(0);
   });
 
@@ -281,9 +282,9 @@ describe("FilterRack while a ranking flip is in flight", () => {
 
     const sheet = screen.getByRole("dialog");
     expect(sheet.querySelectorAll("[aria-busy]")).toHaveLength(0);
-    expect(sheet.querySelectorAll("[data-pending-mark]")).toHaveLength(0);
-    // One mark on the whole rack still, and it is out on the row behind.
-    expect(container.querySelectorAll("[data-pending-mark]")).toHaveLength(1);
+    expect(sheet.querySelectorAll("[data-busy-edge]")).toHaveLength(0);
+    // One busy edge on the whole rack still, and it is out on the row behind.
+    expect(container.querySelectorAll("[data-busy-edge]")).toHaveLength(1);
 
     // The footer is the result line's sentence in another voice. It holds too.
     expect(

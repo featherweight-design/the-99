@@ -18,20 +18,19 @@ describe("retry submit", () => {
   it("marks and dims itself while the action is out", () => {
     status.pending = true;
     const { rerender } = render(<RetryGhost>Retry</RetryGhost>);
-    // Named by its own text, so how `PendingLabel` hides that text decides
-    // whether the button still has a name mid-request. `visibility: hidden`
-    // would take it; `opacity-0` leaves it. jsdom loads no stylesheet, so this
-    // assertion cannot tell the two apart — the choice is documented at the
-    // component instead.
+    // Named by its own text, which stays drawn while it waits: the busy edge
+    // runs along the bottom and the crown is never drawn on a button.
     const ghost = screen.getByRole("button", { name: "Retry" });
     expect(ghost.getAttribute("aria-busy")).toBe("true");
     expect(ghost.className).toContain(PENDING_OPACITY_CLASS);
-    expect(ghost.querySelector("[data-pending-mark]")).not.toBeNull();
+    expect(ghost.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(ghost.querySelector("[data-pending-mark]")).toBeNull();
 
     rerender(<RetryLink fontSize={12}>Retry</RetryLink>);
     const link = screen.getByRole("button", { name: "Retry" });
     expect(link.style.opacity).toBe(String(PENDING_OPACITY));
-    expect(link.querySelector("[data-pending-mark]")).not.toBeNull();
+    expect(link.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(link.querySelector("[data-pending-mark]")).toBeNull();
   });
 
   // Never `disabled`, per the note in pending.ts: disabling the element the
@@ -48,6 +47,6 @@ describe("retry submit", () => {
     render(<RetryGhost>Retry</RetryGhost>);
     const ghost = screen.getByRole("button", { name: "Retry" });
     expect(ghost.getAttribute("aria-busy")).toBeNull();
-    expect(ghost.querySelector("[data-pending-mark]")).toBeNull();
+    expect(ghost.querySelector("[data-busy-edge]")).toBeNull();
   });
 });

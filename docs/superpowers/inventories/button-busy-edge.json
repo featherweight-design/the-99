@@ -1,0 +1,51 @@
+{
+  "feature": "Button busy state: the bottom-border busy edge, never the diamond",
+  "note": "Read-only. Each busy row holds the request its press starts, so the control is photographed while it waits. The stand-ins Take button needs a deck with an over-limit Shopping row, which local-dev's audit user has none of; probe:button-busy reports it as a SKIP.",
+  "out": "contact-sheets/button-busy-edge",
+  "clearAbout": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "decks-switch-rest",
+      "label": "/decks: the Tiles · Stats switch at rest",
+      "view": "src/components/decks/lineup/stats-view-switch.tsx",
+      "steps": [
+        { "goto": "/decks", "wait": "[data-decks-view=\"stats\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "decks-stats-busy",
+      "label": "/decks: Stats pressed, its read held: the busy edge under Stats",
+      "view": "src/components/decks/lineup/stats-view-switch.tsx",
+      "steps": [
+        { "goto": "/decks", "wait": "[data-decks-view=\"stats\"]", "settle": 1500 },
+        { "hold": "**/decks", "ms": 10000 },
+        { "click": "[data-decks-view=\"stats\"]" },
+        { "wait": "[data-decks-view=\"stats\"] [data-busy-edge]", "settle": 400 }
+      ]
+    },
+    {
+      "id": "discover-order-rest",
+      "label": "/commanders/discover: the Order trigger at rest",
+      "view": "src/components/commanders/rack/select.tsx",
+      "steps": [
+        { "goto": "/commanders/discover", "wait": "button[aria-label^=\"Order · \"], button:has-text(\"Order · \")", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "discover-order-busy",
+      "label": "/commanders/discover: Something new picked, the navigation held: the busy edge under the trigger",
+      "view": "src/components/commanders/rack/select.tsx",
+      "steps": [
+        { "goto": "/commanders/discover", "wait": "button[aria-label^=\"Order · \"], button:has-text(\"Order · \")", "settle": 1500 },
+        { "hold": "**/commanders/discover?*", "ms": 10000 },
+        { "click": "button[aria-label^=\"Order · \"], button:has-text(\"Order · \")" },
+        { "clickRole": "menuitemradio", "name": "^Something new" },
+        { "wait": "[aria-busy=\"true\"] [data-busy-edge]", "settle": 400 }
+      ]
+    }
+  ]
+}

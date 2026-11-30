@@ -10,7 +10,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PENDING_OPACITY } from "../pending";
-import { PendingLabel, PendingMark } from "../../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, PendingLabel } from "../../ui/pending-mark";
 import { Chevron } from "../../ui/chevron";
 
 export type RackOption<K extends string> = {
@@ -169,6 +169,7 @@ export function RackSelect<K extends string>({
                 onChange(options[move(i, dir)].key);
               }}
               className={[
+                BUSY_HOST,
                 "flex cursor-pointer border border-solid",
                 // Two shapes, and the gloss is what picks between them: a row of
                 // capsules where the label is the whole option, a stack of
@@ -198,8 +199,8 @@ export function RackSelect<K extends string>({
                 />
               )}
               <span className={showGlosses ? "min-w-0 flex-1" : ""}>
-                {/* The mark rides the selected pill, which is already the one
-                    the reader pressed — selection goes optimistic on press. */}
+                {/* The busy edge rides the selected pill, which is already the
+                    one the reader pressed: selection goes optimistic on press. */}
                 <span
                   className={
                     showGlosses ? "block text-[14px] font-semibold" : "block text-[13.5px]"
@@ -241,6 +242,7 @@ export function RackSelect<K extends string>({
           setOpen(true);
         }}
         className={[
+          BUSY_HOST,
           "font-mono inline-flex items-center gap-[7px] cursor-pointer rounded-lg",
           triggerIcon ? "shrink-0 justify-center px-0" : "px-[12px]",
           "border border-solid bg-[color:var(--surface-sunken)] text-[color:var(--fg)] text-[12px]",
@@ -252,26 +254,22 @@ export function RackSelect<K extends string>({
           opacity: pending ? PENDING_OPACITY : undefined,
         }}
       >
-        {triggerIcon ? (
-          // One glyph slot either way, so the row does not resize mid-wait.
-          pending ? <PendingMark /> : triggerIcon
-        ) : (
+        {triggerIcon ? triggerIcon : (
           <>
             {triggerLeading}
             {triggerLabel}
-            {/* The mark takes the chevron's place rather than sitting beside it,
-                so the trigger keeps one glyph slot at both states and the rack
-                does not resize mid-wait. The trigger still opens the menu while
-                the request is out — a control that stopped responding would be
-                the worse answer. */}
             <span
               aria-hidden
               className="inline-flex w-[28px] justify-center text-[color:var(--accent-text)]"
             >
-              {pending ? <PendingMark /> : <Chevron open={open} />}
+              <Chevron open={open} />
             </span>
           </>
         )}
+        {/* The wait draws along the trigger's bottom edge and the chevron stays: the trigger still
+            opens the menu while the request is out, since a control that stopped responding would
+            be the worse answer. */}
+        <BusyEdge busy={pending} />
       </button>
 
       {open && (

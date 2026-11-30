@@ -1,12 +1,9 @@
-// The in-control loading mark. A control whose flip is a server round-trip
-// wears this for the duration: dimming alone reads as a control that has been
-// switched off, not one that is waiting, and on a fast connection the dim is
-// the only thing that ever happens.
+// The loading marks a control or a section draws while it waits.
 //
-// It is the crown, not a new drawing — the app has one loading mark and this is
-// it at a control's text size. `currentColor` rather than a tone: the mark sits
-// inside a selected segment, whose fill is `--accent`, and the quiet tone's
-// `--border-strong` would disappear against it.
+// A section waiting on an answer (the commanders search's lookup) holds its space with `PendingMark`, the crown at
+// a control's text size. A button never draws the crown: its busy state is `BusyEdge`, the bottom-border strip
+// (Hugh, 2026-11-30), drawn through `PendingLabel` or directly. Dimming alone reads as a control switched off, not
+// one waiting, which is why a waiting control draws either at all.
 
 import { CrownDiamonds, crownBox, type CrownGeometry } from "./crown";
 
@@ -30,17 +27,37 @@ export function PendingMark() {
 }
 
 /**
- * A label that becomes the mark while it waits.
+ * The busy edge: the app's one loader for a control that is waiting (Hugh, 2026-11-30: every button's busy state
+ * draws this, never the diamond). It is the navigation-pending handoff's in-page link track (P2): a strip along the
+ * bottom of the control's border box with a 40% `--fg-muted` segment sweeping through it, indeterminate, after the
+ * shared 120ms beat. `PendingTrack` draws it for a link in flight; a button draws it through `PendingLabel` or
+ * directly.
  *
- * The label keeps its box and the mark is laid over it, so the control is
- * exactly as wide waiting as it is idle and its neighbours never move. A slot
- * reserved beside the label holds the width too, but it is an empty gap for all
- * the time the control is not waiting, which is nearly all of it.
- *
- * `opacity-0` rather than `invisible`: the Retry buttons take their accessible
- * name from this text, and `visibility: hidden` would drop it from that
- * computation — leaving an unnamed button for exactly as long as the request
- * it is reporting on.
+ * It clips itself to the host's corners (`rounded-[inherit]`), so the host needs only `BUSY_HOST` (positioning) and
+ * never `overflow-hidden`, which would also clip a coarse pointer's `TOUCH_HIT` pseudo-element.
+ */
+export const BUSY_HOST = "relative";
+
+export function BusyEdge({ busy }: { busy: boolean }) {
+  if (!busy) return null;
+  return (
+    <span
+      aria-hidden
+      data-pending
+      data-busy-edge
+      className="anim-pending-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+    >
+      <span className="pending-track absolute inset-x-0 bottom-0 overflow-hidden">
+        <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--fg-muted)]" />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A button label with its busy state: the label stays as it is and the busy edge runs along the bottom of the
+ * button, which carries `BUSY_HOST`. Nothing in the label moves, so the button is exactly as wide waiting as idle,
+ * and the label keeps naming it (the Retry buttons take their accessible name from this text).
  */
 export function PendingLabel({
   pending,
@@ -50,13 +67,9 @@ export function PendingLabel({
   children: React.ReactNode;
 }) {
   return (
-    <span className="relative inline-flex items-center justify-center">
-      <span className={pending ? "opacity-0" : undefined}>{children}</span>
-      {pending && (
-        <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-          <PendingMark />
-        </span>
-      )}
-    </span>
+    <>
+      {children}
+      <BusyEdge busy={pending} />
+    </>
   );
 }
