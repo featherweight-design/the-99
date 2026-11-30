@@ -1,5 +1,7 @@
 import { isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
+import { isAdmin } from "../admin/access";
+import { TESTER_NOTE_PREVIEW } from "./tester-note-preview";
 import { flagGroupMembers, flyerCodes, userPrefs } from "../../db/schema";
 
 type Reader = Pick<typeof db, "select">;
@@ -35,6 +37,15 @@ export function testerNoteDueQuery(userId: string, q: Reader = db) {
 export async function testerNoteDue(userId: string): Promise<boolean> {
   const rows = await testerNoteDueQuery(userId);
   return rows[0]?.due === true;
+}
+
+/**
+ * Whether this request asks to preview the note AND may. Honoured for an admin alone (`isAdmin`, the check every `/admin`
+ * page makes, here on the server); anyone else's param is ignored and Home draws as it always does. Read per request,
+ * outside Home's cached payload, like `testerNoteDue`. A preview spends nothing: the component never calls the spend.
+ */
+export function testerNotePreviewRequested(userId: string, param: string | string[] | undefined): boolean {
+  return param === TESTER_NOTE_PREVIEW.value && isAdmin(userId);
 }
 
 /**

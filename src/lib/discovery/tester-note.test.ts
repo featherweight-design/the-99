@@ -1,6 +1,30 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { spendTesterNoteWrite, testerNoteDueQuery } from "./tester-note";
+
+const admin = vi.hoisted(() => ({ is: false }));
+vi.mock("../admin/access", () => ({ isAdmin: () => admin.is }));
+
+import { spendTesterNoteWrite, testerNoteDueQuery, testerNotePreviewRequested } from "./tester-note";
+import { TESTER_NOTE_PREVIEW } from "./tester-note-preview";
+
+describe("testerNotePreviewRequested", () => {
+  it("is true for an admin who sends the preview value", () => {
+    admin.is = true;
+    expect(testerNotePreviewRequested("user_1", TESTER_NOTE_PREVIEW.value)).toBe(true);
+  });
+
+  it("is false for a non-admin, whatever they send", () => {
+    admin.is = false;
+    expect(testerNotePreviewRequested("user_1", TESTER_NOTE_PREVIEW.value)).toBe(false);
+  });
+
+  it("is false for an admin who sends another value, an array or nothing", () => {
+    admin.is = true;
+    expect(testerNotePreviewRequested("user_1", "other")).toBe(false);
+    expect(testerNotePreviewRequested("user_1", [TESTER_NOTE_PREVIEW.value])).toBe(false);
+    expect(testerNotePreviewRequested("user_1", undefined)).toBe(false);
+  });
+});
 
 describe("testerNoteDueQuery", () => {
   const { sql, params } = testerNoteDueQuery("user_1", db).toSQL();

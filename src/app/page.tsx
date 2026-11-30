@@ -29,7 +29,8 @@ import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
 import { loadHomeFriends, type HomeFriends } from "../lib/social/home-friends";
 import { readTourSeen, tourDue } from "../lib/discovery/tour";
-import { testerNoteDue } from "../lib/discovery/tester-note";
+import { testerNoteDue, testerNotePreviewRequested } from "../lib/discovery/tester-note";
+import { TESTER_NOTE_PREVIEW } from "../lib/discovery/tester-note-preview";
 import { TesterNote } from "../components/about/reference/tester-note";
 import { aboutLine } from "../lib/about/notice";
 import { visibleSections } from "../lib/about/pages-visible";
@@ -409,11 +410,16 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // The card-shop tester's note: read per request, outside the cached payload, because a flyer group's membership moves
   // no data stamp (a cached answer could not see a reader added after the entry was stored). Spending it as it opens
   // does retire the cache, through the `user_prefs` stamp trigger. A failed read draws no note.
-  let testerNote = false;
-  try {
-    testerNote = await testerNoteDue(userId);
-  } catch {
-    recordSoftFailure();
+  // An admin's `?preview=tester-note` shows it on demand, without reading or spending the due state and without the
+  // tour lead-in (so the button only closes).
+  const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
+  let testerNote = notePreview;
+  if (!notePreview) {
+    try {
+      testerNote = await testerNoteDue(userId);
+    } catch {
+      recordSoftFailure();
+    }
   }
 
   if (data.firstRun) {
@@ -440,7 +446,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     );
     // No feed provider on a first run, so a landing opens nothing here; it still strips the address and closes what was
     // delivered, since this visit marks the feed seen too.
-    const body = testerNote ? <>{firstRun}<TesterNote tourDue={data.tourDue} /></> : firstRun;
+    const body = testerNote ? <>{firstRun}<TesterNote key={notePreview ? "preview" : "due"} tourDue={!notePreview && data.tourDue} preview={notePreview} /></> : firstRun;
     return pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
   }
 
@@ -494,6 +500,6 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // The check-in (flyer trial PR 6) asks for itself after the page settles: its due test is outside the cached payload.
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
   // Never due for the tour here, so the note's button reads "Close".
-  const page = testerNote ? <>{withReceipt}<TesterNote tourDue={false} /></> : withReceipt;
+  const page = testerNote ? <>{withReceipt}<TesterNote key={notePreview ? "preview" : "due"} tourDue={false} preview={notePreview} /></> : withReceipt;
   return feedbackEnabled(env) ? <>{page}{tour}<CheckInPrompt /></> : <>{page}{tour}</>;
 }

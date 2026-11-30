@@ -8,8 +8,8 @@ vi.mock("../../../app/tester-note-actions", () => ({ spendTesterNoteAction: () =
 const { TesterNote } = await import("./tester-note");
 const { overPageCount } = await import("../../../lib/moments/hold");
 
-async function open(tourDue: boolean) {
-  const view = render(<TesterNote tourDue={tourDue} />);
+async function open(tourDue: boolean, preview = false) {
+  const view = render(<TesterNote tourDue={tourDue} preview={preview} />);
   await act(async () => {});
   return view;
 }
@@ -55,5 +55,22 @@ describe("TesterNote", () => {
     await open(true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(overPageCount().locks).toBe(0);
+  });
+
+  describe("as an admin's preview", () => {
+    it("opens the note and spends nothing", async () => {
+      await open(false, true);
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(spend).not.toHaveBeenCalled();
+    });
+
+    it("closes by its button and releases the scroll lock, still spending nothing", async () => {
+      await open(false, true);
+      expect(overPageCount().locks).toBe(1);
+      act(() => fireEvent.click(document.querySelector("[data-tester-note-button]")!));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(overPageCount().locks).toBe(0);
+      expect(spend).not.toHaveBeenCalled();
+    });
   });
 });

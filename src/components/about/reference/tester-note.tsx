@@ -17,19 +17,22 @@ import { noteSignatureFont } from "./note-signature-font";
 import { ITALIC, Paw } from "./note-parts";
 import { PackBand } from "./pack-band";
 
-/** `tourDue`: the first-run tour is still owed, so the button leads into it. */
-export function TesterNote({ tourDue }: { tourDue: boolean }) {
+/**
+ * `tourDue`: the first-run tour is still owed, so the button leads into it. `preview`: an admin's on-demand look
+ * (`?preview=tester-note`): nothing is spent, so closing it only closes it.
+ */
+export function TesterNote({ tourDue, preview = false }: { tourDue: boolean; preview?: boolean }) {
   const [open, setOpen] = useState(true);
   const spent = useRef(false);
   useEffect(() => {
-    if (spent.current) return;
+    if (spent.current || preview) return;
     spent.current = true;
     spendTesterNoteAction()
       .then((answer) => {
         if (!answer.claimed) setOpen(false);
       })
       .catch((e) => captureClientError("discovery.tester-note-spend", e));
-  }, []);
+  }, [preview]);
   if (!open) return null;
   return <NoteBody tourDue={tourDue} onClose={() => setOpen(false)} />;
 }
