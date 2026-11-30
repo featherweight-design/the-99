@@ -23,9 +23,10 @@ describe("controls with a flip in flight", () => {
     screen.getByRole("button", { name: filterCopy.order.trigger(label) });
 
   // It inherits what the sort menu had, because it is the control that absorbed
-  // it: the trigger dims and the mark takes the chevron's slot, so the rack
-  // keeps one glyph's width at both states.
-  it("dims the rack's order trigger and puts the mark in the chevron's slot", () => {
+  // it: the trigger dims and draws the busy edge along its bottom, and the
+  // chevron stays, so the rack keeps its width at both states. A button never
+  // draws the crown while it waits (Hugh, 2026-11-30).
+  it("dims the rack's order trigger and draws the busy edge, keeping the chevron", () => {
     render(
       <OrderControl
         value="new"
@@ -38,8 +39,9 @@ describe("controls with a flip in flight", () => {
     const el = trigger(discoverCopy.order.somethingNew);
     expect(el.getAttribute("aria-busy")).toBe("true");
     expect(el.style.opacity).toBe(String(PENDING_OPACITY));
-    expect(el.querySelector("[data-pending-mark]")).not.toBeNull();
-    expect(el.textContent).not.toContain("▾");
+    expect(el.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(el.querySelector("[data-pending-mark]")).toBeNull();
+    expect(el.textContent).toContain("▾");
   });
 
   // The other half: a control with nothing in flight is byte-identical to what
@@ -57,7 +59,7 @@ describe("controls with a flip in flight", () => {
     const el = trigger(discoverCopy.order.somethingNew);
     expect(el.getAttribute("aria-busy")).toBeNull();
     expect(el.style.opacity).toBe("");
-    expect(document.querySelector("[data-pending-mark]")).toBeNull();
+    expect(document.querySelector("[data-busy-edge]")).toBeNull();
   });
 
   // The three client-side orders never set it, so the contract cannot fire on a

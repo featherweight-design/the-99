@@ -12,6 +12,7 @@
 // draws every segment alike, muted at rest and bone on the raised fill when chosen, for a quieter switch.
 
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { BUSY_HOST, BusyEdge } from "./pending-mark";
 import { onSegmentKeys } from "./segment-keys";
 import { TOUCH_HIT } from "./touch-hit";
 
@@ -28,7 +29,7 @@ export type Segment<T extends string> = {
   divideBefore?: boolean;
   /** Data attributes for the segment's button, for probes and tests. */
   data?: Record<`data-${string}`, string>;
-  /** Being read: the segment says so (`aria-busy`) and draws the shell's pending pip after its label. */
+  /** Being read: the segment says so (`aria-busy`) and draws the busy edge along its bottom. */
   busy?: boolean;
 };
 
@@ -152,15 +153,11 @@ export function SegmentedSwitch<T extends string>({
             onClick={() => pick(s.value)}
             {...s.data}
             style={own ? ({ "--seg-ink": own } as CSSProperties) : undefined}
-            className={`${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color:var(--elevated)]" : rest}`}
+            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color:var(--elevated)]" : rest}`}
           >
             {s.label}
             {s.count !== undefined && s.count !== null ? <>{" "}{s.count}</> : null}
-            {s.busy ? (
-              <span aria-hidden="true" data-pending className="anim-pending-in ml-[8px] inline-flex">
-                <span className="anim-pending-pip block size-[4px] rotate-45 bg-[color:var(--fg)]" />
-              </span>
-            ) : null}
+            <BusyEdge busy={!!s.busy} />
           </button>,
         ];
       })}

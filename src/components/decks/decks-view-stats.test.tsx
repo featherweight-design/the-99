@@ -185,7 +185,8 @@ describe("DecksView: the Stats press answers while the read runs", () => {
     expect(stats.querySelector("[data-pending]")).toBeNull();
     fireEvent.click(stats);
     expect(stats).toHaveAttribute("aria-busy", "true");
-    expect(stats.querySelector("[data-pending] .anim-pending-pip")).not.toBeNull();
+    expect(stats.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(stats.querySelector(".anim-pending-pip")).toBeNull();
     expect(stats).toHaveClass("bg-[color:var(--elevated)]");
     // The fill moves with the press: Tiles lets go in the same commit. `aria-selected` follows the panel shown, and
     // the tiles stay up under it.
