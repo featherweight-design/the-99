@@ -6,8 +6,9 @@
 //   (a) "Start with this precon" opens the start dialog; focus is not on the deck name field (it is on a control).
 //   (b) "New folder" on /decks opens the folder dialog; focus is not on the folder name field.
 //   (c) a deck's Games tab, "Log a game", then the date button opens the date field; focus is not on it.
-// Two more presses read the other half (part B): (d) "Add name" on a game seat opens one field to edit it and keeps its
-// focus, and (d) the Add cards sheet's search field still takes focus.
+// A fourth press reads the other half (part B): (d) the Add cards sheet's search field still takes focus. The seat "Add a
+// name" and stand-in limit fields open on their own press and keep their focus; they sit behind Rule 0 and a friends
+// list, which the audit account lacks, so the probe cannot press them.
 //
 // Read-only: it signs in as the audit account, reads a precon file name and a deck id, presses, and cancels. It writes
 // nothing. Local-dev or any dev server with a database holding at least one precon and one deck of the account.

@@ -567,12 +567,12 @@ describe("PrintingRegion role=choose source=catalog", () => {
     expect(screen.queryByText(/Set 1 \u00b7 s1/)).toBeNull();
   });
 
-  it("moves focus into its search when asked", () => {
+  it("never moves focus into its filter box when asked, with nothing selected", () => {
     const many = Array.from({ length: OVERFLOW_THRESHOLD + 3 }, (_, i) =>
       choice({ scryfallId: `m${i}`, setCode: `s${i}`, collectorNumber: String(i) }),
     );
     renderChoose({ printings: many, autoFocus: true });
-    expect(screen.getByPlaceholderText(collectionEditCopy.add.choose.searchPlaceholder)).toHaveFocus();
+    expect(screen.getByPlaceholderText(collectionEditCopy.add.choose.searchPlaceholder)).not.toHaveFocus();
   });
 
   describe("controlled by `selected` (I got it's confirm)", () => {
@@ -657,11 +657,10 @@ describe("PrintingRegion role=choose source=catalog", () => {
       focus.mockRestore();
     });
 
-    it("keeps the browser's own focus scroll when nothing is selected, since nothing is revealed", () => {
+    it("takes no focus when nothing is selected", () => {
       const focus = vi.spyOn(HTMLElement.prototype, "focus");
       renderChoose({ layout: "row", autoFocus: true });
-      expect(focus).toHaveBeenCalled();
-      expect(focus).not.toHaveBeenCalledWith({ preventScroll: true });
+      expect(focus).not.toHaveBeenCalled();
       focus.mockRestore();
     });
 

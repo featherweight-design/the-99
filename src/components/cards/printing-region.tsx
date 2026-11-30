@@ -126,7 +126,7 @@ type ChooseRegionProps = {
   cardName: string;
   colorIdentity: string[];
   onPick: (p: PrintingChoice) => void;
-  /** Move focus into the picker's own search (else its first tile) when it opens. */
+  /** Move focus to the selected tile when it opens; with none selected nothing takes focus (never the filter box). */
   autoFocus?: boolean;
   /**
    * I got it's confirm (plan PR 2, B1/B2): the printing selected now, by catalog id, or null for
