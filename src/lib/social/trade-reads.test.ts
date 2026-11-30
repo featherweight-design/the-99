@@ -10,6 +10,7 @@ vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadF
 vi.mock("./access", () => ({ resolveFriend: vi.fn(), loadFriend: vi.fn() }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn() }));
 vi.mock("../decks/deck-need", () => ({ loadDeckNeed: vi.fn(async () => ({})) }));
+vi.mock("./spare-requests", async (orig) => ({ ...(await orig<typeof import("./spare-requests")>()), loadMyAsks: vi.fn(async () => []) }));
 
 import { db } from "../../db";
 import { loadPrices } from "../decks/price-query";
@@ -17,6 +18,7 @@ import { isThirdPartyName } from "../person-name/brand";
 import { loadDeckNeed } from "../decks/deck-need";
 import { loadFriend, resolveFriend } from "./access";
 import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
+import { loadMyAsks } from "./spare-requests";
 import {
   loadOfferedTo, loadOwnSparesFor, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
@@ -345,5 +347,37 @@ describe("loadTradeSheet", () => {
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
     expect((await loadTradeSheet("viewer", PF, "manapool", NOW))?.theirSpares).toEqual([]);
     expect(loadDeckNeed).not.toHaveBeenCalled();
+  });
+
+  it("carries the reader's open asks to THIS friend, by card, with the copies asked for (addendum C6)", async () => {
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
+    exec.mockResolvedValue(rows([]));
+    const spare = (oracleId: string) => ({ oracleId, name: oracleId, onWishlist: false, spare: 3, committed: 0, committedToReader: 0 });
+    vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [spare(A), spare(B), spare(C), spare(T)] } as never);
+    const ask = (oracleId: string, holder: string, state: string, copies = 1) => ({ oracleId, holder: { publicId: holder }, state, copies });
+    vi.mocked(loadMyAsks).mockResolvedValue([
+      ask(A, PF, "open", 2),
+      // An open ask held by another friend: one ask per card, so it is not this friend's.
+      ask(B, PV, "open"),
+      ask(B, PF, "expired"),
+      // Answered: Accepted is the friend's committed copies, never an ask.
+      ask(C, PF, "yes"),
+      // Unavailable is still an open ask (the Spares tab's `isOpen`).
+      ask(T, PF, "unavailable"),
+    ] as never);
+    const sheet = await loadTradeSheet("viewer", PF, "manapool", NOW);
+    // The reader's own asks, for the friend's cards (the order is the picker's, not this test's).
+    const [asker, , at, opts] = vi.mocked(loadMyAsks).mock.calls[0];
+    expect([asker, at, opts?.keepClearedDeclines, [...(opts?.oracleIds ?? [])].sort()]).toEqual(["viewer", NOW, true, [A, B, C, T].sort()]);
+    expect(sheet?.asked).toEqual({ [A]: 2, [T]: 1 });
+  });
+
+  it("asks nothing about asks for a friend with no spares", async () => {
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
+    exec.mockResolvedValue(rows([]));
+    vi.mocked(loadMyAsks).mockClear();
+    vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
+    expect((await loadTradeSheet("viewer", PF, "manapool", NOW))?.asked).toEqual({});
+    expect(loadMyAsks).not.toHaveBeenCalled();
   });
 });

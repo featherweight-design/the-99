@@ -137,6 +137,10 @@ export const tradeCopy = {
   },
   /** C5: the friend's Yes to the reader themself (the label reads `socialCopy.friendPage.spares.chipYours`). */
   agreedAria: (card: string, f: Name, why?: string) => personText`${card}: ${f} already said yes to you.${why ? ` ${why}` : ""}`,
+  /** Addendum-agreed C5: appended to Add's name while the friend's yes to the reader holds part of the copies. */
+  agreedPartAria: (f: Name, n: number) => personText`${f} already said yes to your ask for ${n === 1 ? "one" : String(n)}.`,
+  /** Addendum-agreed C6: appended to Add's name while the reader's ask to this friend waits. */
+  askedAria: (f: Name, n: number) => personText`You already asked ${f} for ${n === 1 ? "one" : String(n)}.`,
   /** C2: the promise chip on your side, one name or `offeredCount`. */
   promisedChipAria: (fs: readonly Name[]) => personText`Promised to ${joinNames(fs, " and ")}. Show details`,
   promisedPop: { title: "Promised to", line: (day: string) => `Your yes · ${day}`, open: "Open ›" },
@@ -171,6 +175,9 @@ export const tradeCopy = {
     filterWant: "You want",
     keyWish: "on your wishlist",
     keyDeck: "a deck needs it",
+    /** Addendum-agreed C10: key entries, each only while a tile on screen draws that chip. */
+    keyAsked: "you asked",
+    keyAccepted: "accepted",
   },
   chipWishlist: "Wishlist",
   chipDeck: "A deck",

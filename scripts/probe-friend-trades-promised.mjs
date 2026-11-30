@@ -4,7 +4,7 @@
 // WHAT IT PROVES, each press a real tap or click:
 //  - Rin's spare another friend's Yes holds stays in the list, draws Promised in Add's place with its art at 50%, and a
 //    press on it adds nothing (C1, C5).
-//  - Rin's spare Rin said Yes to the reader for reads Agreed (C5).
+//  - Rin's spare Rin said Yes to the reader for reads Accepted (C5).
 //  - the reader's spare the reader said Yes to Tam for draws Promised and a lock chip naming Tam (C1, C2); the chip opens
 //    the Promised to popover inside the sheet, its row reads "Your yes · <day>" (C4), and Open › closes the sheet and
 //    lands on /friends/requests with the Of you tab selected.
@@ -140,7 +140,7 @@ async function promised(page, touch, tag) {
   const agreed = ID.AGREED_THEIRS;
   await find(page, agreed);
   const said = (await tile(page, agreed).locator('[data-testid="trade-pick-promised"]').textContent().catch(() => "")) ?? "";
-  report(`${tag}: their spare they said Yes to you for reads Agreed`, /Agreed/.test(said), `"${said}"`);
+  report(`${tag}: their spare they said Yes to you for reads Accepted`, /Accepted/.test(said), `"${said}"`);
 
   // Your side: Promised, the lock chip naming Tam, its popover inside the sheet, Open › to Of you.
   await page.locator(FIELD).fill("");

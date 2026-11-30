@@ -23,7 +23,8 @@ import type { Store } from "../stores/rows";
 import { loadFriend, resolveFriend } from "./access";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import { isUuid } from "./rules";
-import { faceOf, type OtherSide } from "./spare-requests";
+import { faceOf, loadMyAsks, type OtherSide } from "./spare-requests";
+import { isOpenAskerState } from "./spare-request-rules";
 import { loadFriendSpareList, type FriendSpareLine } from "./spares";
 import { addableCopies } from "./spare-rules";
 import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
@@ -486,6 +487,8 @@ export type TradeSheetData = {
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
   promised: Record<string, PromisedTo[]>;
+  /** The reader's open asks to THIS friend, by card: the copies asked for (the Spares tab's Asked chip, addendum C6). */
+  asked: Record<string, number>;
   prices: TradePrices;
 };
 
@@ -510,13 +513,34 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   const ownIds = yours.map((l) => l.oracleId);
   // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
   const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);
-  const [offered, promised, prices] = await Promise.all([
+  const theirIds = theirSpares.map((l) => l.oracleId);
+  const [offered, promised, prices, asked] = await Promise.all([
     loadOfferedTo(viewerId, ownIds, now),
     loadPromisedTo(viewerId, promisedIds),
-    tradePrices([...new Set([...theirSpares.map((l) => l.oracleId), ...ownIds])], store, now),
+    tradePrices([...new Set([...theirIds, ...ownIds])], store, now),
+    loadAskedOf(viewerId, friendPublicId, theirIds, now),
   ]);
   return {
     friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
-    held: withThem.held, theirSpares, yours, offered, promised, prices,
+    held: withThem.held, theirSpares, yours, offered, promised, asked, prices,
   };
+}
+
+/**
+ * The reader's open asks to this friend for these cards, by card: the copies asked for. The Spares tab's read
+ * (`loadMyAsks`, the reader's own asks only) and its rule (`rowAsk`): a card's open ask is its newest, one per card, and
+ * reads Asked only when this friend holds it.
+ */
+export async function loadAskedOf(viewerId: string, friendPublicId: string, oracleIds: readonly string[], now: Date): Promise<Record<string, number>> {
+  if (oracleIds.length === 0) return {};
+  // `loadMyAsks` reads no switch (its env is unused), so none is handed on.
+  const asks = await loadMyAsks(viewerId, {} as NodeJS.ProcessEnv, now, { oracleIds: [...oracleIds], keepClearedDeclines: true });
+  const asked: Record<string, number> = {};
+  const seen = new Set<string>();
+  for (const a of asks) {
+    if (seen.has(a.oracleId) || !isOpenAskerState(a.state)) continue;
+    seen.add(a.oracleId);
+    if (a.holder.publicId === friendPublicId) asked[a.oracleId] = a.copies;
+  }
+  return asked;
 }

@@ -12,7 +12,7 @@ import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
 import { loadDeckNeed } from "../../../../../lib/decks/deck-need";
 import { parseSpareParams } from "../../../../../lib/social/spare-browse";
-import { loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
+import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
 import { resolveTradeBack } from "../../../../../lib/social/trade-back";
 import { captureServerError } from "../../../../../lib/sentry/capture";
 import { FriendSparesTab } from "../../../../../components/social/friend-spares-tab";
@@ -62,12 +62,14 @@ export default async function FriendSparesPage({
   const tradeId = isUuid(query.trade) ? query.trade.toLowerCase() : null;
   // `?from=` (Open the trade from a deck or All shopping, FromDeck D4): the head's way back, a closed set the server
   // checks; a deck not the reader's own draws `‹ Friends`.
-  const [goneName, read, deckNeed, offeredTo, promisedTo, landing, back] = await Promise.all([
+  const [goneName, read, deckNeed, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
     spare !== null && !offered ? catalogCardName(spare) : null,
     loadPrices(tradeIds, [], [], store).catch(() => null),
     spares && spares.lines.length > 0 ? loadDeckNeed(userId) : {},
     loadOfferedTo(userId, ownIds, now),
     loadPromisedTo(userId, yours.filter((l) => l.committed > 0).map((l) => l.oracleId)),
+    // The picker's Asked chip (addendum-agreed C6): the reader's open asks to this friend, as the trade sheet reads them.
+    loadAskedOf(userId, friend.publicId, theirIds, now),
     tradeId ? loadTrade(userId, tradeId, store, now, friend.publicId) : null,
     // A failed read draws the plain Friends link rather than failing the page, and is reported.
     resolveTradeBack(userId, query.from).catch((e: unknown) => { captureServerError("trades.back", e); return null; }),
@@ -99,6 +101,7 @@ export default async function FriendSparesPage({
           yours,
           offered: offeredTo,
           promised: promisedTo,
+          asked,
           prices: tradeCents,
           landing,
           now,

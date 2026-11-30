@@ -1,0 +1,75 @@
+{
+  "feature": "Friend trades addendum: accepted and asked copies in the trade picker",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-trade-sheet-fixture.mts and then scripts/seed-trade-agreed-asked-fixture.mts, with RIN_PUBLIC_ID, ACCEPTED_PART, ASKED_OPEN and VEE_PUBLIC_ID exported. Read-only.",
+  "out": "contact-sheets/trade-agreed-asked",
+  "clearAbout": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "them-accepted",
+      "label": "Picker, their side: a part-agreed wanted spare draws Accepted left of the hugging wanted chip, Add live (C1, C3)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=trades-head]", "settle": 1500 },
+        { "click": "[data-testid=trades-propose]" },
+        { "wait": "[data-testid=trade-picker]", "settle": 1200 },
+        { "fill": "[data-testid=trade-pick-search] input", "text": "${ACCEPTED_PART}", "settle": 900 },
+        { "scrollTo": "[data-testid=trade-pick-tile]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "them-asked",
+      "label": "Picker, their side: a spare with your open ask draws Asked (C6)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=trades-head]", "settle": 1500 },
+        { "click": "[data-testid=trades-propose]" },
+        { "wait": "[data-testid=trade-picker]", "settle": 1200 },
+        { "fill": "[data-testid=trade-pick-search] input", "text": "${ASKED_OPEN}", "settle": 900 },
+        { "scrollTo": "[data-testid=trade-pick-tile]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "them-key",
+      "label": "Picker, their side at rest: the boxed key with wish, deck, you asked and accepted (C9, C10)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=trades-head]", "settle": 1500 },
+        { "click": "[data-testid=trades-propose]" },
+        { "wait": "[data-testid=trade-pick-key]", "settle": 1200 }
+      ]
+    },
+    {
+      "id": "you-key",
+      "label": "Picker, your side: the boxed key keeps wants it, already offered, promised (C9, C10)",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=trades-head]", "settle": 1500 },
+        { "click": "[data-testid=trades-propose]" },
+        { "wait": "[data-testid=trade-picker]", "settle": 1200 },
+        { "click": "[data-testid=trade-pick-you]", "settle": 900 }
+      ]
+    },
+    {
+      "id": "spares-callout",
+      "label": "Friend's Spares tab: the Wanted call-out with its boxed key, you asked and accepted entries (C9, C10)",
+      "view": "src/components/social/spares-wanted-callout.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=wanted-key]", "settle": 1500 },
+        { "scrollTo": "[data-testid=wanted-callout]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "spares-callout-press",
+      "label": "A friend with no live trade who wants nothing of yours: Trade sits on the you-want row (C7)",
+      "view": "src/components/social/spares-wanted-callout.tsx",
+      "steps": [
+        { "goto": "/friends/${VEE_PUBLIC_ID}/spares", "wait": "[data-testid=wanted-callout]", "settle": 1500 },
+        { "scrollTo": "[data-testid=wanted-callout]", "settle": 600 }
+      ]
+    }
+  ]
+}

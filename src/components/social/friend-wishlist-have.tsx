@@ -92,6 +92,7 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
         </p>
         <TodoRow
           tone="action"
+          markTone="fact"
           next={false}
           mark={<SpareGlyph size={16} />}
           title={offerable.length ? h.callout.title(offerable.length) : h.under.title(under.length)}

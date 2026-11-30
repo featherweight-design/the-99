@@ -30,11 +30,12 @@ const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & {
 });
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
-function sheet({ theirs = [], yours = [], promised = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
-  theirs?: (FriendSpareLine & { deckNeed?: number })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; open?: TradeOpen; onClose?: () => void;
+function sheet({ theirs = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
+  theirs?: (FriendSpareLine & { deckNeed?: number })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
+  open?: TradeOpen; onClose?: () => void;
 }) {
   return render(
-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, ...l }))} yourSpares={yours} offered={{}} promised={promised}
+    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
   );
 }
@@ -55,11 +56,54 @@ describe("the friend's side", () => {
     expect(within(tile("Sol Ring")).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("reads Agreed when the friend's Yes went to the reader", () => {
+  it("reads Accepted when the friend's Yes went to the reader", () => {
     sheet({ theirs: [line(ORGANIC, "Organic Extinction", { committed: 1, committedToReader: 1 })] });
     const label = within(tile("Organic Extinction")).getByTestId("trade-pick-promised");
     expect(label.textContent).toContain(socialCopy.friendPage.spares.chipYours);
     expect(plain(label.textContent ?? "")).toContain(plain(t.agreedAria("Organic Extinction", COLIN.displayName)));
+  });
+
+  it("draws Accepted left of a hugging wanted chip on a part-agreed card, and says it in Add's name", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { spare: 3, committed: 1, committedToReader: 1, deckNeed: 1 })] });
+    const chips = within(tile("Organic Extinction")).getByTestId("trade-pick-chips");
+    expect(chips.getAttribute("aria-hidden")).toBe("true");
+    const [ask, wanted] = Array.from(chips.children) as HTMLElement[];
+    expect([ask.dataset.testid, ask.dataset.ask, wanted.dataset.testid]).toEqual(["spare-ask", "accepted", "spare-deck-need"]);
+    expect(ask.className).toMatch(/flex-1/);
+    expect(wanted.className).toMatch(/flex-none/);
+    const press = within(tile("Organic Extinction")).getByTestId("trade-pick-press");
+    expect(press.getAttribute("aria-label")).toBe(`${t.addFreeAria("Organic Extinction", 2, 3, undefined, t.wantedWhy.deck)} ${plain(t.agreedPartAria(COLIN.displayName, 1))}`);
+    expect(press.className).toMatch(/ph-no-capture/);
+  });
+
+  it("draws Asked for an open ask of the reader's, over Accepted, with the free count unchanged", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { spare: 3, committed: 1, committedToReader: 1 })], asked: { [ORGANIC]: 2 } });
+    const chips = within(tile("Organic Extinction")).getByTestId("trade-pick-chips");
+    expect(Array.from(chips.children).map((c) => (c as HTMLElement).dataset.ask)).toEqual(["requested"]);
+    const press = within(tile("Organic Extinction")).getByTestId("trade-pick-press");
+    expect(within(press).getByTestId("trade-pick-free").textContent).toBe(t.free(2));
+    expect(press.getAttribute("aria-label")).toContain(plain(t.askedAria(COLIN.displayName, 2)));
+  });
+
+  it("ends Add's own sentence before the ask's when nothing wants the card", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction")], asked: { [ORGANIC]: 1 } });
+    const press = within(tile("Organic Extinction")).getByTestId("trade-pick-press");
+    expect(press.getAttribute("aria-label")).toBe(`${t.addAria("Organic Extinction")}. ${plain(t.askedAria(COLIN.displayName, 1))}`);
+  });
+
+  it("keys Asked and Accepted only while a tile shows them", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { spare: 3, committed: 1, committedToReader: 1 })] });
+    const key = screen.getByTestId("trade-pick-key");
+    expect(key.textContent).toContain(t.callout.keyAccepted);
+    expect(key.textContent).not.toContain(t.callout.keyAsked);
+    cleanup();
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction")] });
+    expect(screen.queryByTestId("trade-pick-key")).toBeNull();
+  });
+
+  it("draws no ask chip on a card every copy of which is agreed", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { committed: 1, committedToReader: 1 })], asked: { [ORGANIC]: 1 } });
+    expect(within(tile("Organic Extinction")).queryByTestId("spare-ask")).toBeNull();
   });
 
   it("keeps Add on a part-promised card with the copies still free", () => {

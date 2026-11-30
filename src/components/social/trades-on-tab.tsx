@@ -28,6 +28,8 @@ export type TabTrades = {
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
   promised: Record<string, PromisedTo[]>;
+  /** The reader's open asks to this friend, by card: the copies asked for (`loadAskedOf`, addendum-agreed C6). */
+  asked: Record<string, number>;
   prices: TradePrices;
   /** `?trade=`'s trade, when it is one of the reader's; null otherwise. */
   landing: TradeView | null;
@@ -61,7 +63,7 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
       {children}
       {open ? (
         <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} yourSpares={trades.yours}
-          offered={trades.offered} promised={trades.promised} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
+          offered={trades.offered} promised={trades.promised} asked={trades.asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
       ) : null}
     </OpenTrade.Provider>
   );

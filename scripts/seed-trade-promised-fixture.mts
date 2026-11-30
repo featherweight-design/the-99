@@ -3,7 +3,7 @@
 // except one row, each with a card the picker shows on Rin's trade sheet:
 //   PROMISED_YOURS  the reader's spare Tam asked for, answered Yes by the reader: Your spares draws it Promised, with a
 //                   lock chip naming Tam and its popover's Your yes row (C1, C2, C4).
-//   AGREED_THEIRS   Rin's spare the reader asked for, answered Yes by Rin: Rin's spares draws it Agreed (C5).
+//   AGREED_THEIRS   Rin's spare the reader asked for, answered Yes by Rin: Rin's spares draws it Accepted (C5).
 //   PROMISED_THEIRS Rin's spare Sol asked for, answered Yes by Rin: Rin's spares draws it Promised, naming no one (C1, C5).
 //                   Sol and Rin are made friends for it; Sol's ask row is inserted directly, since Rin does not share
 //                   spares with Sol and the ask path rightly refuses a card its asker cannot see.

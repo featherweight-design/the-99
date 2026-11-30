@@ -19,7 +19,7 @@ import { feedAge } from "../../lib/feed/age";
 import { KICKER_AGE } from "../feed/kicker-age";
 import { socialCopy, spareCopy } from "../../lib/copy/social";
 import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
-import { expiresAt } from "../../lib/social/spare-request-rules";
+import { expiresAt, isOpenAskerState } from "../../lib/social/spare-request-rules";
 import type { YourRequest } from "../../lib/social/your-requests";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
@@ -32,7 +32,7 @@ const m = r.mine;
 /** Whole days from the ask to now: the age the No answer line states (never the expiry window's length). */
 export const daysAgo = (createdAt: Date, now: Date): number => Math.floor((now.getTime() - createdAt.getTime()) / 86_400_000);
 
-const isOpen = (a: YourRequest) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
+const isOpen = (a: YourRequest) => isOpenAskerState(a.state);
 
 /** What one row says: its kicker and ink, its time, its title and its line. Pure, for the tests. Shopping rows carry
  *  the buy press, so Accepted points at it; never for a standalone ask (a friend's Spares tab), whose card may be on

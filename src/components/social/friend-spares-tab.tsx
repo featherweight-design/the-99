@@ -32,7 +32,7 @@ import { SocialToast, type SocialToastState } from "./social-toast";
 import { SparesChassis } from "./spares-chassis";
 import { TradePressBridge, TradesOnTab, type TabTrades } from "./trades-on-tab";
 import { SparesWantedCallout } from "./spares-wanted-callout";
-import { TileChip, WantedChip } from "./tile-chip";
+import { AskChip, TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { FriendSharesDown, FriendSharesOpen } from "./friend-share-empty";
@@ -140,7 +140,7 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial 
     />
   ) : null;
   const callout = asks?.trades ? (
-    <SparesWantedCallout all={all} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
+    <SparesWantedCallout all={all} shown={visible} yours={asks.trades.yours} trades={asks.trades} wanted={view.filters.wanted}
       onWanted={(wanted) => update({ ...view, filters: { ...view.filters, wanted } })} />
   ) : null;
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
@@ -229,16 +229,16 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
   const tiles = useRef(new Map<string, HTMLButtonElement>());
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
+  // The providers wrap the call-out too: its key names the Asked and Accepted chips the tiles draw (addendum-agreed C10).
   return (
-    <>
+    <CardDetailProvider onWishlistWrite={onWishlistWrite}>
+      <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false}>
       {callout}
       {frame}
       <p data-testid="friend-spares-line" className="m-0 mt-[12px] font-mono text-[11px] text-[color:var(--fg-faint)]">
         {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
       </p>
       {none}
-      <CardDetailProvider onWishlistWrite={onWishlistWrite}>
-        <FriendSparesProvider oracleIds={ids} newestAsOf={asks.newestAsOf} requests deckId={null} standalone sparesOnOpen hostSheet={false}>
           <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
             wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
             open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
@@ -255,9 +255,8 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
             const line = byId.get(id);
             return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(id) ?? null } : null;
           }} />
-        </FriendSparesProvider>
-      </CardDetailProvider>
-    </>
+      </FriendSparesProvider>
+    </CardDetailProvider>
   );
 }
 
@@ -297,10 +296,8 @@ function AskTile({ line, price, eager, friend, tileRef }: {
       </button>
       {/* Two chips at most, aria-hidden (the press's label says it): the count or this friend's ask, then why you want it. */}
       <span aria-hidden className="flex min-w-0 gap-[4px]">
-        {ask === "requested" ? (
-          <TileChip tone="accent" testId="spare-ask" ask="requested" glyph={<i className="size-[6px] shrink-0 rounded-full bg-current" />} label={p.spares.chipAsked} />
-        ) : ask === "accepted" ? (
-          <TileChip tone="success" testId="spare-ask" ask="accepted" glyph={<span className="shrink-0 text-[11px]">✓</span>} label={p.spares.chipYours} />
+        {ask === "requested" || ask === "accepted" ? (
+          <AskChip ask={ask} />
         ) : (
           <TileChip tone="muted" testId="spare-count" label={count} />
         )}

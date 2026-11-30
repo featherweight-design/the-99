@@ -139,7 +139,7 @@ describe("committedQuery (accepted asks leave the trade)", () => {
     expect(params).toEqual([VIEWER, VIEWER, "user_holder"]);
   });
 
-  it("splits out only the viewer's own share (Agreed), compared to the viewer's id and never returned as an asker", () => {
+  it("splits out only the viewer's own share (Accepted), compared to the viewer's id and never returned as an asker", () => {
     expect(q.match(/asker_user_id = \$\d/g)).toEqual(["asker_user_id = $1"]);
     expect(q).not.toMatch(/asker_user_id as|, csr\.asker_user_id/);
   });

@@ -6,13 +6,14 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { FriendSpare } from "../../lib/social/spares";
 import type { AskStateLine } from "../../lib/social/spare-requests";
+import { isOpenAskerState } from "../../lib/social/spare-request-rules";
 import { spareCopy } from "../../lib/copy/social";
 import type { RequestsCtx } from "./friend-spares";
 import type { SpareCard } from "./spare-markers";
 import type { MarkKeyEntry } from "../decks/mark-key";
 
 /** An ask the asker still holds open: the stored open ask, whatever G3 derives of it at read (it still blocks the card). */
-export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
+export const isOpen = (a: AskStateLine) => isOpenAskerState(a.state);
 
 /** The spare glyph's mark on the row and in the key (call 4): requested while an ask is open, accepted after a yes. */
 export type SpareMark = "requested" | "accepted" | null;
@@ -59,9 +60,9 @@ export function MarkedSpareGlyph({ mark, size, testId }: { mark: SpareMark; size
 }
 
 /** The two-people glyph the spare marker and count chip draw (R3 `.spm`, `.sp2`). */
-export function SpareGlyph({ size }: { size: number }) {
+export function SpareGlyph({ size, stroke = 1.8 }: { size: number; stroke?: number }) {
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round">
       <circle cx="9" cy="8.5" r="3.2" />
       <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
       <circle cx="16.5" cy="9.5" r="2.6" />

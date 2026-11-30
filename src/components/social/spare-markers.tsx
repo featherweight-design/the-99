@@ -32,7 +32,7 @@ import { ModalChrome } from "../decks/receipt-modal";
 import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
 import { SheetLoading } from "../ui/sheet-loading";
 import { askInsteadAction, askSpareAction } from "../../app/friends/spare-actions";
-import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
+import { SPARE_REQUEST_DAYS, isOpenAskerState } from "../../lib/social/spare-request-rules";
 import {
   FriendSpareSection, SpareRequestsContext, type AskPress, type RequestsCtx,
 } from "./friend-spares";
@@ -101,7 +101,7 @@ export function afterAsk(asks: readonly AskStateLine[], press: AskPress, id: str
 }
 
 /** An ask still open to its holder: the press's own when the card was pressed since the read was sent. */
-const isOpenAsk = (a: AskStateLine) => a.state === "open" || a.state === "unavailable" || a.state === "unneeded";
+const isOpenAsk = (a: AskStateLine) => isOpenAskerState(a.state);
 
 /**
  * A read landing over the asks held now. It answers only for the cards it `queried`: every other card keeps what is
