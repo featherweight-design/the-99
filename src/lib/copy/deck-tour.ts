@@ -21,27 +21,27 @@ export const deckTourCopy = {
     mix: {
       place: 'Recommended mix',
       title: 'What a deck like this runs',
-      body: 'Ramp, draw, removal, wipes and land against a common starting point, with cards to fill a short one.',
+      body: 'Ramp, draw, removal, wipes, and land against the EDHREC starting point with recommended cards to reach that baseline.',
     },
     deck: {
       place: 'Your deck',
-      title: 'The list',
-      body: 'Every card, by type or by role. Shopping holds what you still need to buy, and the bar at the bottom adds a card by name.',
+      title: 'Shopping',
+      body: 'Track what you still need to buy. Add cards manually using the search bar.',
     },
     analysis: {
       place: 'Analysis',
-      title: 'What’s in it, and its bracket',
-      body: 'Counts the game changers, mass land denial, extra turns, two-card combos and tutors, each opening to its cards, and the bracket they put the deck in.',
+      title: 'Your deck, analyzed',
+      body: 'Dive deep into your entire deck list to get an overview of its playstyle, strengths, and weaknesses. We also find any cards that would determine what bracket you fall into and explain why you landed there.',
     },
     tuning: {
       place: 'Tuning',
       title: 'Tools to tune it',
-      body: 'Consider and Mana Balance are free, and Suggested changes costs credits. The tab takes you through each one.',
+      body: 'A mix of free and credit-based tools to help you fine-tune your deck and bring it to the next level. We’ll walk you through as much as we can, but the stress of the final cut is on you.',
     },
     games: {
       place: 'Games',
-      title: 'How it plays',
-      body: 'Log a game in seconds: who sat down, who won, what worked. Suggested changes reads them.',
+      title: 'Track record',
+      body: 'Games from the life tracker will automatically populate in this section. Or, you can log them manually. Results across your games will be used to inform the Tuning tools.',
     },
   },
   /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */

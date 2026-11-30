@@ -482,7 +482,6 @@ function KindBoxes({ offer }: { offer: FeedKind[] }) {
           {feedCopy.news.failed}
         </p>
       )}
-      <p className="m-0 mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]">{c.offer.foot}</p>
     </>
   );
 }

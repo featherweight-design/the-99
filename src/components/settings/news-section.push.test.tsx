@@ -70,7 +70,7 @@ const pushBox = (kind: keyof typeof C.kinds) => screen.getByRole("checkbox", { n
 const homeBox = (kind: keyof typeof C.kinds) => screen.getByRole("checkbox", { name: C.inAppAria(C.kinds[kind].name) }) as HTMLInputElement;
 const heads = () => [...document.querySelector("[data-column-heads]")!.children].map((h) => h.textContent);
 const foot = () => document.querySelector("section > p") as HTMLElement;
-const noPushFoot = `${C.inApp}${C.foot.home}${C.foot.email}`;
+const noPushFoot = `${C.inApp}${C.foot.home}`;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -112,8 +112,8 @@ describe("the column", () => {
     const cells = [...row.querySelectorAll("label")];
     expect(cells.map((l) => l.querySelector("input")!.getAttribute("aria-label"))).toEqual([C.inAppAria(C.kinds["new-set"].name), P.kindAria("new-set")]);
     for (const cell of cells) expect(cell.className).toContain("w-[52px]");
-    expect(foot().textContent).toBe(`${C.inApp}${C.foot.home} ${P.head}${P.foot}${C.foot.email}`);
-    expect(foot().textContent).toBe("In app: a count on Home and the list. Push: only to devices you turn on, never 9pm to 9am except a Secret Lair drop going on sale. No email, ever.");
+    expect(foot().textContent).toBe(`${C.inApp}${C.foot.home} ${P.head}${P.foot}`);
+    expect(foot().textContent).toBe("In app: a count on Home and the list. Push: only to devices you turn on, never 9pm to 9am except a Secret Lair drop going on sale.");
     expect([...foot().querySelectorAll("b")].map((b) => b.textContent)).toEqual([C.inApp, P.head]);
   });
 

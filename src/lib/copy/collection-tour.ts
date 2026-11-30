@@ -16,32 +16,32 @@ export const collectionTourCopy = {
     cards: {
       place: 'Cards',
       title: 'Everything you own',
-      body: 'Search, filter and sort every card. The Quick filters find the ones in no deck, two-card combos and game changers.',
+      body: 'The Quick filters show cards that aren’t in a deck, two-card combos, and other categories like game changers, tutors, and extra turns.',
     },
     sets: {
       place: 'Sets',
-      title: 'How close you are to a set',
-      body: 'Every set you hold cards in, newest first, with how much of its checklist you have.',
+      title: 'Set completion',
+      body: 'See your collection across sets and check your progress toward completion for each.',
     },
     proxies: {
       place: 'Proxies',
       title: 'What you’re printing',
-      body: 'Every card your decks mark as a proxy. A proxy fills its slot and uses none of your copies.',
+      body: 'See all the proxies you’re using across decks. Proxies fill a slot in your deck without using a copy from your collection.',
     },
     history: {
       place: 'History',
-      title: 'Every change, and a way back',
-      body: 'Every upload and edit from the last 90 days. A revert takes one back as of today.',
+      title: 'Your collection over time',
+      body: 'Every upload, addition, and edit from the last 90 days with the ability to revert entries.',
     },
     wishlist: {
       place: 'Wishlist',
       title: 'Cards you’re after',
-      body: 'Friends see it, their spares list its cards first, and you can hear when one gets cheaper.',
+      body: 'Have specific chase cards? Add them to your wishlist. Friends will see them and you’ll be able to see if any of your friends has a spare. Plus, we can notify you when something on your wishlist drops in price.',
     },
     add: {
       place: 'Add cards',
-      title: 'New cards, as you get them',
-      body: 'Search any card by name, or scan it with your camera, and set its printing, foil and how many. Nothing is saved until you press Save.',
+      title: 'Growing your collection',
+      body: 'Add any card to your collection by searching for it manually or using our handy-dandy card scanner.',
     },
   },
   /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */

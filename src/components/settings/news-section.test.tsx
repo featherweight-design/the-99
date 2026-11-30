@@ -45,7 +45,7 @@ describe("the news section", () => {
     ]);
     expect(box("price-drop").checked).toBe(true);
     expect(box("new-set").checked).toBe(false);
-    expect(foot().textContent).toBe(`${C.inApp}${C.foot.home}${C.foot.email}`);
+    expect(foot().textContent).toBe(`${C.inApp}${C.foot.home}`);
     expect(foot().querySelector("b")!.textContent).toBe(C.inApp);
   });
 
