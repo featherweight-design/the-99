@@ -193,6 +193,11 @@ describe("Home's tester-note preview", () => {
     stub.noteDue.mockReset();
     stub.noteDue.mockResolvedValue(false);
   });
+  afterEach(() => {
+    stub.admin = false;
+    stub.noteDue.mockReset();
+    stub.noteDue.mockResolvedValue(false);
+  });
 
   it("shows the note to an admin who asks, as a preview with no tour lead-in, without reading the due state", async () => {
     stub.admin = true;

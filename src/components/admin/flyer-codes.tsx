@@ -17,6 +17,7 @@ import { FlyerRevokeModal, type RevokeTarget } from "./flyer-revoke-modal";
 // code and Revoke are the next PR's, so neither is drawn here.
 
 const copy = flyerAdminCopy;
+const PREVIEW_HREF = `/?${TESTER_NOTE_PREVIEW.param}=${TESTER_NOTE_PREVIEW.value}`;
 const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 const MONO_FAINT = "font-mono text-[11px] text-[color:var(--fg-faint)]";
 const TEXT_BASE = "inline-flex min-h-[44px] items-center whitespace-nowrap px-[6px] text-[13px] font-medium no-underline md:min-h-[32px]";
@@ -99,8 +100,9 @@ export function FlyerCodes({ view, groups = [] }: { view: FlyersView; groups?: r
         <h2 className="m-0 text-[15px] font-semibold text-[color:var(--fg)]">{copy.section}</h2>
         <small className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{view.meta}</small>
         <span className="ml-auto flex items-baseline gap-x-[10px]">
-          <Link href={`/?${TESTER_NOTE_PREVIEW.param}=${TESTER_NOTE_PREVIEW.value}`} data-testid="tester-note-preview" className={`${TEXT_BUTTON} md:px-0 md:font-normal`}>
+          <Link href={PREVIEW_HREF} data-testid="tester-note-preview" className={`${TEXT_BUTTON} md:px-0 md:font-normal`}>
             {copy.previewNote}
+            <PendingReporter href={PREVIEW_HREF} />
           </Link>
           {!making && (
             <button type="button" data-testid="flyer-new-open" onClick={() => setMaking(true)} className={`${TEXT_BUTTON} cursor-pointer border-0 bg-transparent md:px-0 md:font-normal`}>

@@ -67,7 +67,7 @@ describe("TesterNote", () => {
     it("closes by its button and releases the scroll lock, still spending nothing", async () => {
       await open(false, true);
       expect(overPageCount().locks).toBe(1);
-      act(() => fireEvent.click(screen.getByRole("button", { name: testerNoteCopy.done })));
+      act(() => fireEvent.click(document.querySelector("[data-tester-note-button]")!));
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(overPageCount().locks).toBe(0);
       expect(spend).not.toHaveBeenCalled();
