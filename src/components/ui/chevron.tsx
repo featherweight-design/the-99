@@ -54,8 +54,18 @@ export function Chevron({
  * but an arrow's head is short and thin, and on a phone it read small beside a 15px semibold label (Hugh,
  * 2026-11-29). So it is drawn 1.25em, on its own line box so it does not stretch the label's. The label's text
  * and the button's accessible name are unchanged: the glyph stays in the copy string, and is split out only here.
+ *
+ * The arrow's ink is centred on the label's text box (Hugh, 2026-11-30: it sat bottom-aligned). Three facts set
+ * the numbers, all measured by `pnpm probe:arrow-center`:
+ * - The glyph is always Plex Sans. Plex Mono draws its arrow about 0.09em higher, so one offset could not centre
+ *   both; one arrow everywhere also reads as one icon.
+ * - In a flex row (`inline-flex items-center`) the span is a flex item: `vertical-align` does nothing, the box is
+ *   centred, and the arrow's ink sits 0.149em under the box's centre. `top` moves it in every layout, so
+ *   `-top-[0.149em]` centres it there.
+ * - Inline after text, the box sits on the label's baseline, where the ink needs only 0.035em of lift. The
+ *   `vertical-align` (ignored in a flex row) lowers it 0.114em of the 0.149em, leaving that 0.035em.
  */
-export const ARROW_CLASS = "text-[1.25em] leading-none align-[-0.08em]";
+export const ARROW_CLASS = "relative -top-[0.149em] font-sans text-[1.25em] leading-none align-[-0.114em]";
 
 export function ArrowLabel({ children }: { children: string }) {
   const at = children.lastIndexOf("→");
