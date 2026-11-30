@@ -17,6 +17,8 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL"]);
 if (!EMAIL.includes("+clerk_test")) throw new Error("Use a +clerk_test account (see the local-auth note).");
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const SHEET = process.env.PROBE_SHEET ?? tmpdir();
+// The Scryfall id of the printing Hugh's own account draws as its signature card: Dogmeat, Ever Loyal, pip 340.
+const HUGH_PRINTING = "ecda442d-cee3-4c92-b84b-bc6851d2c046";
 
 const WIDTHS = [
   { label: 390, viewport: { width: 390, height: 844 } },
@@ -83,10 +85,12 @@ async function walk(browser, width, reduced) {
       belowHead: !!(h1 && h1.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING),
       aboveTiles: !!(tiles && note.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING),
       face: note.querySelector("img")?.getBoundingClientRect().width,
+      faceSrc: note.querySelector("img")?.getAttribute("src") ?? "",
       overflow: document.documentElement.scrollWidth - window.innerWidth,
     };
   });
   report(L("About's row sits under the head and above the tiles"), order.belowHead && order.aboveTiles);
+  report(L("the row's face is Hugh's printing (Dogmeat, pip 340)"), order.faceSrc.includes(HUGH_PRINTING), order.faceSrc);
   report(L("the row's face is 40 wide"), Math.round(order.face) === 40, String(order.face));
   if (!reduced) {
     await row.screenshot({ path: `${SHEET}/note-row-${width.label}.png` });
@@ -109,6 +113,7 @@ async function walk(browser, width, reduced) {
     return {
       faceLoaded: !!img && img.naturalWidth > 0,
       face: img?.getBoundingClientRect().width,
+      faceSrc: img?.getAttribute("src") ?? "",
       sig: !!sig && getComputedStyle(sig).fontStyle,
       sigText: sig?.textContent,
       pull: !!pull,
@@ -119,6 +124,7 @@ async function walk(browser, width, reduced) {
     };
   });
   report(L("the face loads"), facts.faceLoaded);
+  report(L("the note's face is Hugh's printing (Dogmeat, pip 340)"), facts.faceSrc.includes(HUGH_PRINTING), facts.faceSrc);
   report(L("the face is 56 (phone) or 64 (desktop)"), Math.round(facts.face) === (width.label >= 768 ? 64 : 56), String(facts.face));
   report(L("the band is 132 (phone) or 156 (desktop) tall"), Math.round(facts.bandH) === (width.label >= 768 ? 156 : 132), String(facts.bandH));
   report(L("six sparks"), facts.sparks === 6);
