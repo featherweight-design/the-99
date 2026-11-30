@@ -95,3 +95,13 @@ numbers `r4/step-geometry.md`, the verdict `r4/READINESS-r4.md`.
 | `r4/Phones.dc.html` | T1 revised at 390 × 844 and 375 × 667, and the block grown. |
 | `r4/Commanders.dc.html` | The Commanders tour: Discover and Help me choose at 1300 and 390, and no collection yet. |
 | `r4/Note.dc.html` | A note from the creator: band B with its motion (live), the head, the letter, signature and paw. |
+
+# r5 · setup rows above step 1
+
+An addendum to r4, approved 2026-11-30. Open `r5/*.dc.html` with `r5/support.js` beside them; the spec and decisions log are
+`r5/README.md`, the numbers `r5/step-geometry.md`.
+
+| Board | What |
+|---|---|
+| `r5/Main.dc.html` | The calls; first-run Home at 1300 with Make it yours above step 1; the tour's step 1 at 1300, scrolled. |
+| `r5/Phones.dc.html` | First-run Home at 390 and 375 × 667, the whole page at 390, and the tour's step 1 at both. |
