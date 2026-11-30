@@ -11,6 +11,7 @@ vi.mock("../cards/card-detail-provider", () => ({ useCardDetailIfAny: () => null
 import { FEED_SHOWN, TEASE_ORDER, WhatsNew, feedGroups, teasedKinds } from "./whats-new";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";
 import { feedCopy, feedSheetCopy } from "../../lib/copy/feed";
+import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
 
 const NOW = "2026-10-22T12:00:00.000Z";
 const view = (n: number, hoursAgo: number, o: Partial<FeedView> = {}): FeedView => ({
@@ -74,7 +75,7 @@ describe("WhatsNew, kinds on", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(FEED_SHOWN);
     expect(screen.getByText("4 more")).toBeInTheDocument();
     expect(screen.getByText("· 3 new")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Choose notifications/ })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: /Choose notifications/ })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show all 9" }));
     const dialog = screen.getByRole("dialog", { name: feedSheetCopy.title });
@@ -219,7 +220,7 @@ describe("WhatsNew, nothing in the window and something to offer (small items 5,
     fireEvent.click(screen.getByRole("button", { name: o.closeAria }));
     expect(line(container)).toBeNull();
     expect(container.querySelector("[data-feed-quiet]")!.textContent).toBe(`${feedCopy.home.offLead} ${feedCopy.home.offRest}`);
-    expect(screen.getByRole("link", { name: /Choose notifications/ })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: /Choose notifications/ })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     await waitFor(() => expect(closeOffer).toHaveBeenCalledTimes(1));
   });
 

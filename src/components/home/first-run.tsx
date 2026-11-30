@@ -19,6 +19,7 @@ import { HomeTour } from "../discovery/home-tour";
 import type { TourCredits } from "../../lib/discovery/tour-steps";
 import Link from "next/link";
 import { feedCopy } from "../../lib/copy/feed";
+import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
 import { lockPageLine, refreshCopy } from "../../lib/copy/refresh";
 import { PendingReporter } from "../shell/pending-reporter";
 import { Lock } from "../ui/lock";
@@ -104,7 +105,7 @@ function LockedStep({ n, title, reason }: { n: number; title: string; reason: st
 }
 
 /**
- * "Choose your news" (menu and Home handoff, `.frw.new`): last in the setup group (discovery r5), to Settings' Notifications. No feed
+ * "Choose your news" (menu and Home handoff, `.frw.new`): last in the setup group (discovery r5), to Settings' Notifications, which washes on arrival. No feed
  * before cards, since nothing in it would be about the reader yet; this row is where its choices start. Always on
  * (`HOME_FEED_ENABLED` is retired).
  */
@@ -112,7 +113,7 @@ function FirstRunNewsRow() {
   const n = feedCopy.firstRun;
   return (
     <Link
-      href="/settings"
+      href={NEWS_SETTINGS_HREF}
       data-first-run-news
       className="flex min-h-[56px] items-center gap-[12px] p-[12px_15px] font-sans no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
     >
@@ -124,7 +125,7 @@ function FirstRunNewsRow() {
         <span className="text-[12px] text-[color:var(--fg-muted)]">{n.line}</span>
       </span>
       <span aria-hidden className="text-[color:var(--fg-faint)]">›</span>
-      <PendingReporter href="/settings" />
+      <PendingReporter href={NEWS_SETTINGS_HREF} />
     </Link>
   );
 }

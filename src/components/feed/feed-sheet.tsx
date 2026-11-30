@@ -15,7 +15,7 @@ import { captureToolEvent } from "../../lib/analytics/posthog";
 import { feedCountBucket } from "../../lib/analytics/tool-events";
 import { feedCopy, feedSheetCopy } from "../../lib/copy/feed";
 import type { FeedView } from "../../lib/feed/home";
-import { FEED_KINDS, type FeedKind } from "../../lib/feed/kinds";
+import { FEED_KINDS, NEWS_SETTINGS_HREF, type FeedKind } from "../../lib/feed/kinds";
 import { useAnswerSheet } from "../home/answer-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
@@ -180,10 +180,10 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
         </div>
         <div data-feed-sheet-foot className="flex flex-none items-center gap-[6px] [border-top:1px_solid_var(--border)] px-[10px] py-[6px] md:px-[14px]">
           {aside}
-          <Link href="/settings" className={`flex min-h-[44px] items-center gap-[5px] px-[6px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-[36px] ${FOCUS}`}>
+          <Link href={NEWS_SETTINGS_HREF} className={`flex min-h-[44px] items-center gap-[5px] px-[6px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] md:min-h-[36px] ${FOCUS}`}>
             {c.choose}
             <i aria-hidden className="text-[15px] leading-none text-[color:var(--fg-faint)] not-italic">›</i>
-            <PendingReporter href="/settings" />
+            <PendingReporter href={NEWS_SETTINGS_HREF} />
           </Link>
           {shown.length > 0 && (
             <button

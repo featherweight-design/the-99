@@ -175,3 +175,7 @@ export const isUnseen = (createdAt: Date, seenAt: Date | null): boolean => seenA
 
 /** The window's floor: an item at or before it has left the feed. */
 export const windowFloor = (now: Date): Date => new Date(now.getTime() - FEED_WINDOW_DAYS * 86_400_000);
+
+/** Settings' Notifications section: Home's "Choose your news" row lands on it, and it washes on arrival (`useWashFromHash`). */
+export const NEWS_SETTINGS_ID = "settings-notifications";
+export const NEWS_SETTINGS_HREF = `/settings#${NEWS_SETTINGS_ID}`;

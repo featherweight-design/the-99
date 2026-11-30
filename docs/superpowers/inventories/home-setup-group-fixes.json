@@ -1,0 +1,58 @@
+{
+  "feature": "Home setup group fixes: instant store pick, Choose your news lands on Notifications",
+  "note": "Signed in as the onboarding probe account (E2E_AUDIT_USER_EMAIL set to it for the run), STORE_PREFERENCE_ENABLED on. Read-only. The landing row is taken inside the two-second wash, at the viewport the reader lands on. The press itself (no pip, pick at once) is proved by `pnpm probe:store-first-run`, not by a still.",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone-375",
+      "width": 375,
+      "height": 667
+    },
+    {
+      "label": "phone-390",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "tablet-768",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "label": "laptop-1280",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "label": "desktop-1300",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "home-setup-group",
+      "label": "/ first run: the setup group with the store switch at rest (no pending pip)",
+      "view": "src/components/home/first-run-store.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "[data-first-run-store]",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "settings-news-landing",
+      "label": "/settings#settings-notifications: Choose your news lands here, the Notifications section washed",
+      "view": "src/components/settings/news-section.tsx",
+      "steps": [
+        {
+          "goto": "/settings#settings-notifications",
+          "wait": "#settings-notifications[data-washed]",
+          "settle": 1000
+        }
+      ]
+    }
+  ]
+}
