@@ -67,7 +67,9 @@ const NO_QUERY = { them: "", you: "" };
 /** Tiles drawn per side before Show more, and how many each press adds (addendum S8). */
 const PAGE = 60;
 
-const TILE_BOX = "relative block w-full overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
+// `isolate`: the tile is its own stacking context, so the price plate's z-10 (and any overlay a tile draws) stays
+// inside the card and never climbs over the sticky switch and field (z-[5]) as the grid scrolls under them.
+const TILE_BOX = "relative isolate block w-full overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
 const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] px-[4px] font-sans text-[10.5px] min-[375px]:text-[11px] font-medium";
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";

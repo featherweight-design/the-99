@@ -1,0 +1,125 @@
+{
+  "feature": "Trade picker: the sticky switch and search cover the grid",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-trade-sheet-fixture.mts (it prints RIN_PUBLIC_ID). Read-only. Each row opens with a throwaway visit, since the first cell can land on the Welcome page.",
+  "out": "contact-sheets/trade-sheet-sticky-stack",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone-375",
+      "width": 375,
+      "height": 812
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "tablet",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "label": "desktop-1280",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "picker-them-rest",
+      "label": "Picker, Rin's spares at rest: the switch and search over the grid's first row",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "picker-them-scrolled",
+      "label": "Picker, Rin's spares scrolled to the foot: tiles and their price plates pass under the switch and search",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "scroll": "bottom"
+        },
+        {
+          "wait": "[data-testid=trade-pick-stack]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "picker-you-scrolled",
+      "label": "Picker, Your spares scrolled to the foot: price plates pass under the stack, never over the field",
+      "view": "src/components/social/trade-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${RIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=trades-head]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=trades-propose]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-pick-you]"
+        },
+        {
+          "wait": "[data-testid=trade-pick-price]",
+          "settle": 800
+        },
+        {
+          "scroll": "bottom"
+        },
+        {
+          "wait": "[data-testid=trade-pick-stack]",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
