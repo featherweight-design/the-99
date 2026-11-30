@@ -7,7 +7,10 @@
 //   - The real first-run Home draws the row in its place (after the signature row, before the news row, above step 1), the kicker
 //     still reads Step 1 of 3, and the reader's store is the chosen segment, not Mana Pool by default.
 //   - The switch fits its box at both widths (no segment clipped or scrolled away).
-//   - A pressed store survives a reload (the server action saved it), and Settings' Store section shows it too.
+//   - A pressed store shows by the next frame and never draws the pending pip or aria-busy while it saves, and it
+//     survives a reload (the server action saved it); Settings' Store section shows it too.
+//   - Choose your news lands on Settings' Notifications section (`#settings-notifications`), scrolled into view with its
+//     heading showing, washed on arrival, and the wash lets go.
 // Fails on main: there is no `[data-first-run-store]` row.
 //
 // FIXTURE: a scratch branch of local-dev, which the worktree's `.env` DATABASE_URL and the dev server both read, where
@@ -86,8 +89,31 @@ async function home(page) {
 async function press(page, row, store) {
   // The press must reach the hydrated page, so wait for the server action's POST.
   const posted = page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers(), { timeout: 30_000 });
-  await row.locator(`[data-store-segment=${store}]`).click();
+  // Watch the row from before the press until the write lands: no pending pip or aria-busy may ever draw (Hugh's
+  // walkthrough, 2026-11-30), and the pressed segment must be checked by the next frame, not when the write lands.
+  await row.evaluate((r, id) => {
+    const seg = r.querySelector(`[data-store-segment=${id}]`);
+    const w = (window.__storePress = { pip: false, pressed: null, shown: null });
+    const look = () => {
+      if (r.querySelector("[data-pending], [aria-busy=true]")) w.pip = true;
+      if (w.shown === null && seg.getAttribute("aria-checked") === "true") w.shown = performance.now();
+    };
+    seg.addEventListener("click", () => (w.pressed = performance.now()), { capture: true, once: true });
+    w.observer = new MutationObserver(look);
+    w.observer.observe(r, { subtree: true, childList: true, attributes: true });
+  }, store);
+  const seg = row.locator(`[data-store-segment=${store}]`);
+  const box = await seg.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await posted;
+  // One more frame after the response, so a pip that clears as the write lands was still observed.
+  const w = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+    const s = window.__storePress;
+    s.observer.disconnect();
+    done({ pip: s.pip, ms: s.shown !== null && s.pressed !== null ? Math.round(s.shown - s.pressed) : null });
+  })));
+  check(!w.pip, `pressing ${store} draws no pending pip or aria-busy while it saves`, w.pip ? "pip drawn" : "none");
+  check(w.ms !== null && w.ms < 100, `pressing ${store} shows the pick at once`, `${w.ms}ms`);
   const toast = await page.getByRole("alert").filter({ hasText: "couldn" }).count();
   check(toast === 0, `pressing ${store} raises no failure toast`, `${toast} alert(s)`);
 }
@@ -162,6 +188,28 @@ async function run(size, start) {
         check(false, `${size.name}: the starting store is put back`, String(error?.message ?? error));
       }
     }
+    // Choose your news lands on Settings' Notifications section, scrolled to and washed (Hugh's walkthrough,
+    // 2026-11-30), the way Change store lands on the Store section.
+    const news = (await home(page)).page().locator("[data-first-run-news]");
+    await news.waitFor({ timeout: 30_000 });
+    const nb = await news.boundingBox();
+    await page.mouse.click(nb.x + nb.width / 2, nb.y + nb.height / 2);
+    const landed = await page.waitForURL((u) => u.pathname === "/settings", { timeout: 30_000 }).then(() => true, () => false);
+    const hash = new URL(page.url()).hash;
+    check(landed && hash === "#settings-notifications", `${size.name}: Choose your news opens Settings at Notifications`, `${new URL(page.url()).pathname}${hash}`);
+    const washed = await page.locator("#settings-notifications[data-washed]").waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    check(washed, `${size.name}: the Notifications section is highlighted on arrival`, washed ? "washed" : "no wash");
+    // Past the 900ms re-centre, so the measure is where the reader is left.
+    await page.waitForTimeout(1000);
+    const seen = await page.evaluate(() => {
+      const head = document.getElementById("settings-news");
+      if (!head) return null;
+      const r = head.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight };
+    });
+    check(seen !== null && seen.top >= 0 && seen.bottom <= seen.vh, `${size.name}: the Notifications heading is in view`, JSON.stringify(seen));
+    const gone = await page.waitForFunction(() => !document.querySelector("#settings-notifications[data-washed]"), null, { timeout: 5_000 }).then(() => true, () => false);
+    check(gone, `${size.name}: the highlight lets go after its two seconds`, gone ? "cleared" : "still washed");
   } finally {
     await browser.close();
   }

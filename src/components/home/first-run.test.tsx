@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { importReviewCopy } from "../../lib/copy/import-review";
 import { refreshCopy } from "../../lib/copy/refresh";
+import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { replaceCopy } from "../../lib/copy/replace";
@@ -263,7 +264,7 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
     unmount();
     render(<FirstRunChecklist news />);
     const row = screen.getByRole("link", { name: /Choose your news/ });
-    expect(row).toHaveAttribute("href", "/settings");
+    expect(row).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     expect(row.parentElement?.lastElementChild).toBe(row);
   });
 

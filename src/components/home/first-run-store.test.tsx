@@ -43,13 +43,14 @@ describe("FirstRunStoreRow", () => {
     expect(m.save).toHaveBeenCalledWith("tcgplayer");
     expect(checked("TCGplayer")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
-    // One write at a time: the chosen segment says it is saving, and a press while it is in flight is refused.
-    expect(radio("TCGplayer").getAttribute("aria-busy")).toBe("true");
+    // No pending pip while the write is in flight (Hugh's walkthrough, 2026-11-30): the pick reads as done at once.
+    expect(document.querySelector("[aria-busy], [data-pending]")).toBeNull();
+    // One write at a time (`useStoreChoice`): a press while it is in flight is refused.
     fireEvent.click(radio("Card Kingdom"));
     expect(m.save).toHaveBeenCalledTimes(1);
     await act(async () => land({ ok: true, changed: true }));
     expect(checked("TCGplayer")).toBe(true);
-    expect(radio("TCGplayer").getAttribute("aria-busy")).toBeNull();
+    expect(document.querySelector("[aria-busy], [data-pending]")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

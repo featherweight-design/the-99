@@ -14,13 +14,12 @@ import { useStoreChoice } from "../stores/use-store-choice";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 
 const c = storeCopy.firstRun;
-// While a write is in flight the chosen segment says so (`aria-busy` and the switch's pending pip), and a further press
-// waits for it, as Settings holds its rows.
-const segments = (saving: boolean, on: Store) =>
-  STORES.map((id) => ({ value: id, label: STORE_INFO[id].name, data: { "data-store-segment": id } as const, busy: saving && id === on }));
+// The pick shows at once and draws no pending pip (Hugh's walkthrough, 2026-11-30): the write runs in the background, and
+// a failure puts the last store back with the toast (`useStoreChoice`).
+const segments = STORES.map((id) => ({ value: id, label: STORE_INFO[id].name, data: { "data-store-segment": id } as const }));
 
 export function FirstRunStoreRow({ store }: { store: Store }) {
-  const { on, saving, save, toast, clearToast } = useStoreChoice(store);
+  const { on, save, toast, clearToast } = useStoreChoice(store);
   return (
     <section
       aria-labelledby="first-run-store-title"
@@ -45,7 +44,7 @@ export function FirstRunStoreRow({ store }: { store: Store }) {
           size="compact"
           fill
           ariaLabel={storeCopy.settings.groupLabel}
-          segments={segments(saving, on)}
+          segments={segments}
           value={on}
           onChange={save}
         />

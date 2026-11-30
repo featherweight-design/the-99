@@ -11,7 +11,7 @@ vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: m.save }));
 
 import { NewsSection } from "./news-section";
 import { feedCopy } from "../../lib/copy/feed";
-import { FEED_KINDS } from "../../lib/feed/kinds";
+import { FEED_KINDS, NEWS_SETTINGS_ID } from "../../lib/feed/kinds";
 import type { NewsSetting } from "../../lib/feed/prefs";
 
 const C = feedCopy.news;
@@ -160,5 +160,36 @@ describe("the news section", () => {
     expect(box("combo").checked).toBe(true);
     await act(async () => fireEvent.click(box("new-set")));
     expect(m.save).toHaveBeenLastCalledWith(["new-set", "price-drop", "trade-match", "combo"], OFFERED);
+  });
+});
+
+describe("the Choose your news landing", () => {
+  const section = () => document.getElementById(NEWS_SETTINGS_ID)!;
+  const realScroll = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Element.prototype.scrollIntoView = realScroll;
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("scrolls to the whole section and washes it for two seconds on its hash, then lets it go", () => {
+    window.history.replaceState(null, "", `#${NEWS_SETTINGS_ID}`);
+    render(<NewsSection kinds={ALL_BUT_SPARES} />);
+    expect(section().tagName).toBe("SECTION");
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(section().hasAttribute("data-washed")).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(2100);
+    });
+    expect(section().hasAttribute("data-washed")).toBe(false);
+  });
+
+  it("washes nothing without the hash", () => {
+    render(<NewsSection kinds={ALL_BUT_SPARES} />);
+    expect(document.querySelector("[data-washed]")).toBeNull();
   });
 });

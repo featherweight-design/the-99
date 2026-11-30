@@ -25,7 +25,7 @@ import { saveFeedKinds } from "../../app/settings/feed-actions";
 import { savePushKinds, subscribeDevice, unsubscribeDevice } from "../../app/settings/push-actions";
 import { feedCopy } from "../../lib/copy/feed";
 import { pushSettingsCopy, type DeviceWord } from "../../lib/copy/push-settings";
-import { DEFAULT_ON_KINDS, type FeedKind } from "../../lib/feed/kinds";
+import { DEFAULT_ON_KINDS, NEWS_SETTINGS_ID, type FeedKind } from "../../lib/feed/kinds";
 import type { NewsSetting } from "../../lib/feed/prefs";
 import { applicationServerKey, devicePayload, deviceState, deviceTimeZone, deviceWord, iosTooOld, type DeviceState } from "../../lib/push/device";
 import { readDeviceFacts } from "../../lib/push/device-browser";
@@ -34,8 +34,11 @@ import { SECTION_HEAD } from "../social/friends-list";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { Checkbox } from "../ui/checkbox";
 import { PushHowSheet } from "./push-how-sheet";
+import { WASH, useWashFromHash } from "./wash-from-hash";
 
 const c = feedCopy.news;
+// Home's "Choose your news" row lands here (`NEWS_SETTINGS_HREF`): the section washes as Store does from Change store.
+const WASHED = [NEWS_SETTINGS_ID];
 const p = pushSettingsCopy;
 
 /**
@@ -69,6 +72,7 @@ function Bell() {
 }
 
 export function NewsSection({ kinds, push = null }: { kinds: NewsSetting[]; push?: PushSettings | null }) {
+  useWashFromHash(WASHED);
   const router = useRouter();
   const [toast, setToast] = useState<SocialToastState | null>(null);
   const toastSeq = useRef(0);
@@ -341,7 +345,12 @@ export function NewsSection({ kinds, push = null }: { kinds: NewsSetting[]; push
   const shown: DeviceView = device ?? { state: "not-on", word: "browser", installedIphone: false, oldIos: false };
 
   return (
-    <section aria-labelledby="settings-news" className="mt-[26px] md:mt-[34px]">
+    <section
+      id={NEWS_SETTINGS_ID}
+      aria-labelledby="settings-news"
+      data-news-section=""
+      className={`-mx-[10px] mt-[26px] scroll-mt-[72px] rounded-[10px] px-[10px] py-[2px] md:mt-[34px] ${WASH}`}
+    >
       <h2 id="settings-news" className={SECTION_HEAD}><BandText text={c.head} /></h2>
       {push && (
         <div
