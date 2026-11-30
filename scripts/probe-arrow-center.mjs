@@ -148,7 +148,9 @@ function measureArrows(scope) {
 }
 
 function check(arrows, where, expect = 1) {
-  report(arrows.length >= expect, `${where}: shows a forward arrow`, `${arrows.length} found`);
+  // Only an arrow beside its label counts: a route whose every arrow wrapped would otherwise pass unmeasured.
+  const measured = arrows.filter((a) => !a.wrapped).length;
+  report(measured >= expect, `${where}: shows a forward arrow`, `${measured} measured, ${arrows.length - measured} wrapped`);
   for (const a of arrows) {
     if (a.wrapped) {
       console.log(` SKIP  ${where}: "${a.text}" arrow wrapped onto its own line, no label beside it`);
