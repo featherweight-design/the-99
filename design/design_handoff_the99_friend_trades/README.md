@@ -85,6 +85,8 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
 
 - `addendum-picker-search/` (approved 2026-11-28): search in the trade picker, a trade box that keeps one height while you pick,
   and each picker tile's single-copy price on the card.
+- `addendum-many-cards/` (approved 2026-12-01): a side with many cards keeps full-size cards, a +N tile and a Show all list in the box
+  (replaces picker-search B4's sideways scroll).
 
 ## Files the plan touches (from `proposal.diff`)
 
