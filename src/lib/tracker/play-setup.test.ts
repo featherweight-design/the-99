@@ -1,6 +1,11 @@
 import { PgDialect } from "drizzle-orm/pg-core";
-import { describe, expect, it } from "vitest";
-import { playDecksQuery, playMarker, preselectStart, toPlaySetup } from "./play-setup";
+import { describe, expect, it, vi } from "vitest";
+
+const { execute, ownedDeckArt } = vi.hoisted(() => ({ execute: vi.fn(), ownedDeckArt: vi.fn() }));
+vi.mock("../../db", () => ({ db: { execute } }));
+vi.mock("../social/rule-zero-art", () => ({ ownedDeckArt }));
+
+import { loadPlaySetup, playDecksQuery, playMarker, preselectStart, toPlaySetup } from "./play-setup";
 
 const VIEWER = "user_viewer";
 
@@ -39,6 +44,54 @@ describe("toPlaySetup", () => {
   it("marks a Background partner", () => {
     const [d] = toPlaySetup([{ ...row("a", null, "2026-11-01"), partnerName: "Raised by Giants", partnerType: "Legendary Enchantment — Background" }]).decks;
     expect(d.partner).toEqual({ name: "Raised by Giants", artCropUri: null, background: true });
+  });
+
+  // #3566: the seats drew `cards.art_crop_uri` for every deck, never the printing the deck shows.
+  it("draws each deck's commander and partner in the printing that deck shows, over the oracle art", () => {
+    const rows = [
+      { ...row("a", null, "2026-11-01"), commanderArt: "oracle-a", partnerName: "Thrasios", partnerArt: "oracle-pa" },
+      { ...row("b", null, "2026-11-02"), commanderArt: "oracle-b" },
+    ];
+    const art = new Map([["a", { commander: "picked-a", partner: "picked-pa" }]]);
+    const [a, b] = toPlaySetup(rows, art).decks;
+    expect(a.commander.artCropUri).toBe("picked-a");
+    expect(a.partner?.artCropUri).toBe("picked-pa");
+    expect(b.commander.artCropUri).toBe("oracle-b");
+  });
+
+  it("keeps the oracle art for a half its owner does not hold", () => {
+    const rows = [{ ...row("a", null, "2026-11-01"), commanderArt: "oracle-a", partnerName: "Thrasios", partnerArt: "oracle-pa" }];
+    const [a] = toPlaySetup(rows, new Map([["a", { commander: null, partner: "picked-pa" }]])).decks;
+    expect(a.commander.artCropUri).toBe("oracle-a");
+    expect(a.partner?.artCropUri).toBe("picked-pa");
+  });
+});
+
+describe("loadPlaySetup", () => {
+  // #3566: the read must resolve the viewer's decks through the shared deck-art rule, not stop at the oracle art.
+  it("draws the viewer's decks in the printing each deck shows", async () => {
+    execute.mockResolvedValueOnce({
+      rows: [{
+        deckId: "a", name: "a", commanderName: "Atraxa", commanderArt: "oracle-a",
+        partnerName: null, partnerArt: null, partnerType: null, lastPlayed: null, lastEdited: "2026-11-01",
+      }],
+    });
+    ownedDeckArt.mockResolvedValueOnce(new Map([["a", { commander: "picked-a", partner: null }]]));
+    const setup = await loadPlaySetup(VIEWER);
+    expect(ownedDeckArt).toHaveBeenCalledWith(VIEWER, ["a"]);
+    expect(setup.decks[0].commander.artCropUri).toBe("picked-a");
+  });
+
+  it("keeps the oracle art when the deck-art resolve fails", async () => {
+    execute.mockResolvedValueOnce({
+      rows: [{
+        deckId: "a", name: "a", commanderName: "Atraxa", commanderArt: "oracle-a",
+        partnerName: null, partnerArt: null, partnerType: null, lastPlayed: null, lastEdited: "2026-11-01",
+      }],
+    });
+    ownedDeckArt.mockRejectedValueOnce(new Error("resolve down"));
+    const setup = await loadPlaySetup(VIEWER);
+    expect(setup.decks[0].commander.artCropUri).toBe("oracle-a");
   });
 });
 

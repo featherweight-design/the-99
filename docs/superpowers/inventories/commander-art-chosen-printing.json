@@ -1,0 +1,141 @@
+{
+  "feature": "Commander art from the deck's chosen printing (#3566), /play",
+  "note": "Needs the audit account signed in and a dev server on a scratch branch from local-dev where deck ade1631d-ff60-42bb-b211-3cadff92d843 (HD Tune - Mutant Menace) carries a deck_printings pick of its commander (pip 4), a printing whose art differs from the oracle art. Opens /play with that deck preselected, so the Who's playing tile, the deck list and the seat all draw it. Writes no rows itself.",
+  "rows": [
+    {
+      "id": "who-rest",
+      "label": "/play, Who's playing at rest: you seated, Next held, Seat one more player (#3566: the deck's own printing)",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/play?deck=ade1631d-ff60-42bb-b211-3cadff92d843",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "who-decks",
+      "label": "Decks step: your seat on your last game's deck, guests No deck (#3566: the deck's own printing)",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/play?deck=ade1631d-ff60-42bb-b211-3cadff92d843",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Sam Reyes"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 400
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']",
+          "settle": 500
+        }
+      ]
+    },
+    {
+      "id": "setup-players",
+      "label": "Setup with the Players row (#3566: the deck's own printing)",
+      "view": "src/components/tracker/setup.tsx",
+      "steps": [
+        {
+          "goto": "/play?deck=ade1631d-ff60-42bb-b211-3cadff92d843",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Sam Reyes"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 400
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "label": "Board after Start: three seats, two guests on initials (#3566: the deck's own printing)",
+      "view": "src/components/tracker/play-surface.tsx",
+      "steps": [
+        {
+          "goto": "/play?deck=ade1631d-ff60-42bb-b211-3cadff92d843",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Sam Reyes"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 300
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 400
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']"
+        },
+        {
+          "click": "button:text-is('Start')",
+          "wait": "[data-testid='panel-name']",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}

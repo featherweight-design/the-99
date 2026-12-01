@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, deckGames, decks } from "../../db/schema";
 import { startDeck } from "../social/rule-zero";
+import { ownedDeckArt, type DeckArt } from "../social/rule-zero-art";
 
 /** One of the viewer's decks as the sheet lists it and the tracker draws it. */
 export type PlayDeck = {
@@ -51,13 +52,20 @@ type Row = {
   lastEdited: string | Date;
 };
 
-export function toPlaySetup(rows: readonly Row[]): PlaySetup {
+/**
+ * The rows as the sheet and the seats draw them. `art` is each deck's commander and partner in the printing that deck
+ * shows (`ownedDeckArt`: the deck's own pick when held, else the Collection's), as its /decks tile draws it; a deck or
+ * half it does not cover keeps the oracle art the query read (#3566: the seats drew the oracle art for every deck).
+ */
+export function toPlaySetup(rows: readonly Row[], art: ReadonlyMap<string, DeckArt> = new Map()): PlaySetup {
   return {
     decks: rows.map((r) => ({
       deckId: r.deckId,
       name: r.name,
-      commander: { name: r.commanderName, artCropUri: r.commanderArt },
-      partner: r.partnerName !== null ? { name: r.partnerName, artCropUri: r.partnerArt, background: /\bBackground\b/.test(r.partnerType ?? "") } : null,
+      commander: { name: r.commanderName, artCropUri: art.get(r.deckId)?.commander ?? r.commanderArt },
+      partner: r.partnerName !== null
+        ? { name: r.partnerName, artCropUri: art.get(r.deckId)?.partner ?? r.partnerArt, background: /\bBackground\b/.test(r.partnerType ?? "") }
+        : null,
     })),
     start: startDeck(rows),
   };
@@ -72,7 +80,11 @@ export function preselectStart(decks: readonly PlayDeck[], start: string | null,
 
 export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {
   const { rows } = await db.execute(playDecksQuery(viewerId));
-  return toPlaySetup(rows as Row[]);
+  const own = rows as Row[];
+  // The same resolution the friends' decks on this sheet get (`friendsSetup`). Fail-soft to the oracle art: a resolve
+  // that throws, however it throws, never takes /play down with it.
+  const art = await ownedDeckArt(viewerId, own.map((r) => r.deckId)).catch(() => new Map<string, DeckArt>());
+  return toPlaySetup(own, art);
 }
 
 export { playMarker } from "./play-marker";
