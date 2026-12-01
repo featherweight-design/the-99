@@ -89,6 +89,8 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
   (replaces picker-search B4's sideways scroll).
 - `addendum-spare-sheet/` (approved 2026-12-01): on a friend's Spares tab, the Friends with a spare sheet names the decks that need the
   card ("For Thopter Works") and gives every friend's row the deck page's Trade, not only that friend's.
+- `addendum-shopping-marks/` (approved 2026-12-01): Shopping rows mark a card in a pending trade (accent dot) or an accepted one
+  (tick) on the shipped glyph, the key's dot reads "trade/request pending", and the spares sheet gives that friend Open the trade ›.
 
 ## Files the plan touches (from `proposal.diff`)
 
