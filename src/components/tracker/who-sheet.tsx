@@ -244,8 +244,8 @@ export function WhoSheet({
     );
   }
 
-  // The viewer's tile draws their signature card, deck or not, as a friend's tile does (handoff Seats: member tiles
-  // carry signature art). The deck their seat is on shows on the next screen, not here.
+  // The viewer's tile draws their signature card, deck or not, as a friend's tile does (the handoff's Seats board draws
+  // member tiles on signature art; #3566). The deck their seat is on shows on the decks screen, not here.
   return (
     <SocialModal
       title={copy.whoTitle}

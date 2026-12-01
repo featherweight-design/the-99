@@ -76,8 +76,16 @@ async function signIn(page) {
     } catch (error) {
       return error?.errors?.[0]?.longMessage ?? String(error);
     }
-  }, EMAIL);
+  }, EMAIL).catch((error) => {
+    // setActive can navigate the page before evaluate returns; the reload below checks the session either way.
+    if (/Execution context was destroyed/.test(String(error?.message))) return null;
+    throw error;
+  });
   if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
+  // Signing in reloads the page; wait it out (waitForFunction survives the navigation) so the walk's first
+  // evaluate never races it.
+  await page.waitForFunction(() => window.Clerk?.loaded && window.Clerk.user, null, { timeout: 60_000 });
+  await page.waitForLoadState("load");
 }
 
 const disabled = async (loc) => (await loc.getAttribute("aria-disabled")) === "true";
@@ -151,6 +159,9 @@ async function walk(browser, width) {
     const decks = page.getByTestId("who-decks");
     await decks.waitFor();
     const deckText = await decks.innerText();
+    // #3566's check in the entry walk proves the fix only when this deck has art to draw: the viewer's row comes first.
+    const rowArt = await decks.locator("img").first().getAttribute("src", { timeout: 5_000 }).catch(() => null);
+    report(L("PLAY_DECK_ID's deck draws art on the viewer's deck row (precondition for #3566)"), rowArt !== null, rowArt ? "art" : "none: pick a deck with commander art");
     report(L("the decks step gives a guest No deck"), /guests have no deck/.test(deckText), deckText.replace(/\s+/g, " ").slice(0, 120));
 
     await page.getByTestId("who-done").click();
@@ -414,7 +425,7 @@ async function endGame(page) {
 }
 
 // The viewer's tile is the sheet's first; its art is an <img> or, with none, initials.
-const viewerArt = (page) => page.getByTestId("who-tiles").getByRole("checkbox").first().locator("img").getAttribute("src").catch(() => null);
+const viewerArt = (page) => page.getByTestId("who-tiles").getByRole("checkbox").first().locator("img").getAttribute("src", { timeout: 5_000 }).catch(() => null);
 const sheetOpen = async (page) => (await page.getByTestId("who-tiles").waitFor({ timeout: 30_000 }).then(() => true, () => false)) && (await page.getByTestId("tracker-result").count()) === 0;
 
 async function entryWalk(browser, width) {
@@ -441,7 +452,7 @@ async function entryWalk(browser, width) {
     const homeArt = await viewerArt(page);
     // #3566: the viewer's tile draws their signature card (or initials, with none), deck or not, as a friend's tile does;
     // Track a game's deck shows on the decks step, never on the tile. Either way the tile matches Home's, which seats no deck.
-    report(L("Track a game draws the signature card on the viewer's tile, not the deck's art (#3566)"), deckArt === homeArt, `track ${deckArt === homeArt ? "signature" : "other art"} / home ${homeArt ? "signature" : "initials"}`);
+    report(L("Track a game draws the signature card on the viewer's tile, not the deck's art (#3566)"), deckArt === homeArt, `track ${deckArt === homeArt ? "same as home" : "other art"} / home ${homeArt ? "signature" : "initials"}`);
     await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 }).catch(() => {});
     report(L("Close on Home's sheet returns to Home (#3565)"), new URL(page.url()).pathname === "/", new URL(page.url()).pathname);
