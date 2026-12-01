@@ -10,6 +10,7 @@
 //
 // Friends come from `friends` (the viewer's friends and the decks they share, `friendsSetup`). Done hands the picks to
 // `onDone`, which seats a friends table when a friend is picked (entry B2); its refusal shows as SetupSheet's does.
+// With a friend picked, Done holds until your seat has a deck (ruling B), unless you have no decks to pick.
 
 import { useRef, useState } from "react";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
