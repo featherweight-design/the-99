@@ -64,7 +64,7 @@ async function show(page, text = "Changed to the Showcase printing.") {
 }
 const gone = (page, ms) => page.locator(TOAST).first().waitFor({ state: "detached", timeout: ms }).then(() => true, () => false);
 
-async function swipe(page, dx, dy) {
+async function swipe(page, dx, dy, photo) {
   // Real touch events through CDP, so the browser's own gesture handling (touch-action) is in play.
   const box = await page.locator(TOAST).first().boundingBox();
   const x = box.x + box.width / 2;
@@ -74,6 +74,7 @@ async function swipe(page, dx, dy) {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(x, y) });
   const steps = 8;
   for (let i = 1; i <= steps; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(x + (dx * i) / steps, y + (dy * i) / steps) });
+  if (photo) await shoot(page, photo);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await cdp.detach();
 }
@@ -136,6 +137,7 @@ try {
     await page.keyboard.press("Tab");
     // Tab order: the toast sits last in the shell, so shift-tab from the page end lands on it; just assert it is focusable.
     await close.focus();
+    await shoot(page, `${vp.name}-close-focused`);
     check(vp.name, "close button is keyboard focusable", await close.evaluate((b) => b === document.activeElement));
     await page.keyboard.press("Enter");
     check(vp.name, "close button dismisses (Enter)", await gone(page, 1500));
@@ -161,7 +163,7 @@ try {
       await swipe(page, 0, -120);
       await page.waitForTimeout(500);
       check(vp.name, "a vertical drag does not dismiss", (await page.locator(TOAST).count()) === 1);
-      await swipe(page, -40, 0);
+      await swipe(page, -40, 0, `${vp.name}-mid-swipe`);
       await page.waitForTimeout(500);
       check(vp.name, "a short swipe springs back", (await page.locator(TOAST).count()) === 1);
       await swipe(page, -200, 6);
