@@ -8,7 +8,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useState } from "react";
 import { addToWishlistAction } from "../../app/collection/wishlist/actions";
-import { comboOpenOpts, useCardDetail } from "../cards/card-detail-context";
+import { comboRootOpenOpts, useCardDetail } from "../cards/card-detail-context";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { GhostButton } from "../ui/button";
 import { PreviewButton } from "../ui/preview-button";
@@ -250,7 +250,7 @@ export function CombosView({
   const open = (pair: CollectionComboPair, opener: HTMLElement, view?: "fits") => {
     // Find a deck looks for a home for the card the reader holds; on Own one that is never the missing piece.
     const target = view && pair.missingId === pair.a.oracleId ? pair.b : pair.a;
-    detail.open(target.oracleId, undefined, undefined, { art: target.imageUri, opener, ...(view ? { view } : comboOpenOpts(pair.variantId)) });
+    detail.open(target.oracleId, undefined, undefined, { art: target.imageUri, opener, ...(view ? { view } : comboRootOpenOpts(pair.variantId)) });
   };
   const count = (s: ComboSide) => (counts ? copy.count(counts[s].count, counts[s].floor) : null);
   return (

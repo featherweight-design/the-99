@@ -62,7 +62,7 @@ describe("opening the landing's card", () => {
     delivered(0);
     window.history.replaceState(null, "", `/?push-card=${ID}&push-combo=1&push-variant=1234-5678`);
     render(<PushLanding visit={nextVisit()} />);
-    expect(h.open).toHaveBeenCalledWith(ID, undefined, undefined, { combo: true, comboVariantId: "1234-5678" });
+    expect(h.open).toHaveBeenCalledWith(ID, undefined, undefined, { combo: true, comboVariantId: "1234-5678", comboOnly: {} });
     expect(new URL(h.mirrored[0]).search).toBe("");
   });
 

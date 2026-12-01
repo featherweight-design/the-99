@@ -104,11 +104,12 @@ describe("the combo over the card", () => {
     expect(overCard).toBe(true);
   });
 
-  it("the opened card's plate comes first and is not a press; the partner's opens its card", () => {
+  it("the opened card's plate comes first and closes the sheet back to it; the partner's opens its card", () => {
     draw(combo({ kind: "spare" }), true, "deck-1");
     const plates = screen.getAllByTestId("receipt-tile");
     expect(plates.map((p) => p.textContent?.includes("Polyraptor"))).toEqual([true, false]);
-    expect(plates[0].tagName).toBe("DIV");
+    expect(plates[0].tagName).toBe("BUTTON");
+    expect(plates[0].hasAttribute("data-plate-still")).toBe(true);
     expect(plates[1].tagName).toBe("BUTTON");
     // The partner the deck lacks is outlined; the opened card says it is in the deck.
     expect(plates[1].querySelector("[data-missing-piece]")).not.toBeNull();

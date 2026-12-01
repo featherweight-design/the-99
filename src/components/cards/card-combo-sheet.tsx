@@ -16,6 +16,7 @@ import type { BrowseCard } from "../../lib/collection/browse";
 import { printedNameOf, resolvedPrinting } from "../../lib/collection/browse";
 import { holdingDecks } from "../../lib/combos/holding-decks";
 import type { CardCombo, CardComboWhere } from "../../lib/combos/near-combos";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { combosCloseCopy } from "../../lib/copy/combos-close";
 import { feedCopy } from "../../lib/copy/feed";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
@@ -134,6 +135,7 @@ export function CardComboSheet({
       closeLabel={copy.card.closeAria}
       onClose={onClose}
       width={760}
+      backKind={cardSheetCopy.back.kinds.combo}
       // `.bk2`, as the combo pushed inside the deck's list draws it: `← {card}` and the close, the
       // title spoken only (the body's own heading names the combo). With no card, `.hd2` instead: the feed
       // kind's name over the pair (with the lemniscate) and the item's line, and a bare close.
@@ -169,6 +171,7 @@ export function CardComboSheet({
             // Outlined only where the deck lacks it: a whole combo has no missing piece.
             missingOracleId: card && inScope && partner && partner.state !== "inDeck" ? partner.oracleId : undefined,
             stillOracleId: card?.oracleId,
+            onStill: onClose,
             where: (oracleId) => {
               // No card: both plates say where the reader's copy is, from the same decision (`MissingPieceWhere`).
               if (!card) return <MissingPieceWhereLine where={combo.others.find((o) => o.oracleId === oracleId)?.where ?? { kind: "spare" }} on="plate" />;

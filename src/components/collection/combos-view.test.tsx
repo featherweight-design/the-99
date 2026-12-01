@@ -11,7 +11,7 @@ const open = vi.fn();
 const addToWishlist = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 vi.mock("../cards/card-detail-context", () => ({
   useCardDetail: () => ({ open }),
-  comboOpenOpts: (id: string) => ({ combo: true, comboVariantId: id }),
+  comboRootOpenOpts: (id: string) => ({ combo: true, comboVariantId: id, comboOnly: {} }),
 }));
 vi.mock("../stores/store-provider", () => ({ useStoreInfo: () => ({ name: "Mana Pool" }) }));
 vi.mock("../../app/collection/wishlist/actions", () => ({ addToWishlistAction: addToWishlist }));
@@ -95,7 +95,7 @@ describe("CombosView", () => {
     render(<Harness onSide={onSide} />);
     await waitFor(() => screen.getAllByRole("button", { name: copy.howItWorks }));
     fireEvent.click(screen.getAllByRole("button", { name: copy.howItWorks })[0]);
-    expect(open.mock.calls[0][3]).toMatchObject({ combo: true, comboVariantId: "v1" });
+    expect(open.mock.calls[0][3]).toMatchObject({ combo: true, comboVariantId: "v1", comboOnly: {} });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.ownOne) }));
     expect(onSide).toHaveBeenCalledWith("one");
   });
