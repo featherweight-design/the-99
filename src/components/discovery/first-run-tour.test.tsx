@@ -523,7 +523,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     for (let i = 0; i < 6; i++) next();
     expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.title)).toBeInTheDocument();
-    expect(within(card()).getByText(/it can send the alerts you choose/)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
     expect(within(card()).queryByText(/up top now/)).toBeNull();
     expect(within(card()).getByText("Pointing at the Install button.")).toBeInTheDocument();
     expect(localStorage.getItem(INSTALL_ROW_KEY)).toBe("seen");
@@ -536,7 +536,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(installPress).not.toHaveBeenCalled();
   });
 
-  it("counts eight with the Credits stop too, and gives Android its own body", async () => {
+  it("counts eight with the Credits stop too, and ends on the Install body", async () => {
     const credits: TourCredits = [{ id: "overview", name: "Overview", short: "each", cost: "Fixture cost" }];
     render(<Home credits={credits} install="android" />);
     await arrive();
@@ -544,7 +544,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 7; i++) next();
     expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
-    expect(within(card()).getByText(/Your phone asks once\./)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
   });
 
   it("lets the lit button be pressed from inside the card: the tour ends, then the slot's own press runs", async () => {
@@ -584,7 +584,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
     // Not the centred What's new fallback: the lit sentence and the body stay.
     expect(within(card()).getByText("Pointing at the Install button.")).toBeInTheDocument();
-    expect(within(card()).getByText(/it can send the alerts you choose/)).toBeInTheDocument();
+    expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
     expect(within(card()).queryByRole("button", { name: pwaInstallCopy.slotAria })).toBeNull();
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
   });
