@@ -233,7 +233,7 @@ export function SheetFrame({
       title={title}
       lead={lead}
       // Fixed on the eyebrow: a title that moved with the count would re-register the sheet under
-      // an open card. The card's close reads `← 1st top-off` at both widths.
+      // an open card. The card's pill reads `← Back to top-off` at both widths; its aria-label carries the eyebrow.
       backLabel={backLabel ?? eyebrow}
       backKind={backKind}
       closeLabel={closeLabel}
