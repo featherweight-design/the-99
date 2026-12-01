@@ -140,11 +140,10 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       const seat = c.one.seat;
       // A pod-less (friends) table has no pod to name: `{host} seated you` and the deck line (life tracker entry F5).
       const full = first.pod === null ? null : seat.title(first.host, first.pod);
-      const [title, body] = full !== null && Array.from(full).length <= seat.titleMax
-        ? [full, seat.body(first.deck)]
-        : first.pod === null
-          ? [fitTitle(seat.splitTitle, first.host, seat.titleMax), seat.body(first.deck)]
-          : [fitTitle(seat.splitTitle, first.host, seat.titleMax), seat.splitBody(first.pod, first.deck)];
+      const split = fitTitle(seat.splitTitle, first.host, seat.titleMax);
+      const [title, body] = first.pod === null ? [split, seat.body(first.deck)]
+        : full !== null && Array.from(full).length <= seat.titleMax ? [full, seat.body(first.deck)]
+        : [split, seat.splitBody(first.pod, first.deck)];
       return home(`rule_zero_seat:${first.key}`, keys, title, body, { route: `/friends/table/${first.tableId}` });
     }
     case "rule_zero_log": {
@@ -154,11 +153,10 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       if (n === 1) {
         // A pod-less table: the split title with the plain body, which names no pod.
         const whole = first.pod === null ? null : log.title(first.result, first.pod);
-        const [title, body] = whole !== null && Array.from(whole).length <= log.titleMax
-          ? [whole, log.body(first.deck)]
-          : first.pod === null
-            ? [fitWinnerTitle(log.splitTitle, first.result, log.titleMax), log.body(first.deck)]
-            : [fitWinnerTitle(log.splitTitle, first.result, log.titleMax), log.splitBody(first.pod, first.deck)];
+        const split = fitWinnerTitle(log.splitTitle, first.result, log.titleMax);
+        const [title, body] = first.pod === null ? [split, log.body(first.deck)]
+          : whole !== null && Array.from(whole).length <= log.titleMax ? [whole, log.body(first.deck)]
+          : [split, log.splitBody(first.pod, first.deck)];
         return home(tag, keys, title, body, { route: logGameHref({ tableId: first.tableId, viewerDeckId: first.deckId }, first.gameMs) ?? "/" });
       }
       const games = [...(group as (typeof first)[])].sort((a, b) => a.gameMs - b.gameMs);

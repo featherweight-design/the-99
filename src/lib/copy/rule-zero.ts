@@ -145,6 +145,8 @@ export const ruleZeroCopy = {
   // A seat
   seat: {
     you: "YOU",
+    /** A non-friend at a pod-less table whose name yields no initials (readiness F1's "a player"). */
+    stranger: "A player",
     above: "Above the table",
     below: "Below the table",
     split: "Split",
@@ -229,7 +231,7 @@ export const ruleZeroCopy = {
     back: "Back to Friends",
     // Copy-reviewed (Close UI). A table its host closed (Table board C3 to C5), in place of `body`; kept as drawn.
     bodyClosedByYou: (pod: Said | null, time: string) => pod === null
-      ? `You closed the table at ${time}. Games logged from it stay on each deck’s Games tab.`
+      ? personText`You closed the table at ${time}. Games logged from it stay on each deck’s Games tab.`
       : personText`You closed ${pod}’s table at ${time}. Games logged from it stay on each deck’s Games tab.`,
     // Copy-reviewed (Close UI).
     bodyClosedBy: (closer: Said, pod: Said | null, time: string) => pod === null
@@ -237,7 +239,7 @@ export const ruleZeroCopy = {
       : personText`${closer} closed ${pod}’s table at ${time}. Games logged from it stay on each deck’s Games tab.`,
     // Copy-reviewed (Close UI), the board's sentence without the closer.
     bodyClosedByUnknown: (pod: Said | null, time: string) => pod === null
-      ? `The table was closed at ${time}. Games logged from it stay on each deck’s Games tab.`
+      ? personText`The table was closed at ${time}. Games logged from it stay on each deck’s Games tab.`
       : personText`${pod}’s table was closed at ${time}. Games logged from it stay on each deck’s Games tab.`,
     // Log reminder C1 and L1 (copy-reviewed with the design): the closed page's Your game card, one per game the viewer played.
     yourGame: "Your game",
@@ -256,14 +258,14 @@ export const ruleZeroCopy = {
     /** The one-game sentence; the deck is drawn bold between the halves. */
     body: (until: string) => ({ before: "Seats and result are filled in for ", after: ` until ${until}.` }),
     /** The pod and the day, under the kicker (one game) or under the result (a row). */
-    meta: (pod: Said | null, day: string) => (pod === null ? day : personText`${pod} · ${day}`),
+    meta: (pod: Said | null, day: string) => (pod === null ? personText`${day}` : personText`${pod} · ${day}`),
     /** A row's third line: the viewer's deck and where they placed. */
     placed: (deck: string, place: string) => `${deck}, ${place}`,
     log: "Log",
     lastDay: "Last day",
     // A pod-less (friends) table's game is "this game".
-    rowLabel: (pod: Said | null) => (pod === null ? "Log this game" : personText`Log ${pod}’s game`),
-    dismiss: (pod: Said | null) => (pod === null ? "Dismiss this game" : personText`Dismiss ${pod}’s game`),
+    rowLabel: (pod: Said | null) => (pod === null ? personText`Log this game` : personText`Log ${pod}’s game`),
+    dismiss: (pod: Said | null) => (pod === null ? personText`Dismiss this game` : personText`Dismiss ${pod}’s game`),
     more: (gameCount: number) => `Show ${gameCount} more`,
     hidden: (until: string) => `Reminder hidden. Log this game stays on the table until ${until}.`,
     undo: "Undo",
@@ -276,7 +278,7 @@ export const ruleZeroCopy = {
     /** The confirm's label while the close is in flight (Rule 0 defaults, C6/C7). */
     closing: "Closing\u2026",
     // Copy-reviewed (Close UI).
-    title: (pod: Said | null) => (pod === null ? "Close the table?" : personText`Close ${pod}’s table?`),
+    title: (pod: Said | null) => (pod === null ? personText`Close the table?` : personText`Close ${pod}’s table?`),
     // Copy-reviewed (Close UI).
     body: "Everyone seated loses the table now, and it can’t be opened again. Games already logged stay on each deck’s Games tab.",
     // Copy-reviewed (Close UI).

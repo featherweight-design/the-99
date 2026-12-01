@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { ruleZeroCopy } from "../copy/rule-zero";
 import { inTableCircle, inTableCircleAs, seatDisplayName, seatPlayer, seatStranger } from "./rule-zero-open";
 
 const dialect = new PgDialect();
@@ -48,6 +49,10 @@ describe("seatStranger and seatDisplayName", () => {
   it("masks a non-friend at a pod-less table to initials", () => {
     expect(seatStranger(base, VIEWER)).toBe(true);
     expect(seatDisplayName(base, VIEWER)).toBe("MP");
+  });
+
+  it("falls back to the stranger word when the name has no letter or digit, so the seat still labels a game", () => {
+    expect(seatDisplayName({ ...base, displayName: "🦉 🌙" }, VIEWER)).toBe(ruleZeroCopy.seat.stranger);
   });
 
   it("keeps the full name for a friend, the viewer, or any seat at a pod table", () => {

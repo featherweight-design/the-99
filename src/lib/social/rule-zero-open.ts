@@ -11,6 +11,7 @@
  */
 import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { podMembers, ruleZeroSeats, ruleZeroTables } from "../../db/schema";
+import { ruleZeroCopy } from "../copy/rule-zero";
 import { faceInitials } from "../names/initials";
 
 /** Open: not closed by its host and not past its morning. Qualified columns, for a query that joins the table. */
@@ -69,7 +70,10 @@ export function seatStranger(r: { podId: string | null; userId: string; friend: 
   return r.podId === null && r.userId !== viewerId && r.friend === null;
 }
 
-/** Pure: the name a seat draws for the viewer: a stranger's initials only (`seatStranger`), so the name never leaves the server. */
+/**
+ * Pure: the name a seat draws for the viewer: a stranger's initials only (`seatStranger`), so the name never leaves the
+ * server; "A player" when the name has no letter or digit to take, so the seat still labels a logged game.
+ */
 export function seatDisplayName(r: { podId: string | null; userId: string; friend: string | null; displayName: string }, viewerId: string): string {
-  return seatStranger(r, viewerId) ? faceInitials(r.displayName) : r.displayName;
+  return seatStranger(r, viewerId) ? faceInitials(r.displayName) || ruleZeroCopy.seat.stranger : r.displayName;
 }
