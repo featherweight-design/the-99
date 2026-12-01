@@ -201,7 +201,8 @@ export function WhoSheet({
     );
   }
 
-  const you = decks.find((d) => d.deckId === start) ?? null;
+  // The viewer's tile shows the deck their seat is on: the start deck until they pick another.
+  const you = decks.find((d) => d.deckId === picks.you) ?? null;
   return (
     <SocialModal
       title={copy.whoTitle}

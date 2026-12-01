@@ -59,7 +59,7 @@ export function QuickPlay({
       decks={sheetDecks}
       start={start}
       friends={friends}
-      initial={picks ?? undefined}
+      initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
       onClose={() => (opened.seats ? setAsking(false) : router.push("/"))}
       onDone={(next) => {
         setPicks(next);
@@ -94,6 +94,19 @@ export function QuickPlay({
       {sheet}
     </>
   );
+}
+
+/**
+ * The sheet's picks back from a held game's seats, for Change after a reload (the picks themselves live only in memory).
+ * The viewer keeps their deck, found by name. A friend's seat carries no public id yet, so it is not rebuilt: /play
+ * has no friends until B2, which keeps the id on the seat.
+ */
+function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): SeatPick[] {
+  return seats.flatMap((s): SeatPick[] => {
+    if (s.guest) return typeof s.name === "string" ? [{ kind: "guest", key: `guest-${s.seat}`, name: s.name }] : [];
+    if (s.you) return [{ kind: "you", deck: decks.find((d) => d.name === s.deck && d.commander.name === s.commander)?.deckId ?? null }];
+    return [];
+  });
 }
 
 /** The seats the sheet left, as the tracker draws them: seat numbers in seating order, the viewer's first. */
