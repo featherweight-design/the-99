@@ -431,7 +431,8 @@ export function openTablesQuery(viewerId: string, q: Reader = db) {
   return q
     .select({
       tableId: ruleZeroTables.id,
-      // The pod's own id, from the inner join: a pod-less table has no pod row to draw on this card.
+      // The pod's own id, from the inner join: a pod-less (friends) table is left off this card until life tracker entry A3
+      // gives it its own row.
       podId: pods.id,
       podName: pods.name,
       closesAt: ruleZeroTables.expiresAt,

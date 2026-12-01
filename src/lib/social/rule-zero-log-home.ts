@@ -6,7 +6,7 @@
 // the week's end. Two reads: one statement names the viewer's unlogged, unhidden games at ended tables inside their
 // keep window (their own result rows, at a table whose circle they are still in); then `tableGamesIn` draws each table's games
 // under the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw
-// nothing. The names read still joins `pods` inner, so a pod-less table draws nothing yet (life tracker entry A2).
+// nothing. A pod-less (friends) table draws with no pod name.
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { pods, ruleZeroTables } from "../../db/schema";
@@ -16,7 +16,7 @@ import { inTableCircle, inTableCircleAs, tableEnded, tableKept } from "./rule-ze
 import { tableGamesIn, type TableGame } from "./rule-zero-games";
 
 /** One row of the card: a game to log, with the table it came from. */
-export type HomeLogGame = TableGame & { tableId: string; podName: ThirdPartyName };
+export type HomeLogGame = TableGame & { tableId: string; /** Null at a pod-less (friends) table. */ podName: ThirdPartyName | null };
 
 /** How many tables one read draws: a week of weekly nights is one or two, so this only bounds a stuffed fixture. */
 const TABLES_CAP = 12;
@@ -60,13 +60,14 @@ export async function loadLogGames(viewerId: string, ended: boolean): Promise<Ho
     const names = await tx
       .select({ tableId: ruleZeroTables.id, name: pods.name })
       .from(ruleZeroTables)
-      .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+      .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
       .where(and(inArray(ruleZeroTables.id, tableIds), inTableCircle(sql`${viewerId}`)));
-    const podOf = new Map(names.map((n) => [n.tableId, named(n.name)]));
+    // A table the grant no longer draws is left out; one it draws with no pod is a pod-less table.
+    const podOf = new Map(names.map((n) => [n.tableId, n.name === null ? null : named(n.name)]));
     const out: HomeLogGame[] = [];
     for (const tableId of tableIds) {
-      const podName = podOf.get(tableId);
-      if (!podName) continue;
+      if (!podOf.has(tableId)) continue;
+      const podName = podOf.get(tableId) ?? null;
       for (const g of await tableGamesIn(tx, viewerId, tableId)) {
         if (g.loggedAt === null && wanted.has(`${tableId}:${g.gameMs}`)) out.push({ ...g, tableId, podName });
       }

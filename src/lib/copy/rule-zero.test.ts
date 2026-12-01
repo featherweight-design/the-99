@@ -74,3 +74,22 @@ describe("ruleZeroCopy", () => {
     }
   });
 });
+
+// A pod-less (friends) table (life tracker entry, F5) has no pod name: each sentence says "the table" or drops the pod.
+describe("a pod-less table's copy", () => {
+  const colin = named("Colin");
+  it("words the closed and expired bodies with the table, not a pod", () => {
+    expect(plain(copy.expired.body(null, colin))).toBe("The table closed at 6 am, at least 4 hours after Colin set it. Games logged from it stay on each deck’s Games tab.");
+    expect(plain(copy.expired.bodyClosedByYou(null, "11:40 pm"))).toBe("You closed the table at 11:40 pm. Games logged from it stay on each deck’s Games tab.");
+    expect(plain(copy.expired.bodyClosedBy(colin, null, "11:40 pm"))).toBe("Colin closed the table at 11:40 pm. Games logged from it stay on each deck’s Games tab.");
+    expect(plain(copy.expired.bodyClosedByUnknown(null, "11:40 pm"))).toBe("The table was closed at 11:40 pm. Games logged from it stay on each deck’s Games tab.");
+  });
+  it("drops the pod from Home's log row, the close title and the page meta", () => {
+    expect(plain(copy.homeLog.meta(null, "Thursday"))).toBe("Thursday");
+    expect(plain(copy.homeLog.rowLabel(null))).toBe("Log this game");
+    expect(plain(copy.homeLog.dismiss(null))).toBe("Dismiss this game");
+    expect(plain(copy.close.title(null))).toBe("Close the table?");
+    expect(plain(copy.page.metaSetByNoPod(colin, 4))).toMatch(/^Set by Colin · /);
+    expect(copy.notice.toastNoPod).toBe(" seated you.");
+  });
+});

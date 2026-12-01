@@ -171,11 +171,17 @@ export function SeatNoticeHost() {
             <span className={NAME_CLASS}>
               <PersonName n={n.host} />
             </span>
-            {sentence.between}
-            <span className={NAME_CLASS}>
-              <PersonName n={n.podName} />
-            </span>
-            {sentence.end}
+            {n.podName === null ? (
+              copy.toastNoPod
+            ) : (
+              <>
+                {sentence.between}
+                <span className={NAME_CLASS}>
+                  <PersonName n={n.podName} />
+                </span>
+                {sentence.end}
+              </>
+            )}
           </span>
           <Link
             href={tablePath(n.tableId)}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { gameLoggedQuery, gameLoggerQuery, mayReplace, maySave, pickGameQuery, placementsFor, resultPlacesQuery, startDeckOf } from "./rule-zero-result";
+import { gameLoggedQuery, gameLoggerQuery, loggerOf, mayReplace, maySave, pickGameQuery, placementsFor, resultPlacesQuery, startDeckOf } from "./rule-zero-result";
 import { resultFor } from "./rule-zero-log";
+import { plain } from "../person-name/testing";
 
 const TABLE = "7a0e0000-0000-4000-8000-000000000001";
 
@@ -130,7 +131,28 @@ describe("gameLoggerQuery (the U3 note's read)", () => {
     expect(text).not.toContain("viewer_in");
     expect(text).toContain('"deck_games"."rule_zero_table_id" = "rule_zero_result_seats"."table_id"');
     expect(flat(text)).toContain('left join "social_profiles" on ("social_profiles"."user_id" = "rule_zero_result_seats"."user_id" and (case when "rule_zero_tables".pod_id is null then ("rule_zero_result_seats"."user_id" = "rule_zero_tables".set_by');
-    expect(params.filter((p) => p === "user_a")).toHaveLength(4);
+    expect(text).toContain('left join "friend_links" "logger_friend" on ("logger_friend"."user_id" = $');
+    expect(params.filter((p) => p === "user_a")).toHaveLength(5);
+  });
+});
+
+// Readiness F1: the "Logged by" note never names a non-friend at a pod-less table, nor carries their public id.
+describe("loggerOf", () => {
+  const row = { seat: 2, at: 0, userId: "user_max", publicId: "pub_max", displayName: "Max Power", podId: null, friend: null };
+  it("draws a non-friend logger at a pod-less table by initials, with no public id", () => {
+    const out = loggerOf(row, "user_a");
+    expect(out.you).toBe(false);
+    if (out.you) return;
+    expect(out.publicId).toBeNull();
+    expect(out.name === null ? null : plain(out.name)).toBe("MP");
+  });
+  it("keeps the name and public id for a friend, or at a pod table", () => {
+    for (const r of [{ ...row, friend: "user_max" }, { ...row, podId: "d0000000-0000-4000-8000-000000000001" }]) {
+      const out = loggerOf(r, "user_a");
+      if (out.you) throw new Error("not the viewer");
+      expect(out.publicId).toBe("pub_max");
+      expect(out.name === null ? null : plain(out.name)).toBe("Max Power");
+    }
   });
 });
 

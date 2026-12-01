@@ -29,9 +29,9 @@ export type PushItem =
   | { kind: "spare-share"; key: string; batch: string; friend: string; publicId: string; event: SpareShareEvent }
   | { kind: "combo"; key: string; batch: string; oracleId: string; variantId: string | null; a: string; b: string; added: string; image: string | null }
   /** A seat notice (Rule 0 revisions, item 6): not a feed kind. `deck` is the reader's own seated deck, null while the seat waits. */
-  | { kind: typeof SEAT_PUSH_KIND; key: string; batch: string; tableId: string; host: string; pod: string; deck: string | null }
+  | { kind: typeof SEAT_PUSH_KIND; key: string; batch: string; tableId: string; host: string; pod: string | null; deck: string | null }
   /** A game to log (log reminder, PR 3): not a feed kind. `batch` is the table, so one table's games are one push. `deckId` is the reader's own deck at Start; `gameMs` is the game's id and orders a table's games. */
-  | { kind: typeof LOG_PUSH_KIND; key: string; batch: string; tableId: string; gameMs: number; deckId: string; deck: string; pod: string; result: LogResult }
+  | { kind: typeof LOG_PUSH_KIND; key: string; batch: string; tableId: string; gameMs: number; deckId: string; deck: string; pod: string | null; result: LogResult }
   /** A Secret Lair drop's sale-time push (`sale.ts`): the post's title and its times as instants, `zone` the store's. The words are the device's (`sale-words.ts`). */
   | { kind: "secret-lair"; sale: true; key: string; batch: string; title: string; onSaleAt: Date; preQueueAt: Date | null; zone: string; image: string | null; href: string }
   /** A Wizards post (Announcements UI 3b): `href` is its out route (`/out/wizards/<contentful id>`), `image` its hero. */
@@ -138,10 +138,12 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
     case "rule_zero_seat": {
       // Never collapsed (one table, one reader): the table's own page, tagged by its key so two tables never replace each other.
       const seat = c.one.seat;
-      const full = seat.title(first.host, first.pod);
-      const [title, body] = Array.from(full).length <= seat.titleMax
-        ? [full, seat.body(first.deck)]
-        : [fitTitle(seat.splitTitle, first.host, seat.titleMax), seat.splitBody(first.pod, first.deck)];
+      // A pod-less (friends) table has no pod to name: `{host} seated you` and the deck line (life tracker entry F5).
+      const full = first.pod === null ? null : seat.title(first.host, first.pod);
+      const split = fitTitle(seat.splitTitle, first.host, seat.titleMax);
+      const [title, body] = first.pod === null ? [split, seat.body(first.deck)]
+        : full !== null && Array.from(full).length <= seat.titleMax ? [full, seat.body(first.deck)]
+        : [split, seat.splitBody(first.pod, first.deck)];
       return home(`rule_zero_seat:${first.key}`, keys, title, body, { route: `/friends/table/${first.tableId}` });
     }
     case "rule_zero_log": {
@@ -149,17 +151,19 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
       const log = c.one.log;
       const tag = `rule_zero_log:${first.tableId}`;
       if (n === 1) {
-        const whole = log.title(first.result, first.pod);
-        const [title, body] = Array.from(whole).length <= log.titleMax
-          ? [whole, log.body(first.deck)]
-          : [fitWinnerTitle(log.splitTitle, first.result, log.titleMax), log.splitBody(first.pod, first.deck)];
+        // A pod-less table: the split title with the plain body, which names no pod.
+        const whole = first.pod === null ? null : log.title(first.result, first.pod);
+        const split = fitWinnerTitle(log.splitTitle, first.result, log.titleMax);
+        const [title, body] = first.pod === null ? [split, log.body(first.deck)]
+          : whole !== null && Array.from(whole).length <= log.titleMax ? [whole, log.body(first.deck)]
+          : [split, log.splitBody(first.pod, first.deck)];
         return home(tag, keys, title, body, { route: logGameHref({ tableId: first.tableId, viewerDeckId: first.deckId }, first.gameMs) ?? "/" });
       }
       const games = [...(group as (typeof first)[])].sort((a, b) => a.gameMs - b.gameMs);
       const many = log.many;
-      const full = many.title(n, first.pod);
-      const [title, body] = Array.from(full).length <= log.titleMax
-        ? [full, many.body(games[0].result, n === 2 ? games[1].result : null)]
+      const full = first.pod === null ? null : many.title(n, first.pod);
+      const [title, body] = first.pod === null || (full !== null && Array.from(full).length <= log.titleMax)
+        ? [full ?? many.splitTitle(n), many.body(games[0].result, n === 2 ? games[1].result : null)]
         : [many.splitTitle(n), many.splitBody(first.pod, n === 2)];
       return home(tag, keys, title, body);
     }

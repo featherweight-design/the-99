@@ -203,6 +203,12 @@ describe("a seat notice (Rule 0 revisions, item 6)", () => {
       expect(m.title).toBe(`${"😀".repeat(28)}… seated you`);
     });
   });
+  it("at a pod-less (friends) table says only who seated you, with the plain body (F5)", () => {
+    const m = toMessage([{ ...seat(T1), pod: null } as PushItem]);
+    expect(m.title).toBe(pushCopy.one.seat.splitTitle("Colin"));
+    expect(m.body).toBe(pushCopy.one.seat.body(null));
+    expect(toMessage([{ ...seat(T1, "Atraxa"), pod: null } as PushItem]).body).toBe(pushCopy.one.seat.body("Atraxa"));
+  });
   it("is never collapsed, live or in the morning: two tables are two pushes", () => {
     expect(messagesFor([seat(T1), seat(T2)], "live")).toHaveLength(2);
     expect(messagesFor([seat(T1), seat(T2)], "release")).toHaveLength(2);
@@ -247,6 +253,14 @@ describe("a game to log (log reminder, PR 3)", () => {
   it("keeps two tables as two pushes, each with its own tag", () => {
     const m = messagesFor([log(T1, 1000), log(T2, 1000)], "live");
     expect(m.map((x) => x.tag).sort()).toEqual([`rule_zero_log:${T1}`, `rule_zero_log:${T2}`].sort());
+  });
+  it("at a pod-less (friends) table names no table: the split title and plain body", () => {
+    const one = toMessage([log(T1, 1, { pod: null })]);
+    expect(one.title).toBe(pushCopy.one.log.splitTitle({ kind: "won", winner: "Colin" }, "Colin"));
+    expect(one.body).toBe(pushCopy.one.log.body("Atraxa"));
+    const two = toMessage([log(T1, 1, { pod: null }), log(T1, 2, { pod: null })]);
+    expect(two.title).toBe(pushCopy.one.log.many.splitTitle(2));
+    expect(two.title).not.toContain("table");
   });
   it("names no winners for three or more games", () => {
     const m = toMessage([log(T1, 1), log(T1, 2), log(T1, 3)]);
