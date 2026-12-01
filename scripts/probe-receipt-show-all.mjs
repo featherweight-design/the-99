@@ -34,6 +34,7 @@ const WIDTHS = [
   { name: "390", width: 390, height: 844, phone: true },
   { name: "1300", width: 1300, height: 900, phone: false },
 ];
+// The receipt's MONEY_LIMIT (arrivals-summary.tsx, not importable from a plain-node script); keep the two in step.
 const PREVIEW = 4;
 
 let failures = 0;
@@ -112,6 +113,7 @@ try {
       check(w.name, "Show all is the 11px mono link", font === "11px", `font ${font}`);
 
       const total = Number((await button.textContent())?.match(/\d+/)?.[0] ?? 0);
+      if (total <= PREVIEW) throw new Error(`SUMMARY_LONG draws ${total} rows; the fixture needs more than ${PREVIEW} different cleared cards`);
       await button.click();
       await page.waitForTimeout(300);
       check(w.name, "pressing Show all draws every row", (await rows.count()) === total && total > PREVIEW, `rows ${await rows.count()} of ${total}`);

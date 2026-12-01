@@ -436,7 +436,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
     expect(screen.queryByRole("button", { name: addedCopyCopy.changeAria("Sol Ring") })).toBeNull();
   });
 
-  it("draws a version-4 receipt exactly as before with the switch off", () => {
+  it("draws a version-4 receipt's sections and rows with the switch off", () => {
     render4(v4, false);
     expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(3)) })).toBeTruthy();
     expect(screen.getByText(copy.summary.sectionClearedNote)).toBeTruthy();
