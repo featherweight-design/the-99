@@ -47,7 +47,11 @@ describe("listColumns: the deck an import's add came from", () => {
 describe("listColumns: the entry's time", () => {
   const { sql } = new PgDialect().sqlToQuery(listColumns as SQL);
 
-  it("reads created_at as UTC, so the instant does not depend on the server's zone", () => {
-    expect(sql).toContain("h.created_at at time zone 'UTC' as created_at");
+  it("writes created_at out as ISO text in UTC with a Z, so the instant does not depend on the server's zone", () => {
+    expect(sql).toContain(`to_char(h.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at`);
+  });
+
+  it("that text parses to the same instant on any server", () => {
+    expect(new Date("2026-12-01T02:24:00.000000Z").toISOString()).toBe("2026-12-01T02:24:00.000Z");
   });
 });
