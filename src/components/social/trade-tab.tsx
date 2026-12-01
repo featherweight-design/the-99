@@ -5,7 +5,7 @@
 // parts only: `DeckBox` with the To buy box's cells (a mono label, the 17px figure, the mono notes), the Spares tab's
 // tile shape, and Yes and No as `AnswerPresses` with Counter after No. Totals are each side's own figure at the reader's
 // store, never a comparison. Presentational: `TradeSheet` owns the reads and the presses.
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
@@ -121,9 +121,9 @@ function slotsIn(width: number) {
  * The card row, one line (addendum many-cards C2): the cards that fit whole, newest first, and past them the last slot is
  * a card-shaped +N tile. The tile is the side's list press too (C4). No sideways scroll.
  */
-function CardRow({ cards, reserve, open, listId, spoken, onToggle, tileRef }: {
+function CardRow({ cards, reserve, open, listId, spoken, onToggle, tileRef, onOverflow }: {
   cards: readonly BoxCard[]; reserve: boolean; open: boolean; listId: string; spoken: string | PersonParts;
-  onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>;
+  onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>; onOverflow: (has: boolean) => void;
 }) {
   const row = useRef<HTMLUListElement>(null);
   const [slots, setSlots] = useState(2);
@@ -138,6 +138,9 @@ function CardRow({ cards, reserve, open, listId, spoken, onToggle, tileRef }: {
     return () => ro.disconnect();
   }, []);
   const more = cards.length > slots ? cards.length - (slots - 1) : 0;
+  const hasTile = more > 0;
+  // The box learns whether this side draws a +N tile: a list with no tile to stand for it closes.
+  useEffect(() => { onOverflow(hasTile); }, [hasTile, onOverflow]);
   const shown = more ? cards.slice(0, slots - 1) : cards;
   return (
     <ul ref={row} data-testid="trade-card-row" className="m-0 flex list-none flex-nowrap gap-[8px] p-0 md:gap-[10px]">
@@ -161,6 +164,14 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
   /** Present while composing: the × for a card that can still come out. */
   onRemove?: (oracleId: string) => void; panel: RefObject<HTMLElement | null>;
 }) {
+  // A card taken out hands focus to the next × in the list, or the previous one when it was the last (keyboard users stay in the list).
+  const takeOut = (button: HTMLButtonElement, oracleId: string) => {
+    const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-testid="trade-remove"]') ?? []);
+    const at = buttons.indexOf(button);
+    const next = buttons[at + 1] ?? buttons[at - 1] ?? null;
+    onRemove?.(oracleId);
+    requestAnimationFrame(() => (next?.isConnected ? next : panel.current)?.focus({ preventScroll: true }));
+  };
   return (
     <section ref={panel} id={id} tabIndex={-1} data-testid="trade-list" className="border-t border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[10px] outline-none md:px-[16px]">
       <div className="flex min-h-[44px] items-center justify-between gap-[12px] md:min-h-[36px]">
@@ -184,7 +195,7 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
               {note ? <span className="flex-none font-mono text-[9.5px] uppercase tracking-[.08em] text-[color:var(--fg-faint)]">{note}</span> : null}
               {cents1 !== null ? <span className="flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{formatCents(cents1)}</span> : null}
               {onRemove && !c.agreed && c.change !== "removed" ? (
-                <button type="button" data-testid="trade-remove" aria-label={t.takeOutAria(shortName(c.name))} onClick={() => onRemove(c.oracleId)}
+                <button type="button" data-testid="trade-remove" aria-label={t.takeOutAria(shortName(c.name))} onClick={(e) => takeOut(e.currentTarget, c.oracleId)}
                   className="-mr-[10px] grid h-[44px] w-[44px] flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-[color:var(--fg-muted)] md:-mr-[6px] md:h-[36px] md:w-[36px]">
                   <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
@@ -197,12 +208,12 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
   );
 }
 
-function Side({ testid, label, cards, was, cents, steady, reserveWas, reserveCaption, open, listId, spoken, onToggle, tileRef }: {
+function Side({ testid, label, cards, was, cents, steady, reserveWas, reserveCaption, open, listId, spoken, onToggle, tileRef, onOverflow }: {
   testid: string; label: ReactNode; cards: readonly BoxCard[]; was: number | null | undefined; cents: TradePrices["cents"];
   /** Composing: the four rows are drawn filled or empty, so picking a card moves nothing below the box (addendum B1). */
   steady: boolean; reserveWas: boolean; reserveCaption: boolean;
   /** The +N tile's list press: open, what its name says, and its ref (focus goes back to it). */
-  open: boolean; listId: string; spoken: string | PersonParts; onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>;
+  open: boolean; listId: string; spoken: string | PersonParts; onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>; onOverflow: (has: boolean) => void;
 }) {
   // A taken-out card is drawn but no longer counts.
   const s = sideSum(cards.filter((c) => c.change !== "removed"), cents);
@@ -215,7 +226,7 @@ function Side({ testid, label, cards, was, cents, steady, reserveWas, reserveCap
   return (
     <div data-testid={testid} className={CELL}>
       <span className={LABEL}>{label}</span>
-      {cards.length ? <CardRow cards={cards} reserve={reserveCaption} open={open} listId={listId} spoken={spoken} onToggle={onToggle} tileRef={tileRef} /> : slot}
+      {cards.length ? <CardRow cards={cards} reserve={reserveCaption} open={open} listId={listId} spoken={spoken} onToggle={onToggle} tileRef={tileRef} onOverflow={onOverflow} /> : slot}
       {s.n > 0 || steady ? (
         <div className="mt-[2px] flex flex-col gap-[3px]">
           <span className={`flex items-baseline gap-[8px] ${steady ? "h-[22px]" : ""}`}>
@@ -275,9 +286,24 @@ export function TradeBox(props: TradeBoxProps) {
   const themTile = useRef<HTMLButtonElement>(null);
   const youTile = useRef<HTMLButtonElement>(null);
   const sideCards = { them: fromThem, you: fromYou };
-  if (open && sideCards[open].length === 0) setOpen(null);
+  // Each side says whether it draws a +N tile. The list stands for that tile, so it closes with the tile or with its side's last card.
+  const [tiled, setTiled] = useState({ them: false, you: false });
+  const setThemTiled = useCallback((has: boolean) => setTiled((t0) => (t0.them === has ? t0 : { ...t0, them: has })), []);
+  const setYouTiled = useCallback((has: boolean) => setTiled((t0) => (t0.you === has ? t0 : { ...t0, you: has })), []);
+  const listOpen = open && sideCards[open].length > 0 && tiled[open] ? open : null;
+  if (open && !listOpen) setOpen(null);
+  const sides = useRef<HTMLDivElement>(null);
+  const listWas = useRef<"them" | "you" | null>(null);
+  const closedByPress = useRef(false);
+  useEffect(() => {
+    // The list went away without a press of its own (the tile left, or its side emptied): focus lands on the sides, never on the page.
+    if (listWas.current && !listOpen && !closedByPress.current) sides.current?.focus({ preventScroll: true });
+    if (!listOpen) closedByPress.current = false;
+    listWas.current = listOpen;
+  }, [listOpen]);
   const toggleList = (side: "them" | "you") => {
     const next = open === side ? null : side;
+    if (!next) closedByPress.current = true;
     setOpen(next);
     if (next) requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
     else requestAnimationFrame(() => (side === "them" ? themTile : youTile).current?.focus({ preventScroll: true }));
@@ -311,7 +337,7 @@ export function TradeBox(props: TradeBoxProps) {
       foot = (
         <div className={PRESS_ROW}>
           {both ? (
-            <PrimaryButton data-testid="trade-send" disabled={held} aria-busy={busy === "send" || undefined} onClick={() => { setOpen(null); props.onSend?.(); }} className={`${ACTION_SIZE} font-medium`}>
+            <PrimaryButton data-testid="trade-send" disabled={held} aria-busy={busy === "send" || undefined} onClick={() => { closedByPress.current = true; setOpen(null); props.onSend?.(); }} className={`${ACTION_SIZE} font-medium`}>
               {state === "counterDraft" ? t.sendCounter : state === "askBack" ? t.sendAskBack : t.send}
             </PrimaryButton>
           ) : null}
@@ -405,16 +431,16 @@ export function TradeBox(props: TradeBoxProps) {
     <DeckBox className={`!mt-0 md:!mt-0 ${wash}`} data-testid="trade-box" data-trade-state={state}>
       <DeckBoxBand title={<PersonText text={band(state, props.status, friend)} />}
         aside={aside ? <span className="min-w-0 truncate font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{aside}</span> : undefined} />
-      <div className="grid grid-cols-2">
+      <div ref={sides} tabIndex={-1} data-testid="trade-sides" className="grid grid-cols-2 outline-none">
         <Side testid="trade-side-them" label={<PersonText text={t.side.them(friend)} />} cards={fromThem} was={was?.them} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
-          open={open === "them"} listId={listId} spoken={t.showAll.them(fromThem.length, friend)} onToggle={() => toggleList("them")} tileRef={themTile} />
+          open={listOpen === "them"} listId={listId} spoken={t.showAll.them(fromThem.length, friend)} onToggle={() => toggleList("them")} tileRef={themTile} onOverflow={setThemTiled} />
         <Side testid="trade-side-you" label={t.side.you} cards={fromYou} was={was?.you} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
-          open={open === "you"} listId={listId} spoken={t.showAll.you(fromYou.length)} onToggle={() => toggleList("you")} tileRef={youTile} />
+          open={listOpen === "you"} listId={listId} spoken={t.showAll.you(fromYou.length)} onToggle={() => toggleList("you")} tileRef={youTile} onOverflow={setYouTiled} />
       </div>
-      {open ? (
-        <SideList id={listId} panel={panel} cards={sideCards[open]} cents={prices.cents} onClose={() => toggleList(open)}
-          head={<PersonText text={open === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />}
-          onRemove={steady && props.onRemove ? (id) => props.onRemove?.(open, id) : undefined} />
+      {listOpen ? (
+        <SideList id={listId} panel={panel} cards={sideCards[listOpen]} cents={prices.cents} onClose={() => toggleList(listOpen)}
+          head={<PersonText text={listOpen === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />}
+          onRemove={steady && props.onRemove ? (id) => props.onRemove?.(listOpen, id) : undefined} />
       ) : null}
       {state === "askBack" && agreed ? (
         <p className="m-0 px-[14px] pb-[8px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:px-[16px]">

@@ -146,6 +146,8 @@ async function boxLegs(page, touch, tag, kind) {
     await press(page, touch, page.locator(`${SHEET} [data-testid="trade-remove"]`).first());
     await page.waitForTimeout(300);
     const after = { total: await totalOf(), crosses: await count(page, `${SHEET} [data-testid="trade-remove"]`) };
+    const focused = await page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? "");
+    report(`${tag} ${kind.name}: focus moves to the next × after a take-out`, focused === "trade-remove", `focus on "${focused}"`);
     report(`${tag} ${kind.name}: × takes the card out of its side`, after.total < before.total && after.crosses === before.crosses - 1, `total ${before.total} to ${after.total}, × ${before.crosses} to ${after.crosses}, took "${name}"`);
   }
   await press(page, touch, page.locator('[data-testid="trade-list-close"]'));

@@ -2,7 +2,8 @@
 // The trade box's feet (friend trades PR 5): their offer with a card gone draws Yes but holds it, while No and
 // Counter stay pressable; Counter's accessible name says whose offer it counters; and the traded day is the
 // calendar day of the reader's zone.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy } from "../../lib/copy/trades";
 import { named } from "../../lib/person-name/mint";
@@ -144,6 +145,34 @@ describe("many cards on one side (addendum many-cards)", () => {
     expect(screen.getByTestId("trade-list")).toBeInTheDocument();
     rerender(<TradeBox {...box({ state: "draft", fromThem: [], onRemove: vi.fn() })} />);
     expect(screen.queryByTestId("trade-list")).toBeNull();
+  });
+
+  // A composing box whose picks live in state, so a × really takes the card out.
+  function Composing({ n }: { n: number }) {
+    const [cards, setCards] = useState(() => many(n));
+    return <TradeBox {...box({ state: "draft", fromThem: cards, onRemove: (_side, id) => setCards((c) => c.filter((x) => x.oracleId !== id)) })} />;
+  }
+  const focusedTakeOut = () => (document.activeElement as HTMLElement | null)?.getAttribute("aria-label");
+
+  it("hands focus to the next card's × after a take-out, and to the previous one from the last", async () => {
+    render(<Composing n={6} />);
+    fireEvent.click(screen.getByTestId("trade-more"));
+    fireEvent.click(screen.getAllByTestId("trade-remove")[1]);
+    await waitFor(() => expect(focusedTakeOut()).toBe(tradeCopy.takeOutAria("Card 2")));
+    const last = screen.getAllByTestId("trade-remove");
+    fireEvent.click(last[last.length - 1]);
+    await waitFor(() => expect(focusedTakeOut()).toBe(tradeCopy.takeOutAria("Card 4")));
+  });
+
+  it("closes the list with its tile, keeps aria-expanded true until then, and lands focus on the sides", async () => {
+    render(<Composing n={3} />);
+    const tile = screen.getByTestId("trade-more");
+    fireEvent.click(tile);
+    expect(screen.getByTestId("trade-more")).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getAllByTestId("trade-remove")[0]);
+    expect(screen.queryByTestId("trade-more")).toBeNull();
+    expect(screen.queryByTestId("trade-list")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("trade-sides")));
   });
 
   it("keeps the card from shrinking in a flex row (C0)", () => {
