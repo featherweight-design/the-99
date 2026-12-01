@@ -48,17 +48,17 @@ describe("seatStranger and seatDisplayName", () => {
 
   it("masks a non-friend at a pod-less table to initials", () => {
     expect(seatStranger(base, VIEWER)).toBe(true);
-    expect(seatDisplayName(base, VIEWER)).toBe("MP");
+    expect(seatDisplayName(base, base.displayName, VIEWER)).toBe("MP");
   });
 
   it("falls back to the stranger word when the name has no letter or digit, so the seat still labels a game", () => {
-    expect(seatDisplayName({ ...base, displayName: "🦉 🌙" }, VIEWER)).toBe(ruleZeroCopy.seat.stranger);
+    expect(seatDisplayName(base, "🦉 🌙", VIEWER)).toBe(ruleZeroCopy.seat.stranger);
   });
 
   it("keeps the full name for a friend, the viewer, or any seat at a pod table", () => {
-    expect(seatDisplayName({ ...base, friend: "user_max" }, VIEWER)).toBe("Max Power");
-    expect(seatDisplayName({ ...base, userId: VIEWER }, VIEWER)).toBe("Max Power");
-    expect(seatDisplayName({ ...base, podId: "d0000000-0000-4000-8000-000000000001" }, VIEWER)).toBe("Max Power");
+    expect(seatDisplayName({ ...base, friend: "user_max" }, base.displayName, VIEWER)).toBe("Max Power");
+    expect(seatDisplayName({ ...base, userId: VIEWER }, base.displayName, VIEWER)).toBe("Max Power");
+    expect(seatDisplayName({ ...base, podId: "d0000000-0000-4000-8000-000000000001" }, base.displayName, VIEWER)).toBe("Max Power");
     expect(seatStranger({ ...base, podId: "d0000000-0000-4000-8000-000000000001" }, VIEWER)).toBe(false);
   });
 });

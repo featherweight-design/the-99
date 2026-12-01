@@ -157,7 +157,7 @@ type GrantNames = { podId: string | null; setBy: string; setByName: string | nul
  */
 export function grantNamesSeen<T extends GrantNames>(row: T, viewerId: string): T {
   const seen = (userId: string | null, name: string | null, friend: string | null) =>
-    userId === null || name === null ? name : seatDisplayName({ podId: row.podId, userId, friend, displayName: name }, viewerId);
+    userId === null || name === null ? name : seatDisplayName({ podId: row.podId, userId, friend }, name, viewerId);
   return { ...row, setByName: seen(row.setBy, row.setByName, row.setterFriend), closerName: seen(row.closedBy, row.closerName, row.closerFriend) };
 }
 
@@ -391,7 +391,7 @@ async function readTable<R = null>(
     for (const r of rows) {
       const base = {
         seat: r.seat,
-        displayName: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, viewerId)),
+        displayName: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, r.displayName, viewerId)),
         publicId: r.friend !== null ? r.publicId : null,
         you: r.userId === viewerId,
         podOwner: r.userId === table.podOwner,
@@ -616,7 +616,7 @@ export async function loadClosedTableWith<R>(viewerId: string, tableId: unknown,
     setBy: table.setBy === viewerId || table.setByName === null ? null : named(table.setByName),
     how: closedHow(viewerId, table),
     faces: rows.map((r) => ({
-      name: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, viewerId)),
+      name: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, r.displayName, viewerId)),
       artCropUri: (r.deckId ? art.get(r.deckId)?.commander : null) ?? r.commanderArt,
     })),
     loggedAt,

@@ -215,7 +215,7 @@ export function prefillFrom(
     result: resultFor(rows, placed, viewerId),
     seats: rows.filter((r) => r.userId !== viewerId).map((r) => ({
       seat: r.seat,
-      name: named(seatDisplayName(r, viewerId)),
+      name: named(seatDisplayName(r, r.displayName, viewerId)),
       deckName: r.deckId === null || r.deckName === null ? null : named(r.deckName),
       commanderName: r.deckId === null ? null : r.commanderName,
       artCropUri: r.deckId === null ? null : r.commanderArt,
@@ -279,7 +279,7 @@ export function resolveSeatsFrom(
       continue;
     }
     // A non-friend at a pod-less table is logged by the initials the form drew, never the name it hid.
-    const label = seatLabel(seatDisplayName(r, viewerId));
+    const label = seatLabel(seatDisplayName(r, r.displayName, viewerId));
     const commander = r.deckId === null ? null : r.commanderOracleId;
     if (label === null && commander === null) return null;
     out.push({ kind: "other", commander, partner: r.deckId === null ? null : r.partnerOracleId, label });

@@ -74,6 +74,6 @@ export function seatStranger(r: { podId: string | null; userId: string; friend: 
  * Pure: the name a seat draws for the viewer: a stranger's initials only (`seatStranger`), so the name never leaves the
  * server; "A player" when the name has no letter or digit to take, so the seat still labels a logged game.
  */
-export function seatDisplayName(r: { podId: string | null; userId: string; friend: string | null; displayName: string }, viewerId: string): string {
-  return seatStranger(r, viewerId) ? faceInitials(r.displayName) || ruleZeroCopy.seat.stranger : r.displayName;
+export function seatDisplayName(r: { podId: string | null; userId: string; friend: string | null }, displayName: string, viewerId: string): string {
+  return seatStranger(r, viewerId) ? faceInitials(displayName) || ruleZeroCopy.seat.stranger : displayName;
 }

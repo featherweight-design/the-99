@@ -274,6 +274,5 @@ export function loggerOf(row: LoggerRow, viewerId: string): GameLogged {
   const at = new Date(row.at);
   if (row.userId === viewerId) return { seat: row.seat, at, you: true };
   if (row.displayName === null) return { seat: row.seat, at, you: false, publicId: null, name: null };
-  const seen = { ...row, displayName: row.displayName };
-  return { seat: row.seat, at, you: false, publicId: seatStranger(seen, viewerId) ? null : row.publicId, name: named(seatDisplayName(seen, viewerId)) };
+  return { seat: row.seat, at, you: false, publicId: seatStranger(row, viewerId) ? null : row.publicId, name: named(seatDisplayName(row, row.displayName, viewerId)) };
 }

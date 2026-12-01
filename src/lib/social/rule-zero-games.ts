@@ -87,7 +87,7 @@ export async function tableGamesIn(tx: Tx, viewerId: string, tableId: string): P
       resultPlacesQuery(tableId, viewerId, g.startedAt, tx, true),
     ]);
     // A non-friend at a pod-less table is drawn by initials, in the heading as on the seats (`seatDisplayName`).
-    const rows = read.map((r) => ({ ...r, displayName: seatDisplayName(r, viewerId) }));
+    const rows = read.map((r) => ({ ...r, displayName: seatDisplayName(r, r.displayName, viewerId) }));
     const mine = rows.find((r) => r.userId === viewerId);
     if (!mine || mine.deckId === null || mine.deckName === null) continue;
     out.push({
