@@ -24,7 +24,8 @@ export type SeatNotice = {
   tableId: string;
   /** Who set the table: another reader, so branded. */
   host: ThirdPartyName;
-  podName: ThirdPartyName;
+  /** The table's pod, or null at a pod-less (friends) table: the notice then says only who seated you. */
+  podName: ThirdPartyName | null;
   /** The viewer's OWN seated deck's name, or null while the seat waits for a pick. */
   deckName: string | null;
   /** When the viewer was seated (their seat's `changed_at`). */
@@ -50,7 +51,7 @@ export function unseenSeatNoticesQuery(viewerId: string, tableIds?: readonly str
     })
     .from(ruleZeroTables)
     .innerJoin(noticeSeat, and(eq(noticeSeat.tableId, ruleZeroTables.id), eq(noticeSeat.userId, viewerId), isNull(noticeSeat.noticeSeenAt)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(noticeHost, eq(noticeHost.userId, ruleZeroTables.setBy))
     .leftJoin(noticeDeck, and(eq(noticeDeck.id, noticeSeat.deckId), eq(noticeDeck.userId, viewerId)))
     .where(and(tableOpen, inTableCircle(sql`${viewerId}`), ne(ruleZeroTables.setBy, viewerId), tableIds ? inArray(ruleZeroTables.id, [...tableIds]) : undefined))
@@ -60,7 +61,7 @@ export function unseenSeatNoticesQuery(viewerId: string, tableIds?: readonly str
 export async function unseenSeatNotices(viewerId: string, tableIds?: readonly string[], q: Reader = db): Promise<SeatNotice[]> {
   if (tableIds && tableIds.length === 0) return [];
   const rows = await unseenSeatNoticesQuery(viewerId, tableIds, q);
-  return rows.map((r) => ({ tableId: r.tableId, host: named(r.hostName), podName: named(r.podName), deckName: r.deckName, since: r.since }));
+  return rows.map((r) => ({ tableId: r.tableId, host: named(r.hostName), podName: r.podName === null ? null : named(r.podName), deckName: r.deckName, since: r.since }));
 }
 
 /**

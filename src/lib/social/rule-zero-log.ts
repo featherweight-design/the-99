@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { inTableCircle, seatPlayer, tableKept, tableLoggable } from "./rule-zero-open";
+import { inTableCircle, seatDeckSeen, seatDisplayName, seatPlayer, tableKept, tableLoggable } from "./rule-zero-open";
 import { cards, decks, friendLinks, pods, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
 // `SEAT_LABEL_MAX` is `OPPONENT_LABEL_MAX`: that module is read only by the game log's own (game-opponents.test.ts).
 import type { ThirdPartyName } from "../person-name/brand";
@@ -34,7 +34,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /** One other seat as the log form draws it. Nothing in it names a deck, a player's `publicId` or an account. */
 export type TablePrefillSeat = {
   seat: number;
-  /** The seat player's display name, another reader's. */
+  /** The seat player's display name, another reader's (initials only for a non-friend at a pod-less table). */
   name: ThirdPartyName;
   /** Null while the seat waits for its player's deck. */
   deckName: ThirdPartyName | null;
@@ -46,7 +46,8 @@ export type TablePrefillSeat = {
 export type TablePrefill = {
   /** What the save hands back: the table, the seating the prefill was drawn from, and the tracked game it fills in (its id in epoch milliseconds, null with no tracked game). */
   table: { id: string; seating: string; game: number | null };
-  podName: ThirdPartyName;
+  /** Null at a pod-less (friends) table. */
+  podName: ThirdPartyName | null;
   /** Every seat the grant returns, the viewer's own included. */
   podSize: number;
   /** Every seat but the viewer's, in seat order. */
@@ -83,18 +84,20 @@ export function tableSeatsQuery(viewerId: string, tableId: string, q: Pick<typeo
       partnerOracleId: decks.partnerOracleId,
       commanderName: commanderOf.name,
       commanderArt: commanderOf.artCropUri,
+      podId: ruleZeroTables.podId,
       podName: pods.name,
     })
     .from(ruleZeroSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroSeats.userId)))
     // The seat's deck only while it is the seat player's own and their deck rules let friends see it, as the table
     // read draws it (`seatDeckVisible`): a deck hidden since the pick prefills and logs as no deck.
     .leftJoin(userPrefs, eq(userPrefs.userId, ruleZeroSeats.userId))
-    .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), seatDeckVisible(viewerId, ruledOwners)))
+    // And at a pod-less table only the viewer's own or a friend's (`seatDeckSeen`): a non-friend logs as no deck.
+    .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), seatDeckVisible(viewerId, ruledOwners), seatDeckSeen(viewerId, ruleZeroSeats.userId, viewerFriend.friendUserId)))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
     .where(and(eq(ruleZeroSeats.tableId, tableId), tableLoggable, inTableCircle(sql`${viewerId}`), inTableCircle(seatPlayer)))
     .orderBy(asc(ruleZeroSeats.seat));
@@ -122,17 +125,18 @@ export function resultSeatsQuery(viewerId: string, tableId: string, game: Date, 
       partnerOracleId: decks.partnerOracleId,
       commanderName: commanderOf.name,
       commanderArt: commanderOf.artCropUri,
+      podId: ruleZeroTables.podId,
       podName: pods.name,
     })
     .from(ruleZeroResultSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroResultSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
     .innerJoin(viewerPlayed, and(eq(viewerPlayed.tableId, ruleZeroTables.id), eq(viewerPlayed.startedAt, ruleZeroResultSeats.startedAt), eq(viewerPlayed.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroResultSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroResultSeats.userId)))
     .leftJoin(userPrefs, eq(userPrefs.userId, ruleZeroResultSeats.userId))
-    .leftJoin(decks, and(eq(decks.id, ruleZeroResultSeats.deckId), eq(decks.userId, ruleZeroResultSeats.userId), seatDeckVisible(viewerId, ruledOwners)))
+    .leftJoin(decks, and(eq(decks.id, ruleZeroResultSeats.deckId), eq(decks.userId, ruleZeroResultSeats.userId), seatDeckVisible(viewerId, ruledOwners), seatDeckSeen(viewerId, ruleZeroResultSeats.userId, viewerFriend.friendUserId)))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
     .where(and(eq(ruleZeroResultSeats.tableId, tableId), eq(ruleZeroResultSeats.startedAt, game), tableKept, inTableCircle(sql`${viewerId}`), inTableCircle(sql`${ruleZeroResultSeats.userId}`), includeLogged ? undefined : notLoggedSince(tableId, viewerId)))
     .orderBy(asc(ruleZeroResultSeats.seat));
@@ -205,13 +209,13 @@ export function prefillFrom(
   if (!mine || mine.deckId !== deckId) return null;
   return {
     table: { id: tableId, seating: seatingHash(tableId, rows), game: gameMs },
-    podName: named(mine.podName),
+    podName: mine.podName === null ? null : named(mine.podName),
     // The game's size: a result counts every player who played, a drawn seat or not (one who left the pod is not drawn).
     podSize: placed.length > 0 ? placed.length : rows.length,
     result: resultFor(rows, placed, viewerId),
     seats: rows.filter((r) => r.userId !== viewerId).map((r) => ({
       seat: r.seat,
-      name: named(r.displayName),
+      name: named(seatDisplayName(r, viewerId)),
       deckName: r.deckId === null || r.deckName === null ? null : named(r.deckName),
       commanderName: r.deckId === null ? null : r.commanderName,
       artCropUri: r.deckId === null ? null : r.commanderArt,
@@ -274,7 +278,8 @@ export function resolveSeatsFrom(
       out.push({ kind: "friend", friend: r.publicId, deck: r.deckId });
       continue;
     }
-    const label = seatLabel(r.displayName);
+    // A non-friend at a pod-less table is logged by the initials the form drew, never the name it hid.
+    const label = seatLabel(seatDisplayName(r, viewerId));
     const commander = r.deckId === null ? null : r.commanderOracleId;
     if (label === null && commander === null) return null;
     out.push({ kind: "other", commander, partner: r.deckId === null ? null : r.partnerOracleId, label });

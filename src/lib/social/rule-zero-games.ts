@@ -17,7 +17,7 @@ import { named } from "../person-name/mint";
 import { ruledSeatOwnersOf } from "./rule-zero";
 import { ownedDeckArt } from "./rule-zero-art";
 import { resultSeatsQuery } from "./rule-zero-log";
-import { tableKept } from "./rule-zero-open";
+import { seatDisplayName, tableKept } from "./rule-zero-open";
 import { gameMsOf, resultPlacesQuery } from "./rule-zero-result";
 
 /** `tableKept`'s week (`interval '7 days'`; the database runs in UTC, so a week is 7 x 24 hours). */
@@ -82,10 +82,12 @@ export async function tableGamesIn(tx: Tx, viewerId: string, tableId: string): P
   const ruled = await ruledSeatOwnersOf(viewerId, tableId, tx);
   const out: { game: Omit<TableGame, "seats">; rows: Awaited<ReturnType<typeof resultSeatsQuery>>; placed: { userId: string; place: number }[] }[] = [];
   for (const g of played) {
-    const [rows, placed] = await Promise.all([
+    const [read, placed] = await Promise.all([
       resultSeatsQuery(viewerId, tableId, g.startedAt, tx, ruled, true),
       resultPlacesQuery(tableId, viewerId, g.startedAt, tx, true),
     ]);
+    // A non-friend at a pod-less table is drawn by initials, in the heading as on the seats (`seatDisplayName`).
+    const rows = read.map((r) => ({ ...r, displayName: seatDisplayName(r, viewerId) }));
     const mine = rows.find((r) => r.userId === viewerId);
     if (!mine || mine.deckId === null || mine.deckName === null) continue;
     out.push({

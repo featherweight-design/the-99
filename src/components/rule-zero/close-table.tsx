@@ -19,7 +19,7 @@ import { SteadyLabel } from "../ui/steady-label";
 
 const copy = ruleZeroCopy.close;
 
-export function CloseTable({ podName, run }: { podName: ThirdPartyName; run: () => Promise<boolean> }) {
+export function CloseTable({ podName, run }: { podName: ThirdPartyName | null; run: () => Promise<boolean> }) {
   const wide = useMinWidth("(min-width: 768px)");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -87,7 +87,7 @@ function ConfirmSheet({
   children,
 }: {
   busy: boolean;
-  podName: ThirdPartyName;
+  podName: ThirdPartyName | null;
   anchorRef: React.RefObject<HTMLElement | null>;
   onDismiss: () => void;
   children: React.ReactNode;

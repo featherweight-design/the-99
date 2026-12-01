@@ -33,6 +33,12 @@ describe("seatsQuery", () => {
     expect(prefs).toBeLessThan(ruled.sql.indexOf('left join "decks"'));
   });
 
+  it("at a pod-less table draws a seat's deck only for the viewer or a friend (F1)", () => {
+    expect(ruled.sql).toContain(`("rule_zero_tables"."pod_id" is not null or "rule_zero_seats"."user_id" = $`);
+    expect(ruled.sql).toContain(`or "viewer_friend"."friend_user_id" is not null)`);
+    expect(ruled.sql.indexOf('"viewer_friend" on')).toBeLessThan(ruled.sql.indexOf('left join "decks"'));
+  });
+
   it("with no owner's switch on, draws every seated deck as shipped", () => {
     expect(seatsQuery(VIEWER, TABLE, db).toSQL().sql).not.toContain("hidden_from_friends");
   });
@@ -45,6 +51,11 @@ describe("tableGrantQuery", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
     expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
     expect(q.sql).not.toContain("viewer_in");
+  });
+
+  it("joins the pod left, so a pod-less table still opens", () => {
+    expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+    expect(q.sql).not.toContain(`inner join "pods"`);
   });
 
   it("decides open by the database's clock, qualified to the table", () => {

@@ -28,6 +28,9 @@ describe("unseenSeatNoticesQuery", () => {
 
   it("takes the host from the setter's profile and the deck from the viewer's own deck only", () => {
     expect(q.sql).toContain(`inner join "social_profiles" "notice_host" on "notice_host"."user_id" = "rule_zero_tables"."set_by"`);
+    // A pod-less (friends) table still sends its notice, with no pod name.
+    expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+    expect(q.sql).not.toContain(`inner join "pods"`);
     expect(q.sql).toContain(`left join "decks" "notice_deck" on ("notice_deck"."id" = "notice_seat"."deck_id" and "notice_deck"."user_id" =`);
   });
 

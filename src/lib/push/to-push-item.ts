@@ -16,13 +16,13 @@ import type { PushItem } from "./message";
 
 /** A seat notice as a push item: a notification is not a page, so this is a server-side reveal of the host and the pod (like the feed's friend). */
 export function seatPushItem(notice: SeatNotice, key: string, batch: string): PushItem {
-  return { kind: SEAT_PUSH_KIND, key, batch, tableId: notice.tableId, host: reveal(notice.host), pod: reveal(notice.podName), deck: notice.deckName };
+  return { kind: SEAT_PUSH_KIND, key, batch, tableId: notice.tableId, host: reveal(notice.host), pod: notice.podName === null ? null : reveal(notice.podName), deck: notice.deckName };
 }
 
 /** A game to log as a push item: the pod and the winner are revealed server-side, as the seat notice's host is. */
 export function logPushItem(game: HomeLogGame, key: string): PushItem {
   const result: LogResult = game.result.kind === "you" ? { kind: "you", winner: "You" } : game.result.kind === "won" ? { kind: "won", winner: reveal(game.result.name) } : { kind: game.result.kind };
-  return { kind: LOG_PUSH_KIND, key, batch: game.tableId, tableId: game.tableId, gameMs: game.gameMs, deckId: game.deckId, deck: game.deckName, pod: reveal(game.podName), result };
+  return { kind: LOG_PUSH_KIND, key, batch: game.tableId, tableId: game.tableId, gameMs: game.gameMs, deckId: game.deckId, deck: game.deckName, pod: game.podName === null ? null : reveal(game.podName), result };
 }
 
 export function toPushItem(view: FeedView, batch: string): PushItem | null {

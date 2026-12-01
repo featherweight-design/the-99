@@ -32,7 +32,7 @@ import { ownedDeckArt } from "./rule-zero-art";
 import { tableGamesIn, type TableGame } from "./rule-zero-games";
 import { ruledSeatOwnersOf, SEATS_MAX, seatDeckVisible } from "./rule-zero";
 import { isUuid } from "./rules";
-import { inTableCircle, seatPlayer, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
+import { inTableCircle, seatDeckSeen, seatDisplayName, seatPlayer, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -83,7 +83,8 @@ export type TableSeat = {
 
 export type TableView = {
   tableId: string;
-  podName: ThirdPartyName;
+  /** The table's pod, or null at a pod-less (friends) table. */
+  podName: ThirdPartyName | null;
   closesAt: Date;
   setByYou: boolean;
   /** The setter's display name, or null when they no longer have a profile. */
@@ -134,7 +135,8 @@ export function tableGrantQuery(viewerId: string, tableId: string, q: Pick<typeo
     })
     .from(ruleZeroTables)
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    // Left: a pod-less (friends) table has no pod, and draws with no pod name.
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroTables.setBy))
     .leftJoin(closer, eq(closer.userId, ruleZeroTables.closedBy))
     .where(and(eq(ruleZeroTables.id, tableId), closed ? tableEnded : tableOpen, inTableCircle(sql`${viewerId}`)));
@@ -152,6 +154,7 @@ export function seatsQuery(viewerId: string, tableId: string, q: Pick<typeof db,
     .select({
       seat: ruleZeroSeats.seat,
       userId: ruleZeroSeats.userId,
+      podId: ruleZeroTables.podId,
       changedAt: ruleZeroSeats.changedAt,
       displayName: socialProfiles.displayName,
       publicId: socialProfiles.publicId,
@@ -171,7 +174,8 @@ export function seatsQuery(viewerId: string, tableId: string, q: Pick<typeof db,
     // The seat player's deck rules, joined ahead of the deck that reads them (the seat's player is the deck's owner).
     .leftJoin(userPrefs, eq(userPrefs.userId, ruleZeroSeats.userId))
     // The seat's deck only while it is the seat player's own: `setSeatDeck` and setup write nothing else.
-    .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), visible))
+    // And at a pod-less table, only the viewer's own seat's or a friend's (`seatDeckSeen`): a non-friend shows no deck.
+    .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), visible, seatDeckSeen(viewerId, ruleZeroSeats.userId, viewerFriend.friendUserId)))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
     .leftJoin(partnerOf, eq(partnerOf.oracleId, decks.partnerOracleId))
     .where(and(eq(ruleZeroSeats.tableId, tableId), inTableCircle(seatPlayer)))
@@ -367,7 +371,7 @@ async function readTable<R = null>(
     for (const r of rows) {
       const base = {
         seat: r.seat,
-        displayName: r.userId === viewerId ? r.displayName : named(r.displayName),
+        displayName: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, viewerId)),
         publicId: r.friend !== null ? r.publicId : null,
         you: r.userId === viewerId,
         podOwner: r.userId === table.podOwner,
@@ -415,7 +419,7 @@ async function readTable<R = null>(
       : [];
     const view: TableView = {
       tableId,
-      podName: named(table.podName),
+      podName: table.podName === null ? null : named(table.podName),
       closesAt: table.closesAt,
       setByYou: table.setBy === viewerId,
       setBy: table.setByName === null ? null : named(table.setByName),
@@ -540,7 +544,7 @@ export type ClosedHow =
   | { kind: "morning"; at: Date };
 
 /** What the closed page (L4, H3) draws: the table's id and the viewer's seated deck (Log this game's link while a host-closed table is `logOpen`), the pod, who set the table (null when the viewer did), how it ended, and the seated faces. */
-export type ClosedTable = { tableId: string; viewerDeckId: string | null; /** The viewer's seated deck's name, for C2's `Your game with {deck}`. */ viewerDeckName: string | null; /** Past the keep window (`tableKept` is false) while the row still exists: nothing fills in now, and the page says so (log reminder C2). */ pastKept: boolean; /** The table's 6 am: when its night ended, whoever closed it sooner. */ endedAt: Date; podName: ThirdPartyName; setBy: ThirdPartyName | null; how: ClosedHow; faces: { name: string | ThirdPartyName; artCropUri: string | null }[]; loggedAt: Date | null; /** The viewer's games at the table, newest first, each with whether it is logged (log reminder C1, L1). */ games: TableGame[] };
+export type ClosedTable = { tableId: string; viewerDeckId: string | null; /** The viewer's seated deck's name, for C2's `Your game with {deck}`. */ viewerDeckName: string | null; /** Past the keep window (`tableKept` is false) while the row still exists: nothing fills in now, and the page says so (log reminder C2). */ pastKept: boolean; /** The table's 6 am: when its night ended, whoever closed it sooner. */ endedAt: Date; /** Null at a pod-less (friends) table. */ podName: ThirdPartyName | null; setBy: ThirdPartyName | null; how: ClosedHow; faces: { name: string | ThirdPartyName; artCropUri: string | null }[]; loggedAt: Date | null; /** The viewer's games at the table, newest first, each with whether it is logged (log reminder C1, L1). */ games: TableGame[] };
 
 /** The viewer's own latest game logged from the table: their own rows only, so no grant beyond the caller's. */
 export async function loggedFromTableIn(q: Pick<typeof db, "select">, viewerId: string, tableId: string): Promise<Date | null> {
@@ -587,11 +591,11 @@ export async function loadClosedTableWith<R>(viewerId: string, tableId: unknown,
     viewerDeckName: rows.find((r) => r.userId === viewerId)?.deckName ?? null,
     pastKept: !table.loggable,
     endedAt: table.closesAt,
-    podName: named(table.podName),
+    podName: table.podName === null ? null : named(table.podName),
     setBy: table.setBy === viewerId || table.setByName === null ? null : named(table.setByName),
     how: closedHow(viewerId, table),
     faces: rows.map((r) => ({
-      name: r.userId === viewerId ? r.displayName : named(r.displayName),
+      name: r.userId === viewerId ? r.displayName : named(seatDisplayName(r, viewerId)),
       artCropUri: (r.deckId ? art.get(r.deckId)?.commander : null) ?? r.commanderArt,
     })),
     loggedAt,

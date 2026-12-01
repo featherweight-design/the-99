@@ -29,7 +29,7 @@ export async function markSeatNoticeSeenAction(tableId: unknown): Promise<boolea
 }
 
 /** What the in-app seat toast draws: the table, and who seated the viewer where. Names stay branded; no Clerk id. `since` (ms) is when the seat last changed: a re-seat re-arms a notice the reader had dismissed. */
-export type SeatToastNotice = { tableId: string; host: ThirdPartyName; podName: ThirdPartyName; since: number };
+export type SeatToastNotice = { tableId: string; host: ThirdPartyName; /** Null at a pod-less (friends) table. */ podName: ThirdPartyName | null; since: number };
 
 /**
  * The viewer's unseen seat notices, for the toast host in the shell (Rule 0 revisions, item 6). Read on mount, on a navigation, on

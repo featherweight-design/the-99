@@ -16,7 +16,7 @@ const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
 const row = (over: Partial<TableSeatRow>): TableSeatRow => ({
   seat: 1, userId: VIEWER, displayName: "Hugh", publicId: "p0000000-0000-4000-8000-000000000001", friend: null,
   deckId: MY_DECK, deckName: "Ghalta Stompy", commanderOracleId: "c0000000-0000-4000-8000-000000000001", partnerOracleId: null,
-  commanderName: "Fixture Titan, Fixture Hunger", commanderArt: "https://art/ghalta.jpg", podName: "Thursday night", ...over,
+  commanderName: "Fixture Titan, Fixture Hunger", commanderArt: "https://art/ghalta.jpg", podId: "d0000000-0000-4000-8000-000000000001", podName: "Thursday night", ...over,
 });
 
 const ROWS: TableSeatRow[] = [
@@ -44,8 +44,15 @@ describe("tableSeatsQuery", () => {
     expect(q.sql).not.toContain("closed_at");
   });
 
-  it("reads a seat's deck only while it is that seat player's own", () => {
-    expect(q.sql).toContain(`left join "decks" on ("decks"."id" = "rule_zero_seats"."deck_id" and "decks"."user_id" = "rule_zero_seats"."user_id")`);
+  it("reads a seat's deck only while it is that seat player's own, and at a pod-less table only the viewer's or a friend's (F1)", () => {
+    expect(q.sql).toContain(`left join "decks" on ("decks"."id" = "rule_zero_seats"."deck_id" and "decks"."user_id" = "rule_zero_seats"."user_id" and ("rule_zero_tables"."pod_id" is not null or "rule_zero_seats"."user_id" = $`);
+    expect(q.sql).toContain(`or "viewer_friend"."friend_user_id" is not null))`);
+    expect(q.sql.indexOf('"viewer_friend" on')).toBeLessThan(q.sql.indexOf('left join "decks"'));
+  });
+
+  it("joins the pod left, so a pod-less table still draws its seats", () => {
+    expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+    expect(q.sql).not.toContain(`inner join "pods"`);
   });
 
   it("with an owner's switch on, reads a seated deck only while their rules let friends see it, prefs joined first", () => {
@@ -85,8 +92,9 @@ describe("resultSeatsQuery (ruling (b))", () => {
   });
 
   it("draws the deck each seat held at Start, only while it is that player's own", () => {
-    expect(q.sql).toContain(`left join "decks" on ("decks"."id" = "rule_zero_result_seats"."deck_id" and "decks"."user_id" = "rule_zero_result_seats"."user_id")`);
+    expect(q.sql).toContain(`left join "decks" on ("decks"."id" = "rule_zero_result_seats"."deck_id" and "decks"."user_id" = "rule_zero_result_seats"."user_id" and ("rule_zero_tables"."pod_id" is not null or "rule_zero_result_seats"."user_id" = $`);
     expect(q.sql).not.toContain('"rule_zero_seats"."deck_id"');
+    expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
   });
 });
 
@@ -160,6 +168,28 @@ describe("prefillFrom", () => {
     expect(await tablePrefill(VIEWER, "x", MY_DECK)).toBeNull();
     expect(await tablePrefill(VIEWER, ["7a0e0000-0000-4000-8000-000000000001"], MY_DECK)).toBeNull();
     expect(await tablePrefill(VIEWER, TABLE, "x")).toBeNull();
+  });
+});
+
+// Readiness F1: at a pod-less (friends) table a seated non-friend is initials with no deck. The deck is dropped in SQL
+// (`seatDeckSeen`); the name is cut to initials here, so the full name never leaves the server.
+describe("a pod-less table's non-friend seat", () => {
+  const podless = ROWS.map((r) => ({ ...r, podId: null, podName: null }));
+
+  it("draws the stranger by initials and the friends by name, with no pod name", () => {
+    const prefill = prefillFrom(podless, VIEWER, TABLE, MY_DECK)!;
+    expect(prefill.podName).toBeNull();
+    expect(prefill.seats.map((s) => s.name)).toEqual([named("Colin"), named("Peter"), named("MT")]);
+    expect(JSON.stringify(prefill)).not.toContain("Longest");
+  });
+
+  it("logs the stranger by initials", () => {
+    const seats = resolveSeatsFrom(podless, VIEWER, { id: TABLE, seating: seatingHash(TABLE, podless) }, [4]);
+    expect(seats).toEqual([{ kind: "other", commander: "c0000000-0000-4000-8000-0000000000a0", partner: "c0000000-0000-4000-8000-0000000000a1", label: "MT" }]);
+  });
+
+  it("keeps the full name at a pod table", () => {
+    expect(prefillFrom(ROWS, VIEWER, TABLE, MY_DECK)!.seats[2].name).toEqual(named(ROWS[3].displayName));
   });
 });
 

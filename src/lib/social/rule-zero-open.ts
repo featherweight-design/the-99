@@ -9,8 +9,9 @@
  * `tableOpen`, so a kept row never reads as open. `tableLoggable` stays inside the night (the tracker's own window).
  *
  */
-import { sql, type SQL } from "drizzle-orm";
+import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { podMembers, ruleZeroSeats, ruleZeroTables } from "../../db/schema";
+import { faceInitials } from "../names/initials";
 
 /** Open: not closed by its host and not past its morning. Qualified columns, for a query that joins the table. */
 export const tableOpen = sql`(${ruleZeroTables.closedAt} is null and ${ruleZeroTables.expiresAt} > now())`;
@@ -35,9 +36,8 @@ export const tableOpenAs = (alias: string) => sql.raw(`(${alias}.closed_at is nu
  * - a pod table's pod members (decision 3: a player who leaves the pod drops out of its table);
  * - a pod-less table's (a friends table, life tracker entry C6) setter and the players seated at it, so a friend of
  *   the setter who is not seated sees nothing.
- * Every grant still asks for the viewer's own seat besides; this replaces only the pod-membership join. Until life
- * tracker entry A2, the reads that name a table's pod still join `pods` inner, so a pod-less row passes this check
- * and still draws nothing there. Raw, over a
+ * Every grant still asks for the viewer's own seat besides; this replaces only the pod-membership join. The reads
+ * that name a table's pod join `pods` left, so a pod-less table draws with no pod name. Raw, over a
  * table alias written in this repo's own code (never a client string) and a user expression qualified by the caller,
  * so no column can resolve against the wrong table (a single-table select drops Drizzle's qualification).
  */
@@ -54,3 +54,22 @@ export const inTableCircle = (user: SQL): SQL => inTableCircleAs('"rule_zero_tab
 
 /** A seat's player, qualified by the seats table's own name: the `user` a seat filter hands `inTableCircle`. */
 export const seatPlayer = sql.raw('"rule_zero_seats"."user_id"');
+
+/**
+ * Whether a seat's deck may be drawn for the viewer, by who the seat's player is to them: always at a pod table (its
+ * members already see each other's decks); at a pod-less table only for the viewer's own seat or a friend's, so a
+ * seated non-friend shows no deck (life tracker entry readiness F1). `seatUser` and `friend` are the caller's qualified
+ * columns: the seat's player and the viewer's friend link to them (null when not friends).
+ */
+export const seatDeckSeen = (viewerId: string, seatUser: SQL | SQLWrapper, friend: SQL | SQLWrapper): SQL =>
+  sql`(${ruleZeroTables.podId} is not null or ${seatUser} = ${viewerId} or ${friend} is not null)`;
+
+/** Pure: a seated non-friend at a pod-less table, drawn as initials with no deck (readiness F1). */
+export function seatStranger(r: { podId: string | null; userId: string; friend: string | null }, viewerId: string): boolean {
+  return r.podId === null && r.userId !== viewerId && r.friend === null;
+}
+
+/** Pure: the name a seat draws for the viewer: a stranger's initials only (`seatStranger`), so the name never leaves the server. */
+export function seatDisplayName(r: { podId: string | null; userId: string; friend: string | null; displayName: string }, viewerId: string): string {
+  return seatStranger(r, viewerId) ? faceInitials(r.displayName) : r.displayName;
+}

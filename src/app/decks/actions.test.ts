@@ -1444,7 +1444,7 @@ describe("logGame", () => {
       const seat = (over: Partial<(typeof tableRows.rows)[number]>) => ({
         seat: 1, userId: "user_1", displayName: "Hugh", publicId: "p0000000-0000-4000-8000-000000000001", friend: null,
         deckId: "deck_1", deckName: "Ghalta Stompy", commanderOracleId: null, partnerOracleId: null,
-        commanderName: null, commanderArt: null, podName: "Thursday night", ...over,
+        commanderName: null, commanderArt: null, podId: "pod_1", podName: "Thursday night", ...over,
       });
       let table: { id: string; seating: string };
       beforeEach(async () => {

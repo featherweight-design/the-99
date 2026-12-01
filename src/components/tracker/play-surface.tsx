@@ -98,7 +98,7 @@ export function PlaySurface({
   backHref: string;
   /** The viewer's deck's Games tab for this table (`logGameHref`). */
   logHref: string | null;
-  podName: string | ThirdPartyName;
+  podName: string | ThirdPartyName | null;
   /** Opened from the table page's Start under its Last game (S6): a finished game this device holds opens setup on its layout and life. */
   again?: boolean;
   /** The table's host closed it (S4): who ("you", a name, or null when unknown) and when. */
