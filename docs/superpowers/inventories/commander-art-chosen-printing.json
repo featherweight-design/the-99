@@ -16,7 +16,7 @@
     },
     {
       "id": "who-decks",
-      "label": "Decks step: your seat on your last game's deck, guests No deck (#3566: the deck's own printing)",
+      "label": "Decks step: your seat on the deck Track a game named, guests No deck (#3566: the deck's own printing)",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
         {

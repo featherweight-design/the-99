@@ -5,7 +5,9 @@ vi.mock("../../app/friends/table/result-actions", () => ({ saveTableResultAction
 vi.mock("../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn() }));
 
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
-import { seatTable, seatsFrom } from "./quick-play";
+import { seatTable, seatsFrom, startsFresh } from "./quick-play";
+import type { Game } from "../../lib/tracker/engine";
+import type { PlaySeat } from "../../lib/tracker/seat";
 import type { SeatPick, SheetFriend } from "./who-sheet";
 import type { ThirdPartyName } from "../../lib/person-name";
 
@@ -42,6 +44,13 @@ describe("seatsFrom", () => {
     expect(seats[2]).toMatchObject({ publicId: bo, deckId: "Bo-deck", deck: "Bo deck" });
     expect(seats[3]).toMatchObject({ publicId: ann, deck: null });
     expect(seats[3].deckId).toBeUndefined();
+  });
+
+  it("draws the viewer's signature card on their seat with no deck picked, and the deck's art with one (#3564)", () => {
+    const mine = [{ deckId: "d-1", name: "Mine", commander: { name: "Atraxa", artCropUri: "deck-art" }, partner: null }];
+    expect(seatsFrom([{ kind: "you", deck: null }], mine, [], null, "sig-art")[0].art).toBe("sig-art");
+    expect(seatsFrom([{ kind: "you", deck: "d-1" }], mine, [], null, "sig-art")[0].art).toBe("deck-art");
+    expect(seatsFrom([{ kind: "you", deck: null }], mine, [])[0].art).toBeNull();
   });
 });
 
@@ -89,5 +98,51 @@ describe("seatTable", () => {
     vi.mocked(closeTableAction).mockRejectedValueOnce(new Error("offline"));
     const local: SeatPick[] = [{ kind: "you", deck: null }];
     expect(await seatTable(local, { table: "t-4", roster: "r" })).toEqual({ kind: "done", table: null });
+  });
+});
+
+describe("startsFresh (#3567)", () => {
+  const seat = (n: number, you: boolean, deckId?: string): PlaySeat => ({ seat: n, you, name: you ? "You" : "Cal", art: null, partnerArt: null, commander: "", partner: null, deck: deckId ? "Deck" : null, ...(deckId ? { deckId } : {}) });
+  const config = (youDeck?: string) => ({
+    tableId: "play.m",
+    startingLife: 40,
+    seats: [1, 2].map((s) => ({ seat: s, commanders: 1 as const })),
+    first: 1,
+    layout: "phone-4-around" as const,
+    snapshot: { players: [seat(1, true, youDeck), seat(2, false)], roster: "" },
+  });
+  const deck = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  // The viewer's seat has a deck, so the result offers Log.
+  const ended: Game = { config: config(deck), log: [{ t: "life", seat: 2, delta: -40 }], endedAt: 1 };
+  const running: Game = { config: config(deck), log: [{ t: "life", seat: 2, delta: -3 }] };
+  // No deck on the viewer's seat: the result offers no Log, only Rematch and Back to Home.
+  const noLog: Game = { ...ended, config: config() };
+
+  it("opens fresh setup from Home, the shortcut or a deck once the game has ended and been logged", () => {
+    for (const from of ["home", "shortcut", "deck"] as const) expect(startsFresh({ ...ended, loggedAt: 2 }, from)).toBe(true);
+  });
+
+  it("keeps a logged result on a reload (a direct open), so Back from the Log form still shows it", () => {
+    expect(startsFresh({ ...ended, loggedAt: 2 }, "direct")).toBe(false);
+  });
+
+  it("keeps an ended game that offers Log and has not been logged, so its result and Log are never lost", () => {
+    for (const from of ["home", "shortcut", "deck", "direct"] as const) expect(startsFresh(ended, from)).toBe(false);
+  });
+
+  it("opens fresh setup from Home or the shortcut once a game with no Log has ended, however the viewer left it", () => {
+    expect(startsFresh(noLog, "home")).toBe(true);
+    expect(startsFresh(noLog, "shortcut")).toBe(true);
+  });
+
+  it("keeps a no-Log result on a reload (a direct open) and a Resume", () => {
+    expect(startsFresh(noLog, "direct")).toBe(false);
+    expect(startsFresh(noLog, "resume")).toBe(false);
+  });
+
+  it("keeps a running game, and a Resume keeps even a logged one", () => {
+    expect(startsFresh({ ...running, loggedAt: 2 }, "home")).toBe(false);
+    expect(startsFresh({ ...running, config: config() }, "home")).toBe(false);
+    expect(startsFresh({ ...ended, loggedAt: 2 }, "resume")).toBe(false);
   });
 });

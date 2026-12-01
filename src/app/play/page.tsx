@@ -7,18 +7,34 @@
 
 import { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { requireUserId } from "../../lib/auth";
-import { loadPlaySetup, playMarker, preselectStart } from "../../lib/tracker/play-setup";
+import { closeHref, loadPlaySetup, playMarker, preselectStart } from "../../lib/tracker/play-setup";
+import { ownHeaderFace } from "../../lib/social/friends";
+import { requestFlags } from "../../lib/flags/request";
+import { friendLinksEnabled } from "../../lib/friend-links/flag";
 import { friendsSetup } from "../../lib/social/rule-zero";
 import { QuickPlay } from "../../components/tracker/quick-play";
 
 export default async function QuickPlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
-  const [{ decks, start }, friends, query] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), searchParams]);
+  // The signature card rides the friend links switch, as the shell's header face does: off, the seat draws initials.
+  const face = requestFlags(userId).then((flags) => (friendLinksEnabled(flags) ? ownHeaderFace(userId) : null));
+  const [{ decks }, friends, ownFace, query] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), face, searchParams]);
   // `?from=` is a closed set: a value outside it (or none) is a direct open.
   const from = TRACKER_START_FROM.find((f) => f === query.from) ?? "direct";
+  // A deck only when one was chosen (Track a game on a deck); else the seat draws the viewer's signature card (#3564).
+  const start = preselectStart(decks, query.deck);
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
-      <QuickPlay marker={playMarker(userId)} decks={decks} friends={friends} start={preselectStart(decks, start, query.deck)} undoNow={query.undo === "1"} from={from} />
+      <QuickPlay
+        marker={playMarker(userId)}
+        decks={decks}
+        friends={friends}
+        start={start}
+        ownArt={ownFace?.art ?? null}
+        closeHref={closeHref(start)}
+        undoNow={query.undo === "1"}
+        from={from}
+      />
     </div>
   );
 }

@@ -1,0 +1,12 @@
+{
+  "feature": "Life tracker entry #3564, Home's Start with a signature card",
+  "note": "Needs a scratch branch off local-dev where the audit account has a signature card (social_profiles.commander_oracle_id) and FRIEND_LINKS_ENABLED is on app-wide in flag_overrides, since local-dev has neither, so life-tracker-entry.json's who-rest row draws initials. It writes no rows itself.",
+  "rows": [
+    {
+      "id": "who-rest-signature",
+      "label": "/play from Home, Who's playing at rest: you seated on your signature card, no deck chosen (#3564)",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [{ "goto": "/play?from=home", "wait": "[data-testid='who-tiles']", "settle": 600 }]
+    }
+  ]
+}

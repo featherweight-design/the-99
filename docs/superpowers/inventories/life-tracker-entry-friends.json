@@ -7,7 +7,7 @@
       "label": "Who's playing: Peter (no decks yet) and a guest seated beside you",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
-        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "goto": "/play?deck=${PLAY_DECK_ID}", "wait": "[data-testid='who-tiles']", "settle": 600 },
         { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
         { "click": "[data-testid='who-guest-open']", "settle": 300 },
         { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
@@ -19,7 +19,7 @@
       "label": "Decks step: Peter with no decks reads No deck, the guest too",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
-        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "goto": "/play?deck=${PLAY_DECK_ID}", "wait": "[data-testid='who-tiles']", "settle": 600 },
         { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
         { "click": "[data-testid='who-guest-open']", "settle": 300 },
         { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
@@ -32,7 +32,7 @@
       "label": "Done sets the friends table: setup's Players row names you, Peter and the guest",
       "view": "src/components/tracker/quick-play.tsx",
       "steps": [
-        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "goto": "/play?deck=${PLAY_DECK_ID}", "wait": "[data-testid='who-tiles']", "settle": 600 },
         { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
         { "click": "[data-testid='who-guest-open']", "settle": 300 },
         { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
@@ -46,7 +46,7 @@
       "label": "Start: the board with Peter and the guest",
       "view": "src/components/tracker/play-surface.tsx",
       "steps": [
-        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "goto": "/play?deck=${PLAY_DECK_ID}", "wait": "[data-testid='who-tiles']", "settle": 600 },
         { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
         { "click": "[data-testid='who-guest-open']", "settle": 300 },
         { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
@@ -61,7 +61,7 @@
       "label": "Result after You won: saved to the friends table, Log this game live",
       "view": "src/components/tracker/result.tsx",
       "steps": [
-        { "goto": "/play", "wait": "[data-testid='panel-name']", "settle": 800 },
+        { "goto": "/play?deck=${PLAY_DECK_ID}", "wait": "[data-testid='panel-name']", "settle": 800 },
         { "click": "[data-testid='panel-sheet']:visible >> nth=0", "settle": 600 },
         { "clickRole": "tab", "name": "^Table$", "settle": 400 },
         { "clickRole": "button", "name": "^End game$", "settle": 400 },

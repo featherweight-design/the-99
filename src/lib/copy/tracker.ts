@@ -324,7 +324,7 @@ export const trackerCopy = {
     guestSeat: "Seat them",
     guestTag: "guest",
     guestTileSub: "added by name",
-    decksSub: "Your seat starts on your last game’s deck.",
+    decksSub: "Pick your deck and the game logs to it.",
     friendRowSub: "or play without one",
     noDeck: "No deck",
     guestDeckSub: "guests have no deck",

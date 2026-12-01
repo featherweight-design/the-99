@@ -21,7 +21,9 @@ import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
 import type { PlaySeat } from "../../lib/tracker/seat";
 import { playLogHref } from "../../lib/tracker/quick-log";
-import { heldGame, playTableId } from "../../lib/tracker/storage";
+import { isOver, replay, type Game } from "../../lib/tracker/engine";
+import { discardGame, heldGame, playTableId } from "../../lib/tracker/storage";
+import { mirrorUrl } from "../../lib/url/mirror";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
 import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
@@ -36,6 +38,8 @@ export function QuickPlay({
   marker,
   decks,
   start,
+  ownArt = null,
+  closeHref = "/",
   friends = NO_FRIENDS,
   undoNow = false,
   from = "direct",
@@ -43,7 +47,12 @@ export function QuickPlay({
   /** The account's one-way marker (`playMarker`): the held game's key on this device. */
   marker: string;
   decks: readonly PlayDeck[];
+  /** The deck chosen for this game (Track a game on a deck), else null: the seat then draws `ownArt` (#3564). */
   start: string | null;
+  /** The viewer's signature card art, for their seat and tile when no deck is on it; null draws initials. */
+  ownArt?: string | null;
+  /** Where closing Who's playing before a game starts goes: the deck a Track a game came from, else Home (#3565). */
+  closeHref?: string;
   friends?: readonly SheetFriend[];
   undoNow?: boolean;
   /** Where the reader came from, from /play's `?from=`: only the engagement registry's closed values reach an event. */
@@ -58,13 +67,24 @@ export function QuickPlay({
 
   useEffect(() => {
     const s = local();
-    const held = s ? heldGame(s, marker, Date.now()) : null;
+    let held = s ? heldGame(s, marker, Date.now()) : null;
+    // An ended game that is done (logged, or with nothing to log) gives way to a fresh Who's playing (#3567).
+    if (s && held && startsFresh(held.game, from)) {
+      discardGame(s, tableId);
+      held = null;
+    }
     const expiresAt = held?.expiresAt ?? tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone).getTime();
     const snap = held?.game.config.snapshot;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the held game exists only in the browser, so it is read after mount
     setOpened({ expiresAt, seats: snap?.players ?? null, server: snap?.table ? { table: snap.table, roster: snap.roster } : null });
     if (!held) setAsking(true);
-  }, [marker]);
+    // `?from=` is read once: it leaves the address bar, so a reload is not a fresh Start and keeps the result it shows.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("from")) {
+      url.searchParams.delete("from");
+      mirrorUrl(url);
+    }
+  }, [marker, tableId, from]);
 
   if (!opened) return null;
 
@@ -73,14 +93,15 @@ export function QuickPlay({
     <WhoSheet
       decks={sheetDecks}
       start={start}
+      ownArt={ownArt}
       friends={friends}
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
-      onClose={() => (opened.seats ? setAsking(false) : router.push("/"))}
+      onClose={() => (opened.seats ? setAsking(false) : router.push(closeHref))}
       onDone={async (next): Promise<DoneOutcome> => {
         const seated = await seatTable(next, opened.server);
         if (seated.kind !== "done") return seated.kind;
         setPicks(next);
-        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
+        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null, ownArt), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
         setAsking(false);
         return "done";
       }}
@@ -110,6 +131,23 @@ export function QuickPlay({
       {sheet}
     </>
   );
+}
+
+/**
+ * Whether opening /play sets the held game aside for a fresh Who's playing (#3567). Never on a Resume or a reload (a
+ * direct open), and never for a running game. An ended game is done once Log has been pressed, on a Start from Home,
+ * the shortcut, a deck or a table. An ended game whose result offers no Log (no deck on the viewer's seat, so nothing
+ * to log against) is done as soon as it ends, but only Home's Start and the shortcut set it aside. An ended game that
+ * offers Log and has not had it pressed keeps its result and Log. Rematch discards the game itself.
+ */
+export function startsFresh(game: Game, from: (typeof TRACKER_START_FROM)[number]): boolean {
+  // A reload (a direct open, since `?from=` leaves the address once read) or a Resume always keeps the held game.
+  if (from === "resume" || from === "direct") return false;
+  const state = replay(game);
+  if (!isOver(state)) return false;
+  if (game.loggedAt !== undefined) return true;
+  const snap = game.config.snapshot;
+  return (from === "home" || from === "shortcut") && playLogHref(state, snap?.players ?? [], snap?.table ?? null) === null;
 }
 
 type Seated = { kind: "done"; table: (FriendsTableSeats & { id: string }) | null } | { kind: Exclude<DoneOutcome, "done"> };
@@ -173,9 +211,16 @@ function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): Seat
 /**
  * The seats the sheet left, as the tracker draws them, in seating order with the viewer's first. Without a friends table
  * the seats are numbered in that order; at one, the viewer and each friend take their seat's number on the server (a
- * reseat can keep numbers the picks did not), and guests take the numbers after the table's, in seating order.
+ * reseat can keep numbers the picks did not), and guests take the numbers after the table's, in seating order. The
+ * viewer's seat with no deck draws their signature card (`ownArt`), as a friend's does (#3564).
  */
-export function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], friends: readonly SheetFriend[], server: FriendsTableSeats["seats"] | null = null): PlaySeat[] {
+export function seatsFrom(
+  picks: readonly SeatPick[],
+  decks: readonly PlayDeck[],
+  friends: readonly SheetFriend[],
+  server: FriendsTableSeats["seats"] | null = null,
+  ownArt: string | null = null,
+): PlaySeat[] {
   let next = server ? Math.max(0, ...server.map((s) => s.seat)) : 0;
   const number = (p: SeatPick) => {
     const on = server?.find((s) => (p.kind === "you" ? s.you : p.kind === "friend" && s.publicId === p.publicId));
@@ -190,7 +235,7 @@ export function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[]
         seat,
         you: true,
         name: socialCopy.pods.you,
-        art: d?.commander.artCropUri ?? null,
+        art: d ? d.commander.artCropUri : ownArt,
         partnerArt: d?.partner?.artCropUri ?? null,
         commander: d?.commander.name ?? "",
         partner: d?.partner?.name ?? null,

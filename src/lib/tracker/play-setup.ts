@@ -1,12 +1,11 @@
 // What /play's Who's playing sheet needs from the server (life tracker entry addendum): the viewer's own decks, each
-// with the commanders the tracker draws, and the deck their seat starts on. Only the viewer's own rows are read, so
+// with the commanders the tracker draws. Only the viewer's own rows are read, so
 // nothing here crosses to another account; friends come to the sheet through its seat source (B2, from the pod-less table lane A3 adds).
 // Guests never reach the server: they are typed and kept on the device.
 
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, deckGames, decks } from "../../db/schema";
-import { startDeck } from "../social/rule-zero";
+import { cards, decks } from "../../db/schema";
 import { ownedDeckArt, type DeckArt } from "../social/rule-zero-art";
 
 /** One of the viewer's decks as the sheet lists it and the tracker draws it. */
@@ -20,19 +19,13 @@ export type PlayDeck = {
 export type PlaySetup = {
   /** Newest first, as Rule 0's sheet lists a seat's decks. */
   decks: PlayDeck[];
-  /** The deck the viewer's seat starts on (G8): the most recently played, else the most recently edited; null with no decks. */
-  start: string | null;
 };
 
-/**
- * The viewer's decks, raw and aliased: the last-played subquery names its own table (`g`) and the outer one (`d`), so
- * Drizzle's single-table projection cannot drop the qualification and compare a column with itself.
- */
+/** The viewer's decks, raw and aliased (`d`, and `c`/`p` for the two card joins). */
 export function playDecksQuery(viewerId: string) {
   return sql`
     select d.id as "deckId", d.name, c.name as "commanderName", c.art_crop_uri as "commanderArt",
-      p.name as "partnerName", p.art_crop_uri as "partnerArt", p.type_line as "partnerType",
-      (select max(g.played_at) from ${deckGames} g where g.deck_id = d.id) as "lastPlayed", d.last_edited_at as "lastEdited"
+      p.name as "partnerName", p.art_crop_uri as "partnerArt", p.type_line as "partnerType"
     from ${decks} d
     join ${cards} c on c.oracle_id = d.commander_oracle_id
     left join ${cards} p on p.oracle_id = d.partner_oracle_id
@@ -48,8 +41,6 @@ type Row = {
   partnerName: string | null;
   partnerArt: string | null;
   partnerType: string | null;
-  lastPlayed: string | Date | null;
-  lastEdited: string | Date;
 };
 
 /**
@@ -67,15 +58,23 @@ export function toPlaySetup(rows: readonly Row[], art: ReadonlyMap<string, DeckA
         ? { name: r.partnerName, artCropUri: art.get(r.deckId)?.partner ?? r.partnerArt, background: /\bBackground\b/.test(r.partnerType ?? "") }
         : null,
     })),
-    start: startDeck(rows),
   };
 }
 
-/** The deck the seat starts on, given a `?deck=` request parameter. The parameter is honored only when it names one of
-    the viewer's own decks (`decks` is already their rows alone); an array, a malformed id, another reader's deck or a
-    deleted one all fall back to `start`, so nothing about a deck the viewer cannot see is confirmed or refused. */
-export function preselectStart(decks: readonly PlayDeck[], start: string | null, param: string | string[] | undefined): string | null {
-  return typeof param === "string" && decks.some((d) => d.deckId === param) ? param : start;
+/** The deck the viewer's seat starts on, given a `?deck=` request parameter: only a deck chosen for the game (Track a
+    game on a deck) puts a deck on the seat. With none, the seat starts on no deck and draws the viewer's signature card
+    (#3564), so Home's Start, the app shortcut and a direct /play never pick a deck for them; Rule 0 tables keep G8's
+    last-played deck. The parameter is honored only when it names one of the viewer's own decks (`decks` is already their
+    rows alone); an array, a malformed id, another reader's deck or a deleted one all start on no deck, so nothing about a
+    deck the viewer cannot see is confirmed or refused. */
+export function preselectStart(decks: readonly PlayDeck[], param: string | string[] | undefined): string | null {
+  return typeof param === "string" && decks.some((d) => d.deckId === param) ? param : null;
+}
+
+/** Where closing Who's playing before a game starts returns to (#3565): the Games tab of the deck a Track a game came
+    from, else Home. */
+export function closeHref(start: string | null): string {
+  return start === null ? "/" : `/decks/${encodeURIComponent(start)}?tab=games`;
 }
 
 export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {

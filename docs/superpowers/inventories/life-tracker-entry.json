@@ -1,14 +1,26 @@
 {
   "feature": "Life tracker entry B1 and B1b, /play with guests and Log this game",
-  "note": "Needs only the audit account signed in; it writes no rows. Rows run in order: the last presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet. B1b: the result row ends the held game from a seat's sheet (End game, You won); the Games tab row reopens /play on that ended game and presses Log this game, so the form shows the fill the real link sends (this sheet's table seats three).",
+  "note": "Needs only the audit account signed in and PLAY_DECK_ID set to one of its decks; it writes no rows. Rows run in order: the board row presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet. B1b: the result row ends the held game from a seat's sheet (End game, You won); the Games tab row reopens /play on that ended game and presses Log this game, so the form shows the fill the real link sends (this sheet's table seats three). The last row opens Home's Start once Log was pressed: a logged game is set aside, so it shows a fresh sheet (#3567).",
   "rows": [
     {
       "id": "who-rest",
-      "label": "/play, Who's playing at rest: you seated, Next held, Seat one more player",
+      "label": "/play from Home, Who's playing at rest: you seated on your signature card (or initials), Next held, Seat one more player",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
         {
-          "goto": "/play",
+          "goto": "/play?from=home",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "who-rest-deck",
+      "label": "/play from Track a game: you seated on that deck's art",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/play?deck=${PLAY_DECK_ID}",
           "wait": "[data-testid='who-tiles']",
           "settle": 600
         }
@@ -64,7 +76,7 @@
     },
     {
       "id": "who-decks",
-      "label": "Decks step: your seat on your last game's deck, guests No deck",
+      "label": "Decks step: your seat on no deck (nothing chosen), guests No deck",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
         {
@@ -142,11 +154,11 @@
     },
     {
       "id": "board",
-      "label": "Board after Start: three seats, two guests on initials",
+      "label": "Board after Start from Track a game: three seats, yours on the deck, two guests on initials",
       "view": "src/components/tracker/play-surface.tsx",
       "steps": [
         {
-          "goto": "/play",
+          "goto": "/play?deck=${PLAY_DECK_ID}",
           "wait": "[data-testid='who-tiles']",
           "settle": 600
         },
@@ -231,6 +243,18 @@
           "click": "[data-testid='result-log']",
           "wait": "[aria-labelledby='game-result-label']",
           "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "fresh-after-log",
+      "label": "Home's Start after the game was logged: a fresh Who's playing",
+      "view": "src/components/tracker/quick-play.tsx",
+      "steps": [
+        {
+          "goto": "/play?from=home",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
         }
       ]
     }

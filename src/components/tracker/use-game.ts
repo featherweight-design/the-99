@@ -38,11 +38,22 @@ export function useGame(tableId: string, expiresAt: number) {
   const undo = useCallback(() => setGame((g) => (g ? undoAction(g) : g)), []);
   /** Stamps when the result first showed; a game already stamped keeps its time. */
   const finish = useCallback((at: number) => setGame((g) => (g && g.endedAt === undefined ? { ...g, endedAt: at } : g)), []);
+  /**
+   * Stamps the game logged (#3567). Written to storage here, not left to the save effect: the Log that calls it navigates
+   * away, and the effect may never run.
+   */
+  const markLogged = useCallback(() => {
+    if (!game) return;
+    const next = { ...game, loggedAt: Date.now() };
+    const s = local();
+    if (s) saveGame(s, next, expiresAt);
+    setGame(next);
+  }, [game, expiresAt]);
   const discard = useCallback(() => {
     const s = local();
     if (s) discardGame(s, tableId);
     setGame(null);
   }, [tableId]);
 
-  return { ready, game, start, commit, undo, discard, finish };
+  return { ready, game, start, commit, undo, discard, finish, markLogged };
 }

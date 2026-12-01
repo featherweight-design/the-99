@@ -222,8 +222,11 @@ export function reduce(prev: GameState, action: Action): GameState {
   return s;
 }
 
-/** `endedAt` is when the result first showed (epoch ms); `commit` and `undo` drop it, so a reopened game is unstamped. */
-export type Game = { config: GameConfig; log: readonly Action[]; endedAt?: number };
+/**
+ * `endedAt` is when the result first showed (epoch ms); `loggedAt` is when its Log was pressed (#3567), so a fresh Start
+ * on /play sets a logged game aside. `commit` and `undo` drop both, so a reopened game is unstamped.
+ */
+export type Game = { config: GameConfig; log: readonly Action[]; endedAt?: number; loggedAt?: number };
 
 export const replay = (game: Game): GameState => game.log.reduce(reduce, startGame(game.config));
 

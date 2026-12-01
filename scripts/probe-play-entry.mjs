@@ -11,7 +11,13 @@
 //   - Start opens the board, and a reload opens the held game, not the sheet. The game is kept under `play.<marker>`
 //     in the tracker's prefix, a key that names no account, and a guest's name never leaves the browser (no request
 //     body carries it).
-// That walk writes nothing to the database: the game lives in the browser. Local dev server only.
+// That walk writes nothing to the database: the game lives in the browser. Local dev server only. It opens /play as
+// Track a game on `PLAY_DECK_ID` (one of the signed-in account's decks) does, so the viewer's seat has a deck to log to.
+// The entry walk (#3564, #3565, #3567), also browser-only, then checks:
+//   - Home's Start seats the viewer with no deck: their tile draws the signature card (or initials), never a deck's art;
+//   - closing the sheet returns Track a game to the deck's Games tab, and Home's Start to Home;
+//   - an ended game with no Log is done: a reload keeps its result, and Home's Start opens Who's playing;
+//   - an ended game with Log keeps its result on Home's Start until Log is pressed, and then Start opens Who's playing.
 // The friends walk (B2) then seats Peter, a seeded friend with no decks, beside a guest: a refused table keeps the sheet
 // open with Rule 0's error, the result saves to the friends table without the guest, and no request body carries the
 // guest's name. It WRITES (Peter, the friendship, a table and its result), so it needs `PLAY_FRIENDS_BRANCH`, a scratch
@@ -31,6 +37,7 @@ const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error("This probe runs against a local dev server only.");
 const SHOTS = process.env.PROBE_SHOTS;
 const FRIENDS_BRANCH = process.env.PLAY_FRIENDS_BRANCH;
+const { PLAY_DECK_ID: DECK } = requireEnv(["PLAY_DECK_ID"]);
 const WIDTHS = [
   { label: 390, viewport: { width: 390, height: 844 } },
   { label: 1300, viewport: { width: 1300, height: 820 } },
@@ -85,7 +92,7 @@ async function walk(browser, width) {
   try {
     await signIn(page);
     await page.evaluate(() => localStorage.clear());
-    await page.goto(`${BASE}/play`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.goto(`${BASE}/play?deck=${DECK}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
     const tiles = page.getByTestId("who-tiles");
     await tiles.waitFor({ timeout: 60_000 });
 
@@ -173,7 +180,7 @@ async function walk(browser, width) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-${width.label}.png` });
 
     // Log this game (B1b): end the game as taps would (every guest to 0, appended to the held log), then press the
-    // result's Log this game. The viewer's seat starts on their last game's deck, so the link is live.
+    // result's Log this game. The viewer's seat starts on the deck Track a game named, so the link is live.
     const ended = await page.evaluate(() => {
       const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
       const held = key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
@@ -236,7 +243,7 @@ async function friendsWalk(browser, width) {
     if (!userId) throw new Error("no signed-in user id");
     seedFriend(userId);
     await page.evaluate(() => localStorage.clear());
-    await page.goto(`${BASE}/play`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.goto(`${BASE}/play?deck=${DECK}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
     await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
     const peter = page.getByRole("checkbox", { name: /Peter/ });
     report(L("Peter's tile reads no decks yet"), (await peter.count()) === 1 && /no decks yet/.test(await peter.innerText()));
@@ -310,6 +317,110 @@ async function friendsWalk(browser, width) {
   }
 }
 
+const held = (page) =>
+  page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
+    return key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
+  });
+
+// Seat one guest and start, from whichever /play the page is on.
+async function startWithGuest(page) {
+  const tiles = page.getByTestId("who-tiles");
+  await tiles.waitFor({ timeout: 60_000 });
+  await page.getByTestId("who-guest-open").click();
+  await page.getByTestId("who-guest-name").fill("Cy");
+  await page.getByTestId("who-guest-name").press("Enter");
+  await page.getByTestId("who-next").click();
+  await page.getByTestId("who-done").click();
+  await page.getByTestId("setup-players").waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.locator("[data-testid='panel-name']").first().waitFor({ timeout: 15_000 });
+}
+
+// End the held game as taps would (the guest to 0), then reload onto its result.
+async function endGame(page) {
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
+    const h = JSON.parse(localStorage.getItem(key) ?? "null");
+    for (const p of h.game.config.snapshot.players.filter((x) => x.guest)) h.game.log.push({ t: "life", seat: p.seat, delta: -40 });
+    localStorage.setItem(key, JSON.stringify(h));
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByTestId("tracker-result").waitFor({ timeout: 30_000 });
+}
+
+// The viewer's tile is the sheet's first; its art is an <img> or, with none, initials.
+const viewerArt = (page) => page.getByTestId("who-tiles").getByRole("checkbox").first().locator("img").getAttribute("src").catch(() => null);
+const sheetOpen = async (page) => (await page.getByTestId("who-tiles").waitFor({ timeout: 30_000 }).then(() => true, () => false)) && (await page.getByTestId("tracker-result").count()) === 0;
+
+async function entryWalk(browser, width) {
+  const context = await browser.newContext({ viewport: width.viewport });
+  const page = await context.newPage();
+  const L = (s) => `${width.label}: ${s}`;
+  const go = (path) => page.goto(`${BASE}${path}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+  try {
+    await signIn(page);
+    await page.evaluate(() => localStorage.clear());
+
+    // #3565: Close on Track a game's sheet goes back to the deck's Games tab.
+    await go(`/play?deck=${DECK}`);
+    await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+    const deckArt = await viewerArt(page);
+    // The art comparison below means something only when PLAY_DECK_ID's deck draws art on the tile.
+    report(L("PLAY_DECK_ID's deck draws its art on the viewer's tile (precondition)"), deckArt !== null, deckArt ? "art" : "none: pick a deck with commander art");
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
+    await page.waitForURL((u) => u.pathname === `/decks/${DECK}`, { timeout: 60_000 }).catch(() => {});
+    const back = new URL(page.url());
+    report(L("Close on Track a game's sheet returns to the deck's Games tab (#3565)"), back.pathname === `/decks/${DECK}` && back.searchParams.get("tab") === "games", back.pathname + back.search);
+
+    // #3564: Home's Start seats the viewer on no deck, drawing the signature card (or initials), not the deck's art.
+    await go("/play?from=home");
+    await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+    const homeArt = await viewerArt(page);
+    report(L("Home's Start draws no deck's art on the viewer's tile (#3564)"), homeArt !== deckArt, `deck ${deckArt ? "art" : "none"} / home ${homeArt ?? "initials"}`);
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
+    await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 }).catch(() => {});
+    report(L("Close on Home's sheet returns to Home (#3565)"), new URL(page.url()).pathname === "/", new URL(page.url()).pathname);
+
+    // #3567, no Log: a game with no deck on the viewer's seat is done once it ends.
+    await go("/play?from=home");
+    await startWithGuest(page);
+    const you = (await held(page))?.game?.config?.snapshot?.players?.find((p) => p.you);
+    report(L("the game Home's Start seats has no deck on the viewer's seat (#3564)"), !!you && !you.deckId && you.art === homeArt, `deckId ${you?.deckId ?? "none"}, art ${you?.art === homeArt ? "signature" : String(you?.art)}`);
+    report(L("?from= leaves the address bar once read"), !/[?&]from=/.test(await page.evaluate(() => location.search)));
+    await endGame(page);
+    const noLog = (await page.getByTestId("result-log").count()) === 0;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const kept = await page.getByTestId("tracker-result").waitFor({ timeout: 30_000 }).then(() => true, () => false);
+    report(L("a no-Log result survives a reload"), noLog && kept, `log ${noLog ? "absent" : "present"}`);
+    await page.getByTestId("result-back").click();
+    await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 });
+    await go("/play?from=home");
+    report(L("after a no-Log game ends, Home's Start opens Who's playing (#3567)"), await sheetOpen(page));
+
+    // #3567, with Log: kept until Log is pressed, then Home's Start is fresh.
+    await page.evaluate(() => localStorage.clear());
+    await go(`/play?deck=${DECK}`);
+    await startWithGuest(page);
+    await endGame(page);
+    const log = page.getByTestId("tracker-result").locator("a[data-testid='result-log']");
+    await go("/play?from=home");
+    const stillThere = await page.getByTestId("tracker-result").waitFor({ timeout: 30_000 }).then(() => true, () => false);
+    report(L("an ended game not yet logged keeps its result and Log on Home's Start"), stillThere && (await log.count()) === 1);
+    await log.click();
+    await page.waitForURL(/\/decks\//, { timeout: 60_000 });
+    report(L("Log stamps the held game logged"), typeof (await held(page))?.game?.loggedAt === "number");
+    await go("/play?from=home");
+    report(L("after Log, Home's Start opens Who's playing (#3567)"), await sheetOpen(page));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-fresh-${width.label}.png` });
+  } catch (error) {
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-fixes-stopped-${width.label}.png` }).catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 await clerkSetup();
 const browser = await chromium.launch();
 try {
@@ -318,6 +429,11 @@ try {
       await walk(browser, width);
     } catch (error) {
       report(`${width.label}: the walk stopped`, false, String(error?.message ?? error).split("\n")[0]);
+    }
+    try {
+      await entryWalk(browser, width);
+    } catch (error) {
+      report(`${width.label}: the entry walk stopped`, false, String(error?.message ?? error).split("\n")[0]);
     }
     if (!FRIENDS_BRANCH) {
       report(`${width.label}: friends walk (set PLAY_FRIENDS_BRANCH to a scratch branch)`, false, "not run");

@@ -1,6 +1,6 @@
 {
   "feature": "Life tracker entry D: Track a game on the Games tab, /play preselected from ?deck=",
-  "note": "Needs two decks of the audit account: SHEET_EMPTY (no games) and SHEET_FULL (a few games). Writes no rows. The last row seats one guest and presses Next so the decks step shows which deck the viewer's seat starts on: the preselected one, not the start deck.",
+  "note": "Needs two decks of the audit account: SHEET_EMPTY (no games) and SHEET_FULL (a few games). Writes no rows. The last row seats one guest and presses Next so the decks step shows which deck the viewer's seat starts on: the one ?deck= names.",
   "out": "contact-sheets/life-tracker-entry-d",
   "rows": [
     {
