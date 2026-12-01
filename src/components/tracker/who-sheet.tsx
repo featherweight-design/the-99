@@ -51,6 +51,7 @@ type Screen = { kind: "who" } | { kind: "decks" } | { kind: "deck"; seat: string
 export function WhoSheet({
   decks,
   start,
+  ownArt = null,
   friends,
   initial,
   onClose,
@@ -58,8 +59,10 @@ export function WhoSheet({
 }: {
   /** The viewer's own decks, newest first. */
   decks: readonly SheetDeck[];
-  /** The deck the viewer's seat starts on: their last game's, else their last edited. */
+  /** The deck the viewer's seat starts on: the one chosen for this game, else none (#3564). */
   start: string | null;
+  /** The viewer's signature card art, drawn on their tile while no deck is picked; null draws initials. */
+  ownArt?: string | null;
   friends: readonly SheetFriend[];
   /** The seats the sheet last left, when the setup's Change reopens it. */
   initial?: readonly SeatPick[];
@@ -232,7 +235,7 @@ export function WhoSheet({
     );
   }
 
-  // The viewer's tile shows the deck their seat is on: the start deck until they pick another.
+  // The viewer's tile shows the deck their seat is on, else their signature card, as a friend's tile does.
   const you = decks.find((d) => d.deckId === picks.you) ?? null;
   return (
     <SocialModal
@@ -253,7 +256,7 @@ export function WhoSheet({
     >
       <div className="flex flex-col gap-[12px]">
         <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5" data-testid="who-tiles">
-          <Tile name={pods.you} art={you?.artCropUri ?? null} on locked sub={copy.decks(decks.length)} />
+          <Tile name={pods.you} art={you ? you.artCropUri : ownArt} on locked sub={copy.decks(decks.length)} />
           {friends.map((f) => {
             const on = seated.includes(f.publicId);
             return (

@@ -118,7 +118,7 @@ export function PlaySurface({
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
-  const { ready, game, start, commit, undo, discard, finish } = useGame(tableId, expiresAt);
+  const { ready, game, start, commit, undo, discard, finish, markLogged } = useGame(tableId, expiresAt);
   /** Every panel's pending life change, so a change that ends the game lands the others with it (S5). */
   const pendingFrom = useRef(new Map<number, () => number>());
   /** A rematch opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
@@ -598,6 +598,7 @@ export function PlaySurface({
           logSub={quick ? copy.entry.logSub : undefined}
           undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo } : null}
           logged={logged}
+          onLog={quick ? markLogged : undefined}
           onRematch={() => {
             setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seatsInPlay });
             setSaved(null);

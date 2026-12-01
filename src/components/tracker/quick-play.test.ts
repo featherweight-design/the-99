@@ -5,7 +5,8 @@ vi.mock("../../app/friends/table/result-actions", () => ({ saveTableResultAction
 vi.mock("../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn() }));
 
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
-import { seatTable, seatsFrom } from "./quick-play";
+import { seatTable, seatsFrom, startsFresh } from "./quick-play";
+import type { Game } from "../../lib/tracker/engine";
 import type { SeatPick, SheetFriend } from "./who-sheet";
 import type { ThirdPartyName } from "../../lib/person-name";
 
@@ -42,6 +43,13 @@ describe("seatsFrom", () => {
     expect(seats[2]).toMatchObject({ publicId: bo, deckId: "Bo-deck", deck: "Bo deck" });
     expect(seats[3]).toMatchObject({ publicId: ann, deck: null });
     expect(seats[3].deckId).toBeUndefined();
+  });
+
+  it("draws the viewer's signature card on their seat with no deck picked, and the deck's art with one (#3564)", () => {
+    const mine = [{ deckId: "d-1", name: "Mine", commander: { name: "Atraxa", artCropUri: "deck-art" }, partner: null }];
+    expect(seatsFrom([{ kind: "you", deck: null }], mine, [], null, "sig-art")[0].art).toBe("sig-art");
+    expect(seatsFrom([{ kind: "you", deck: "d-1" }], mine, [], null, "sig-art")[0].art).toBe("deck-art");
+    expect(seatsFrom([{ kind: "you", deck: null }], mine, [])[0].art).toBeNull();
   });
 });
 
@@ -89,5 +97,24 @@ describe("seatTable", () => {
     vi.mocked(closeTableAction).mockRejectedValueOnce(new Error("offline"));
     const local: SeatPick[] = [{ kind: "you", deck: null }];
     expect(await seatTable(local, { table: "t-4", roster: "r" })).toEqual({ kind: "done", table: null });
+  });
+});
+
+describe("startsFresh (#3567)", () => {
+  const config = { tableId: "play.m", startingLife: 40, seats: [1, 2].map((seat) => ({ seat, commanders: 1 as const })), first: 1, layout: "phone-4-around" as const };
+  const ended: Game = { config, log: [{ t: "life", seat: 2, delta: -40 }], endedAt: 1 };
+  const running: Game = { config, log: [{ t: "life", seat: 2, delta: -3 }] };
+
+  it("opens fresh setup from Home, the shortcut, a deck or a direct open once the game has ended and been logged", () => {
+    for (const from of ["home", "shortcut", "deck", "direct"] as const) expect(startsFresh({ ...ended, loggedAt: 2 }, from)).toBe(true);
+  });
+
+  it("keeps an ended game that has not been logged, so its result and Log are never lost", () => {
+    for (const from of ["home", "shortcut", "deck", "direct"] as const) expect(startsFresh(ended, from)).toBe(false);
+  });
+
+  it("keeps a running game, and a Resume keeps even a logged one", () => {
+    expect(startsFresh({ ...running, loggedAt: 2 }, "home")).toBe(false);
+    expect(startsFresh({ ...ended, loggedAt: 2 }, "resume")).toBe(false);
   });
 });

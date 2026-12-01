@@ -57,6 +57,7 @@ export function Result({
   undo,
   logged,
   onRematch,
+  onLog,
   backLabel,
   logSub,
 }: {
@@ -80,6 +81,8 @@ export function Result({
   /** Who seated logged this game first (U3), from the server; once anyone has, the ending stays. */
   logged: GameLogged | null;
   onRematch: () => void;
+  /** Called as Log is pressed, before it navigates: /play stamps its game logged (#3567). */
+  onLog?: () => void;
   /** Back's words, when they are not the table's (entry addendum: Back to Home). */
   backLabel?: string;
   /** The line under Log this game, when it is not the table's (entry addendum: where the button goes). */
@@ -215,7 +218,7 @@ export function Result({
               {copy.log}
             </span>
           ) : live ? (
-            <Link href={logHref} className={logCls} data-testid="result-log">
+            <Link href={logHref} className={logCls} onClick={onLog} data-testid="result-log">
               {copy.log}
             </Link>
           ) : null}

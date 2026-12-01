@@ -21,7 +21,8 @@ import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
 import type { PlaySeat } from "../../lib/tracker/seat";
 import { playLogHref } from "../../lib/tracker/quick-log";
-import { heldGame, playTableId } from "../../lib/tracker/storage";
+import { isOver, replay, type Game } from "../../lib/tracker/engine";
+import { discardGame, heldGame, playTableId } from "../../lib/tracker/storage";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
 import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
@@ -36,6 +37,8 @@ export function QuickPlay({
   marker,
   decks,
   start,
+  ownArt = null,
+  closeHref = "/",
   friends = NO_FRIENDS,
   undoNow = false,
   from = "direct",
@@ -43,7 +46,12 @@ export function QuickPlay({
   /** The account's one-way marker (`playMarker`): the held game's key on this device. */
   marker: string;
   decks: readonly PlayDeck[];
+  /** The deck chosen for this game (Track a game on a deck), else null: the seat then draws `ownArt` (#3564). */
   start: string | null;
+  /** The viewer's signature card art, for their seat and tile when no deck is on it; null draws initials. */
+  ownArt?: string | null;
+  /** Where closing Who's playing before a game starts goes: the deck a Track a game came from, else Home (#3565). */
+  closeHref?: string;
   friends?: readonly SheetFriend[];
   undoNow?: boolean;
   /** Where the reader came from, from /play's `?from=`: only the engagement registry's closed values reach an event. */
@@ -58,13 +66,18 @@ export function QuickPlay({
 
   useEffect(() => {
     const s = local();
-    const held = s ? heldGame(s, marker, Date.now()) : null;
+    let held = s ? heldGame(s, marker, Date.now()) : null;
+    // A game ended and logged is done: a fresh Start sets it aside and asks who's playing (#3567).
+    if (s && held && startsFresh(held.game, from)) {
+      discardGame(s, tableId);
+      held = null;
+    }
     const expiresAt = held?.expiresAt ?? tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone).getTime();
     const snap = held?.game.config.snapshot;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the held game exists only in the browser, so it is read after mount
     setOpened({ expiresAt, seats: snap?.players ?? null, server: snap?.table ? { table: snap.table, roster: snap.roster } : null });
     if (!held) setAsking(true);
-  }, [marker]);
+  }, [marker, tableId, from]);
 
   if (!opened) return null;
 
@@ -73,14 +86,15 @@ export function QuickPlay({
     <WhoSheet
       decks={sheetDecks}
       start={start}
+      ownArt={ownArt}
       friends={friends}
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
-      onClose={() => (opened.seats ? setAsking(false) : router.push("/"))}
+      onClose={() => (opened.seats ? setAsking(false) : router.push(closeHref))}
       onDone={async (next): Promise<DoneOutcome> => {
         const seated = await seatTable(next, opened.server);
         if (seated.kind !== "done") return seated.kind;
         setPicks(next);
-        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
+        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null, ownArt), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
         setAsking(false);
         return "done";
       }}
@@ -110,6 +124,15 @@ export function QuickPlay({
       {sheet}
     </>
   );
+}
+
+/**
+ * Whether opening /play sets the held game aside for a fresh Who's playing (#3567): only a game that has ended AND been
+ * logged, and only on a Start (Home, the shortcut, a deck, a direct open), never the Resume of a running one. An ended
+ * game not yet logged keeps its result and its Log, so a result is never lost unlogged. Rematch discards the game itself.
+ */
+export function startsFresh(game: Game, from: (typeof TRACKER_START_FROM)[number]): boolean {
+  return from !== "resume" && game.loggedAt !== undefined && isOver(replay(game));
 }
 
 type Seated = { kind: "done"; table: (FriendsTableSeats & { id: string }) | null } | { kind: Exclude<DoneOutcome, "done"> };
@@ -173,9 +196,16 @@ function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): Seat
 /**
  * The seats the sheet left, as the tracker draws them, in seating order with the viewer's first. Without a friends table
  * the seats are numbered in that order; at one, the viewer and each friend take their seat's number on the server (a
- * reseat can keep numbers the picks did not), and guests take the numbers after the table's, in seating order.
+ * reseat can keep numbers the picks did not), and guests take the numbers after the table's, in seating order. The
+ * viewer's seat with no deck draws their signature card (`ownArt`), as a friend's does (#3564).
  */
-export function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], friends: readonly SheetFriend[], server: FriendsTableSeats["seats"] | null = null): PlaySeat[] {
+export function seatsFrom(
+  picks: readonly SeatPick[],
+  decks: readonly PlayDeck[],
+  friends: readonly SheetFriend[],
+  server: FriendsTableSeats["seats"] | null = null,
+  ownArt: string | null = null,
+): PlaySeat[] {
   let next = server ? Math.max(0, ...server.map((s) => s.seat)) : 0;
   const number = (p: SeatPick) => {
     const on = server?.find((s) => (p.kind === "you" ? s.you : p.kind === "friend" && s.publicId === p.publicId));
@@ -190,7 +220,7 @@ export function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[]
         seat,
         you: true,
         name: socialCopy.pods.you,
-        art: d?.commander.artCropUri ?? null,
+        art: d ? d.commander.artCropUri : ownArt,
         partnerArt: d?.partner?.artCropUri ?? null,
         commander: d?.commander.name ?? "",
         partner: d?.partner?.name ?? null,
