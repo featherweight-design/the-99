@@ -373,7 +373,7 @@ export function GameLogForm({
         className={
           "flex gap-[8px] " +
           (isFirstGame
-            ? "flex-col md:flex-row md:items-center md:gap-[10px]"
+            ? "flex-col gap-[10px] md:flex-row md:items-start"
             : "md:flex-col md:items-stretch")
         }
       >
@@ -394,8 +394,15 @@ export function GameLogForm({
         </button>
         <Link
           href={`/play?deck=${deckId}`}
-          className="flex flex-1 md:flex-none w-full md:w-auto min-h-[44px] items-center justify-center rounded-[10px] md:rounded-[8px] px-[18px] py-[10px] text-[13.5px] font-medium bg-transparent border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors"
+          className="inline-flex flex-1 md:flex-none w-full md:w-auto min-h-[44px] items-center justify-center gap-[8px] rounded-[10px] md:rounded-[8px] px-[16px] py-[10px] text-[13.5px] font-semibold bg-transparent border border-border-strong text-fg no-underline hover:border-accent hover:text-accent-hover transition-colors"
         >
+          <svg aria-hidden width="14" height="18" viewBox="0 0 14 18" className="flex-none">
+            <rect x="0.75" y="0.75" width="12.5" height="16.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="3" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="7.6" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="3" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="7.6" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" />
+          </svg>
           {gameLogCopy.form.track}
         </Link>
       </div>
