@@ -97,6 +97,9 @@ export async function purgeSocialIn(tx: Tx, userId: string): Promise<SocialPurge
   // and every setter of a pod-less table it set, closed or sits at, in setter order. A friends setup, reseat or seat
   // swap takes its setter's lock before the friendship, deck and table rows, so without these a reseat holding the
   // table and waiting on a friendship or deck this purge holds would deadlock against the table lock below.
+  // The setters are read unlocked: a friend whose setup seats this account after the read holds its friendship row FOR
+  // SHARE (`resolveSeatsIn`), so the friendship lock below waits for it to commit and `purgeRuleZeroIn` (read
+  // committed) then finds its seat; a setup that starts after finds the friendship gone and refuses.
   const setters = await tx.execute<{ set_by: string }>(sql`
     select distinct t.set_by from ${ruleZeroTables} t
     where t.pod_id is null

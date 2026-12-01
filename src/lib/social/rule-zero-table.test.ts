@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { ON_THE_SPOT_MAX, closedHow, grantNamesSeen, loadTable, ownDecksQuery, readOnTheSpot, seatOpening, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
+import { ON_THE_SPOT_MAX, closedHow, grantNamesSeen, loadTable, ownDecksQuery, readOnTheSpot, seatChangedAt, seatOpening, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
 
 const VIEWER = "user_viewer";
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -198,6 +198,12 @@ describe("seatOpening (ruling b)", () => {
   it("draws a non-friend at a pod-less table hidden whether or not they have picked a deck", () => {
     expect(seatOpening({ ...stranger, deckId: null }, VIEWER)).toBe("hidden");
     expect(seatOpening({ ...stranger, deckId: "deck_max" }, VIEWER)).toBe("hidden");
+  });
+  it("never tells the viewer when a hidden seat changed", () => {
+    const at = new Date("2026-12-01T20:00:00Z");
+    expect(seatChangedAt({ ...stranger, deckId: "deck_max", changedAt: at }, VIEWER)).toEqual(new Date(0));
+    expect(seatChangedAt({ ...stranger, friend: "user_max", deckId: "deck_max", changedAt: at }, VIEWER)).toBe(at);
+    expect(seatChangedAt({ ...stranger, podId: POD, deckId: null, changedAt: at }, VIEWER)).toBe(at);
   });
   it("grades or waits on every other seat", () => {
     expect(seatOpening({ ...stranger, friend: "user_max", deckId: null }, VIEWER)).toBe("waiting");

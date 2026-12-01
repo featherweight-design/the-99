@@ -22,7 +22,7 @@
  * Nothing returned carries a Clerk id or another player's deck id (decision 5). Setup addresses every pod member by
  * `publicId`, the client-safe id, because it seats them; a player's face here is a display name and a commander.
  */
-import { and, asc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
 import { cards, deckGames, decks, friendLinks, podMembers, pods, ruleZeroLogHidden, ruleZeroResultSeats, ruleZeroSeats, ruleZeroSeen, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
@@ -288,6 +288,7 @@ export async function setFriendsTable(viewerId: string, rawSeats: unknown, timeZ
       .select({ id: ruleZeroTables.id })
       .from(ruleZeroTables)
       .where(and(isNull(ruleZeroTables.podId), eq(ruleZeroTables.setBy, viewerId), tableOpen))
+      .orderBy(desc(ruleZeroTables.createdAt), desc(ruleZeroTables.id))
       .limit(1);
     if (open) {
       const reseated = await reseatIn(tx, viewerId, open.id, null, asks, notified);

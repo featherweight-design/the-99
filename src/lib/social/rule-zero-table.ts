@@ -171,6 +171,14 @@ export function seatOpening(r: { podId: string | null; userId: string; friend: s
   return r.deckId === null ? "waiting" : "deck";
 }
 
+/**
+ * Pure: when a seat last changed, as the viewer may see it. A hidden seat (ruling b) reads the epoch, so a non-friend's
+ * deck pick or swap neither marks their seat changed nor moves the table's revision.
+ */
+export function seatChangedAt(r: { podId: string | null; userId: string; friend: string | null; deckId: string | null; changedAt: Date }, viewerId: string): Date {
+  return seatOpening(r, viewerId) === "hidden" ? new Date(0) : r.changedAt;
+}
+
 const viewerFriend = alias(friendLinks, "viewer_friend");
 const commanderOf = alias(cards, "seat_commander");
 const partnerOf = alias(cards, "seat_partner");
@@ -405,7 +413,7 @@ async function readTable<R = null>(
         publicId: r.friend !== null ? r.publicId : null,
         you: r.userId === viewerId,
         podOwner: r.userId === table.podOwner,
-        changedAt: r.changedAt,
+        changedAt: seatChangedAt(r, viewerId),
         read: null,
         drivers: null,
       };
