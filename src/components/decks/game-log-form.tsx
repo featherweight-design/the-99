@@ -5,6 +5,7 @@
 // because the only rule the form enforces is that the two mark columns stay
 // disjoint, and that rule is one function.
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { logGame } from "../../app/decks/actions";
 import { GAME_AXIS_KEYS, type GameAxisKey } from "../../lib/decks/game-axes";
@@ -364,22 +365,40 @@ export function GameLogForm({
     //
     // Hairline geometry spelled out at `md:` rather than merged from
     // `HAIRLINE`, which is a `sm:` constant: this file splits at `md`.
+    // Track a game sits beside the open button (C5): half each on the phone,
+    // side by side from md in the empty state, stacked and full cell width in
+    // the summary box's action cell. It is gone while the form is open.
     return (
-      <button
-        ref={openButton}
-        type="button"
-        onClick={() => setOpen(true)}
+      <div
         className={
-          "w-full md:w-auto min-h-[44px] rounded-[10px] md:rounded-[8px] cursor-pointer " +
-          (ctaSolid
-            ? `px-[18px] py-[10px] text-[13.5px] font-semibold ${PRIMARY}`
-            : "md:min-h-0 md:h-[32px] px-[16px] md:px-[14px] py-[10px] md:py-0 " +
-              "text-[14px] md:text-[12.5px] font-medium bg-transparent " +
-              "border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors")
+          "flex gap-[8px] " +
+          (isFirstGame
+            ? "flex-col md:flex-row md:items-center md:gap-[10px]"
+            : "md:flex-col md:items-stretch")
         }
       >
-        {ctaLabel ?? gameLogCopy.form.open}
-      </button>
+        <button
+          ref={openButton}
+          type="button"
+          onClick={() => setOpen(true)}
+          className={
+            "flex-1 md:flex-none w-full md:w-auto min-h-[44px] rounded-[10px] md:rounded-[8px] cursor-pointer " +
+            (ctaSolid
+              ? `px-[18px] py-[10px] text-[13.5px] font-semibold ${PRIMARY}`
+              : "md:min-h-0 md:h-[32px] px-[16px] md:px-[14px] py-[10px] md:py-0 " +
+                "text-[14px] md:text-[12.5px] font-medium bg-transparent " +
+                "border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors")
+          }
+        >
+          {ctaLabel ?? gameLogCopy.form.open}
+        </button>
+        <Link
+          href={`/play?deck=${deckId}`}
+          className="flex flex-1 md:flex-none w-full md:w-auto min-h-[44px] items-center justify-center rounded-[10px] md:rounded-[8px] px-[18px] py-[10px] text-[13.5px] font-medium bg-transparent border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors"
+        >
+          {gameLogCopy.form.track}
+        </Link>
+      </div>
     );
   }
 

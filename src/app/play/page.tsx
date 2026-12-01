@@ -5,7 +5,7 @@
 // Full screen, as the table's play surface is: `data-full-screen` sets the shell's nav aside (globals.css).
 
 import { requireUserId } from "../../lib/auth";
-import { loadPlaySetup, playMarker } from "../../lib/tracker/play-setup";
+import { loadPlaySetup, playMarker, preselectStart } from "../../lib/tracker/play-setup";
 import { QuickPlay } from "../../components/tracker/quick-play";
 
 export default async function QuickPlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -13,7 +13,7 @@ export default async function QuickPlayPage({ searchParams }: { searchParams: Pr
   const [{ decks, start }, query] = await Promise.all([loadPlaySetup(userId), searchParams]);
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
-      <QuickPlay marker={playMarker(userId)} decks={decks} start={start} undoNow={query.undo === "1"} />
+      <QuickPlay marker={playMarker(userId)} decks={decks} start={preselectStart(decks, start, query.deck)} undoNow={query.undo === "1"} />
     </div>
   );
 }

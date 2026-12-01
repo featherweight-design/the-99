@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { trackerCopy } from "../lib/copy/tracker";
 
 // What a phone needs to install the app to its home screen and open it full screen (speed plan,
 // 2026-10-12; Hugh: "the PWA route makes sense"). Served at /manifest.webmanifest, and Next links
@@ -24,6 +25,10 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    // Android long-press and desktop right-click (life tracker entry, C8). `from=shortcut` is the tracker_start source.
+    shortcuts: [
+      { name: trackerCopy.entry.shortcut, url: "/play?from=shortcut", icons: [{ src: "/icons/icon-96.png", sizes: "96x96", type: "image/png" }] },
     ],
   };
 }

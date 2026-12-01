@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseThemeBlocks } from "../lib/theme/parse-css";
 import { DEFAULT_THEME } from "../lib/theme/themes";
+import { trackerCopy } from "../lib/copy/tracker";
 import manifest from "./manifest";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -35,8 +36,16 @@ describe("the web app manifest", () => {
       expect(`${w}x${h}`, icon.src).toBe(icon.sizes);
     }
     expect(m.icons?.some((i) => i.purpose === "maskable" && i.sizes === "512x512")).toBe(true);
+    for (const icon of m.shortcuts?.flatMap((s) => s.icons ?? []) ?? []) {
+      const [w, h] = size(icon.src);
+      expect(`${w}x${h}`, icon.src).toBe(icon.sizes);
+    }
     for (const size of ["192x192", "512x512"]) {
       expect(m.icons?.some((i) => i.purpose === "any" && i.sizes === size), `an "any" icon at ${size}`).toBe(true);
     }
+  });
+
+  it("offers the life tracker as a shortcut that lands on /play and says where it came from", () => {
+    expect(m.shortcuts).toEqual([expect.objectContaining({ name: trackerCopy.entry.shortcut, url: "/play?from=shortcut" })]);
   });
 });
