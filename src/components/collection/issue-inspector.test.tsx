@@ -168,7 +168,8 @@ describe("IssueInspector — phone", () => {
   it("gives the count 72px on the phone and 150 from md", () => {
     stubViewport(390);
     render(<IssueInspector preview={preview(5, 2)} initialTab="unmatched" onClose={() => {}} />);
-    const count = screen.getByText(/5 of 5/);
+    const count = screen.getByText(issueInspectorCopy.filter.countShort(5, 5)).closest("[data-issue-count]") as HTMLElement;
+    expect(count.textContent).toContain(issueInspectorCopy.filter.count(5, 5));
     expect(count.className).toContain("min-w-[72px]");
     expect(count.className).toContain("md:min-w-[150px]");
   });
