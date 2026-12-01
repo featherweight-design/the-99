@@ -1,5 +1,5 @@
 // The table is read only through the viewer's grant: their own seat, the table open on the database's clock, and
-// their own pod membership, in one statement. Only the emitted SQL shows that; `probe:rule-zero` proves the answers.
+// their circle (`inTableCircle`), in one statement. Only the emitted SQL shows that; `probe:rule-zero` proves the answers.
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -7,6 +7,10 @@ import { ON_THE_SPOT_MAX, closedHow, loadTable, ownDecksQuery, readOnTheSpot, se
 
 const VIEWER = "user_viewer";
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+const flat = (s: string) => s.replace(/\s+/g, " ");
+/** `inTableCircle` asked of a bound user id (the viewer), over the unaliased table. */
+const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
 
 describe("seatsQuery", () => {
   const ruled = seatsQuery(VIEWER, TABLE, db, ["user_friend"]).toSQL();
@@ -16,6 +20,11 @@ describe("seatsQuery", () => {
     expect(ruled.sql).toContain('"decks"."user_id" not in ($');
     expect(ruled.sql).toContain('not "decks"."hidden_from_friends" and coalesce("user_prefs"."friends_see_decks", true)');
     expect(ruled.params).toContain("user_friend");
+  });
+
+  it("draws a seat only while its player is in the table's circle", () => {
+    expect(flat(ruled.sql)).toContain('circle_member.user_id = "rule_zero_seats"."user_id") end)');
+    expect(ruled.sql).not.toContain(`inner join "pod_members"`);
   });
 
   it("joins the seat player's prefs ahead of the deck join that reads them", () => {
@@ -32,14 +41,15 @@ describe("seatsQuery", () => {
 describe("tableGrantQuery", () => {
   const q = tableGrantQuery(VIEWER, TABLE).toSQL();
 
-  it("joins the viewer's own seat and the viewer's own membership of the table's pod", () => {
+  it("joins the viewer's own seat and asks the viewer's circle of the table", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
-    expect(q.sql).toContain(`inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $2)`);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(q.sql).not.toContain("viewer_in");
   });
 
   it("decides open by the database's clock, qualified to the table", () => {
-    expect(q.sql).toMatch(/where \("rule_zero_tables"\."id" = \$3 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\)\)$/);
-    expect(q.params).toEqual([VIEWER, VIEWER, TABLE]);
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$2 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\) and \(case when .* end\)\)$/);
+    expect(q.params).toEqual([VIEWER, TABLE, VIEWER, VIEWER, VIEWER]);
   });
 
   it("returns the table's name and times, never a seat's account or deck", () => {
@@ -54,9 +64,9 @@ describe("tableGrantQuery, closed", () => {
 
   it("asks the same grant of a table whose night has ended, on the database's clock", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
-    expect(q.sql).toContain(`inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $2)`);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
     // The grant stops at the table's end: a table past its keep window still answers, as C2 (`pastKept`); only deletion ends it.
-    expect(q.sql).toMatch(/where \("rule_zero_tables"\."id" = \$3 and \("rule_zero_tables"\."closed_at" is not null or "rule_zero_tables"\."expires_at" <= now\(\)\)\)$/);
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$2 and \("rule_zero_tables"\."closed_at" is not null or "rule_zero_tables"\."expires_at" <= now\(\)\) and \(case when .* end\)\)$/);
     expect(q.sql).not.toMatch(/where .*interval '7 days'/);
   });
 
@@ -74,10 +84,10 @@ describe("seatTargetQuery", () => {
 
   it("selects the seat's deck in the same statement as the viewer's grant, so a reseat cannot fall between them", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
-    expect(q.sql).toContain(`inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $2)`);
-    expect(q.sql).toContain(`inner join "pod_members" on ("pod_members"."pod_id" = "rule_zero_tables"."pod_id" and "pod_members"."user_id" = "rule_zero_seats"."user_id")`);
-    expect(q.sql).toMatch(/where \("rule_zero_seats"\."table_id" = \$3 and "rule_zero_seats"\."seat" = \$4 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\)\)$/);
-    expect(q.params).toEqual([VIEWER, VIEWER, TABLE, 2]);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(flat(q.sql)).toContain('circle_member.user_id = "rule_zero_seats"."user_id") end)');
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_seats"\."table_id" = \$2 and "rule_zero_seats"\."seat" = \$3 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\) and \(case when /);
+    expect(q.params).toEqual([VIEWER, TABLE, 2, VIEWER, VIEWER, VIEWER]);
   });
 });
 

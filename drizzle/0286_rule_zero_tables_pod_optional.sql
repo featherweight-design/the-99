@@ -1,0 +1,1 @@
+ALTER TABLE "rule_zero_tables" ALTER COLUMN "pod_id" DROP NOT NULL;

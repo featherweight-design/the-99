@@ -4309,6 +4309,8 @@ export const spareKeep = pgTable("spare_keep", {
 /**
  * Rule 0 table check (plan `docs/superpowers/plans/2026-10-16-rule-zero.md`): one player sets a table for a pod's
  * night and every seated member sees the others' chosen decks until it closes the next morning (`tableClosesAt`).
+ * A friends table (life tracker entry, C6) has no pod (`pod_id` null): its setter seats only their accepted friends, and
+ * its circle is the setter and the players seated at it, where a pod table's is the pod's members (`inTableCircle`).
  * Keyed by its own id, never by pod (G7): "one open table per pod" is one check in `setTable`, under the pod row's lock, because "open" is
  * not closed by its setter AND `expires_at > now()` and no index predicate can read the clock. Ended rows are not swept
  * by a job: every read applies the shared open predicate (`rule-zero-open.ts`), the pod's next setup deletes its
@@ -4318,7 +4320,7 @@ export const spareKeep = pgTable("spare_keep", {
  */
 export const ruleZeroTables = pgTable("rule_zero_tables", {
   id: uuid("id").primaryKey().defaultRandom(),
-  podId: uuid("pod_id").notNull().references(() => pods.id, { onDelete: "cascade" }),
+  podId: uuid("pod_id").references(() => pods.id, { onDelete: "cascade" }),
   setBy: text("set_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

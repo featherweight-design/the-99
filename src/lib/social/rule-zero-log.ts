@@ -15,11 +15,11 @@
  * roster's seats, accounts and decks), not the table's live ones, so a reseat mid-game does not move who the log names.
  */
 import { createHash } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { tableKept, tableLoggable } from "./rule-zero-open";
-import { cards, decks, friendLinks, podMembers, pods, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
+import { inTableCircle, seatPlayer, tableKept, tableLoggable } from "./rule-zero-open";
+import { cards, decks, friendLinks, pods, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
 // `SEAT_LABEL_MAX` is `OPPONENT_LABEL_MAX`: that module is read only by the game log's own (game-opponents.test.ts).
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
@@ -59,14 +59,13 @@ export type TablePrefill = {
 export type TablePrefillResult = { viewer: "win" | "loss" | "draw"; winnerSeat: number | null };
 
 const viewerSeat = alias(ruleZeroSeats, "viewer_seat");
-const viewerIn = alias(podMembers, "viewer_in");
 const viewerPlayed = alias(ruleZeroResultSeats, "viewer_played");
 const viewerFriend = alias(friendLinks, "viewer_friend");
 const commanderOf = alias(cards, "seat_commander");
 
 /**
- * The table's seats whose players are still in its pod, only through the viewer's grant, in ONE statement: the viewer's
- * seat at the table, the table open on the database's clock, the viewer still in its pod (`tableGrantQuery`'s joins).
+ * The table's seats whose players are still in its circle (`inTableCircle`), only through the viewer's grant, in ONE statement: the viewer's
+ * seat at the table, the table open on the database's clock, the viewer still in its circle (`tableGrantQuery`'s grant).
  * One statement, as `seatTargetQuery` is, so a reseat cannot commit between the grant and the seats. Apart so a test
  * can render its SQL. Server-only: it carries the account ids the seating hashes and the deck ids a save resolves.
  */
@@ -89,8 +88,6 @@ export function tableSeatsQuery(viewerId: string, tableId: string, q: Pick<typeo
     .from(ruleZeroSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
-    .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, ruleZeroSeats.userId)))
     .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroSeats.userId)))
@@ -99,7 +96,7 @@ export function tableSeatsQuery(viewerId: string, tableId: string, q: Pick<typeo
     .leftJoin(userPrefs, eq(userPrefs.userId, ruleZeroSeats.userId))
     .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), seatDeckVisible(viewerId, ruledOwners)))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
-    .where(and(eq(ruleZeroSeats.tableId, tableId), tableLoggable))
+    .where(and(eq(ruleZeroSeats.tableId, tableId), tableLoggable, inTableCircle(sql`${viewerId}`), inTableCircle(seatPlayer)))
     .orderBy(asc(ruleZeroSeats.seat));
 }
 
@@ -107,7 +104,7 @@ export type TableSeatRow = Awaited<ReturnType<typeof tableSeatsQuery>>[number];
 
 /**
  * The seats of the table's stored result, under the same grant as `tableSeatsQuery` (the viewer seated at the table
- * now, the table inside its night, the viewer and each player still in its pod), and only while the viewer played in
+ * now, the table inside its night, the viewer and each player still in its circle), and only while the viewer played in
  * it and has not logged it since it was saved (`notLoggedSince`). Each seat draws the deck it held at Start, under the
  * same visibility rule. Same row shape as `tableSeatsQuery`, so the prefill and the save treat both alike. Server-only.
  */
@@ -131,15 +128,13 @@ export function resultSeatsQuery(viewerId: string, tableId: string, game: Date, 
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroResultSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
     .innerJoin(viewerPlayed, and(eq(viewerPlayed.tableId, ruleZeroTables.id), eq(viewerPlayed.startedAt, ruleZeroResultSeats.startedAt), eq(viewerPlayed.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
-    .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, ruleZeroResultSeats.userId)))
     .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroResultSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroResultSeats.userId)))
     .leftJoin(userPrefs, eq(userPrefs.userId, ruleZeroResultSeats.userId))
     .leftJoin(decks, and(eq(decks.id, ruleZeroResultSeats.deckId), eq(decks.userId, ruleZeroResultSeats.userId), seatDeckVisible(viewerId, ruledOwners)))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
-    .where(and(eq(ruleZeroResultSeats.tableId, tableId), eq(ruleZeroResultSeats.startedAt, game), tableKept, includeLogged ? undefined : notLoggedSince(tableId, viewerId)))
+    .where(and(eq(ruleZeroResultSeats.tableId, tableId), eq(ruleZeroResultSeats.startedAt, game), tableKept, inTableCircle(sql`${viewerId}`), inTableCircle(sql`${ruleZeroResultSeats.userId}`), includeLogged ? undefined : notLoggedSince(tableId, viewerId)))
     .orderBy(asc(ruleZeroResultSeats.seat));
 }
 

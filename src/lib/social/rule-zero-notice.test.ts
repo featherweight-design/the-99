@@ -7,12 +7,17 @@ import { markSeatNoticeSeen, markSeatNoticeSeenQuery, unseenSeatNotices, unseenS
 const VIEWER = "user_viewer";
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
+const flat = (s: string) => s.replace(/\s+/g, " ");
+/** `inTableCircle` asked of a bound user id (the viewer), over the unaliased table. */
+const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
+
 describe("unseenSeatNoticesQuery", () => {
   const q = unseenSeatNoticesQuery(VIEWER).toSQL();
 
-  it("joins the viewer's own unseen seat, their pod membership, and decides open by the database's clock", () => {
+  it("joins the viewer's own unseen seat, their circle of the table, and decides open by the database's clock", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "notice_seat" on ("notice_seat"."table_id" = "rule_zero_tables"."id" and "notice_seat"."user_id" = $1 and "notice_seat"."notice_seen_at" is null)`);
-    expect(q.sql).toContain(`inner join "pod_members" "notice_pod" on ("notice_pod"."pod_id" = "rule_zero_tables"."pod_id" and "notice_pod"."user_id" = $2)`);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(q.sql).not.toContain("notice_pod");
     expect(q.sql).toContain(`("rule_zero_tables"."closed_at" is null and "rule_zero_tables"."expires_at" > now())`);
     expect(q.params.slice(0, 2)).toEqual([VIEWER, VIEWER]);
   });

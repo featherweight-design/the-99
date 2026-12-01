@@ -1982,6 +1982,13 @@
       "when": 1796050502906,
       "tag": "0285_printings_illustration_id",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1796102265165,
+      "tag": "0286_rule_zero_tables_pod_optional",
+      "breakpoints": true
     }
   ]
 }

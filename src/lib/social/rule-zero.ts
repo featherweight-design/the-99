@@ -4,8 +4,9 @@
  * card draw. Every read and write lives here because the tables are social (`check:social-reads`).
  *
  * **The grant is the seat.** A table is seen only by a player seated at it, while it is open (`tableOpen`: its setter has not closed it and `expires_at > now()`),
- * and while they are still a member of its pod (decision 3): every read and write below joins all three on the
- * session's viewer in the same statement. Seats whose player has left the pod are omitted from what others see.
+ * and while they are still in its circle (`inTableCircle`: a pod table's members, decision 3; a pod-less table's setter
+ * and seated players): every read and write below joins all three on the session's viewer in the same statement. Seats
+ * whose player has left the pod are omitted from what others see.
  *
  * **One open table per pod** (G7) is the check in `setTable`, under the pod row's `FOR UPDATE`; nothing else may
  * enforce it, so dropping it is how several tables per pod arrive later. Ended tables are never swept by a job: every
@@ -28,7 +29,7 @@ import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, t
 import { friendDecksIn, pickerSeesDeck } from "./games";
 import { tableClosesAt } from "../rule-zero/rules";
 import { isUuid } from "./rules";
-import { tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
+import { inTableCircle, inTableCircleAs, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
 import { ownedDeckArt, type DeckArt } from "./rule-zero-art";
 import { enqueueSeatPushQuery } from "../push/seat";
 import { kickPush } from "../push/kick";
@@ -238,7 +239,8 @@ export async function reseatTable(viewerId: string, tableId: unknown, rawSeats: 
   const notified: string[] = [];
   const result = await db.transaction(async (tx) => {
     const [found] = await tx.select({ podId: ruleZeroTables.podId }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId));
-    if (!found) return { kind: "refused", reason: "notFound" } as const;
+    // A pod-less table reseats with the friends table's setup, not here.
+    if (!found || found.podId === null) return { kind: "refused", reason: "notFound" } as const;
     // The pod row first, as `setTable` takes it, then the table, re-read under the lock. The table row is the lock
     // every seat writer takes (`setSeatDeck` too), so no swap lands between the read of the seats below and their
     // re-write.
@@ -300,14 +302,13 @@ export async function reseatTable(viewerId: string, tableId: unknown, rawSeats: 
 }
 
 /**
- * The SQL that holds the viewer's grant over a table: seated at it, open, and still a member of its pod.
+ * The SQL that holds the viewer's grant over a table: seated at it, open, and still in its circle (`inTableCircleAs`).
  * Raw and aliased throughout, so no column can resolve against the wrong table.
  */
-const seatedAt = (viewerId: string, tableId: string) => sql`exists (
+export const seatedAt = (viewerId: string, tableId: string) => sql`exists (
   select 1 from ${ruleZeroSeats} gs
   join ${ruleZeroTables} gt on gt.id = gs.table_id
-  join ${podMembers} gm on gm.pod_id = gt.pod_id and gm.user_id = gs.user_id
-  where gs.table_id = ${tableId} and gs.user_id = ${viewerId} and ${tableOpenAs("gt")}
+  where gs.table_id = ${tableId} and gs.user_id = ${viewerId} and ${tableOpenAs("gt")} and ${inTableCircleAs("gt", sql.raw("gs.user_id"))}
 )`;
 
 /**
@@ -352,7 +353,8 @@ export async function setSeatDeck(viewerId: string, tableId: unknown, deckId: un
     // Pod, then table, then deck: the order setup, a reseat and the account purge take them, so a swap racing its
     // own player's purge queues on the pod rather than holding the table while the purge holds the deck.
     const [found] = await tx.select({ podId: ruleZeroTables.podId }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId));
-    if (!found) return "refused";
+    // A pod-less table has no pod row to lock; its own seat writes arrive with the friends table's setup.
+    if (!found || found.podId === null) return "refused";
     await tx.select({ id: pods.id }).from(pods).where(eq(pods.id, found.podId)).for("update");
     const [table] = await tx.select({ id: ruleZeroTables.id }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId)).for("update");
     if (!table) return "refused";
@@ -422,14 +424,15 @@ const viewerFriend = alias(friendLinks, "viewer_friend");
 const mineDeck = alias(decks, "mine_deck");
 
 /**
- * The open tables the viewer sits at, of pods they are still in. Apart so a test can render its SQL: the clock is
+ * The open pod tables the viewer sits at, while still in each table's circle (`inTableCircle`). Apart so a test can render its SQL: the clock is
  * the database's (`expires_at > now()`), never one passed in, so a closed or expired table leaves on the next read.
  */
 export function openTablesQuery(viewerId: string, q: Reader = db) {
   return q
     .select({
       tableId: ruleZeroTables.id,
-      podId: ruleZeroTables.podId,
+      // The pod's own id, from the inner join: a pod-less table has no pod row to draw on this card.
+      podId: pods.id,
       podName: pods.name,
       closesAt: ruleZeroTables.expiresAt,
       setBy: ruleZeroTables.setBy,
@@ -438,16 +441,15 @@ export function openTablesQuery(viewerId: string, q: Reader = db) {
     })
     .from(ruleZeroTables)
     .innerJoin(mine, and(eq(mine.tableId, ruleZeroTables.id), eq(mine.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
     .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(setter, eq(setter.userId, ruleZeroTables.setBy))
     .leftJoin(mineDeck, eq(mineDeck.id, mine.deckId))
-    .where(tableOpen)
+    .where(and(tableOpen, inTableCircle(sql`${viewerId}`)))
     .orderBy(asc(ruleZeroTables.expiresAt), asc(ruleZeroTables.id));
 }
 
 /**
- * The seats of the given tables whose players are still members of the table's pod, with their faces. A player who
+ * The seats of the given tables whose players are still in the table's circle (`inTableCircle`), with their faces. A player who
  * is not the viewer's friend is drawn as initials (D2, as the pod card draws them): `friend` says which.
  */
 export function tableFacesQuery(viewerId: string, tableIds: readonly string[], q: Reader = db) {
@@ -461,12 +463,11 @@ export function tableFacesQuery(viewerId: string, tableIds: readonly string[], q
     })
     .from(ruleZeroSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroSeats.tableId))
-    .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, ruleZeroSeats.userId)))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroSeats.userId)))
     .leftJoin(commanderCard, eq(commanderCard.oracleId, socialProfiles.commanderOracleId))
     .leftJoin(facePrinting, faceJoin)
-    .where(inArray(ruleZeroSeats.tableId, [...tableIds]))
+    .where(and(inArray(ruleZeroSeats.tableId, [...tableIds]), inTableCircle(seatPlayer)))
     .orderBy(asc(ruleZeroSeats.tableId), asc(ruleZeroSeats.seat));
 }
 
@@ -653,20 +654,21 @@ export async function tableSetup(viewerId: string, tableId: unknown): Promise<Ta
   // deck id leaves this function).
   const seatDecks = new Map<string, string>();
   const read = await db.transaction(async (tx) => {
-    const { rows: [table] } = await tx.execute<{ podId: string }>(sql`
+    const { rows: [table] } = await tx.execute<{ podId: string | null }>(sql`
       select t.pod_id as "podId" from ${ruleZeroTables} t
       where t.id = ${tableId} and t.set_by = ${viewerId} and ${seatedAt(viewerId, tableId)}`);
-    if (!table) return null;
+    // A pod-less table's Seats read the friends setup, which arrives with it; no pod setup to draw here.
+    if (!table || table.podId === null) return null;
     const setup = await podSetupIn(tx, viewerId, table.podId);
     if (!setup) return null;
     const { rows: seated } = await tx.execute<{ publicId: string; deckId: string | null; ownerId: string | null; name: string | null; commanderName: string | null; artCropUri: string | null }>(sql`
       select sp.public_id as "publicId", d.id as "deckId", d.user_id as "ownerId", d.name, c.name as "commanderName", c.art_crop_uri as "artCropUri"
       from ${ruleZeroSeats} s
+      join ${ruleZeroTables} st on st.id = s.table_id
       join ${socialProfiles} sp on sp.user_id = s.user_id
-      join ${podMembers} m on m.user_id = s.user_id and m.pod_id = ${table.podId}
       left join ${decks} d on d.id = s.deck_id
       left join ${cards} c on c.oracle_id = d.commander_oracle_id
-      where s.table_id = ${tableId}
+      where s.table_id = ${tableId} and ${inTableCircleAs("st", sql.raw("s.user_id"))}
       order by s.seat`);
     // A friend's deck chosen while it was listed and hidden since is no longer drawn (the setup list's own rule).
     const hidden = await hiddenFriendDecksIn(tx, seated.flatMap((s) => (s.deckId !== null && s.ownerId !== null && s.ownerId !== viewerId ? [{ id: s.deckId, userId: s.ownerId }] : [])));

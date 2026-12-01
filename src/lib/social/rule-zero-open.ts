@@ -9,8 +9,8 @@
  * `tableOpen`, so a kept row never reads as open. `tableLoggable` stays inside the night (the tracker's own window).
  *
  */
-import { sql } from "drizzle-orm";
-import { ruleZeroTables } from "../../db/schema";
+import { sql, type SQL } from "drizzle-orm";
+import { podMembers, ruleZeroSeats, ruleZeroTables } from "../../db/schema";
 
 /** Open: not closed by its host and not past its morning. Qualified columns, for a query that joins the table. */
 export const tableOpen = sql`(${ruleZeroTables.closedAt} is null and ${ruleZeroTables.expiresAt} > now())`;
@@ -29,3 +29,26 @@ export const tablePastKept = sql`(${ruleZeroTables.expiresAt} + interval '7 days
 
 /** `tableOpen` for raw SQL, over a table alias written in this repo's own code (never a client string). */
 export const tableOpenAs = (alias: string) => sql.raw(`(${alias}.closed_at is null and ${alias}.expires_at > now())`);
+
+/**
+ * Whether `user` is in a table's circle, the people its rows may be drawn for, in ONE place:
+ * - a pod table's pod members (decision 3: a player who leaves the pod drops out of its table);
+ * - a pod-less table's (a friends table, life tracker entry C6) setter and the players seated at it, so a friend of
+ *   the setter who is not seated sees nothing.
+ * Every grant still asks for the viewer's own seat besides; this replaces only the pod-membership join. Raw, over a
+ * table alias written in this repo's own code (never a client string) and a user expression qualified by the caller,
+ * so no column can resolve against the wrong table (a single-table select drops Drizzle's qualification).
+ */
+export const inTableCircleAs = (alias: string, user: SQL): SQL => {
+  const t = sql.raw(alias);
+  return sql`(case when ${t}.pod_id is null
+    then (${user} = ${t}.set_by or exists (select 1 from ${ruleZeroSeats} circle_seat where circle_seat.table_id = ${t}.id and circle_seat.user_id = ${user}))
+    else exists (select 1 from ${podMembers} circle_member where circle_member.pod_id = ${t}.pod_id and circle_member.user_id = ${user})
+  end)`;
+};
+
+/** `inTableCircleAs` over `rule_zero_tables` by its own name, for a query that selects from it unaliased. */
+export const inTableCircle = (user: SQL): SQL => inTableCircleAs('"rule_zero_tables"', user);
+
+/** A seat's player, qualified by the seats table's own name: the `user` a seat filter hands `inTableCircle`. */
+export const seatPlayer = sql.raw('"rule_zero_seats"."user_id"');
