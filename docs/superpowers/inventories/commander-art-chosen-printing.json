@@ -53,7 +53,7 @@
     },
     {
       "id": "setup-players",
-      "label": "Setup with the Players row and Change (#3566: the deck's own printing)",
+      "label": "Setup with the Players row (#3566: the deck's own printing)",
       "view": "src/components/tracker/setup.tsx",
       "steps": [
         {

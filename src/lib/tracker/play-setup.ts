@@ -81,8 +81,10 @@ export function preselectStart(decks: readonly PlayDeck[], start: string | null,
 export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {
   const { rows } = await db.execute(playDecksQuery(viewerId));
   const own = rows as Row[];
-  // The same resolution the friends' decks on this sheet get (`friendsSetup`), fail-soft to the oracle art.
-  return toPlaySetup(own, await ownedDeckArt(viewerId, own.map((r) => r.deckId)));
+  // The same resolution the friends' decks on this sheet get (`friendsSetup`). Fail-soft to the oracle art: a resolve
+  // that throws, however it throws, never takes /play down with it.
+  const art = await ownedDeckArt(viewerId, own.map((r) => r.deckId)).catch(() => new Map<string, DeckArt>());
+  return toPlaySetup(own, art);
 }
 
 export { playMarker } from "./play-marker";

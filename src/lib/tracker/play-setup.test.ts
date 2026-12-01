@@ -81,6 +81,18 @@ describe("loadPlaySetup", () => {
     expect(ownedDeckArt).toHaveBeenCalledWith(VIEWER, ["a"]);
     expect(setup.decks[0].commander.artCropUri).toBe("picked-a");
   });
+
+  it("keeps the oracle art when the deck-art resolve fails", async () => {
+    execute.mockResolvedValueOnce({
+      rows: [{
+        deckId: "a", name: "a", commanderName: "Atraxa", commanderArt: "oracle-a",
+        partnerName: null, partnerArt: null, partnerType: null, lastPlayed: null, lastEdited: "2026-11-01",
+      }],
+    });
+    ownedDeckArt.mockRejectedValueOnce(new Error("resolve down"));
+    const setup = await loadPlaySetup(VIEWER);
+    expect(setup.decks[0].commander.artCropUri).toBe("oracle-a");
+  });
 });
 
 describe("playMarker", () => {
