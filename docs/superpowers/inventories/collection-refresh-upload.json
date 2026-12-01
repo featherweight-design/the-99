@@ -1,0 +1,36 @@
+{
+  "feature": "Collection refresh PR 3: the upload step and the choice step (board P1-Upload)",
+  "clearAbout": true,
+  "note": "Needs an account with a collection, on a scratch branch: the paste rows leave an unconfirmed upload behind. Nothing is confirmed.",
+  "rows": [
+    {
+      "id": "upload",
+      "label": "/collection/replace: Upload a file, the flow's one phone header",
+      "view": "src/components/collection/replace-flow.tsx",
+      "steps": [{ "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 }]
+    },
+    {
+      "id": "choice",
+      "label": "/collection/replace: the choice step, top",
+      "view": "src/components/collection/upload-choice.tsx",
+      "steps": [
+        { "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 },
+        { "clickRole": "button", "name": "Paste a list instead", "wait": "textarea", "settle": 300 },
+        { "fill": "textarea", "text": "1 Sol Ring", "settle": 300 },
+        { "clickRole": "button", "name": "^Preview", "wait": "[role=radiogroup]", "settle": 2500 }
+      ]
+    },
+    {
+      "id": "choice-foot",
+      "label": "/collection/replace: the choice step scrolled to its end (the cards' callouts)",
+      "view": "src/components/collection/upload-choice.tsx",
+      "steps": [
+        { "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 },
+        { "clickRole": "button", "name": "Paste a list instead", "wait": "textarea", "settle": 300 },
+        { "fill": "textarea", "text": "1 Sol Ring", "settle": 300 },
+        { "clickRole": "button", "name": "^Preview", "wait": "[role=radiogroup]", "settle": 2500 },
+        { "scroll": "bottom", "settle": 400 }
+      ]
+    }
+  ]
+}
