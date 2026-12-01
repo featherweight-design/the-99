@@ -1,0 +1,139 @@
+{
+  "feature": "Shopping trade marks (friend trades addendum-shopping-marks): a live trade marks the spare glyph, the key's dot reads trade/request pending, Open the trade › replaces Ask",
+  "note": "Seeded by `scripts/seed-shopping-marks-fixture.mts` on a scratch branch off local-dev ONLY, for the audit account. Pia holds spares of five Shopping cards: Accursed Marauder in the reader's open offer (dot), Akroan Horse in an accepted trade (tick), Alexios in a traded trade (tick), Altar of the Brood asked for (dot), An Offer You Can't Refuse untouched. Quin holds Accursed Marauder and Akroan Horse in no trade. DECK_N0 is the seed's printed deck needing Accursed Marauder. The first cell of a run lands on the Welcome page, so each row opens with a throwaway visit.",
+  "out": "contact-sheets/shopping-trade-marks",
+  "rows": [
+    {
+      "id": "cart-marks",
+      "label": "All shopping By card: dot on Accursed Marauder (open trade) and Altar (ask), tick on Akroan Horse (accepted) and Alexios (traded), plain on An Offer",
+      "view": "src/components/decks/cart/cart-line.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping",
+          "wait": "[data-testid=spare-glyph]",
+          "settle": 2500
+        },
+        {
+          "scrollTo": "[data-mark=accepted]",
+          "settle": 400
+        }
+      ]
+    },
+    {
+      "id": "cart-key",
+      "label": "The key: friend has a spare, trade/request pending, accepted",
+      "view": "src/components/social/spare-key-item.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping",
+          "wait": "[data-testid=spare-key-requested]",
+          "settle": 2500
+        },
+        {
+          "scrollTo": "[data-testid=spare-key-requested]",
+          "settle": 400
+        }
+      ]
+    },
+    {
+      "id": "sheet-open-trade",
+      "label": "Accursed Marauder's spares sheet: Pia's row reads ● Offered with Open the trade ›, no N trades open line; Quin keeps Ask",
+      "view": "src/components/social/friend-spares.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping",
+          "wait": "[data-testid=spare-glyph]",
+          "settle": 2500
+        },
+        {
+          "clickRole": "button",
+          "name": "^Friends with a spare of Accursed Marauder",
+          "wait": "[data-testid=friend-spare-open-trade]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "sheet-accepted",
+      "label": "Akroan Horse's spares sheet: Pia's row reads ✓ Accepted with Open the trade ›; Quin keeps Ask",
+      "view": "src/components/social/friend-spares.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping",
+          "wait": "[data-testid=spare-glyph]",
+          "settle": 2500
+        },
+        {
+          "clickRole": "button",
+          "name": "^Friends with a spare of Akroan Horse",
+          "wait": "[data-testid=friend-spare-open-trade]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "by-friend",
+      "label": "All shopping By friend: Pia's panel, Open the trade › in Ask's place on the three traded cards, Ask on Altar and An Offer",
+      "view": "src/components/decks/cart/cart-by-friend.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/shopping?view=friend",
+          "wait": "[data-testid=friend-spare-open-trade]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "deck-shopping",
+      "label": "The deck page's Shopping: Accursed Marauder's glyph with the dot",
+      "view": "src/components/decks/decklist.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "main, [role=main], h1",
+          "settle": 1500
+        },
+        {
+          "goto": "/decks/${DECK_N0}",
+          "wait": "main, [role=main], h1",
+          "settle": 3500
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Shopping \\d+$",
+          "wait": "[data-testid=spare-glyph]",
+          "settle": 2500
+        },
+        {
+          "scrollTo": "[data-mark=requested]",
+          "settle": 400
+        }
+      ]
+    }
+  ]
+}
