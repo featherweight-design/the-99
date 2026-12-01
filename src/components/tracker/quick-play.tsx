@@ -134,15 +134,15 @@ export function QuickPlay({
 }
 
 /**
- * Whether opening /play sets the held game aside for a fresh Who's playing (#3567). Never on a Resume, and never for a
- * running game. An ended game is done once it has been logged, on any Start (Home, the shortcut, a deck, a direct open).
- * An ended game whose result offers no Log (no deck on the viewer's seat, so nothing to log against) is done as soon as
- * it ends, but only Home's Start and the shortcut set it aside: a reload or a direct open still shows its result. An
- * ended game that offers Log and has not been logged keeps its result, so a result is never lost unlogged. Rematch
- * discards the game itself.
+ * Whether opening /play sets the held game aside for a fresh Who's playing (#3567). Never on a Resume or a reload (a
+ * direct open), and never for a running game. An ended game is done once Log has been pressed, on a Start from Home,
+ * the shortcut, a deck or a table. An ended game whose result offers no Log (no deck on the viewer's seat, so nothing
+ * to log against) is done as soon as it ends, but only Home's Start and the shortcut set it aside. An ended game that
+ * offers Log and has not had it pressed keeps its result and Log. Rematch discards the game itself.
  */
 export function startsFresh(game: Game, from: (typeof TRACKER_START_FROM)[number]): boolean {
-  if (from === "resume") return false;
+  // A reload (a direct open, since `?from=` leaves the address once read) or a Resume always keeps the held game.
+  if (from === "resume" || from === "direct") return false;
   const state = replay(game);
   if (!isOver(state)) return false;
   if (game.loggedAt !== undefined) return true;

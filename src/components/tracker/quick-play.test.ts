@@ -118,8 +118,12 @@ describe("startsFresh (#3567)", () => {
   // No deck on the viewer's seat: the result offers no Log, only Rematch and Back to Home.
   const noLog: Game = { ...ended, config: config() };
 
-  it("opens fresh setup from Home, the shortcut, a deck or a direct open once the game has ended and been logged", () => {
-    for (const from of ["home", "shortcut", "deck", "direct"] as const) expect(startsFresh({ ...ended, loggedAt: 2 }, from)).toBe(true);
+  it("opens fresh setup from Home, the shortcut or a deck once the game has ended and been logged", () => {
+    for (const from of ["home", "shortcut", "deck"] as const) expect(startsFresh({ ...ended, loggedAt: 2 }, from)).toBe(true);
+  });
+
+  it("keeps a logged result on a reload (a direct open), so Back from the Log form still shows it", () => {
+    expect(startsFresh({ ...ended, loggedAt: 2 }, "direct")).toBe(false);
   });
 
   it("keeps an ended game that offers Log and has not been logged, so its result and Log are never lost", () => {

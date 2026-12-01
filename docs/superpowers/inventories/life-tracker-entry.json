@@ -1,6 +1,6 @@
 {
   "feature": "Life tracker entry B1 and B1b, /play with guests and Log this game",
-  "note": "Needs only the audit account signed in and PLAY_DECK_ID set to one of its decks; it writes no rows. Rows run in order: the last presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet. B1b: the result row ends the held game from a seat's sheet (End game, You won); the Games tab row reopens /play on that ended game and presses Log this game, so the form shows the fill the real link sends (this sheet's table seats three). The last row opens Home's Start once Log was pressed: a logged game is set aside, so it shows a fresh sheet (#3567).",
+  "note": "Needs only the audit account signed in and PLAY_DECK_ID set to one of its decks; it writes no rows. Rows run in order: the board row presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet. B1b: the result row ends the held game from a seat's sheet (End game, You won); the Games tab row reopens /play on that ended game and presses Log this game, so the form shows the fill the real link sends (this sheet's table seats three). The last row opens Home's Start once Log was pressed: a logged game is set aside, so it shows a fresh sheet (#3567).",
   "rows": [
     {
       "id": "who-rest",

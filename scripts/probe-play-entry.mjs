@@ -243,7 +243,7 @@ async function friendsWalk(browser, width) {
     if (!userId) throw new Error("no signed-in user id");
     seedFriend(userId);
     await page.evaluate(() => localStorage.clear());
-    await page.goto(`${BASE}/play`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.goto(`${BASE}/play?deck=${DECK}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
     await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
     const peter = page.getByRole("checkbox", { name: /Peter/ });
     report(L("Peter's tile reads no decks yet"), (await peter.count()) === 1 && /no decks yet/.test(await peter.innerText()));
@@ -366,6 +366,8 @@ async function entryWalk(browser, width) {
     await go(`/play?deck=${DECK}`);
     await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
     const deckArt = await viewerArt(page);
+    // The art comparison below means something only when PLAY_DECK_ID's deck draws art on the tile.
+    report(L("PLAY_DECK_ID's deck draws its art on the viewer's tile (precondition)"), deckArt !== null, deckArt ? "art" : "none: pick a deck with commander art");
     await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.waitForURL((u) => u.pathname === `/decks/${DECK}`, { timeout: 60_000 }).catch(() => {});
     const back = new URL(page.url());
@@ -375,7 +377,7 @@ async function entryWalk(browser, width) {
     await go("/play?from=home");
     await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
     const homeArt = await viewerArt(page);
-    report(L("Home's Start draws no deck's art on the viewer's tile (#3564)"), deckArt !== null && homeArt !== deckArt, `deck ${deckArt ? "art" : "none"} / home ${homeArt ?? "initials"}`);
+    report(L("Home's Start draws no deck's art on the viewer's tile (#3564)"), homeArt !== deckArt, `deck ${deckArt ? "art" : "none"} / home ${homeArt ?? "initials"}`);
     await page.getByRole("button", { name: "Close", exact: true }).first().click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 }).catch(() => {});
     report(L("Close on Home's sheet returns to Home (#3565)"), new URL(page.url()).pathname === "/", new URL(page.url()).pathname);
