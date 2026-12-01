@@ -152,7 +152,7 @@ describe("loadTrade", () => {
       { round: 1, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: null },
       { round: 1, side: "recipient", oracle_id: C, name: "Cultivate", image_uri: null },
       { round: 2, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: null },
-      { round: 2, side: "recipient", oracle_id: B, name: "Brainstorm", image_uri: "b.jpg" },
+      { round: 2, side: "recipient", oracle_id: B, name: "Brainstorm", image_uri: "b.jpg", type_line: "Instant" },
     ]));
     const view = await loadTrade("v", T, "manapool", NOW);
     expect(view?.offeredAt).toBe(SEEN);
@@ -160,7 +160,7 @@ describe("loadTrade", () => {
     expect(view?.tradedAt).toBeNull();
     // Round 2 is the recipient's (the viewer's) own counter.
     expect(view?.state).toBe("yours");
-    expect(view?.cards.yours).toEqual([{ oracleId: B, name: "Brainstorm", imageUri: "b.jpg" }]);
+    expect(view?.cards.yours).toEqual([{ oracleId: B, name: "Brainstorm", imageUri: "b.jpg", typeLine: "Instant" }]);
     expect(view?.cards.theirs.map((c) => c.oracleId)).toEqual([A]);
     expect(view?.cards.previous?.yours.map((c) => c.oracleId)).toEqual([C]);
     expect(view?.can.withdraw).toBe(true);
