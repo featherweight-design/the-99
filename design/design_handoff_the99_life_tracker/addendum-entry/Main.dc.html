@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life tracker for everyone, the calls</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF6FAE}a:hover{color:#FF9AC6}
+</style>
+</helmet>
+<div style="width:1600px;min-height:2800px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Life tracker for everyone · R3 · phone and desktop · drawn over main 7e18634</span>
+<h1 style="margin:0;font:700 34px 'Chakra Petch',sans-serif;color:#E6E8F0">The life tracker, one tap from Home, for anyone</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1400px">Today the tracker opens only from a Rule 0 table's Start the game, and a table needs friends in a pod. A player with no friends on The 99 yet, or a group that doesn't use pods, never meets it. This lets anyone start a game without a table, seat their friends and anyone else at it, and puts the way in at the top of Home and on each deck's Games tab. Rule 0 keeps working exactly as it does for pods, and everything after Start is the shipped tracker.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px;padding:20px 24px;border:1px solid #FF6FAE;border-radius:14px;background:#11131A">
+<p style="margin:0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R3: how much room it takes, and where it goes on a busy day</p>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;color:#B1B6C7">
+<li><b style="color:#E6E8F0">Help text out, phone and desktop.</b> The card is now kicker, title and Start: 86px on a phone (about 130 with the sentence), 82px on desktop. The live card drops the resume line too; Round 6 · 48 min carries it.</li>
+<li><b style="color:#E6E8F0">A busy day keeps its order.</b> Home already puts what runs out first: Rule 0's cards, credits, then the lead story. The idle card never runs out, so it goes after the lead story (on a quiet Home with no story that is still the top of the column). A game in progress ends at 6 am, so the live card heads the column. On the busy phone the game to log, search, credits and the story all stay above the fold (Busy boards).</li>
+<li><b style="color:#E6E8F0">Smaller, if it still feels loud.</b> B, a 58px row with the mini, Life tracker and Start a game › (Sizes board). No header or rail icon: struck.</li>
+<li><b style="color:#E6E8F0">Chosen: A, the card without text, under the story</b> (your pick, 2026-12-01). At 86px it's one of the shortest things on Home, and the card shape and mini read as the tracker at a glance, where the row reads as a link. B is the step down if you'd rather. Watch: tracker_start from=home on busy days against quiet ones (C9). If busy-day starts drop, pin the idle card right under search instead of after the story.</li>
+</ul>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px;padding:20px 24px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<p style="margin:0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What changed in R2, from your notes</p>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.55;color:#B1B6C7">
+<li><b style="color:#E6E8F0">Seating other players.</b> Start opens Rule 0's own Who's playing sheet, filled from your friends instead of a pod, plus a row to seat anyone else by name. Then Rule 0's deck screen. The Players stepper and Player 2, Player 3 names are gone (Seats board).</li>
+<li><b style="color:#E6E8F0">Play this deck is now Track a game.</b> "Play this deck" reads as playtesting (goldfishing a deck alone), which we don't offer. "Track a game" says it's the life tracker and keeps that name free if playtesting ever comes.</li>
+<li><b style="color:#E6E8F0">"on one device"</b> everywhere the card speaks, phone included. A copy pass is still owed across these strings (note below).</li>
+<li><b style="color:#E6E8F0">Games tab on desktop.</b> Log a game and Track a game are now the same width and height, stacked in the cell.</li>
+</ul>
+</div>
+
+<div style="display:flex;gap:40px;align-items:flex-start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#959AAD">Shipped · Home · 390</span>
+<img src="art/h-ship-390.webp" alt="Shipped phone Home: no way into the life tracker" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">No sign of the tracker until a friend seats you at a Rule 0 table.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Proposed · Home · 390</span>
+<img src="art/r3-s-card-quiet-390.webp" alt="Proposed phone Home: a Life tracker card with Start under the header" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">A Life tracker card in Rule 0's card shell, with a ghost Start and no help text.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Proposed · Start › Who's playing</span>
+<img src="art/r2-s-who-phone.webp" alt="Who's playing sheet with friends and a guest seated" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Rule 0's sheet: your friends, plus anyone else by name.</figcaption>
+</figure>
+<div style="display:flex;flex-direction:column;gap:14px;flex:1;min-width:0;padding-top:26px">
+<p style="margin:0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Where you meet it</p>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.55;color:#B1B6C7">
+<li><b style="color:#E6E8F0">Home</b>, every visit, phone and desktop (C2 to C4).</li>
+<li><b style="color:#E6E8F0">A deck's Games tab</b>: Track a game (C5).</li>
+<li><b style="color:#E6E8F0">The app icon</b> on Android and desktop: a Life tracker shortcut (C8).</li>
+<li><b style="color:#E6E8F0">A Rule 0 table</b>, as shipped.</li>
+</ul>
+<p style="margin:6px 0 0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Not changing</p>
+<ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.55;color:#B1B6C7">
+<li>The nav bar. Its five slots are full, and a sixth would squeeze every label on a 390 phone.</li>
+<li>Rule 0, the table page and its Start the game.</li>
+<li>The tracker after Start: panels, strip, sheet, What's what, monarch, dice, Undo.</li>
+</ul>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px;padding:24px 28px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<p style="margin:0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;font-size:14px;line-height:1.6;color:#B1B6C7">
+<p style="margin:0"><b style="color:#E6E8F0">C1 · Seat the table.</b> Start (Home's card, Track a game, or the shortcut) opens Rule 0's setup sheet as it ships, seated from your friends instead of a pod. <b style="color:#E6E8F0">Who's playing</b>: you are seated; tap friends to seat them, 2 to 6 in all (the tracker's limit). A friend with no decks can still sit. The invite row's dashed shape becomes "Playing with someone not on The 99?": it opens one name field and Seat them, and the guest joins as an initials tile tagged guest. <b style="color:#E6E8F0">Decks</b>: Rule 0's seat rows; your seat starts on your last game's deck (Rule 0's start rule), a friend's row lists the decks they share with friends, or No deck; a guest has no deck. <b style="color:#E6E8F0">Next: the table</b> opens the tracker's setup, which gains one row, Players (their faces and Change, back to the sheet).</p>
+<p style="margin:0"><b style="color:#E6E8F0">C2 · Home card.</b> It sits in Home's main column after the lead story (heading it when there is none), in Rule 0's card shell, with no help text: rail surface, mono kicker, display title, one row from xl. Idle it sits on the hairline with a ghost Start (Start a game on desktop), so New deck stays Home's one fill. The picture is the setup's own layout mini. It shows on every Home after first run, friends or not.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C3 · Game in progress.</b> While this device holds an unfinished game, the card turns live as the table card does: accent edge, your commander's art washed behind it, and an accent Resume. A game left mid-turn ends at 6 am, so it is the first thing on Home, above Rule 0's cards.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C4 · An open Rule 0 table wins.</b> With a table open, its card already carries Start the game, so the idle tracker card steps aside. A game in progress still shows, above the table card.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C5 · Track a game.</b> On a deck's Games tab, a hairline button beside Log a game (and beside Log your first game when the tab is empty), at the log button's size, opens Who's playing with that deck in your seat. Games is where the result lands, so the loop closes on the same tab.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C6 · Seated friends log it too (Q1 B, your pick).</b> With a friend seated, Next: the table opens a real table without a pod, so the game runs exactly as a Rule 0 table does: each seated friend gets the shipped "seated you" notice, and at the end the result saves as a table result and lands on each friend's Home as the shipped Game to log card ("Seats and result are filled in"). With only guests seated, nothing reaches the server: Log this game opens your deck's Games tab with your place and the player count filled in. Back goes to Home, not Friends. A seat without art shows its initials in the out list.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C7 · Kept on this device, as today.</b> The game keeps the shipped storage and its 6 am end, under its own key, so Resume, Undo the last change and Rematch work as they do at a table. The meta line reads "4 players · 6 rounds · 48 min" where a table prints its pod's name.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C8 · App icon shortcut.</b> The installed app's manifest gains a Life tracker shortcut: long-press the icon on Android, right-click it on desktop. iPhone doesn't offer these, so Home's card is the door there. Not drawn: it's the phone's own menu.</p>
+<p style="margin:0"><b style="color:#E6E8F0">C9 · Measured.</b> PostHog gets tracker_start with from = home, resume, deck, shortcut or table, plus seat counts (friends, guests), and tracker_finish with logged yes or no, so we can see which door brings people back.</p>
+<p style="margin:0"><b style="color:#E6E8F0">For engineering.</b> One schema change: rule_zero_tables.pod_id becomes nullable, so a table can be seated from friends with no pod (the "seated you" notice names no pod: "Colin seated you at a game"). Everything after that is the shipped table path: seats, saveTableResultAction, the friends' Game to log card, Undo. SetupSheet takes a source (a pod, or your friends) and an optional guest list; the friends' decks come from the friend-deck read the game log's picker already uses. A game with no friend seated takes no table: PlaySurface runs without one and logGameHref drops its table parameter. Guests ride along as local seats, never rows. A guest's name is a plain string the player typed, never a ThirdPartyName.</p>
+<p style="margin:0"><b style="color:#E6E8F0">Copy pass owed.</b> Every new string here (the card, the guest row, the deck screen's lines, Track a game, the result's log line) is a first draft, and the shipped tracker still says "phone" in its setup lead and resume line. Run /copy-review on the set before the build.</p>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px;padding:24px 28px;border:1px solid #FF6FAE;border-radius:14px;background:#11131A">
+<p style="margin:0;font:600 17px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Questions, all settled 2026-12-01</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;font-size:14px;line-height:1.6;color:#B1B6C7">
+<p style="margin:0"><b style="color:#E6E8F0">Q1 · Friends you seat, after the game.</b> Settled: B, each seated friend gets the result to log, as at a table (C6).</p>
+<p style="margin:0"><b style="color:#E6E8F0">Q2 · Signed out.</b> Settled: A, Start asks you to sign in, like every other page.</p>
+<p style="margin:0"><b style="color:#E6E8F0">Q3 · First run.</b> Settled: A, the card shows on the first-run Home too, under the checklist, so someone who signs up at a game night can play straight away.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":2800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

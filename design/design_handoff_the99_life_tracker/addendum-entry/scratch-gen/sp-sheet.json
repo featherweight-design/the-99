@@ -1,0 +1,5 @@
+[{"out":"s-who-phone","js":"sheet.js","bg":"bg-390.png","pre":"window.__QUICK=1;window.__GUEST='Sam';window.__SEATED=['me','p1','p2','g1']"},
+ {"out":"s-guest-phone","js":"sheet.js","bg":"bg-390.png","pre":"window.__QUICK=1;window.__GUESTFIELD='Sam';window.__SEATED=['me','p1','p2']"},
+ {"out":"s-decks-phone","js":"sheet.js","bg":"bg-390.png","pre":"window.__QUICK=1;window.__GUEST='Sam';window.__SEATED=['me','p1','p2','g1'];window.__SCREEN={kind:'decks'}"},
+ {"out":"s-who-desk","js":"sheet.js","bg":"bg-1300.png","w":1300,"h":900,"pre":"window.__QUICK=1;window.__GUEST='Sam';window.__SEATED=['me','p1','p2','g1']"},
+ {"out":"s-decks-desk","js":"sheet.js","bg":"bg-1300.png","w":1300,"h":900,"pre":"window.__QUICK=1;window.__GUEST='Sam';window.__SEATED=['me','p1','p2','g1'];window.__SCREEN={kind:'decks'}"}]

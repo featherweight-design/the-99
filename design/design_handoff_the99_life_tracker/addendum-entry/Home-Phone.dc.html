@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home on a phone with the life tracker card</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF6FAE}a:hover{color:#FF9AC6}
+</style>
+</helmet>
+<div style="width:1816px;height:1160px;box-sizing:border-box;padding:48px 56px 56px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Home · phone 390 · C2, C3, C4 · R3, no help text</span>
+<h1 style="margin:0;font:700 28px 'Chakra Petch',sans-serif;color:#E6E8F0">The card heads Home, and turns live when a game is waiting</h1>
+</div>
+<div style="display:flex;gap:48px;align-items:flex-start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#959AAD">Shipped</span>
+<img src="art/h-ship-390.webp" alt="Shipped phone Home" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">The tracker can't be reached from here.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C2 · Idle</span>
+<img src="art/r3-s-card-quiet-390.webp" alt="Phone Home with the idle Life tracker card" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Kicker Life tracker, title Play a game, a ghost Start. No help text (R3), 86px. Hairline edge, no fill: New deck keeps the page's one fill. On a busy day it sits under the lead story (Busy board).</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C3 · Game in progress</span>
+<img src="art/r3-s-live-busy-390.webp" alt="Phone Home with the live card: Game in progress, Round 6, Resume" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Accent edge, your commander's art washed behind, accent Resume. No resume line now (R3): Round 6 · 48 min says enough. It heads the column, busy or not.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C4 · A Rule 0 table is open</span>
+<img src="art/h-table-390.webp" alt="Phone Home with Tonight's table card and no tracker card" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">The table card's Open the table leads to Start the game, so the idle tracker card steps aside. Shipped card, unchanged.</figcaption>
+</figure>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1816,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

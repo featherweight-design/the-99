@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home on desktop with the life tracker card</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF6FAE}a:hover{color:#FF9AC6}
+</style>
+</helmet>
+<div style="width:1412px;height:2160px;box-sizing:border-box;padding:48px 56px 56px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:30px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Home · desktop 1300 · C2, C3, C4 · R3, no help text</span>
+<h1 style="margin:0;font:700 28px 'Chakra Petch',sans-serif;color:#E6E8F0">One row from xl, like Tonight's table</h1>
+</div>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C2 · Idle</span>
+<img src="art/r3-s-card-quiet-1300.webp" alt="Desktop Home with the idle Life tracker card above the search panel" style="width:1300px;height:550px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Mini and title, then Start a game at the table card's 40px. No sentence (R3), 82px. The rail is unchanged.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C3 · Game in progress</span>
+<img src="art/r3-s-live-busy-1300.webp" alt="Desktop Home with the live card and Resume" style="width:1300px;height:550px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Game in progress, Round 6 · 48 min and an accent Resume, above the table card.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C4 · A Rule 0 table is open</span>
+<img src="art/h-table-1300.webp" alt="Desktop Home with Tonight's table and no tracker card" style="width:1300px;height:550px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">The table card stands alone, as shipped.</figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1412,"height":2160}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

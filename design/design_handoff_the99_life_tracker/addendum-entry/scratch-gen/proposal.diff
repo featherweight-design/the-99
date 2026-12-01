@@ -1,0 +1,526 @@
+diff -ruN the-99/src/components/card-search/card-search.tsx work/src/components/card-search/card-search.tsx
+--- the-99/src/components/card-search/card-search.tsx	2026-12-01 03:42:32.006332584 +0000
++++ work/src/components/card-search/card-search.tsx	2026-12-01 03:45:05.795916028 +0000
+@@ -117,7 +117,7 @@
+   retry: () => void;
+ };
+ 
+-const CardSearchContext = createContext<CardSearchContextValue | null>(null);
++export const CardSearchContext = createContext<CardSearchContextValue | null>(null);
+ 
+ /** The search, or null where the shell mounted none (the switch off, or signed out). */
+ export function useCardSearch(): CardSearchContextValue | null {
+diff -ruN the-99/src/components/decks/games-panel.tsx work/src/components/decks/games-panel.tsx
+--- the-99/src/components/decks/games-panel.tsx	2026-12-01 03:42:32.044990747 +0000
++++ work/src/components/decks/games-panel.tsx	2026-12-01 04:16:29.470747667 +0000
+@@ -155,6 +155,23 @@
+   ];
+ }
+ 
++/** Life tracker entry (R1): the tracker opens with this deck in your seat. A ghost beside the log, which keeps the tab's one fill. */
++function PlayThisDeck({ deckId, compact = false }: { deckId: string; compact?: boolean }) {
++  const href = `/play?deck=${encodeURIComponent(deckId)}`;
++  return (
++    <a
++      href={href}
++      className={
++        "inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-[8px] rounded-[10px] border border-border-strong bg-transparent px-[16px] font-medium text-fg no-underline transition-colors hover:border-accent hover:text-accent-hover md:rounded-[8px] " +
++        "py-[10px] text-[13.5px] font-semibold"
++      }
++    >
++      <svg aria-hidden width="14" height="18" viewBox="0 0 14 18" className="flex-none"><rect x="0.75" y="0.75" width="12.5" height="16.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><rect x="3" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" /><rect x="7.6" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" /><rect x="3" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" /><rect x="7.6" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" /></svg>
++      Track a game
++    </a>
++  );
++}
++
+ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpenTuning, opponents, gameOpponents = null, prefill, onPrefillSpent, landingGameId = null, onLandingSpent, openLog = false, onOpenLogSpent }: GamesPanelProps) {
+   const zone = useZone();
+   const [announcement, setAnnouncement] = useState("");
+@@ -232,7 +249,7 @@
+           <p className="mt-[9px] md:mt-[10px] md:max-w-[520px] text-[13.5px] md:text-[14.5px] leading-[1.6] md:leading-[1.65] text-fg-body">
+             {gameLogCopy.empty.cost}
+           </p>
+-          <div className="mt-[20px] md:mt-[22px]">
++          <div className="mt-[20px] flex flex-col gap-[10px] md:mt-[22px] md:flex-row md:items-start">
+             <GameLogForm
+               deckId={deckId}
+               tuned={tuned}
+@@ -246,6 +263,7 @@
+               onPrefillSpent={onPrefillSpent}
+               initialOpen={logOpen}
+             />
++            <PlayThisDeck deckId={deckId} />
+           </div>
+         </div>
+         <span className="sr-only" aria-live="polite" aria-atomic="true">
+@@ -263,7 +281,7 @@
+         title={gameHistoryCopy.boxes.band(summary.count, deck.name)}
+         record={summary.record}
+         cells={deckCells(games, zone)}
+-        action={<GameLogForm
++        action={<div className="flex gap-[8px] md:flex-col md:items-stretch [&:has([data-game-log-form])>a]:hidden [&>*]:flex-1 md:[&>*]:flex-none md:[&>button]:w-full"><GameLogForm
+         deckId={deckId}
+         tuned={tuned}
+         isFirstGame={games.length === 0}
+@@ -278,7 +296,7 @@
+             : announceShift(result, 1, gameLogCopy.announce.saved)
+         }
+           ctaSolid
+-        />}
++        /><PlayThisDeck deckId={deckId} compact /></div>}
+       />
+       <span className="sr-only" aria-live="polite" aria-atomic="true">
+         {announcement}
+diff -ruN the-99/src/components/help/help-root.tsx work/src/components/help/help-root.tsx
+--- the-99/src/components/help/help-root.tsx	2026-12-01 03:42:32.074465657 +0000
++++ work/src/components/help/help-root.tsx	2026-12-01 03:45:05.793377647 +0000
+@@ -27,7 +27,7 @@
+   go: () => void;
+ };
+ 
+-const HelpContext = createContext<HelpCtx | null>(null);
++export const HelpContext = createContext<HelpCtx | null>(null);
+ 
+ /** The md breakpoint, read at the press: card details is answered only where its ? can be pressed. */
+ const DESKTOP = "(min-width: 768px)";
+diff -ruN the-99/src/components/home/dashboard.tsx work/src/components/home/dashboard.tsx
+--- the-99/src/components/home/dashboard.tsx	2026-12-01 03:42:32.074591405 +0000
++++ work/src/components/home/dashboard.tsx	2026-12-01 04:40:02.234636152 +0000
+@@ -27,6 +27,7 @@
+ import { ResumeDecks, resumeDecks } from "./resume-decks";
+ import { FriendsSection, type FriendsSectionProps } from "./friends-section";
+ import { HomeTableCard } from "../rule-zero/home-table-card";
++import { HomeTrackerCard, HomeTrackerRow } from "../tracker/home-tracker-card";
+ import { HomeLogCard } from "../rule-zero/home-log-card";
+ import type { HomeLogGame } from "../../lib/social/rule-zero-log-home";
+ import type { OpenTable } from "../../lib/social/rule-zero";
+@@ -139,6 +140,7 @@
+   );
+ }
+ 
++const G = globalThis as any;
+ export function Dashboard(props: DashboardProps) {
+   // Both arrive at the copy module pre-formatted: it formats no numbers by
+   // contract, and the greeting's freshness figure is a word, not a date.
+@@ -280,11 +282,13 @@
+         <div className="contents min-[1180px]:flex min-[1180px]:min-w-0 min-[1180px]:flex-auto min-[1180px]:flex-col min-[1180px]:gap-[11px]">
+           {/* Rule 0's cards head the main column (board H6-H8): the right rail starts level with them from 1180, and below it
+               they are first in the one column. Drawn once. 10px apart; 12px to the next block (the column's 11px gap + 1). */}
+-          {(tables.length > 0 || (props.logGames?.length ?? 0) > 0) && (
++          {(((G.__TRACKER !== false && !G.__AFTERLEAD && G.__TVAR !== "icon") || G.__HELD) || tables.length > 0 || (props.logGames?.length ?? 0) > 0) && (
+             <div data-home-tables className="flex flex-col gap-[10px] sm:max-w-[392px] min-[1180px]:mb-[1px] xl:max-w-none">
++              {G.__HELD ? <HomeTrackerCard held={G.__HELD} /> : null}
+               {tables.map((t) => (
+                 <HomeTableCard key={t.tableId} table={t} now={new Date(props.now)} />
+               ))}
++              {G.__TRACKER !== false && !G.__HELD && tables.length === 0 && !G.__AFTERLEAD && G.__TVAR !== "icon" ? (G.__TVAR === "row" ? <HomeTrackerRow /> : <HomeTrackerCard held={null} />) : null}
+               {props.logGames && props.logGames.length > 0 ? <HomeLogCard games={props.logGames} now={new Date(props.now)} /> : null}
+             </div>
+           )}
+@@ -298,6 +302,7 @@
+             // At zero cards it ranks nothing and leaves on its own (S12: absent, not empty).
+             props.ready && <ReadyToBuild ready={props.ready} inUse={props.inUse} />
+           )}
++          {G.__TRACKER !== false && G.__AFTERLEAD && !G.__HELD && tables.length === 0 && G.__TVAR !== "icon" ? (G.__TVAR === "row" ? <HomeTrackerRow /> : <HomeTrackerCard held={null} />) : null}
+           {/* Sliced here rather than inside the section, so the section draws
+               what it is handed and the ordering stays testable without a DOM.
+               `decks.length` rides alongside as the footer's total — the figure
+diff -ruN the-99/src/components/rule-zero/setup-sheet.tsx work/src/components/rule-zero/setup-sheet.tsx
+--- the-99/src/components/rule-zero/setup-sheet.tsx	2026-12-01 03:42:32.082672926 +0000
++++ work/src/components/rule-zero/setup-sheet.tsx	2026-12-01 04:16:20.259669809 +0000
+@@ -36,6 +36,36 @@
+ const INITIALS =
+   "bg-[radial-gradient(120px_80px_at_50%_40%,color-mix(in_oklab,var(--elevated)_50%,var(--border-dashed)),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]";
+ 
++const QUICK = typeof window !== "undefined" && !!(window as any).__QUICK;
++
++/** Life tracker entry R2: a game without a table seats anyone by name. The dashed row is the invite row's shape; open, it holds one field. */
++function GuestRow() {
++  const open = typeof window !== "undefined" && (window as any).__GUESTFIELD;
++  if (open)
++    return (
++      <div className="flex min-h-[56px] w-full items-center gap-[10px] rounded-[10px] px-[12px] py-[8px] [border:1.5px_dashed_var(--accent)]">
++        <label className="flex min-w-0 flex-1 flex-col gap-[4px]">
++          <span className="font-mono text-[10px] uppercase tracking-[.12em] text-[color:var(--fg-faint)]">Their name</span>
++          <input defaultValue={open} className="h-[40px] min-w-0 rounded-[8px] border-0 bg-[color:var(--elevated)] px-[12px] font-sans text-[15px] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none" />
++        </label>
++        <button type="button" className={`${ACCENT_BUTTON} self-end`}>Seat them</button>
++      </div>
++    );
++  return (
++    <button
++      type="button"
++      className="flex min-h-[56px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-transparent px-[12px] py-[8px] text-left text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] [border:1.5px_dashed_var(--border-dashed)]"
++    >
++      <span aria-hidden className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-[9px] text-[16px] text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)]">+</span>
++      <span>
++        <b className="font-semibold text-[color:var(--fg)]">Playing with someone not on The 99?</b>
++        <br />
++        Seat them by name. They play without a deck.
++      </span>
++    </button>
++  );
++}
++
+ export function SetupSheet({
+   setup,
+   onClose,
+@@ -54,14 +84,14 @@
+   const kept = useMemo(() => new Map((setup.seated ?? []).map((s) => [s.publicId, s])), [setup.seated]);
+   const you = setup.members.find((m) => m.kind === "you");
+   const [seated, setSeated] = useState<string[]>(() =>
+-    setup.seated ? setup.seated.map((s) => s.publicId) : you ? [you.publicId] : [],
++    typeof window !== "undefined" && (window as any).__SEATED ? (window as any).__SEATED : setup.seated ? setup.seated.map((s) => s.publicId) : you ? [you.publicId] : [],
+   );
+   const [picks, setPicks] = useState<Record<string, string | null>>(() =>
+     Object.fromEntries(setup.members.map((m) => [m.publicId, m.start])),
+   );
+   // A staying seat's new deck, only once the setter picks one (absent keeps the deck they sit with).
+   const [repick, setRepick] = useState<Record<string, string>>({});
+-  const [screen, setScreen] = useState<Screen>({ kind: "who" });
++  const [screen, setScreen] = useState<Screen>(() => (typeof window !== "undefined" && (window as any).__SCREEN) || { kind: "who" });
+   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
+   const [busy, setBusy] = useState(false);
+   const busyRef = useRef(false);
+@@ -160,8 +190,8 @@
+   if (screen.kind === "decks") {
+     return (
+       <SocialModal
+-        title={copy.decksTitle}
+-        sub={copy.decksSub}
++        title={QUICK ? "Decks" : copy.decksTitle}
++        sub={QUICK ? "Your seat starts on your last game's deck. Pick a friend's, or play without one." : copy.decksSub}
+         closeLabel={copy.close}
+         onClose={onClose}
+         screen="decks"
+@@ -177,7 +207,7 @@
+               {copy.back}
+             </button>
+             <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void save()}>
+-              {copy.set}
++              {QUICK ? "Next: the table" : copy.set}
+             </button>
+           </>
+         }
+@@ -200,7 +230,7 @@
+   return (
+     <SocialModal
+       title={copy.whoTitle}
+-      sub={copy.whoSub(setup.podName)}
++      sub={QUICK ? "Pick your friends at the table, and add anyone else by name. The tracker seats 2 to 6." : copy.whoSub(setup.podName)}
+       closeLabel={copy.close}
+       onClose={onClose}
+       screen="who"
+@@ -209,7 +239,7 @@
+         <>
+           <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(seated.length)}</span>
+           <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))}>
+-            {copy.next}
++            {QUICK ? "Next: decks" : copy.next}
+           </button>
+         </>
+       }
+@@ -218,13 +248,14 @@
+         <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5">
+           {setup.members.map((m) => {
+             const on = seated.includes(m.publicId);
+-            const off = !on && (m.kind === "noDecks" || full);
++            const off = !on && ((m.kind === "noDecks" && !QUICK) || full);
+             return (
+-              <MemberTile key={m.publicId} member={m} on={on} off={off} noDecks={m.kind === "noDecks" && !on} onToggle={() => (off ? undefined : toggle(m))} />
++              <MemberTile key={m.publicId} member={m} on={on} off={off} noDecks={m.kind === "noDecks" && !on && !QUICK} onToggle={() => (off ? undefined : toggle(m))} />
+             );
+           })}
+         </div>
+-        {onInvite ? (
++        {QUICK ? <GuestRow /> : null}
++        {onInvite && !QUICK ? (
+           <button
+             type="button"
+             onClick={onInvite}
+@@ -254,8 +285,9 @@
+ const seatable = (m: SetupMember | undefined) => m !== undefined && (m.kind === "you" || m.kind === "hasDecks" || m.kind === "noDecks");
+ 
+ function MemberTile({ member, on, off, noDecks, onToggle }: { member: SetupMember; on: boolean; off: boolean; noDecks: boolean; onToggle: () => void }) {
+-  const tag = member.kind === "you" ? null : member.isOwner ? pods.ownerTag : member.kind === "picksOwn" ? pods.notFriendTag : null;
+-  const sub = noDecks ? copy.noDecks : member.kind === "picksOwn" ? copy.picksOwn : copy.decks(member.decks.length);
++  const guest = (member as any).guest === true;
++  const tag = guest ? "guest" : member.kind === "you" ? null : member.isOwner ? pods.ownerTag : member.kind === "picksOwn" ? pods.notFriendTag : null;
++  const sub = guest ? "added by name" : noDecks || (QUICK && member.decks.length === 0) ? copy.noDecks : member.kind === "picksOwn" ? copy.picksOwn : copy.decks(member.decks.length);
+   return (
+     // The grid item is a div, which a grid always stretches to its cell; a <button> grid item is sized by its content in
+     // iPad Safari (the tile drew ~50px wide, left-aligned, in a 167px cell), so the button sits inside the cell and
+@@ -304,7 +336,10 @@
+   const control = seatable(member) && member.decks.length > 0;
+   const you = member.kind === "you";
+   const notFriend = member.kind === "picksOwn";
+-  const line = deck
++  const guest = (member as any).guest === true;
++  const line = guest
++    ? { name: "No deck", sub: "guests play without one", accent: false }
++    : deck
+     ? { name: deck.name, sub: deck.commanderName, accent: false }
+     : you
+       ? { name: copy.yourSeatWaits, sub: "", accent: false }
+@@ -312,7 +347,7 @@
+       ? { name: copy.notFriendRow(name), sub: copy.leaveItSub, accent: false }
+       : notFriend
+         ? { name: copy.notFriendRow(name), sub: copy.notFriendSub, accent: false }
+-        : { name: copy.pick, sub: copy.leaveIt(name), accent: true };
++        : { name: copy.pick, sub: QUICK ? "or play without one" : copy.leaveIt(name), accent: true };
+   return (
+     <button
+       type="button"
+@@ -333,6 +368,7 @@
+         <span className="flex items-baseline font-sans text-[12px] font-medium text-[color:var(--fg-muted)]">
+           <PersonName n={name} />
+           {notFriend ? <small className="ml-[6px] font-mono text-[10px] font-normal">{pods.notFriendTag}</small> : null}
++          {guest ? <small className="ml-[6px] font-mono text-[10px] font-normal">guest</small> : null}
+         </span>
+         <b
+           className={`truncate whitespace-nowrap font-sans ${
+diff -ruN the-99/src/components/tracker/home-tracker-card.tsx work/src/components/tracker/home-tracker-card.tsx
+--- the-99/src/components/tracker/home-tracker-card.tsx	1970-01-01 00:00:00.000000000 +0000
++++ work/src/components/tracker/home-tracker-card.tsx	2026-12-01 05:02:10.686198543 +0000
+@@ -0,0 +1,92 @@
++"use client";
++// Home's life tracker card (life tracker entry, R1): the tracker for everyone, with or without friends, a pod or a table.
++// It heads Home's main column with Rule 0's cards and takes their shell (14px radius, rail surface, mono kicker, display
++// title, one row from `xl`). Idle it is drawn on the hairline, like any Home block, with a ghost button: Home's one fill
++// stays New deck (Ruling 14). A game this device holds turns it live: the accent edge, the seats' art washed behind it, and
++// an accent Resume, as the table card draws an open table. An open Rule 0 table's card already carries Start the game, so
++// the idle card steps aside while one is open.
++
++import Link from "next/link";
++import { GhostButton } from "../ui/button";
++import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
++import { layoutsFor } from "../../lib/tracker/layouts";
++import { Mini } from "./setup";
++import { PendingReporter } from "../shell/pending-reporter";
++
++export const homeTrackerCopy = {
++  kicker: "Life tracker",
++  title: "Play a game",
++  bodyPhone: "Life, commander damage and counters for the whole table, on one phone.",
++  bodyDevice: "Life, commander damage and counters for the whole table, on one device.",
++  start: "Start a game",
++  startShort: "Start",
++  // A game this device holds (the shipped S3 strings, reused).
++  liveKicker: "Game in progress",
++  liveTitle: (round: number, length: string) => `Round ${round} · ${length}`,
++  resume: "Resume",
++};
++const copy = homeTrackerCopy;
++
++export type HeldGame = { players: number; round: number; length: string; turn: string; art: string[] };
++
++export const PLAY_HREF = "/play";
++
++export function HomeTrackerCard({ held }: { held: HeldGame | null }) {
++  const live = held !== null;
++  const layout = layoutsFor("phone", live ? Math.min(held!.players, 6) : 4)[0];
++  return (
++    <section
++      aria-label={live ? copy.liveKicker : copy.kicker}
++      data-testid="home-tracker-card"
++      className={`relative flex flex-col gap-[10px] overflow-hidden rounded-[14px] bg-[color:var(--surface-rail)] p-[14px] xl:flex-row xl:items-center xl:justify-between xl:gap-[22px] xl:p-[12px_18px] ${live ? "[border:1px_solid_var(--accent)]" : "[border:1px_solid_var(--border)]"}`}
++    >
++      {live && held!.art.length > 0 ? (
++        <div aria-hidden className="pointer-events-none absolute inset-[-40px] flex opacity-[.28] [filter:blur(34px)_saturate(1.25)]">
++          {held!.art.map((src, i) => (
++            // eslint-disable-next-line @next/next/no-img-element
++            <img key={i} src={src} alt="" className="h-full min-w-0 flex-1 object-cover" />
++          ))}
++        </div>
++      ) : null}
++      <div className="relative flex items-center gap-[12px] xl:flex-1">
++        <span aria-hidden className="flex h-[56px] w-[44px] flex-none items-center justify-center">
++          <Mini layout={layout} turn={0} on={live} />
++        </span>
++        <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
++          <span className="font-mono text-[10.5px] leading-[14px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]">{live ? copy.liveKicker : copy.kicker}</span>
++          <h3 className="m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]">{live ? copy.liveTitle(held!.round, held!.length) : copy.title}</h3>
++        </div>
++        {/* On a phone the button rides the head's row, so the card stays one block tall. */}
++        {live ? (
++          <span className="contents xl:hidden"><Link href={PLAY_HREF} className={`${ACCENT_BUTTON} relative no-underline`}>{copy.resume}</Link></span>
++        ) : (
++          <GhostButton href={PLAY_HREF} className="flex h-[44px] flex-none items-center justify-center rounded-[10px] px-[18px] text-[14px] xl:hidden">{copy.startShort}</GhostButton>
++        )}
++      </div>
++      {live ? (
++        <span className="hidden xl:contents">
++          <Link href={PLAY_HREF} className={`${ACCENT_BUTTON} relative no-underline xl:h-[40px] xl:min-h-0 xl:px-[20px] xl:text-[13.5px]`}>
++            {copy.resume}
++            <PendingReporter href={PLAY_HREF} />
++          </Link>
++        </span>
++      ) : (
++        <GhostButton href={PLAY_HREF} className="relative hidden h-[40px] flex-none items-center justify-center rounded-[8px] px-[20px] text-[13.5px] xl:flex">{copy.start}</GhostButton>
++      )}
++    </section>
++  );
++}
++
++/** R3 · the slim row: one 56px line on the hairline, the Commitments row's weight. */
++export function HomeTrackerRow() {
++  const layout = layoutsFor("phone", 4)[0];
++  return (
++    <a href={PLAY_HREF} data-testid="home-tracker-row" className="flex min-h-[56px] items-center gap-[12px] rounded-[12px] bg-[color:var(--surface-rail)] px-[14px] py-[8px] no-underline [border:1px_solid_var(--border)]">
++      <span aria-hidden className="flex h-[36px] w-[28px] flex-none items-center justify-center [&>svg]:h-[34px] [&>svg]:w-[20px]"><Mini layout={layout} turn={0} on={false} /></span>
++      <span className="min-w-0 flex-1 font-sans text-[14.5px] font-semibold text-[color:var(--fg)]">Life tracker</span>
++      <span className="flex-none font-sans text-[13.5px] font-medium text-[color:var(--accent-text)]">Start a game ›</span>
++    </a>
++  );
++}
++
++/** R3 · the header door: the tracker's mark beside card search, on every page. */
+diff -ruN the-99/src/components/tracker/panel.tsx work/src/components/tracker/panel.tsx
+--- the-99/src/components/tracker/panel.tsx	2026-12-01 03:42:32.095892245 +0000
++++ work/src/components/tracker/panel.tsx	2026-12-01 03:48:27.539762412 +0000
+@@ -287,7 +287,7 @@
+       {seat.you ? <>{seat.name as string}</> : <PersonName n={seat.name} />}
+     </b>
+   );
+-  const deck = seat.deck === null ? (
++  const deck = seat.deck === null && (globalThis as any).__QUICK && !seat.you ? null : seat.deck === null ? (
+     <i className="min-w-0 shrink-[999] truncate font-mono text-[11px] not-italic text-[color:var(--fg-muted)]" data-testid="panel-no-deck">{tablet ? copy.noDeckTablet : copy.noDeck}</i>
+   ) : (
+     <i className={"min-w-0 shrink-[999] truncate font-mono not-italic text-[color:var(--fg-body)] " + (foot ? "text-[12.5px]" : "text-[12px]")} data-testid="panel-deck">
+diff -ruN the-99/src/components/tracker/result.tsx work/src/components/tracker/result.tsx
+--- the-99/src/components/tracker/result.tsx	2026-12-01 03:42:32.095892245 +0000
++++ work/src/components/tracker/result.tsx	2026-12-01 04:17:49.372704967 +0000
+@@ -8,7 +8,7 @@
+ import Link from "next/link";
+ import { useEffect, useRef, useState } from "react";
+ import { trackerCopy } from "../../lib/copy/tracker";
+-import { joinNames, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
++import { joinNames, PersonInitials, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
+ import type { GameLogged } from "../../lib/social/rule-zero-result";
+ import type { GameState } from "../../lib/tracker/engine";
+ import { gameLength, ordinal, resultOf } from "../../lib/tracker/result";
+@@ -28,11 +28,11 @@
+   return [...joinNames(names.slice(0, -1)), " and ", names[names.length - 1]];
+ }
+ 
+-function Art({ src, className }: { src: string | null; className: string }) {
++function Art({ src, className, name }: { src: string | null; className: string; name?: Who }) {
+   return src ? (
+     <FadingImg src={src} alt="" className={className + " object-cover object-top"} />
+   ) : (
+-    <span aria-hidden className={className + " block bg-[radial-gradient(var(--elevated),var(--surface))]"} />
++    <span aria-hidden className={className + " flex items-center justify-center bg-[radial-gradient(var(--elevated),var(--surface))] font-display text-[14px] font-bold text-[color:var(--fg-muted)]"}>{name !== undefined ? <PersonInitials n={name} /> : null}</span>
+   );
+ }
+ 
+@@ -176,7 +176,7 @@
+                       : copy.outCommander(o.round, (o.reason.cmdr === 1 ? from?.partner : from?.commander) || trackerCopy.sheet.commanderFallback);
+                 return (
+                   <li key={o.seat} className={"flex items-center gap-3 px-3 " + (six ? "py-2 " : "py-[10px] ") + (i ? "border-t border-[color:var(--border)]" : "")}>
+-                    <Art src={s.art} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] grayscale-[.7]"} />
++                    <Art src={s.art} name={s.name} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] grayscale-[.7]"} />
+                     <div className="min-w-0 flex-1">
+                       <b className="block truncate text-[14px] font-semibold text-[color:var(--fg)]">{s.you ? copy.outYou : <PersonName n={s.name} />}</b>
+                       <small className="block text-[12px] text-[color:var(--fg-muted)]">{how}</small>
+@@ -201,7 +201,7 @@
+             </Link>
+           ) : null}
+           {live ? <p className="m-0 text-center text-[12.5px] text-[color:var(--fg-muted)]" data-testid="result-log-sub">
+-            {saved === "failed" ? (
++            {(globalThis as any).__QUICK ? "Opens your deck’s Games tab with this game filled in." : saved === "failed" ? (
+               trackerCopy.over.notSaved
+             ) : draw ? (
+               <PersonText text={copy.logDraw(andList(winners), losers.length ? andList(losers) : null)} />
+@@ -217,7 +217,7 @@
+             </button>
+           )}
+           <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">
+-            {closed || stopped ? trackerCopy.over.backFriends : trackerCopy.over.back}
++            {(globalThis as any).__QUICK ? "Back to Home" : closed || stopped ? trackerCopy.over.backFriends : trackerCopy.over.back}
+           </Link>
+         </div>
+       </div>
+diff -ruN the-99/src/components/tracker/setup.tsx work/src/components/tracker/setup.tsx
+--- the-99/src/components/tracker/setup.tsx	2026-12-01 03:42:32.095892245 +0000
++++ work/src/components/tracker/setup.tsx	2026-12-01 04:16:20.276473845 +0000
+@@ -6,6 +6,7 @@
+ import Link from "next/link";
+ import { useEffect, useState } from "react";
+ import { trackerCopy } from "../../lib/copy/tracker";
++import { PersonInitials } from "../../lib/person-name";
+ import { rollForFirst, type FirstRoll } from "../../lib/tracker/first-roll";
+ import { turned, type Layout, type Turn } from "../../lib/tracker/layouts";
+ import { PendingReporter } from "../shell/pending-reporter";
+@@ -23,7 +24,7 @@
+  * is a 32x56 portrait; a tablet the same 1.5px outline turned landscape, 56x40; either turned when the screen is held the other way. Drawn from the layout's own cells, so a
+  * mini always matches the table it starts.
+  */
+-function Mini({ layout: natural, turn, on }: { layout: Layout; turn: Turn; on: boolean }) {
++export function Mini({ layout: natural, turn, on }: { layout: Layout; turn: Turn; on: boolean }) {
+   // An ink, not text: the drawing reads --accent like a ring does.
+   const ink = on ? "var(--accent)" : "var(--fg-faint)";
+   // Drawn the way the screen is held now (addendum #3115): a turned layout draws the device's outline turned too.
+@@ -59,7 +60,10 @@
+   initial,
+   backHref,
+   turn = 0,
++  quick,
+ }: {
++  /** A game without a table (life tracker entry, R1): how many play, and which of your decks your seat plays. */
++  quick?: { players: number; deck: { name: string; art: string | null } | null };
+   seats: readonly PlaySeat[];
+   layouts: readonly Layout[];
+   /** Quarter turns the table is drawn at, for the minis (the screen held the other way). */
+@@ -74,6 +78,7 @@
+    */
+   onStart: (opts: { layout: string; life: number; first: number; order: number[]; rolls: FirstRoll["rounds"] | null }) => void;
+ }) {
++  quick = quick ?? (globalThis as any).__QUICK;
+   const [layout, setLayout] = useState(initial && layouts.some((l) => l.id === initial.layout) ? initial.layout : layouts[0].id);
+   const [life, setLife] = useState(initial?.life ?? DEFAULT_LIFE);
+   const [mode, setMode] = useState<"random" | "pick">("random");
+@@ -120,6 +125,19 @@
+ 
+       <SeatMap seats={seats} order={order} layout={layoutNow} pick={mode === "pick"} first={picked} onMove={setMoved} onPick={setPicked} />
+ 
++      {quick ? (
++        <div className={ROW}>
++          <span className={`${KEY} whitespace-nowrap`}>Players</span>
++          <span aria-hidden className="flex -space-x-[8px]">
++            {seats.map((p) => p.art ? (
++              <img key={p.seat} src={p.art} alt="" className="size-[32px] rounded-full object-cover object-top [border:2px_solid_var(--bg)]" />
++            ) : (
++              <span key={p.seat} className="flex size-[32px] items-center justify-center rounded-full bg-[color:var(--elevated)] font-display text-[12px] font-bold text-[color:var(--fg-muted)] [border:2px_solid_var(--bg)]"><PersonInitials n={p.name} /></span>
++            ))}
++          </span>
++          <button type="button" className="flex h-[44px] cursor-pointer items-center gap-[6px] rounded-[10px] border-0 bg-[color:var(--elevated)] px-[14px] text-[14px] font-semibold text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)]">Change<span aria-hidden className="text-[color:var(--fg-muted)]">›</span></button>
++        </div>
++      ) : null}
+       <div className="flex min-h-[84px] items-center gap-[12px] border-t border-[color:var(--border)]">
+         <span className={KEY}>{copy.table}</span>
+         <div role="radiogroup" aria-label={copy.tableAria} className="flex gap-[8px]">
+diff -ruN the-99/src/components/ui/use-min-width.ts work/src/components/ui/use-min-width.ts
+--- the-99/src/components/ui/use-min-width.ts	2026-12-01 03:42:32.097104523 +0000
++++ work/src/components/ui/use-min-width.ts	2026-12-01 03:45:09.038598924 +0000
+@@ -27,7 +27,7 @@
+   return useSyncExternalStore(
+     subscribe,
+     () => window.matchMedia(query).matches,
+-    () => false,
++    () => { const vw = (globalThis as any).__VW; if (!vw) return false; const m = /(min|max)-width:\s*(\d+)px/.exec(query); return m ? (m[1] === "min" ? vw >= +m[2] : vw <= +m[2]) : false; },
+   );
+ }
+ 
+diff -ruN the-99/src/components/welcome/where-credits-work.tsx work/src/components/welcome/where-credits-work.tsx
+--- the-99/src/components/welcome/where-credits-work.tsx	2026-12-01 03:42:32.101644305 +0000
++++ work/src/components/welcome/where-credits-work.tsx	2026-12-01 04:40:51.358322669 +0000
+@@ -22,7 +22,7 @@
+  */
+ export function useLocalDay(ms: number, format: (at: Date, timeZone?: string) => string): { text: string; ready: boolean } {
+   const hydrated = useHydrated();
+-  return hydrated ? { text: format(new Date(ms)), ready: true } : { text: format(new Date(ms), "UTC"), ready: false };
++  return hydrated || (globalThis as any).__INLINE ? { text: format(new Date(ms), "UTC"), ready: true } : { text: format(new Date(ms), "UTC"), ready: false };
+ }
+ 
+ const c = welcomeCreditsCopy.sheet;

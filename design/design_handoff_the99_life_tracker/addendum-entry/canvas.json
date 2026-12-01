@@ -1,0 +1,90 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T04:40:00Z"
+ },
+ "title": "Life tracker for everyone",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 2800,
+   "title": "Main \u00b7 the calls, Q1 to Q3 \u00b7 R3"
+  },
+  "Home-Phone.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1816,
+   "h": 1160,
+   "title": "Home \u00b7 phone 390 \u00b7 R3"
+  },
+  "Home-Desktop.dc.html": {
+   "x": 3576,
+   "y": 0,
+   "w": 1412,
+   "h": 2160,
+   "title": "Home \u00b7 desktop 1300 \u00b7 R3"
+  },
+  "Play.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 2606,
+   "h": 1180,
+   "title": "A game without a table \u00b7 setup, play, result \u00b7 R2"
+  },
+  "Games.dc.html": {
+   "x": 2686,
+   "y": 2900,
+   "w": 2288,
+   "h": 1140,
+   "title": "Deck \u203a Games tab \u00b7 Track a game \u00b7 R2"
+  },
+  "Seats.dc.html": {
+   "x": 0,
+   "y": 4200,
+   "w": 4074,
+   "h": 1200,
+   "title": "Who's playing \u00b7 friends and guests \u00b7 R2"
+  },
+  "Sizes.dc.html": {
+   "x": 0,
+   "y": 5480,
+   "w": 2288,
+   "h": 1500,
+   "title": "Smaller ways in \u00b7 A card, B row \u00b7 R3"
+  },
+  "Busy-Phone.dc.html": {
+   "x": 2368,
+   "y": 5480,
+   "w": 2222,
+   "h": 1820,
+   "title": "A busy Home \u00b7 phone \u00b7 R3"
+  },
+  "Busy-Desktop.dc.html": {
+   "x": 0,
+   "y": 7660,
+   "w": 2768,
+   "h": 2760,
+   "title": "A busy Home \u00b7 desktop \u00b7 R3"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Sizes.dc.html",
+  "Busy-Phone.dc.html",
+  "Busy-Desktop.dc.html",
+  "Home-Phone.dc.html",
+  "Home-Desktop.dc.html",
+  "Seats.dc.html",
+  "Play.dc.html",
+  "Games.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

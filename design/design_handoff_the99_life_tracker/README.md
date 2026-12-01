@@ -54,6 +54,13 @@ Boards in [addendum-shelf-art/](addendum-shelf-art/README.md), approved by Hugh 
 damage card in the sheet now fills with the commander's art under a fade, with the name over its head and the stepper
 over its foot: the same card as the tablet sheet. iPad and desktop are unchanged.
 
+## Addendum (2026-12-01): a way in for everyone
+
+Boards in [addendum-entry/](addendum-entry/README.md), approved by Hugh 2026-12-01. The tracker no longer needs a Rule 0
+pod: a Life tracker card on Home (after the lead story; a game in progress heads the column), Track a game on each deck's
+Games tab, and an app icon shortcut all open Rule 0's Who's playing sheet seated from your friends plus guests by name.
+With a friend seated it runs as a pod-less table (`pod_id` nullable) so friends log the result too.
+
 ## Boards
 
 | Board | What |
