@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 export function HomeSectionHead({
+  as: Tag = "h2",
   id,
   tabIndex,
   count,
@@ -13,6 +14,8 @@ export function HomeSectionHead({
   className = "",
   children,
 }: {
+  /** The heading level: h2 on Home; a page whose head this is (collection History) passes h1. */
+  as?: "h1" | "h2";
   id?: string;
   tabIndex?: number;
   /** The count, as the copy writes it (`· 3 new`): mono, in the accent text. */
@@ -24,7 +27,7 @@ export function HomeSectionHead({
   children: ReactNode;
 }) {
   return (
-    <h2
+    <Tag
       id={id}
       tabIndex={tabIndex}
       className={`m-0 flex items-center gap-[9px] font-display text-[17px] leading-[1.2] font-semibold tracking-normal text-[color:var(--fg)] ${className}`}
@@ -39,6 +42,6 @@ export function HomeSectionHead({
         </>
       ) : null}
       {aside}
-    </h2>
+    </Tag>
   );
 }

@@ -5,6 +5,7 @@ import type { HistoryRow } from "../../db/schema";
 import { reveal } from "../../lib/ui/reveal";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { bandName } from "../decks/deck-box";
 
 const loadEntry = vi.fn();
 const loadPage = vi.fn();
@@ -74,8 +75,8 @@ beforeEach(() => {
 describe("HistoryList", () => {
   it("draws the day, the kind tag, the title, the figure and the time, and always ends in the foot", () => {
     draw([entry({}), entry({ id: "e2", kind: "upload_replace", uploadFilename: "manabox-oct.csv", copiesUp: 64, copiesDown: 150, rowCount: 412, createdAt: new Date("2026-10-08T21:10:00Z") })]);
-    expect(screen.getByRole("heading", { name: "Today · Oct 9" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Yesterday · Oct 8" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Today · Oct 9") })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Yesterday · Oct 8") })).toBeTruthy();
     expect(screen.getByText(collectionEditCopy.history.kinds.add)).toBeTruthy();
     expect(screen.getByText("+2 copies across 1 card")).toBeTruthy();
     expect(screen.getByText("+64 · −150 copies across 412 cards")).toBeTruthy();
@@ -436,9 +437,9 @@ describe("HistoryList in the reader's zone", () => {
 
   it("files the 11:40 PM entry (06:40Z) under Yesterday, with the clock in Denver", () => {
     drawDenver([entry({ id: "m", createdAt: new Date("2026-11-18T06:40:00Z") })]);
-    expect(screen.getByRole("heading", { name: "Yesterday · Nov 17" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Yesterday · Nov 17") })).toBeTruthy();
     expect(screen.getByText("11:40 PM")).toBeTruthy();
-    expect(screen.queryByText("Today · Nov 18")).toBeNull();
+    expect(screen.queryByRole("heading", { name: bandName("Today · Nov 18") })).toBeNull();
   });
 
   it("reads Just now and N min ago under an hour, and the clock after", () => {
@@ -477,7 +478,7 @@ describe("HistoryList in the reader's zone", () => {
     browserZone = "America/Denver";
     render(<HistoryList initial={[entry({ id: "m", createdAt: new Date("2026-11-18T06:40:00Z") })]} nextBefore={null} nowMs={DEN_NOW} reachesBack={ship} ship={ship} timeZone="Asia/Tokyo" />);
     // Hydrated at once in jsdom: the browser's zone wins over the cookie's.
-    expect(screen.getByRole("heading", { name: "Yesterday · Nov 17" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Yesterday · Nov 17") })).toBeTruthy();
   });
 
   it("moves Today to Yesterday at the reader's local midnight, with no entry under an hour old", () => {
@@ -486,11 +487,11 @@ describe("HistoryList in the reader's zone", () => {
     const now = Date.parse("2026-11-19T06:59:30Z");
     vi.setSystemTime(now);
     drawDenver([entry({ id: "a", createdAt: new Date("2026-11-18T20:00:00Z") })], { nowMs: now });
-    expect(screen.getByRole("heading", { name: "Today · Nov 18" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Today · Nov 18") })).toBeTruthy();
     act(() => {
       vi.advanceTimersByTime(31_000);
     });
-    expect(screen.getByRole("heading", { name: "Yesterday · Nov 18" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Yesterday · Nov 18") })).toBeTruthy();
   });
 
   it("ticks once a minute while an entry is under an hour old", () => {
