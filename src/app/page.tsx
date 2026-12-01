@@ -26,7 +26,7 @@ import { loadHomeTables } from "../lib/social/rule-zero-home";
 import { HomeTableCard } from "../components/rule-zero/home-table-card";
 import { HomeLogCard } from "../components/rule-zero/home-log-card";
 import { HomeTrackerCard } from "../components/home/home-tracker-card";
-import { playMarker } from "../lib/tracker/play-setup";
+import { playMarker } from "../lib/tracker/play-marker";
 import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
 import { loadHomeFriends, type HomeFriends } from "../lib/social/home-friends";
