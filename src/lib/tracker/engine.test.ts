@@ -79,6 +79,13 @@ describe("going out", () => {
     const game: Game = commit({ config: config(3), log: [] }, { t: "life", seat: 2, delta: -40 });
     expect(seat(replay(undo(game)), 2).out).toBeNull();
   });
+  it("drops the ended and logged stamps on undo and commit, so a reopened game is not set aside as logged (#3567)", () => {
+    const game: Game = { ...commit({ config: config(3), log: [] }, { t: "life", seat: 2, delta: -40 }), endedAt: 1, loggedAt: 2 };
+    expect(undo(game)).toEqual({ config: game.config, log: [] });
+    const next = commit(game, { t: "life", seat: 3, delta: -1 });
+    expect(next.endedAt).toBeUndefined();
+    expect(next.loggedAt).toBeUndefined();
+  });
 });
 
 describe("turns and rounds", () => {

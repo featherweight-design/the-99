@@ -17,7 +17,7 @@ import { QuickPlay } from "../../components/tracker/quick-play";
 export default async function QuickPlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
   // The signature card rides the friend links switch, as the shell's header face does: off, the seat draws initials.
-  const face = (await requestFlags(userId).then(friendLinksEnabled)) ? ownHeaderFace(userId) : Promise.resolve(null);
+  const face = requestFlags(userId).then((flags) => (friendLinksEnabled(flags) ? ownHeaderFace(userId) : null));
   const [{ decks }, friends, ownFace, query] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), face, searchParams]);
   // `?from=` is a closed set: a value outside it (or none) is a direct open.
   const from = TRACKER_START_FROM.find((f) => f === query.from) ?? "direct";
