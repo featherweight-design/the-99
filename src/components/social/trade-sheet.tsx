@@ -217,7 +217,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   };
   const marks = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]) => {
     // A pick appends to the side, so composing reads it back to front.
-    return arranged(build(compose ? [...current].reverse() : current, previous, gone));  };
+    return arranged(build(compose ? [...current].reverse() : current, previous, gone));
+  };
   const priced = (ids: readonly string[]) => {
     const s = sideSum(ids.map((id) => ({ oracleId: id, name: "", imageUri: null, typeLine: "" })), cents);
     return s.priced ? s.cents : null;
