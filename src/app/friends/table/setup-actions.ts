@@ -8,6 +8,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { requireUserId } from "../../../lib/auth";
 import { setterZone } from "../../../lib/rule-zero/rules";
+import { tableRoster } from "../../../lib/social/rule-zero-result";
+import { loadTableWith } from "../../../lib/social/rule-zero-table";
 import { closeTable, friendsSetup, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
 
 export type SetupOutcome = { ok: true; tableId: string } | { ok: false; reason: "occupied" | "refused" };
@@ -78,4 +80,20 @@ export async function setFriendsTableAction(seats: unknown, timeZone?: unknown):
   revalidatePath("/");
   revalidatePath("/friends/table/[id]", "page");
   return { ok: true, tableId: result.tableId };
+}
+
+/** A friends table as /play's game seats it: the roster its result is sealed with, and each seat's number on the server. */
+export type FriendsTableSeats = { roster: string; seats: { seat: number; you: boolean; publicId: string | null }[] };
+
+/**
+ * The friends table Who's playing just set, read back for /play (entry B2): a reseat can keep seat numbers the picks did
+ * not, so the game takes the server's. Read through the viewer's grant as the table's play page reads it (`loadTableWith`,
+ * `tableRoster` in the same snapshot), so a stranger's table or one past its morning answers null. Seats carry public
+ * ids only.
+ */
+export async function loadFriendsTableAction(tableId: unknown): Promise<FriendsTableSeats | null> {
+  const userId = await requireUserId();
+  const live = await loadTableWith(userId, tableId, (tx) => tableRoster(userId, tableId, tx));
+  if (!live?.also) return null;
+  return { roster: live.also.roster, seats: live.view.seats.map((s) => ({ seat: s.seat, you: s.you, publicId: s.publicId })) };
 }

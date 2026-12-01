@@ -27,7 +27,7 @@ import { DiceResult, DiceRoll, type Roll } from "./dice-roll";
 import { FirstRoll } from "./first-roll";
 import type { FirstRoll as FirstRolls } from "../../lib/tracker/first-roll";
 import { MonarchIcon, InitiativeIcon } from "./icons";
-import type { PlaySeat } from "../../lib/tracker/seat";
+import { tablePlacements, type PlaySeat } from "../../lib/tracker/seat";
 import { Panel, type SeatPick } from "./panel";
 import { Result } from "./result";
 import { Setup } from "./setup";
@@ -109,10 +109,12 @@ export function PlaySurface({
   undoNow?: boolean;
   /**
    * A game with no Rule 0 table (entry addendum, /play): seated from Who's playing, so setup draws the Players row and
-   * its Change reopens the sheet. Nothing is saved to the server: the result is this device's alone, Undo takes it back
-   * here. `logHref` is Log this game: the viewer's deck's Games tab, filled in from the result, or null with No deck.
+   * its Change reopens the sheet. With only guests, nothing is saved to the server: the result is this device's alone,
+   * Undo takes it back here. With a friend seated, `table` is the friends table Who's playing set (entry B2, C6): the
+   * game keeps it in its Start snapshot and saves its result there, less the guests, as a Rule 0 table does.
+   * `logHref` is Log this game for the finished game and the table it saved to (null with only guests), or null with No deck.
    */
-  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; logHref: (state: GameState, players: readonly PlaySeat[]) => string | null };
+  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; table?: string; logHref: (state: GameState, players: readonly PlaySeat[], table: string | null) => string | null };
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
@@ -201,6 +203,8 @@ export function PlaySurface({
   // The game's own table, from its Start. A saved game without one, or one that does not fit its layout, is not resumed.
   const snapshot = game?.config.snapshot;
   const players = snapshot?.players ?? [];
+  // Where the result saves: a Rule 0 table's own id, or the friends table a /play game kept at Start; none with only guests.
+  const serverTable = quick ? (snapshot?.table ?? null) : tableId;
   const fits = !!snapshot && !!saved_layout && saved_layout.cells.length === players.length && game!.config.seats.length === players.length && game!.config.seats.every((c, i) => c.seat === players[i].seat);
   useEffect(() => (game && !fits ? discard() : undefined), [game, fits, discard]);
   // Start under the Last game (S6) is a rematch on the live seats; the flag leaves the address bar at once, so a reload
@@ -244,8 +248,8 @@ export function PlaySurface({
   // The result is saved once per finished game, keyed on its length so an undo that reopens the game and a new finish saves again.
   useEffect(() => {
     if (!over) savedFor.current = null;
-    if (quick || !state || !over) return;
-    const key = `${tableId}:${state.entries}`;
+    if (serverTable === null || !state || !over) return;
+    const key = `${serverTable}:${state.entries}`;
     if (savedFor.current === key) return;
     savedFor.current = key;
     // A save that resolves after a Rematch or a later finish is not this game's, so it sets nothing.
@@ -257,8 +261,8 @@ export function PlaySurface({
     };
     setSaved("saving");
     const sealed = snapshot?.roster ?? roster;
-    const rows = placements(state);
-    const save = chain.current.then(() => saveTableResultAction(tableId, sealed, rows));
+    const rows = tablePlacements(placements(state), players);
+    const save = chain.current.then(() => saveTableResultAction(serverTable, sealed, rows));
     chain.current = save.catch((e) => {
       captureClientError("tracker.result-save", e);
     });
@@ -266,23 +270,24 @@ export function PlaySurface({
       (r) => settle(r.ok ? "saved" : "failed"),
       () => settle("failed"),
     );
-  }, [state, over, tableId, roster, snapshot]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
+  }, [state, over, serverTable, roster, snapshot]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
 
   // Who logged the game (U3) is the server's, read once the save settles and again whenever the screen comes back into view.
   const sealedRoster = snapshot?.roster ?? roster;
   function readLogged(seq: number) {
-    gameLoggedAction(tableId, sealedRoster).then(
+    if (serverTable === null) return;
+    gameLoggedAction(serverTable, sealedRoster).then(
       (l) => (saveSeq.current === seq ? setLogged(l) : undefined),
       () => undefined,
     );
   }
   useEffect(() => {
-    if (!over || quick) return;
+    if (!over || serverTable === null) return;
     const seq = saveSeq.current;
     const onShow = () => (document.visibilityState === "visible" ? readLogged(seq) : undefined);
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
-  }, [over, tableId, sealedRoster]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
+  }, [over, serverTable, sealedRoster]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
 
   // Undo the last change: the server's result goes first, and only once it has does the game reopen here. A game someone
   // seated has logged stays over and shows who (U3); a failure leaves it over with an alert to try again (clarification 4).
@@ -292,7 +297,7 @@ export function PlaySurface({
     if (!line) return;
     const before = state ? new Set(state.seats.filter((x) => x.out).map((x) => x.seat)) : new Set<number>();
     const seq = saveSeq.current;
-    if (quick) {
+    if (serverTable === null) {
       // No server holds a tableless result, so Undo reopens the game here at once.
       const back = replay({ config: game.config, log: game.log.slice(0, -1) });
       refocus.current = back.seats.find((x) => before.has(x.seat) && !x.out)?.seat ?? players.find((p) => p.you)?.seat ?? null;
@@ -308,7 +313,7 @@ export function PlaySurface({
     };
     // A refusal is the server's decision (the night closed, or the seat changed under the game), so it offers no retry.
     const fail = (retry: boolean) => setToast({ id: Date.now(), text: copy.undo.failed, retry: retry ? { label: copy.undo.retry, run: runUndo } : undefined });
-    const call = chain.current.then(() => undoTableResultAction(tableId, sealedRoster));
+    const call = chain.current.then(() => undoTableResultAction(serverTable, sealedRoster));
     chain.current = call.catch((e) => {
       captureClientError("tracker.result-undo", e);
     });
@@ -387,7 +392,7 @@ export function PlaySurface({
             first,
             layout,
             startedAt: Date.now(),
-            snapshot: { players: seated, roster },
+            snapshot: { players: seated, roster, ...(quick?.table ? { table: quick.table } : {}) },
           };
           start({ config, log: [] } satisfies Game);
           // Friends are seated players who are neither the viewer nor a typed guest; only buckets leave the device.
@@ -584,7 +589,7 @@ export function PlaySurface({
           startedAt={game.config.startedAt}
           endedAt={game.endedAt}
           saved={saved}
-          logHref={quick ? quick.logHref(state, seatsInPlay) : logHref}
+          logHref={quick ? quick.logHref(state, seatsInPlay, serverTable) : logHref}
           backHref={backHref}
           tablet={device === "tablet"}
           closed={closed}

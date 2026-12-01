@@ -21,8 +21,13 @@ export type PlaySeat = {
   partnerIsBackground?: boolean;
   /** The deck's name, as the table draws it (branded on every seat but the viewer's own), or null while the seat has no deck (S2). */
   deck: string | ThirdPartyName | null;
-  /** The viewer's own deck's id, on a seat seated at /play (entry addendum, C6): Log this game opens its Games tab. */
+  /**
+   * The seat's deck id, on a seat seated at /play (entry addendum, C6): the viewer's opens its Games tab from Log this
+   * game, and a friend's is their pick again when Change reopens the sheet after a reload (entry B2).
+   */
   deckId?: string;
+  /** A friend's public id, on a seat seated at /play (entry B2): Change after a reload seats them again. */
+  publicId?: string;
   /**
    * Seated by name on this device (entry addendum): no account and no deck, drawn with initials and the plain panel. A
    * guest's name is what the viewer typed; it stays in this device's storage and is never sent to the server.
@@ -31,7 +36,23 @@ export type PlaySeat = {
 };
 
 /** The table as the game started: its seats in turn order, and the server's sealed Start roster the result is saved against. */
-export type TableSnapshot = { players: readonly PlaySeat[]; roster: string };
+export type TableSnapshot = {
+  players: readonly PlaySeat[];
+  roster: string;
+  /** A /play game seated with friends (entry B2): the friends table its result saves to. Absent at a Rule 0 table, whose page names it. */
+  table?: string;
+};
+
+/**
+ * The placements a table saves (`saveTableResult`): the engine's, less the guests, who hold no seat on the server
+ * (entry B2), ranked again among the seats left. A place is 1 plus the seats kept that finished ahead, so ties stay ties
+ * and the best kept seat is always first.
+ */
+export function tablePlacements(rows: readonly { seat: number; place: number }[], players: readonly PlaySeat[]): { seat: number; place: number }[] {
+  const guests = new Set(players.filter((p) => p.guest).map((p) => p.seat));
+  const kept = rows.filter((r) => !guests.has(r.seat));
+  return kept.map((r) => ({ seat: r.seat, place: 1 + kept.filter((k) => k.place < r.place).length }));
+}
 
 /** Each cast of a commander from the command zone costs 2 more than the last. */
 export const TAX_PER_CAST = 2;
