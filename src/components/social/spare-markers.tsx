@@ -83,8 +83,11 @@ export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: A
       if (!res.ok) continue;
       const body = (await res.json()) as { asks?: AskStateLine[]; trades?: TradeMarkLine[] } | null;
       if (Array.isArray(body?.asks)) out.push(...body.asks);
-      if (Array.isArray(body?.trades)) trades.push(...body.trades);
-      for (const id of ids) landed.add(id);
+      // Only an answer that carries the trades replaces them: an older server's asks-only answer leaves them as they were.
+      if (Array.isArray(body?.trades)) {
+        trades.push(...body.trades);
+        for (const id of ids) landed.add(id);
+      }
     } catch (e) {
       captureClientError("spares.asks-read", e);
       // Absent on failure: the next batch still reads.
