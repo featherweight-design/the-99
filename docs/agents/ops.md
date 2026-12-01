@@ -90,7 +90,7 @@ A Clerk BACKEND call is a network round trip to Clerk's API: `currentUser()` and
 | Call | Where | Runs | Verdict |
 |---|---|---|---|
 | `currentUser()` | `/friends` page | missing or young profile only | fixed (#2049) |
-| `currentUser()` | `ensureSenderProfile` (Home's Add a friend, link, QR and email invite actions) | missing or young profile only (this PR); was every press | fixed |
+| `currentUser()` | `ensureSenderProfile` (Home's Add a friend, link, QR and email invite actions; a first-run Home render with no tester note due) | missing or young profile only (this PR); was every press. Home asks only with no profile yet, once per account (walkthrough bug fix, 2026-11-30) | fixed |
 | `currentUser()` | `buyPackAction` | once per Buy press | keep: the VERIFIED primary email lives only in Clerk; Stripe's round trip dwarfs it |
 | `clerkClient().users.*` | admin Accounts pages | per admin page | keep: emails and sign-in times live only in Clerk; admin only |
 | `clerkClient().invitations.*` and `.users.getUserList` | `src/lib/invites/clerk.ts` | once per email invite | keep: Clerk owns invitations |

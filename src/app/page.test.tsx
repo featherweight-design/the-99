@@ -15,7 +15,7 @@ const stub = vi.hoisted(() => ({
   tourSeen: null as Date | null,
   admin: false,
   noteDue: vi.fn(async (..._a: unknown[]) => false),
-  respend: vi.fn(async (..._a: unknown[]) => false),
+  respend: vi.fn(async (..._a: unknown[]) => undefined),
   clearSnapshot: vi.fn(),
   redirect: vi.fn((to: string): never => { throw new Error(`redirect:${to}`); }),
   loadFeed: vi.fn(),
@@ -267,28 +267,28 @@ describe("Home's tester note for a sign-up the webhook has not reached yet", () 
     stub.noteDue.mockReset();
     stub.noteDue.mockResolvedValue(false);
     stub.respend.mockReset();
-    stub.respend.mockResolvedValue(false);
+    stub.respend.mockResolvedValue(undefined);
     stub.clearSnapshot.mockReset();
     stub.redirect.mockClear();
   });
   afterEach(() => {
     stub.uniqueCards = 10;
     stub.respend.mockReset();
-    stub.respend.mockResolvedValue(false);
+    stub.respend.mockResolvedValue(undefined);
   });
 
-  it("runs the spend on a first run with no note due, and loads Home again, query kept, when it spent", async () => {
+  it("runs the spend on a first run with no note due, and loads Home again, query kept, when the note is due after it", async () => {
     stub.uniqueCards = 0;
-    stub.respend.mockResolvedValue(true);
+    stub.noteDue.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await expect(RawHomePage({ searchParams: Promise.resolve({ tour: "1" }) })).rejects.toThrow("redirect:/?tour=1");
-    expect(stub.respend).toHaveBeenCalledWith("user_1");
+    expect(stub.respend).toHaveBeenCalledWith("user_1", { onlyNew: true });
     expect(stub.clearSnapshot).toHaveBeenCalled();
   });
 
-  it("draws the first run as before when the spend had nothing to do", async () => {
+  it("draws the first run as before when the note is still not due after the spend", async () => {
     stub.uniqueCards = 0;
     expect(((await HomePage()) as ReactElement).type).toBe(FirstRunChecklist);
-    expect(stub.respend).toHaveBeenCalledWith("user_1");
+    expect(stub.respend).toHaveBeenCalledWith("user_1", { onlyNew: true });
     expect(stub.redirect).not.toHaveBeenCalled();
   });
 

@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ userId: null as string | null }));
+const m = vi.hoisted(() => ({ userId: null as string | null, landing: "true" as string | undefined }));
 class Redirect extends Error {
   constructor(readonly to: string, readonly permanent = false) {
     super(`${permanent ? "308" : "307"} ${to}`);
@@ -14,9 +14,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: m.userId }) }));
 vi.mock("@clerk/nextjs", () => ({ SignInButton: () => null }));
 vi.mock("../../components/sign-up/sign-up-flow", () => ({ SignUpFlow: () => null }));
+// The switch is decided with no account, from the app-wide answer (`resolveFlags(null)`).
+vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ PUBLIC_LANDING_ENABLED: m.landing }) }));
 
 import { SignUpFlow } from "../../components/sign-up/sign-up-flow";
 import { FLYER_MAIN, INVITE_MAIN } from "../../components/join/newcomer-column";
+import { LaunchListProvider } from "../../components/landing/launch-panel";
 import SignUpPage, { generateMetadata } from "./page";
 
 type Props = { ticket: string | null; googleMissing: boolean };
@@ -26,8 +29,16 @@ const visit = async (query: Query = {}) => (await SignUpPage({ searchParams: Pro
 const props = async (query: Query) => (await visit(query)).props.children.props;
 const robots = async (query: Query) => (await generateMetadata({ searchParams: Promise.resolve(query) })).robots;
 
+/** The launch panels in the no-invitation page's actions column. */
+const launchPanels = (page: Page) => {
+  const column = (page.props.children as unknown as ReactElement[]).find((c) => c && typeof c === "object" && "actions" in (c.props as object));
+  const actions = (column!.props as { actions: ReactElement<{ children: unknown[] }> }).actions;
+  return actions.props.children.filter((c) => (c as ReactElement | null)?.type === LaunchListProvider);
+};
+
 beforeEach(() => {
   m.userId = null;
+  m.landing = "true";
 });
 
 describe("/sign-up", () => {
@@ -65,6 +76,12 @@ describe("/sign-up", () => {
       expect(page.props.className).toBe(INVITE_MAIN);
     },
   );
+
+  it("with no ticket, draws the landing's launch panel while the public landing is on, and none while it is off", async () => {
+    expect(launchPanels(await visit())).toHaveLength(1);
+    m.landing = undefined;
+    expect(launchPanels(await visit())).toHaveLength(0);
+  });
 
   it("keeps the sign-up out of search, and leaves R1 its own metadata", async () => {
     expect(await robots({ __clerk_ticket: "tkt_1" })).toEqual({ index: false, follow: false });

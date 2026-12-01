@@ -417,24 +417,28 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // tour lead-in (so the button only closes).
   const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
   let testerNote = notePreview;
-  let respent = false;
+  let noteJustDue = false;
   if (!notePreview) {
     try {
       testerNote = await testerNoteDue(userId);
       // A shop sign-up lands here straight from sign-up, often before the `user.created` webhook has joined it to its
-      // flyer's group, so the note was not due yet and showed only on a later visit. On a first run with no note due,
-      // the webhook's idempotent spend runs here too (`ensureSenderProfile`: Clerk is asked only while the profile is
-      // missing or new). When this call is the one that spent, one redirect to the same URL lets the next request's
-      // proxy snapshot the group's switches, and that request finds the note due. It cannot loop: the spend is then done.
-      if (!testerNote && data.firstRun && (await ensureSenderProfile(userId))) {
-        clearSwitchSnapshot();
-        respent = true;
+      // flyer's group, so the note was not due yet and showed only on a later visit. On a first run with no note due, the
+      // webhook's idempotent spend runs here too (`ensureSenderProfile`, which asks Clerk only for an account with no profile
+      // yet), and the note is read again live: whichever request spent (this one, a render racing it, or the webhook), a note
+      // due now gets one redirect to the same URL, so the next request's proxy snapshots the group's switches and draws the
+      // note. It cannot loop: that request finds the note due and never comes here.
+      if (!testerNote && data.firstRun) {
+        await ensureSenderProfile(userId, { onlyNew: true });
+        if (await testerNoteDue(userId)) {
+          clearSwitchSnapshot();
+          noteJustDue = true;
+        }
       }
     } catch {
       recordSoftFailure();
     }
   }
-  if (respent) {
+  if (noteJustDue) {
     const query = (await searchParams) ?? {};
     const qs = new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (v === undefined ? [] : Array.isArray(v) ? v.map((x) => [k, x] as [string, string]) : [[k, v] as [string, string]]))).toString();
     redirect(qs ? `/?${qs}` : "/");

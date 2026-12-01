@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 // or a string is not a call.
 const ALLOWED: Record<string, { names: string[]; why: string }> = {
   "src/app/friends/page.tsx": { names: ["currentUser"], why: "/friends, only for a missing or young profile (profileNeedsClerk): the first name and the invitation reservation" },
-  "src/app/friends/sender-profile.ts": { names: ["currentUser"], why: "a sender action, only for a missing or young profile: the first name and the invitation reservation" },
+  "src/app/friends/sender-profile.ts": { names: ["currentUser"], why: "a sender action, only for a missing or young profile, and a first-run Home render only for an account with no profile yet: the first name and the invitation reservation" },
   "src/app/friends/actions.ts": { names: ["clerkClient"], why: "a rename's mirror to Clerk's firstName, AFTER the response (after()); once per rename, which the display-name rule caps" },
   "src/app/settings/account-actions.ts": { names: ["clerkClient"], why: "Settings' Account: deleting the account and signing a device out are Clerk's own writes; once per press, each rate limited" },
   "src/app/settings/account-slot.tsx": { names: ["currentUser"], why: "Settings' Account row: the primary email and the sign-in methods live only in Clerk; once per Settings render (a visit, and each Settings write or rename that redraws the page), streamed behind its own Suspense so the page never waits on it" },
