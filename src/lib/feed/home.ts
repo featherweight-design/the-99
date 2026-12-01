@@ -405,6 +405,26 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
   };
 }
 
+/** The kinds the offer holds: while the reader has never chosen, every available kind not already on; else none. */
+function offerKinds(prefs: Awaited<ReturnType<typeof readFeedPrefs>>, available: FeedKind[], on: FeedKind[]): FeedKind[] {
+  return neverChose(prefs) ? available.filter((k) => !on.includes(k)) : [];
+}
+
+/**
+ * The first-run Choose your news row's boxes: the kinds What's new's offer would hold (`offerKinds`), or null once the
+ * reader has chosen or nothing is left to offer, when the row stays the link to Settings. One prefs read, made on a
+ * first run only, so a Home past onboarding pays nothing for it.
+ */
+export async function loadFeedOffer(
+  userId: string, env: NodeJS.ProcessEnv, q: Executor & Pick<typeof db, "select"> = db,
+): Promise<FeedKind[] | null> {
+  const available = availableFeedKinds(env);
+  const prefs = await readFeedPrefs(userId, q);
+  const effective = effectiveKinds(prefs);
+  const offer = offerKinds(prefs, available, available.filter((k) => effective.includes(k)));
+  return offer.length > 0 ? offer : null;
+}
+
 /**
  * Home's What's new for this reader. The lead story is the first unseen item by
  * `LEAD_PRIORITY` (`leadStory`), and it leaves the list it heads.
@@ -425,7 +445,7 @@ export async function loadHomeFeed(
   // offer line at the foot of What's new, since ending it at the first item would end it at the first Wizards post. It
   // leaves out the default-on kinds already on: its boxes start empty and it saves only what it offers, so an unticked
   // default would read as turned off.
-  const offer = neverChose(prefs) ? available.filter((k) => !on.includes(k)) : [];
+  const offer = offerKinds(prefs, available, on);
   if (items.length === 0 && offer.length > 0) return { chosen: false, offer, on };
   // Every decklists post's See the lists in ONE read beside the catalog lookups, never one per row.
   const posts = items.flatMap((i) => {

@@ -17,14 +17,12 @@ import type { AboutLine } from "../../lib/about/notice";
 import { FirstRunStepOne } from "./first-run-step-one";
 import { HomeTour } from "../discovery/home-tour";
 import type { TourCredits } from "../../lib/discovery/tour-steps";
-import Link from "next/link";
-import { feedCopy } from "../../lib/copy/feed";
-import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
+import type { FeedKind } from "../../lib/feed/kinds";
 import { lockPageLine, refreshCopy } from "../../lib/copy/refresh";
-import { PendingReporter } from "../shell/pending-reporter";
 import { Lock } from "../ui/lock";
 import { FirstRunFriendsRow, type FirstRunFriendsProps } from "./first-run-friends";
 import { FirstRunStoreRow } from "./first-run-store";
+import { FirstRunNewsRow } from "./first-run-news";
 import type { Store } from "../../lib/stores/rows";
 
 /**
@@ -105,37 +103,11 @@ function LockedStep({ n, title, reason }: { n: number; title: string; reason: st
 }
 
 /**
- * "Choose your news" (menu and Home handoff, `.frw.new`): last in the setup group (discovery r5), to Settings' Notifications, which washes on arrival. No feed
- * before cards, since nothing in it would be about the reader yet; this row is where its choices start. Always on
- * (`HOME_FEED_ENABLED` is retired).
- */
-function FirstRunNewsRow() {
-  const n = feedCopy.firstRun;
-  return (
-    <Link
-      href={NEWS_SETTINGS_HREF}
-      data-first-run-news
-      className="flex min-h-[56px] items-center gap-[12px] p-[12px_15px] font-sans no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
-    >
-      <span aria-hidden className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[6px] [border:1.5px_solid_var(--accent-shadow)]">
-        <span className="h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <b className="font-display text-[15px] font-semibold text-[color:var(--fg)]">{n.title}</b>
-        <span className="text-[12px] text-[color:var(--fg-muted)]">{n.line}</span>
-      </span>
-      <span aria-hidden className="text-[color:var(--fg-faint)]">›</span>
-      <PendingReporter href={NEWS_SETTINGS_HREF} />
-    </Link>
-  );
-}
-
-/**
  * The setup group (discovery r5): `Make it yours · optional`, then the signature, store and news rows in one box,
  * divided by hairlines; the rows draw no frame of their own. Stacked below xl, three across from it with the store
  * row the wide one; a row that does not draw (the store switch off, or no signature row) takes its column with it.
  */
-function SetupGroup({ signature, store, news }: { signature: React.ReactNode; store: Store | null; news: boolean }) {
+function SetupGroup({ signature, store, news, newsOffer }: { signature: React.ReactNode; store: Store | null; news: boolean; newsOffer: FeedKind[] | null }) {
   const c = refreshCopy.firstRun;
   // From xl each drawn row takes its column (the store row the wide one), so a missing row leaves no empty slot.
   const cols = [signature && "1fr", store && "1.25fr", news && "1fr"].filter(Boolean);
@@ -154,7 +126,7 @@ function SetupGroup({ signature, store, news }: { signature: React.ReactNode; st
       >
         {signature}
         {store && <FirstRunStoreRow store={store} />}
-        {news && <FirstRunNewsRow />}
+        {news && <FirstRunNewsRow offer={newsOffer} />}
       </div>
     </section>
   );
@@ -169,6 +141,7 @@ export function FirstRunChecklist({
   tour = false,
   tourCredits = null,
   news = false,
+  newsOffer = null,
   commandersPlace = false,
   store = null,
 }: {
@@ -176,6 +149,8 @@ export function FirstRunChecklist({
   store?: Store | null;
   /** The Choose your news row, last in the setup group (always on now). */
   news?: boolean;
+  /** The news row's boxes while the reader has never chosen (`loadFeedOffer`), or null: the row links to Settings. */
+  newsOffer?: FeedKind[] | null;
   /** the Commanders place (always on) for the reader: the lock's page line names only the slots the bar locks. */
   commandersPlace?: boolean;
   /** `tourDue`: the first-run tour runs over this page once (discovery R3·1b). */
@@ -245,7 +220,7 @@ export function FirstRunChecklist({
         {/* The setup group (discovery r5): signature card, store, news, above step 1, because FirstRun unmounts after the
             first import and rows under the steps went unseen. Never numbered and never blocking, so the kicker stays
             Step 1 of 3. */}
-        <SetupGroup signature={signature} store={store} news={news} />
+        <SetupGroup signature={signature} store={store} news={news} newsOffer={newsOffer} />
         {/* Step 1 — live. A client component, because the card changes while its review is
             open (D11, 5a); the fan is drawn here and handed in. */}
         <FirstRunStepOne fan={<CardFan />} />

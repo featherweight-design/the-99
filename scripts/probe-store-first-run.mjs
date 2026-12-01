@@ -16,7 +16,8 @@
 // FIXTURE: a scratch branch of local-dev, which the worktree's `.env` DATABASE_URL and the dev server both read, where
 // the audit account has a user STORE_PREFERENCE_ENABLED override 'on'. First run needs no cards and no decks, so the
 // probe PARKS the account's collection_items and decks under another user id for the run and puts them back in a
-// finally. It also writes the account's user_prefs.preferred_store through the page, and puts the starting store back.
+// finally. It also writes the account's user_prefs.preferred_store through the page, and puts the starting store back,
+// and closes the account's news offer (`feed_offer_closed_at`) so Choose your news is the Settings link, put back too.
 //
 //   PROBE_BASE=http://localhost:3158 PROBE_USER_ID=<audit account's Clerk id> pnpm probe:store-first-run
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -192,6 +193,11 @@ async function run(size, start) {
     // 2026-11-30), the way Change store lands on the Store section.
     const news = (await home(page)).page().locator("[data-first-run-news]");
     await news.waitFor({ timeout: 30_000 });
+    // A reader who never chose gets the picker in place of the link (`probe:onboarding-news-pick` covers it); the run
+    // closes the offer for the account, so this row is the chosen reader's link.
+    const isLink = (await news.evaluate((n) => n.tagName)) === "A";
+    check(isLink, `${size.name}: Choose your news is the Settings link for a reader whose offer is closed`, isLink ? "link" : "the picker");
+    if (!isLink) return;
     const nb = await news.boundingBox();
     await page.mouse.click(nb.x + nb.width / 2, nb.y + nb.height / 2);
     const landed = await page.waitForURL((u) => u.pathname === "/settings", { timeout: 30_000 }).then(() => true, () => false);
@@ -239,6 +245,8 @@ await clerkSetup();
 
 const [prefs] = await sql`select preferred_store as store from user_prefs where user_id = ${USER}`;
 const saved = prefs?.store ?? null;
+const [offerRow] = await sql`select feed_offer_closed_at as closed from user_prefs where user_id = ${USER}`;
+const offerClosed = offerRow?.closed ?? null;
 const start = saved ?? "manapool";
 // Each restore runs on its own, so one that throws never leaves the other table parked.
 const restore = async (label, statement) => {
@@ -252,13 +260,15 @@ const restore = async (label, statement) => {
 try {
   await sql`update collection_items set user_id = ${PARKED} where user_id = ${USER}`;
   await sql`update decks set user_id = ${PARKED} where user_id = ${USER}`;
+  await sql`update user_prefs set feed_offer_closed_at = now() where user_id = ${USER}`;
   for (const size of WIDTHS) await run(size, start);
 } finally {
   await restore("collection_items", () => sql`update collection_items set user_id = ${USER} where user_id = ${PARKED}`);
   await restore("decks", () => sql`update decks set user_id = ${USER} where user_id = ${PARKED}`);
   // The column exactly as found: a press always stores a store, so "never chose" (null, or no row) is put back too.
   await restore("preferred_store", () => sql`update user_prefs set preferred_store = ${saved} where user_id = ${USER}`);
-  console.log("restored the parked collection, decks and store");
+  await restore("feed_offer_closed_at", () => sql`update user_prefs set feed_offer_closed_at = ${offerClosed} where user_id = ${USER}`);
+  console.log("restored the parked collection, decks, store and news offer");
 }
 console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
 process.exit(failures ? 1 : 0);

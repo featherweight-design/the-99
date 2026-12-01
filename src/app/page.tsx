@@ -43,7 +43,7 @@ import { readFreeAllowance, readWelcomeState, welcomeSheetFor } from "../lib/pay
 import { stripFacts, tourCreditsFor, type WelcomeFacts } from "../lib/payments/welcome-sheet";
 import { WelcomeStrip } from "../components/welcome/welcome-strip";
 import { after } from "next/server";
-import { homeFeedAfter, loadHomeFeed, type HomeFeed } from "../lib/feed/home";
+import { homeFeedAfter, loadFeedOffer, loadHomeFeed, type HomeFeed } from "../lib/feed/home";
 import { loadUpcomingDrops, withUpcoming } from "../lib/feed/upcoming";
 import { resolveZone } from "../lib/zone/server";
 import { loadTradeAsk } from "../lib/social/trade-ask";
@@ -423,6 +423,13 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   }
 
   if (data.firstRun) {
+    // The Choose your news row's boxes (`loadFeedOffer`), read per request on a first run only: a failed read leaves
+    // the row the link to Settings, and is recorded so the page cache does not keep that fallback.
+    const newsOffer = await loadFeedOffer(userId, env).catch((error: unknown) => {
+      console.error("home: the news offer could not be read", error instanceof Error ? error.message : "");
+      recordSoftFailure();
+      return null;
+    });
     const firstRun = (
       <FirstRunChecklist
         about={about}
@@ -441,6 +448,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
         tour={data.tourDue}
         tourCredits={tourCredits}
         news
+        newsOffer={newsOffer}
         commandersPlace
       />
     );

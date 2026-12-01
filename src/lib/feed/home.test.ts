@@ -29,7 +29,7 @@ vi.mock("../sentry/capture", async (importOriginal) => ({ ...(await importOrigin
 vi.mock("../cards/chain-art", () => ({ chainArt: async () => new Map([["c1", "sai-owned.jpg"]]) }));
 
 import { loadTradeFeedSides, tradeFeedSidesQuery } from "../social/trade-feed";
-import { comboPieces, feedCardsQuery, homeFeedAfter, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
+import { comboPieces, feedCardsQuery, homeFeedAfter, loadFeedOffer, loadHomeFeed, postLists, preconCommandersQuery, preconOwnedQuery, setCardsQuery, answerableKeys, splitLead, toViews, withAnswerDetails, spareShareDetails, withSpareShareDetails, withTradeSides, withListTargets, withAsks, wizardsPostUrl, type FeedView, type HomeFeed } from "./home";
 import type { IncomingAsk } from "../social/spare-requests";
 import type { FeedItem } from "./read";
 import { named } from "../person-name/mint";
@@ -183,6 +183,22 @@ describe("loadHomeFeed rolls a friend's day of trade matches into one row (Cart 
 const view = (o: Partial<FeedView>): FeedView => ({
   key: "k", kind: "new-set", at: "2026-10-22T00:00:00Z", unseen: true, card: null, friend: null, href: null, opens: null, outbound: null,
   name: null, setSize: null, owned: null, drop: null, combo: null, answer: null, askable: false, ...o,
+});
+
+describe("loadFeedOffer (first-run Choose your news)", () => {
+  const OFFER = ["new-set", "new-precon", "price-drop", "trade-match", "combo"];
+
+  it("for a reader who never chose, offers the kinds What's new's offer holds, the default-on kinds left out, and reads no feed", async () => {
+    const q = fake({}, {});
+    expect(await loadFeedOffer("u1", ON, q)).toEqual(OFFER);
+    expect((q as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
+  });
+
+  it("is null once the reader has chosen: a kind stamped, a kind declined, or the offer closed", async () => {
+    expect(await loadFeedOffer("u1", ON, fake({ "new-set": "2026-10-01T00:00:00Z" }, {}))).toBeNull();
+    expect(await loadFeedOffer("u1", { ...ON, ANNOUNCEMENTS_ENABLED: "true" } as NodeJS.ProcessEnv, fake({}, {}, { declined: ["secret-lair"] }))).toBeNull();
+    expect(await loadFeedOffer("u1", ON, fake({}, {}, { offerClosedAt: new Date("2026-10-20T00:00:00Z") }))).toBeNull();
+  });
 });
 
 describe("splitLead (the lead-story pick)", () => {
