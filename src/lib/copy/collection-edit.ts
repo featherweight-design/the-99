@@ -20,6 +20,8 @@ const copiesOf = (x: number) => (x === 1 ? "1 copy" : `${n(x)} copies`);
 const tokens = (x: number) => (x === 1 ? "1 token" : `${n(x)} tokens`);
 
 export const collectionEditCopy = {
+  /** Every toast's close control (aria-label; #3570). */
+  toast: { dismiss: "Dismiss" },
   head: {
     /** The head's Replace slot, now that the file may be added instead of replacing (copy-review call). */
     upload: "Upload a file",

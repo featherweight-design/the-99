@@ -30,6 +30,7 @@ export function QuickAddFailedToast({
 
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="alert"
       placement="deck"

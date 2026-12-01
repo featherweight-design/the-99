@@ -40,22 +40,13 @@ function Toast({ name, onDone }: { name: string; onDone: () => void }) {
   useToastClock(ref, !hover && !focus, onDone);
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="status"
       placement="center"
       kind="group-deleted"
       onHold={(k, on) => (k === "hover" ? setHover : setFocus)(on)}
       title={copy.toast(name)}
-      actions={
-        <button
-          type="button"
-          onClick={onDone}
-          aria-label={copy.toastDismiss}
-          className="flex h-[44px] w-[44px] flex-none items-center justify-center border-0 bg-transparent font-mono text-[15px] text-[color:var(--fg-faint)]"
-        >
-          ✕
-        </button>
-      }
     />
   );
 }

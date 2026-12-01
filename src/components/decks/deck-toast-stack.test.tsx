@@ -17,7 +17,7 @@ afterEach(() => {
 
 function Receipt() {
   const ref = { current: null };
-  return <ToastFrame frameRef={ref} placement="deck" kind="receipt" title="Sol Ring added · ×1" detail="C21 #263 · Nonfoil" />;
+  return <ToastFrame onDismiss={() => {}} frameRef={ref} placement="deck" kind="receipt" title="Sol Ring added · ×1" detail="C21 #263 · Nonfoil" />;
 }
 
 const stackOf = (el: HTMLElement) => el.closest<HTMLElement>("[data-deck-toast-stack]");

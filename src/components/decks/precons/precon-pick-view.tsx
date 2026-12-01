@@ -426,6 +426,7 @@ function PickToast({ text, lift, onRetry, onDone }: { text: string; lift: number
   useToastClock(ref, !hover && !focus, onDone);
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="alert"
       placement="center"

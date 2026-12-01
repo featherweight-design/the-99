@@ -49,7 +49,7 @@ describe("the Edit copies toast", () => {
     expect(screen.getByRole("status").textContent).toContain(r.toast("Sol Ring", 5));
   });
 
-  it("goes away after eight seconds", async () => {
+  it("goes away after the toast window", async () => {
     render(<CollectionEditToast />);
     act(() => announceEditToast(removed));
     act(() => armEditToast());
@@ -153,7 +153,7 @@ describe("where the Edit copies toast stands", () => {
     render(<CollectionEditToast />);
     act(() => announceEditToast({ entryId: "e1", removed: false, text: c.saved("Sol Ring", 6) }));
     const toast = screen.getByRole("status");
-    expect(toast.getAttribute("data-toast")).toBeNull();
+    expect(toast.getAttribute("data-toast")).toBe("center");
     expect(toast.closest("[data-deck-toast-stack]")).toBeNull();
   });
 });

@@ -61,6 +61,7 @@ export function FailedToast({ kind, title, onRetry, onDone }: { kind: string; ti
   useToastClock(ref, !hover && !focus, onDone);
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="alert"
       placement="center"
