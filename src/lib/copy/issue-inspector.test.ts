@@ -33,3 +33,10 @@ describe("issueInspectorCopy.filter placeholders", () => {
     expect(issueInspectorCopy.filter.placeholderUnmatched(1418)).toBe("Filter 1,418 names…");
   });
 });
+
+describe("issueInspectorCopy.filter counts", () => {
+  it("draws the phone count as N of M and the desktop count with Showing", () => {
+    expect(issueInspectorCopy.filter.countShort(7, 1418)).toBe("7 of 1,418");
+    expect(issueInspectorCopy.filter.count(7, 1418)).toBe("Showing 7 of 1,418");
+  });
+});

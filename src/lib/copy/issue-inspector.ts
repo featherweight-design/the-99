@@ -32,6 +32,8 @@ export const issueInspectorCopy = {
     clearAriaLabel: "Clear filter",
     count: (shownCount: number, total: number) =>
       `Showing ${shownCount.toLocaleString()} of ${total.toLocaleString()}`,
+    /** The phone's count, as frame 3a draws it: it has 72px beside the field. */
+    countShort: (shownCount: number, total: number) => `${shownCount.toLocaleString()} of ${total.toLocaleString()}`,
   },
   unmatchedRow: {
     metaLong: (line: number, setCode: string) =>

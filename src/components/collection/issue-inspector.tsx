@@ -300,10 +300,12 @@ export function IssueInspector({
               desktop's; the phone's is 72 (D8), which still holds
               "214 of 214" and leaves the field its width at 390. */}
           <span
+            data-issue-count
             className="font-mono text-[11px] flex-none whitespace-nowrap tabular-nums text-right min-w-[72px] md:min-w-[150px]"
             style={{ color: countColor }}
           >
-            {issueInspectorCopy.filter.count(activeShown, activeTotal)}
+            <span className="md:hidden">{issueInspectorCopy.filter.countShort(activeShown, activeTotal)}</span>
+            <span className="hidden md:inline">{issueInspectorCopy.filter.count(activeShown, activeTotal)}</span>
           </span>
           {/* SR-only live region — announces only the zero-match state. */}
           <span className="sr-only" aria-live="polite" aria-atomic="true">

@@ -203,6 +203,20 @@ async function placeholderFit(input) {
   });
 }
 
+// The "N of M" count beside the filter: its text against the box it is drawn in, and against the
+// dialog's right edge, since a count that runs past the panel is clipped with no scrollWidth to read.
+async function countFit(dialog) {
+  return dialog.evaluate((el) => {
+    const box = [...el.querySelectorAll("[data-issue-count]")].find((n) => n.offsetParent !== null);
+    if (!box) return null;
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const text = [...range.getClientRects()].reduce((a, r) => ({ left: Math.min(a.left, r.left), right: Math.max(a.right, r.right) }), { left: 1e9, right: -1e9 });
+    const panel = el.getBoundingClientRect();
+    return { text: box.textContent, left: Math.round(text.left), right: Math.round(text.right), panelRight: Math.round(panel.right), boxWidth: Math.round(box.getBoundingClientRect().width), textWidth: Math.round(text.right - text.left) };
+  });
+}
+
 async function subtitleFacts(dialog) {
   return dialog.evaluate((el) => {
     const p = el.querySelector("h2")?.nextElementSibling;
@@ -320,6 +334,8 @@ async function walk(browser, vp, csvPath) {
     const fit = await placeholderFit(filter());
     report(fit.width <= fit.room, `the unmatched filter placeholder fits its field (${vp.phone ? "390" : "1300"})`, `${fit.width}px of ${fit.room}px: ${fit.text}`);
     if (vp.phone) await shot(page, vp, "placeholder");
+    const cnt = await countFit(dialog);
+    report(!!cnt && cnt.right <= cnt.panelRight && cnt.textWidth <= cnt.boxWidth, `the filter count fits inside the panel (${vp.phone ? "390" : "1300"})`, cnt ? `"${cnt.text}" ${cnt.textWidth}px text in a ${cnt.boxWidth}px box, right ${cnt.right} of ${cnt.panelRight}` : "no count drawn");
 
     if (!vp.phone) {
       const box = await panelFacts(dialog);
