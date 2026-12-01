@@ -103,6 +103,11 @@ const focusIn = (page, selector) => page.evaluate((sel) => {
   const el = document.activeElement;
   return { inside: !!el && !!el.closest(sel), body: !el || el === document.body, id: el?.getAttribute("data-testid") ?? el?.tagName ?? "" };
 }, selector);
+/** Waits for focus to land inside the container (a sheet takes it once it has settled), then reports where it is. */
+const focusLands = async (page, selector) => {
+  await page.waitForFunction((sel) => !!document.activeElement?.closest(sel), selector, { timeout: 8_000 }).catch(() => {});
+  return focusIn(page, selector);
+};
 
 async function run(page, touch, tag) {
   await visit(page, `${BASE}/friends/${ID.COLIN_PUBLIC_ID}/spares`);
@@ -116,15 +121,12 @@ async function run(page, touch, tag) {
   report(`${tag}: Ana's row draws Trade`, await shown(page, `${DIALOG} li[data-friend="${ID.ANA_PUBLIC_ID}"] [data-testid="friend-spare-trade"]`, 20_000), "button");
   await press(page, touch, ana);
   report(`${tag}: the trade sheet opens`, await shown(page, TRADE, 30_000), "trade sheet");
-  await page.waitForTimeout(300);
-  const spares = await page.locator('[data-testid="spares-sheet-decks"]').count();
-  report(`${tag}: the spares sheet closed behind it`, spares === 0, `${spares} deck lines left`);
-  const into = await focusIn(page, DIALOG);
+  report(`${tag}: the spares sheet closed behind it`, await gone(page, '[data-testid="spares-sheet-decks"]'), "deck line gone");
+  const into = await focusLands(page, DIALOG);
   report(`${tag}: focus moved into the trade sheet, not the page`, into.inside && !into.body, `focus on "${into.id}"`);
   await press(page, touch, page.locator(`${DIALOG} button[aria-label^="Back to"]`));
   report(`${tag}: Back reopens the spares sheet`, await shown(page, '[data-testid="spares-sheet-decks"]', 15_000), "deck line is back");
-  await page.waitForTimeout(300);
-  const back = await focusIn(page, DIALOG);
+  const back = await focusLands(page, DIALOG);
   report(`${tag}: focus is inside the spares sheet again, not on the page`, back.inside && !back.body, `focus on "${back.id}"`);
   const colin = page.locator(`${DIALOG} li[data-friend="${ID.COLIN_PUBLIC_ID}"] [data-testid="friend-spare-trade"]`);
   if ((await colin.count()) > 0) {
