@@ -14,13 +14,15 @@ import { heldGame } from "../../lib/tracker/storage";
 import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
 import { GhostButton } from "../ui/button";
 import { PendingReporter } from "../shell/pending-reporter";
+import { layoutsFor } from "../../lib/tracker/layouts";
+import { Mini } from "../tracker/setup";
 import { local } from "../tracker/use-game";
 
 const copy = trackerCopy.entry;
 const KICKER = "font-mono text-[10.5px] leading-[14px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]";
 const TITLE = "m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]";
 
-type Live = { round: number; length: string; art: string[]; readAt: number; startedAt: number };
+type Live = { players: number; round: number; length: string; art: string[]; readAt: number; startedAt: number };
 
 /** The device's held game for this account while it is still being played, read after mount. A finished one reads as none (C3). */
 function useLiveGame(marker: string): { read: boolean; live: Live | null } {
@@ -39,6 +41,7 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
       setState({
         read: true,
         live: {
+          players: players.length,
           round: game.round,
           length: gameLength(now - startedAt),
           art: players.flatMap((p) => (p.art ? [p.art] : [])),
@@ -59,15 +62,12 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
   return state;
 }
 
-/** The tracker's layout as a mark: a framed card of two columns of two panes, bone when quiet and accent when a game is held. */
-function PaneGlyph({ live = false }: { live?: boolean }) {
+/** The tracker's own mini of the table (`Mini`, the Setup sheet's), in the entry's 44x56 box: ink idle, accent when a game is held. */
+function TableGlyph({ players, live = false }: { players: number; live?: boolean }) {
   return (
-    <svg aria-hidden width="32" height="44" viewBox="0 0 32 44" fill="none" className={`relative flex-none ${live ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]"}`}>
-      <rect x="1" y="1" width="30" height="42" rx="5" stroke="currentColor" strokeWidth="1.5" />
-      {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={5 + (i % 2) * 11} y={5 + Math.floor(i / 2) * 18} width="10" height="16" rx="2" fill="currentColor" opacity=".7" />
-      ))}
-    </svg>
+    <span aria-hidden data-testid="home-tracker-glyph" className="flex h-[56px] w-[44px] flex-none items-center justify-center">
+      <Mini layout={(layoutsFor("phone", players)[0] ?? layoutsFor("phone", 4)[0])} turn={0} on={live} />
+    </span>
   );
 }
 
@@ -105,7 +105,7 @@ export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = fals
         data-testid="home-tracker-live"
         className="relative flex flex-row items-center gap-[12px] overflow-hidden rounded-[14px] bg-[color:var(--surface-rail)] p-[14px] [border:1px_solid_var(--accent)] min-h-[86px] xl:min-h-[82px] xl:gap-[22px] xl:p-[16px_18px]"
       >
-        <PaneGlyph live />
+        <TableGlyph players={Math.min(live.players, 6)} live />
         {live.art.length > 0 ? (
           <div aria-hidden className="pointer-events-none absolute inset-[-40px] flex opacity-[.28] [filter:blur(34px)_saturate(1.25)]">
             {live.art.map((src, i) => (
@@ -134,7 +134,7 @@ export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = fals
       data-testid="home-tracker-idle"
       className="relative flex min-h-[86px] xl:min-h-[82px] flex-row items-center gap-[14px] rounded-[14px] p-[14px] [border:1px_solid_var(--border)] xl:gap-[22px] xl:p-[16px_18px]"
     >
-      <PaneGlyph />
+      <TableGlyph players={4} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <span className={KICKER}>{copy.homeKicker}</span>
         <h3 className={TITLE}>{copy.homeTitle}</h3>

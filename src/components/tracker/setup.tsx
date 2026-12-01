@@ -26,7 +26,7 @@ const LIFE_MAX = 999;
  * is a 32x56 portrait; a tablet the same 1.5px outline turned landscape, 56x40; either turned when the screen is held the other way. Drawn from the layout's own cells, so a
  * mini always matches the table it starts.
  */
-function Mini({ layout: natural, turn, on }: { layout: Layout; turn: Turn; on: boolean }) {
+export function Mini({ layout: natural, turn, on }: { layout: Layout; turn: Turn; on: boolean }) {
   // An ink, not text: the drawing reads --accent like a ring does.
   const ink = on ? "var(--accent)" : "var(--fg-faint)";
   // Drawn the way the screen is held now (addendum #3115): a turned layout draws the device's outline turned too.
