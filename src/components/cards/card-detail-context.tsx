@@ -72,7 +72,7 @@ export type CardDetailContextValue = {
      * push's stored variant). A variant the card's combo list does not carry leaves the block open, as `combo` alone does.
      *
      * `comboOnly`: with `comboVariantId`, the combo's sheet opens ON ITS OWN, with no card details under it (the feed's combo item,
-     * small items 12 PR 3b), headed by `comboOnly.added` (the piece the reader's write added). A combo that can no longer be
+     * small items 12 PR 3b), headed by `comboOnly.added` (the piece the reader's write added) when it is given; a list or landing that names a combo gives none. A combo that can no longer be
      * read falls back to the card's details, as `combo` alone opens them.
      *
      * `view: "fits"`: the card opens on Find a deck's view (tool discovery call 1, the button under a free card), and
