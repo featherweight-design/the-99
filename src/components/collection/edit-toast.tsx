@@ -27,10 +27,13 @@ export function CollectionEditToast() {
   const [toast, setToast] = useState<EditToast | null>(null);
   const [armed, setArmed] = useState(false);
   const [undoing, setUndoing] = useState(false);
+  // Hover or focus on the toast holds the clock, so five seconds never takes the Undo from a reader reaching for it.
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
 
   const ref = useRef<HTMLDivElement>(null);
   // The countdown ticks only while the toast can be pressed (see `useToastClock`).
-  const { restart } = useToastClock(ref, toast !== null && !undoing && armed, () => setToast(null));
+  const { restart } = useToastClock(ref, toast !== null && !undoing && armed && !hover && !focus, () => setToast(null));
 
   // The deck floor holds one receipt, the newest (errata E5): this one claims it when it shows there, and a receipt
   // claiming it after (I got it's) dismisses this one. Claims carry who sent them, so this toast ignores its own.
@@ -54,6 +57,9 @@ export function CollectionEditToast() {
     const on = (e: Event) => {
       setUndoing(false);
       setArmed(false);
+      // The last toast may have left under a pointer or focus that never reported leaving.
+      setHover(false);
+      setFocus(false);
       restart();
       // Where it lands decides where it stands: a deck page's toast goes in the deck stack, clear of the dock.
       setToast({ ...(e as CustomEvent<EditToast>).detail, deck: onDeckPage(window.location.pathname) });
@@ -74,6 +80,7 @@ export function CollectionEditToast() {
       {toast && !undoing ? (
         <ToastFrame
           onDismiss={() => setToast(null)}
+          onHold={(k, on) => (k === "hover" ? setHover : setFocus)(on)}
           frameRef={ref}
           placement={toast.deck ? "deck" : "center"}
           kind={toast.deck ? "receipt" : undefined}

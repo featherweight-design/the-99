@@ -243,6 +243,8 @@ export function ToastFrame({
         {...holds}
         {...swipe.handlers}
         style={{ ...swipe.style, ...(lift > 0 ? { translate: `-50% -${lift}px` } : null) }}
+        data-toast="center"
+        data-toast-kind={kind}
         className="fixed bottom-[calc(var(--tabbar-h,0px)+16px)] left-1/2 z-[60] flex w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 items-center gap-[14px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] py-[4px] pl-[16px] pr-[6px] shadow-[0_12px_40px_rgba(0,0,0,0.5)] md:bottom-[24px]"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-[3px] py-[8px]">
