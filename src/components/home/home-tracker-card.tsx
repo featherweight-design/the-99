@@ -66,7 +66,7 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
 function TableGlyph({ players, live = false }: { players: number; live?: boolean }) {
   return (
     <span aria-hidden data-testid="home-tracker-glyph" className="flex h-[56px] w-[44px] flex-none items-center justify-center">
-      <Mini layout={layoutsFor("phone", players)[0]} turn={0} on={live} />
+      <Mini layout={(layoutsFor("phone", players)[0] ?? layoutsFor("phone", 4)[0])} turn={0} on={live} />
     </span>
   );
 }
