@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spare sheet: calls and notes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#CF8745}a:hover{color:#DE9757}
+</style>
+</helmet>
+<div style="width: 1600px; min-height: 1320px; box-sizing: border-box; padding: 56px 64px; background: #0F0D0B; font-family: 'IBM Plex Sans',sans-serif; color: #EDE6D8; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 1300px">
+<p style="margin: 0; font: 500 11px/1 'IBM Plex Mono',monospace; letter-spacing: .12em; color: #E0A15E">FRIENDS WITH A SPARE · R1 · 2026-12-01 · AWAITING REVIEW</p>
+<h1 style="margin: 0; font: 700 32px/1.2 'IBM Plex Sans',sans-serif">The spare sheet on a friend’s Spares tab: which deck wants it, and Trade with every friend</h1>
+<p style="margin: 0; font: 400 16px/1.6 'IBM Plex Sans',sans-serif; color: #CFC7B8">Hugh: “I want to see what deck this card is wanted for in this sheet. I should be able to start a trade with all friends who have the card, not just the one whose spares I’m viewing.” The sheet is the shipped <b>Friends with a spare</b> sheet (SparesSheet) a tile opens on Colin’s Spares tab. Every frame is the shipped page and sheet, rendered from the app’s own components and CSS with the change applied.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px">
+<section style="border: 1px solid #3A3229; border-radius: 12px; padding: 24px 26px; background: #171410; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font: 500 11px/1 'IBM Plex Mono',monospace; letter-spacing: .12em; color: #9A917F">C1 · WHICH DECK WANTS IT</p>
+<h2 style="margin: 0; font: 600 20px/1.3 'IBM Plex Sans',sans-serif">A deck line under the card, in the card’s box</h2>
+<ul style="margin: 0; padding-left: 20px; font: 400 15px/1.6 'IBM Plex Sans',sans-serif; color: #CFC7B8">
+<li style="margin: 0 0 8px">Matches the stand-ins sheet on a deck, which keeps its second line in the same box, same mono 10.5px muted type. Leads with the tile’s dashed deck dot (the Spares tab key’s “a deck needs it”).</li>
+<li style="margin: 0 0 8px">Copy matches the Wishlist’s deck groups, “For Thopter Works”. Several decks use the app’s list: “For Fire Lord’s Court and Gargantos Tide”, past two “For A, B and 2 more” (cardList).</li>
+<li style="margin: 0 0 8px">The kicker stays as shipped: “ON YOUR WISHLIST” when it is, nothing otherwise. A card no deck needs draws no line (B1, S5).</li>
+<li style="margin: 0">It wraps rather than truncates, since deck names are yours. Friend Spares tab only: the deck page already says “replacing, in {deck}”, and All shopping is unchanged.</li>
+</ul>
+</section>
+<section style="border: 1px solid #3A3229; border-radius: 12px; padding: 24px 26px; background: #171410; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font: 500 11px/1 'IBM Plex Mono',monospace; letter-spacing: .12em; color: #9A917F">C2 · TRADE WITH EVERY FRIEND WHO HAS IT</p>
+<h2 style="margin: 0; font: 600 20px/1.3 'IBM Plex Sans',sans-serif">Every friend’s row gets the deck page’s Trade</h2>
+<ul style="margin: 0; padding-left: 20px; font: 400 15px/1.6 'IBM Plex Sans',sans-serif; color: #CFC7B8">
+<li style="margin: 0 0 8px">The sheet already lists everyone with a spare, but on a friend’s tab only that friend’s row has Trade. Now every friend’s row draws it exactly as the deck page and All shopping do: Trade beside Ask, or “Offer waiting” while your offer to them is unanswered, with their “Wants your…” and “N trades open” line.</li>
+<li style="margin: 0 0 8px">Max’s Trade closes the sheet and opens the shipped trade sheet with Max, Sai already on his side, “← Friends’ spares” back to this sheet (T1). Same flow as from a deck.</li>
+<li style="margin: 0 0 8px">Colin’s row is unchanged: it opens this tab’s own trade sheet.</li>
+<li style="margin: 0">Someone in your pod who isn’t your friend (Ash) keeps Ask only, as approved earlier: trades are between friends.</li>
+</ul>
+</section>
+</div>
+
+<section style="border: 1px solid #3A3229; border-radius: 12px; padding: 24px 26px; background: #171410; display: flex; flex-direction: column; gap: 12px; max-width: 1472px">
+<p style="margin: 0; font: 500 11px/1 'IBM Plex Mono',monospace; letter-spacing: .12em; color: #9A917F">FOR ENGINEERING</p>
+<ul style="margin: 0; padding-left: 20px; font: 400 15px/1.6 'IBM Plex Sans',sans-serif; color: #CFC7B8">
+<li style="margin: 0 0 8px"><b>Deck names.</b> The page reads deckNeed as a count per card (loadDeckNeed). The line needs the names too: return them from the same read (deckNeedByCard already walks each deck), keyed by card, in the decks’ usual order. A failed read draws no line, as the count does today.</li>
+<li style="margin: 0 0 8px"><b>Other friends’ presses.</b> Mount TradeSheetHost + TradeFromList around the tab’s TradePressBridge, skipping the page’s friend; the bridge falls through to it for anyone else. TradeFrom gains a friend origin so Open the trade after sending lands on Max’s tab.</li>
+<li style="margin: 0">Proposal diff (renders these frames): spare-markers.tsx, friend-spares-tab.tsx, trades-on-tab.tsx, trade-from-list.tsx, trade-from.ts, trade-back.ts, spare-browse.ts, copy/social.ts.</li>
+</ul>
+</section>
+
+<p style="margin: 0; font: 400 14px/1.6 'IBM Plex Sans',sans-serif; color: #9A917F">Fixture: you’re on Colin’s Spares tab. Sai, Master Thopterist is spare for Colin (2), Ash (3, pod only), Max (1) and Peter (1, your offer to him unanswered). Thopter Works needs Sai.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1320}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

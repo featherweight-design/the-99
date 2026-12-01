@@ -1,0 +1,46 @@
+diff --git a/src/components/social/spare-markers.tsx b/src/components/social/spare-markers.tsx
+index 1cd767a5..a1a11089 100644
+--- a/src/components/social/spare-markers.tsx
++++ b/src/components/social/spare-markers.tsx
+@@ -164,11 +164,11 @@ export function FriendSparesProvider({
+   children: React.ReactNode;
+ }) {
+   const key = useMemo(() => [...new Set(oracleIds)].sort().join(","), [oracleIds]);
+-  const [spares, setSpares] = useState<FriendSpare[]>([]);
+-  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
++  const [spares, setSpares] = useState<FriendSpare[]>((globalThis as any).__SP ?? []);
++  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set((globalThis as any).__SP_LOADED ?? []));
+   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+-  const [opened, setOpened] = useState<SpareCard | null>(null);
+-  const [asks, setAsks] = useState<AskStateLine[]>([]);
++  const [opened, setOpened] = useState<SpareCard | null>((globalThis as any).__SP_OPENED ?? null);
++  const [asks, setAsks] = useState<AskStateLine[]>((globalThis as any).__SP_ASKS ?? []);
+   // Moved by Try again: the read below runs once more for the same cards.
+   const [round, setRound] = useState(0);
+   // On open, the read is the opened card alone, skipped once it has landed this visit.
+diff --git a/src/components/social/trade-from-list.tsx b/src/components/social/trade-from-list.tsx
+index d6d36cff..0274e419 100644
+--- a/src/components/social/trade-from-list.tsx
++++ b/src/components/social/trade-from-list.tsx
+@@ -25,7 +25,7 @@ export function TradeFromList({ from, sheet, skip, children }: {
+ }) {
+   const spares = usePageSpares();
+   const host = useTradeSheet();
+-  const [facts, setFacts] = useState<Readonly<Record<string, TradePressFacts>>>({});
++  const [facts, setFacts] = useState<Readonly<Record<string, TradePressFacts>>>((globalThis as any).__TF ?? {});
+   // The friends asked for this visit (landed or in flight), so a reopened sheet reads nothing again.
+   const asked = useRef(new Set<string>());
+   const opened = spares?.opened ?? null;
+diff --git a/src/components/ui/hydrated-art.tsx b/src/components/ui/hydrated-art.tsx
+index 94e276b0..7f1957ef 100644
+--- a/src/components/ui/hydrated-art.tsx
++++ b/src/components/ui/hydrated-art.tsx
+@@ -135,7 +135,7 @@ export function useArtFade(ref: RefObject<HTMLImageElement | null>, src: unknown
+ export function HydratedImg({ eager = false, src, srcSet, alt = "", ...rest }: ImgHTMLAttributes<HTMLImageElement> & { eager?: boolean }) {
+   const ref = useRef<HTMLImageElement | null>(null);
+   const near = useNearViewport(ref, !eager);
+-  const show = eager || near;
++  const show = eager || near || true;
+   useArtFade(ref, show ? (src ?? srcSet) : undefined);
+   // eslint-disable-next-line @next/next/no-img-element -- card art is a remote Scryfall image drawn at the size the surface gives it
+   return <img ref={ref} alt={alt} src={show ? src : undefined} srcSet={show ? srcSet : undefined} {...rest} />;
