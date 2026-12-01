@@ -11,18 +11,23 @@ import { loadDeckBuyRows, type DeckBuyRow } from "./availability-query";
 type DeckSlots = { id: string; commander: string | null; partner: string | null };
 type NamedDeckSlots = DeckSlots & { name: string };
 
-/** Pure half: distinct decks per card over the body rows. */
-export function deckNeedByCard(rows: readonly DeckBuyRow[], slots: readonly DeckSlots[]): Record<string, number> {
+/** The decks whose Shopping list has a body row for each card: the one rule both reads below share. */
+function decksNeedingCard(rows: readonly DeckBuyRow[], slots: readonly DeckSlots[]): Map<string, Set<string>> {
   const byDeck = new Map(slots.map((d) => [d.id, d]));
-  const decksPerCard = new Map<string, Set<string>>();
+  const needing = new Map<string, Set<string>>();
   for (const r of rows) {
     const deck = byDeck.get(r.deckId);
     if (!deck || r.oracleId === deck.commander || r.oracleId === deck.partner || r.quantity <= 0) continue;
-    const set = decksPerCard.get(r.oracleId) ?? new Set<string>();
+    const set = needing.get(r.oracleId) ?? new Set<string>();
     set.add(r.deckId);
-    decksPerCard.set(r.oracleId, set);
+    needing.set(r.oracleId, set);
   }
-  return Object.fromEntries([...decksPerCard].map(([id, set]) => [id, set.size]));
+  return needing;
+}
+
+/** Pure half: distinct decks per card over the body rows. */
+export function deckNeedByCard(rows: readonly DeckBuyRow[], slots: readonly DeckSlots[]): Record<string, number> {
+  return Object.fromEntries([...decksNeedingCard(rows, slots)].map(([id, set]) => [id, set.size]));
 }
 
 /** One read of the Shopping rows and the decks' commanders. A failed read is `{}`: the tab then draws no deck line. */
@@ -45,16 +50,7 @@ export async function loadDeckNeed(userId: string): Promise<Record<string, numbe
  * `deckNeedByCard`.
  */
 export function deckNamesByCard(rows: readonly DeckBuyRow[], slots: readonly NamedDeckSlots[]): Record<string, string[]> {
-  const needing = new Map<string, Set<string>>();
-  const byDeck = new Map(slots.map((d) => [d.id, d]));
-  for (const r of rows) {
-    const deck = byDeck.get(r.deckId);
-    if (!deck || r.oracleId === deck.commander || r.oracleId === deck.partner || r.quantity <= 0) continue;
-    const set = needing.get(r.oracleId) ?? new Set<string>();
-    set.add(r.deckId);
-    needing.set(r.oracleId, set);
-  }
-  return Object.fromEntries([...needing].map(([oracleId, ids]) => [oracleId, slots.filter((d) => ids.has(d.id)).map((d) => d.name)]));
+  return Object.fromEntries([...decksNeedingCard(rows, slots)].map(([oracleId, ids]) => [oracleId, slots.filter((d) => ids.has(d.id)).map((d) => d.name)]));
 }
 
 /**
