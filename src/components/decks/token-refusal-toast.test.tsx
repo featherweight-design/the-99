@@ -18,7 +18,7 @@ describe("TokenRefusalToast", () => {
     expect(alert.querySelector("button, a")).toBeNull();
   });
 
-  it("leaves after eight seconds, and not while the pointer is on it", () => {
+  it("leaves after the toast window, and not while the pointer is on it", () => {
     vi.useFakeTimers();
     const done = vi.fn();
     render(<TokenRefusalToast name="Spirit" onDone={done} />);

@@ -49,7 +49,7 @@ describe("the Edit copies toast", () => {
     expect(screen.getByRole("status").textContent).toContain(r.toast("Sol Ring", 5));
   });
 
-  it("goes away after eight seconds", async () => {
+  it("goes away after the toast window", async () => {
     render(<CollectionEditToast />);
     act(() => announceEditToast(removed));
     act(() => armEditToast());

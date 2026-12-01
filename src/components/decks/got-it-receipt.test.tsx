@@ -120,7 +120,7 @@ describe("the receipt's forms", () => {
 });
 
 describe("the receipt's window", () => {
-  it("goes after 8 seconds", async () => {
+  it("goes after the toast window", async () => {
     const { onExpire } = draw();
     await tick(TOAST_MS - 500);
     expect(onExpire).not.toHaveBeenCalled();

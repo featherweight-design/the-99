@@ -1,6 +1,6 @@
 "use client";
 // A tool's page that did not arrive (R12 Q20: "the push fails: the row back at rest; the shipped toast"): the center alert
-// the app's other failed presses use, for the shared eight seconds.
+// the app's other failed presses use, for the shared toast window.
 
 import { useRef } from "react";
 import { ToastFrame, useToastClock } from "../collection/edit-toast-frame";

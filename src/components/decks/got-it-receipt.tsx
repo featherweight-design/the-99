@@ -1,7 +1,7 @@
 "use client";
 // I got it's receipt (handoff R1 §C, calls 5 and 6; plan PR 3): /collection's edit toast in the deck
 // page's toast slot, saying what was added, to which printing and finish, with History and Undo.
-// It is not on the row, so it survives the row leaving. It lasts the toast's 8s, held on hover,
+// It is not on the row, so it survives the row leaving. It lasts the toast's window (TOAST_MS), held on hover,
 // focus and an undo in flight (call C), or until the next write replaces it.
 //
 // Undo is a revert of the entry, decided here rather than in RevertConfirm: `Checking decks…` from
@@ -270,7 +270,7 @@ export function GotItReceipt({
     host.end(oracleId);
   }
 
-  // A settled undo's own line gets the whole 8s (C3: "goes after 8 seconds").
+  // A settled undo's own line gets the whole toast window (C3).
   function fail(known = true) {
     stage.current = "idle";
     host.end(oracleId);

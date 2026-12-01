@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // #3570: every toast frame carries a named 44px close button that calls `onDismiss`, keeps its live region, and a touch
 // swipe dismisses it only once the horizontal travel dominates.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { TOAST_MS, ToastFrame } from "./edit-toast-frame";
@@ -41,6 +41,18 @@ describe("toast dismissal", () => {
     render(<ToastFrame frameRef={{ current: null }} role="status" placement="center" title="Changed" onDismiss={onDismiss} />);
     drag(screen.getByRole("status"), [200, 300], [60, 304]);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("slides out first when motion is allowed, then dismisses", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    const onDismiss = vi.fn();
+    render(<ToastFrame frameRef={{ current: null }} role="status" placement="center" title="Changed" onDismiss={onDismiss} />);
+    drag(screen.getByRole("status"), [200, 300], [60, 304]);
+    expect(onDismiss).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it("ignores a vertical drag, a short swipe and a mouse", () => {

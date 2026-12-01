@@ -3,7 +3,7 @@
 // A press the server refused or that threw, said as a deck toast (small-polish handoff §5.4; deck messages A1 for a
 // card's failed removal): in the deck toast stack, `role="alert"`, the shipped refusal as its title and the name as its
 // detail, no action.
-// Eight seconds, held while the pointer or focus is on it. It is an alert in the stack (small items 3, item 8): it sits
+// The toast window, held while the pointer or focus is on it. It is an alert in the stack (small items 3, item 8): it sits
 // above a receipt that is up, and one showing when a receipt arrives leaves (the receipt holds Undo, and the refusal's
 // press is older news). One alert at a time per deck: a newer refusal or failed search replaces it.
 
