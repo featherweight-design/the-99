@@ -189,6 +189,20 @@ async function rowFacts(dialog) {
   });
 }
 
+// The placeholder's drawn width against the room the field leaves it: the content box of the
+// input, less the clear button's gutter when the field reserves one. Measured with the input's
+// own font on a canvas, since a placeholder that overflows is clipped with no scrollWidth to read.
+async function placeholderFit(input) {
+  return input.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const text = el.getAttribute("placeholder") ?? "";
+    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { text, width: Math.ceil(ctx.measureText(text).width), room: Math.floor(room) };
+  });
+}
+
 async function subtitleFacts(dialog) {
   return dialog.evaluate((el) => {
     const p = el.querySelector("h2")?.nextElementSibling;
@@ -240,7 +254,7 @@ async function upload(page, csvPath) {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await onPageRole(page, "button", "Upload a CSV").waitFor();
   await onPage(page, "input[aria-label='Upload collection CSV']").setInputFiles(csvPath);
-  await onPage(page, "text=/^Unmatched(:| names:)/").locator("visible=true").first().waitFor({ timeout: 60_000 });
+  await onPage(page, "text=/^(Not in the catalog|Names not in the card catalog):/").locator("visible=true").first().waitFor({ timeout: 60_000 });
 }
 
 /** The listed tab's list box against its content, to read whether the sheet was sized to it. */
@@ -269,7 +283,7 @@ async function walkShort(browser, vp, csvPath) {
     const cap = 0.86 * open.viewport;
     report(open.height < cap - 50, "a short pair of tabs is held under the 86vh cap", `${open.height}px against ${cap}px`);
     const first = await listFit(dialog);
-    await dialog.getByRole("tab", { name: /Parse errors/ }).click();
+    await dialog.getByRole("tab", { name: /Unreadable lines/ }).click();
     await page.waitForTimeout(150);
     const tabbed = await panelFacts(dialog);
     const second = await listFit(dialog);
@@ -302,6 +316,10 @@ async function walk(browser, vp, csvPath) {
 
     let dialog = await openInspector(page);
     const filter = () => dialog.getByRole("textbox").first();
+
+    const fit = await placeholderFit(filter());
+    report(fit.width <= fit.room, `the unmatched filter placeholder fits its field (${vp.phone ? "390" : "1300"})`, `${fit.width}px of ${fit.room}px: ${fit.text}`);
+    if (vp.phone) await shot(page, vp, "placeholder");
 
     if (!vp.phone) {
       const box = await panelFacts(dialog);
@@ -357,7 +375,7 @@ async function walk(browser, vp, csvPath) {
     await rowChecks(dialog, vp);
 
     // ── Held through a tab switch and a no-match filter
-    await dialog.getByRole("tab", { name: /Parse errors/ }).click();
+    await dialog.getByRole("tab", { name: /Unreadable lines/ }).click();
     await page.waitForTimeout(150);
     const tabbed = await panelFacts(dialog);
     await shot(page, vp, "parse-errors");

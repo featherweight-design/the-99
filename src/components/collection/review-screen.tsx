@@ -201,7 +201,7 @@ export function ReviewScreen({
               <span className="font-mono text-[16px]" style={{ color: "var(--warning)" }}>
                 {preview.unmatchedRows.length.toLocaleString()}
               </span>
-              <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.notInCatalog}</span>
+              <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.notInCatalog(preview.unmatchedRows.length)}</span>
             </div>
             <div className="flex items-center gap-[10px]">
               <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--danger)" }} />

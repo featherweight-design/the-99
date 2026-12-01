@@ -32,6 +32,8 @@ describe("ReviewScreen counts", () => {
     expect(t).toMatch(/card matched to the Oracle database/);
     expect(t).not.toMatch(/cards matched/);
     expect(t).toMatch(/1\s*unreadable line(?!s)/);
+    expect(t).toContain(`1${importReviewCopy.stats.notInCatalog(1)}`);
+    expect(t).not.toMatch(/\b1\s*names not in/);
     expect(t).toMatch(/1\s*token and emblem row skipped/);
     expect(t).toMatch(/1\s*row read/);
     expect(t).toMatch(/replaces your 1 card with/);
