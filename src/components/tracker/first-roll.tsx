@@ -6,13 +6,13 @@
 // only, and the winner's ring gains "Goes first". A tap anywhere clears it, at any point. The rounds are decided before
 // anything is thrown (`rollForFirst`), so the physics never chooses a number.
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { PersonText } from "../../lib/person-name";
 import type { FirstRoll as Rolls } from "../../lib/tracker/first-roll";
 import type { Layout } from "../../lib/tracker/layouts";
 import type { PlaySeat } from "../../lib/tracker/seat";
-import { hideDice, throwDice } from "./dice";
+import { type Aim, hideDice, throwDice } from "./dice";
 import { DiceResult } from "./dice-roll";
 
 const copy = trackerCopy.firstRoll;
@@ -24,11 +24,38 @@ const TIE_MS = 1200;
 /** The board stands as dealt this long before the first throw, so the throw is seen starting (not already in the air). */
 export const PRE_ROLL_MS = 1000;
 
+/** How far outward of its cell, past the board's middle line, a die starts: the throw comes in from the thrower's side, as a share of the cell's offset from the middle. */
+const THROW_BACK = 1;
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function FirstRoll({ rolls, layout, seats, onDone }: { rolls: Rolls; layout: Layout; seats: readonly PlaySeat[]; onDone: () => void }) {
+export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: Rolls; layout: Layout; seats: readonly PlaySeat[]; onSettled: () => void; onDone: () => void }) {
   // The last round whose numbers are on the panels; -1 while the first throw is in the air.
   const [shown, setShown] = useState(-1);
+  const settled = useEffectEvent(onSettled);
+  const root = useRef<HTMLDivElement>(null);
+  // One die per seat, thrown from where that seat sits toward the middle of the board (#3569). The seats' cells are laid
+  // over the board, so their centres are read off it and the dice are thrown in viewport pixels.
+  const aims = useEffectEvent((round: Rolls["rounds"][number]): Aim[] => {
+    const board = (root.current?.offsetParent ?? document.documentElement).getBoundingClientRect();
+    const mid = { x: board.left + board.width / 2, y: board.top + board.height / 2 };
+    return round.map((r) => {
+      const cell = layout.cells[seats.findIndex((s) => s.seat === r.seat)];
+      const centre = { x: board.left + ((cell.x + cell.w / 2) / layout.canvas.w) * board.width, y: board.top + ((cell.y + cell.h / 2) / layout.canvas.h) * board.height };
+      // Thrown in from the thrower's side of the board, toward the middle of its own cell, and kept inside it.
+      const from = {
+        x: Math.min(board.right, Math.max(board.left, centre.x + (centre.x - mid.x) * THROW_BACK)),
+        y: Math.min(board.bottom, Math.max(board.top, centre.y + (centre.y - mid.y) * THROW_BACK)),
+      };
+      const cellBox = {
+        l: board.left + (cell.x / layout.canvas.w) * board.width,
+        t: board.top + (cell.y / layout.canvas.h) * board.height,
+        r: board.left + ((cell.x + cell.w) / layout.canvas.w) * board.width,
+        b: board.top + ((cell.y + cell.h) / layout.canvas.h) * board.height,
+      };
+      return { from, to: centre, cell: cellBox };
+    });
+  });
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -37,11 +64,13 @@ export function FirstRoll({ rolls, layout, seats, onDone }: { rolls: Rolls; layo
       for (let i = 0; i < rolls.rounds.length && live; i++) {
         if (i > 0) await wait(TIE_MS);
         if (!live) return;
-        const thrown = await throwDice("d20", rolls.rounds[i].map((r) => r.value));
+        const thrown = await throwDice("d20", rolls.rounds[i].map((r) => r.value), aims(rolls.rounds[i]));
         if (thrown) await wait(LAND_MS);
         if (!live) return;
         hideDice();
         setShown(i);
+        // The last round's dice have stopped and its numbers are up: only now may the board show who goes first.
+        if (i === rolls.rounds.length - 1) settled();
       }
     })();
     return () => {
@@ -61,7 +90,7 @@ export function FirstRoll({ rolls, layout, seats, onDone }: { rolls: Rolls; layo
   const winner = seats.find((s) => s.seat === rolls.first);
 
   return (
-    <div data-testid="first-roll" data-round={shown} data-done={last ? "" : undefined}>
+    <div ref={root} data-testid="first-roll" data-round={shown} data-done={last ? "" : undefined}>
       <button type="button" aria-label={copy.play} onClick={onDone} className="fixed inset-0 z-50 cursor-default bg-[rgba(0,0,0,.55)]" />
       {layout.cells.map((cell, i) => {
         const seat = seats[i];

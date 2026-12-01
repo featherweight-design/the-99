@@ -52,6 +52,11 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - **`waitToast`** waits for a deck toast by its kind (`receipt`, `refusal`, `token-refusal`, `quick-add-failed`). Deck
   toasts render into the deck toast stack the shell hosts, outside `<main>` (small items 3, item 8), so a page-scoped
   `wait: "[data-toast]"` never finds them; like `waitNote`, this one wait is not page-scoped.
+- **`clearStore`** (`"clearStore": true`) empties the page's localStorage, so a row can reach /play's setup after an earlier
+  row started a game (the held game lives there). Clear on one load, then `goto` again in the next step.
+- **`waitDice`** (`"waitDice": true`) waits for the first-roll dice to come to rest: the full-screen dice layer
+  (outside `<main>`) gets `data-die-points` once every die has settled, so a row can photograph the settled dice.
+  Not page-scoped, like `waitToast`.
 - **`clickToast`** presses a control on a deck toast: `{ "kind": "receipt", "name": "^Undo adding " }` (`name` a regex,
   as `clickRole`'s is; `role` defaults to `button`). Scoped to the deck toast stack and that kind, for the same reason as
   `waitToast`: `clickRole` searches only `<main>`, and the toast is not in it. It runs after `clickRole` and before

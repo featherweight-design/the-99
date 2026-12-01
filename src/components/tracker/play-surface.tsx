@@ -140,6 +140,9 @@ export function PlaySurface({
   const [roll, setRoll] = useState<Roll | null>(null);
   // Random's d20 rounds, on screen over the game that already started on their winner.
   const [firstRoll, setFirstRoll] = useState<FirstRolls | null>(null);
+  // The winner's seat is marked as the active one only once the Random d20s have stopped (#3568): until then the board
+  // shows no turn, so the dice do not give the result away.
+  const [rollSettled, setRollSettled] = useState(false);
   const savedFor = useRef<string | null>(null);
   const saveSeq = useRef(0);
   /** Saves and Undos run one at a time, in order, so an Undo's delete never lands before the save it takes back (clarification 3). */
@@ -376,6 +379,7 @@ export function PlaySurface({
         onStart={({ layout, life, first, order, rolls }) => {
           setRematch(null);
           setFirstRoll(rolls ? { rounds: rolls, first } : null);
+          setRollSettled(false);
           try {
             setGuideDue(!guideSeen(window.localStorage));
           } catch {
@@ -408,6 +412,7 @@ export function PlaySurface({
   const seatsInPlay = players;
   const bySeat = new Map(seatsInPlay.map((s) => [s.seat, s]));
   const activeName = bySeat.get(state.active);
+  const turnShown = !firstRoll || rollSettled;
   const pct = (x: number, y: number): [number, number] => [(x / layout.canvas.w) * 100, (y / layout.canvas.h) * 100];
   const spine = layout.spine;
   const holder = (kind: "monarch" | "initiative") => {
@@ -460,7 +465,7 @@ export function PlaySurface({
               canvas={layout.canvas}
               seat={seat}
               state={s}
-              active={state.active === seat.seat}
+              active={turnShown && state.active === seat.seat}
               round={state.round}
               seats={bySeat}
               monarch={state.monarch === seat.seat}
@@ -518,7 +523,7 @@ export function PlaySurface({
           }}
         />
 
-        {firstRoll ? <FirstRoll rolls={firstRoll} layout={layout} seats={seatsInPlay} onDone={() => setFirstRoll(null)} /> : null}
+        {firstRoll ? <FirstRoll rolls={firstRoll} layout={layout} seats={seatsInPlay} onSettled={() => setRollSettled(true)} onDone={() => setFirstRoll(null)} /> : null}
 
         {fly ? (
           <span
@@ -552,7 +557,7 @@ export function PlaySurface({
       ) : null}
 
       <p className="sr-only" aria-live="polite" role="status">
-        {activeName ? (activeName.you ? copy.panel.yourTurn : <PersonName n={activeName.name} />) : null}
+        {activeName && turnShown ? (activeName.you ? copy.panel.yourTurn : <PersonName n={activeName.name} />) : null}
       </p>
 
       {roll ? (

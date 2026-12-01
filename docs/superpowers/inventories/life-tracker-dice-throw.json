@@ -1,0 +1,345 @@
+{
+  "feature": "Life tracker Random turn order, dice thrown from each seat (#3568, #3569)",
+  "note": "Needs only the audit account signed in; solo /play with guests writes no rows. Each row seats the guests, picks Random and presses Start; the dice rows photograph the settled dice, the mark rows the board once the first player is marked. Each row clears the held game first, so it opens on the setup sheet.",
+  "rows": [
+    {
+      "id": "dice-2p",
+      "label": "Random turn order, 2 players: one die per seat, settled and apart",
+      "view": "src/components/tracker/first-roll.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitDice": true
+        }
+      ]
+    },
+    {
+      "id": "mark-2p",
+      "label": "Random turn order, 2 players: the first player is marked only once the dice have settled",
+      "view": "src/components/tracker/play-surface.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "wait": "[data-testid='tracker-panel'][data-active]",
+          "settle": 200
+        }
+      ]
+    },
+    {
+      "id": "dice-3p",
+      "label": "Random turn order, 3 players: one die per seat, settled and apart",
+      "view": "src/components/tracker/first-roll.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitDice": true
+        }
+      ]
+    },
+    {
+      "id": "mark-3p",
+      "label": "Random turn order, 3 players: the first player is marked only once the dice have settled",
+      "view": "src/components/tracker/play-surface.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "wait": "[data-testid='tracker-panel'][data-active]",
+          "settle": 200
+        }
+      ]
+    },
+    {
+      "id": "dice-4p",
+      "label": "Random turn order, 4 players: one die per seat, settled and apart",
+      "view": "src/components/tracker/first-roll.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Cy Young"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitDice": true
+        }
+      ]
+    },
+    {
+      "id": "mark-4p",
+      "label": "Random turn order, 4 players: the first player is marked only once the dice have settled",
+      "view": "src/components/tracker/play-surface.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Cy Young"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "wait": "[data-testid='tracker-panel'][data-active]",
+          "settle": 200
+        }
+      ]
+    }
+  ]
+}
