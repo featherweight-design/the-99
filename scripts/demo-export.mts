@@ -1,5 +1,5 @@
 // demo:export: the landing demo's committed data (plan 2026-11-08-public-landing-demo.md, PR 6). It runs the signed-in
-// pages' own reads against the fictional fixture (Wren Calloway, `docs/agents/fictional-fixture.md`) and writes what the
+// pages' own reads against the fictional fixture (Chandra Nalaar, `docs/agents/fictional-fixture.md`) and writes what the
 // drawing halves take as props into `src/lib/demo/projected.generated.ts`, a committed file the demo reads instead of any
 // table. Steps here: 1 collection, 2 commanders, 3 Help me choose (the stored read), 4 the three decks (Ashling, Giada,
 // Zimone), 5 Analysis (the stored reading) and the Overview (the stored synopsis), 6 Suggested changes (the stored v2 run),

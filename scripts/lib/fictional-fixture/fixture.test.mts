@@ -273,7 +273,7 @@ describe("no real identity", () => {
   it("uses only invented names", () => {
     const text = JSON.stringify({ PLAYER_NAME, FRIEND_NAMES, DECK_NAMES }).toLowerCase();
     for (const real of ["hugh", "hartigan", "huey", "gmail"]) expect(text).not.toContain(real);
-    expect(PLAYER_NAME).toBe("Wren Calloway");
+    expect(PLAYER_NAME).toBe("Chandra Nalaar");
   });
 });
 

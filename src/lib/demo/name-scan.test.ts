@@ -7,12 +7,12 @@ import { scanNames, type ScanRules } from "./name-scan";
 
 const rules: ScanRules = {
   personKeys: ["player", "friends", "opponent"],
-  people: ["Wren Calloway", "Alex", "Torin", "Riley"],
+  people: ["Chandra Nalaar", "Alex", "Torin", "Riley"],
   freeText: { deckName: ["Ashen Banner Parade"], notes: ["Sleeved for game night"] },
 };
 
 const clean = {
-  player: "Wren Calloway",
+  player: "Chandra Nalaar",
   friends: ["Alex", "Torin"],
   decks: [{ deckName: "Ashen Banner Parade", notes: ["Sleeved for game night"], cards: [{ name: "Sol Ring" }, { name: "Jace, Multiverse Architect" }] }],
   games: [{ opponent: "Riley" }],

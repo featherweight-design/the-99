@@ -1,6 +1,6 @@
 // Every name, note and filename the fictional fixture writes. None is a real person's: the player is invented, the
 // friends are first names with no surname, the decks are themed titles.
-export const PLAYER_NAME = "Wren Calloway";
+export const PLAYER_NAME = "Chandra Nalaar";
 
 /** Kept from the earlier fixture: the capture's locators and docs name these friends. They are invented. */
 export const FRIEND_NAMES = ["Alex", "Torin", "Merek", "Varic", "Zev"] as const;

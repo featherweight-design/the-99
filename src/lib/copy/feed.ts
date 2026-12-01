@@ -349,6 +349,6 @@ export const feedCopy = {
   /** First-run Home's last checklist row, to Settings (`.frw.new`). */
   firstRun: {
     title: "Choose your news",
-    line: "New sets, price drops, friends’ spares. Nothing shows until you pick.",
+    line: "New sets, price drops, friends’ spares. Optional notifications that show up once you turn them on.",
   },
 } as const;

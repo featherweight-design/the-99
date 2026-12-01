@@ -1,6 +1,6 @@
 // demo:generate — the landing demo's stored outputs (plan 2026-11-08-public-landing-demo.md, "Generating the stored
-// outputs ($10 hard cap)", PR 3). Each tool is pressed ONCE through its real button on the fictional fixture (Wren
-// Calloway, `docs/agents/fictional-fixture.md`), in a real browser against `next start`, and its output is stored
+// outputs ($10 hard cap)", PR 3). Each tool is pressed ONCE through its real button on the fictional fixture (Chandra
+// Nalaar, `docs/agents/fictional-fixture.md`), in a real browser against `next start`, and its output is stored
 // where it always is. The capture pass (PR 6) then photographs the same screens.
 //
 // THE DATABASE is named on the command line, never read from `.env`: `DEMO_DATABASE_URL`, from THIS SHELL only. The

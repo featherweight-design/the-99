@@ -16,7 +16,7 @@ export function StepUpgrade({ data }: { data: Projected }) {
   if (!upgrade || !run || !lineActions) return null;
   return (
     <div data-testid="demo-upgrade">
-      <DemoHead deckName={upgrade.precon} readOnly />
+      <DemoHead deckName={upgrade.precon} />
       <ResultView panel={upgrade.panel} run={run} lineActions={lineActions} demo />
     </div>
   );

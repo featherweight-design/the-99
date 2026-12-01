@@ -1,6 +1,6 @@
 # The fictional fixture
 
-One invented account, **Wren Calloway**, shared by the About captures (`scripts/capture-about.mjs`) and the landing
+One invented account, **Chandra Nalaar**, shared by the About captures (`scripts/capture-about.mjs`) and the landing
 page's interactive demo. Built by `scripts/fictional-fixtures.mts` from `scripts/lib/fictional-fixture/`. Nothing in it
 derives from a real player: the collection is chosen from the CATALOG tables (`cards`, `printings`,
 `commander_support_cards`, `printing_prices`) by a seeded rule, the names, notes and filenames are written in
@@ -10,7 +10,7 @@ derives from a real player: the collection is chosen from the CATALOG tables (`c
 
 Three of the five decks are built around named commanders, and the cards each must hold are named in `cast.ts` (resolved
 to oracle ids by `readCast`; `collection.ts` and `decks.ts` stay pure over the ids). Design's boards call the player Sam;
-the fixture's player stays Wren Calloway.
+the fixture's player stays Chandra Nalaar.
 
 | Role | Deck (name kept) | Commander | Rows (profile total) |
 |---|---|---|---|
@@ -100,4 +100,4 @@ the difference between `cards` and the last `versions[].cards`.
 - 42 popular colorless staples are deliberately NOT owned and sit in the decks (never Played's; Sol Ring and Arcane Signet are cast cards and owned), so the cart has lines to buy.
 - The player's `user_prefs` row has `about_version_seen` set and no About entries marked seen.
 - **A rerun against a running server needs its payload cache cleared.** `/collection`'s first-window payload is an `unstable_cache` entry under `.next/cache/fetch-cache` (`src/lib/cache/user-lists.ts`), keyed on the user and the build, not on the rows the script wrote: after `pnpm fixtures:about` stop the server, delete that directory and start it again, or the capture shoots the previous run's rows.
-- **The capture** (`pnpm capture:about`) imports `ABOUT_DECK_IDS` from `rng.ts` (Node strips the types) and checks each id as the account's own deck; the shell's account control is rewritten to the player's name, email and `WC` chip (`STAND_IN` in `scripts/lib/about-identity.mjs`), so it agrees with the Friends frame's "Friends see you as Wren Calloway". Run it against a build of a branch migrated to the current schema, and shoot Friends before `pnpm fixtures:about:cart` (the cart's three pods and four friends change that frame).
+- **The capture** (`pnpm capture:about`) imports `ABOUT_DECK_IDS` from `rng.ts` (Node strips the types) and checks each id as the account's own deck; the shell's account control is rewritten to the player's name, email and `CN` chip (`STAND_IN` in `scripts/lib/about-identity.mjs`), so it agrees with the Friends frame's "Friends see you as Chandra Nalaar". Run it against a build of a branch migrated to the current schema, and shoot Friends before `pnpm fixtures:about:cart` (the cart's three pods and four friends change that frame).

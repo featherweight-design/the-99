@@ -6,7 +6,7 @@
 //   over    Giada, Font of Hope       mono-white Angels, 101 rows, holds Sol Ring, only three answers
 //   under   Zimone, Mystery Unraveler Simic lands, 96 rows, Forest-heavy
 //
-// Design's boards call the player Sam; the fixture's player stays Wren Calloway (names.ts).
+// Design's boards call the player Sam; the fixture's player stays Chandra Nalaar (names.ts).
 import type { DeckRole } from "./rng";
 
 /** The three decks the cast builds, and the commander each is built around. */

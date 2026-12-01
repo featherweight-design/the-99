@@ -108,8 +108,8 @@ describe("Try it's frame", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(c.title);
     expect(screen.getByText(c.eyebrow)).toBeInTheDocument();
     expect(screen.getByText(c.lead("eight"))).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(c.startTitle("Wren"));
-    expect(screen.getByText(c.startBody("Wren", "eight"))).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(c.startTitle("Chandra"));
+    expect(screen.getByText(c.startBody("Chandra", "eight"))).toBeInTheDocument();
     expect(screen.getByTestId("demo-fan").querySelectorAll("img")).toHaveLength(3);
     expect(screen.queryByTestId("demo-app")).toBeNull();
     await start();
@@ -139,10 +139,10 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("demo-dialog")).toHaveAttribute("aria-modal", "true");
     expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
     expect(screen.getByTestId("demo-step")).toHaveAttribute("aria-live", "polite");
-    expect(stepHeading()).toHaveTextContent(c.steps[0].title("Wren"));
+    expect(stepHeading()).toHaveTextContent(c.steps[0].title("Chandra"));
     expect(screen.getByTestId("demo-dialog").contains(screen.getByTestId("demo-app"))).toBe(true);
     expect(screen.getByTestId("demo").contains(screen.getByTestId("demo-app"))).toBe(false);
-    expect(screen.getByText(c.startBody("Wren", "eight"))).toBeInTheDocument();
+    expect(screen.getByText(c.startBody("Chandra", "eight"))).toBeInTheDocument();
     expect(screen.getByTestId("body")).toHaveTextContent("body 1");
     expect(screen.queryByRole("button", { name: c.back })).toBeNull();
     expect(screen.getByTestId("demo-app")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("Try it's frame", () => {
     await start();
     expect(stepHeading()).toHaveFocus();
     next();
-    expect(stepHeading()).toHaveTextContent(c.steps[1].title("Wren"));
+    expect(stepHeading()).toHaveTextContent(c.steps[1].title("Chandra"));
     expect(stepHeading()).toHaveFocus();
   });
 
@@ -256,7 +256,7 @@ describe("Try it's frame", () => {
     await start();
     fireEvent.click(screen.getByRole("button", { name: c.skip }));
     expect(dialog().getAllByRole("heading", { level: 3 })).toHaveLength(1);
-    expect(stepHeading()).toHaveTextContent(c.end.title("Wren"));
+    expect(stepHeading()).toHaveTextContent(c.end.title("Chandra"));
     expect(dialog().getByTestId("demo-fan").querySelectorAll("img")).toHaveLength(3);
     expect(screen.getByText(c.end.label)).toBeInTheDocument();
   });
@@ -269,7 +269,7 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("demo-next")).toHaveTextContent(c.seeEnd);
     next();
     expect(screen.queryByTestId("demo-skipped")).toBeNull();
-    expect(stepHeading()).toHaveTextContent(c.end.title("Wren"));
+    expect(stepHeading()).toHaveTextContent(c.end.title("Chandra"));
     fireEvent.click(screen.getByRole("button", { name: c.end.startOver }));
     expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
     for (let i = 0; i < 7; i++) next();
