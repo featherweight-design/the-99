@@ -242,31 +242,29 @@ export function WhoSheet({
         </div>
         {adding && !full ? (
           <form
-            className="flex flex-col gap-[10px] rounded-[10px] p-[12px] [border:1.5px_dashed_var(--border-dashed)]"
+            className="flex min-h-[56px] w-full items-center gap-[10px] rounded-[10px] px-[12px] py-[8px] [border:1.5px_dashed_var(--accent)]"
             data-testid="who-guest"
             onSubmit={(e) => {
               e.preventDefault();
               seatGuest();
             }}
           >
-            <b className="font-sans text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.inviteTitle}</b>
-            <div className="flex gap-[8px]">
+            <label className="flex min-w-0 flex-1 flex-col gap-[4px]">
+              <span className="font-mono text-[10px] uppercase tracking-[.12em] text-[color:var(--fg-faint)]">{entry.guestField}</span>
               <input
                 ref={field}
                 // ph-no-capture: a guest's name is a person's name, kept off the session recording like every other.
-                className="ph-no-capture min-h-[44px] min-w-0 flex-1 rounded-[10px] bg-[color:var(--surface)] px-[12px] font-sans text-[15px] text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--accent)]"
-                aria-label={entry.guestField}
-                placeholder={entry.guestField}
+                className="ph-no-capture h-[40px] min-w-0 rounded-[8px] border-0 bg-[color:var(--elevated)] px-[12px] font-sans text-[15px] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--accent)]"
                 maxLength={GUEST_NAME_MAX}
                 autoComplete="off"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 data-testid="who-guest-name"
               />
-              <button type="submit" className={ACCENT_BUTTON} aria-disabled={!typed || full || undefined} data-testid="who-guest-seat">
-                {entry.guestSeat}
-              </button>
-            </div>
+            </label>
+            <button type="submit" className={`${ACCENT_BUTTON} self-end`} aria-disabled={!typed || full || undefined} data-testid="who-guest-seat">
+              {entry.guestSeat}
+            </button>
           </form>
         ) : (
           <button

@@ -192,7 +192,7 @@ export function Result({
                       : copy.outCommander(o.round, (o.reason.cmdr === 1 ? from?.partner : from?.commander) || trackerCopy.sheet.commanderFallback);
                 return (
                   <li key={o.seat} className={"flex items-center gap-3 px-3 " + (six ? "py-2 " : "py-[10px] ") + (i ? "border-t border-[color:var(--border)]" : "")}>
-                    <Art seat={s} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] text-[15px] grayscale-[.7]"} />
+                    <Art seat={s} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] text-[14px] grayscale-[.7]"} />
                     <div className="min-w-0 flex-1">
                       <b className="block truncate text-[14px] font-semibold text-[color:var(--fg)]">{s.you ? copy.outYou : <PersonName n={s.name} />}</b>
                       <small className="block text-[12px] text-[color:var(--fg-muted)]">{how}</small>

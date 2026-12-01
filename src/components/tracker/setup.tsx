@@ -201,7 +201,7 @@ function PlayersRow({ seats, onChange }: { seats: readonly PlaySeat[]; onChange:
         {seats.map((s, i) => (
           <span
             key={s.seat}
-            className={`relative flex h-[30px] w-[30px] items-center justify-center overflow-hidden rounded-full bg-[color:var(--elevated)] font-display text-[11px] font-bold text-[color:var(--fg-muted)] shadow-[0_0_0_2px_var(--bg)] ${i ? "-ml-[8px]" : ""}`}
+            className={`relative flex size-[32px] items-center justify-center overflow-hidden rounded-full bg-[color:var(--elevated)] font-display text-[12px] font-bold text-[color:var(--fg-muted)] shadow-[0_0_0_2px_var(--bg)] ${i ? "-ml-[8px]" : ""}`}
           >
             {s.art ? <FadingImg src={s.art} alt="" className="h-full w-full object-cover object-top" /> : <PersonInitials n={s.name} />}
           </span>
@@ -210,11 +210,11 @@ function PlayersRow({ seats, onChange }: { seats: readonly PlaySeat[]; onChange:
       <button
         type="button"
         onClick={onChange}
-        className="-mr-[8px] flex h-[44px] cursor-pointer items-center gap-[4px] rounded-[10px] border-0 bg-transparent px-[8px] text-[14px] font-semibold text-[color:var(--accent-text)]"
+        className="flex h-[44px] cursor-pointer items-center gap-[6px] rounded-[10px] border-0 bg-[color:var(--elevated)] px-[14px] text-[14px] font-semibold text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)]"
         data-testid="setup-players-change"
       >
         {entry.playersChange}
-        <span aria-hidden>›</span>
+        <span aria-hidden className="text-[color:var(--fg-muted)]">›</span>
       </button>
     </div>
   );
