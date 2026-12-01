@@ -307,8 +307,8 @@ describe("a stacked stand-in's Take on the phone (call 9)", () => {
   });
 });
 
-describe("a sheet with its own phone name (s2)", () => {
-  it("draws the phone pill with the phone name and keeps the desktop pill's", async () => {
+describe("a sheet with a short kind (back label)", () => {
+  it("draws both pills as Back to the kind, keeping the sheet name on the aria-label", async () => {
     render(
       <CardDetailProvider fetchCard={async () => birds}>
         <ModalChrome
@@ -317,16 +317,16 @@ describe("a sheet with its own phone name (s2)", () => {
           onClose={vi.fn()}
           width={700}
           backLabel="Core"
-          phoneBackLabel={"Fixture back title"}
+          backKind="combo"
         >
           <CardDetailTrigger oracleId="o-birds" name="Birds of Paradise">open birds</CardDetailTrigger>
         </ModalChrome>
       </CardDetailProvider>,
     );
     await openFromSheet();
-    expect(pill()).toHaveTextContent("Fixture back title");
-    expect(pill()).toHaveAccessibleName(cardSheetCopy.back.a11y("Fixture back title"));
-    expect(screen.getByTestId("card-modal-back")).toHaveTextContent("Core");
+    expect(pill()).toHaveTextContent(cardSheetCopy.back.shown("combo"));
+    expect(pill()).toHaveAccessibleName(cardSheetCopy.back.a11y("Core"));
+    expect(screen.getByTestId("card-modal-back")).toHaveTextContent(cardSheetCopy.back.shown("combo"));
   });
 });
 

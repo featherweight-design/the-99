@@ -215,7 +215,7 @@ describe("CardDetailProvider", () => {
     it("names the card it came from, on the phone's pill and the desktop's", async () => {
       await openPartner();
       expect(screen.getByTestId("card-modal-back-mobile")).toHaveAccessibleName(cardSheetCopy.back.a11y("Arcane Signet"));
-      expect(screen.getByTestId("card-modal-back")).toHaveTextContent("Arcane Signet");
+      expect(screen.getByTestId("card-modal-back")).toHaveTextContent(cardSheetCopy.back.shown(cardSheetCopy.back.partnerKind));
     });
 
     it("goes back to that card on Escape, and closes only on the next", async () => {

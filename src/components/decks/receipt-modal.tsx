@@ -23,6 +23,7 @@ import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import type { FindingArt } from "../../lib/decks/builder-figures";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 /** What a receipt tile draws for a card: defined beside the function that builds it (`findingArtOf`). */
 export type { FindingArt };
@@ -67,6 +68,7 @@ export function ReceiptModal({
   return (
     <ModalChrome
       mark={<FindingMark id={finding.id} />}
+      backKind={cardSheetCopy.back.kinds.findings}
       width={760}
       title={label}
       aside={finding.count}
@@ -119,7 +121,7 @@ export function ModalChrome({
   onClose,
   width,
   backLabel = title,
-  phoneBackLabel,
+  backKind,
   ground = "var(--surface-raised)",
   titleClassName = "truncate leading-tight text-[15px] md:text-[16px]",
   stackFooter,
@@ -189,8 +191,8 @@ export function ModalChrome({
    */
   back?: SheetBack;
   backLabel?: string;
-  /** What a card stacked on this sheet calls it on the phone, where that differs (stacked sheets R1, s2). */
-  phoneBackLabel?: string;
+  /** The short kind a card stacked on this sheet calls it (`combo`): the pill reads `← Back to {kind}`. Absent, `← Back`. */
+  backKind?: string;
   ground?: string;
   /**
    * The title's size and how it fits. Every title is one truncated line but what would have to
@@ -228,8 +230,8 @@ export function ModalChrome({
   const hasFooter = stackFooter !== undefined;
   const onCard = overCard !== undefined;
   useEffect(
-    () => registerSheet?.(backLabel, hasFooter ? (id, layout, priced) => footerRef.current?.(id, layout, priced) ?? null : undefined, onCard, phoneBackLabel),
-    [registerSheet, backLabel, hasFooter, onCard, phoneBackLabel],
+    () => registerSheet?.(backLabel, hasFooter ? (id, layout, priced) => footerRef.current?.(id, layout, priced) ?? null : undefined, onCard, backKind),
+    [registerSheet, backLabel, hasFooter, onCard, backKind],
   );
 
   // The card in front of this one. The sheet steps down a ground behind it, which is the second

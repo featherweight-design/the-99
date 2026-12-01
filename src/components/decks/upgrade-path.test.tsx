@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { slotDeck } from "../../lib/bracket/slot";
 import type { BrowseCard } from "../../lib/collection/browse";
 import type { ComboRef } from "../../lib/profile/types";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { upgradePathCopy } from "../../lib/copy/upgrade-path";
@@ -383,8 +384,9 @@ describe("the card opened from here", () => {
     await act(async () => {
       fireEvent.click(within(panel()).getByRole("button", { name: /\bA$/ }));
     });
-    expect(screen.getByTestId("card-modal-back").textContent).toContain(deckAnalysisCopy.sheets.upgradePath);
-    expect(screen.getByTestId("card-modal-back-mobile").textContent).toContain(deckAnalysisCopy.sheets.upgradePath);
+    expect(screen.getByTestId("card-modal-back").textContent).toContain(cardSheetCopy.back.shown(cardSheetCopy.back.kinds.upgradePath));
+    expect(screen.getByTestId("card-modal-back-mobile").textContent).toContain(cardSheetCopy.back.shown(cardSheetCopy.back.kinds.upgradePath));
+    expect(screen.getByTestId("card-modal-back")).toHaveAccessibleName(cardSheetCopy.back.a11y(deckAnalysisCopy.sheets.upgradePath));
   });
 });
 

@@ -207,9 +207,11 @@ export const tradeCopy = {
   /** The friend head's way back after Open the trade from a deck or All shopping (FromDeck D4): the place it came from. */
   from: {
     shopping: "All shopping",
-    back: (place: string) => `‹ ${place}`,
+    back: "‹ Back",
+    /** What a screen reader hears before the place the head's `‹ Back` returns to. */
+    backAria: "Back to",
     /** The way back to another friend's Spares tab, whose spares sheet the trade opened from (spare sheet decks R1). */
-    backTo: (friend: Name) => personText`‹ ${friend}’s spares`,
+    backTo: (friend: Name) => personText`${friend}’s spares`,
   },
   /** Make it a trade, on the holder's Yes receipt. */
   askBack: "Make it a trade",

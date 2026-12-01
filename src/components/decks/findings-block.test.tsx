@@ -8,7 +8,7 @@ import type { ComboRef } from "../../lib/profile/types";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { SPELLBOOK_SOURCE } from "../../lib/bracket/sources";
 import { COMMANDER, deckProfile, profileCard } from "./__fixtures__/deck-profile";
-import { cardModalCopy } from "../../lib/copy/card-carousel";
+import { cardModalCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
@@ -212,7 +212,7 @@ describe("a card opened from the receipt", () => {
     await openCardFromReceipt();
     const back = within(cardDialog()).getByTestId("card-modal-back");
     expect(back.getAttribute("aria-label")).toBe("Back to Game changers");
-    expect(back.textContent).toBe("←Game changers");
+    expect(back.textContent).toBe(`←${cardSheetCopy.back.shown(cardSheetCopy.back.kinds.findings)}`);
     const receipt = screen.getByTestId("receipt-modal");
     expect((receipt.lastElementChild as HTMLElement).style.opacity).toBe("0.35");
     await act(async () => { fireEvent.click(back); });

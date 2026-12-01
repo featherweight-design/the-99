@@ -160,8 +160,8 @@ async function run(page, touch, tag, writes) {
   const cartPress = page.getByRole("button", { name: new RegExp(`^Friends with a spare of ${escape(CARD)}`) }).first();
   await tradeAndBack(page, touch, tag, "All shopping", cartPress, T("spares-sheet"));
   // The head's way back: named for an owned deck or All shopping, else the plain Friends link.
-  await head(page, tag, `deck/${DECK}`, `‹ ${DECK_NAME}`, `/decks/${DECK}`);
-  await head(page, tag, "shopping", "‹ All shopping", "/decks/shopping");
+  await head(page, tag, `deck/${DECK}`, `Back to ${DECK_NAME}`, `/decks/${DECK}`);
+  await head(page, tag, "shopping", "Back to All shopping", "/decks/shopping");
   await head(page, tag, "deck/00000000-0000-4000-8000-000000000000", "Friends", "/friends");
   await head(page, tag, "https://example.com/x", "Friends", "/friends");
   if (!writes) return;

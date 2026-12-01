@@ -3011,6 +3011,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   choose the numbers. On main Start throws no dice, so it fails at the second check. It writes nothing, but needs
   `INVITE_CODE_SECRET` on the dev server and the fixture from `scripts/seed-rule-zero-fixture.mts` on a scratch branch.
   `PROBE_SHOTS=<dir>` keeps photographs.
+- `pnpm probe:back-label` opens a card from the Game changers receipt on a deck's Analysis tab at phone (390x844) and desktop (1300x900) and reads the stacked card's back pill: it must read `← Back to findings` while its aria-label still names the sheet (`Back to Game changers`). Picks the first deck of the signed-in `+clerk_test` account whose reading shows the button (or `FINDINGS_DECK`); writes nothing; local dev server only; `PROBE_SHOTS=<dir>` saves both screenshots.
 - `pnpm probe:tracker-dice-throw` presses Start under Random on `/play` (#3568, #3569) at phone (390x844) and desktop
   (1300x820), with 2, 3 and 4 players (you plus guests seated by name; `DICE_REPS` throws per case, default 3). It samples
   every frame and checks that no panel carries `data-active` while the first-roll layer is up and not yet `data-done`

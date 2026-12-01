@@ -146,7 +146,7 @@ export type CardDetailContextValue = {
    * widths (Analysis tab handoff §3; stacked sheets R1, call 2). The newest registration's label is the one drawn, because that
    * is the sheet a dismissal lands on.
    */
-  registerSheet: (backLabel?: string, footer?: SheetFooter, overCard?: boolean, phoneBackLabel?: string) => () => void;
+  registerSheet: (backLabel?: string, footer?: SheetFooter, overCard?: boolean, backKind?: string) => () => void;
   /**
    * Declare the door a card opened with `{ door: true }` draws, and get back the call that withdraws
    * it. The deck page's Shopping list is the one caller: it knows the limit and the rows, and the

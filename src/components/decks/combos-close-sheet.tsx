@@ -37,6 +37,7 @@ import { ComboGlyph } from "../cards/combo-glyph";
 import { SheetFrame } from "./pass-sheet";
 import { MissingPieceWhereLine } from "./combo-where-line";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 const copy = combosCloseCopy.sheet;
 const detailCopy = combosCloseCopy.detail;
@@ -177,6 +178,7 @@ export function CombosCloseSheet({
       back={open ? { label: detailCopy.back(n), aria: detailCopy.backAria(n), onBack: pop } : undefined}
       // A card stacked on the combo goes back to the combo (`← Avatar Aang + Searing Touch`).
       backLabel={open ? detailCopy.name(names) : undefined}
+      backKind={open ? cardSheetCopy.back.kinds.combo : undefined}
     >
       {/* `.oa` */}
       <div ref={listRef} hidden={open !== null} className="flex flex-col gap-[6px] px-[12px] pt-[10px] pb-[12px]" data-combos-close-list>
