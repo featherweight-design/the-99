@@ -17,7 +17,12 @@ import { useTradeSheet } from "./trade-sheet-host";
 /** The sheet whose friend rows gain Trade: the card it is open on, how to close it, and how the trade sheet's back reopens it. */
 export type TradeFromSheet = { oracleId: string | null; close: () => void; reopen: () => void };
 
-export function TradeFromList({ from, sheet, children }: { from: TradeFrom; sheet?: TradeFromSheet; children: ReactNode }) {
+export function TradeFromList({ from, sheet, skip, children }: {
+  from: TradeFrom; sheet?: TradeFromSheet;
+  /** A friend whose row the caller presses itself (a friend's Spares tab: that friend, whose facts the page holds). */
+  skip?: string;
+  children: ReactNode;
+}) {
   const spares = usePageSpares();
   const host = useTradeSheet();
   const [facts, setFacts] = useState<Readonly<Record<string, TradePressFacts>>>({});
@@ -30,7 +35,7 @@ export function TradeFromList({ from, sheet, children }: { from: TradeFrom; shee
     reopen: () => { if (opened) spares.open(opened); },
   } : null);
   const oracleId = on?.oracleId ?? null;
-  const friends = oracleId ? (spares?.byCard.get(oracleId) ?? []).map((s) => s.friend.publicId) : [];
+  const friends = oracleId ? (spares?.byCard.get(oracleId) ?? []).map((s) => s.friend.publicId).filter((id) => id !== skip) : [];
   const friendsKey = friends.join(",");
   useEffect(() => {
     const ids = friendsKey === "" ? [] : friendsKey.split(",").filter((id) => !asked.current.has(id));

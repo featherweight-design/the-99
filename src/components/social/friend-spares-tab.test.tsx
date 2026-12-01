@@ -19,7 +19,7 @@ import { friendShareCopy } from "../../lib/copy/friend-share";
 import type { TabTrades } from "./trades-on-tab";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 
-const m = vi.hoisted(() => ({ mirrorUrl: vi.fn(), refresh: vi.fn(), ask: vi.fn(), askShare: vi.fn() }));
+const m = vi.hoisted(() => ({ mirrorUrl: vi.fn(), refresh: vi.fn(), ask: vi.fn(), askShare: vi.fn(), presses: vi.fn(), openSheet: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: m.mirrorUrl }));
 vi.mock("../../app/friends/actions", () => ({ askFriendToShareSparesAction: m.askShare }));
@@ -27,6 +27,7 @@ vi.mock("../../app/friends/spare-actions", () => ({ askSpareAction: m.ask, askIn
 vi.mock("../../app/friends/trade-actions", () => ({
   proposeTradeAction: vi.fn(), counterTradeAction: vi.fn(), reviseTradeAction: vi.fn(), answerTradeAction: vi.fn(),
   withdrawTradeAction: vi.fn(), rescindTradeAction: vi.fn(), markTradedAction: vi.fn(), clearTradeAction: vi.fn(), openTradeAction: vi.fn(),
+  tradePressesAction: m.presses, openTradeSheetAction: m.openSheet,
 }));
 
 const p = socialCopy.friendPage.spares;
@@ -67,6 +68,11 @@ beforeEach(() => {
       : { ok: true, json: async () => ({ spares: read }) });
   m.mirrorUrl.mockReset();
   m.ask.mockReset();
+  m.presses.mockReset();
+  m.presses.mockResolvedValue({});
+  m.openSheet.mockReset();
+  // A read that never lands: the press is asserted at the call, the sheet is not drawn here.
+  m.openSheet.mockReturnValue(new Promise(() => {}));
   m.ask.mockResolvedValue({ ok: true, id: "req-new" });
   asks = [];
   read = READ;
@@ -441,5 +447,63 @@ describe("Share my spares with a friend", () => {
     expect(text).not.toMatch(/^\s*Press one/m);
     const line = e.line(direct, pods.map((x) => named(x)));
     if (line) expect(text).toContain(plain(line));
+  });
+});
+
+describe("the spares sheet's deck line and Trade on every friend's row (spare sheet decks R1)", () => {
+  const withDecks = async (deckNames: Record<string, string[]>, a: FriendSparesAsks = ON({ trades: TRADES() })) => {
+    await act(async () => {
+      render(<FriendSparesTab name="Colin" spares={SPARES} share={SHARE} asks={a} deckNames={deckNames} />);
+    });
+  };
+  const open = async () => { await act(async () => { fireEvent.click(screen.getAllByTestId("spare-tile-press")[0]); }); };
+
+  it("draws the decks still short of the card, in the house list, under the sheet's card", async () => {
+    await withDecks({ [GHALTA]: ["Lathliss", "Sai Storm", "Atraxa"] });
+    await open();
+    expect(within(screen.getByRole("dialog")).getByTestId("spares-sheet-decks").textContent).toBe(spareCopy.forDecks(["Lathliss", "Sai Storm", "Atraxa"]));
+  });
+
+  it("draws no line for a card no deck needs", async () => {
+    await withDecks({ [SAI]: ["Lathliss"] });
+    await open();
+    expect(within(screen.getByRole("dialog")).queryByTestId("spares-sheet-decks")).toBeNull();
+  });
+
+  it("presses Trade on another friend's row through the host, and the page friend's row through the tab", async () => {
+    m.presses.mockResolvedValue({ "p-ana": { held: false, wants: [], open: 0 } });
+    await withDecks({});
+    await open();
+    const dialog = within(screen.getByRole("dialog"));
+    const rows = await dialog.findAllByTestId("friend-spare");
+    const ana = rows.find((r) => r.getAttribute("data-friend") === "p-ana")!;
+    await act(async () => { fireEvent.click(within(ana).getByTestId("friend-spare-trade")); });
+    expect(m.openSheet).toHaveBeenCalledWith("p-ana");
+    // The page friend's facts come from the page, so the tab never asks for them.
+    expect(m.presses.mock.calls.flat(2)).not.toContain(COLIN.publicId);
+  });
+
+  it("keeps the page friend's Trade on the tab's own sheet, not the host's", async () => {
+    m.presses.mockResolvedValue({ "p-ana": { held: false, wants: [], open: 0 } });
+    await withDecks({});
+    await open();
+    const rows = await within(screen.getByRole("dialog")).findAllByTestId("friend-spare");
+    const colin = rows.find((r) => r.getAttribute("data-friend") === COLIN.publicId)!;
+    await act(async () => { fireEvent.click(within(colin).getByTestId("friend-spare-trade")); });
+    expect(m.openSheet).not.toHaveBeenCalled();
+  });
+
+  it("gives another friend's row no Trade while the press facts have not landed, or when the friend is not the reader's", async () => {
+    await withDecks({});
+    await open();
+    const rows = await within(screen.getByRole("dialog")).findAllByTestId("friend-spare");
+    const ana = rows.find((r) => r.getAttribute("data-friend") === "p-ana")!;
+    expect(within(ana).queryByTestId("friend-spare-trade")).toBeNull();
+  });
+
+  it("wraps nothing with spare requests off: no Trade anywhere, no host call", async () => {
+    await act(async () => { render(<FriendSparesTab name="Colin" spares={SPARES} share={SHARE} asks={undefined} deckNames={{}} />); });
+    expect(m.presses).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("friend-spare-trade")).toBeNull();
   });
 });

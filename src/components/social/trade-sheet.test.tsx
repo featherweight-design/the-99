@@ -31,11 +31,11 @@ const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & {
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
 function sheet({ theirs = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
-  theirs?: (FriendSpareLine & { deckNeed?: number })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
+  theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[] })[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
   open?: TradeOpen; onClose?: () => void;
 }) {
   return render(
-    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
+    <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], ...l }))} yourSpares={yours} offered={{}} promised={promised} asked={asked}
       prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
   );
 }

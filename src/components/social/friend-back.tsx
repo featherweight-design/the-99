@@ -2,7 +2,7 @@
 // The friend head's way back (FromDeck D4): the layout mounts the head once over every tab and reads no address, so the
 // Spares tab, which does, hands the head the place Open the trade came from (`resolveTradeBack`, checked on the
 // server). Leaving the tab hands it back, and the head draws `‹ Friends` again.
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { FriendBack } from "../../lib/social/trade-back";
 
 const Ctx = createContext<{ back: FriendBack | null; set: (b: FriendBack | null) => void } | null>(null);
@@ -21,11 +21,16 @@ export function useFriendBack(): FriendBack | null {
 export function FriendBackFrom({ back }: { back: FriendBack | null }) {
   const set = useContext(Ctx)?.set;
   const href = back?.href;
-  const label = back?.label;
+  // A named label is a fresh array on every server render: keyed on `href` (which carries the origin's id), the effect
+  // would otherwise reset the head each refresh.
+  const label = useRef(back?.label);
+  useLayoutEffect(() => {
+    label.current = back?.label;
+  });
   useLayoutEffect(() => {
     if (!set) return;
-    set(href !== undefined && label !== undefined ? { href, label } : null);
+    set(href !== undefined && label.current !== undefined ? { href, label: label.current } : null);
     return () => set(null);
-  }, [set, href, label]);
+  }, [set, href]);
   return null;
 }

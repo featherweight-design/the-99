@@ -14,11 +14,16 @@ import { isUuid } from "../uuid";
  */
 export const TRADE_PRESS_FRIENDS = 8;
 
-export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string };
+/** `friend`: another friend's Spares tab, whose spares sheet opened this trade (spare sheet decks R1, call 2). */
+export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string } | { kind: "friend"; publicId: string };
 
 /** The origin `raw` names, or null for anything outside the closed set. */
 export function parseTradeFrom(raw: unknown): TradeFrom | null {
   if (raw === "shopping") return { kind: "shopping" };
+  if (typeof raw === "string" && raw.startsWith("friend/")) {
+    const publicId = raw.slice("friend/".length);
+    return isUuid(publicId) ? { kind: "friend", publicId: publicId.toLowerCase() } : null;
+  }
   if (typeof raw !== "string" || !raw.startsWith("deck/")) return null;
   const id = raw.slice("deck/".length);
   return isUuid(id) ? { kind: "deck", deckId: id.toLowerCase() } : null;
@@ -26,7 +31,7 @@ export function parseTradeFrom(raw: unknown): TradeFrom | null {
 
 /** The `from` value for an origin, rebuilt from its parts. */
 export function tradeFromParam(from: TradeFrom): string {
-  return from.kind === "shopping" ? "shopping" : `deck/${from.deckId}`;
+  return from.kind === "shopping" ? "shopping" : from.kind === "friend" ? `friend/${from.publicId}` : `deck/${from.deckId}`;
 }
 
 /** The friend's Spares tab with `tradeId` open on landing, remembering where the sheet opened from. */
@@ -37,5 +42,6 @@ export function tradeHref(friendPublicId: string, tradeId: string, from: TradeFr
 
 /** Where the origin's back link goes: the deck page, or All shopping. */
 export function tradeFromHref(from: TradeFrom): string {
-  return from.kind === "shopping" ? "/decks/shopping" : `/decks/${from.deckId}`;
+  return from.kind === "shopping" ? "/decks/shopping"
+    : from.kind === "friend" ? `/friends/${encodeURIComponent(from.publicId)}/spares` : `/decks/${from.deckId}`;
 }

@@ -102,11 +102,16 @@ export function TradePressBridge({ friend, held, wants, open, children }: {
 }) {
   const setOpen = useContext(OpenTrade);
   const spares = usePageSpares();
+  // Every other friend on the card (spare sheet decks R1, call 2): the deck page's rows, from `TradeFromList` around this.
+  const others = useContext(TradePressContext);
   if (!setOpen) return <>{children}</>;
   return (
     <TradePressContext.Provider value={{
-      of: (id) => (id === friend ? { held, wants, open } : null),
-      onTrade: (_friend, oracleId) => { spares?.close(); setOpen({ kind: "new", first: oracleId }); },
+      of: (id) => (id === friend ? { held, wants, open } : (others?.of(id) ?? null)),
+      onTrade: (to, oracleId, from) => {
+        if (to !== friend) { others?.onTrade(to, oracleId, from); return; }
+        spares?.close(); setOpen({ kind: "new", first: oracleId });
+      },
     }}>
       {children}
     </TradePressContext.Provider>

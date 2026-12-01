@@ -10,7 +10,7 @@ import { catalogCardName, friendShareBox, friendSpareList } from "../../../../..
 import { loadPrices } from "../../../../../lib/decks/price-query";
 import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
-import { loadDeckNeed } from "../../../../../lib/decks/deck-need";
+import { loadDeckNeedNames } from "../../../../../lib/decks/deck-need";
 import { parseSpareParams } from "../../../../../lib/social/spare-browse";
 import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
 import { resolveTradeBack } from "../../../../../lib/social/trade-back";
@@ -62,10 +62,10 @@ export default async function FriendSparesPage({
   const tradeId = isUuid(query.trade) ? query.trade.toLowerCase() : null;
   // `?from=` (Open the trade from a deck or All shopping, FromDeck D4): the head's way back, a closed set the server
   // checks; a deck not the reader's own draws `‹ Friends`.
-  const [goneName, read, deckNeed, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
+  const [goneName, read, deckNames, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
     spare !== null && !offered ? catalogCardName(spare) : null,
     loadPrices(tradeIds, [], [], store).catch(() => null),
-    spares && spares.lines.length > 0 ? loadDeckNeed(userId) : {},
+    spares && spares.lines.length > 0 ? loadDeckNeedNames(userId) : ({} as Record<string, string[]>),
     loadOfferedTo(userId, ownIds, now),
     loadPromisedTo(userId, yours.filter((l) => l.committed > 0).map((l) => l.oracleId)),
     // The picker's Asked chip (addendum-agreed C6): the reader's open asks to this friend, as the trade sheet reads them.
@@ -74,6 +74,8 @@ export default async function FriendSparesPage({
     // A failed read draws the plain Friends link rather than failing the page, and is reported.
     resolveTradeBack(userId, query.from).catch((e: unknown) => { captureServerError("trades.back", e); return null; }),
   ]);
+  // The count is the name list's length: each deck appears once per card.
+  const deckNeed = Object.fromEntries(Object.entries(deckNames).map(([id, names]) => [id, names.length]));
   const theirSet = new Set(theirIds);
   const priced = read
     ? { prices: new Map([...read.prices].filter(([id]) => theirSet.has(id))), newestAsOf: read.newestAsOf }
@@ -84,6 +86,7 @@ export default async function FriendSparesPage({
     <FriendSparesTab
       back={back}
       deckNeed={deckNeed}
+      deckNames={deckNames}
       initial={view}
       name={friend.displayName}
       spares={spares}

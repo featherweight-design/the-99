@@ -293,10 +293,13 @@ export function FriendSparesProvider({
 export function SparesSheetHost({
   first,
   kickerFor,
+  decksFor,
   fallback,
 }: {
   first?: string;
   kickerFor?: (oracleId: string) => string | null;
+  /** The reader's decks still short of the card, by name (a friend's Spares tab: spare sheet decks R1); none draws no line. */
+  decksFor?: (oracleId: string) => readonly string[];
   fallback?: (oracleId: string) => FriendSpare[];
 } = {}) {
   const ctx = usePageSpares();
@@ -312,6 +315,7 @@ export function SparesSheetHost({
       newestAsOf={ctx.newestAsOf}
       onClose={ctx.close}
       {...(kickerFor ? { kicker: kickerFor(id) } : {})}
+      {...(decksFor ? { decks: decksFor(id) } : {})}
       {...(first ? { first } : {})}
     />
   );
@@ -427,6 +431,7 @@ export function SparesSheet({
   newestAsOf,
   onClose,
   kicker,
+  decks,
   first,
 }: {
   card: SpareCard;
@@ -436,13 +441,15 @@ export function SparesSheet({
   onClose: () => void;
   /** The box's kicker: the shipped `replacing` when absent, none when null (a friend's tab: `on your wishlist` or nothing). */
   kicker?: string | null;
+  /** The reader's decks still short of the card, by name: the box's deck line. Absent or empty, no line. */
+  decks?: readonly string[];
   /** A friend's public id listed first, then the shipped order (the friend whose page the modal opened on). */
   first?: string;
 }) {
   return (
     <HoverPreviewProvider waitForMove>
       <ModalChrome title={spareCopy.modalTitleSpares} closeLabel={spareCopy.close} onClose={onClose} width={640}>
-        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} first={first} />
+        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} decks={decks} first={first} />
       </ModalChrome>
     </HoverPreviewProvider>
   );
@@ -457,12 +464,14 @@ export function SparesSheetBody({
   spares,
   newestAsOf,
   kicker = spareCopy.replacing,
+  decks,
   first,
 }: {
   card: SpareCard;
   spares: readonly FriendSpare[] | null;
   newestAsOf: Date | null;
   kicker?: string | null;
+  decks?: readonly string[];
   first?: string;
 }) {
   const name = printedFaceName(card);
@@ -490,6 +499,14 @@ export function SparesSheetBody({
           </CardDetailTrigger>
           <BuyTag variant="row" price={card.price ?? null} newestAsOf={newestAsOf} />
         </ReplacingLine>
+        {/* The deck line (spare sheet decks R1), in the stand-ins box's job-line slot: the tile's dashed deck dot and the
+            decks still short of the card. It wraps, never truncates: a deck's name is the reader's own words. */}
+        {decks && decks.length > 0 ? (
+          <p data-testid="spares-sheet-decks" className="m-0 flex items-start gap-[7px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] [overflow-wrap:anywhere] [text-wrap:pretty]">
+            <i aria-hidden="true" className="mt-[4px] size-[7px] flex-none rounded-full border border-dashed border-[color:var(--fg-muted)]" />
+            {spareCopy.forDecks(decks)}
+          </p>
+        ) : null}
       </section>
       {spares === null ? <SheetLoading heading={spareCopy.loadingHeading} /> : <FriendSpareSection spares={spares} card={card} first={first} />}
     </div>

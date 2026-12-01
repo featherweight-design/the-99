@@ -12,6 +12,18 @@ describe("parseTradeFrom", () => {
     expect(parseTradeFrom(`deck/${DECK.toUpperCase()}`)).toEqual({ kind: "deck", deckId: DECK });
   });
 
+  it("takes another friend's Spares tab by uuid, lowercased", () => {
+    expect(parseTradeFrom(`friend/${FRIEND}`)).toEqual({ kind: "friend", publicId: FRIEND });
+    expect(parseTradeFrom(`friend/${FRIEND.toUpperCase()}`)).toEqual({ kind: "friend", publicId: FRIEND });
+  });
+
+  it.each(["friend/", "friend/nope", `friend/${FRIEND}/x`, `friend/${FRIEND}?a=1`, `friends/${FRIEND}`, `Friend/${FRIEND}`, `friend/../${FRIEND}`])(
+    "ignores a malformed friend origin: %j",
+    (raw) => {
+      expect(parseTradeFrom(raw)).toBeNull();
+    },
+  );
+
   it.each([
     undefined, null, 7, ["shopping"], "", "Shopping", "shopping/", "deck/", "deck/nope", `deck/${DECK}/x`, `deck/${DECK}?a=1`,
     `/decks/${DECK}`, "https://evil.example", "//evil.example", "javascript:alert(1)", `deck/../${DECK}`,
@@ -31,5 +43,13 @@ describe("the hrefs", () => {
     const from = new URL(href, "https://x.test").searchParams.get("from");
     expect(parseTradeFrom(from)).toEqual({ kind: "deck", deckId: DECK });
     expect(tradeHref(FRIEND, "t1", { kind: "shopping" })).toBe(`/friends/${FRIEND}/spares?trade=t1&from=shopping`);
+  });
+
+  it("round-trip a friend origin", () => {
+    const from = { kind: "friend", publicId: FRIEND } as const;
+    expect(tradeFromHref(from)).toBe(`/friends/${FRIEND}/spares`);
+    expect(tradeFromParam(from)).toBe(`friend/${FRIEND}`);
+    const href = tradeHref(DECK, "t1", from);
+    expect(parseTradeFrom(new URL(href, "https://x.test").searchParams.get("from"))).toEqual(from);
   });
 });
