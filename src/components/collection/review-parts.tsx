@@ -8,7 +8,7 @@ import { collectionEditCopy } from "../../lib/copy/collection-edit";
 
 /**
  * Collection refresh R1: the upload flow's one phone header (the Upload step's ‹ bar and the review's title bar were two
- * sizes and two gutters): 56px tall with its hairline (the 44px ‹ slot plus 5px above and below), the 16px gutter, the title at 19px in the display face, a hairline under it.
+ * sizes and two gutters): 56px tall with its hairline (`min-h`; the 44px ‹ slot and 5px above and below fit inside it), the 16px gutter, the title at 19px in the display face, a hairline under it.
  */
 export const FLOW_HEAD = "md:hidden flex flex-none items-center gap-[10px] min-h-[56px] px-[16px] py-[5px] [border-bottom:1px_solid_var(--border)]";
 export const FLOW_HEAD_TITLE = "m-0 min-w-0 truncate font-display text-[19px] font-semibold leading-[1.2] text-[color:var(--fg)]";

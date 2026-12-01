@@ -543,7 +543,7 @@ export function ReplaceFlow({
           <>
             {/* The phone's page header, the upload step's alone: the review draws its own. */}
             <div className={`${FLOW_HEAD} pl-[6px]!`}>
-              {/* The ‹ is its own 44px slot at the bar's start, so its glyph lines up with the 16px gutter below. */}
+              {/* The ‹ is its own 44px slot at the bar's start, as board P1-Upload draws it. */}
               <a href="/collection" aria-label={replaceCopy.backAria} className={`${TOUCH_HIT} flex h-[44px] w-[44px] flex-none items-center justify-center text-[22px] text-[color:var(--accent-text)]`}>‹</a>
               <h1 className={`-ml-[8px] ${FLOW_HEAD_TITLE}`}>{pageTitle}</h1>
             </div>
@@ -554,7 +554,7 @@ export function ReplaceFlow({
           </>
         )}
         {/* The phone's gutter (H6): the entry's own column pads itself from `md` only, so on
-            the route it ran edge to edge under a header inset 18px. The same 18px here, and none
+            the route it ran edge to edge under a header inset 16px. The same 16px here, and none
             when embedded, where the first-run card around it already pads. */}
         <div className={embedded ? undefined : "px-[16px] pt-[16px] pb-[24px] md:p-0"}>
           <UploadEntry
@@ -586,7 +586,7 @@ export function ReplaceFlow({
     if (!datas) {
       return (
         <section className={STEP_FRAME}>
-          <div className={`flex flex-1 flex-col gap-[14px] ${prepareError ? "p-[20px_18px] md:max-w-[1280px] md:p-[36px_56px]" : ""} ${STEP_BODY}`}>
+          <div className={`flex flex-1 flex-col gap-[14px] ${prepareError ? "p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px]" : ""} ${STEP_BODY}`}>
             {prepareError ? null : (
               // The comparison is still being read: the app's own loading screen (the crown, a heading, one status
               // line), carrying the step and the file in its status, filling the step. Not a navigation, so it reports no stall.

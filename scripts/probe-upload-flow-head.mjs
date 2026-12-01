@@ -10,15 +10,17 @@
 //   - No sideways scroll at either step.
 //
 // It signs in, loads /collection/replace, pastes one line and presses Preview: that parses the paste into an upload the
-// flow leaves unconfirmed, so run it on a scratch branch. It never confirms.
+// flow leaves unconfirmed, so it refuses any database but a scratch branch (`assertScratchBranch`). It never confirms.
 //
 //   PROBE_BASE=http://localhost:3158 pnpm probe:upload-flow-head
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
+import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
-const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
+const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 {
@@ -29,6 +31,12 @@ const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 }
 const CLERK_KEY = process.env.CLERK_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || "";
 if (!CLERK_KEY.startsWith("pk_test_")) throw new Error("refusing: not a Clerk development instance");
+
+// Preview writes an unconfirmed upload: refuse any database but a scratch branch. The dev server must read the same one.
+{
+  const [{ branch }] = await neon(DATABASE_URL)`select current_setting('neon.branch_id', true) as branch`;
+  assertScratchBranch(branch, "probe:upload-flow-head");
+}
 
 const WIDTHS = [
   { name: "390", width: 390, height: 844, phone: true },
@@ -125,7 +133,7 @@ try {
         [...document.querySelectorAll("main [role=radio]")].flatMap((card) => {
           const cs = getComputedStyle(card);
           const inner = card.getBoundingClientRect().left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
-          return [...card.querySelectorAll("div")]
+          return [...card.querySelectorAll("div, span")]
             .filter((d) => parseFloat(getComputedStyle(d).borderTopLeftRadius) === 10 && d.getClientRects().length > 0)
             .map((d) => Math.round(d.getBoundingClientRect().left - inner));
         }),
