@@ -24,8 +24,8 @@ const TIE_MS = 1200;
 /** The board stands as dealt this long before the first throw, so the throw is seen starting (not already in the air). */
 export const PRE_ROLL_MS = 1000;
 
-/** How far toward the middle of the board a die is thrown from its seat: in front of the thrower, short of across. */
-const THROW_REACH = 0.45;
+/** How far outward of its cell, past the board's middle line, a die starts: the throw comes in from the thrower's side, as a share of the cell's offset from the middle. */
+const THROW_BACK = 1;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -41,8 +41,19 @@ export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: 
     const mid = { x: board.left + board.width / 2, y: board.top + board.height / 2 };
     return round.map((r) => {
       const cell = layout.cells[seats.findIndex((s) => s.seat === r.seat)];
-      const from = { x: board.left + ((cell.x + cell.w / 2) / layout.canvas.w) * board.width, y: board.top + ((cell.y + cell.h / 2) / layout.canvas.h) * board.height };
-      return { from, to: { x: from.x + (mid.x - from.x) * THROW_REACH, y: from.y + (mid.y - from.y) * THROW_REACH } };
+      const centre = { x: board.left + ((cell.x + cell.w / 2) / layout.canvas.w) * board.width, y: board.top + ((cell.y + cell.h / 2) / layout.canvas.h) * board.height };
+      // Thrown in from the thrower's side of the board, toward the middle of its own cell, and kept inside it.
+      const from = {
+        x: Math.min(board.right, Math.max(board.left, centre.x + (centre.x - mid.x) * THROW_BACK)),
+        y: Math.min(board.bottom, Math.max(board.top, centre.y + (centre.y - mid.y) * THROW_BACK)),
+      };
+      const cellBox = {
+        l: board.left + (cell.x / layout.canvas.w) * board.width,
+        t: board.top + (cell.y / layout.canvas.h) * board.height,
+        r: board.left + ((cell.x + cell.w) / layout.canvas.w) * board.width,
+        b: board.top + ((cell.y + cell.h) / layout.canvas.h) * board.height,
+      };
+      return { from, to: centre, cell: cellBox };
     });
   });
   useEffect(() => {

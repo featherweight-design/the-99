@@ -44,8 +44,8 @@ type Box = {
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
-/** Where one die is thrown from and the point it is thrown toward, in viewport pixels. */
-export type Aim = { from: Point; to: Point };
+/** Where one die is thrown from, the point it is thrown toward and the rectangle (viewport px) it must come to rest in. */
+export type Aim = { from: Point; to: Point; cell: { l: number; t: number; r: number; b: number } };
 
 /** The aims of the throw in flight; null for the library's own random throw. */
 let aims: readonly Aim[] | null = null;
@@ -58,12 +58,10 @@ const POINTS_ATTR = "data-die-points";
 const MAX_TRIES = 60;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
-/** How far from its aimed point a die may settle, as a share of the shorter screen side. */
-const TOLERANCE = 0.4;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
 const SPEED = 3;
-const SPEED_JITTER = 0.3;
-const SPREAD = 0.5;
+const SPEED_JITTER = 0.12;
+const SPREAD = 0.15;
 
 let scene: Promise<Scene | null> | null = null;
 
@@ -143,7 +141,7 @@ function aimVectors(vectors: Vector[], el: HTMLElement) {
  * Aimed throws. The library throws every die from a random corner and the dice pile up, so for a throw with aims
  * (`throwDice(.., aims)`) each die starts at its own aim and is thrown toward the point in front of it. The physics is
  * run to rest before anything is drawn (`simulateThrow`), so the resting places are known up front: a throw where two
- * dice would touch, or one would come to rest far from where it was aimed, is thrown again with new jitter (the sim is
+ * dice would touch, or one would come to rest outside its cell, is thrown again with new jitter (the sim is
  * a few ms), up to MAX_TRIES, and the best of them is kept. The result is chosen by the caller and is untouched.
  */
 function installAimedThrow(box: Box, el: HTMLDivElement) {
@@ -167,21 +165,29 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
     const r = el.getBoundingClientRect();
     return Math.abs(((edge.project(box.camera).x - d.position.clone().project(box.camera).x) / 2) * r.width);
   };
-  /** The margin by which the settled dice are apart and near their aims: 0 or more fits. */
+  /** The margin by which the settled dice are apart and inside their cells: 0 or more fits. */
   const fit = (): number => {
     const dice = box.diceList;
     const pts = dice.map(place);
     const gap = GAP_RADII * radius(dice[0]);
-    const r = el.getBoundingClientRect();
-    const tolerance = TOLERANCE * Math.min(r.width, r.height);
     let margin = Infinity;
     pts.forEach((p, i) => {
       for (let j = i + 1; j < pts.length; j++) margin = Math.min(margin, Math.hypot(p.x - pts[j].x, p.y - pts[j].y) - gap);
       const a = aims?.[i];
-      if (a) margin = Math.min(margin, tolerance - Math.hypot(p.x - a.to.x, p.y - a.to.y));
+      if (a) margin = Math.min(margin, p.x - a.cell.l, a.cell.r - p.x, p.y - a.cell.t, a.cell.b - p.y);
     });
     return margin;
   };
+  /** Moves each die's start by its miss, in world units (a die's world radius over its radius on screen gives the scale). */
+  const correct = (vectors: Vector[]) =>
+    box.diceList.forEach((d, i) => {
+      const a = aims?.[i];
+      if (!a) return;
+      const p = place(d);
+      const k = (d.geometry.boundingSphere.radius * (d.scale?.x ?? 1)) / radius(d);
+      vectors[i].pos.x += (a.to.x - p.x) * k;
+      vectors[i].pos.y -= (a.to.y - p.y) * k;
+    });
   const restart = (vectors: Vector[]) => box.diceList.forEach((d, i) => {
     d.result = [];
     box.spawnDice(vectors[i], d);
@@ -198,7 +204,10 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
       margin = fit();
       if (margin > best.margin) best = { margin, vectors: structuredClone(vectors) };
       if (margin >= 0 || tries >= MAX_TRIES) break;
-      aimVectors(vectors, el);
+      // Most retries move each die's start by how far it missed (the throw is the same physics, so it rests about that much
+      // closer); every sixth draws a fresh throw, so a die that cannot be walked to its aim is not stuck.
+      if (tries % 6 === 0) aimVectors(vectors, el);
+      else correct(vectors);
       restart(vectors);
     }
     if (best.margin > margin) {

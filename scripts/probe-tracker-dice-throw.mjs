@@ -80,12 +80,17 @@ async function startGame(page, n) {
   // Every frame: is the first-roll layer up and not done, is anyone marked active, are the dice flying, and what rests.
   await page.evaluate(() => {
     const w = window;
-    w.__frames = { early: 0, markedEarly: 0, seen: 0, doneActive: null, snapshots: [], tries: [], radius: null, nudged: false, t0: null, lag: null };
+    w.__frames = { early: 0, markedEarly: 0, seen: 0, doneActive: null, snapshots: [], tries: [], radius: null, panels: null, nudged: false, t0: null, lag: null };
     const tick = () => {
       const f = w.__frames;
       const roll = document.querySelector("[data-testid=first-roll]");
       const active = document.querySelectorAll("[data-testid=tracker-panel][data-active]").length;
       const layer = document.getElementById("tracker-dice");
+      // The seats' cells, as the numbers drawn over them are laid out: each die belongs in one.
+      if (roll && f.panels === null) {
+        const cells = [...document.querySelectorAll("[data-first-roll-seat]")];
+        if (cells.length > 0) f.panels = cells.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+      }
       if (roll) {
         f.seen += 1;
         if (!roll.hasAttribute("data-done")) {
@@ -141,6 +146,17 @@ async function walk(browser, width) {
           for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) worst = Math.min(worst, Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y));
         }
         report(L("settled dice never overlap"), r > 0 && worst >= 2 * r, `closest pair ${Math.round(worst)}px, die radius ${r}px (needs ${2 * r}px)`);
+        // Each die rests inside a seat's own cell, and no two dice share one: spread over the board, one per thrower.
+        const taken = new Set();
+        let outside = 0;
+        for (const s of f.snapshots.slice(0, 1)) {
+          for (const d of JSON.parse(s)) {
+            const k = (f.panels ?? []).findIndex((q) => d.x >= q.l && d.x <= q.r && d.y >= q.t && d.y <= q.b);
+            if (k < 0 || taken.has(k)) outside += 1;
+            else taken.add(k);
+          }
+        }
+        report(L("each die rests inside its own seat's cell, one die per cell"), (f.panels?.length ?? 0) === n && outside === 0, `${n} cells, ${outside} dice outside a cell or sharing one` + (outside ? ` dice ${f.snapshots[0]} cells ${JSON.stringify((f.panels ?? []).map((q) => [q.l, q.t, q.r, q.b].map(Math.round)))}` : ""));
         console.log(`  info  ${L(`Start pressed to first die drawn: ${f.lag}ms (${THROTTLE}x CPU)`)}`);
         report(L("no die is moved after it settles (re-thrown before drawn, never nudged)"), !f.nudged, `simulations per throw: ${f.tries.join(",")}`);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/dice-throw-${width.label}-${n}p-${rep}.png` });
