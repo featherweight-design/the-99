@@ -17,6 +17,7 @@
 // deck pick and the Collection's pick from disagreeing about which printings exist.
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
+import { captureServerError } from "../sentry/capture";
 import {
   aggregateCollection,
   cardArt,
@@ -311,7 +312,10 @@ export async function resolveCommanderPrintingsByDeck(
       });
     }
     return out;
-  } catch {
+  } catch (error) {
+    // Reported, not only survived: a throw here draws every tile in its oracle art, which reads as a data
+    // bug rather than a failed read, and nothing else would say it happened (#3566).
+    captureServerError("deck-commander-art", error);
     recordSoftFailure();
     return new Map();
   }
