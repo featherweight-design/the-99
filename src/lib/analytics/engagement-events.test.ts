@@ -6,6 +6,8 @@ import {
   ENGAGEMENT_SEND_CEILING,
   IMPORT_SIZE_BUCKET,
   importSizeBucket,
+  TRACKER_SEAT_BUCKET,
+  trackerSeatBucket,
   type EngagementEvents,
 } from "./engagement-events";
 
@@ -54,5 +56,10 @@ describe("core action events", () => {
       "1_to_10", "1_to_10", "11_to_100", "11_to_100", "101_to_1000", "101_to_1000", "1001_plus", "1001_plus",
     ]);
     for (const n of [1, 500, 99999]) expect(IMPORT_SIZE_BUCKET).toContain(importSizeBucket(n));
+  });
+
+  it("buckets a tracker game's friends and guests at its edges and never sends the count", () => {
+    expect([0, 1, 2, 3, 4, 5].map(trackerSeatBucket)).toEqual(["0", "1", "2", "3", "4_plus", "4_plus"]);
+    for (const n of [0, 2, 5]) expect(TRACKER_SEAT_BUCKET).toContain(trackerSeatBucket(n));
   });
 });

@@ -25,6 +25,8 @@ import { SignatureRow, SignatureStrip } from "../components/home/signature-ask";
 import { loadHomeTables } from "../lib/social/rule-zero-home";
 import { HomeTableCard } from "../components/rule-zero/home-table-card";
 import { HomeLogCard } from "../components/rule-zero/home-log-card";
+import { HomeTrackerCard } from "../components/home/home-tracker-card";
+import { playMarker } from "../lib/tracker/play-setup";
 import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
 import { loadHomeFriends, type HomeFriends } from "../lib/social/home-friends";
@@ -457,13 +459,13 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
         signature={signatureRow}
         store={storePreferenceEnabled(env) ? chosenStore : null}
         tables={
-          homeTables.length > 0 || homeLogGames.length > 0 ? (
-            <>
-              {homeTables.map((t) => <HomeTableCard key={t.tableId} table={t} now={now} />)}
-              {homeLogGames.length > 0 ? <HomeLogCard games={homeLogGames} now={now} /> : null}
-            </>
-          ) : null
+          <>
+            <HomeTrackerCard marker={playMarker(userId)} show="live" />
+            {homeTables.map((t) => <HomeTableCard key={t.tableId} table={t} now={now} />)}
+            {homeLogGames.length > 0 ? <HomeLogCard games={homeLogGames} now={now} /> : null}
+          </>
         }
+        tracker={<HomeTrackerCard marker={playMarker(userId)} show="idle" hideIdle={homeTables.length > 0} />}
         tour={data.tourDue}
         tourCredits={tourCredits}
         news
@@ -514,6 +516,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       commandersPlace
       tables={homeTables}
       logGames={homeLogGames}
+      trackerMarker={playMarker(userId)}
       friends={homeFriends && { you: homeFriends.you, friends: homeFriends.friends, links: homeFriends.links, invites, friendLinks: friendLinksEnabled(env) }}
       // One clock for the whole page, read on the server, so every relative
       // date below agrees.

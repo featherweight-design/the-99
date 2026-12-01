@@ -312,6 +312,12 @@ export const trackerCopy = {
   // Life tracker entry (addendum-entry, C1 and C6): a game started from /play, with no Rule 0 table. Reuses Rule 0's
   // `setup.next`, `setup.inviteTitle`, `setup.decksTitle`, `setup.pick` and `setup.back`, and `result.meta`.
   entry: {
+    // C2, the Home card: Start is the short word below xl, where the card's title already says what starts.
+    homeKicker: "Life tracker",
+    homeTitle: "Play a game",
+    start: "Start a game",
+    startShort: "Start",
+    resume: "Resume",
     whoSub: "Pick your friends, or add anyone else by name. The tracker seats 2 to 6.",
     guestPromptSub: "Seat them by name.",
     guestField: "Their name",

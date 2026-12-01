@@ -8,6 +8,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
 import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
@@ -28,6 +29,7 @@ export function QuickPlay({
   start,
   friends = NO_FRIENDS,
   undoNow = false,
+  from = "direct",
 }: {
   /** The account's one-way marker (`playMarker`): the held game's key on this device. */
   marker: string;
@@ -35,6 +37,8 @@ export function QuickPlay({
   start: string | null;
   friends?: readonly SheetFriend[];
   undoNow?: boolean;
+  /** Where the reader came from, from /play's `?from=`: only the engagement registry's closed values reach an event. */
+  from?: (typeof TRACKER_START_FROM)[number];
 }) {
   const router = useRouter();
   const tableId = playTableId(marker);
@@ -87,7 +91,7 @@ export function QuickPlay({
         logHref={null}
         podName=""
         undoNow={undoNow}
-        quick={{ onPlayers: () => setAsking(true), logHref: playLogHref }}
+        quick={{ from, onPlayers: () => setAsking(true), logHref: playLogHref }}
       />
       </div>
       {sheet}

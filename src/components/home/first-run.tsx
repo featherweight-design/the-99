@@ -138,6 +138,7 @@ export function FirstRunChecklist({
   friends = null,
   signature = null,
   tables = null,
+  tracker = null,
   tour = false,
   tourCredits = null,
   news = false,
@@ -166,6 +167,8 @@ export function FirstRunChecklist({
   signature?: React.ReactNode;
   /** Rule 0's `Tonight's table` cards: a reader with no cards and no decks can still be seated (their seat waits). */
   tables?: React.ReactNode;
+  /** The idle life tracker card, under the checklist (entry addendum Q3 A). */
+  tracker?: React.ReactNode;
 }) {
   const c = refreshCopy.firstRun;
 
@@ -208,7 +211,7 @@ export function FirstRunChecklist({
 
       {/* Rule 0's `Tonight's table` (Rule 0 defaults, H13): at 1300 it sits under the heading and above the About line, as one row.
           The phone keeps it above the kicker as shipped, so `max-xl:order-first` lifts it there. */}
-      {tables ? <div className="flex flex-col gap-[12px] p-[16px_16px_0] max-xl:order-first sm:max-w-[392px] sm:p-[26px_28px_0] xl:max-w-none xl:pt-[16px]">{tables}</div> : null}
+      {tables ? <div className="flex flex-col gap-[12px] empty:hidden p-[16px_16px_0] max-xl:order-first sm:max-w-[392px] sm:p-[26px_28px_0] xl:max-w-none xl:pt-[16px]">{tables}</div> : null}
 
       {/* About's line (A3, or the launches for an account that read About and then cleared its collection), between
           the heading and the steps. No arrival lines here (H7), and no ✕: the checklist is the first-run surface
@@ -241,6 +244,8 @@ export function FirstRunChecklist({
             replaced, so the stack closes up and the space below it stays page. Import is
             named by step 2 instead, and reached from Home once the collection is read. */}
       </div>
+
+      {tracker ? <div className="empty:hidden p-[0_16px_20px] sm:max-w-[392px] sm:p-[0_28px_26px] xl:max-w-none">{tracker}</div> : null}
     </div>
   );
 }
