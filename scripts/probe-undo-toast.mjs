@@ -107,7 +107,12 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(6000);
     // The toast decides its stack from window.location alone, so a pathname swap on a mounted shell is enough.
-    await page.evaluate(() => window.history.pushState(null, "", "/decks/00000000-0000-4000-8000-000000000099"));
+    // A real deck's own page, so the photograph shows a deck behind the toast and not the error boundary a made-up id draws.
+    await page.goto(`${BASE}/decks`, { waitUntil: "networkidle" });
+    const deckHref = await page.evaluate(() => [...document.querySelectorAll('a[href^="/decks/"]')].map((a) => a.getAttribute("href")).find((h) => /^\/decks\/[0-9a-f-]{36}$/.test(h)) ?? null);
+    if (deckHref) await page.goto(`${BASE}${deckHref}`, { waitUntil: "networkidle" });
+    else await page.evaluate(() => window.history.pushState(null, "", "/decks/00000000-0000-4000-8000-000000000099"));
+    console.log(`[${vp.name}] deck page: ${deckHref ?? "none found, made-up id"}`);
     await show(page);
     const d = await page.evaluate(() => {
       const el = document.querySelector('[data-toast="deck"]');
