@@ -27,14 +27,14 @@ export const importReviewCopy = {
     continueImport: "Continue to import →",
     continueReplace: "Continue to replace →",
     /** The upload step's header line under the step count. */
-    rowsFigure: (rowCount: number) => `${rowCount.toLocaleString("en-US")} rows`,
+    rowsFigure: (rowCount: number) => rows(rowCount),
   },
   /** The upload step's entry: the paste panel and the dropzone's words. */
   entry: {
     pasteLabel: "Paste your list",
     pasteAria: "Paste your card list",
     pastePlaceholder: "3 Sol Ring\n1 Cultivate\nRhystic Study",
-    recognized: (cardCount: number) => `${cardCount} cards recognized`,
+    recognized: (cardCount: number) => `${cards(cardCount)} recognized`,
     back: "Back",
     previewing: "Previewing…",
     previewEmpty: "Preview list",
