@@ -79,7 +79,7 @@ export type CardDetailContextValue = {
      * its back goes to the card's details. A card whose own payload shuts the door (not Commander-legal, no deck)
      * lands on its details.
      */
-    opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added: string }; view?: "fits"; onComboClosed?: () => void },
+    opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added?: string }; view?: "fits"; onComboClosed?: () => void },
   ) => void;
   /** The id whose fetch is in flight, so its trigger can show the click landed. */
   pendingOracleId: string | null;
@@ -222,6 +222,14 @@ export function comboOpenOpts(variantId: string | null | undefined): { combo: tr
 /** `comboOpenOpts`, for the feed: the sheet opens on its own, its lead naming the piece the reader's write added. */
 export function comboSheetOpenOpts(variantId: string | null | undefined, added: string | undefined) {
   return variantId && added ? { ...comboOpenOpts(variantId), comboOnly: { added } } : comboOpenOpts(variantId);
+}
+
+/**
+ * `comboOpenOpts`, for a list or a landing that names a combo: the combo is the ROOT, its sheet opens on its own with no card
+ * under it and no way back, and every piece opens its own card over it. No `added`, so no lead line.
+ */
+export function comboRootOpenOpts(variantId: string | null | undefined) {
+  return variantId ? { ...comboOpenOpts(variantId), comboOnly: {} } : comboOpenOpts(variantId);
 }
 
 export function siblingCards(list: readonly Sibling[]): SiblingCard[] {

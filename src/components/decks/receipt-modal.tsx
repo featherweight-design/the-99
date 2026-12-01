@@ -536,6 +536,7 @@ export function ReceiptTile({
   where,
   missing = false,
   press = true,
+  onStill,
   tilt,
 }: {
   card: CardRef;
@@ -555,6 +556,8 @@ export function ReceiptTile({
    * OPEN-10): it is the card under the sheet, and opening it again would stack it on itself.
    */
   press?: boolean;
+  /** With `press` false: what the plate does instead. Every piece of a combo is a press, so the card under the sheet closes the sheet back to it. */
+  onStill?: () => void;
   /** Degrees the card art leans (a combo pair). Only the art turns: the name and where-line under it stay level. */
   tilt?: number;
 }) {
@@ -594,6 +597,13 @@ export function ReceiptTile({
       ) : null}
     </>
   );
+  if (!press && onStill) {
+    return (
+      <button type="button" onClick={onStill} data-testid="receipt-tile" data-plate-still aria-describedby={where != null ? whereId : undefined} className={tileClass + " cursor-pointer"} style={width ? { width } : undefined}>
+        {body}
+      </button>
+    );
+  }
   if (!press) {
     return (
       <div data-testid="receipt-tile" data-plate-still className={tileClass} style={width ? { width } : undefined}>
@@ -654,6 +664,8 @@ export function ComboBody({
     missingOracleId?: string;
     /** A plate that is not a press: the card the combo was opened from (card details, UI-3 OPEN-10). */
     stillOracleId?: string;
+    /** The still plate's press: back to the card under the sheet. */
+    onStill?: () => void;
     /** Bottom right of the foot: the compact Add. */
     action: React.ReactNode;
   };
@@ -685,6 +697,7 @@ export function ComboBody({
                 where={oneAway?.where(card.oracleId)}
                 missing={oneAway?.missingOracleId !== undefined && oneAway.missingOracleId === card.oracleId}
                 press={oneAway?.stillOracleId !== card.oracleId}
+                onStill={oneAway?.onStill}
                 tilt={pair ? (i === 0 ? -2.5 : 2.5) : undefined}
               />
               {i < combo.cards.length - 1 ? (

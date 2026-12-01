@@ -856,12 +856,12 @@ export function CardDetailProvider({
   });
   // THE FEED'S COMBO, OPENED ON ITS OWN (small items 12 PR 3b): the sheet with no card under it, read by variant. It is
   // not the card's own `comboSheet`: nothing is lifted, and a card opened from a plate stacks over it as over any sheet.
-  const [feedCombo, setFeedCombo] = useState<{ combo: CardCombo; lead: string } | null>(null);
+  const [feedCombo, setFeedCombo] = useState<{ combo: CardCombo; lead?: string } | null>(null);
   const [feedComboReading, setFeedComboReading] = useState(false);
   // Bumped by every open and close, which is what abandons a read still in flight.
   const feedComboRead = useRef(0);
   const reopenAsCard = useRef<((oracleId: string, opts: { opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string }) => void) | null>(null);
-  const openFeedCombo = useCallback((oracleId: string, variantId: string, added: string, opener: HTMLElement | null | undefined) => {
+  const openFeedCombo = useCallback((oracleId: string, variantId: string, added: string | undefined, opener: HTMLElement | null | undefined) => {
     const mine = ++feedComboRead.current;
     setFeedComboReading(true);
     getComboSheet(variantId).then(
@@ -870,7 +870,7 @@ export function CardDetailProvider({
         setFeedComboReading(false);
         // A combo that cannot be shown (a piece gone, a limit) is today's behavior: the card's details, its combo block open.
         if (!combo) reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
-        else setFeedCombo({ combo, lead: feedCopy.home.line.comboSheet(added) });
+        else setFeedCombo({ combo, lead: added ? feedCopy.home.line.comboSheet(added) : undefined });
       },
       () => {
         if (feedComboRead.current !== mine) return;
@@ -897,7 +897,7 @@ export function CardDetailProvider({
       oracleId: string,
       list?: readonly Sibling[],
       atPrinting?: (PreferredPrinting & { imageUri?: string | null; backImageUri?: string | null; scryfallId?: string }) | null,
-      opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added: string }; view?: "fits"; onComboClosed?: () => void },
+      opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added?: string }; view?: "fits"; onComboClosed?: () => void },
     ) => {
       warmCardModal();
       // Every open restates where it lands, so an older ask for Find a deck never outlives it.
