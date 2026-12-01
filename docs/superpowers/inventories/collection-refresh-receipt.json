@@ -1,0 +1,70 @@
+{
+  "feature": "Collection refresh: the import receipt",
+  "note": "Collection refresh R1 (design/design_handoff_the99_collection_refresh, P1-Receipt and P1-Receipt-States). Each receipt section is a deck box with a diamond band, rows on hairlines and the note and Show all in the foot. Needs `pnpm seed:summary <userId> --added-copy` on a scratch branch: SUMMARY_UPLOAD is the three-section receipt, SUMMARY_EMPTY is its US4 (nothing a deck needed arrived), and SUMMARY_LOST is a confirmed upload whose summary_payload is null (the lost receipt; clone any confirmed upload with the payload nulled). SUMMARY_LONG is a clone of SUMMARY_UPLOAD whose `cleared` list holds six card and deck pairs, so the No longer to buy box draws Show all in its foot. Ids come from the environment because no account's row id belongs in a checked-in file.",
+  "rows": [
+    {
+      "id": "receipt",
+      "label": "/collection/replace/summary, all three sections",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_UPLOAD}",
+          "wait": "h1",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "receipt-long",
+      "label": "/collection/replace/summary, Show all in the foot",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_LONG}",
+          "wait": "h1",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "receipt-foot",
+      "label": "/collection/replace/summary, the contested box below the fold (phone)",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_UPLOAD}",
+          "wait": "h1",
+          "settle": 2500,
+          "scroll": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "receipt-nothing",
+      "label": "/collection/replace/summary, nothing to report",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_EMPTY}",
+          "wait": "h1",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "receipt-lost",
+      "label": "/collection/replace/summary, lost receipt",
+      "view": "src/components/collection/arrivals-summary.tsx",
+      "steps": [
+        {
+          "goto": "/collection/replace/summary/${SUMMARY_LOST}",
+          "wait": "h1",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}
