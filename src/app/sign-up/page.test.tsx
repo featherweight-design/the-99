@@ -78,7 +78,11 @@ describe("/sign-up", () => {
   );
 
   it("with no ticket, draws the landing's launch panel while the public landing is on, and none while it is off", async () => {
-    expect(launchPanels(await visit())).toHaveLength(1);
+    const on = launchPanels(await visit()) as ReactElement<{ children: ReactElement<{ invitationLine?: boolean }> }>[];
+    expect(on).toHaveLength(1);
+    const [provider] = on;
+    // The page's own fine print already says what to do with an invitation, so the panel drops its own.
+    expect(provider.props.children.props.invitationLine).toBe(false);
     m.landing = undefined;
     expect(launchPanels(await visit())).toHaveLength(0);
   });

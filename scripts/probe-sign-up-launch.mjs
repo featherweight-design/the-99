@@ -51,6 +51,9 @@ try {
       const panel = page.locator("main [data-testid=launch-panel]");
       const shown = await panel.waitFor({ timeout: 60_000 }).then(() => true, () => false);
       check(w.name, "the launch panel is on the page", shown);
+      // The page's own line already says what to do with an invitation; the panel's fine print would repeat it.
+      const invitationLines = await page.locator("main").getByText(/^Have an invitation/).count();
+      check(w.name, "the invitation advice appears once, the page's own line", invitationLines === 1, `lines=${invitationLines}`);
       if (!shown) continue;
 
       // Under Sign in, and inside both the viewport and the page (no sideways scroll).

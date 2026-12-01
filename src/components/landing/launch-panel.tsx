@@ -42,7 +42,11 @@ const CHECK = (
   </svg>
 );
 
-export function LaunchPanel() {
+/**
+ * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
+ * same thing in its own line just above the panel.
+ */
+export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
   const shared = useContext(Launch);
   const id = useId();
   const [email, setEmail] = useState("");
@@ -140,7 +144,9 @@ export function LaunchPanel() {
           <SteadyLabel hold={[c.sending, c.press]}>{busy ? c.sending : c.press}</SteadyLabel>
         </button>
       </form>
-      <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
+      {invitationLine ? (
+        <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
+      ) : null}
     </section>
   );
 }

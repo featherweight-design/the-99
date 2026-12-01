@@ -64,7 +64,7 @@ export default async function SignUpPage({ searchParams }: Props) {
             </SignInButton>
             {launchList ? (
               <LaunchListProvider action={saveLandingLaunchEmailAction}>
-                <LaunchPanel />
+                <LaunchPanel invitationLine={false} />
               </LaunchListProvider>
             ) : null}
             <LegalLinks className="mt-[18px]" />
