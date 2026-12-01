@@ -1484,7 +1484,7 @@ describe("QuickAddBar — a search that never answers", () => {
     await act(async () => pending[0].reject(new Error("boom")));
     const first = toast();
     expect(first).not.toBeNull();
-    // Held under the pointer, so its own toast window do not take it away while the wait runs out.
+    // Held under the pointer, so its own eight seconds do not take it away while the wait runs out.
     fireEvent.pointerEnter(first!);
 
     await advance(SEARCH_TIMEOUT_MS);

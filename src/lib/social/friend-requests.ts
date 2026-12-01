@@ -36,7 +36,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** A request lights the owner's unseen diamond at most once per pair in this long (G3, clarification 4). */
 export const NOTICE_QUIET_MS = 30 * 24 * 60 * 60 * 1000;
-/** How long after a Decline the owner's Put back can reverse it: past the toast's window, paused or not, and no longer. */
+/** How long after a Decline the owner's Put back can reverse it: past the toast's 8 seconds, paused or not, and no longer. */
 export const DECLINE_UNDO_MS = 2 * 60 * 1000;
 
 export type RequestVia = "link" | "code";

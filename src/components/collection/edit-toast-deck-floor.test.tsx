@@ -112,7 +112,7 @@ describe("a sheet over the page", () => {
       act(() => announceEditToast({ entryId: "e1", removed: false, text: c.saved("Sol Ring", 1) }));
       act(() => armEditToast());
       rerender(<Shell sheetUp />);
-      // Under the sheet: Undo cannot be pressed, and the toast window does not run.
+      // Under the sheet: Undo cannot be pressed, and the eight seconds do not run.
       expect(screen.getByRole("button", { name: c.undo, hidden: true }).closest("[inert]")).not.toBeNull();
       await act(async () => void vi.advanceTimersByTime(TOAST_MS + 1000));
       expect(screen.queryByText(c.saved("Sol Ring", 1))).not.toBeNull();
