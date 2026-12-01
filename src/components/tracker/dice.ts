@@ -202,7 +202,7 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
       restart(vectors);
     }
     if (best.margin > margin) {
-      // The last throw was not the best one: put the best one's starts back and settle it again (the sim is repeatable).
+      // The last throw was not the best one: put the best one's starts back and settle it again (same starts, same physics; the probe checks the dice that actually rest).
       best.vectors.forEach((v, i) => Object.assign(vectors[i], v));
       restart(vectors);
       simulate();
@@ -227,7 +227,7 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
   if (!s) return false;
   try {
     s.box.clearDice();
-    s.el.removeAttribute(POINTS_ATTR);
+    [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
     aims = aim ?? null;
     await s.box.roll(`${results.length}d${SIDES[kind]}@${results.join(",")}`);
