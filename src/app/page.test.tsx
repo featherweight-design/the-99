@@ -16,6 +16,7 @@ const stub = vi.hoisted(() => ({
   admin: false,
   noteDue: vi.fn(async (..._a: unknown[]) => false),
   loadFeed: vi.fn(),
+  feedOffer: vi.fn(async (..._a: unknown[]): Promise<unknown> => null),
   pool: vi.fn(async () => ({ collection: new Map() })),
   feedAfter: vi.fn(() => async () => {}),
   after: vi.fn(),
@@ -26,7 +27,7 @@ const stub = vi.hoisted(() => ({
 vi.mock("next/server", async (orig) => ({ ...(await orig<object>()), after: stub.after }));
 vi.mock("../lib/feed/upcoming", async (orig) => ({ ...(await orig<object>()), loadUpcomingDrops: async () => [] }));
 vi.mock("../lib/zone/server", () => ({ resolveZone: async () => null }));
-vi.mock("../lib/feed/home", async (orig) => ({ ...(await orig<object>()), loadHomeFeed: stub.loadFeed, homeFeedAfter: stub.feedAfter }));
+vi.mock("../lib/feed/home", async (orig) => ({ ...(await orig<object>()), loadHomeFeed: stub.loadFeed, loadFeedOffer: stub.feedOffer, homeFeedAfter: stub.feedAfter }));
 
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: stub.userId }) }));
 vi.mock("./landing-entry", () => ({ SignedOutLanding: stub.landing, landingMetadata: stub.landingMeta }));
@@ -99,6 +100,8 @@ beforeEach(() => {
   stub.homeFriends.mockReset();
   stub.inviteCount.mockReset();
   stub.loadFeed.mockReset();
+  stub.feedOffer.mockReset();
+  stub.feedOffer.mockResolvedValue(null);
   stub.pool.mockClear();
   stub.feedAfter.mockClear();
   stub.after.mockReset();
@@ -158,6 +161,33 @@ describe("Home's first-run store row", () => {
     rollup.store.mockResolvedValue(null);
     expect((await firstRun()).props.store).toBeNull();
     expect(cacheKeys.seen.at(-1)?.at(-1)).toBe("manapool");
+  });
+});
+
+// The Choose your news row picks in place (onboarding news pick): the offer is read on a first run only, and a failed
+// read leaves the row the link to Settings.
+describe("Home's first-run news offer", () => {
+  const firstRun = async () => (await HomePage()) as ReactElement<{ newsOffer?: string[] | null }>;
+
+  it("hands the checklist the kinds on offer", async () => {
+    stub.uniqueCards = 0;
+    stub.feedOffer.mockResolvedValue(["new-set", "price-drop"]);
+    const page = await firstRun();
+    expect(page.type).toBe(FirstRunChecklist);
+    expect(page.props.newsOffer).toEqual(["new-set", "price-drop"]);
+    expect(stub.feedOffer).toHaveBeenCalledWith("user_1", expect.anything());
+  });
+
+  it("hands it null when the read fails", async () => {
+    stub.uniqueCards = 0;
+    stub.feedOffer.mockRejectedValue(new Error("prefs read failed"));
+    expect((await firstRun()).props.newsOffer).toBeNull();
+  });
+
+  it("is not read past onboarding", async () => {
+    const page = (await HomePage()) as ReactElement;
+    expect(page.type).toBe(Dashboard);
+    expect(stub.feedOffer).not.toHaveBeenCalled();
   });
 });
 

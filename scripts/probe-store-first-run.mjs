@@ -192,6 +192,12 @@ async function run(size, start) {
     // 2026-11-30), the way Change store lands on the Store section.
     const news = (await home(page)).page().locator("[data-first-run-news]");
     await news.waitFor({ timeout: 30_000 });
+    // A reader who never chose gets the picker in place of the link (`probe:onboarding-news-pick` covers it); the
+    // landing is the chosen reader's row.
+    if ((await news.evaluate((n) => n.tagName)) !== "A") {
+      console.log(`SKIP  ${size.name}: Choose your news is the in-place picker for this account (never chose), so there is no landing`);
+      return;
+    }
     const nb = await news.boundingBox();
     await page.mouse.click(nb.x + nb.width / 2, nb.y + nb.height / 2);
     const landed = await page.waitForURL((u) => u.pathname === "/settings", { timeout: 30_000 }).then(() => true, () => false);

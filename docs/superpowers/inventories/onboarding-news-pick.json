@@ -1,0 +1,34 @@
+{
+  "feature": "First-run Home: Choose your news picks in place (onboarding Pick, 2026-11-30)",
+  "clearAbout": true,
+  "fullPage": true,
+  "note": "Sign in as the empty onboard-probe account (E2E_AUDIT_USER_EMAIL), never chosen, tour seen. The row carries What's new's Pick control; Pick opens the kind boxes inside the row.",
+  "rows": [
+    {
+      "id": "news-pick-closed",
+      "label": "/ first run: Choose your news, Pick closed",
+      "view": "src/components/home/first-run-news.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "[data-first-run-news][data-news-pick=closed]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "news-pick-open",
+      "label": "/ first run: Choose your news, boxes open in the row",
+      "view": "src/components/home/first-run-news.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": "[data-first-run-news][data-news-pick=closed]",
+          "settle": 1000
+        },
+        { "clickRole": "button", "name": "^Pick" },
+        { "wait": "[data-first-run-news][data-news-pick=open]", "settle": 800 }
+      ]
+    }
+  ]
+}

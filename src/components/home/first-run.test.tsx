@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { importReviewCopy } from "../../lib/copy/import-review";
 import { refreshCopy } from "../../lib/copy/refresh";
+import { feedCopy } from "../../lib/copy/feed";
 import { NEWS_SETTINGS_HREF } from "../../lib/feed/kinds";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { deckImportCopy } from "../../lib/copy/deck-import";
@@ -10,8 +11,9 @@ import { replaceCopy } from "../../lib/copy/replace";
 // Step 1 reaches the upload flow through ReplaceFlow, which calls useRouter at
 // render to send a confirmed upload on to /collection. Outside an app-router
 // tree that throws, and none of these tests navigates.
-const nav = vi.hoisted(() => ({ query: "" }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams(nav.query) }));
+const nav = vi.hoisted(() => ({ query: "", refresh: vi.fn() }));
+const saveKinds = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ ok: true, changed: true })));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: nav.refresh }), useSearchParams: () => new URLSearchParams(nav.query) }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: vi.fn() }));
 vi.mock("../discovery/first-run-tour", () => ({ FirstRunTour: ({ precons, again = false, credits }: { precons: boolean; again?: boolean; credits: unknown[] | null }) => <div data-testid="tour" data-precons={String(precons)} data-again={String(again)} data-credits={credits ? String(credits.length) : "none"} /> }));
 
@@ -34,6 +36,7 @@ vi.mock("../collection/add-cards-sheet", () => ({
 }));
 
 vi.mock("../../app/settings/store-actions", () => ({ savePreferredStore: vi.fn() }));
+vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: saveKinds, closeFeedOfferAction: vi.fn() }));
 
 const { FirstRunChecklist } = await import("./first-run");
 
@@ -266,6 +269,34 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
     const row = screen.getByRole("link", { name: /Choose your news/ });
     expect(row).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     expect(row.parentElement?.lastElementChild).toBe(row);
+  });
+
+  it("picks in place while the reader has never chosen: Pick opens the offer's boxes, and Show these saves them", async () => {
+    saveKinds.mockClear();
+    nav.refresh.mockClear();
+    render(<FirstRunChecklist news newsOffer={["new-set", "price-drop"]} />);
+    expect(screen.queryByRole("link", { name: /Choose your news/ })).toBeNull();
+    const row = document.querySelector("[data-first-run-news]")!;
+    expect(row.getAttribute("data-news-pick")).toBe("closed");
+    expect(row.parentElement?.lastElementChild).toBe(row);
+    fireEvent.click(within(row as HTMLElement).getByRole("button", { name: feedCopy.home.offer.pick }));
+    expect(row.getAttribute("data-news-pick")).toBe("open");
+    expect(within(row as HTMLElement).queryByRole("button", { name: feedCopy.home.offer.pick })).toBeNull();
+    const boxes = within(row as HTMLElement).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+    expect(document.activeElement).toBe(boxes[0]);
+    fireEvent.click(within(row as HTMLElement).getByText(feedCopy.news.kinds["price-drop"].name));
+    await act(async () => {
+      fireEvent.click(within(row as HTMLElement).getByRole("button", { name: feedCopy.home.offer.save }));
+    });
+    expect(saveKinds).toHaveBeenCalledWith(["price-drop"], ["new-set", "price-drop"]);
+    expect(nav.refresh).toHaveBeenCalled();
+  });
+
+  it("stays the link to Settings once the reader has chosen (no offer)", () => {
+    render(<FirstRunChecklist news newsOffer={null} />);
+    expect(screen.getByRole("link", { name: /Choose your news/ })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
+    expect(screen.queryByRole("button", { name: feedCopy.home.offer.pick })).toBeNull();
   });
 
   it("names only the slots the bar locks once the Commanders place takes Discover out of it", () => {
