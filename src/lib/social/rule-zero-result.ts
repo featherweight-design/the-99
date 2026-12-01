@@ -19,10 +19,10 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { deckGames, decks, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
+import { deckGames, decks, friendLinks, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
-import { inTableCircle, tableKept, tableLoggable } from "./rule-zero-open";
+import { inTableCircle, seatDisplayName, seatStranger, tableKept, tableLoggable } from "./rule-zero-open";
 import { openRoster, rosterSecret, sealRoster, type RosterSeat } from "./rule-zero-roster";
 import { isUuid } from "./rules";
 import { kickPush } from "../push/kick";
@@ -218,6 +218,7 @@ export type GameLogged = { seat: number; at: Date } & (
 );
 
 const viewerSeat = alias(ruleZeroSeats, "viewer_seat");
+const loggerFriend = alias(friendLinks, "logger_friend");
 
 /**
  * Server-only: the first log of the game, under the viewer's grant in ONE statement: the viewer seated at the table
@@ -231,6 +232,9 @@ export const gameLoggerQuery = (viewerId: string, tableId: string, startedAt: Da
       userId: ruleZeroResultSeats.userId,
       publicId: socialProfiles.publicId,
       displayName: socialProfiles.displayName,
+      // A non-friend logger at a pod-less table is named by initials and no public id (`loggerOf`, readiness F1).
+      podId: ruleZeroTables.podId,
+      friend: loggerFriend.friendUserId,
       // `created_at` is a UTC wall time without a zone: read as UTC, and as epoch milliseconds, so no driver's text form
       // of a timestamp is parsed here.
       at: sql<number>`(extract(epoch from min(${deckGames.createdAt} at time zone 'UTC')) * 1000)::float8`.mapWith(Number),
@@ -240,13 +244,14 @@ export const gameLoggerQuery = (viewerId: string, tableId: string, startedAt: Da
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
     // The logger's name only while they are still in the table's circle; else the row reads as nobody named.
     .leftJoin(socialProfiles, and(eq(socialProfiles.userId, ruleZeroResultSeats.userId), inTableCircle(sql`${ruleZeroResultSeats.userId}`)))
+    .leftJoin(loggerFriend, and(eq(loggerFriend.userId, viewerId), eq(loggerFriend.friendUserId, ruleZeroResultSeats.userId)))
     .innerJoin(deckGames, and(
       eq(deckGames.userId, ruleZeroResultSeats.userId),
       eq(deckGames.ruleZeroTableId, ruleZeroResultSeats.tableId),
       logsThisGame(sql`${deckGames.ruleZeroGameAt}`),
     ))
     .where(and(gameRows(tableId, startedAt), tableLoggable, inTableCircle(sql`${viewerId}`)))
-    .groupBy(ruleZeroResultSeats.seat, ruleZeroResultSeats.userId, socialProfiles.publicId, socialProfiles.displayName)
+    .groupBy(ruleZeroResultSeats.seat, ruleZeroResultSeats.userId, socialProfiles.publicId, socialProfiles.displayName, ruleZeroTables.podId, loggerFriend.friendUserId)
     .orderBy(sql`min(${deckGames.createdAt})`, asc(ruleZeroResultSeats.seat))
     .limit(1);
 
@@ -259,8 +264,16 @@ export async function gameLogged(viewerId: string, tableId: unknown, roster: unk
   const opened = openRoster(secret, tableId, roster);
   if (opened === null) return null;
   const [row] = await gameLoggerQuery(viewerId, tableId, new Date(opened.startedAt));
-  if (!row) return null;
-  return row.userId === viewerId
-    ? { seat: row.seat, at: new Date(row.at), you: true }
-    : { seat: row.seat, at: new Date(row.at), you: false, publicId: row.publicId, name: row.displayName === null ? null : named(row.displayName) };
+  return row ? loggerOf(row, viewerId) : null;
+}
+
+type LoggerRow = { seat: number; at: number; userId: string; publicId: string | null; displayName: string | null; podId: string | null; friend: string | null };
+
+/** Pure: the note's logger as the viewer may see them: a non-friend at a pod-less table by initials, with no public id. */
+export function loggerOf(row: LoggerRow, viewerId: string): GameLogged {
+  const at = new Date(row.at);
+  if (row.userId === viewerId) return { seat: row.seat, at, you: true };
+  if (row.displayName === null) return { seat: row.seat, at, you: false, publicId: null, name: null };
+  const seen = { ...row, displayName: row.displayName };
+  return { seat: row.seat, at, you: false, publicId: seatStranger(seen, viewerId) ? null : row.publicId, name: named(seatDisplayName(seen, viewerId)) };
 }
