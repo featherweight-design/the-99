@@ -439,7 +439,8 @@ describe("HistoryList in the reader's zone", () => {
     drawDenver([entry({ id: "m", createdAt: new Date("2026-11-18T06:40:00Z") })]);
     expect(screen.getByRole("heading", { name: bandName("Yesterday · Nov 17") })).toBeTruthy();
     expect(screen.getByText("11:40 PM")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: bandName("Today · Nov 18") })).toBeNull();
+    // No Today group in any form, heading or plain text.
+    expect(screen.queryByText(/Today/)).toBeNull();
   });
 
   it("reads Just now and N min ago under an hour, and the clock after", () => {

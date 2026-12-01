@@ -122,7 +122,9 @@ try {
           const title = el.closest("li").querySelector("button[aria-expanded] > span:last-child").children[0];
           const range = document.createRange();
           range.selectNodeContents(title);
-          const t = range.getBoundingClientRect();
+          const r = range.getBoundingClientRect();
+          // The text as drawn: a long title's range runs past its truncating box, so clip it to the box.
+          const t = { left: r.left, top: r.top, bottom: r.bottom, right: Math.min(r.right, title.getBoundingClientRect().right) };
           const f = el.querySelector("span").getBoundingClientRect();
           const hit = t.left < f.right && f.left < t.right && t.top < f.bottom && f.top < t.bottom;
           return hit ? [`${title.textContent?.slice(0, 30)}: title bottom ${Math.round(t.bottom)} face top ${Math.round(f.top)}`] : [];
@@ -139,7 +141,8 @@ try {
         check(w.name, "Revert's button is 30px tall", Math.round(g.face.height) === 30, `face ${g.face.height}`);
         const mid = g.face.top + g.face.height / 2;
         check(w.name, "Revert sits on the figures line", mid >= g.figures.top - 8 && mid <= g.figures.bottom + 8, `mid ${mid.toFixed(1)} figures ${g.figures.top.toFixed(1)}-${g.figures.bottom.toFixed(1)}`);
-        check(w.name, "the title runs past Revert's left edge (it has the row's width)", g.title.right > g.face.left, `title ${g.title.right.toFixed(1)}`);
+        // Holds for any title length: the title's truncating box ends before the face, so a long title's ellipsis does too.
+        check(w.name, "the title's box stops short of Revert's face", g.title.right <= g.face.left + 0.5, `title ${g.title.right.toFixed(1)} face ${g.face.left.toFixed(1)}`);
       } else {
         check(w.name, "Revert's button is 32px tall", Math.round(g.face.height) === 32, `face ${g.face.height}`);
         check(w.name, "Revert sits right of the title column", g.face.left >= g.title.right);

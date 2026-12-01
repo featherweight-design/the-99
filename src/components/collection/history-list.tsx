@@ -115,9 +115,8 @@ function RowLine({ row, rowDecks, live, onWritten }: {
   );
 }
 
-/** The line under a `From Shopping` entry, beside the disclosure. */
 /** Collection refresh R1: the entry sits in its day's box, so a line under it starts where the title does: 14px on a phone, the
- *  16px box padding + the 150px tag column + the 12px gap from `md`. */
+ *  row button's 16px padding + the 150px tag column + the 12px gap from `md`. */
 const UNDER = "px-[14px] pb-[10px] md:pl-[178px] md:pr-[16px]";
 const DECK_LINE = `m-0 ${UNDER} text-[12px] text-[color:var(--fg-muted)] md:text-[12.5px]`;
 
@@ -402,7 +401,7 @@ export function HistoryEntryItem({
         onClick={() => { if (isOpen) setTab(null); onToggle(); }}
         className="grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)] items-center gap-y-[4px] border-0 bg-transparent p-[12px_14px] text-left text-[color:var(--fg)] md:grid-cols-[150px_minmax(0,1fr)_auto] md:gap-x-[12px] md:p-[12px_16px]"
       >
-        {/* PHONE: the tag and its time share the first line, so the title below has the row's whole width. From `md` the
+        {/* PHONE: the tag and its time share the first line, so the title below starts at the row's edge. From `md` the
             wrapper dissolves and they take the shipped columns (tag first, time last). */}
         <span className="flex items-baseline gap-[10px] md:contents">
           <span className="font-mono text-[11px] uppercase tracking-[0.06em]" style={{ color: TAG_INK[kind] }}>
@@ -416,12 +415,12 @@ export function HistoryEntryItem({
             {timeSlot(e.createdAt, clock.nowMs, clock.zone, clock.locale)}
           </time>
         </span>
-        <span className="flex min-w-0 flex-col gap-[3px]">
+        {/* PHONE: Revert sits at the figures line's end, and a long title truncates before it, so both lines keep clear of it. */}
+        <span className={`flex min-w-0 flex-col gap-[3px] ${!reverted && e.rowCount > 0 ? "max-md:pr-[84px]" : ""}`}>
           <span className="truncate text-[14px]" style={{ color: reverted ? "var(--fg-muted)" : "var(--fg)" }}>
             {title} <Chevron kind="disclosure" open={isOpen} className="text-[color:var(--fg-faint)]" />
           </span>
-          {/* PHONE: Revert sits at this line's end, so the line keeps clear of it. */}
-          <span className={`font-mono text-[11.5px] text-[color:var(--fg-muted)] ${!reverted && e.rowCount > 0 ? "max-md:pr-[84px]" : ""}`}>{e.correctionMove ? c.moved(e.correctionMove.quantity, e.correctionMove.from, e.correctionMove.to) : c.figures(e.copiesUp, e.copiesDown, e.rowCount)}</span>
+          <span className="font-mono text-[11.5px] text-[color:var(--fg-muted)]">{e.correctionMove ? c.moved(e.correctionMove.quantity, e.correctionMove.from, e.correctionMove.to) : c.figures(e.copiesUp, e.copiesDown, e.rowCount)}</span>
         </span>
       </button>
       {!reverted && e.rowCount > 0 ? (
@@ -432,8 +431,8 @@ export function HistoryEntryItem({
           type="button"
           onClick={() => onRevert(title, kind === "uploadSync")}
           aria-label={`${c.revert} ${title}`}
-          // PHONE: out of the row's flow, at the end of the figures line (a 44px hit around a 30px button), so the title
-          // and the figures take the row's width. From `md` it is the shipped button at the row's end.
+          // PHONE: out of the row's flow, at the end of the figures line (a 44px hit around a 30px button); the title and
+          // figures column stops 84px short of the row's end for it. From `md` it is the shipped button at the row's end.
           className="group absolute bottom-[1px] right-[8px] flex h-[44px] flex-none cursor-pointer items-center border-0 bg-transparent p-0 md:static md:mr-[14px] md:h-auto"
         >
           <span className="flex h-[30px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[12px] text-[13px] text-[color:var(--fg)] md:h-[32px]">{c.revert}</span>
