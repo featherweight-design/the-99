@@ -1,6 +1,7 @@
 // The friend head's origin (spare sheet decks R1): a named label keeps the head steady across a server refresh, whose
 // label is a fresh array each time, and leaving the tab hands the plain way back again.
 import { cleanup, render, screen } from "@testing-library/react";
+import { memo, useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { tradeCopy } from "../../lib/copy/trades";
 import { PersonText } from "../../lib/person-name";
@@ -17,6 +18,15 @@ function Head() {
   return <p data-testid="head">{origin ? (typeof origin.label === "string" ? origin.label : <PersonText text={origin.label} />) : "none"}</p>;
 }
 
+// Memoized, so it renders only when the context value changes: a refresh that resets the origin shows as an extra render.
+const renders = { head: 0 };
+const CountedHead = memo(function CountedHead() {
+  useEffect(() => {
+    renders.head += 1;
+  });
+  return <Head />;
+});
+
 afterEach(cleanup);
 
 describe("FriendBackFrom", () => {
@@ -26,8 +36,12 @@ describe("FriendBackFrom", () => {
   });
 
   it("keeps the origin across a refresh that brings a fresh label for the same address", () => {
-    const { rerender } = render(<FriendBackProvider><FriendBackFrom back={back()} /><Head /></FriendBackProvider>);
-    rerender(<FriendBackProvider><FriendBackFrom back={back()} /><Head /></FriendBackProvider>);
+    renders.head = 0;
+    const tree = (b: FriendBack) => <FriendBackProvider><FriendBackFrom back={b} /><CountedHead /></FriendBackProvider>;
+    const { rerender } = render(tree(back()));
+    const settled = renders.head;
+    rerender(tree(back()));
+    expect(renders.head).toBe(settled);
     expect(screen.getByTestId("head").textContent).toBe(plain(tradeCopy.from.backTo(named("Colin"))));
   });
 
