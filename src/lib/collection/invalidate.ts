@@ -44,6 +44,9 @@ export const COLLECTION_ROUTES: CollectionRoute[] = [
   { path: "/about/[area]", dynamic: true },
   // /friends/table/[id]/play reaches the collection by import only (the table roster read), like the pages above.
   { path: "/friends/table/[id]/play", dynamic: true },
+  // /play (life tracker entry) renders nothing out of the collection: it reads the viewer's decks for Who's playing,
+  // and reaches `db/schema` by import. Listed for the same reason as /about.
+  { path: "/play", dynamic: false },
   // /report renders nothing out of the collection either: its form is the shared Report a problem body, and the page reaches
   // `db/schema` (the switch read), the same import-reachability answer as /about. Listed for the same reason.
   { path: "/report", dynamic: false },

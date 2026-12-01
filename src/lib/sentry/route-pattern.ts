@@ -102,6 +102,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/lab/scan",
   "/offline",
   "/out/wizards/[id]",
+  "/play",
   "/preview/landing",
   "/privacy",
   "/report",

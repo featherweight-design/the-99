@@ -255,7 +255,7 @@ export function WhoSheet({
               <input
                 ref={field}
                 // ph-no-capture: a guest's name is a person's name, kept off the session recording like every other.
-                className="ph-no-capture h-[40px] min-w-0 rounded-[8px] border-0 bg-[color:var(--elevated)] px-[12px] font-sans text-[15px] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--accent)]"
+                className="ph-no-capture h-[40px] min-w-0 rounded-[8px] border-0 bg-[color:var(--elevated)] px-[12px] font-sans text-[16px] [@media(pointer:fine)]:text-[15px] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--accent)]"
                 maxLength={GUEST_NAME_MAX}
                 autoComplete="off"
                 value={name}
