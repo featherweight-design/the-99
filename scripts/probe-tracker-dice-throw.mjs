@@ -22,6 +22,7 @@ const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error("This probe runs against a local dev server only.");
 const SHOTS = process.env.PROBE_SHOTS;
 const REPS = Number(process.env.DICE_REPS ?? 3);
+const THROTTLE = Number(process.env.CPU_THROTTLE ?? 1);
 const WIDTHS = [
   { label: 390, viewport: { width: 390, height: 844 } },
   { label: 1300, viewport: { width: 1300, height: 820 } },
@@ -79,7 +80,7 @@ async function startGame(page, n) {
   // Every frame: is the first-roll layer up and not done, is anyone marked active, are the dice flying, and what rests.
   await page.evaluate(() => {
     const w = window;
-    w.__frames = { early: 0, markedEarly: 0, seen: 0, doneActive: null, snapshots: [], tries: [], radius: null, nudged: false };
+    w.__frames = { early: 0, markedEarly: 0, seen: 0, doneActive: null, snapshots: [], tries: [], radius: null, nudged: false, t0: null, lag: null };
     const tick = () => {
       const f = w.__frames;
       const roll = document.querySelector("[data-testid=first-roll]");
@@ -92,6 +93,8 @@ async function startGame(page, n) {
           if (active > 0) f.markedEarly += 1;
         } else f.doneActive = active;
       }
+      // The simulation has run (its attribute is up) and the next frame is the first one that draws a die.
+      if (f.t0 !== null && f.lag === null && layer?.hasAttribute("data-throw-tries")) f.lag = Math.round(performance.now() - f.t0);
       const pts = layer?.getAttribute("data-die-points");
       if (pts && f.snapshots[f.snapshots.length - 1] !== pts) {
         f.snapshots.push(pts);
@@ -102,12 +105,16 @@ async function startGame(page, n) {
     };
     requestAnimationFrame(tick);
   });
+  await page.evaluate(() => {
+    window.__frames.t0 = performance.now();
+  });
   await setup.getByRole("button", { name: "Start", exact: true }).click();
 }
 
 async function walk(browser, width) {
   const context = await browser.newContext({ viewport: width.viewport });
   const page = await context.newPage();
+  if (THROTTLE > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
   page.on("pageerror", (e) => console.log(`  page error: ${String(e.message).split("\n")[0]}`));
   try {
     await signIn(page);
@@ -134,6 +141,7 @@ async function walk(browser, width) {
           for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) worst = Math.min(worst, Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y));
         }
         report(L("settled dice never overlap"), r > 0 && worst >= 2 * r, `closest pair ${Math.round(worst)}px, die radius ${r}px (needs ${2 * r}px)`);
+        console.log(`  info  ${L(`Start pressed to first die drawn: ${f.lag}ms (${THROTTLE}x CPU)`)}`);
         report(L("no die is moved after it settles (re-thrown before drawn, never nudged)"), !f.nudged, `simulations per throw: ${f.tries.join(",")}`);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/dice-throw-${width.label}-${n}p-${rep}.png` });
       }

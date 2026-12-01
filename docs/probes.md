@@ -3018,7 +3018,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   nudge fired. Reduced motion shows the result directly and is not driven here. On main every frame is marked and no
   dice rest is read, so it fails. It writes nothing (guests never leave the browser), so it may run against local-dev with
   `E2E_AUDIT_USER_EMAIL` set to a `+clerk_test` account whose About gate is acknowledged. `PROBE_SHOTS=<dir>` keeps a
-  photograph of the settled dice and of each result.
+  photograph of the settled dice and of each result. `CPU_THROTTLE=4` throttles the page's CPU and every throw prints
+  the time from pressing Start to the first die drawn (info line, not a check).
 - `pnpm probe:tracker-sheet-seats` opens and closes the tracker's player sheet from every seat of the fixture's S4 at
   phone (390x844) and both tablet orientations (1024x768, 820x1180). Before any sheet opens it hit-tests a grid across
   each seat's panel: every point must land on that seat, since a sideways seat's unturned box once lay across the next
