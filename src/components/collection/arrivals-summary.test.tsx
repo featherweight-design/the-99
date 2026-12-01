@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ArrivalsSummary } from "./arrivals-summary";
+import { bandName } from "../decks/deck-box";
 import { cardAssignmentsCopy as copy } from "../../lib/copy/card-assignments";
 import { addedCopyCopy } from "../../lib/copy/added-copy";
 import type { ArrivalsSummary as Summary } from "../../lib/collection/arrivals";
@@ -87,7 +88,7 @@ describe("ArrivalsSummary", () => {
 
   it("drops a section with no rows rather than heading a nought", () => {
     render(view(summary({ cleared: [{ deckId: DECK, oracleId: CARD, copies: 1 }] })));
-    expect(screen.getByText(copy.summary.sectionCleared(1))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(1)) })).toBeTruthy();
     expect(screen.queryByText(/Still to buy/)).toBeNull();
     expect(screen.queryByText(/Still short/)).toBeNull();
   });
@@ -111,7 +112,7 @@ describe("ArrivalsSummary", () => {
   it("takes the contention lede when a copy has to cover two decks", () => {
     render(view(summary({ contested: [{ oracleId: CARD, arrived: 1, ownedBefore: 0 }] }), [contestedCard()]));
     expect(screen.getByText(copy.summary.lede(100, 3, 1))).toBeTruthy();
-    expect(screen.getByText(copy.summary.sectionShort(1))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionShort(1)) })).toBeTruthy();
   });
 
   it("gives a still-owed row its reason, and the unmatched one its own words", () => {
@@ -384,7 +385,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
 
   it("draws one row per card on a version-4 receipt, carrying where its copies went", () => {
     render4(v4, true);
-    expect(screen.getByText(copy.summary.sectionCleared(2))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(2)) })).toBeTruthy();
     expect(screen.getByText(addedCopyCopy.row.goesToMany(["HD - Brago", "HD - Eldrazi"]))).toBeTruthy();
     expect(screen.getByText(addedCopyCopy.row.goesToEarlier("HD Avatar Aang"))).toBeTruthy();
     expect(screen.getByText((_c, el) => el?.tagName === "P" && el.textContent === copy.summary.sectionClearedNote + addedCopyCopy.summaryNoteTail)).toBeTruthy();
@@ -404,7 +405,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
     render4(s4, true);
     expect(screen.getByText(addedCopyCopy.row.goesTo("HD - Brago"))).toBeTruthy();
     expect(screen.getByText("HD - Kratos")).toBeTruthy();
-    expect(screen.getByText(copy.summary.sectionCleared(2))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(2)) })).toBeTruthy();
   });
 
   it("offers Change in the note only when a drawn row has a chooser", () => {
@@ -427,7 +428,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
     const v3: Summary = { ...v4, version: 3 };
     delete v3.went;
     render4(v3, true);
-    expect(screen.getByText(copy.summary.sectionCleared(3))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(3)) })).toBeTruthy();
     expect(screen.getByText(copy.summary.sectionClearedNote)).toBeTruthy();
     expect(screen.getByText("HD - Brago")).toBeTruthy();
     expect(screen.getByText("HD - Eldrazi")).toBeTruthy();
@@ -435,9 +436,9 @@ describe("ArrivalsSummary — where an added copy goes", () => {
     expect(screen.queryByRole("button", { name: addedCopyCopy.changeAria("Sol Ring") })).toBeNull();
   });
 
-  it("draws a version-4 receipt exactly as before with the switch off", () => {
+  it("draws a version-4 receipt's sections and rows with the switch off", () => {
     render4(v4, false);
-    expect(screen.getByText(copy.summary.sectionCleared(3))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(3)) })).toBeTruthy();
     expect(screen.getByText(copy.summary.sectionClearedNote)).toBeTruthy();
     expect(screen.queryByRole("button", { name: addedCopyCopy.changeAria("Sol Ring") })).toBeNull();
   });
@@ -454,7 +455,7 @@ describe("ArrivalsSummary — where an added copy goes", () => {
       />,
     );
     expect(screen.queryByText(addedCopyCopy.row.goesToMany(["HD - Brago", "HD - Eldrazi"]))).toBeNull();
-    expect(screen.getByText(copy.summary.sectionCleared(3))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName(copy.summary.sectionCleared(3)) })).toBeTruthy();
   });
 });
 

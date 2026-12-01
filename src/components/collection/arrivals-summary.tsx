@@ -22,23 +22,32 @@ import { wentSentence } from "../../lib/collection/copy-line";
 import { ContestedCardRow } from "../decks/contested-card-row";
 import { CopyLine } from "../decks/copy-line";
 import { PrimaryButton } from "../ui/button";
+import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
 
 /** Money sections truncate at four; the contested section never does. */
 const MONEY_LIMIT = 4;
 
-function SectionHead({ label, note }: { label: string; note: ReactNode }) {
+/**
+ * Collection refresh R1: one receipt section is one deck box (the R4 heading sweep's): the "Title · N" copy as the band, the
+ * rows inside on hairlines, and the section's note and its Show all in the foot band, as the deck tabs put a box's "why".
+ */
+function SectionBox({ label, note, more, children }: { label: string; note: ReactNode; more?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mb-[10px]">
-      <h2
-        className="font-mono text-[11px] uppercase tracking-[0.16em] m-0"
-        style={{ color: "var(--fg-body)" }}
-      >
-        {label}
-      </h2>
-      <p className="text-[12.5px] mt-[5px] mb-0" style={{ color: "var(--fg-faint)" }}>{note}</p>
-    </div>
+    <DeckBox className="mt-[18px]! md:mt-[22px]!">
+      <DeckBoxBand {...splitBand(label)} />
+      {children}
+      <DeckBoxFoot>
+        <p className="m-0 text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-faint)" }}>{note}</p>
+        {more}
+      </DeckBoxFoot>
+    </DeckBox>
   );
 }
+
+/** A box's rows: the box's side padding, and no hairline over the first row (the band already draws one). */
+const BOX_ROWS = "list-none m-0 px-[14px] md:px-[16px] [&>li:first-child]:border-t-0!";
+/** Show all, in a box's foot: a 44px line on a phone. */
+const SHOW_ALL = "self-start min-h-[44px] md:min-h-0 font-mono text-[11px] text-[color:var(--accent-text)]";
 
 /**
  * The committed decks this upload left short, named, most short first (the warning's order). A
@@ -221,11 +230,14 @@ export function ArrivalsSummary({
     // CENTRED, not pinned left. The 760px cap is the handoff's; what it did not say was where
     // the column sits in a body that is far wider than it, and at 1440 the receipt read as a
     // narrow strip against a screen of empty ground.
-    <div className="mx-auto w-full p-[18px] md:p-[28px_34px] max-w-[760px]">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] m-0" style={{ color: "var(--fg-faint)" }}>
+    // Collection refresh R1: the 16px phone gutter every swept page uses (was 18).
+    <div className="mx-auto w-full p-[20px_16px_28px] md:p-[28px_34px] max-w-[760px]">
+      {/* The flow's step line, which this page ends: mono 11px at 0.06em (was 0.16em, the old eyebrow). */}
+      <p className="font-mono text-[11px] uppercase tracking-[0.06em] m-0" style={{ color: "var(--fg-faint)" }}>
         {sync ? copy.summary.eyebrowSync : add ? copy.summary.eyebrowAdd : copy.summary.eyebrow}
       </p>
-      <h1 className="font-display font-bold text-[24px] md:text-[30px] mt-[6px] mb-[8px]" style={{ color: "var(--fg)" }}>
+      {/* The page title at the swept scale (Settings' title): 22px, 28px from `md` (was 24 and 30). */}
+      <h1 className="font-display font-bold text-[22px] leading-[1.2] md:text-[28px] mt-[8px] mb-[8px]" style={{ color: "var(--fg)" }}>
         {/* A LOST RECEIPT HAS NO FIGURE, and must not invent one. `summary` is null only when
             the payload did not survive its write, and `heading(0)` would then tell a player
             with 2,733 cards that they have none — a false statement, and one that makes a
@@ -279,12 +291,16 @@ export function ArrivalsSummary({
       {commandersLine}
 
       {cleared.length > 0 ? (
-        <section className="mt-[26px]">
-          <SectionHead
-            label={copy.summary.sectionCleared(clearedRows.length)}
-            note={hasChange ? <CopyLines lines={[copy.summary.sectionClearedNote, addedCopyCopy.summaryNoteTail]} sep="" /> : copy.summary.sectionClearedNote}
-          />
-          <ul className="list-none p-0 m-0">
+        <SectionBox
+          label={copy.summary.sectionCleared(clearedRows.length)}
+          note={hasChange ? <CopyLines lines={[copy.summary.sectionClearedNote, addedCopyCopy.summaryNoteTail]} sep="" /> : copy.summary.sectionClearedNote}
+          more={clearedRows.length > MONEY_LIMIT && !showAllCleared ? (
+            <button type="button" onClick={() => setShowAllCleared(true)} className={SHOW_ALL}>
+              {copy.summary.showAll(clearedRows.length)}
+            </button>
+          ) : null}
+        >
+          <ul className={BOX_ROWS}>
             {clearedShown.map((item) => (
               item.kind === "line" ? (
                 <CopyLine
@@ -302,22 +318,20 @@ export function ArrivalsSummary({
               )
             ))}
           </ul>
-          {clearedRows.length > MONEY_LIMIT && !showAllCleared ? (
-            <button
-              type="button"
-              onClick={() => setShowAllCleared(true)}
-              className="font-mono text-[11px] mt-[8px] text-[color:var(--accent-text)]"
-            >
-              {copy.summary.showAll(clearedRows.length)}
-            </button>
-          ) : null}
-        </section>
+        </SectionBox>
       ) : null}
 
       {still.length > 0 ? (
-        <section className="mt-[26px]">
-          <SectionHead label={copy.summary.sectionStill(still.length)} note={copy.summary.sectionStillNote} />
-          <ul className="list-none p-0 m-0">
+        <SectionBox
+          label={copy.summary.sectionStill(still.length)}
+          note={copy.summary.sectionStillNote}
+          more={still.length > MONEY_LIMIT && !showAllStill ? (
+            <button type="button" onClick={() => setShowAllStill(true)} className={SHOW_ALL}>
+              {copy.summary.showAll(still.length)}
+            </button>
+          ) : null}
+        >
+          <ul className={BOX_ROWS}>
             {stillShown.map((row) => {
               const reason = reasonText(row);
               return (
@@ -331,25 +345,13 @@ export function ArrivalsSummary({
               );
             })}
           </ul>
-          {still.length > MONEY_LIMIT && !showAllStill ? (
-            <button
-              type="button"
-              onClick={() => setShowAllStill(true)}
-              className="font-mono text-[11px] mt-[8px] text-[color:var(--accent-text)]"
-            >
-              {copy.summary.showAll(still.length)}
-            </button>
-          ) : null}
-        </section>
+        </SectionBox>
       ) : null}
 
       {contested.length > 0 ? (
-        <section className="mt-[26px]">
-          <SectionHead
-            label={copy.summary.sectionShort(contested.length)}
-            note={copy.summary.sectionShortNote}
-          />
-          <div className="flex flex-col gap-[9px]">
+        <SectionBox label={copy.summary.sectionShort(contested.length)} note={copy.summary.sectionShortNote}>
+          {/* The contested cards are tiles already, so they keep their own frames on the box's ground. */}
+          <div className="flex flex-col gap-[9px] p-[12px] md:p-[14px]">
             {contested.map((card) => (
               <ContestedCardRow
                 key={card.oracleId}
@@ -358,10 +360,10 @@ export function ArrivalsSummary({
               />
             ))}
           </div>
-        </section>
+        </SectionBox>
       ) : null}
 
-      <div className="mt-[30px]">
+      <div className="mt-[24px] md:mt-[28px]">
         <PrimaryButton href="/collection" className="px-[18px] py-[9px] text-[13.5px]">{copy.summary.done}</PrimaryButton>
       </div>
 
