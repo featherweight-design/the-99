@@ -67,7 +67,7 @@ async function walk(browser, width) {
   report(L("left inset equals right inset"), Math.abs(m.l - m.r) < 0.6, `left ${m.l.toFixed(2)}, right ${m.r.toFixed(2)}`);
   report(L("the gap between the columns is the mock's (about 5.5)"), m.gap >= 4.8 && m.gap <= 6.2, `gap ${m.gap.toFixed(2)}`);
   report(L("the glyph is the mock's 56 tall"), Math.abs(m.h - 56) < 0.6, `h ${m.h}`);
-  if (SHOTS) await glyph.screenshot({ path: `${SHOTS}/glyph-${width.label}.png` });
+  if (SHOTS) await page.locator('[data-testid="home-tracker-idle"]').first().screenshot({ path: `${SHOTS}/glyph-${width.label}.png` });
   await context.close();
 }
 
