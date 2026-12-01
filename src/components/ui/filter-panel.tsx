@@ -29,6 +29,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { useBackDismiss, useScrollLock } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
+import { useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { useVisualViewportFrame, VV_BOTTOM } from "./visual-viewport";
 import { rankSetOptions } from "../../lib/collection/set-filter";
@@ -297,8 +298,6 @@ export function FilterPanel({
   // open, and NOT recomputed while it is open — re-sorting on every toggle would
   // move rows under the pointer mid-interaction.
   const [pinned, setPinned] = useState<string[]>([]);
-  // Live offset of the sheet under a handle drag, in px. 0 when not dragging.
-  const [dragY, setDragY] = useState(0);
   // Whether the option list overflows its cap. The bottom fade is a scroll cue,
   // so a list short enough to fit — Type ▾ always is — must not wear one.
   const [scrollable, setScrollable] = useState(false);
@@ -306,7 +305,6 @@ export function FilterPanel({
   const [popoverLeft, setPopoverLeft] = useState(0);
   // Desktop popover side and `max-height`, measured against the viewport. See popoverPlacement.
   const [popoverPlace, setPopoverPlace] = useState<PopoverPlacement | undefined>(undefined);
-  const dragStartY = useRef<number | null>(null);
 
   // The sheet — never the popover. A phone sheet is `aria-modal` over a scrim,
   // so the page behind it must hold still; the desktop popover is `absolute`
@@ -389,10 +387,10 @@ export function FilterPanel({
   const close = useCallback((opts?: { preventScroll?: boolean }) => {
     setOpen(false);
     setActiveCode(null);
-    dragStartY.current = null;
-    setDragY(0);
     triggerRef.current?.focus({ preventScroll: opts?.preventScroll ?? false });
   }, []);
+  // The sheet's handle drag (`ui/sheet-drag.ts`). A release past 80px closes it, as the ✕ does, and is not a keyboard dismissal.
+  const drag = useSheetDrag(open, () => close({ preventScroll: true }));
 
   // Back closes the sheet rather than the route (#155), on the same terms as the
   // lock above: the phone's sheet is a modal, the desktop popover is a dropdown.
@@ -605,25 +603,6 @@ export function FilterPanel({
     if (panelRef.current?.contains(next) || triggerRef.current?.contains(next)) return;
     setOpen(false);
     setActiveCode(null);
-  }
-
-  // Sheet drag-to-dismiss. Tracked live: the sheet follows the pointer down and
-  // either snaps back or dismisses past the threshold.
-  const DRAG_DISMISS_PX = 80;
-  function onHandlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    dragStartY.current = e.clientY;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  }
-  function onHandlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartY.current === null) return;
-    setDragY(Math.max(0, e.clientY - dragStartY.current));
-  }
-  function onHandlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartY.current === null) return;
-    const travelled = Math.max(0, e.clientY - dragStartY.current);
-    dragStartY.current = null;
-    setDragY(0);
-    if (travelled >= DRAG_DISMISS_PX) close({ preventScroll: true });
   }
 
   /** A string option goes to `onAnnounce`; a friend's goes to the panel's own marked live region. */
@@ -1232,7 +1211,7 @@ export function FilterPanel({
               // The drag offset is per-pixel and only exists mid-gesture, so it
               // cannot be a class. Not color or border — the inline-style rule
               // is about styles that outrank hover: utilities.
-              style={dragY > 0 ? { ...visible, transform: `translateY(${dragY}px)` } : visible}
+              style={{ ...visible, ...drag.style }}
             >
               {/* Drag handle — drag-to-dismiss (§Sheet Dismiss), tracked live and
                   snapping back under the threshold. aria-hidden and unfocusable
@@ -1240,10 +1219,7 @@ export function FilterPanel({
                   and two identically-labelled buttons in a row is a defect. */}
               <div
                 aria-hidden
-                onPointerDown={onHandlePointerDown}
-                onPointerMove={onHandlePointerMove}
-                onPointerUp={onHandlePointerUp}
-                onPointerCancel={onHandlePointerUp}
+                {...drag.handle}
                 className="flex touch-none justify-center pt-[9px] pb-[4px]"
               >
                 <span className="h-[4px] w-[36px] rounded-full bg-[color:var(--border-strong)]" />
