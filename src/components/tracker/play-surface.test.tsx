@@ -335,5 +335,8 @@ describe("PlaySurface with a friends table (/play, entry B2)", () => {
       { seat: 2, place: 2 },
     ]);
     expect(logHref).toHaveBeenCalledWith(expect.anything(), expect.anything(), "t-9");
+    // A friend without art shows initials in the out list, as a guest does (C6).
+    const out = screen.getByTestId("result-out").querySelectorAll("li");
+    expect([...out].map((li) => li.querySelector("[aria-hidden]")?.textContent)).toEqual(["SR", "CO"]);
   });
 });

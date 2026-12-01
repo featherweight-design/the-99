@@ -28,13 +28,16 @@ function andList(seats: readonly PlaySeat[]): PersonParts {
   return [...joinNames(names.slice(0, -1)), " and ", names[names.length - 1]];
 }
 
-/** A seat's art; a guest (entry addendum) has none and draws their initials on the plain ground instead. */
+/**
+ * A seat's art. A seat with none (a guest, or a friend with no deck or signature card) draws its initials on the plain
+ * ground instead, as the seat map and setup's Players row do (entry addendum C6).
+ */
 function Art({ seat, className }: { seat: PlaySeat; className: string }) {
   return seat.art ? (
     <FadingImg src={seat.art} alt="" className={className + " object-cover object-top"} />
   ) : (
     <span aria-hidden className={className + " grid place-items-center bg-[radial-gradient(var(--elevated),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]"}>
-      {seat.guest ? <PersonInitials n={seat.name} /> : null}
+      <PersonInitials n={seat.name} />
     </span>
   );
 }
