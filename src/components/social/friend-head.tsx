@@ -54,7 +54,12 @@ export function FriendHead({ friend, nowMs }: { friend: Friend; nowMs: number })
   return (
     <div>
       <Link href={backHref} data-testid="friend-head-back" className="text-[14px] text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)]">
-        {origin ? (typeof origin.label === "string" ? tradeCopy.from.back(origin.label) : <PersonText text={origin.label} />) : p.back}
+        {origin ? (
+          <>
+            <span aria-hidden="true">{tradeCopy.from.back}</span>
+            <span className="sr-only">{tradeCopy.from.backAria} {typeof origin.label === "string" ? origin.label : <PersonText text={origin.label} />}</span>
+          </>
+        ) : p.back}
         <PendingReporter href={backHref} />
       </Link>
       <div className="mt-[14px] flex items-center gap-[16px]">

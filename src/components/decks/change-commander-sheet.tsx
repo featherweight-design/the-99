@@ -32,6 +32,7 @@ import { Chevron } from "../ui/chevron";
 import { ArtLayer } from "../ui/art-layer";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { ArrivalOrder } from "../ui/arrival-queue";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 /** Each group's first screen, the swap sheet's own (Hugh's staging walk, 2026-09-25). */
 export const GROUP_SHOWN = 5;
@@ -143,6 +144,7 @@ export function ChangeCommanderSheet({
       // A stacked card's way back is `← Change commander` for a pair too (handoff §3), never the
       // pair's title, which is what ModalChrome falls back to.
       backLabel={copy.sheet.title.single}
+      backKind={cardSheetCopy.back.kinds.commander}
       onClose={onClose}
       width={700}
     >

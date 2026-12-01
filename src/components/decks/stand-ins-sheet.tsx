@@ -42,6 +42,7 @@ import { spareCopy } from "../../lib/copy/social";
 import { landOnReceipt } from "./swap-receipt";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 const copy = swapToolsCopy.sheet;
 
@@ -670,6 +671,7 @@ export function StandInsSheet({
       stand
       // Fixed: a label that moved when the spares landed would re-register the sheet under an open card.
       backLabel={copy.backLabel}
+      backKind={cardSheetCopy.back.kinds.standIns}
       // Named while the title waits, or the dialog would open with no accessible name.
       pendingName={copy.title}
       stackFooter={stackFooter}

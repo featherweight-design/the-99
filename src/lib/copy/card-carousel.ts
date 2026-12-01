@@ -45,9 +45,16 @@ export const cardSheetCopy = {
   printing: (setCode: string, collectorNumber: string) => `${setCode.toUpperCase()} · ${collectorNumber}`,
   /**
    * The way back from a card stacked over a sheet (stacked sheets R1, call 3): the pill draws
-   * `← {label}`, the arrow a glyph hidden from the accessible name, which is the whole phrase.
+   * `← Back to {kind}` (`← Back` where the sheet has no short kind), the arrow a glyph hidden from the
+   * accessible name, which names the sheet it returns to in full.
    */
   back: {
+    /** The pill's words: `Back to {kind}` where the sheet underneath has a short kind, else `Back`. */
+    shown: (kind?: string) => (kind ? `Back to ${kind}` : "Back"),
+    /** What a card reached through a combo partner link calls the card it came from. */
+    partnerKind: "card",
+    /** The short kind each sheet a card can stack on goes by, for `Back to {kind}`. A sheet with none reads `Back`. */
+    kinds: { combo: "combo", findings: "findings", topOff: "top-off", upgradePath: "upgrade path", standIns: "stand-ins", commander: "commander", pull: "deck" },
     a11y: (label: string) => `Back to ${label}`,
   },
 } as const;

@@ -28,6 +28,7 @@ import { MutationError } from "./mutation-error";
 import { lineSentence, passBuyCount, usePassUndo } from "./provenance-line";
 import { ModalChrome, type SheetBack } from "./receipt-modal";
 import { SteadyLabel } from "../ui/steady-label";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 const ledger = topOffCopy.ledger;
 
@@ -101,6 +102,7 @@ function OnePassSheet({
   return (
     <SheetFrame
       eyebrow={label}
+      backKind={cardSheetCopy.back.kinds.topOff}
       title={ledger.sheetTitle(count)}
       lead={lineSentence(shown, passBuyCount(shown, cards))}
       closeLabel={ledger.sheetCloseAria(label)}
@@ -200,6 +202,7 @@ export function SheetFrame({
   doneLabel = ledger.sheetDone,
   back,
   backLabel,
+  backKind,
   children,
 }: {
   eyebrow: string;
@@ -220,6 +223,8 @@ export function SheetFrame({
   back?: SheetBack;
   /** What a card stacked on the sheet calls it, where that is not the eyebrow (a pushed body's own name). */
   backLabel?: string;
+  /** The short kind a card stacked on the sheet goes back to (`combo`, `top-off`): `← Back to {kind}`. Absent, `← Back`. */
+  backKind?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -228,8 +233,9 @@ export function SheetFrame({
       title={title}
       lead={lead}
       // Fixed on the eyebrow: a title that moved with the count would re-register the sheet under
-      // an open card. The card's close reads `← 1st top-off` at both widths.
+      // an open card. The card's pill reads `← Back to top-off` at both widths; its aria-label carries the eyebrow.
       backLabel={backLabel ?? eyebrow}
+      backKind={backKind}
       closeLabel={closeLabel}
       onClose={onClose}
       width={width}

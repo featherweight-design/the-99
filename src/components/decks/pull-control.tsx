@@ -37,6 +37,7 @@ import { Chevron } from "../ui/chevron";
 import { useMomentHold } from "../../lib/moments/hold";
 import { useZone } from "../zone-context";
 import { SteadyLabel } from "../ui/steady-label";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 const copy = deckVersioningCopy.review;
 const sourceCopy = copy.source;
@@ -603,7 +604,7 @@ function MobileSheet({
   // the way back, and REPLACES it on screen: the list stays mounted with the reader's pick, hidden
   // and out of the accessibility tree while the card is up, as every sheet under a card is.
   const { registerSheet, openOracleId, revealing } = useCardDetail();
-  useEffect(() => registerSheet(sourceCopy.backLabel), [registerSheet]);
+  useEffect(() => registerSheet(sourceCopy.backLabel, undefined, false, cardSheetCopy.back.kinds.pull), [registerSheet]);
   // Covered (out of the accessibility tree, no presses) until the card closes; drawn again while it
   // drops (#1268).
   const covered = openOracleId !== null;

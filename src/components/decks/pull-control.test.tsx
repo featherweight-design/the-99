@@ -4,6 +4,7 @@
 // them is that the control prints what it was given rather than arithmetic of
 // its own.
 
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { act, cleanup, fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
@@ -723,7 +724,7 @@ describe("PullControl — 2+ choosable sources", () => {
     expect(head).toHaveTextContent("Sol Ring");
     await act(async () => { fireEvent.click(head); });
     const pill = screen.getByTestId("card-modal-back-mobile");
-    expect(pill).toHaveTextContent(copy.source.backLabel);
+    expect(pill).toHaveTextContent(cardSheetCopy.back.shown(cardSheetCopy.back.kinds.pull));
     const cover = list.closest("[data-hidden-under-card]");
     expect(cover).toHaveAttribute("aria-hidden", "true");
     await act(async () => { fireEvent.click(pill); });

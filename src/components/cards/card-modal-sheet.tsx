@@ -75,6 +75,7 @@ export type CardModalSheetProps = {
   teaserHeight: number;
   closeReserve: number;
   back: string | null | undefined;
+  backKind?: string;
   /** Undefined off the phone, where a drag-select in the column's text must stay a drag-select. */
   onSheetPointerDown: React.PointerEventHandler<HTMLDivElement> | undefined;
   setSnap: (snap: SheetSnap) => void;
@@ -122,7 +123,7 @@ export type CardModalSheetProps = {
 
 export function CardModalSheet({
   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
-  deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back,
+  deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
   onSheetPointerDown, setSnap, priceTag, fromLine, doorStrip, strip, printingsButton, printingsPanel, footer, figured, printingRegion, wishlistBox, proxyBox, tokenDeckBox,
   openCombo, onOpenCombo, onSelectCard, expanded, triggerAria, onToggleExpanded, fitsDoor,
   onEditCopies, receiptLink, commanderBox, onPrev, onNext, sheetRef, gripRef, doorRef, sheetBodyRef, mobileTriggerRef, desktopTriggerRef,
@@ -213,7 +214,7 @@ export function CardModalSheet({
         style={{ top: 22, right: 24, height: 34, padding: "0 14px 0 12px" }}
       >
         <span aria-hidden>←</span>
-        {back}
+        {cardSheetCopy.back.shown(backKind)}
       </button>
     ) : (
       <button

@@ -25,6 +25,7 @@ import { FactTooltip } from "../cards/fact-tooltip";
 import { BracketMark } from "./bracket-mark";
 import { LockMark } from "./lock-mark";
 import { ModalChrome, type FindingArt } from "./receipt-modal";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 /**
  * What would have to go to reach a bracket below this deck's reading — as CANDIDATES, never a
@@ -91,6 +92,7 @@ export function UpgradePathSheet({
       // the climb rather than a way back to this sheet, so both now say the sheet's own name —
       // the same phrase the climb's own link uses to open it.
       backLabel={deckAnalysisCopy.sheets.upgradePath}
+      backKind={cardSheetCopy.back.kinds.upgradePath}
     >
       <div
         data-testid="upgrade-path"

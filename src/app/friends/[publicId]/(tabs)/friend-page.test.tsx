@@ -341,7 +341,7 @@ describe("FriendHead's way back (FromDeck D4)", () => {
     const back = { href: "/decks/11111111-1111-4111-8111-111111111111", label: "Thopter Factory" };
     const { rerender } = render(<FriendBackProvider>{head}<FriendBackFrom back={back} /></FriendBackProvider>);
     const link = screen.getByTestId("friend-head-back");
-    expect(link.textContent).toBe(tradeCopy.from.back("Thopter Factory"));
+    expect(link.textContent).toBe(`${tradeCopy.from.back}${tradeCopy.from.backAria} Thopter Factory`);
     expect(link.getAttribute("href")).toBe(back.href);
     rerender(<FriendBackProvider>{head}</FriendBackProvider>);
     expect(screen.getByTestId("friend-head-back").textContent).toBe(p.back);

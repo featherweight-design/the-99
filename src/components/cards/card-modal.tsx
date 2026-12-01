@@ -101,7 +101,7 @@ export function CardModal({
   onSelectCard,
   stacked = false,
   backLabel,
-  phoneBackLabel,
+  backKind,
   footer = null,
   onFindDeck = null,
   onEditCopies = null,
@@ -160,7 +160,7 @@ export function CardModal({
    */
   backLabel?: string;
   /** The phone pill's label where the sheet names itself differently there (stacked sheets R1, s2). */
-  phoneBackLabel?: string;
+  backKind?: string;
   /**
    * The sheet underneath's own footer for this card (swap tools: a stand-in's Take). It replaces the
    * Mana Pool link in the desktop nav row beside Prev/Next. On the phone (stacked sheets R1, call 9)
@@ -486,7 +486,7 @@ export function CardModal({
   // clears it; a back pill is as wide as its label, which runs from `Game changers` to `How we
   // determined bracket 4`, so it is measured rather than assumed (readiness finding 10).
   const back = stacked && backLabel ? backLabel : null;
-  const phoneBack = stacked ? (phoneBackLabel ?? backLabel ?? null) : null;
+  const phoneBack = back;
   const backRef = useRef<HTMLButtonElement | null>(null);
   const [closeReserve, setCloseReserve] = useState(46);
   useLayoutEffect(() => {
@@ -1392,7 +1392,7 @@ export function CardModal({
           prevPhonePeekRef={prevPhonePeekRef} nextPhonePeekRef={nextPhonePeekRef}
           leftFace={leftFace} enteredLeftFace={enteredLeftFace} enteredFrom={enteredFrom}
           enteredOffset={enteredOffset} enteredProgress={enteredProgress} phoneTiltRef={phoneTiltRef}
-          total={total} position={position} phoneBack={phoneBack} registerCloseRef={(slot, el) => { closeRefs.current[slot] = el; }} onClose={onClose}
+          total={total} position={position} phoneBack={phoneBack} backKind={backKind} registerCloseRef={(slot, el) => { closeRefs.current[slot] = el; }} onClose={onClose}
           desktopTiltRef={desktopTiltRef} tiltHover={tiltHover} tiltLeave={tiltLeave}
           registerZoomTriggerRef={(slot, el) => { zoomTriggerRefs.current[slot] = el; }} openZoom={openZoom} zoomRegion={ZOOM_REGION}
         />
@@ -1411,7 +1411,7 @@ export function CardModal({
           hasPicker={hasPicker} isToken={isToken} tokenNoSet={tokenNoSet} pick={pick} deckScope={deckScope} total={total} position={position}
           deckPage={deckPage} deckName={deckName} buyUrl={buyUrl} buyLabel={buyLabel}
           min={min} full={full} zoomed={zoomed} viewOpen={viewOpen} cramped={cramped} gentle={gentle} sheetFull={sheetFull}
-          teaserHeight={teaserHeight} closeReserve={closeReserve} back={back}
+          teaserHeight={teaserHeight} closeReserve={closeReserve} back={back} backKind={backKind}
           onSheetPointerDown={narrow ? gestures.onSheetPointerDown : undefined} setSnap={setSnap}
           priceTag={priceTag} fromLine={fromLine} doorStrip={doorStrip} footer={footer} figured={figured}
           printingRegion={renderRegion}

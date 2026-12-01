@@ -41,7 +41,7 @@ import { ChangeCopyDoor } from "./change-copy-door";
 import { setDeckPrinting } from "../../app/decks/printing-actions";
 import { setDeckTokenPrinting } from "../../app/decks/token-actions";
 import { useDeckTokens } from "../decks/deck-tokens-context";
-import { cardCarouselCopy } from "../../lib/copy/card-carousel";
+import { cardCarouselCopy, cardSheetCopy } from "../../lib/copy/card-carousel";
 import {
   arrivalOf, focusableOpener, plateFor, preloadWindow, useAnnouncer, usePagedReturnFocus, usePagingArrival, usePagingHandlers, usePreloadArt, type PageFrom,
 } from "./card-detail-paging";
@@ -450,15 +450,13 @@ export function CardDetailProvider({
   // One entry per sheet underneath, in the order they registered. A token rather than the label
   // identifies an entry, since two sheets may carry the same label.
   const [sheets, setSheets] = useState<
-    { token: object; label: string | undefined; footer?: SheetFooter; phoneLabel?: string }[]
+    { token: object; label: string | undefined; footer?: SheetFooter; kind?: string }[]
   >([]);
   const sheetsBelow = sheets.length;
   const backLabel = sheets.at(-1)?.label;
-  // No production caller currently supplies a `phoneLabel` distinct from `backLabel` — what
-  // would have to go retired its split (Hugh, 2026-10-05), the only sheet that ever used one.
-  // The plumbing stays for a future sheet whose phone name genuinely differs; until one exists,
-  // this always reads undefined and falls back to `backLabel`.
-  const phoneBackLabel = sheets.at(-1)?.phoneLabel;
+  // The short kind the sheet underneath goes by (`combo`, `findings`): the visible words of the pill read
+  // `Back to {kind}`, and `backLabel` (the sheet's own name) stays on the aria-label.
+  const backKind = sheets.at(-1)?.kind;
   const sheetFooter = sheets.at(-1)?.footer;
   // THE RISE AND THE DROP (stacked sheets R1, motion). A card a sheet opens rises over it once, on
   // arrival: paging inside it, or the held card coming back under a closing sheet, does not re-run
@@ -1110,9 +1108,9 @@ export function CardDetailProvider({
   useEffect(() => {
     live.current = { card, siblings, openAt, door };
   });
-  const registerSheet = useCallback((label?: string, footer?: SheetFooter, overCard = false, phoneLabel?: string) => {
+  const registerSheet = useCallback((label?: string, footer?: SheetFooter, overCard = false, kind?: string) => {
     const token = {};
-    setSheets((list) => [...list, { token, label, footer, phoneLabel }]);
+    setSheets((list) => [...list, { token, label, footer, kind }]);
     const lifting = overCard ? live.current : null;
     if (lifting?.card) {
       const held: Held = {
@@ -1635,7 +1633,7 @@ export function CardDetailProvider({
             ? (layout, priced) => sheetFooter(card.oracleId, layout, priced)
             : null}
           backLabel={partnerOf ? (trail.at(-1)?.label ?? partnerOf.name) : backLabel}
-          phoneBackLabel={partnerOf ? undefined : phoneBackLabel}
+          backKind={partnerOf ? cardSheetCopy.back.partnerKind : backKind}
           // Fits your decks' door, on a card with no sheet under it (stacked sheets R1, call 8): nothing
           // in a stacked card opens a further layer, and a stand-in's Take replaces the door anyway. A
           // card opened from a read's view is such a layer too: its own view would take the one slot and
@@ -1747,7 +1745,7 @@ export function CardDetailProvider({
             ? (layout, priced) => sheetFooter(card.oracleId, layout, priced)
             : null}
           backLabel={partnerOf ? (trail.at(-1)?.label ?? partnerOf.name) : backLabel}
-          phoneBackLabel={partnerOf ? undefined : phoneBackLabel}
+          backKind={partnerOf ? cardSheetCopy.back.partnerKind : backKind}
           // The combo block's partner name, through the same `load` that pages Prev/Next —
           // so a partner replaces the open card exactly as a sibling does, and the back
           // gesture returns to the card the reader started from. It arrives without the

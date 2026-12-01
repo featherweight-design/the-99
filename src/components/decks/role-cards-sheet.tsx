@@ -76,7 +76,7 @@ export function RoleCardsSheet({
       lead={roleCardsCopy.lead(label)}
       closeLabel={roleCardsCopy.closeAria(label)}
       onClose={onClose}
-      // The card detail's close reads `← {Role}`, not the eyebrow with its target.
+      // The card detail's aria-label names the role, not the eyebrow with its target; the pill reads `← Back`.
       backLabel={label}
     >
       <HoverPreviewProvider waitForMove className="flex flex-col px-[12px] py-[10px]">

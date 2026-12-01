@@ -173,6 +173,8 @@ export type CardModalArtSideProps = {
   total: number;
   position: number;
   phoneBack: string | null;
+  /** The short kind of the sheet underneath, for the pill's words (`Back to {kind}`). */
+  backKind?: string;
   /** Files the ✕ (or back pill) at its slot in the focus list; CardModal owns the list. */
   registerCloseRef: (slot: number, el: HTMLButtonElement | null) => void;
   onClose: () => void;
@@ -189,7 +191,7 @@ export function CardModalArtSide({
   underCard, underCardHeight, door, narrow, min, full, zoomed, viewOpen, teaserHeight,
   bandRef, stageRef, onBandPointerDown, prevSibling, nextSibling, onPrevPeek, onNextPeek,
   prevPhonePeekRef, nextPhonePeekRef, leftFace, enteredLeftFace, enteredFrom,
-  enteredOffset, enteredProgress, phoneTiltRef, total, position, phoneBack, registerCloseRef, onClose,
+  enteredOffset, enteredProgress, phoneTiltRef, total, position, phoneBack, backKind, registerCloseRef, onClose,
   desktopTiltRef, tiltHover, tiltLeave, registerZoomTriggerRef, openZoom, zoomRegion,
 }: CardModalArtSideProps) {
 
@@ -370,7 +372,7 @@ export function CardModalArtSide({
         style={{ top: 22, right: 18 }}
       >
         <span aria-hidden="true" className="flex-none text-[color:var(--fg-muted)]">←</span>
-        <span className="min-w-0 truncate">{phoneBack}</span>
+        <span className="min-w-0 truncate">{cardSheetCopy.back.shown(backKind)}</span>
       </button>
     ) : (
       <button
