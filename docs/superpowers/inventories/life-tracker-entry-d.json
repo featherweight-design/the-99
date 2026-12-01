@@ -1,0 +1,46 @@
+{
+  "feature": "Life tracker entry D: Track a game on the Games tab, /play preselected from ?deck=",
+  "note": "Needs two decks of the audit account: SHEET_EMPTY (no games) and SHEET_FULL (a few games). Writes no rows. The last row seats one guest and presses Next so the decks step shows which deck the viewer's seat starts on: the preselected one, not the start deck.",
+  "out": "contact-sheets/life-tracker-entry-d",
+  "rows": [
+    {
+      "id": "games-empty",
+      "label": "Games tab, empty state: Track a game beside Log your first game",
+      "view": "src/components/decks/game-log-form.tsx",
+      "steps": [
+        { "goto": "/decks/${SHEET_EMPTY}?tab=games", "wait": "button:has-text('Log your first game')", "settle": 1200 },
+        { "scrollTo": "button:has-text('Log your first game')", "settle": 600 }
+      ]
+    },
+    {
+      "id": "games-summary",
+      "label": "Games tab with games: Track a game in the summary box's action cell",
+      "view": "src/components/decks/game-log-form.tsx",
+      "steps": [
+        { "goto": "/decks/${SHEET_FULL}?tab=games", "wait": "[data-games-summary]", "settle": 1200 },
+        { "scrollTo": "[data-games-summary]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "games-form-open",
+      "label": "Log form open: Track a game gone",
+      "view": "src/components/decks/game-log-form.tsx",
+      "steps": [
+        { "goto": "/decks/${SHEET_FULL}?tab=games", "wait": "[data-games-summary]", "settle": 800 },
+        { "click": "[data-games-summary] button:has-text('Log a game')", "settle": 800 }
+      ]
+    },
+    {
+      "id": "play-preselected",
+      "label": "/play?deck=<empty deck>: the viewer's seat starts on that deck",
+      "view": "src/app/play/page.tsx",
+      "steps": [
+        { "goto": "/play?deck=${SHEET_EMPTY}", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "click": "[data-testid='who-guest-open']", "settle": 300 },
+        { "fill": "[data-testid='who-guest-name']", "text": "Ada" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 300 },
+        { "click": "[data-testid='who-next']", "settle": 600 }
+      ]
+    }
+  ]
+}
