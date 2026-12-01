@@ -4,6 +4,7 @@
 // dialog arrive with PR C2, the request card with PR D (`landing`) and the pods with PR E (`pods`).
 
 import { joinNames, listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
+import { cardList } from "./trades";
 
 /** A count with thousands separators, kept out of the copy editor's `{hN}` slots by living outside the string. */
 const n = (x: number) => x.toLocaleString("en-US");
@@ -447,6 +448,9 @@ export const spareCopy = {
   pressBothAria: (card: string, limit: string) => `Cheaper stand-ins and friends with a spare of ${card}, over your ${limit} limit`,
   /** The spares-only modal's Replacing box: no deck line, since it can open where no one deck is meant (the cart). */
   replacing: "replacing",
+  /** The spares-only modal's deck line on a friend's Spares tab (spare sheet decks R1): the reader's decks still short of
+   *  the card, `For A`, `For A and B`, past two `For A, B and N more`. Under the card, in the box. */
+  forDecks: (decks: readonly string[]) => `For ${cardList(decks)}`,
   /** The sheet's loader while a card's spares are read on open (a trade match's Ask in place, product call 8). */
   loadingHeading: "Checking your friends’ spares",
   /**

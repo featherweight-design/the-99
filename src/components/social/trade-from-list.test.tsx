@@ -31,4 +31,15 @@ describe("TradeFromList", () => {
     expect(asked.map((ids) => ids.length)).toEqual([TRADE_PRESS_FRIENDS, 2]);
     expect(asked.flat()).toEqual(friends.map((f) => f.friend.publicId));
   });
+
+  it("leaves the skipped friend out of the read, whose facts the page holds", () => {
+    m.byCard.set("card-2", [{ friend: { publicId: "page" } }, { friend: { publicId: "other" } }]);
+    m.tradePressesAction.mockResolvedValue({});
+    render(
+      <TradeFromList from={{ kind: "friend", publicId: "page" }} skip="page" sheet={{ oracleId: "card-2", close: () => {}, reopen: () => {} }}>
+        <div />
+      </TradeFromList>,
+    );
+    expect(m.tradePressesAction.mock.calls.map(([ids]) => ids as string[])).toEqual([["other"]]);
+  });
 });

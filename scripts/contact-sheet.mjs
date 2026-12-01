@@ -232,6 +232,13 @@ async function run(page, steps) {
         .first()
         .click({ timeout: 15_000 });
     }
+    // A press on a control inside the open sheet: a sheet portals to `<body>`, outside `<main>`, so `click` (page-scoped)
+    // never finds it. Scoped to the topmost `role="dialog"` that holds the selector, so the shell's account sheet can
+    // never stand in; a sheet that holds no such control fails the row. `${VAR}` expands (a friend's `data-friend`).
+    if (step.clickDialog !== undefined) {
+      if (typeof step.clickDialog !== "string") throw new Error("clickDialog takes a selector");
+      await page.locator("[role=dialog]").locator(expand(step.clickDialog, "clickDialog")).first().click({ timeout: 15_000 });
+    }
     // A field a surface only reaches its interesting state through typing — the
     // set panel narrows its list as you type, and an empty field shows every set.
     if (step.fill !== undefined) {

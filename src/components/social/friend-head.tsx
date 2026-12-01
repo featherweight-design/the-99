@@ -13,7 +13,7 @@ import { socialCopy } from "../../lib/copy/social";
 import { sinceDay } from "../../lib/social/when";
 import { unfriendAction } from "../../app/friends/actions";
 import { useHydrated } from "../ui/hydrated-art";
-import { PersonName } from "../../lib/person-name";
+import { PersonName, PersonText } from "../../lib/person-name";
 import { Face } from "./face";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FriendMenu } from "./friends-list";
@@ -54,7 +54,7 @@ export function FriendHead({ friend, nowMs }: { friend: Friend; nowMs: number })
   return (
     <div>
       <Link href={backHref} data-testid="friend-head-back" className="text-[14px] text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)]">
-        {origin ? tradeCopy.from.back(origin.label) : p.back}
+        {origin ? (typeof origin.label === "string" ? tradeCopy.from.back(origin.label) : <PersonText text={origin.label} />) : p.back}
         <PendingReporter href={backHref} />
       </Link>
       <div className="mt-[14px] flex items-center gap-[16px]">

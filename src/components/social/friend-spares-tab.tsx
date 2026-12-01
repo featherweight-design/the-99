@@ -31,6 +31,8 @@ import { rowAsk } from "./friend-spares";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { SparesChassis } from "./spares-chassis";
 import { TradePressBridge, TradesOnTab, useNoteAsk, type TabTrades } from "./trades-on-tab";
+import { TradeSheetHost } from "./trade-sheet-host";
+import { TradeFromList } from "./trade-from-list";
 import { SparesWantedCallout } from "./spares-wanted-callout";
 import { AskChip, TileChip, WantedChip } from "./tile-chip";
 import { addableCopies } from "../../lib/social/spare-rules";
@@ -67,6 +69,7 @@ const EAGER_TILES = 4;
 /** The tab's search, filters and order as the address carries them (`?q=`, `?colors=`, `?types=`, `?wanted=`, `?sort=`). */
 export type SparesView = { filters: SpareFilters; sort: SpareSort };
 const NO_NEED: Record<string, number> = {};
+const NO_NAMES: Record<string, readonly string[]> = {};
 const REST_VIEW: SparesView = { filters: NO_SPARE_FILTERS, sort: "wanted" };
 
 export function FriendSparesTab({ back = null, ...props }: Parameters<typeof SparesTabBody>[0] & {
@@ -90,20 +93,22 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
 
 const NO_LINES: FriendSpareLine[] = [];
 
-function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial = REST_VIEW }: {
+function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckNames = NO_NAMES, initial = REST_VIEW }: {
   name: string | ThirdPartyName;
   spares: FriendSpareList | null;
   asks?: FriendSparesAsks;
   share: FriendSparesShare;
   /** How many of the reader's decks still need each card (oracle id to count); a failed read is `{}`. */
   deckNeed?: Record<string, number>;
+  /** Those decks by name (oracle id to names), for the spares sheet's deck line; a failed read is `{}`. */
+  deckNames?: Record<string, readonly string[]>;
   initial?: SparesView;
 }) {
   const router = useRouter();
   // A wishlist write from a spare's details moves its mark and its place: refresh the page, as the Wishlist tab does.
   const onWishlistWrite = useCallback(() => router.refresh(), [router]);
   const [view, setView] = useState(initial);
-  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed), [spares, deckNeed]);
+  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed, deckNames), [spares, deckNeed, deckNames]);
   const visible = useMemo(() => sortSpares(filterSpares(all, view.filters), view.sort), [all, view]);
   const update = useCallback((next: SparesView) => {
     setView(next);
@@ -226,10 +231,19 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
     return line ? [{ oracleId: id, friend: spares.friend, spare: line.spare }] : [];
   }, [byId, spares.friend]);
   const kickerFor = useCallback((id: string) => (byId.get(id)?.onWishlist ? p.spares.onWishlist : null), [byId]);
+  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDeckNeed`'s order.
+  const decksFor = useCallback((id: string) => byId.get(id)?.deckNames ?? [], [byId]);
   const tiles = useRef(new Map<string, HTMLButtonElement>());
   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
   const noteAsk = useNoteAsk();
+  const sheets = (
+    <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
+      wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
+      open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
+      <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} decksFor={decksFor} fallback={fallback} />
+    </TradePressBridge>
+  );
   // The providers wrap the call-out too: its key names the Asked and Accepted chips the tiles draw (addendum-agreed C10).
   return (
     <CardDetailProvider onWishlistWrite={onWishlistWrite}>
@@ -240,11 +254,13 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
           {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
         </p>
         {none}
-        <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
-          wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
-          open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
-          <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} fallback={fallback} />
-        </TradePressBridge>
+        {/* Trade on every friend's row (spare sheet decks R1, call 2): this friend's opens the tab's own sheet; any other
+            friend's opens theirs in place, as on a deck, its back reopening this sheet. Only where the tab has trades. */}
+        {asks.trades ? (
+          <TradeSheetHost>
+            <TradeFromList from={{ kind: "friend", publicId: friend.publicId }} skip={friend.publicId}>{sheets}</TradeFromList>
+          </TradeSheetHost>
+        ) : sheets}
         {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
         <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
           {lines.map((line, i) => (
