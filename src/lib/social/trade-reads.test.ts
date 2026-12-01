@@ -404,6 +404,9 @@ describe("tradeMarksQuery / loadTradeMarks", () => {
   it("reads the current round's cards on the FRIEND's side, live and uncleared trades only, through the friendship", () => {
     const { q, params } = render(tradeMarksQuery("v", [A]));
     expect(q).toContain("join \"friend_links\" mfl on mfl.user_id = $");
+    // Only a trade the viewer is a party to, whatever ids the caller names.
+    expect(q).toMatch(/\(mtr\.proposer_user_id = \$\d+ or mtr\.recipient_user_id = \$\d+\)/);
+    expect(params).toContain("v");
     expect(q).toContain("join \"trade_cards\" mtc on mtc.trade_id = mtr.id and mtc.round = mtr.round");
     expect(q).toMatch(/mtc\.side = \(case when mtr\.proposer_user_id = \$\d+ then 'recipient' else 'proposer' end\)/);
     expect(q).toContain("mtr.status in ('open', 'accepted', 'traded')");
