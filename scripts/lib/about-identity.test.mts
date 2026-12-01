@@ -58,7 +58,7 @@ describe("identityPlan + identityLeftovers", () => {
   it("an account whose initials are the stand-in's own has no chip to swap or check", () => {
     const plan = identityPlan(identityOf({ fullName: "Sky Stone", firstName: "Sky", lastName: "Stone", email: "s@x.io" }));
     expect(plan.chip).toEqual(["SS", "CN"]);
-    const same = identityPlan(identityOf({ fullName: "Wen Cole", firstName: "Wen", lastName: "Cole", email: "s@x.io" }));
+    const same = identityPlan(identityOf({ fullName: "Cass Nye", firstName: "Cass", lastName: "Nye", email: "s@x.io" }));
     expect(same.chip).toBeNull();
     expect(same.initials).toBeNull();
   });
