@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { DECK_TOAST_CLAIM, TOAST_MS } from "../collection/edit-toast";
 import { DeckRefusalToast, TokenRefusalToast } from "./token-refusal-toast";
 
@@ -15,7 +16,7 @@ describe("TokenRefusalToast", () => {
     const alert = screen.getByRole("alert");
     expect(alert.getAttribute("data-toast")).toBe("deck");
     expect(alert.textContent).toBe("We couldn’t save that. The token is unchanged.Spirit token");
-    expect(alert.querySelector("button, a")).toBeNull();
+    expect([...alert.querySelectorAll("button, a")].filter((el) => el.getAttribute("aria-label") !== collectionEditCopy.toast.dismiss)).toEqual([]);
   });
 
   it("leaves after the toast window, and not while the pointer is on it", () => {
@@ -64,7 +65,7 @@ describe("DeckRefusalToast (a card's failed removal, deck messages A1)", () => {
     const alert = screen.getByRole("alert");
     expect(alert.getAttribute("data-toast")).toBe("deck");
     expect(alert.textContent).toBe("We couldn’t remove that.Sol Ring");
-    expect(alert.querySelector("button, a")).toBeNull();
+    expect([...alert.querySelectorAll("button, a")].filter((el) => el.getAttribute("aria-label") !== collectionEditCopy.toast.dismiss)).toEqual([]);
   });
 });
 

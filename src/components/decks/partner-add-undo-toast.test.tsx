@@ -20,7 +20,8 @@ describe("PartnerAddUndoToast", () => {
     const toast = screen.getByRole("status");
     expect(toast.textContent).toContain("Thrasios joins Tymna.");
     expect(toast.textContent).toContain("Forest left the deck.");
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    expect(screen.getAllByRole("button")).toHaveLength(2); // Undo and the close button
   });
 
   it("writes the undo with the ids it was given, then says the single leads alone", async () => {
@@ -29,7 +30,7 @@ describe("PartnerAddUndoToast", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Undo" })); });
     expect(undoPartnerAdd).toHaveBeenCalledWith("d", "s", "p", "c");
     expect(screen.getByRole("status").textContent).toContain("Tymna leads alone again.");
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("turns into the refusal alert, with no Undo, when the write is refused", async () => {
@@ -37,7 +38,7 @@ describe("PartnerAddUndoToast", () => {
     render(<PartnerAddUndoToast {...props} />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Undo" })); });
     expect(screen.getByRole("alert").textContent).toContain(changeCommanderCopy.partnerUndo.refused);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("claims nothing when the answer is lost", async () => {

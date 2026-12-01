@@ -236,7 +236,7 @@ describe("Undo", () => {
     expect(undoingNow()).toBe(false);
     // The revert action invalidated the page itself.
     expect(refresh).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button")).toHaveAccessibleName("Shopping");
+    expect(screen.getByRole("button", { name: "Shopping" })).toBeTruthy();
   });
 
   it("a row that stayed gets the same done message", async () => {
