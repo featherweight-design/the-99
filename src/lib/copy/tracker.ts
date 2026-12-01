@@ -327,6 +327,8 @@ export const trackerCopy = {
     playersChange: "Change",
     logSub: "Opens your deck’s Games tab with this game filled in.",
     backHome: "Back to Home",
+    // The installed app's long-press and right-click shortcut (manifest `shortcuts`; Android and desktop, iPhone ignores it).
+    shortcut: "Life tracker",
     // "4 players · 6 rounds · 48 min": the tracker seats 2 to 6, so the count is always plural.
     resultMeta: (players: number, rounds: number, length: string | null) => `${players} players${resultMeta(rounds, length)}`,
   },

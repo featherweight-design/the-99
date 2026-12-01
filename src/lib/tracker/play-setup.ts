@@ -64,6 +64,13 @@ export function toPlaySetup(rows: readonly Row[]): PlaySetup {
   };
 }
 
+/** The deck the seat starts on, given a `?deck=` request parameter. The parameter is honored only when it names one of
+    the viewer's own decks (`decks` is already their rows alone); an array, a malformed id, another reader's deck or a
+    deleted one all fall back to `start`, so nothing about a deck the viewer cannot see is confirmed or refused. */
+export function preselectStart(decks: readonly PlayDeck[], start: string | null, param: string | string[] | undefined): string | null {
+  return typeof param === "string" && decks.some((d) => d.deckId === param) ? param : start;
+}
+
 export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {
   const { rows } = await db.execute(playDecksQuery(viewerId));
   return toPlaySetup(rows as Row[]);

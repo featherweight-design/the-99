@@ -5,8 +5,10 @@
 // because the only rule the form enforces is that the two mark columns stay
 // disjoint, and that rule is one function.
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { logGame } from "../../app/decks/actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { GAME_AXIS_KEYS, type GameAxisKey } from "../../lib/decks/game-axes";
 import { axisCopy, gameLogCopy } from "../../lib/copy/game-log";
 import { deckTuningGamesCopy } from "../../lib/copy/deck-tuning-games";
@@ -380,22 +382,48 @@ export function GameLogForm({
     //
     // Hairline geometry spelled out at `md:` rather than merged from
     // `HAIRLINE`, which is a `sm:` constant: this file splits at `md`.
+    // Track a game sits beside the open button (C5): half each on the phone,
+    // side by side from md in the empty state, stacked and full cell width in
+    // the summary box's action cell. It is gone while the form is open.
     return (
-      <button
-        ref={openButton}
-        type="button"
-        onClick={() => setOpen(true)}
+      <div
         className={
-          "w-full md:w-auto min-h-[44px] rounded-[10px] md:rounded-[8px] cursor-pointer " +
-          (ctaSolid
-            ? `px-[18px] py-[10px] text-[13.5px] font-semibold ${PRIMARY}`
-            : "md:min-h-0 md:h-[32px] px-[16px] md:px-[14px] py-[10px] md:py-0 " +
-              "text-[14px] md:text-[12.5px] font-medium bg-transparent " +
-              "border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors")
+          "flex gap-[8px] " +
+          (isFirstGame
+            ? "flex-col gap-[10px] md:flex-row md:items-start"
+            : "md:flex-col md:items-stretch")
         }
       >
-        {ctaLabel ?? gameLogCopy.form.open}
-      </button>
+        <button
+          ref={openButton}
+          type="button"
+          onClick={() => setOpen(true)}
+          className={
+            "flex-1 md:flex-none w-full md:w-auto min-h-[44px] rounded-[10px] md:rounded-[8px] cursor-pointer " +
+            (ctaSolid
+              ? `px-[18px] py-[10px] text-[13.5px] font-semibold ${PRIMARY}`
+              : "md:min-h-0 md:h-[32px] px-[16px] md:px-[14px] py-[10px] md:py-0 " +
+                "text-[14px] md:text-[12.5px] font-medium bg-transparent " +
+                "border border-border-strong text-fg hover:border-accent hover:text-accent-hover transition-colors")
+          }
+        >
+          {ctaLabel ?? gameLogCopy.form.open}
+        </button>
+        <Link
+          href={`/play?deck=${deckId}`}
+          className="inline-flex flex-1 md:flex-none w-full md:w-auto min-h-[44px] items-center justify-center gap-[8px] rounded-[10px] md:rounded-[8px] px-[16px] py-[10px] text-[13.5px] font-semibold bg-transparent border border-border-strong text-fg no-underline hover:border-accent hover:text-accent-hover transition-colors"
+        >
+          <svg aria-hidden width="14" height="18" viewBox="0 0 14 18" className="flex-none">
+            <rect x="0.75" y="0.75" width="12.5" height="16.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="3" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="7.6" y="3" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="3" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" />
+            <rect x="7.6" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" />
+          </svg>
+          {gameLogCopy.form.track}
+          <PendingReporter href={`/play?deck=${deckId}`} />
+        </Link>
+      </div>
     );
   }
 

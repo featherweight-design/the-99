@@ -211,6 +211,8 @@ export const gameLogCopy = {
   // ── The form (§8.3) ───────────────────────────────────────────────────
   form: {
     open: 'Log a game',
+    // The hairline beside the open button: starts the life tracker with this deck in your seat.
+    track: 'Track a game',
     heading: 'Log a game',
 
     resultLabel: 'Result',

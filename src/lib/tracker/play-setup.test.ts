@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { playDecksQuery, playMarker, toPlaySetup } from "./play-setup";
+import { playDecksQuery, playMarker, preselectStart, toPlaySetup } from "./play-setup";
 
 const VIEWER = "user_viewer";
 
@@ -47,5 +47,26 @@ describe("playMarker", () => {
     expect(playMarker("user_a")).toBe(playMarker("user_a"));
     expect(playMarker("user_a")).not.toBe(playMarker("user_b"));
     expect(playMarker("user_a")).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("preselectStart", () => {
+  const deck = (deckId: string) => ({ deckId, name: deckId, commander: { name: "Atraxa", artCropUri: null }, partner: null });
+  const mine = [deck("11111111-1111-4111-8111-111111111111"), deck("22222222-2222-4222-8222-222222222222")];
+  const start = mine[0].deckId;
+
+  it("takes the requested deck when it is one of the viewer's own", () => {
+    expect(preselectStart(mine, start, mine[1].deckId)).toBe(mine[1].deckId);
+  });
+
+  it("ignores a deck that is not the viewer's, a malformed id, an array and nothing at all", () => {
+    expect(preselectStart(mine, start, "33333333-3333-4333-8333-333333333333")).toBe(start);
+    expect(preselectStart(mine, start, "not-a-uuid")).toBe(start);
+    expect(preselectStart(mine, start, [mine[1].deckId])).toBe(start);
+    expect(preselectStart(mine, start, undefined)).toBe(start);
+  });
+
+  it("keeps a null start when the viewer has no decks", () => {
+    expect(preselectStart([], null, mine[1].deckId)).toBeNull();
   });
 });
