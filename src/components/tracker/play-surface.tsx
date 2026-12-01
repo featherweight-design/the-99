@@ -16,7 +16,7 @@ import { endingLine } from "../../lib/tracker/ending";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { PersonName, type ThirdPartyName } from "../../lib/person-name";
-import { isOver, placements, replay, type Game, type GameConfig } from "../../lib/tracker/engine";
+import { isOver, placements, replay, type Game, type GameConfig, type GameState } from "../../lib/tracker/engine";
 import { landLife } from "../../lib/tracker/result";
 import { guideSeen, markGuideSeen } from "../../lib/tracker/storage";
 import { drawnLayout, layoutById, layoutsFor, type Device, type Turn } from "../../lib/tracker/layouts";
@@ -87,6 +87,7 @@ export function PlaySurface({
   closed = null,
   undoNow = false,
   again = false,
+  quick,
 }: {
   tableId: string;
   /** The server's sealed Start roster (seats, accounts, decks, issue time). A game keeps the one from its Start and hands that back with the result. */
@@ -104,6 +105,13 @@ export function PlaySurface({
   closed?: { by: string | ThirdPartyName | null; at: number } | null;
   /** Opened from the Last game card's Undo (U5): the finished game this device holds is undone on arrival. */
   undoNow?: boolean;
+  /**
+   * A game with no Rule 0 table (entry addendum, /play): seated from Who's playing, so setup draws the Players row and
+   * its Change reopens the sheet. Nothing is saved to the server: the result is this device's alone, Undo takes it back
+   * here. `logHref` is Log this game: the viewer's deck's Games tab, filled in from the result, or null with No deck.
+   * /play passes a null one until B1b wires the Games tab, so its result offers Rematch and Back to Home.
+   */
+  quick?: { onPlayers: () => void; logHref: (state: GameState, players: readonly PlaySeat[]) => string | null };
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
@@ -227,7 +235,7 @@ export function PlaySurface({
   // The result is saved once per finished game, keyed on its length so an undo that reopens the game and a new finish saves again.
   useEffect(() => {
     if (!over) savedFor.current = null;
-    if (!state || !over) return;
+    if (quick || !state || !over) return;
     const key = `${tableId}:${state.entries}`;
     if (savedFor.current === key) return;
     savedFor.current = key;
@@ -260,7 +268,7 @@ export function PlaySurface({
     );
   }
   useEffect(() => {
-    if (!over) return;
+    if (!over || quick) return;
     const seq = saveSeq.current;
     const onShow = () => (document.visibilityState === "visible" ? readLogged(seq) : undefined);
     document.addEventListener("visibilitychange", onShow);
@@ -275,6 +283,14 @@ export function PlaySurface({
     if (!line) return;
     const before = state ? new Set(state.seats.filter((x) => x.out).map((x) => x.seat)) : new Set<number>();
     const seq = saveSeq.current;
+    if (quick) {
+      // No server holds a tableless result, so Undo reopens the game here at once.
+      const back = replay({ config: game.config, log: game.log.slice(0, -1) });
+      refocus.current = back.seats.find((x) => before.has(x.seat) && !x.out)?.seat ?? players.find((p) => p.you)?.seat ?? null;
+      undo();
+      setToast({ id: Date.now(), text: copy.undo.backOn, detail: copy.undo.undid(line) });
+      return;
+    }
     undoingRef.current = true;
     setUndoing(true);
     const done = () => {
@@ -342,6 +358,7 @@ export function PlaySurface({
         turn={turn}
         initial={rematch ?? undefined}
         backHref={backHref}
+        onPlayers={quick?.onPlayers}
         onStart={({ layout, life, first, order, rolls }) => {
           setRematch(null);
           setFirstRoll(rolls ? { rounds: rolls, first } : null);
@@ -550,15 +567,17 @@ export function PlaySurface({
         <Result
           state={state}
           seats={seatsInPlay}
-          podName={podName}
+          podName={quick ? null : podName}
           startedAt={game.config.startedAt}
           endedAt={game.endedAt}
           saved={saved}
-          logHref={logHref}
+          logHref={quick ? quick.logHref(state, seatsInPlay) : logHref}
           backHref={backHref}
           tablet={device === "tablet"}
           closed={closed}
-          closesAt={expiresAt}
+          closesAt={quick ? null : expiresAt}
+          backLabel={quick ? copy.entry.backHome : undefined}
+          logSub={quick ? copy.entry.logSub : undefined}
           undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo } : null}
           logged={logged}
           onRematch={() => {

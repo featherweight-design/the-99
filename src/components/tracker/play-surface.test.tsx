@@ -258,3 +258,41 @@ describe("PlaySurface Undo the last change", () => {
     expect(screen.queryByTestId("tracker-result")).toBeNull();
   });
 });
+
+describe("PlaySurface with no Rule 0 table (/play, entry addendum)", () => {
+  // Hugh beat a guest: the result is this device's alone, so no server action runs for save, the logged check or Undo.
+  const guestSeats: PlaySeat[] = [seats[0], { seat: 1, you: false, name: "Sam Reyes", art: null, partnerArt: null, commander: "", partner: null, deck: null, guest: true }];
+  const won: Game = { ...game, config: { ...game.config, tableId: "play.0123456789abcdef", snapshot: { players: guestSeats, roster: "" } }, log: [{ t: "life", seat: 1, delta: -40 }] };
+  const open = () => {
+    window.localStorage.setItem("the99.tracker.play.0123456789abcdef", JSON.stringify({ v: 1, game: won, expiresAt: Date.now() + 3_600_000 }));
+    render(
+      <PlaySurface
+        tableId="play.0123456789abcdef"
+        roster=""
+        expiresAt={Date.now() + 3_600_000}
+        seats={guestSeats}
+        backHref="/"
+        logHref={null}
+        podName=""
+        quick={{ onPlayers: () => {}, logHref: () => null }}
+      />,
+    );
+  };
+
+  it("saves nothing to the server and asks it nothing", async () => {
+    open();
+    await act(async () => {});
+    expect(screen.getByTestId("tracker-result")).toBeTruthy();
+    expect(saveTableResultAction).not.toHaveBeenCalled();
+    expect(gameLoggedAction).not.toHaveBeenCalled();
+  });
+
+  it("undoes the ending on this device alone", async () => {
+    open();
+    await act(async () => {});
+    fireEvent.click(screen.getByTestId("result-undo"));
+    await act(async () => {});
+    expect(undoTableResultAction).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("tracker-result")).toBeNull();
+  });
+});

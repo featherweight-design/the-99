@@ -21,6 +21,11 @@ export type PlaySeat = {
   partnerIsBackground?: boolean;
   /** The deck's name, as the table draws it (branded on every seat but the viewer's own), or null while the seat has no deck (S2). */
   deck: string | ThirdPartyName | null;
+  /**
+   * Seated by name on this device (entry addendum): no account and no deck, drawn with initials and the plain panel. A
+   * guest's name is what the viewer typed; it stays in this device's storage and is never sent to the server.
+   */
+  guest?: true;
 };
 
 /** The table as the game started: its seats in turn order, and the server's sealed Start roster the result is saved against. */

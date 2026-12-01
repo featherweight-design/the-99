@@ -145,6 +145,7 @@
     "probe:tracker-panel": "node scripts/probe-tracker-panel.mjs",
     "probe:tracker-sheet": "node scripts/probe-tracker-sheet.mjs",
     "probe:tracker-undo-ui": "node scripts/probe-tracker-undo-ui.mjs",
+    "probe:play-entry": "node scripts/probe-play-entry.mjs",
     "probe:tracker-setup": "node scripts/probe-tracker-setup.mjs",
     "probe:tracker-full-screen": "node scripts/probe-tracker-full-screen.mjs",
     "probe:tracker-seat-map": "node scripts/probe-tracker-seat-map.mjs",

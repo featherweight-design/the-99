@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
-import { joinNames, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
+import { joinNames, PersonInitials, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import type { GameLogged } from "../../lib/social/rule-zero-result";
 import type { GameState } from "../../lib/tracker/engine";
 import { gameLength, ordinal, resultOf } from "../../lib/tracker/result";
@@ -28,11 +28,14 @@ function andList(seats: readonly PlaySeat[]): PersonParts {
   return [...joinNames(names.slice(0, -1)), " and ", names[names.length - 1]];
 }
 
-function Art({ src, className }: { src: string | null; className: string }) {
-  return src ? (
-    <FadingImg src={src} alt="" className={className + " object-cover object-top"} />
+/** A seat's art; a guest (entry addendum) has none and draws their initials on the plain ground instead. */
+function Art({ seat, className }: { seat: PlaySeat; className: string }) {
+  return seat.art ? (
+    <FadingImg src={seat.art} alt="" className={className + " object-cover object-top"} />
   ) : (
-    <span aria-hidden className={className + " block bg-[radial-gradient(var(--elevated),var(--surface))]"} />
+    <span aria-hidden className={className + " grid place-items-center bg-[radial-gradient(var(--elevated),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]"}>
+      {seat.guest ? <PersonInitials n={seat.name} /> : null}
+    </span>
   );
 }
 
@@ -51,10 +54,13 @@ export function Result({
   undo,
   logged,
   onRematch,
+  backLabel,
+  logSub,
 }: {
   state: GameState;
   seats: readonly PlaySeat[];
-  podName: Who;
+  /** The pod's name before the meta; null for a game with no Rule 0 table (entry addendum), whose meta counts the players. */
+  podName: Who | null;
   startedAt: number | undefined;
   endedAt: number | undefined;
   saved: "saving" | "saved" | "failed" | null;
@@ -64,13 +70,17 @@ export function Result({
   tablet: boolean;
   /** The table closed by its host while the game ran (S4): who closed it ("you", their name, or null when unknown) and when. */
   closed: { by: Who | null; at: number } | null;
-  /** The table's 6 am, when it stops logging. */
-  closesAt: number;
+  /** The table's 6 am, when it stops logging; null with no table (entry addendum), where nothing stops it. */
+  closesAt: number | null;
   /** Undo the last change (U1): the line naming the change that ended the game, and whether a save or an Undo is in flight. */
   undo: { line: PersonParts; busy: boolean; onUndo: () => void } | null;
   /** Who seated logged this game first (U3), from the server; once anyone has, the ending stays. */
   logged: GameLogged | null;
   onRematch: () => void;
+  /** Back's words, when they are not the table's (entry addendum: Back to Home). */
+  backLabel?: string;
+  /** The line under Log this game, when it is not the table's (entry addendum: where the button goes). */
+  logSub?: string;
 }) {
   const r = resultOf(state);
   const bySeat = new Map(seats.map((s) => [s.seat, s]));
@@ -86,13 +96,13 @@ export function Result({
   useEffect(() => dialog.current?.focus(), []);
 
   // Past the table's 6 am nothing logs from it, so Log this game gives way to a line saying where to log instead.
-  const [stopped, setStopped] = useState(() => Date.now() >= closesAt);
+  const [stopped, setStopped] = useState(() => closesAt !== null && Date.now() >= closesAt);
   useEffect(() => {
-    if (stopped) return;
+    if (stopped || closesAt === null) return;
     const t = setTimeout(() => setStopped(true), Math.max(0, closesAt - Date.now()));
     return () => clearTimeout(t);
   }, [stopped, closesAt]);
-  const until = clock(closesAt);
+  const until = closesAt === null ? "" : clock(closesAt);
   const closedNote =
     closed === null
       ? null
@@ -122,8 +132,14 @@ export function Result({
       <div className={"mx-auto flex min-h-full w-full flex-col gap-[14px] px-4 pb-[22px] pt-2 " + (tablet ? "max-w-[472px]" : "max-w-[430px]")}>
         <div className="flex h-11 items-center">
           <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]" data-testid="result-meta">
-            <PersonName n={podName} />
-            {copy.meta(state.round, length)}
+            {podName === null ? (
+              trackerCopy.entry.resultMeta(seats.length, state.round, length)
+            ) : (
+              <>
+                <PersonName n={podName} />
+                {copy.meta(state.round, length)}
+              </>
+            )}
           </span>
           <Link href={backHref} aria-label={copy.close} className="ml-auto grid size-11 place-items-center text-[22px] text-[color:var(--fg)]">
             ✕
@@ -133,10 +149,10 @@ export function Result({
         <div className={"relative overflow-hidden rounded-[14px] shadow-[inset_0_0_0_2px_var(--accent)] " + (six ? "h-[150px]" : tablet ? "h-[180px]" : "h-[210px]")} data-testid="result-hero">
           {draw ? (
             <div className="grid h-full" style={{ gridTemplateColumns: `repeat(${winners.length}, 1fr)` }}>
-              {winners.map((w) => <Art key={w.seat} src={w.art} className="size-full" />)}
+              {winners.map((w) => <Art key={w.seat} seat={w} className="size-full text-[28px]" />)}
             </div>
           ) : (
-            <Art src={win.art} className="size-full" />
+            <Art seat={win} className="size-full text-[40px]" />
           )}
           {draw ? (
             <span aria-hidden className="absolute left-1/2 top-[44%] grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--bg)_85%,transparent)] text-[color:var(--accent-text)] shadow-[inset_0_0_0_2px_var(--accent)]">
@@ -176,7 +192,7 @@ export function Result({
                       : copy.outCommander(o.round, (o.reason.cmdr === 1 ? from?.partner : from?.commander) || trackerCopy.sheet.commanderFallback);
                 return (
                   <li key={o.seat} className={"flex items-center gap-3 px-3 " + (six ? "py-2 " : "py-[10px] ") + (i ? "border-t border-[color:var(--border)]" : "")}>
-                    <Art src={s.art} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] grayscale-[.7]"} />
+                    <Art seat={s} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] text-[14px] grayscale-[.7]"} />
                     <div className="min-w-0 flex-1">
                       <b className="block truncate text-[14px] font-semibold text-[color:var(--fg)]">{s.you ? copy.outYou : <PersonName n={s.name} />}</b>
                       <small className="block text-[12px] text-[color:var(--fg-muted)]">{how}</small>
@@ -203,6 +219,8 @@ export function Result({
           {live ? <p className="m-0 text-center text-[12.5px] text-[color:var(--fg-muted)]" data-testid="result-log-sub">
             {saved === "failed" ? (
               trackerCopy.over.notSaved
+            ) : logSub ? (
+              logSub
             ) : draw ? (
               <PersonText text={copy.logDraw(andList(winners), losers.length ? andList(losers) : null)} />
             ) : win.you ? (
@@ -217,7 +235,7 @@ export function Result({
             </button>
           )}
           <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">
-            {closed || stopped ? trackerCopy.over.backFriends : trackerCopy.over.back}
+            {backLabel ?? (closed || stopped ? trackerCopy.over.backFriends : trackerCopy.over.back)}
           </Link>
         </div>
       </div>

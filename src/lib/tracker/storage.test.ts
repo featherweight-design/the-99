@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "./engine";
-import { discardGame, guideSeen, loadGame, loadKept, markGuideSeen, saveGame, sweepGames } from "./storage";
+import { discardGame, guideSeen, heldGame, loadGame, loadKept, playTableId, markGuideSeen, saveGame, sweepGames } from "./storage";
 
 class Mem {
   m = new Map<string, string>();
@@ -59,6 +59,16 @@ describe("loadKept", () => {
     discardGame(s, "a");
     expect(loadKept(s, "a", 0)).toBeNull();
     expect(loadKept(s, "a", 2000)).toBeNull();
+  });
+});
+
+describe("the held /play game", () => {
+  it("is kept per account: one account's marker never loads another's game on a shared device", () => {
+    const s = new Mem();
+    saveGame(s, game(playTableId("aaaa")), 1000);
+    expect(heldGame(s, "aaaa", 0)?.game.config.tableId).toBe("play.aaaa");
+    expect(heldGame(s, "bbbb", 0)).toBeNull();
+    expect(heldGame(s, "aaaa", 1000)).toBeNull();
   });
 });
 

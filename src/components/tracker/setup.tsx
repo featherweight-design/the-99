@@ -4,16 +4,19 @@
 // on one screen, with Start pinned at its foot.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
+import { PersonInitials, PersonName } from "../../lib/person-name";
 import { rollForFirst, type FirstRoll } from "../../lib/tracker/first-roll";
 import { turned, type Layout, type Turn } from "../../lib/tracker/layouts";
 import { PendingReporter } from "../shell/pending-reporter";
+import { FadingImg } from "../ui/hydrated-art";
 import { rollFair, warmDice } from "./dice";
 import type { PlaySeat } from "./panel";
 import { SeatMap } from "./seat-map";
 
 const copy = trackerCopy.setup;
+const entry = trackerCopy.entry;
 export const DEFAULT_LIFE = 40;
 const LIFE_MIN = 1;
 const LIFE_MAX = 999;
@@ -59,6 +62,7 @@ export function Setup({
   initial,
   backHref,
   turn = 0,
+  onPlayers,
 }: {
   seats: readonly PlaySeat[];
   layouts: readonly Layout[];
@@ -68,6 +72,8 @@ export function Setup({
   initial?: { layout: string; life: number };
   /** The ✕: back to the table this game is for. */
   backHref: string;
+  /** A game seated from Who's playing (entry addendum): the Players row, whose Change reopens the sheet. */
+  onPlayers?: () => void;
   /**
    * `order` is the seat numbers by cell: who sits where, which is also the turn order. Under Random, `rolls` holds the
    * d20 rounds that chose `first`, for the board to throw.
@@ -108,17 +114,22 @@ export function Setup({
         </Link>
       </div>
       <p className="mt-[4px] mb-[16px] text-[14px] leading-[1.45] text-[color:var(--fg-body)]">
-        {mode === "pick" ? (
-          copy.pickLead
-        ) : (
-          <>
-            <span className="md:hidden">{copy.lead}</span>
-            <span className="hidden md:inline">{copy.leadDevice}</span>
-          </>
-        )}
+        {mode === "pick" ? copy.pickLead : copy.lead}
       </p>
 
       <SeatMap seats={seats} order={order} layout={layoutNow} pick={mode === "pick"} first={picked} onMove={setMoved} onPick={setPicked} />
+
+      {onPlayers ? (
+        <PlayersRow
+          seats={seats}
+          onChange={() => {
+            // Seat numbers are reused for whoever the sheet seats next, so a moved order would put new players where
+            // the old ones were moved: Change starts the order over.
+            setMoved(null);
+            onPlayers();
+          }}
+        />
+      ) : null}
 
       <div className="flex min-h-[84px] items-center gap-[12px] border-t border-[color:var(--border)]">
         <span className={KEY}>{copy.table}</span>
@@ -173,5 +184,48 @@ export function Setup({
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * The Players row (entry addendum, Play board): who Who's playing seated, as small faces (art, or initials for a guest
+ * or a seat with no deck), and Change, which reopens the sheet. The faces are decoration; the row's name lists the players.
+ */
+function PlayersRow({ seats, onChange }: { seats: readonly PlaySeat[]; onChange: () => void }) {
+  return (
+    <div className={ROW} data-testid="setup-players">
+      <span className={KEY}>
+        {entry.playersRow}
+        <span className="sr-only">
+          {": "}
+          {seats.map((s, i) => (
+            <Fragment key={s.seat}>
+              {i ? ", " : ""}
+              {s.you ? trackerCopy.table.youInList : <PersonName n={s.name} />}
+              {s.guest ? ` (${entry.guestTag})` : ""}
+            </Fragment>
+          ))}
+        </span>
+      </span>
+      <span aria-hidden className="flex">
+        {seats.map((s, i) => (
+          <span
+            key={s.seat}
+            className={`relative flex size-[32px] items-center justify-center overflow-hidden rounded-full bg-[color:var(--elevated)] font-display text-[12px] font-bold text-[color:var(--fg-muted)] shadow-[0_0_0_2px_var(--bg)] ${i ? "-ml-[8px]" : ""}`}
+          >
+            {s.art ? <FadingImg src={s.art} alt="" className="h-full w-full object-cover object-top" /> : <PersonInitials n={s.name} />}
+          </span>
+        ))}
+      </span>
+      <button
+        type="button"
+        onClick={onChange}
+        className="flex h-[44px] cursor-pointer items-center gap-[6px] rounded-[10px] border-0 bg-[color:var(--elevated)] px-[14px] text-[14px] font-semibold text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)]"
+        data-testid="setup-players-change"
+      >
+        {entry.playersChange}
+        <span aria-hidden className="text-[color:var(--fg-muted)]">›</span>
+      </button>
+    </div>
   );
 }

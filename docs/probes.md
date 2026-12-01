@@ -2942,7 +2942,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   give the opponent's deck a partner, or clear the seat's deck), and `PROBE_SHOTS=<dir>` keeps a photograph of each state.
 - `pnpm probe:tracker-setup` presses the tracker's setup screen (F02, F02b, F02c) at phone (390x844) and desktop
   (1300x820) width, on a four-seat table (the fixture's S4). It checks the header ("Set up the game" and a 44px ✕ linking
-  back to the table), the lead line naming the phone or the device, the Table row (84px, 64x72 tiles; on a phone two long
+  back to the table), the lead line naming the device, the Table row (84px, 64x72 tiles; on a phone two long
   sides first and checked, then one on each side), the 56px Starting life row with its hairline and 44px stepper, that
   I'll pick starts on the viewer's own seat with Start enabled, that Start is 52px and pinned in the viewport, and that
   Start opens the board on the chosen table. On main the header and the two-long-sides table are missing, so it fails at
@@ -2950,6 +2950,16 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   roster seals, and refuses staging, production and local-dev: run the dev server with the env file naming a scratch
   branch made from local-dev, seeded by `scripts/seed-rule-zero-fixture.mts` for the audit account. The fixture's
   "seated you" notices are hidden for the walk. `SETUP_TABLE` picks another table, `PROBE_SHOTS=<dir>` keeps photographs.
+- `pnpm probe:play-entry` presses `/play`, the tracker with no Rule 0 table (life tracker entry addendum, B1), at phone
+  (390x844) and desktop (1300x820) width. It checks Who's playing opens with the viewer seated alone, Next held and
+  "Seat one more player." showing; the guest row opens a name field with focus in it; Enter on an empty field seats
+  nobody; Seat them (and Enter) seats an initials tile tagged guest, clears the field and keeps focus, and Next lets go;
+  a pressed guest tile unseats them and the next guest stands apart; six seated stands the guest row down. Then the
+  decks step gives a guest No deck, Done opens setup with a Players row naming everyone (guests tagged), Change goes back
+  to the sheet with the same seats, Start opens the board, the game is kept under `the99.tracker.play.<16 hex>` and a
+  reload opens it rather than the sheet; no request body carries a guest's name. On main `/play` does not exist, so it
+  fails at the first check; removing the field's focus, the six-seat stand-down or the account-keyed read each fails its
+  own check. It writes only localStorage and runs on any local branch. `PROBE_SHOTS=<dir>` keeps a photograph of each width.
 - `pnpm probe:tracker-full-screen` proves the tracker's /play route draws full screen (T1b, orchestrator ruling
   2026-11-21) at phone (390x844) and desktop (1300x820) width, on the fixture's four-seat table S4. It first checks the
   control: the table page draws the shell's nav (the phone header and tab bar, or the desktop rail). Then on /play, no
