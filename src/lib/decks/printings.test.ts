@@ -34,6 +34,10 @@ vi.mock("../../db", () => ({
   },
 }));
 vi.mock("../cache/soft-failure", () => ({ recordSoftFailure: () => {} }));
+const captured = vi.hoisted(() => ({ calls: [] as [string, unknown][] }));
+vi.mock("../sentry/capture", () => ({
+  captureServerError: (tag: string, error: unknown) => { captured.calls.push([tag, error]); },
+}));
 vi.mock("../collection/browse", async (importActual) => {
   const actual = await importActual<typeof import("../collection/browse")>();
   return { ...actual, aggregateCollection: () => state.cards };
@@ -74,6 +78,7 @@ beforeEach(() => {
   state.cards = [];
   state.recorded = [];
   state.fail = false;
+  captured.calls = [];
 });
 
 describe("heldPrintingFor", () => {
@@ -221,6 +226,20 @@ describe("resolveCommanderPrintingsByDeck", () => {
     state.picks = [{ deck_id: DECK, oracle_id: OWNED, set_code: "khm", collector_number: "31" }];
     state.fail = true;
     expect((await resolveCommanderPrintingsByDeck("u", [{ deckId: DECK, commanderOracleId: OWNED }])).size).toBe(0);
+  });
+
+  it("reports the failed read to Sentry under its own tag", async () => {
+    state.fail = true;
+    await resolveCommanderPrintingsByDeck("u", [{ deckId: DECK, commanderOracleId: OWNED }]);
+    expect(captured.calls).toHaveLength(1);
+    expect(captured.calls[0][0]).toBe("deck-commander-art");
+    expect(captured.calls[0][1]).toBeInstanceOf(Error);
+  });
+
+  it("reports nothing when the read succeeds", async () => {
+    state.cards = [ownedCard([printing("C21", "263")])];
+    await resolveCommanderPrintingsByDeck("u", [{ deckId: DECK, commanderOracleId: OWNED }]);
+    expect(captured.calls).toHaveLength(0);
   });
 });
 
