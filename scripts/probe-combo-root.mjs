@@ -68,6 +68,7 @@ try {
     await page.waitForTimeout(800);
     check((await comboLayers(page)) === 1 && (await cardLayers(page)) === 0, `${vp.label}: selecting a combo opens only the combo sheet (combo ${await comboLayers(page)}, card ${await cardLayers(page)})`);
     check((await pillOf(page).count()) === 0, `${vp.label}: the root combo has no back pill`);
+    if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/combo-root-${vp.label}.png` });
     const plates = await page.locator("[data-card-combo] [data-testid=receipt-tile]").count();
     check(plates >= 2, `${vp.label}: the combo draws its cards as presses (${plates})`);
     for (let i = 0; i < plates; i++) {
@@ -75,6 +76,7 @@ try {
       await page.waitForSelector('[aria-labelledby="card-modal-title"]', { timeout: 20_000 });
       await page.waitForTimeout(900);
       check((await cardLayers(page)) === 1 && (await comboLayers(page)) === 1, `${vp.label}: card ${i + 1} opens its details over the combo, two layers`);
+      if (process.env.PROBE_SHOTS && i === 0) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/combo-root-${vp.label}-card.png` });
       const pill = pillOf(page);
       const text = ((await pill.innerText().catch(() => "")) || "").replace(/\s+/g, " ").trim();
       check(/^←\s?Back to combo$/.test(text), `${vp.label}: card ${i + 1}'s pill reads "← Back to combo" (read "${text}")`);
