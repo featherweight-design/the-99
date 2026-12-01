@@ -6,8 +6,9 @@
 // (an invitation is made with this page as its `redirectUrl` when the deployment's origin is known,
 // `lib/invites/redirect.ts`; otherwise, or once Clerk refuses that `redirect_url`, its link lands on Clerk's hosted
 // sign-up), or the way back from Google with something still owed (`?google=missing`, Q6). That render is kept out of
-// search: the address carries a ticket. A reader with neither is told how the app is joined (R1); it is a render, never a
-// redirect, so this page never sends a reader to itself. A reader who has an account is signed in and goes Home. Sign in
+// search: the address carries a ticket. A reader with neither is told how the app is joined (R1), with the landing's launch
+// panel under Sign in (while the public landing is on) so a reader with no invitation can still leave an address for launch,
+// reusing the landing's own component and action; it is a render, never a redirect, so this page never sends a reader to itself. A reader who has an account is signed in and goes Home. Sign in
 // stays a redirect, to the app's own `/sign-in` (`clerk-hosted.test.ts`).
 
 import { auth } from "@clerk/nextjs/server";
@@ -19,8 +20,12 @@ import { PRIMARY_BUTTON } from "../../components/social/friend-landing-buttons";
 import { FLYER_MAIN, INVITE_MAIN, NewcomerColumn } from "../../components/join/newcomer-column";
 import { LegalLinks } from "../../components/legal/legal-links";
 import { InviteFan } from "../../components/social/friend-card";
+import { LaunchListProvider, LaunchPanel } from "../../components/landing/launch-panel";
 import { SignUpFlow } from "../../components/sign-up/sign-up-flow";
 import { signUpEntry, type SignUpQuery } from "../../components/sign-up/sign-up-query";
+import { saveLandingLaunchEmailAction } from "../landing-actions";
+import { resolveFlags } from "../../lib/flags/snapshot";
+import { publicLandingEnabled } from "../../lib/public/flag";
 
 type Props = { searchParams: Promise<SignUpQuery> };
 
@@ -41,6 +46,9 @@ export default async function SignUpPage({ searchParams }: Props) {
       </main>
     );
   }
+  // The launch list belongs to the public landing: with `PUBLIC_LANDING_ENABLED` off (decided with no account, as `/` does),
+  // the page has no launch panel.
+  const launchList = publicLandingEnabled(await resolveFlags(null));
   return (
     <main className={INVITE_MAIN}>
       <InviteFan word={copy.backWord} />
@@ -54,6 +62,11 @@ export default async function SignUpPage({ searchParams }: Props) {
             <SignInButton mode="redirect">
               <button type="button" className={PRIMARY_BUTTON}>{copy.signIn}</button>
             </SignInButton>
+            {launchList ? (
+              <LaunchListProvider action={saveLandingLaunchEmailAction}>
+                <LaunchPanel invitationLine={false} />
+              </LaunchListProvider>
+            ) : null}
             <LegalLinks className="mt-[18px]" />
           </div>
         }

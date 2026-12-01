@@ -15,6 +15,8 @@ const stub = vi.hoisted(() => ({
   tourSeen: null as Date | null,
   admin: false,
   noteDue: vi.fn(async (..._a: unknown[]) => false),
+  respend: vi.fn(async (..._a: unknown[]) => undefined),
+  redirect: vi.fn((to: string): never => { throw new Error(`redirect:${to}`); }),
   loadFeed: vi.fn(),
   feedOffer: vi.fn(async (..._a: unknown[]): Promise<unknown> => null),
   pool: vi.fn(async () => ({ collection: new Map() })),
@@ -62,6 +64,8 @@ vi.mock("../lib/social/home-friends", () => ({ loadHomeFriends: stub.homeFriends
 vi.mock("../lib/invites/read", () => ({ loadInviteCount: stub.inviteCount }));
 vi.mock("../lib/social/rule-zero-home", () => ({ loadHomeTables: async () => [] }));
 vi.mock("../lib/admin/access", async (orig) => ({ ...(await orig<object>()), isAdmin: () => stub.admin }));
+vi.mock("./friends/sender-profile", () => ({ ensureSenderProfile: stub.respend }));
+vi.mock("next/navigation", async (orig) => ({ ...(await orig<object>()), redirect: stub.redirect }));
 vi.mock("../lib/discovery/tester-note", async (orig) => ({ ...(await orig<object>()), testerNoteDue: stub.noteDue }));
 vi.mock("../lib/discovery/tour", async (orig) => ({
   ...(await orig<object>()),
@@ -252,6 +256,46 @@ describe("Home's tester-note preview", () => {
     const note = await visit({});
     expect(note).toBeDefined();
     expect(note?.props.preview).toBeFalsy();
+  });
+});
+
+describe("Home's tester note for a sign-up the webhook has not reached yet", () => {
+  beforeEach(() => {
+    stub.env = ON;
+    stub.noteDue.mockReset();
+    stub.noteDue.mockResolvedValue(false);
+    stub.respend.mockReset();
+    stub.respend.mockResolvedValue(undefined);
+    stub.redirect.mockClear();
+  });
+  afterEach(() => {
+    stub.uniqueCards = 10;
+    stub.respend.mockReset();
+    stub.respend.mockResolvedValue(undefined);
+  });
+
+  it("runs the spend on a first run with no note due, and loads Home again, query kept, when the note is due after it", async () => {
+    stub.uniqueCards = 0;
+    stub.noteDue.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await expect(RawHomePage({ searchParams: Promise.resolve({ tour: "1" }) })).rejects.toThrow("redirect:/?tour=1");
+    expect(stub.respend).toHaveBeenCalledWith("user_1", { onlyNew: true });
+  });
+
+  it("draws the first run as before when the note is still not due after the spend", async () => {
+    stub.uniqueCards = 0;
+    expect(((await HomePage()) as ReactElement).type).toBe(FirstRunChecklist);
+    expect(stub.respend).toHaveBeenCalledWith("user_1", { onlyNew: true });
+    expect(stub.redirect).not.toHaveBeenCalled();
+  });
+
+  it("skips the spend when the note is already due, and on the dashboard", async () => {
+    stub.uniqueCards = 0;
+    stub.noteDue.mockResolvedValue(true);
+    await HomePage();
+    stub.uniqueCards = 10;
+    stub.noteDue.mockResolvedValue(false);
+    await HomePage();
+    expect(stub.respend).not.toHaveBeenCalled();
   });
 });
 

@@ -29,6 +29,17 @@ describe("LaunchPanel states", () => {
     expect(screen.getByText(c.fine)).toBeInTheDocument();
   });
 
+  it("invitationLine off (/sign-up): the field and the press stay, the fine print goes", () => {
+    render(
+      <LaunchListProvider action={action}>
+        <LaunchPanel invitationLine={false} />
+      </LaunchListProvider>,
+    );
+    expect(screen.getByLabelText(c.emailLabel)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: c.press })).toBeEnabled();
+    expect(screen.queryByText(c.fine)).toBeNull();
+  });
+
   it("not an email: the shipped words, checked before sending, nothing sent", () => {
     draw();
     type("sam@example");

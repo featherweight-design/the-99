@@ -32,6 +32,8 @@ import { readTourSeen, tourDue } from "../lib/discovery/tour";
 import { testerNoteDue, testerNotePreviewRequested } from "../lib/discovery/tester-note";
 import { TESTER_NOTE_PREVIEW } from "../lib/discovery/tester-note-preview";
 import { TesterNote } from "../components/about/reference/tester-note";
+import { ensureSenderProfile } from "./friends/sender-profile";
+import { redirect } from "next/navigation";
 import { aboutLine } from "../lib/about/notice";
 import { visibleSections } from "../lib/about/pages-visible";
 import { aboutSeen } from "../lib/about/read";
@@ -414,12 +416,29 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // tour lead-in (so the button only closes).
   const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
   let testerNote = notePreview;
+  let noteJustDue = false;
   if (!notePreview) {
     try {
       testerNote = await testerNoteDue(userId);
+      // A shop sign-up lands here straight from sign-up, often before the `user.created` webhook has joined it to its
+      // flyer's group, so the note was not due yet and showed only on a later visit. On a first run with no note due, the
+      // webhook's idempotent spend runs here too (`ensureSenderProfile`, which asks Clerk only for an account with no profile
+      // yet), and the note is read again live: whichever request spent (this one, a render racing it, or the webhook), a note
+      // due now gets one redirect to the same URL, so the next request's proxy snapshots the group's switches (the spend
+      // that joined the group already retired the old snapshot) and draws the note. It cannot loop: that request finds the
+      // note due and never comes here. Home imports nothing from the switch snapshot: it is a cached page's path.
+      if (!testerNote && data.firstRun) {
+        await ensureSenderProfile(userId, { onlyNew: true });
+        noteJustDue = await testerNoteDue(userId);
+      }
     } catch {
       recordSoftFailure();
     }
+  }
+  if (noteJustDue) {
+    const query = (await searchParams) ?? {};
+    const qs = new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (v === undefined ? [] : Array.isArray(v) ? v.map((x) => [k, x] as [string, string]) : [[k, v] as [string, string]]))).toString();
+    redirect(qs ? `/?${qs}` : "/");
   }
 
   if (data.firstRun) {

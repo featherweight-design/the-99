@@ -338,8 +338,10 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
 
       {picture && "pictureAlt" in copy && (
         <div className="mt-[12px] h-[128px] shrink-0 overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] md:h-[118px]">
+          {/* Keyed on the source: a reused <img> whose src changes keeps painting the last step's picture until the new
+              one decodes, so each step gets a fresh element that is empty until its own picture arrives. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- a checked-in capture, sized by its box */}
-          <img src={picture.src} alt={copy.pictureAlt} className="block h-full w-full object-cover" style={{ objectPosition: step.picture ? PICTURE_FOCUS[step.picture] : undefined }} />
+          <img key={picture.src} data-tour-picture src={picture.src} alt={copy.pictureAlt} className="block h-full w-full object-cover" style={{ objectPosition: step.picture ? PICTURE_FOCUS[step.picture] : undefined }} />
         </div>
       )}
 

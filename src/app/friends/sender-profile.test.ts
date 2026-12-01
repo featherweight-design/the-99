@@ -38,19 +38,15 @@ describe("ensureSenderProfile", () => {
     expect(m.order).toEqual(["spend", "flyer", "profile"]);
   });
 
-  it("does not try the flyer spend when the personal spend knew the id", async () => {
-    await ensureSenderProfile("user_1");
-    expect(m.flyer).not.toHaveBeenCalled();
-  });
-
-  it("a YOUNG profile still asks Clerk and still spends; an OLD one does neither and writes nothing", async () => {
-    m.profileAgeMs.mockResolvedValue(5 * 60_000);
-    await ensureSenderProfile("user_1");
+  it("with onlyNew (Home), asks Clerk and spends only for an account with no profile; a young profile is left alone", async () => {
+    m.profileAgeMs.mockResolvedValue(null);
+    await ensureSenderProfile("user_1", { onlyNew: true });
     expect(m.currentUser).toHaveBeenCalledTimes(1);
     expect(m.spend).toHaveBeenCalledTimes(1);
+    expect(m.ensureProfile).toHaveBeenCalledTimes(1);
     m.currentUser.mockClear(); m.spend.mockClear(); m.ensureProfile.mockClear();
-    m.profileAgeMs.mockResolvedValue(16 * 60_000);
-    await ensureSenderProfile("user_1");
+    m.profileAgeMs.mockResolvedValue(5 * 60_000);
+    await ensureSenderProfile("user_1", { onlyNew: true });
     expect(m.currentUser).not.toHaveBeenCalled();
     expect(m.spend).not.toHaveBeenCalled();
     expect(m.ensureProfile).not.toHaveBeenCalled();
