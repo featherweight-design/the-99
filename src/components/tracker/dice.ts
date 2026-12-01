@@ -41,6 +41,8 @@ type Box = {
   simulateThrow: () => void;
   spawnDice: (vector: Vector, die: Die) => void;
   notationVectors: { vectors: Vector[] };
+  // The die factory: `baseScale` sets a die's size in px; its geometry and texture caches are made at that size.
+  DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
@@ -56,6 +58,11 @@ const TRIES_ATTR = "data-throw-tries";
 const RADIUS_ATTR = "data-die-radius";
 const POINTS_ATTR = "data-die-points";
 const MAX_TRIES = 60;
+/** A die's size in px (the library's `baseScale`) on a 390px-wide phone, and the shorter screen side that size is measured at. */
+const DIE_SCALE = 110;
+const PHONE_SHORT = 390;
+/** The share of its seat's shorter side a die may take once it scales up: a larger screen does not let it crowd its cell. */
+const CELL_SHARE = 0.6;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
@@ -106,7 +113,7 @@ function getScene(): Promise<Scene | null> {
           texture: "none",
           material: "plastic",
         },
-        baseScale: 110,
+        baseScale: DIE_SCALE,
         strength: 1.2,
       });
       await box.initialize();
@@ -221,6 +228,18 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
   };
 }
 
+/**
+ * The die size for a throw. Aimed dice (the turn-order roll) keep the share of the screen they take on a 390px phone, so
+ * they grow with the shorter screen side, but never past `CELL_SHARE` of the smallest seat cell and never below the phone
+ * size. Any other roll uses the phone size.
+ */
+function dieScale(el: HTMLElement, aim?: readonly Aim[]): number {
+  if (!aim?.length) return DIE_SCALE;
+  const r = el.getBoundingClientRect();
+  const cell = Math.min(...aim.map((a) => Math.min(a.cell.r - a.cell.l, a.cell.b - a.cell.t)));
+  return Math.round(Math.max(DIE_SCALE, Math.min((DIE_SCALE * Math.min(r.width, r.height)) / PHONE_SHORT, CELL_SHARE * cell)));
+}
+
 /** Starts loading the scene ahead of the first roll (the dice menu opening), so the throw is not held up by the download. */
 export function warmDice() {
   void getScene();
@@ -238,6 +257,13 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
     s.box.clearDice();
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
+    const size = dieScale(s.el, aim);
+    const factory = s.box.DiceFactory;
+    if (factory.baseScale !== size) {
+      factory.baseScale = size;
+      factory.geometries = {};
+      factory.materials_cache = {};
+    }
     aims = aim ?? null;
     await s.box.roll(`${results.length}d${SIDES[kind]}@${results.join(",")}`);
     s.el.setAttribute(POINTS_ATTR, JSON.stringify(await diePoints()));

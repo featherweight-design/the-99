@@ -19,5 +19,6 @@ declare module "@3d-dice/dice-box-threejs" {
     simulateThrow(): void;
     spawnDice(vector: unknown, die: unknown): void;
     notationVectors: { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
+    DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
   }
 }
