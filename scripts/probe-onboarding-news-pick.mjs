@@ -10,7 +10,9 @@
 //
 // It signs in as the dedicated empty `onboard-probe` account (Clerk development instance), which is in first run by
 // construction, so it parks nothing. It writes only that account's feed columns (`feed_kinds`, `feed_kinds_declined`,
-// `feed_offer_closed_at`) and its tour stamp (`tour_seen_at`, set so the tour does not cover the row): captured before the run, cleared to "never chose" before each width, put back in `finally`.
+// `feed_offer_closed_at`), its tour stamp (`tour_seen_at`, set so the tour does not cover the row) and its About row
+// (`clearAboutSheet`, so the sheet does not cover it): all captured before the first write, the feed columns cleared to
+// "never chose" before each width, and everything put back in `finally`.
 // `assertDisposableAccount` refuses any other account, so it may run on local-dev.
 //
 //   PROBE_BASE=http://localhost:<port> pnpm probe:onboarding-news-pick
@@ -21,7 +23,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { assertDisposableAccount, ONBOARD_PROBE_EMAIL } from "./lib/probe-account.mjs";
-import { clearAboutSheet } from "./lib/about-clear.mjs";
+import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
 
 const { DATABASE_URL } = requireEnv(["DATABASE_URL", "CLERK_SECRET_KEY"]);
 const EMAIL = ONBOARD_PROBE_EMAIL;
@@ -151,9 +153,10 @@ let userId;
 }
 // Before any write: only the dedicated empty probe account.
 await assertDisposableAccount(sql, { email: EMAIL, userId, what: "probe:onboarding-news-pick" });
-await clearAboutSheet(null, userId);
+const about = await captureAboutSeen(userId, sql);
 const [found] = await sql`select feed_kinds, feed_kinds_declined, feed_offer_closed_at, tour_seen_at from user_prefs where user_id = ${userId}`;
 try {
+  await clearAboutSheet(null, userId);
   // The first-run tour opens over the page once and covers the row; it is not what this probe measures.
   await sql`update user_prefs set tour_seen_at = now() where user_id = ${userId}`;
   for (const size of WIDTHS) await run(size, userId);
@@ -168,6 +171,14 @@ try {
   } catch (error) {
     failures += 1;
     console.log(`FAIL  restore feed columns  (${error?.message ?? error})`);
+  }
+  // Last: with no row at the start, this deletes the row the run made.
+  try {
+    await restoreAboutSeen(about, sql);
+    console.log("restored the account's About row");
+  } catch (error) {
+    failures += 1;
+    console.log(`FAIL  restore About row  (${error?.message ?? error})`);
   }
 }
 console.log(failures ? `\n${failures} check(s) failed` : "\nall checks passed");
