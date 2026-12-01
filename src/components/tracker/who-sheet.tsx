@@ -8,7 +8,8 @@
 // an initials tile tagged guest, with no account and no deck. A guest's name is what the viewer typed; it stays on this
 // device and is never sent to the server or a model.
 //
-// Friends come from `friends`, which /play leaves empty until a pod-less table can seat them (B2, wired to lane A3's pod-less table).
+// Friends come from `friends` (the viewer's friends and the decks they share, `friendsSetup`). Done hands the picks to
+// `onDone`, which seats a friends table when a friend is picked (entry B2); its refusal shows as SetupSheet's does.
 
 import { useRef, useState } from "react";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
@@ -21,6 +22,7 @@ import { SeatArt } from "../social/seat-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
+import { captureClientError } from "../../lib/sentry/capture-client";
 
 const copy = ruleZeroCopy.setup;
 const entry = trackerCopy.entry;
@@ -32,7 +34,10 @@ const GUEST_NAME_MAX = 30;
 /** A deck as the sheet lists it: the viewer's own, or one a friend shares with friends. */
 export type SheetDeck = { deckId: string; name: string | ThirdPartyName; commanderName: string; artCropUri: string | null };
 
-/** A friend the viewer can seat (B2's source): their face, the decks they share with friends, and the one they start on. */
+/** How Done went: the sheet closes on `done`, and shows SetupSheet's error on the other two. */
+export type DoneOutcome = "done" | "occupied" | "failed";
+
+/** A friend the viewer can seat (`friendsSetup`): their face, the decks they share with friends, and the one they start on. */
 export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null };
 
 /** One seat as the sheet leaves it, in seating order. */
@@ -59,7 +64,7 @@ export function WhoSheet({
   /** The seats the sheet last left, when the setup's Change reopens it. */
   initial?: readonly SeatPick[];
   onClose: () => void;
-  onDone: (seats: SeatPick[]) => void;
+  onDone: (seats: SeatPick[]) => Promise<DoneOutcome>;
 }) {
   // Seats by key: "you", a friend's public id, or a guest's own key. The viewer is always seated, first.
   const [seated, setSeated] = useState<string[]>(() => (initial ? initial.map(keyOf) : ["you"]));
@@ -73,6 +78,9 @@ export function WhoSheet({
   }));
   const [screen, setScreen] = useState<Screen>({ kind: "who" });
   const [adding, setAdding] = useState(false);
+  const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [name, setName] = useState("");
   const field = useRef<HTMLInputElement>(null);
   // Past the highest key the sheet reopened with, so a guest seated after another was dropped never reuses a key.
@@ -103,15 +111,29 @@ export function WhoSheet({
     field.current?.focus();
   }
 
-  function done() {
-    onDone(
-      seated.flatMap((k): SeatPick[] => {
-        if (k === "you") return [{ kind: "you", deck: picks.you ?? null }];
-        const g = byGuest.get(k);
-        if (g) return [{ kind: "guest", key: g.key, name: g.name }];
-        return byFriend.has(k) ? [{ kind: "friend", publicId: k, deck: picks[k] ?? null }] : [];
-      }),
-    );
+  // As SetupSheet's save: one Done at a time, and a refusal stays on the decks step with its alert.
+  async function done() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailed(null);
+    try {
+      const out = await onDone(
+        seated.flatMap((k): SeatPick[] => {
+          if (k === "you") return [{ kind: "you", deck: picks.you ?? null }];
+          const g = byGuest.get(k);
+          if (g) return [{ kind: "guest", key: g.key, name: g.name }];
+          return byFriend.has(k) ? [{ kind: "friend", publicId: k, deck: picks[k] ?? null }] : [];
+        }),
+      );
+      if (out !== "done") setFailed(out);
+    } catch (e) {
+      setFailed("failed");
+      captureClientError("tracker.who-done", e);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   }
 
   if (screen.kind === "deck") {
@@ -121,6 +143,7 @@ export function WhoSheet({
     const title = k === "you" ? copy.yourDecksTitle : f ? copy.friendDecksTitle(f.displayName) : copy.yourDecksTitle;
     const choose = (deck: string | null) => {
       setPicks((p) => ({ ...p, [k]: deck }));
+      setFailed(null);
       setScreen({ kind: "decks" });
     };
     return (
@@ -162,13 +185,16 @@ export function WhoSheet({
           <>
             <button
               type="button"
-              onClick={() => setScreen({ kind: "who" })}
+              onClick={() => {
+                setFailed(null);
+                setScreen({ kind: "who" });
+              }}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-[6px] border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline decoration-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] underline-offset-[4px]"
             >
               <span aria-hidden>‹</span>
               {copy.back}
             </button>
-            <button type="button" className={ACCENT_BUTTON} onClick={done} data-testid="who-done">
+            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
               {entry.set}
             </button>
           </>
@@ -196,6 +222,11 @@ export function WhoSheet({
               />
             );
           })}
+          {failed ? (
+            <p role="alert" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]" data-testid="who-failed">
+              {failed === "occupied" ? copy.occupied : copy.failed}
+            </p>
+          ) : null}
         </div>
       </SocialModal>
     );

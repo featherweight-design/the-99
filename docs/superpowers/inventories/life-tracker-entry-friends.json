@@ -1,0 +1,72 @@
+{
+  "feature": "Life tracker entry B2, /play with a friend seated",
+  "note": "WRITES a friends table and its result, so run it only against a dev server on a scratch branch made from local-dev, after scripts/seed-play-friends.mts has seeded Peter (a friend with no decks) for the audit account (probe:play-entry's friends walk does). Rows run in order: friends-setup and friends-board press Done, which sets (then reseats) the friends table; friends-board presses Start, so the game is held; friends-result ends it with You won, which saves the result to the table without the guest.",
+  "rows": [
+    {
+      "id": "friends-sheet",
+      "label": "Who's playing: Peter (no decks yet) and a guest seated beside you",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
+        { "click": "[data-testid='who-guest-open']", "settle": 300 },
+        { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 400 }
+      ]
+    },
+    {
+      "id": "friends-decks",
+      "label": "Decks step: Peter with no decks reads No deck, the guest too",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
+        { "click": "[data-testid='who-guest-open']", "settle": 300 },
+        { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 300 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']", "settle": 400 }
+      ]
+    },
+    {
+      "id": "friends-setup",
+      "label": "Done sets the friends table: setup's Players row names you, Peter and the guest",
+      "view": "src/components/tracker/quick-play.tsx",
+      "steps": [
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
+        { "click": "[data-testid='who-guest-open']", "settle": 300 },
+        { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 300 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']", "settle": 300 },
+        { "click": "[data-testid='who-done']", "wait": "[data-testid='setup-players']", "settle": 600 }
+      ]
+    },
+    {
+      "id": "friends-board",
+      "label": "Start: the board with Peter and the guest",
+      "view": "src/components/tracker/play-surface.tsx",
+      "steps": [
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
+        { "click": "[data-testid='who-guest-open']", "settle": 300 },
+        { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 300 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']", "settle": 300 },
+        { "click": "[data-testid='who-done']", "wait": "[data-testid='setup-players']", "settle": 600 },
+        { "click": "button:text-is('Start')", "wait": "[data-testid='panel-name']", "settle": 800 }
+      ]
+    },
+    {
+      "id": "friends-result",
+      "label": "Result after You won: saved to the friends table, Log this game live",
+      "view": "src/components/tracker/result.tsx",
+      "steps": [
+        { "goto": "/play", "wait": "[data-testid='panel-name']", "settle": 800 },
+        { "click": "[data-testid='panel-sheet']:visible >> nth=0", "settle": 600 },
+        { "clickRole": "tab", "name": "^Table$", "settle": 400 },
+        { "clickRole": "button", "name": "^End game$", "settle": 400 },
+        { "clickRole": "button", "name": "^You won$", "wait": "a[data-testid='result-log']", "settle": 1200 }
+      ]
+    }
+  ]
+}

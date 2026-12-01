@@ -11,10 +11,16 @@
 //   - Start opens the board, and a reload opens the held game, not the sheet. The game is kept under `play.<marker>`
 //     in the tracker's prefix, a key that names no account, and a guest's name never leaves the browser (no request
 //     body carries it).
-// It writes nothing to the database: the game lives in the browser. Local dev server only.
+// That walk writes nothing to the database: the game lives in the browser. Local dev server only.
+// The friends walk (B2) then seats Peter, a seeded friend with no decks, beside a guest: a refused table keeps the sheet
+// open with Rule 0's error, the result saves to the friends table without the guest, and no request body carries the
+// guest's name. It WRITES (Peter, the friendship, a table and its result), so it needs `PLAY_FRIENDS_BRANCH`, a scratch
+// branch made from local-dev that the worktree's env file and the dev server both point at; without it those checks
+// fail as not run.
 //
-//   PROBE_BASE=http://localhost:3392 node scripts/probe-play-entry.mjs
+//   PLAY_FRIENDS_BRANCH=br-... PROBE_BASE=http://localhost:3392 node scripts/probe-play-entry.mjs
 // Optional: PROBE_SHOTS=<dir> to keep a photograph of each width.
+import { execFileSync } from "node:child_process";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
@@ -24,11 +30,16 @@ if (!EMAIL.includes("+clerk_test")) throw new Error("Use a +clerk_test account (
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error("This probe runs against a local dev server only.");
 const SHOTS = process.env.PROBE_SHOTS;
+const FRIENDS_BRANCH = process.env.PLAY_FRIENDS_BRANCH;
 const WIDTHS = [
   { label: 390, viewport: { width: 390, height: 844 } },
   { label: 1300, viewport: { width: 1300, height: 820 } },
 ];
 const GUESTS = ["Sam Reyes", "Ada", "Bo", "Cy", "Di"];
+// A guest's name as a whole word: "Di" inside a stack frame or a Clerk token is not a guest. The dev server's own
+// overlay endpoints (`/__nextjs_*`) post its stack frames and exist only under `pnpm dev`, so they are not counted.
+const carries = (b, names) => names.filter((g) => new RegExp(`(?<![A-Za-z0-9])${g}(?![A-Za-z0-9])`).test(b));
+const counted = (url) => !new URL(url).pathname.startsWith("/__nextjs");
 
 let failures = 0;
 function report(label, ok, detail = "") {
@@ -69,7 +80,7 @@ async function walk(browser, width) {
   const bodies = [];
   page.on("request", (r) => {
     const b = r.postData();
-    if (b) bodies.push(b);
+    if (b && counted(r.url())) bodies.push({ url: r.url(), b });
   });
   try {
     await signIn(page);
@@ -156,8 +167,8 @@ async function walk(browser, width) {
     await page.locator("[data-testid='panel-name']").first().waitFor({ timeout: 30_000 }).catch(() => {});
     report(L("a reload opens the held game, not the sheet"), (await page.locator("[data-testid='panel-name']").count()) > 0 && (await tiles.count()) === 0);
 
-    const leaked = bodies.filter((b) => GUESTS.some((g) => b.includes(g)));
-    report(L("no request body carries a guest's name"), leaked.length === 0, `${leaked.length} of ${bodies.length}`);
+    const leaked = bodies.filter(({ b }) => carries(b, GUESTS).length > 0);
+    report(L("no request body carries a guest's name"), leaked.length === 0, `${leaked.length} of ${bodies.length}${leaked.map(({ url, b }) => ` ${new URL(url).pathname}:${carries(b, GUESTS).join("+")}`).join("")}`);
     report(L("the board with guests is marked off PostHog's autocapture"), (await page.locator("[data-testid='play-board'].ph-no-capture").count()) === 1);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-${width.label}.png` });
 
@@ -196,6 +207,109 @@ async function walk(browser, width) {
   }
 }
 
+// Seeds Peter (`seed-play-friends.mts`) once, on the scratch branch the dev server runs on, for the signed-in account.
+let seeded = false;
+function seedFriend(userId) {
+  if (seeded) return;
+  execFileSync("pnpm", ["-s", "tsx", "scripts/seed-play-friends.mts", FRIENDS_BRANCH, userId], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  seeded = true;
+}
+
+// The friends walk (B2): Peter, a friend with no decks, and a guest seated at /play. Done sets a friends table; a refused
+// set keeps the sheet open with Rule 0's error; the result saves to that table without the guest, and no request body
+// carries the guest's name. WRITES through the dev server (a friends table and its result), so it runs only on a
+// scratch branch (`PLAY_FRIENDS_BRANCH`, checked by the seed), and the dev server must run on the same branch.
+async function friendsWalk(browser, width) {
+  const context = await browser.newContext({ viewport: width.viewport });
+  const page = await context.newPage();
+  const L = (s) => `${width.label}: friends: ${s}`;
+  const bodies = [];
+  page.on("request", (r) => {
+    const b = r.postData();
+    if (b && counted(r.url())) bodies.push({ url: r.url(), b });
+  });
+  try {
+    await signIn(page);
+    const userId = await page.evaluate(() => window.Clerk.user?.id ?? null);
+    if (!userId) throw new Error("no signed-in user id");
+    seedFriend(userId);
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${BASE}/play`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+    const peter = page.getByRole("checkbox", { name: /Peter/ });
+    report(L("Peter's tile reads no decks yet"), (await peter.count()) === 1 && /no decks yet/.test(await peter.innerText()));
+    await peter.click();
+    await page.getByTestId("who-guest-open").click();
+    await page.getByTestId("who-guest-name").fill(GUESTS[0]);
+    await page.getByTestId("who-guest-seat").click();
+    await page.getByTestId("who-next").click();
+    await page.getByTestId("who-decks").waitFor();
+
+    // The first Done is refused: the server action's POST answers 500, as a table the server will not set would.
+    let refuse = true;
+    await page.route(`${BASE}/play**`, async (route) => {
+      const r = route.request();
+      if (refuse && r.method() === "POST" && r.headers()["next-action"]) {
+        refuse = false;
+        return route.fulfill({ status: 500, body: "refused" });
+      }
+      return route.continue();
+    });
+    await page.getByTestId("who-done").click();
+    const failed = page.getByTestId("who-failed");
+    await failed.waitFor({ timeout: 15_000 }).catch(() => {});
+    report(L("a refused table keeps the sheet open with the error"), (await failed.count()) === 1 && /couldn.t set the table/.test(await failed.innerText()) && (await page.getByTestId("setup-players").count()) === 0);
+    await page.unroute(`${BASE}/play**`);
+
+    await page.getByTestId("who-done").click();
+    const players = page.getByTestId("setup-players");
+    await players.waitFor({ timeout: 30_000 });
+    const sr = await players.locator(".sr-only").innerText();
+    report(L("setup names you, Peter and the guest"), /you/.test(sr) && /Peter/.test(sr) && /Sam Reyes \(guest\)/.test(sr), sr);
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.locator("[data-testid='panel-name']").first().waitFor({ timeout: 15_000 });
+    const held = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
+      return key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
+    });
+    const table = held?.game?.config?.snapshot?.table ?? null;
+    report(L("the held game keeps its friends table"), typeof table === "string" && table.length > 0, String(table));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-friends-${width.label}.png` });
+
+    // End it: the guest out first, then Peter, so the viewer wins and the guest finishes last.
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
+      const h = JSON.parse(localStorage.getItem(key) ?? "null");
+      const others = h.game.config.snapshot.players.filter((p) => !p.you).sort((a, b) => Number(!a.guest) - Number(!b.guest));
+      for (const p of others) h.game.log.push({ t: "life", seat: p.seat, delta: -40 });
+      localStorage.setItem(key, JSON.stringify(h));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const result = page.getByTestId("tracker-result");
+    await result.waitFor({ timeout: 30_000 });
+    const log = result.locator("a[data-testid='result-log']");
+    await log.waitFor({ timeout: 30_000 }).catch(() => {});
+    const href = (await log.count()) ? ((await log.getAttribute("href")) ?? "") : "";
+    const sub = await result.getByTestId("result-log-sub").innerText().catch(() => "");
+    report(
+      L("the result saves to the friends table"),
+      href.includes(`table=${encodeURIComponent(table ?? "")}`) && !/didn.t save/.test(sub),
+      `${href} / ${sub.replace(/\s+/g, " ")}`,
+    );
+    const leaked = bodies.filter(({ b }) => carries(b, GUESTS).length > 0);
+    const actions = bodies.length;
+    report(L("no request body carries the guest's name"), leaked.length === 0 && actions > 0, `${leaked.length} of ${actions}${leaked.map(({ url, b }) => ` ${new URL(url).pathname}:${carries(b, GUESTS).join("+")}`).join("")}`);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-friends-result-${width.label}.png` });
+  } catch (error) {
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-friends-stopped-${width.label}.png` }).catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 await clerkSetup();
 const browser = await chromium.launch();
 try {
@@ -204,6 +318,15 @@ try {
       await walk(browser, width);
     } catch (error) {
       report(`${width.label}: the walk stopped`, false, String(error?.message ?? error).split("\n")[0]);
+    }
+    if (!FRIENDS_BRANCH) {
+      report(`${width.label}: friends walk (set PLAY_FRIENDS_BRANCH to a scratch branch)`, false, "not run");
+      continue;
+    }
+    try {
+      await friendsWalk(browser, width);
+    } catch (error) {
+      report(`${width.label}: the friends walk stopped`, false, String(error?.message ?? error).split("\n")[0]);
     }
   }
 } finally {

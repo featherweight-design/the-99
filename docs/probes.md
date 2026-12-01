@@ -2962,7 +2962,17 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   `players=4&result=win`; pressing it opens the log form with Win and 4 checked, and the two parameters leave the
   address. Logging against the viewer's deck needs the account to have played a deck before. On main `/play` does not exist, so it
   fails at the first check; removing the field's focus, the six-seat stand-down or the account-keyed read each fails its
-  own check. It writes only localStorage and runs on any local branch. `PROBE_SHOTS=<dir>` keeps a photograph of each width.
+  own check. That walk writes only localStorage. Then (B2) a friends walk at each width seats Peter, a friend with no
+  decks seeded by `scripts/seed-play-friends.mts` through the app's own invite path, beside a guest: Peter's tile reads
+  "no decks yet"; the first Done is refused (the probe answers the server action's POST with a 500) and the sheet stays
+  open with Rule 0's "We couldn't set the table" alert; the second Done opens setup naming you, Peter and the guest; the
+  held game keeps its friends table; ending it saves the result there (Log this game links `&table=<id>` and the result
+  does not say it didn't save); and no request body carries the guest's name. The friends walk WRITES (Peter, the
+  friendship, a table and its result), so it needs `PLAY_FRIENDS_BRANCH=<scratch branch id>` made from local-dev, with
+  the worktree's env file and the dev server both pointed at it, and `INVITE_CODE_SECRET` (any 64 hex characters) on
+  the dev server so the table's roster seals; the seed refuses any other branch
+  (`assertScratchBranch`), and without the variable those checks fail as not run. `PROBE_SHOTS=<dir>` keeps a
+  photograph of each width.
 - `pnpm probe:tracker-full-screen` proves the tracker's /play route draws full screen (T1b, orchestrator ruling
   2026-11-21) at phone (390x844) and desktop (1300x820) width, on the fixture's four-seat table S4. It first checks the
   control: the table page draws the shell's nav (the phone header and tab bar, or the desktop rail). Then on /play, no

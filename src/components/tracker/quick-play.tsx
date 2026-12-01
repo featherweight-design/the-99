@@ -5,11 +5,17 @@
 //
 // The game is kept under the account's own key (`playTableId`), so a shared device never shows one account another's
 // game. A guest is a name typed here: it lives in this game's device copy and nothing else, never the server.
+//
+// With a friend picked, Done sets the viewer's friends table (entry B2, C6; lane A3's pod-less table) from the picks
+// less the guests, and the game takes the table's seat numbers and roster, so its result saves there and the friends get
+// Game to log. Guests keep the seats after the table's. Change that drops every friend closes that table.
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
+import { captureClientError } from "../../lib/sentry/capture-client";
 import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
@@ -18,10 +24,13 @@ import { playLogHref } from "../../lib/tracker/quick-log";
 import { heldGame, playTableId } from "../../lib/tracker/storage";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
-import { WhoSheet, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
+import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
 
-/** Where the sheet's friends come from. /play has none to offer until a pod-less table can seat them (B2). */
+/** No friends to offer: an account with none, or a caller that passes none. */
 export const NO_FRIENDS: readonly SheetFriend[] = [];
+
+/** The friends table a /play game is seated at: where its result saves, and the roster that seals it. */
+export type Server = { table: string; roster: string };
 
 export function QuickPlay({
   marker,
@@ -43,7 +52,7 @@ export function QuickPlay({
   const router = useRouter();
   const tableId = playTableId(marker);
   // Read after mount: the held game and the table's 6 am exist only in this browser.
-  const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null } | null>(null);
+  const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null; server: Server | null } | null>(null);
   const [picks, setPicks] = useState<SeatPick[] | null>(null);
   const [asking, setAsking] = useState(false);
 
@@ -51,8 +60,9 @@ export function QuickPlay({
     const s = local();
     const held = s ? heldGame(s, marker, Date.now()) : null;
     const expiresAt = held?.expiresAt ?? tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone).getTime();
+    const snap = held?.game.config.snapshot;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the held game exists only in the browser, so it is read after mount
-    setOpened({ expiresAt, seats: held?.game.config.snapshot?.players ?? null });
+    setOpened({ expiresAt, seats: snap?.players ?? null, server: snap?.table ? { table: snap.table, roster: snap.roster } : null });
     if (!held) setAsking(true);
   }, [marker]);
 
@@ -66,10 +76,13 @@ export function QuickPlay({
       friends={friends}
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
       onClose={() => (opened.seats ? setAsking(false) : router.push("/"))}
-      onDone={(next) => {
+      onDone={async (next): Promise<DoneOutcome> => {
+        const seated = await seatTable(next, opened.server);
+        if (seated.kind !== "done") return seated.kind;
         setPicks(next);
-        setOpened({ ...opened, seats: seatsFrom(next, decks, friends) });
+        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
         setAsking(false);
+        return "done";
       }}
     />
   ) : null;
@@ -84,14 +97,14 @@ export function QuickPlay({
       <div className={guests ? `contents ${NO_CAPTURE}` : "contents"} data-testid="play-board">
       <PlaySurface
         tableId={tableId}
-        roster=""
+        roster={opened.server?.roster ?? ""}
         expiresAt={opened.expiresAt}
         seats={opened.seats}
         backHref="/"
         logHref={null}
         podName=""
         undoNow={undoNow}
-        quick={{ from, onPlayers: () => setAsking(true), logHref: playLogHref }}
+        quick={{ from, onPlayers: () => setAsking(true), table: opened.server?.table, logHref: playLogHref }}
       />
       </div>
       {sheet}
@@ -99,23 +112,77 @@ export function QuickPlay({
   );
 }
 
+type Seated = { kind: "done"; table: (FriendsTableSeats & { id: string }) | null } | { kind: Exclude<DoneOutcome, "done"> };
+
+/**
+ * Seat the sheet's picks. With a friend picked, the viewer's friends table is set (or reseated) from the picks less the
+ * guests, then read back for its seat numbers and roster. With none, the game is this device's alone, and a friends
+ * table an earlier Done set is closed, so its friends are not left seated at a game they are not in.
+ */
+export async function seatTable(picks: readonly SeatPick[], server: Server | null): Promise<Seated> {
+  if (!picks.some((p) => p.kind === "friend")) {
+    if (server) await closeQuietly(server.table);
+    return { kind: "done", table: null };
+  }
+  // Guests are left out here: their names stay on this device.
+  const seats = picks.flatMap((p) => (p.kind === "guest" ? [] : [p.kind === "you" ? { kind: "you" as const, deck: p.deck } : { kind: "friend" as const, publicId: p.publicId, deck: p.deck }]));
+  const out = await setFriendsTableAction(seats, zone());
+  if (!out.ok) return { kind: out.reason === "occupied" ? "occupied" : "failed" };
+  const read = await loadFriendsTableAction(out.tableId);
+  if (read) return { kind: "done", table: { ...read, id: out.tableId } };
+  // Set but unreadable (it lapsed, or the roster cannot be sealed): close it, so its friends are not left seated at a
+  // table this game does not know about.
+  await closeQuietly(out.tableId);
+  return { kind: "failed" };
+}
+
+/**
+ * Close a friends table this game no longer uses. A close that throws (offline) is reported and passed over: the game
+ * it leaves is this device's own, and the table closes by itself in the morning.
+ */
+async function closeQuietly(table: string): Promise<void> {
+  try {
+    await closeTableAction(table);
+  } catch (e) {
+    captureClientError("tracker.play-close", e);
+  }
+}
+
+/** The browser's time zone, which decides the morning a friends table closes; the server falls back without one. */
+function zone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    // silent-catch: expected: refusal: an engine without the zone lookup; the server falls back.
+    return undefined;
+  }
+}
+
 /**
  * The sheet's picks back from a held game's seats, for Change after a reload (the picks themselves live only in memory).
- * The viewer keeps their deck, found by name. A friend's seat carries no public id yet, so it is not rebuilt: /play
- * has no friends until B2, which keeps the id on the seat.
+ * The viewer keeps their deck, by id; a friend comes back by public id with the deck they played.
  */
 function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): SeatPick[] {
   return seats.flatMap((s): SeatPick[] => {
     if (s.guest) return typeof s.name === "string" ? [{ kind: "guest", key: `guest-${s.seat}`, name: s.name }] : [];
     if (s.you) return [{ kind: "you", deck: decks.find((d) => (s.deckId ? d.deckId === s.deckId : d.name === s.deck && d.commander.name === s.commander))?.deckId ?? null }];
-    return [];
+    return s.publicId ? [{ kind: "friend", publicId: s.publicId, deck: s.deckId ?? null }] : [];
   });
 }
 
-/** The seats the sheet left, as the tracker draws them: seat numbers in seating order, the viewer's first. */
-function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], friends: readonly SheetFriend[]): PlaySeat[] {
-  return picks.map((p, i): PlaySeat => {
-    const seat = i + 1;
+/**
+ * The seats the sheet left, as the tracker draws them, in seating order with the viewer's first. Without a friends table
+ * the seats are numbered in that order; at one, the viewer and each friend take their seat's number on the server (a
+ * reseat can keep numbers the picks did not), and guests take the numbers after the table's, in seating order.
+ */
+export function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], friends: readonly SheetFriend[], server: FriendsTableSeats["seats"] | null = null): PlaySeat[] {
+  let next = server ? Math.max(0, ...server.map((s) => s.seat)) : 0;
+  const number = (p: SeatPick) => {
+    const on = server?.find((s) => (p.kind === "you" ? s.you : p.kind === "friend" && s.publicId === p.publicId));
+    return on ? on.seat : ++next;
+  };
+  return picks.map((p): PlaySeat => {
+    const seat = number(p);
     if (p.kind === "guest") return { seat, you: false, name: p.name, art: null, partnerArt: null, commander: "", partner: null, deck: null, guest: true };
     if (p.kind === "you") {
       const d = decks.find((x) => x.deckId === p.deck) ?? null;
@@ -134,6 +201,17 @@ function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], frien
     }
     const f = friends.find((x) => x.publicId === p.publicId);
     const d = f?.decks.find((x) => x.deckId === p.deck) ?? null;
-    return { seat, you: false, name: f?.displayName ?? "", art: d?.artCropUri ?? f?.art ?? null, partnerArt: null, commander: d?.commanderName ?? "", partner: null, deck: d?.name ?? null };
+    return {
+      seat,
+      you: false,
+      name: f?.displayName ?? "",
+      art: d?.artCropUri ?? f?.art ?? null,
+      partnerArt: null,
+      commander: d?.commanderName ?? "",
+      partner: null,
+      deck: d?.name ?? null,
+      publicId: p.publicId,
+      ...(d ? { deckId: d.deckId } : {}),
+    };
   });
 }

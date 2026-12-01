@@ -28,4 +28,9 @@ describe("Log this game from /play", () => {
   it("offers no log with No deck", () => {
     expect(playLogHref(play(2, { t: "end", winners: [1] }), [you(), seat(2)])).toBeNull();
   });
+
+  it("links a game seated with friends to its friends table, as a Rule 0 table's Log this game", () => {
+    expect(playLogHref(play(2, { t: "end", winners: [1] }), [you("deck-1"), seat(2)], "t-1")).toBe("/decks/deck-1?tab=games&table=t-1");
+    expect(playLogHref(play(2, { t: "end", winners: [1] }), [you(), seat(2)], "t-1")).toBeNull();
+  });
 });
