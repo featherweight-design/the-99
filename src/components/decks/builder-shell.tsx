@@ -157,6 +157,7 @@ import { useToolLanding } from "../discovery/use-tool-landing";
 import { TOOL_PARAM, toolLanding, type ToolId, type ToolLanding } from "../../lib/discovery/tools";
 import { useMergedRef } from "../ui/use-merged-ref";
 import type { PrintedInSet } from "../../lib/sets/printed-in";
+import type { QuickLog } from "../../lib/games/landing";
 
 // Shared by both shelf paths — the one that is already on Consider and the one
 // that has to switch views first — so they land identically.
@@ -332,6 +333,8 @@ interface BuilderShellProps {
   gamePrefill?: TablePrefill | null;
   /** The game `?tab=games&game=<id>` lands on (the cross-deck Games view's rows): the Games tab rings that row for two seconds, once. */
   gameLanding?: string | null;
+  /** A game from /play (`?tab=games&players=N&result=...`): the Games tab opens its log form with these checked, once. */
+  gameQuick?: QuickLog | null;
   /** `suggestedChangesV2Enabled(env)` for this reader (plan 2026-10-27, P5): Suggested changes draws the v2 intake and
    *  press, and its hub tile goes inert off 99 with a link to the tool that brings the deck back. Off, the panel and the
    *  hub are as shipped. */
@@ -421,6 +424,7 @@ export function BuilderShell({
   strategy = null,
   gamePrefill = null,
   gameLanding = null,
+  gameQuick = null,
   suggestedChangesV2 = false,
   tuningIntroSeen = false,
   landing = null,
@@ -465,6 +469,7 @@ export function BuilderShell({
   // The cross-deck Games view's landing, held here for the same reason: the panel remounts on every tab change, and the
   // ring is an arrival, not a property of the tab.
   const [landingGame, setLandingGame] = useState(gameLanding);
+  const [quickLog, setQuickLog] = useState(gameQuick);
   // UI state. A landing on Cheaper stand-ins or Friends' spares opens on Shopping, where their press is.
   // `?panel=` (the ?'s way back) opens Your deck on the body the ? was pressed on, on the deck tab only. Shopping,
   // Stats and Notes have no switch, so every panel is drawn.
@@ -2238,6 +2243,8 @@ export function BuilderShell({
                   onLandingSpent={() => setLandingGame(null)}
                   openLog={openLog}
                   onOpenLogSpent={() => setOpenLog(false)}
+                  quickLog={quickLog}
+                  onQuickLogSpent={() => setQuickLog(null)}
                 />
               </div>
             ) : view === "versions" ? (

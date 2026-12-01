@@ -6,13 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GamesPanel } from "./games-panel";
 import { summarizeGames, type DeckGame } from "../../lib/decks/games";
 import { gameLogCopy } from "../../lib/copy/game-log";
+import { quickLogPrefill } from "../../lib/games/landing";
 
-let search = "";
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("../../app/decks/actions", () => ({ logGame: async () => ({ ok: true }), deleteGame: async () => ({ ok: true }) }));
 
 const GAMES: DeckGame[] = [{ id: "g1", result: "loss", podSize: 3, playedAt: new Date("2026-09-01"), versionNumber: null, note: null, worked: [], hurt: [] }];
-const mount = () => render(<GamesPanel deckId="deck_1" deck={{ name: "Fixture deck", artUri: null }} games={GAMES} summary={summarizeGames(GAMES)} />);
+let search = "";
+// The page validates the query and hands the fill down, as it does in the app.
+const mount = (onQuickLogSpent = vi.fn()) => ({
+  onQuickLogSpent,
+  ...render(<GamesPanel deckId="deck_1" deck={{ name: "Fixture deck", artUri: null }} games={GAMES} summary={summarizeGames(GAMES)} quickLog={quickLogPrefill(Object.fromEntries(new URLSearchParams(search)))} onQuickLogSpent={onQuickLogSpent} />),
+});
 const group = (labelId: string) => document.querySelector(`[role='radiogroup'][aria-labelledby='${labelId}']`);
 
 beforeEach(() => {
@@ -21,8 +25,9 @@ beforeEach(() => {
 });
 
 describe("GamesPanel: the fill from /play", () => {
-  it("opens the form with the result and pod size checked", () => {
-    mount();
+  it("opens the form with the result and pod size checked, and tells the shell it is spent", () => {
+    const { onQuickLogSpent } = mount();
+    expect(onQuickLogSpent).toHaveBeenCalledTimes(1);
     expect(group("game-result-label")?.querySelector("[aria-checked='true']")?.textContent).toBe(gameLogCopy.form.won);
     expect(group("game-pod-label")?.querySelector("[aria-checked='true']")?.textContent).toBe("4");
   });
