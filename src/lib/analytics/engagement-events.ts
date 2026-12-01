@@ -19,7 +19,7 @@ export const CREDITS_BOUGHT_KIND = ["plan", "pack"] as const;
 /** Where a recommendation run rendered. One surface today; a closed set so a new one is added here, never typed free. */
 export const RECOMMENDATION_RUN_SURFACE = ["choose"] as const;
 
-/** Where a tracker game was started from: the Home card, a deck, the app shortcut, a Rule 0 table, or the address typed. */
+/** Where a tracker game was started from: the Home card, a deck, the app shortcut, a Rule 0 table, or the address typed. `deck` and `shortcut` are reserved for the ?deck= link and the manifest shortcut (PR D); only `home` is linked today. */
 export const TRACKER_START_FROM = ["home", "deck", "shortcut", "table", "direct"] as const;
 /** How many seats are friends or guests at a started game, bucketed: a quick table holds at most five besides the reader. */
 export const TRACKER_SEAT_BUCKET = ["0", "1", "2", "3", "4_plus"] as const;
