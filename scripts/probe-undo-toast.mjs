@@ -15,6 +15,9 @@ import { requireEnv } from "./lib/env.mjs";
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
+// PROBE_SHOTS=<dir> also writes a viewport photograph of each placement at each width (the PR's contact sheet).
+const SHOTS = process.env.PROBE_SHOTS;
+const shoot = (page, name) => (SHOTS ? page.screenshot({ path: `${SHOTS}/${name}.png` }) : null);
 const VIEWPORTS = [
   { name: "phone", width: 390, height: 844, touch: true },
   { name: "desktop", width: 1300, height: 900, touch: false },
@@ -86,6 +89,7 @@ try {
 
     // 1 + 6: centring and the live region
     await show(page);
+    await shoot(page, `${vp.name}-center`);
     const m = await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       const f = el.getBoundingClientRect();
@@ -113,6 +117,7 @@ try {
       const undo = [...el.querySelectorAll("button")].find((b) => !b.getAttribute("aria-label")).getBoundingClientRect();
       return { dText: Math.abs(text.top + text.height / 2 - mid), dUndo: Math.abs(undo.top + undo.height / 2 - mid) };
     });
+    await shoot(page, `${vp.name}-deck`);
     check(vp.name, "deck toast drawn in the deck stack", d !== null);
     if (d) {
       check(vp.name, "deck toast: text centred", d.dText <= 1, `off by ${d.dText.toFixed(1)}px`);
