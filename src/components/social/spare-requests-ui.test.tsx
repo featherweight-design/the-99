@@ -17,6 +17,7 @@ import { plain } from "../../lib/person-name/testing";
 
 const actions = vi.hoisted(() => ({ askSpareAction: vi.fn(), askInsteadAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => actions);
+vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 // A got-it provider is mounted only with mark-bought on: the Accepted line names the row's buy press only then.
 const gotIt = vi.hoisted(() => ({ on: true }));
 vi.mock("../decks/got-it", async (importOriginal) => ({

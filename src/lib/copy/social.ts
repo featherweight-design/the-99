@@ -489,7 +489,7 @@ export const spareCopy = {
     keyRequested: "trade/request pending",
     keyAccepted: "accepted",
     /** The row press's name, with why the glyph is marked. */
-    markAria: (base: string, mark: "requested" | "offered" | "accepted") => `${base}, ${mark === "offered" ? "trade offered" : mark}`,
+    markAria: (base: string, mark: "requested" | "offered" | "accepted") => (mark === "offered" ? `${base}, trade offered` : `${base}, ${mark}`),
     /** Shopping marks addendum C5: the spares sheet's friend row while a live trade with them carries the card. */
     tradeOffered: "Offered",
     tradeAccepted: "Accepted",

@@ -8,6 +8,7 @@
 // (Ask, Ask instead, Ask again, or Requested, Accepted, Declined), the foot line moves behind an ⓘ on the head, and one
 // state sentence sits under the rows. Off, the section is as shipped.
 
+import { PendingReporter } from "../shell/pending-reporter";
 import Link from "next/link";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
@@ -217,10 +218,12 @@ export const STATUS = "inline-flex flex-none items-center gap-[6px] whitespace-n
  * card, so the row's one action is FromDeck D4's link to it, their Spares tab with the trade open, back named for `from`.
  */
 export function OpenTradeLink({ friend, trade, from, size }: { friend: string; trade: TradeMarkLine; from: TradeFrom; size: keyof typeof ASK_SIZE }) {
+  const href = tradeHref(friend, trade.tradeId, from);
   return (
-    <Link data-testid="friend-spare-open-trade" href={tradeHref(friend, trade.tradeId, from)}
+    <Link data-testid="friend-spare-open-trade" href={href}
       className={`${ASK_PRESS} ${ASK_SIZE[size]} ${ASK_ALT_INK} no-underline`}>
       {tradeCopy.sheet.openTrade}
+      <PendingReporter href={href} />
     </Link>
   );
 }
