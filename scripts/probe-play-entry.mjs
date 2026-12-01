@@ -22,7 +22,9 @@
 // open with Rule 0's error, the result saves to the friends table without the guest, and no request body carries the
 // guest's name. It WRITES (Peter, the friendship, a table and its result), so it needs `PLAY_FRIENDS_BRANCH`, a scratch
 // branch made from local-dev that the worktree's env file and the dev server both point at; without it those checks
-// fail as not run.
+// fail as not run. Before that, it opens Home's Start (no deck on your seat), seats Peter and checks the decks step
+// holds Next, with "Pick your deck to play with friends.", until your seat has a deck (fork B), and that neither a
+// guests-only table nor a viewer with no decks (their decks parked for the check, then put back) is held.
 //
 //   PLAY_FRIENDS_BRANCH=br-... PROBE_BASE=http://localhost:3392 node scripts/probe-play-entry.mjs
 // Optional: PROBE_SHOTS=<dir> to keep a photograph of each width.
@@ -224,6 +226,14 @@ function seedFriend(userId) {
   seeded = true;
 }
 
+// Fork B's zero-deck case: `park` moves the viewer's decks off the account (scratch branch only, checked by the seed),
+// `unpark` moves them back.
+function viewerDecks(userId, mode) {
+  execFileSync("pnpm", ["-s", "tsx", "scripts/seed-play-friends.mts", FRIENDS_BRANCH, userId, mode], {
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+}
+
 // The friends walk (B2): Peter, a friend with no decks, and a guest seated at /play. Done sets a friends table; a refused
 // set keeps the sheet open with Rule 0's error; the result saves to that table without the guest, and no request body
 // carries the guest's name. WRITES through the dev server (a friends table and its result), so it runs only on a
@@ -243,6 +253,59 @@ async function friendsWalk(browser, width) {
     if (!userId) throw new Error("no signed-in user id");
     seedFriend(userId);
     await page.evaluate(() => localStorage.clear());
+
+    // Fork B: from Home's Start your seat has no deck, so with Peter seated the decks step holds Next until you pick
+    // one; the held Next sets no table and says why. Picking your deck lets it go.
+    await page.goto(`${BASE}/play?from=home`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+    await page.getByRole("checkbox", { name: /Peter/ }).click();
+    await page.getByTestId("who-next").click();
+    const decksStep = page.getByTestId("who-decks");
+    await decksStep.waitFor();
+    const done = page.getByTestId("who-done");
+    const hint = page.getByTestId("who-needs-deck");
+    const heldWhy = (await disabled(done)) && (await hint.count()) === 1 && (await hint.getAttribute("role")) === "status" && /Pick your deck to play with friends\./.test(await hint.innerText());
+    report(L("with a friend seated and no deck on your seat, the decks step holds Next and says why (fork B)"), heldWhy);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/needs-deck-${width.label}.png` });
+    const posts = bodies.length;
+    // Playwright counts aria-disabled as not actionable, so force the press a reader can still make.
+    await done.click({ force: true });
+    await page.waitForTimeout(500);
+    // Only the app's own requests count: a third-party beacon (analytics) can land in the window.
+    const sent = bodies.slice(posts).filter(({ url }) => url.startsWith(BASE));
+    report(L("the held Next sets no table and stays on the decks step"), sent.length === 0 && (await decksStep.count()) === 1 && (await page.getByTestId("setup-players").count()) === 0, `${sent.length} posts${sent.map(({ url }) => ` ${new URL(url).pathname}`).join("")}`);
+    await decksStep.getByRole("button").first().click();
+    await page.getByRole("dialog").locator("li button").first().click();
+    await decksStep.waitFor();
+    report(L("picking your deck lets Next go and clears the line"), !(await disabled(done)) && (await hint.count()) === 0);
+    await page.evaluate(() => localStorage.clear());
+
+    // A guests-only table is not held: the ruling covers friends.
+    await page.goto(`${BASE}/play?from=home`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+    await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+    await page.getByTestId("who-guest-open").click();
+    await page.getByTestId("who-guest-name").fill(GUESTS[0]);
+    await page.getByTestId("who-guest-seat").click();
+    await page.getByTestId("who-next").click();
+    await decksStep.waitFor();
+    report(L("a guests-only table with no deck on your seat is not held"), !(await disabled(done)) && (await hint.count()) === 0);
+    await page.evaluate(() => localStorage.clear());
+
+    // A viewer with no decks has nothing to pick, so a friends table is not held for them.
+    viewerDecks(userId, "park");
+    try {
+      await page.goto(`${BASE}/play?from=home`, { waitUntil: "domcontentloaded", timeout: 180_000 });
+      await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
+      await page.getByRole("checkbox", { name: /Peter/ }).click();
+      await page.getByTestId("who-next").click();
+      await decksStep.waitFor();
+      const rowDead = (await decksStep.getByRole("button").first().getAttribute("aria-disabled")) === "true";
+      report(L("a viewer with no decks seated with a friend is not held"), rowDead && !(await disabled(done)) && (await hint.count()) === 0, rowDead ? "" : "precondition: your row still opens a deck list");
+    } finally {
+      viewerDecks(userId, "unpark");
+    }
+    await page.evaluate(() => localStorage.clear());
+
     await page.goto(`${BASE}/play?deck=${DECK}`, { waitUntil: "domcontentloaded", timeout: 180_000 });
     await page.getByTestId("who-tiles").waitFor({ timeout: 60_000 });
     const peter = page.getByRole("checkbox", { name: /Peter/ });

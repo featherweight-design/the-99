@@ -326,6 +326,7 @@ export const trackerCopy = {
     guestTileSub: "added by name",
     decksSub: "Pick your deck and the game logs to it.",
     friendRowSub: "or play without one",
+    needsDeck: "Pick your deck to play with friends.",
     noDeck: "No deck",
     guestDeckSub: "guests have no deck",
     set: "Next: the table",

@@ -2965,7 +2965,10 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   own check. That walk writes only localStorage. Then (B2) a friends walk at each width seats Peter, a friend with no
   decks seeded by `scripts/seed-play-friends.mts` through the app's own invite path, beside a guest: Peter's tile reads
   "no decks yet"; the first Done is refused (the probe answers the server action's POST with a 500) and the sheet stays
-  open with Rule 0's "We couldn't set the table" alert; the second Done opens setup naming you, Peter and the guest; the
+  open with Rule 0's "We couldn't set the table" alert; before that (fork B), Home's Start with Peter seated and no
+  deck on your seat holds the decks step's Next with "Pick your deck to play with friends." until you pick one, a
+  guests-only table is not held, and a viewer with no decks is not held (the seed's `park` moves the account's decks
+  off for that check and `unpark` puts them back); the second Done opens setup naming you, Peter and the guest; the
   held game keeps its friends table; ending it saves the result there (Log this game links `&table=<id>` and the result
   does not say it didn't save); and no request body carries the guest's name. The friends walk WRITES (Peter, the
   friendship, a table and its result), so it needs `PLAY_FRIENDS_BRANCH=<scratch branch id>` made from local-dev, with
