@@ -173,12 +173,17 @@ export function SpareKeyItem({ className, among, reading = false }: {
  * The same three items as `MarkKey` entries (keys addendum K1, K7): the spare glyph while a drawn card has a spare (or
  * while spares are read), then `requested` and `accepted`, each while a card draws it.
  */
-export function useSpareKeyEntries({ among, reading = false }: { among?: ReadonlySet<string>; reading?: boolean }): MarkKeyEntry[] {
+export function useSpareKeyEntries({ among, reading = false, trades = true }: {
+  among?: ReadonlySet<string>;
+  reading?: boolean;
+  /** False where the rows draw asks alone (the Wishlist press): the key then counts no trade, so it names only marks a row draws. */
+  trades?: boolean;
+}): MarkKeyEntry[] {
   const ctx = usePageSpares();
   if (!ctx) return [];
   const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
   if (drawn.length === 0 && !reading) return [];
-  const whys = new Set(ctx.requests ? drawn.map((id) => markWhy(ctx.requests!.asksFor(id), ctx.requests!.tradesFor?.(id))) : []);
+  const whys = new Set(ctx.requests ? drawn.map((id) => markWhy(ctx.requests!.asksFor(id), trades ? ctx.requests!.tradesFor?.(id) : undefined)) : []);
   const sample = (mark: SpareMark) => (
     <span className="flex w-[18px] justify-center"><MarkedSpareGlyph mark={mark} size={16} /></span>
   );

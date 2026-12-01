@@ -71,9 +71,11 @@ export async function fetchSpares(oracleIds: readonly string[]): Promise<{ spare
  * The reader's shown asks for the cards (`GET /api/spare-requests`), read in the same batches. A batch that fails reads
  * as none: the row draws the plain glyph and the modal its Ask, and the action re-checks every ask on the server.
  */
-export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: AskStateLine[]; trades: TradeMarkLine[] }> {
+export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: AskStateLine[]; trades: TradeMarkLine[]; landed: Set<string> }> {
   const out: AskStateLine[] = [];
   const trades: TradeMarkLine[] = [];
+  /** The cards whose batch answered: a failed batch says nothing about its cards' trades, so they keep what they hold. */
+  const landed = new Set<string>();
   for (let i = 0; i < oracleIds.length; i += SPARES_PAGE_BATCH) {
     const ids = oracleIds.slice(i, i + SPARES_PAGE_BATCH);
     try {
@@ -82,12 +84,13 @@ export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: A
       const body = (await res.json()) as { asks?: AskStateLine[]; trades?: TradeMarkLine[] } | null;
       if (Array.isArray(body?.asks)) out.push(...body.asks);
       if (Array.isArray(body?.trades)) trades.push(...body.trades);
+      for (const id of ids) landed.add(id);
     } catch (e) {
       captureClientError("spares.asks-read", e);
       // Absent on failure: the next batch still reads.
     }
   }
-  return { asks: out, trades };
+  return { asks: out, trades, landed };
 }
 
 /** The asks after an ask landed: Ask instead's withdrawn ask leaves (a withdrawn ask is never shown), the new one leads. */
@@ -233,12 +236,14 @@ export function FriendSparesProvider({
     const seq = ++readSeq.current;
     for (const id of ids) newestRead.current.set(id, seq);
     const sentAt = new Map(ids.map((id) => [id, presses.current.get(id) ?? 0]));
-    void fetchAsks(ids).then(({ asks: rows, trades }) => {
+    void fetchAsks(ids).then(({ asks: rows, trades, landed }) => {
       if (!mounted.current) return;
       const current = new Set(ids.filter((id) => newestRead.current.get(id) === seq));
       if (current.size === 0) return;
-      // A trade moves on its own sheet, never by a press here: the newest read replaces the card's trades.
-      setTradeMarks((now) => [...now.filter((t) => !current.has(t.oracleId)), ...trades.filter((t) => current.has(t.oracleId))]);
+      // A trade moves on its own sheet, never by a press here: the newest read that answered replaces the card's trades
+      // (a failed batch leaves them as they were).
+      const replaced = new Set([...current].filter((id) => landed.has(id)));
+      setTradeMarks((now) => [...now.filter((t) => !replaced.has(t.oracleId)), ...trades.filter((t) => replaced.has(t.oracleId))]);
       const pressed = new Set([...current].filter((id) => (presses.current.get(id) ?? 0) !== sentAt.get(id)));
       setAsks((now) => mergeRead(now, rows.filter((r) => current.has(r.oracleId)), pressed, current));
     });
