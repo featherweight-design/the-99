@@ -183,6 +183,13 @@ describe("readDeckPrintings", () => {
     expect(soft.printings.size).toBe(0);
     expect(soft.heldPicks.size).toBe(0);
   });
+
+  it("reports the soft form's failed read to Sentry under its own tag", async () => {
+    state.fail = true;
+    await resolveDeckPrintings("u", DECK, [OWNED]);
+    expect(captured.calls.map(([tag]) => tag)).toEqual(["deck-printings"]);
+    expect(captured.calls[0][1]).toBeInstanceOf(Error);
+  });
 });
 
 const DECK_B = "44444444-4444-4444-8444-444444444444";
@@ -300,6 +307,13 @@ describe("readHeldPricePicks", () => {
   it("fails soft to no picks", async () => {
     state.fail = true;
     expect(await readHeldPricePicks("u", [DECK])).toEqual([]);
+  });
+
+  it("reports the failed read to Sentry under its own tag", async () => {
+    state.fail = true;
+    await readHeldPricePicks("u", [DECK]);
+    expect(captured.calls.map(([tag]) => tag)).toEqual(["deck-held-price-picks"]);
+    expect(captured.calls[0][1]).toBeInstanceOf(Error);
   });
 });
 
