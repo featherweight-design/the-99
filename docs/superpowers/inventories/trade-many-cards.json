@@ -1,0 +1,92 @@
+{
+  "feature": "Friend trades addendum: many cards on one side of the trade box",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-trade-many-cards-fixture.mts, with WEN_PUBLIC_ID, XIA_PUBLIC_ID, TRADE_THEIRS and TRADE_TRADED exported. Read-only (Counter writes nothing until Send).",
+  "out": "contact-sheets/trade-many-cards",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "narrow",
+      "width": 320,
+      "height": 640
+    },
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "offer-closed",
+      "label": "Read offer, 15 cards from Wen and 9 of yours: whole cards and a +N tile on each side (C1)",
+      "view": "src/components/social/trade-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${WEN_PUBLIC_ID}/spares?trade=${TRADE_THEIRS}",
+          "wait": "[data-testid=trade-box]",
+          "settle": 1800
+        }
+      ]
+    },
+    {
+      "id": "offer-list",
+      "label": "Read offer, Wen's side opened: one list under the cells, no \u00d7 (C2)",
+      "view": "src/components/social/trade-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${WEN_PUBLIC_ID}/spares?trade=${TRADE_THEIRS}",
+          "wait": "[data-testid=trade-box]",
+          "settle": 1800
+        },
+        {
+          "click": "[data-testid=trade-more]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "counter-list",
+      "label": "Counter, Wen's side opened: one list with a \u00d7 per row (C5)",
+      "view": "src/components/social/trade-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${WEN_PUBLIC_ID}/spares?trade=${TRADE_THEIRS}",
+          "wait": "[data-testid=trade-box]",
+          "settle": 1800
+        },
+        {
+          "click": "[data-testid=trade-counter]"
+        },
+        {
+          "wait": "[data-testid=trade-picker]",
+          "settle": 1200
+        },
+        {
+          "click": "[data-testid=trade-more]",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "traded-list",
+      "label": "Traded, Xia's 12 cards opened: the read state keeps stored order, no \u00d7",
+      "view": "src/components/social/trade-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${XIA_PUBLIC_ID}/spares?trade=${TRADE_TRADED}",
+          "wait": "[data-testid=trade-box]",
+          "settle": 1800
+        },
+        {
+          "click": "[data-testid=trade-more]",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}
