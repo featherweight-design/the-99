@@ -32,7 +32,7 @@ import { ownedDeckArt } from "./rule-zero-art";
 import { tableGamesIn, type TableGame } from "./rule-zero-games";
 import { ruledSeatOwnersOf, SEATS_MAX, seatDeckVisible } from "./rule-zero";
 import { isUuid } from "./rules";
-import { inTableCircle, seatDeckSeen, seatDisplayName, seatPlayer, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
+import { inTableCircle, seatDeckSeen, seatDisplayName, seatPlayer, seatStranger, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -159,6 +159,24 @@ export function grantNamesSeen<T extends GrantNames>(row: T, viewerId: string): 
   const seen = (userId: string | null, name: string | null, friend: string | null) =>
     userId === null || name === null ? name : seatDisplayName({ podId: row.podId, userId, friend }, name, viewerId);
   return { ...row, setByName: seen(row.setBy, row.setByName, row.setterFriend), closerName: seen(row.closedBy, row.closerName, row.closerFriend) };
+}
+
+/**
+ * Pure: how a seat row opens before its deck is graded. A non-friend at a pod-less table is `hidden` (ruling b): their
+ * deck is never joined (`seatDeckSeen`), and even a row that carried one draws initials and no state line, so the seat
+ * never says whether they have picked a deck. Every other seat is graded, or waits while it has no deck.
+ */
+export function seatOpening(r: { podId: string | null; userId: string; friend: string | null; deckId: string | null }, viewerId: string): "hidden" | "waiting" | "deck" {
+  if (seatStranger(r, viewerId)) return "hidden";
+  return r.deckId === null ? "waiting" : "deck";
+}
+
+/**
+ * Pure: when a seat last changed, as the viewer may see it. A hidden seat (ruling b) reads the epoch, so a non-friend's
+ * deck pick or swap neither marks their seat changed nor moves the table's revision.
+ */
+export function seatChangedAt(r: { podId: string | null; userId: string; friend: string | null; deckId: string | null; changedAt: Date }, viewerId: string): Date {
+  return seatOpening(r, viewerId) === "hidden" ? new Date(0) : r.changedAt;
 }
 
 const viewerFriend = alias(friendLinks, "viewer_friend");
@@ -395,10 +413,14 @@ async function readTable<R = null>(
         publicId: r.friend !== null ? r.publicId : null,
         you: r.userId === viewerId,
         podOwner: r.userId === table.podOwner,
-        changedAt: r.changedAt,
+        changedAt: seatChangedAt(r, viewerId),
         read: null,
         drivers: null,
       };
+      if (seatOpening(r, viewerId) === "hidden") {
+        built.push({ ...base, deck: null, state: { kind: "hidden" }, value: null, verdict: null });
+        continue;
+      }
       const graded = r.deckId === null ? null : await gradeDeckIn(tx, r.deckId, r.userId);
       if (r.deckId === null || r.deckName === null || r.commanderName === null || !graded) {
         built.push({ ...base, deck: null, state: seatState(null), value: null, verdict: null });

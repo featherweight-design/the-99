@@ -143,6 +143,21 @@ describe("TableBody", () => {
     expect(within(max).getByTestId("seat-wait")).toHaveTextContent("Max picks their own deck on their phone.");
   });
 
+  it("draws a hidden seat (ruling b) in initials with no deck and no state line", () => {
+    const view: TableView = {
+      ...TABLES.T10,
+      podName: null,
+      seats: TABLES.T10.seats.map((s) => (plain(s.displayName) === "Max" ? { ...s, displayName: named("MA"), deck: null, state: { kind: "hidden" } } : s)),
+    };
+    draw(view);
+    const max = seatOf("MA");
+    expect(max.dataset.state).toBe("hidden");
+    expect(within(max).getByTestId("seat-initials")).toHaveTextContent("MA");
+    expect(within(max).queryByTestId("seat-wait")).toBeNull();
+    expect(within(max).queryByText(copy.seat.picking)).toBeNull();
+    expect(within(max).queryByText(copy.seat.pickingSub)).toBeNull();
+  });
+
   it("tags seats as the pod card does: YOU, owner, not a friend", () => {
     draw(TABLES.T1);
     expect(within(seatOf("You")).getByText("YOU")).toBeInTheDocument();

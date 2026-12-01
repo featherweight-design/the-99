@@ -15,21 +15,26 @@
  * seated players keep Log this game (`tableKept`); every pod-table lookup filters on `tableOpen`, so such a row can
  * never be picked over a new open table.
  *
+ * **One open friends table per setter** (life tracker entry A3) is the same rule for a pod-less table, in
+ * `setFriendsTable`, under the setter's advisory lock (`friendsTableLock`), which every pod-less write but the close takes
+ * where a pod table's writes take the pod row (a close only ends a table, so a setup that finds it gone sets a new one);
+ * that setup also deletes the setter's own friends tables past their keep window.
+ *
  * Nothing returned carries a Clerk id or another player's deck id (decision 5). Setup addresses every pod member by
  * `publicId`, the client-safe id, because it seats them; a player's face here is a display name and a commander.
  */
-import { and, asc, eq, inArray, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
 import { cards, deckGames, decks, friendLinks, podMembers, pods, ruleZeroLogHidden, ruleZeroResultSeats, ruleZeroSeats, ruleZeroSeen, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
-import type { Reader } from "./access";
+import { sortFriends, type Reader } from "./access";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
 import { friendDecksIn, pickerSeesDeck } from "./games";
 import { tableClosesAt } from "../rule-zero/rules";
 import { isUuid } from "./rules";
-import { inTableCircle, inTableCircleAs, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
+import { friendsTableLock, inTableCircle, inTableCircleAs, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
 import { ownedDeckArt, type DeckArt } from "./rule-zero-art";
 import { enqueueSeatPushQuery } from "../push/seat";
 import { kickPush } from "../push/kick";
@@ -135,12 +140,22 @@ const kickSeated = (userIds: readonly string[]): void => { for (const userId of 
  * The viewer's friendship rows to the seated friends are held FOR SHARE and the picked decks FOR KEY SHARE, the
  * order (pod, friendship, deck) every social write takes them, so an unfriend or a deck delete waits for this.
  */
-async function resolveSeatsIn(tx: Tx, viewerId: string, podId: string, asks: readonly SeatAsk[]): Promise<ResolvedSeat[] | SeatRefusal> {
-  const members = await tx
-    .select({ userId: podMembers.userId, publicId: socialProfiles.publicId })
-    .from(podMembers)
-    .innerJoin(socialProfiles, eq(socialProfiles.userId, podMembers.userId))
-    .where(and(eq(podMembers.podId, podId), inArray(socialProfiles.publicId, asks.map((a) => a.member))));
+async function resolveSeatsIn(tx: Tx, viewerId: string, podId: string | null, asks: readonly SeatAsk[]): Promise<ResolvedSeat[] | SeatRefusal> {
+  const members = podId === null
+    // A pod-less (friends) table seats the viewer and the viewer's friends: anyone else reads as no member. The
+    // friendship rows are re-read FOR SHARE below; this read only maps public ids to players.
+    ? await tx
+      .select({ userId: socialProfiles.userId, publicId: socialProfiles.publicId })
+      .from(socialProfiles)
+      .where(and(
+        inArray(socialProfiles.publicId, asks.map((a) => a.member)),
+        or(eq(socialProfiles.userId, viewerId), sql`exists (select 1 from ${friendLinks} rf where rf.user_id = ${viewerId} and rf.friend_user_id = ${socialProfiles}.user_id)`),
+      ))
+    : await tx
+      .select({ userId: podMembers.userId, publicId: socialProfiles.publicId })
+      .from(podMembers)
+      .innerJoin(socialProfiles, eq(socialProfiles.userId, podMembers.userId))
+      .where(and(eq(podMembers.podId, podId), inArray(socialProfiles.publicId, asks.map((a) => a.member))));
   const byPublic = new Map(members.map((m) => [m.publicId, m.userId]));
   const userIds = asks.map((a) => byPublic.get(a.member));
   if (userIds.some((u) => u === undefined)) return "notMember";
@@ -154,6 +169,8 @@ async function resolveSeatsIn(tx: Tx, viewerId: string, podId: string, asks: rea
     .orderBy(asc(friendLinks.userId), asc(friendLinks.friendUserId))
     .for("share");
   const isFriend = new Set(friends.map((f) => f.userId));
+  // Under the lock: a friend unfriended since the read above is no longer seatable at a friends table.
+  if (podId === null && others.some((u) => !isFriend.has(u))) return "notMember";
   const own = asks.flatMap((a, i) => (a.deck !== null && seated[i] === viewerId ? [a.deck] : []));
   const theirs = asks.flatMap((a, i) => (a.deck !== null && seated[i] !== viewerId ? [a.deck] : []));
   const ownRows = own.length === 0 ? [] : await tx
@@ -224,6 +241,80 @@ export async function setTable(viewerId: string, podId: unknown, rawSeats: unkno
   return result;
 }
 
+/** A friends table holds 2 to 6 seats, the viewer's among them: the tracker's own most (`MAX_SEATS`), guests included client-side. */
+export const FRIENDS_SEATS_MAX = 6;
+
+/** A seat as the Who's playing sheet picks it (`SeatPick` less guests, which never reach the server: readiness F4). */
+export type FriendsSeatPick = { kind: "you"; deck: string | null } | { kind: "friend"; publicId: string; deck: string | null };
+
+export type SetFriendsTableResult = { kind: "set"; tableId: string } | { kind: "refused"; reason: SeatRefusal };
+
+/** The picks are 2 to 6, exactly one `you`, friends distinct uuids, each deck a uuid or null. Anything else (a guest) refuses. */
+function validFriendsPicks(raw: unknown): raw is FriendsSeatPick[] {
+  if (!Array.isArray(raw) || raw.length < SEATS_MIN || raw.length > FRIENDS_SEATS_MAX) return false;
+  const deckOk = (d: unknown) => d === null || isUuid(d);
+  let you = 0;
+  const friends = new Set<string>();
+  for (const p of raw as unknown[]) {
+    if (typeof p !== "object" || p === null) return false;
+    const pick = p as Record<string, unknown>;
+    if (!deckOk(pick.deck)) return false;
+    if (pick.kind === "you") you += 1;
+    else if (pick.kind === "friend" && isUuid(pick.publicId) && !friends.has(pick.publicId)) friends.add(pick.publicId);
+    else return false;
+  }
+  return you === 1;
+}
+
+/**
+ * Set the viewer's friends table (life tracker entry A3): a pod-less table for the viewer and 1 to 5 of their friends,
+ * seated in the order picked. Under the setter's lock (`friendsTableLock`, the pod row's stand-in) it applies one open
+ * friends table per setter: an open one already set by the viewer is reseated in place (`reseatIn`, so a kept result
+ * and its seats' notices stay), else a new one is set, after the setter's own friends tables past their keep window
+ * are deleted (readiness F2). Every seat but the viewer's must be a friend now (`resolveSeatsIn`, FOR SHARE), and a
+ * picked deck is checked as `setTable` checks it. The table closes the next morning in the setter's `timeZone`.
+ */
+export async function setFriendsTable(viewerId: string, rawSeats: unknown, timeZone: string): Promise<SetFriendsTableResult> {
+  if (!validFriendsPicks(rawSeats)) return { kind: "refused", reason: "invalid" };
+  const picks = rawSeats;
+  const notified: string[] = [];
+  const result = await db.transaction(async (tx): Promise<SetFriendsTableResult> => {
+    await tx.execute(friendsTableLock(viewerId));
+    const [me] = await tx.select({ publicId: socialProfiles.publicId }).from(socialProfiles).where(eq(socialProfiles.userId, viewerId));
+    if (!me) return { kind: "refused", reason: "notSeated" };
+    const asks: SeatAsk[] = picks.map((p) => ({ member: p.kind === "you" ? me.publicId : p.publicId, deck: p.deck }));
+    // A friend's public id that is the viewer's own reads as a second seat for the viewer: refused.
+    if (new Set(asks.map((a) => a.member)).size !== asks.length) return { kind: "refused", reason: "invalid" };
+    const [open] = await tx
+      .select({ id: ruleZeroTables.id })
+      .from(ruleZeroTables)
+      .where(and(isNull(ruleZeroTables.podId), eq(ruleZeroTables.setBy, viewerId), tableOpen))
+      .orderBy(desc(ruleZeroTables.createdAt), desc(ruleZeroTables.id))
+      .limit(1);
+    if (open) {
+      const reseated = await reseatIn(tx, viewerId, open.id, null, asks, notified);
+      if (reseated.kind === "reseated") return { kind: "set", tableId: open.id };
+      // `notFound`: the setter closed it (`closeTable` takes no setter lock) or its morning came between the lookup and
+      // `reseatIn`'s FOR UPDATE, so no friends table is open now and this setup sets a new one.
+      if (reseated.reason !== "notFound") return { kind: "refused", reason: reseated.reason };
+    }
+    const seats = await resolveSeatsIn(tx, viewerId, null, asks);
+    if (typeof seats === "string") return { kind: "refused", reason: seats };
+    // F2: the setter's own friends tables past their keep window, as `setTable` deletes a pod's. After the decks are held
+    // (`resolveSeatsIn`), the order a deck delete takes them.
+    await tx.delete(ruleZeroTables).where(and(isNull(ruleZeroTables.podId), eq(ruleZeroTables.setBy, viewerId), tablePastKept));
+    const [table] = await tx
+      .insert(ruleZeroTables)
+      .values({ podId: null, setBy: viewerId, expiresAt: tableClosesAt(new Date(), timeZone) })
+      .returning({ id: ruleZeroTables.id });
+    await tx.insert(ruleZeroSeats).values(seats.map((s, i) => ({ tableId: table.id, userId: s.userId, seat: i + 1, deckId: s.deckId, noticeSeenAt: s.userId === viewerId ? new Date() : null })));
+    notified.push(...await queueSeatPushes(tx, table.id, viewerId, seats.map((s) => s.userId), new Date()));
+    return { kind: "set", tableId: table.id };
+  });
+  kickSeated(notified);
+  return result;
+}
+
 export type ReseatResult = { kind: "reseated" } | { kind: "refused"; reason: SeatRefusal | "notFound" };
 
 /**
@@ -239,66 +330,73 @@ export async function reseatTable(viewerId: string, tableId: unknown, rawSeats: 
   const notified: string[] = [];
   const result = await db.transaction(async (tx) => {
     const [found] = await tx.select({ podId: ruleZeroTables.podId }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId));
-    // A pod-less table reseats with the friends table's setup, not here.
+    // A pod-less table reseats through `reseatFriendsTable`, with the friends setup's seats.
     if (!found || found.podId === null) return { kind: "refused", reason: "notFound" } as const;
-    // The pod row first, as `setTable` takes it, then the table, re-read under the lock. The table row is the lock
-    // every seat writer takes (`setSeatDeck` too), so no swap lands between the read of the seats below and their
-    // re-write.
+    // The pod row first, as `setTable` takes it, then the table (in `reseatIn`).
     await tx.select({ id: pods.id }).from(pods).where(eq(pods.id, found.podId)).for("update");
-    const [table] = await tx
-      .select({ id: ruleZeroTables.id })
-      .from(ruleZeroTables)
-      .where(and(eq(ruleZeroTables.id, tableId), eq(ruleZeroTables.setBy, viewerId), tableOpen))
-      .for("update");
-    if (!table) return { kind: "refused", reason: "notFound" } as const;
-    if (!(await isMemberIn(tx, found.podId, viewerId))) return { kind: "refused", reason: "notInPod" } as const;
-    // The seated decks FOR KEY SHARE before the seats are read, the order a deck delete takes them (deck, then its
-    // `set null` on the seat): a delete in flight is waited out here and its `set null` is then in the read below,
-    // so a staying seat is never re-written naming a deck that is gone.
-    await tx.execute(sql`
-      select d.id from ${decks} d join ${ruleZeroSeats} s on s.deck_id = d.id
-      where s.table_id = ${tableId} order by d.id for key share of d`);
-    const before = await tx
-      .select({ userId: ruleZeroSeats.userId, deckId: ruleZeroSeats.deckId, changedAt: ruleZeroSeats.changedAt, noticeSeenAt: ruleZeroSeats.noticeSeenAt })
-      .from(ruleZeroSeats)
-      .where(eq(ruleZeroSeats.tableId, tableId))
-      // FOR UPDATE: the seats are deleted and re-written below, so a staying seat carries `noticeSeenAt` from THIS read. Under READ
-      // COMMITTED a `markSeatNoticeSeen` committed after a plain read would be overwritten with null; the row lock makes its UPDATE
-      // wait (and then find the old row gone) instead of racing, and a mark committed before is in this read.
-      .for("update");
-    const kept = new Map(before.map((s) => [s.userId, s]));
-    // A staying seat's ask counts only when it names a deck other than the one held: null, or the same deck, keeps the
-    // seat untouched (its deck is not re-checked, so a friend's deck hidden since they sat is not refused by a resend).
-    const members = await tx
-      .select({ userId: socialProfiles.userId, publicId: socialProfiles.publicId })
-      .from(socialProfiles)
-      .where(inArray(socialProfiles.publicId, asks.map((a) => a.member)));
-    const userOf = new Map(members.map((m) => [m.publicId, m.userId]));
-    const checked = asks.map((a) => (kept.get(userOf.get(a.member) ?? "")?.deckId === a.deck ? { ...a, deck: null } : a));
-    const seats = await resolveSeatsIn(tx, viewerId, found.podId, checked);
-    if (typeof seats === "string") return { kind: "refused", reason: seats } as const;
-    // A new or re-picked seat's stamp, read BEFORE the delete below empties the table it is measured against.
-    const { rows: stamp } = await tx.execute<{ ms: string }>(sql`select round(extract(epoch from ${nextChange(tableId)}) * 1000)::bigint::text as ms`);
-    const joinedAt = new Date(Number(stamp[0].ms));
-    await tx.delete(ruleZeroSeats).where(eq(ruleZeroSeats.tableId, tableId));
-    await tx.insert(ruleZeroSeats).values(seats.map((s, i) => {
-      const stay = kept.get(s.userId);
-      if (!stay) return { tableId, userId: s.userId, seat: i + 1, deckId: s.deckId, changedAt: joinedAt, noticeSeenAt: null };
-      // `checked` nulled every ask that keeps the seat, so a deck here is a re-pick `resolveSeatsIn` allowed.
-      return s.deckId === null
-        ? { tableId, userId: s.userId, seat: i + 1, deckId: stay.deckId, changedAt: stay.changedAt, noticeSeenAt: stay.noticeSeenAt }
-        : { tableId, userId: s.userId, seat: i + 1, deckId: s.deckId, changedAt: joinedAt, noticeSeenAt: stay.noticeSeenAt };
-    }));
-    // A stored result stays through a reseat: it names the players who played, at the seats they played (ruling (b)).
-    // Only a NEW seat is pushed: a player who stays, changes seat or is removed gets no push (brief state 12). A re-picked
-    // deck takes a new `changed_at` over the kept `noticeSeenAt`, so its seat reads "changed" in the app, as `setSeatDeck` does.
-    notified.push(...await queueSeatPushes(tx, tableId, viewerId, seats.filter((s) => !kept.has(s.userId)).map((s) => s.userId), new Date()));
-    const gone = before.map((s) => s.userId).filter((u) => !seats.some((s) => s.userId === u));
-    if (gone.length > 0) await tx.delete(ruleZeroSeen).where(and(eq(ruleZeroSeen.tableId, tableId), inArray(ruleZeroSeen.userId, gone)));
-    return { kind: "reseated" } as const;
+    return reseatIn(tx, viewerId, tableId, found.podId, asks, notified);
   });
   kickSeated(notified);
   return result;
+}
+
+/**
+ * A reseat under the table's outer lock (its pod row, or a friends table's setter lock): the table, re-read under its own
+ * lock, then the seats. The table row is the lock every seat writer takes (`setSeatDeck` too), so no swap lands between
+ * the read of the seats below and their re-write.
+ */
+async function reseatIn(tx: Tx, viewerId: string, tableId: string, podId: string | null, asks: readonly SeatAsk[], notified: string[]): Promise<ReseatResult> {
+  const [table] = await tx
+    .select({ id: ruleZeroTables.id })
+    .from(ruleZeroTables)
+    .where(and(eq(ruleZeroTables.id, tableId), eq(ruleZeroTables.setBy, viewerId), tableOpen))
+    .for("update");
+  if (!table) return { kind: "refused", reason: "notFound" };
+  if (podId !== null && !(await isMemberIn(tx, podId, viewerId))) return { kind: "refused", reason: "notInPod" };
+  // The seated decks FOR KEY SHARE before the seats are read, the order a deck delete takes them (deck, then its
+  // `set null` on the seat): a delete in flight is waited out here and its `set null` is then in the read below,
+  // so a staying seat is never re-written naming a deck that is gone.
+  await tx.execute(sql`
+    select d.id from ${decks} d join ${ruleZeroSeats} s on s.deck_id = d.id
+    where s.table_id = ${tableId} order by d.id for key share of d`);
+  const before = await tx
+    .select({ userId: ruleZeroSeats.userId, deckId: ruleZeroSeats.deckId, changedAt: ruleZeroSeats.changedAt, noticeSeenAt: ruleZeroSeats.noticeSeenAt })
+    .from(ruleZeroSeats)
+    .where(eq(ruleZeroSeats.tableId, tableId))
+    // FOR UPDATE: the seats are deleted and re-written below, so a staying seat carries `noticeSeenAt` from THIS read. Under READ
+    // COMMITTED a `markSeatNoticeSeen` committed after a plain read would be overwritten with null; the row lock makes its UPDATE
+    // wait (and then find the old row gone) instead of racing, and a mark committed before is in this read.
+    .for("update");
+  const kept = new Map(before.map((s) => [s.userId, s]));
+  // A staying seat's ask counts only when it names a deck other than the one held: null, or the same deck, keeps the
+  // seat untouched (its deck is not re-checked, so a friend's deck hidden since they sat is not refused by a resend).
+  const members = await tx
+    .select({ userId: socialProfiles.userId, publicId: socialProfiles.publicId })
+    .from(socialProfiles)
+    .where(inArray(socialProfiles.publicId, asks.map((a) => a.member)));
+  const userOf = new Map(members.map((m) => [m.publicId, m.userId]));
+  const checked = asks.map((a) => (kept.get(userOf.get(a.member) ?? "")?.deckId === a.deck ? { ...a, deck: null } : a));
+  const seats = await resolveSeatsIn(tx, viewerId, podId, checked);
+  if (typeof seats === "string") return { kind: "refused", reason: seats };
+  // A new or re-picked seat's stamp, read BEFORE the delete below empties the table it is measured against.
+  const { rows: stamp } = await tx.execute<{ ms: string }>(sql`select round(extract(epoch from ${nextChange(tableId)}) * 1000)::bigint::text as ms`);
+  const joinedAt = new Date(Number(stamp[0].ms));
+  await tx.delete(ruleZeroSeats).where(eq(ruleZeroSeats.tableId, tableId));
+  await tx.insert(ruleZeroSeats).values(seats.map((s, i) => {
+    const stay = kept.get(s.userId);
+    if (!stay) return { tableId, userId: s.userId, seat: i + 1, deckId: s.deckId, changedAt: joinedAt, noticeSeenAt: null };
+    // `checked` nulled every ask that keeps the seat, so a deck here is a re-pick `resolveSeatsIn` allowed.
+    return s.deckId === null
+      ? { tableId, userId: s.userId, seat: i + 1, deckId: stay.deckId, changedAt: stay.changedAt, noticeSeenAt: stay.noticeSeenAt }
+      : { tableId, userId: s.userId, seat: i + 1, deckId: s.deckId, changedAt: joinedAt, noticeSeenAt: stay.noticeSeenAt };
+  }));
+  // A stored result stays through a reseat: it names the players who played, at the seats they played (ruling (b)).
+  // Only a NEW seat is pushed: a player who stays, changes seat or is removed gets no push (brief state 12). A re-picked
+  // deck takes a new `changed_at` over the kept `noticeSeenAt`, so its seat reads "changed" in the app, as `setSeatDeck` does.
+  notified.push(...await queueSeatPushes(tx, tableId, viewerId, seats.filter((s) => !kept.has(s.userId)).map((s) => s.userId), new Date()));
+  const gone = before.map((s) => s.userId).filter((u) => !seats.some((s) => s.userId === u));
+  if (gone.length > 0) await tx.delete(ruleZeroSeen).where(and(eq(ruleZeroSeen.tableId, tableId), inArray(ruleZeroSeen.userId, gone)));
+  return { kind: "reseated" };
 }
 
 /**
@@ -352,10 +450,11 @@ export async function setSeatDeck(viewerId: string, tableId: unknown, deckId: un
   return db.transaction(async (tx) => {
     // Pod, then table, then deck: the order setup, a reseat and the account purge take them, so a swap racing its
     // own player's purge queues on the pod rather than holding the table while the purge holds the deck.
-    const [found] = await tx.select({ podId: ruleZeroTables.podId }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId));
-    // A pod-less table has no pod row to lock; its own seat writes arrive with the friends table's setup.
-    if (!found || found.podId === null) return "refused";
-    await tx.select({ id: pods.id }).from(pods).where(eq(pods.id, found.podId)).for("update");
+    const [found] = await tx.select({ podId: ruleZeroTables.podId, setBy: ruleZeroTables.setBy }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId));
+    if (!found) return "refused";
+    // A pod-less table's setter lock stands where the pod row does (`friendsTableLock`).
+    if (found.podId === null) await tx.execute(friendsTableLock(found.setBy));
+    else await tx.select({ id: pods.id }).from(pods).where(eq(pods.id, found.podId)).for("update");
     const [table] = await tx.select({ id: ruleZeroTables.id }).from(ruleZeroTables).where(eq(ruleZeroTables.id, tableId)).for("update");
     if (!table) return "refused";
     if (deckId !== null) {
@@ -431,8 +530,8 @@ export function openTablesQuery(viewerId: string, q: Reader = db) {
   return q
     .select({
       tableId: ruleZeroTables.id,
-      // The pod's own id, from the inner join: a pod-less (friends) table is left off this card until life tracker entry A3
-      // gives it its own row.
+      // The pod's own id, from the inner join: Home's table card groups by pod, so a pod-less (friends) table is never on
+      // it (life tracker entry readiness F3). Its players reach it from the tracker, not this card.
       podId: pods.id,
       podName: pods.name,
       closesAt: ruleZeroTables.expiresAt,
@@ -638,6 +737,57 @@ function withSetupArt<T extends PodSetup>(setup: T, art: ReadonlyMap<string, Dec
 /** The pod's members as setup offers them, for a viewer who is one of them; empty otherwise. */
 export async function podSetupMembers(viewerId: string, podId: unknown): Promise<SetupMember[]> {
   return (await podSetup(viewerId, podId))?.members ?? [];
+}
+
+/** A friend as the Who's playing sheet seats them (`SheetFriend`, B1's shape): face, shared decks, and the deck they start on. */
+export type FriendsSetupFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SetupDeck[]; start: string | null };
+
+/**
+ * The viewer's friends' decks for the sheet, newest first: only through the viewer's own friend link, each under its
+ * owner's deck rules (`pickerSeesDeck`, as the game log's picker and pod setup list a friend's). Raw and aliased.
+ */
+export function friendsSetupDecksQuery(viewerId: string) {
+  return sql`
+    select sp.public_id as "publicId", d.id as "deckId", d.name, c.name as "commanderName", c.art_crop_uri as "artCropUri",
+      (select max(g.played_at) from ${deckGames} g where g.deck_id = d.id) as "lastPlayed", d.last_edited_at as "lastEdited"
+    from ${friendLinks} fl
+    join ${socialProfiles} sp on sp.user_id = fl.friend_user_id
+    join ${decks} d on d.user_id = fl.friend_user_id
+    join ${cards} c on c.oracle_id = d.commander_oracle_id
+    left join ${userPrefs} up on up.user_id = d.user_id
+    where fl.user_id = ${viewerId} and not d.hidden_from_friends and coalesce(up.friends_see_decks, true)
+    order by sp.public_id, d.created_at desc, d.id`;
+}
+
+/**
+ * The friends a friends table can seat (life tracker entry A3, B2's source): every current friend of the viewer, by
+ * name, with the decks they share and their profile commander's art. The viewer's own decks are /play's own list.
+ */
+export async function friendsSetup(viewerId: string): Promise<FriendsSetupFriend[]> {
+  const read = await db.transaction(async (tx) => {
+    const friends = await tx
+      .select({ publicId: socialProfiles.publicId, displayName: socialProfiles.displayName, ...commanderColumns })
+      .from(friendLinks)
+      .innerJoin(socialProfiles, eq(socialProfiles.userId, friendLinks.friendUserId))
+      .leftJoin(commanderCard, eq(commanderCard.oracleId, socialProfiles.commanderOracleId))
+      .leftJoin(facePrinting, faceJoin)
+      .where(eq(friendLinks.userId, viewerId));
+    const { rows } = await tx.execute<SetupDeckRow>(friendsSetupDecksQuery(viewerId));
+    return { friends, rows };
+  }, { isolationLevel: "repeatable read" });
+  const byFriend = new Map<string, SetupDeckRow[]>();
+  for (const d of read.rows) byFriend.set(d.publicId, [...(byFriend.get(d.publicId) ?? []), d]);
+  const art = await ownedDeckArt(viewerId, read.rows.map((d) => d.deckId));
+  return sortFriends(read.friends).map((f) => {
+    const listed = byFriend.get(f.publicId) ?? [];
+    return {
+      publicId: f.publicId,
+      displayName: named(f.displayName),
+      art: toCommander(f)?.artCropUri ?? null,
+      decks: listed.map((d) => ({ deckId: d.deckId, name: named(d.name), commanderName: d.commanderName, artCropUri: art.get(d.deckId)?.commander ?? d.artCropUri })),
+      start: startDeck(listed),
+    };
+  });
 }
 
 /** A seat as `Seats` reopens it: its player, and the deck they sit with (any seat's, as the table shows it). */

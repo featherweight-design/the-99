@@ -3,8 +3,8 @@
 // answers, including a table expiring between two reads.
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { tableEnded, tableKept, tableLoggable, tableOpen, tablePastKept } from "./rule-zero-open";
-import { closeTableWhere, closeTable, markSeen, openTablesQuery, podSetup, tableFacesQuery, podSetupMembers, reseatTable, setSeatDeck, setTable, setupDecksQuery, startDeck, tableSetup } from "./rule-zero";
+import { friendsTableLock, tableEnded, tableKept, tableLoggable, tableOpen, tablePastKept } from "./rule-zero-open";
+import { closeTableWhere, closeTable, friendsSetupDecksQuery, markSeen, openTablesQuery, podSetup, tableFacesQuery, podSetupMembers, reseatTable, setSeatDeck, setTable, setupDecksQuery, startDeck, tableSetup } from "./rule-zero";
 
 const VIEWER = "user_viewer";
 const POD = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -27,6 +27,29 @@ describe("openTablesQuery", () => {
     expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
     expect(q.sql).not.toContain("viewer_in");
     expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER]);
+  });
+
+  it("inner-joins the table's pod, so Home's table card never lists a pod-less (friends) table (readiness F3)", () => {
+    expect(q.sql).toContain(`inner join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+  });
+});
+
+describe("a friends table's setup and lock (life tracker entry A3)", () => {
+  const dialect = new PgDialect();
+
+  it("lists only the viewer's friends' decks, each friend's hidden decks and switched-off sharing left out, qualified", () => {
+    const q = dialect.sqlToQuery(friendsSetupDecksQuery(VIEWER));
+    expect(flat(q.sql)).toContain('from "friend_links" fl join "social_profiles" sp on sp.user_id = fl.friend_user_id join "decks" d on d.user_id = fl.friend_user_id');
+    expect(q.sql).toContain("where fl.user_id = $1 and not d.hidden_from_friends and coalesce(up.friends_see_decks, true)");
+    expect(q.sql).toContain('(select max(g.played_at) from "deck_games" g where g.deck_id = d.id)');
+    expect(q.sql).toContain("order by sp.public_id, d.created_at desc, d.id");
+    expect(q.params).toEqual([VIEWER]);
+  });
+
+  it("locks on the setter's account id, bound, never on a client string", () => {
+    const q = dialect.sqlToQuery(friendsTableLock(VIEWER));
+    expect(q.sql).toBe("select pg_advisory_xact_lock(hashtextextended($1, 0))");
+    expect(q.params).toEqual([`rule_zero_friends:${VIEWER}`]);
   });
 });
 

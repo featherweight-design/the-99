@@ -128,7 +128,12 @@ export type SeatState =
   /** Legal, with a reading of the list as it is. */
   | { kind: "fresh" }
   /** Legal, with a reading from before its last change: kept, and marked so. */
-  | { kind: "stale" };
+  | { kind: "stale" }
+  /**
+   * A seated non-friend at a pod-less table (life tracker entry ruling b): initials only and no state line, whether or
+   * not they have picked a deck, so the state never says which. Never compared.
+   */
+  | { kind: "hidden" };
 
 export type SeatDeck = {
   /** `deckLegality(head).built`: the body's cards, commanders excluded. */

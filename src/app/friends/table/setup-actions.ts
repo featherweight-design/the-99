@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { requireUserId } from "../../../lib/auth";
 import { setterZone } from "../../../lib/rule-zero/rules";
-import { closeTable, podSetup, reseatTable, setTable, tableSetup, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
+import { closeTable, friendsSetup, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
 
 export type SetupOutcome = { ok: true; tableId: string } | { ok: false; reason: "occupied" | "refused" };
 
@@ -59,4 +59,23 @@ export async function closeTableAction(tableId: unknown): Promise<{ ok: boolean 
   revalidatePath("/friends");
   revalidatePath("/friends/table/[id]", "page");
   return { ok: true };
+}
+
+/** The friends the reader can seat at a friends table (life tracker entry A3), for the Who's playing sheet. */
+export async function loadFriendsSetupAction(): Promise<FriendsSetupFriend[]> {
+  const userId = await requireUserId();
+  return friendsSetup(userId);
+}
+
+/**
+ * Set the reader's friends table (a pod-less table), or reseat the one already open. `seats` are the sheet's picks with
+ * its guests left out (guests never reach the server); `timeZone` as `setTableAction` takes it.
+ */
+export async function setFriendsTableAction(seats: unknown, timeZone?: unknown): Promise<SetupOutcome> {
+  const userId = await requireUserId();
+  const result = await setFriendsTable(userId, seats, setterZone(timeZone, (await headers()).get("x-vercel-ip-timezone")));
+  if (result.kind !== "set") return { ok: false, reason: "refused" };
+  revalidatePath("/");
+  revalidatePath("/friends/table/[id]", "page");
+  return { ok: true, tableId: result.tableId };
 }

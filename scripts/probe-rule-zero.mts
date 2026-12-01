@@ -3,7 +3,8 @@
 // member and a member who left the pod read; a seat's own deck and `on delete set null`; `markSeen` keeping a swap
 // that landed after its snapshot; the setter's reseat and its re-pick of a staying seat's deck; Home's read dropping a table the moment it expires, with no
 // write between the two reads; and the account purge removing all three tables' rows and closing a table it leaves
-// with one seat.
+// with one seat. A friends table (life tracker entry A3): its setup, reseat in place, one open per setter under two
+// setups at once, the keep-window delete, Home's card leaving it off, and the purge racing a swap at one.
 //
 // It WRITES, so it refuses staging, production and local-dev by `neon.branch_id` (`assertScratchBranch`): run it on a
 // scratch branch made from local-dev. Its accounts are made-up per-run ids, and it removes every row it wrote, in a
@@ -257,7 +258,9 @@ async function main() {
     await sleep(2500);
     check("and gone after, with no write between", !(await loadHomeTables(A)).some((t) => t.tableId === T3));
     const P3b = await rz.setTable(A, P3, [seat(pub[A]), seat(pub[B])], ZONE);
-    check("the pod's next setup deletes its expired table", P3b.kind === "set" && (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${T3}`)) === 0);
+    // An ended table is kept a week past its morning (tablePastKept, #3140), so the next setup opens a new one beside it.
+    check("the pod's next setup opens a new table and keeps the expired one", P3b.kind === "set" && P3b.tableId !== T3
+      && (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${T3}`)) === 1);
 
     // The table read (PR 2b). A legal deck is 99 Plains under a commander; A is everyone's friend, B and C are not friends.
     const { rows: basics } = await db.execute<{ oracle_id: string; name: string }>(sql`
@@ -359,6 +362,45 @@ async function main() {
     await db.execute(sql`update rule_zero_tables set expires_at = now() - interval '1 second' where id = ${T7}`);
     check("an expired table reads null", (await loadTable(A, T7)) === null);
 
+    // A friends table (life tracker entry A3): a pod-less table for the setter and their friends, one open per setter.
+    const you = (d: string | null = null) => ({ kind: "you", deck: d });
+    const fr = (u: string, d: string | null = null) => ({ kind: "friend", publicId: pub[u], deck: d });
+    const fSetup = await rz.friendsSetup(A);
+    const fB = fSetup.find((f) => f.publicId === pub[B]);
+    check("friends setup lists every friend of the setter", [B, C, D, E, X].every((u) => fSetup.some((f) => f.publicId === pub[u])) && fSetup.length === 5, String(fSetup.length));
+    check("friends setup lists a friend's decks and starts on the one played last", fB?.decks.some((d) => d.deckId === deckB) === true && fB?.start === deckB);
+    check("a friends table refuses a seat who is not the setter's friend",
+      JSON.stringify(await rz.setFriendsTable(B, [you(), fr(C)], ZONE)) === JSON.stringify({ kind: "refused", reason: "notMember" }));
+    check("a friends table refuses a friend's deck that is not theirs",
+      JSON.stringify(await rz.setFriendsTable(A, [you(), fr(B, deckC)], ZONE)) === JSON.stringify({ kind: "refused", reason: "deck" }));
+    const F1 = await rz.setFriendsTable(A, [you(deckA), fr(B, deckB), fr(C)], ZONE);
+    check("sets a friends table with no pod", F1.kind === "set"
+      && (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${F1.kind === "set" ? F1.tableId : null} and pod_id is null`)) === 1);
+    if (F1.kind !== "set") throw new Error("friends table refused");
+    const F2 = await rz.setFriendsTable(A, [you(deckA), fr(B)], ZONE);
+    check("a second setup reseats the open friends table in place", F2.kind === "set" && F2.tableId === F1.tableId);
+    const fSeats = await seatsOf(F1.tableId);
+    check("the reseat drops C and keeps B's deck", fSeats.length === 2 && fSeats[1]?.user_id === B && fSeats[1]?.deck_id === deckB, JSON.stringify(fSeats.map((r) => r.user_id)));
+    const homeA = await rz.openTablesQuery(A);
+    check("Home's table card leaves the friends table off (F3)", !homeA.some((t) => t.tableId === F1.tableId));
+    const racedF = await Promise.all([rz.setFriendsTable(A, [you(), fr(D)], ZONE), rz.setFriendsTable(A, [you(), fr(E)], ZONE)]);
+    check("two setups at once leave one open friends table", racedF.every((r) => r.kind === "set" && r.tableId === F1.tableId)
+      && (await count(sql`select count(*)::int as n from rule_zero_tables where set_by = ${A} and pod_id is null and closed_at is null and expires_at > now()`)) === 1);
+    // F2: a friends table past its keep window goes at the next setup; a kept one stays.
+    await db.execute(sql`update rule_zero_tables set expires_at = now() - interval '8 days' where id = ${F1.tableId}`);
+    const F3 = await rz.setFriendsTable(A, [you(), fr(B)], ZONE);
+    check("an ended friends table past its keep window is deleted at the next setup", F3.kind === "set" && F3.tableId !== F1.tableId
+      && (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${F1.tableId}`)) === 0);
+    if (F3.kind !== "set") throw new Error("friends table refused");
+    await db.execute(sql`update rule_zero_tables set expires_at = now() - interval '1 day' where id = ${F3.tableId}`);
+    const F4 = await rz.setFriendsTable(A, [you(), fr(B), fr(X)], ZONE);
+    check("an ended friends table inside its keep window stays", F4.kind === "set" && F4.tableId !== F3.tableId
+      && (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${F3.tableId}`)) === 1);
+    if (F4.kind !== "set") throw new Error("friends table refused");
+    // X's seat swap at the friends table racing the friends table's reseat: both take A's lock, no deadlock.
+    const [swapF, reseatF] = await Promise.allSettled([rz.setSeatDeck(B, F4.tableId, deckB), rz.setFriendsTable(A, [you(), fr(B), fr(X)], ZONE)]);
+    check("a seat swap racing a friends reseat finishes", swapF.status === "fulfilled" && reseatF.status === "fulfilled");
+
     // The purge: X sits at a two-seat table (it closes), set a table (it goes), and sits at a three-seat one (it stays).
     const P4 = await pod(A, "Two", [X]);
     const P5 = await pod(A, "X sets", [B, X]);
@@ -369,18 +411,20 @@ async function main() {
     if (t4.kind !== "set" || t5.kind !== "set" || t6.kind !== "set") throw new Error("purge fixtures refused");
     // The account's own swap and acknowledgement racing its purge: no deadlock, and nothing of it survives.
     const deckX = await deck(X, "Xi's deck");
-    const [raceSwapX, racePurgeX, raceSeenX] = await Promise.allSettled([
+    const [raceSwapX, racePurgeX, raceSeenX, raceFriendsX] = await Promise.allSettled([
       rz.setSeatDeck(X, t6.tableId, deckX),
       purgeAccount(X),
       rz.markSeen(X, t6.tableId, new Date()),
+      rz.setSeatDeck(X, F4.tableId, deckX),
     ]);
-    check("a swap and an acknowledgement racing the purge finish", [raceSwapX, racePurgeX, raceSeenX].every((r) => r.status === "fulfilled"),
-      [raceSwapX, racePurgeX, raceSeenX].map((r) => (r.status === "rejected" ? String(r.reason) : "ok")).join(" | "));
+    check("a swap and an acknowledgement racing the purge finish", [raceSwapX, racePurgeX, raceSeenX, raceFriendsX].every((r) => r.status === "fulfilled"),
+      [raceSwapX, racePurgeX, raceSeenX, raceFriendsX].map((r) => (r.status === "rejected" ? String(r.reason) : "ok")).join(" | "));
     check("the purge leaves no seat of the account", (await count(sql`select count(*)::int as n from rule_zero_seats where user_id = ${X}`)) === 0);
     check("the purge leaves no seen row of the account", (await count(sql`select count(*)::int as n from rule_zero_seen where user_id = ${X}`)) === 0);
     check("the purge deletes a table the account set", (await count(sql`select count(*)::int as n from rule_zero_tables where set_by = ${X}`)) === 0);
     check("the purge closes a table it leaves with one seat", (await count(sql`select count(*)::int as n from rule_zero_tables where id = ${t4.tableId}`)) === 0);
     check("a table left with two seats stays", (await seatsOf(t6.tableId)).length === 2);
+    check("the purge takes X's seat at a friends table, which stays with two", (await seatsOf(F4.tableId)).length === 2);
   } finally {
     const who = sql`(${A}, ${B}, ${C}, ${D}, ${E}, ${X})`;
     await db.execute(sql`delete from rule_zero_tables where set_by in ${who}`);

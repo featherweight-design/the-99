@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { ON_THE_SPOT_MAX, closedHow, grantNamesSeen, loadTable, ownDecksQuery, readOnTheSpot, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
+import { ON_THE_SPOT_MAX, closedHow, grantNamesSeen, loadTable, ownDecksQuery, readOnTheSpot, seatChangedAt, seatOpening, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
 
 const VIEWER = "user_viewer";
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -189,5 +189,26 @@ describe("grantNamesSeen", () => {
     expect(grantNamesSeen({ ...row, setterFriend: "user_colin", closerFriend: "user_colin" }, "user_v")).toMatchObject({ setByName: "Colin Ode", closerName: "Colin Ode" });
     expect(grantNamesSeen({ ...row, podId: "d0000000-0000-4000-8000-000000000001" }, "user_v").setByName).toBe("Colin Ode");
     expect(grantNamesSeen({ ...row, closedBy: null, closerName: null }, "user_v").closerName).toBeNull();
+  });
+});
+
+describe("seatOpening (ruling b)", () => {
+  const POD = "d0000000-0000-4000-8000-000000000001";
+  const stranger = { podId: null, userId: "user_max", friend: null };
+  it("draws a non-friend at a pod-less table hidden whether or not they have picked a deck", () => {
+    expect(seatOpening({ ...stranger, deckId: null }, VIEWER)).toBe("hidden");
+    expect(seatOpening({ ...stranger, deckId: "deck_max" }, VIEWER)).toBe("hidden");
+  });
+  it("never tells the viewer when a hidden seat changed", () => {
+    const at = new Date("2026-12-01T20:00:00Z");
+    expect(seatChangedAt({ ...stranger, deckId: "deck_max", changedAt: at }, VIEWER)).toEqual(new Date(0));
+    expect(seatChangedAt({ ...stranger, friend: "user_max", deckId: "deck_max", changedAt: at }, VIEWER)).toBe(at);
+    expect(seatChangedAt({ ...stranger, podId: POD, deckId: null, changedAt: at }, VIEWER)).toBe(at);
+  });
+  it("grades or waits on every other seat", () => {
+    expect(seatOpening({ ...stranger, friend: "user_max", deckId: null }, VIEWER)).toBe("waiting");
+    expect(seatOpening({ ...stranger, friend: "user_max", deckId: "deck_max" }, VIEWER)).toBe("deck");
+    expect(seatOpening({ ...stranger, podId: POD, deckId: null }, VIEWER)).toBe("waiting");
+    expect(seatOpening({ ...stranger, userId: VIEWER, deckId: "deck_v" }, VIEWER)).toBe("deck");
   });
 });
