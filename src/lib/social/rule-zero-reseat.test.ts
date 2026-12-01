@@ -218,10 +218,10 @@ describe("setFriendsTable", () => {
     expect(await setFriendsTable("setter", [you(), { kind: "guest", key: "g", name: "Sam" }], "UTC")).toEqual(refused);
     expect(await setFriendsTable("setter", [you(), friend("nope")], "UTC")).toEqual(refused);
     expect(await setFriendsTable("setter", [you("nope"), friend(P_STAY)], "UTC")).toEqual(refused);
-    // Six seats at most (the tracker's own), the viewer's among them.
-    const five = ["1", "2", "3", "4", "5"].map((d) => friend(`${d}${P_STAY.slice(1)}`));
-    expect(await setFriendsTable("setter", [you(), ...five.slice(0, 4)], "UTC")).not.toEqual(refused);
-    expect(await setFriendsTable("setter", [you(), ...five], "UTC")).toEqual(refused);
+    // Six seats at most (F6, the tracker's own), the viewer's among them: six read on, seven refuse before any lock.
+    const six = ["1", "2", "3", "4", "5", "6"].map((d) => friend(`${d}${P_STAY.slice(1)}`));
+    expect(await setFriendsTable("setter", [you(), ...six.slice(0, 5)], "UTC")).not.toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), ...six], "UTC")).toEqual(refused);
     expect(f.locks.filter((l) => l.startsWith("advisory"))).toHaveLength(1);
   });
 
@@ -257,6 +257,17 @@ describe("setFriendsTable", () => {
     const f = fakeTx([[{ publicId: P_SETTER }]]);
     expect(await setFriendsTable("setter", [you(), friend(P_SETTER)], "UTC")).toEqual({ kind: "refused", reason: "invalid" });
     expect(f.inserts).toEqual([]);
+  });
+
+  it("sets a new table when the open one closed between the lookup and the reseat", async () => {
+    const f = fakeTx([
+      [{ publicId: P_SETTER }], [{ id: TABLE }],
+      [],
+      [profile("setter", P_SETTER), profile("friend", P_STAY)],
+      [{ userId: "friend" }],
+    ]);
+    expect(await setFriendsTable("setter", [you(), friend(P_STAY)], "UTC")).toEqual({ kind: "set", tableId: TABLE });
+    expect(f.inserts.find((w) => w.table === ruleZeroTables)!.values).toMatchObject({ podId: null, setBy: "setter" });
   });
 
   it("reseats the setter's open friends table in place: one open table per setter, the staying seat's notice kept", async () => {

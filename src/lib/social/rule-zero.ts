@@ -16,8 +16,9 @@
  * never be picked over a new open table.
  *
  * **One open friends table per setter** (life tracker entry A3) is the same rule for a pod-less table, in
- * `setFriendsTable`, under the setter's advisory lock (`friendsTableLock`), which every pod-less write takes where a pod
- * table's writes take the pod row; that setup also deletes the setter's own friends tables past their keep window.
+ * `setFriendsTable`, under the setter's advisory lock (`friendsTableLock`), which every pod-less write but the close takes
+ * where a pod table's writes take the pod row (a close only ends a table, so a setup that finds it gone sets a new one);
+ * that setup also deletes the setter's own friends tables past their keep window.
  *
  * Nothing returned carries a Clerk id or another player's deck id (decision 5). Setup addresses every pod member by
  * `publicId`, the client-safe id, because it seats them; a player's face here is a display name and a commander.
@@ -292,7 +293,10 @@ export async function setFriendsTable(viewerId: string, rawSeats: unknown, timeZ
       .limit(1);
     if (open) {
       const reseated = await reseatIn(tx, viewerId, open.id, null, asks, notified);
-      return reseated.kind === "reseated" ? { kind: "set", tableId: open.id } : { kind: "refused", reason: reseated.reason === "notFound" ? "invalid" : reseated.reason };
+      if (reseated.kind === "reseated") return { kind: "set", tableId: open.id };
+      // `notFound`: the setter closed it (`closeTable` takes no setter lock) or its morning came between the lookup and
+      // `reseatIn`'s FOR UPDATE, so no friends table is open now and this setup sets a new one.
+      if (reseated.reason !== "notFound") return { kind: "refused", reason: reseated.reason };
     }
     const seats = await resolveSeatsIn(tx, viewerId, null, asks);
     if (typeof seats === "string") return { kind: "refused", reason: seats };

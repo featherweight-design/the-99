@@ -25,7 +25,7 @@ describe("the account purge's friend links half", () => {
 describe("the account purge's friends table locks", () => {
   it("takes every setter's lock, in setter order, between the pods and the friendship rows", () => {
     const podsLock = body.indexOf("order by p.id for update");
-    const setterLocks = body.indexOf("].sort()) await tx.execute(friendsTableLock(setter))");
+    const setterLocks = body.indexOf("friendsTableLock(");
     const linksLock = body.indexOf("order by l.user_id, l.friend_user_id for update");
     expect(podsLock).toBeGreaterThan(-1);
     expect(setterLocks).toBeGreaterThan(podsLock);

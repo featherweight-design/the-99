@@ -82,6 +82,6 @@ export function seatDisplayName(r: { podId: string | null; userId: string; frien
  * A pod-less (friends) table's setter lock, the advisory lock that stands where a pod table's pod row does: setup, a
  * reseat, a seat's deck swap and the account purge take it first, before the friendship, deck and table rows, so one
  * setter's tables are written one at a time (one open friends table per setter) and no writer holds a table while
- * another holds what it waits for. Keyed on the setter's account id, never on a client string.
+ * another holds what it waits for. `closeTable` alone skips it: one UPDATE that only ends a table holds nothing else. Keyed on the setter's account id, never on a client string.
  */
 export const friendsTableLock = (setter: string): SQL => sql`select pg_advisory_xact_lock(hashtextextended(${`rule_zero_friends:${setter}`}, 0))`;
