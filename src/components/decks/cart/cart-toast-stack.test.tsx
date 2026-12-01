@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 function Receipt() {
-  return <ToastFrame frameRef={{ current: null }} placement="cart" kind="receipt" title="Sol Ring added · ×1" />;
+  return <ToastFrame onDismiss={() => {}} frameRef={{ current: null }} placement="cart" kind="receipt" title="Sol Ring added · ×1" />;
 }
 const failed = { id: 1, text: "We couldn’t send that." };
 

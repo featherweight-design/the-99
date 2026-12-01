@@ -73,6 +73,7 @@ export function CollectionEditToast() {
           z-layer and would cover its buttons on a phone. Its timer is paused meanwhile. */}
       {toast && !undoing ? (
         <ToastFrame
+          onDismiss={() => setToast(null)}
           frameRef={ref}
           placement={toast.deck ? "deck" : "center"}
           kind={toast.deck ? "receipt" : undefined}

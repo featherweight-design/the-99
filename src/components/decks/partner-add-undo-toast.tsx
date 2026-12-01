@@ -54,6 +54,7 @@ export function PartnerAddUndoToast({
   }
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="status"
       placement="deck"

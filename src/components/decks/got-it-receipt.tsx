@@ -408,6 +408,7 @@ export function GotItReceipt({
   if (phase.k === "failed") {
     return (
       <ToastFrame
+        onDismiss={onExpire}
         frameRef={ref}
         role="alert"
         placement={placement}
@@ -427,6 +428,7 @@ export function GotItReceipt({
   if (phase.k === "undone") {
     return (
       <ToastFrame
+        onDismiss={onExpire}
         frameRef={ref}
         placement={placement}
         kind="receipt"
@@ -438,6 +440,7 @@ export function GotItReceipt({
   return (
     <>
     <ToastFrame
+      onDismiss={onExpire}
       frameRef={ref}
       placement={placement}
       kind="receipt"

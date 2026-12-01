@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mirror = vi.fn();
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: (u: URL) => mirror(String(u)) }));
 
+import { collectionEditCopy } from "../../lib/copy/collection-edit";
+
 const { DeletedGroupToast } = await import("./deleted-group-toast");
 
 beforeEach(() => {
@@ -19,7 +21,7 @@ describe("DeletedGroupToast", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Deleted testers.");
     expect(screen.queryByRole("button", { name: /undo/i })).toBeNull();
     expect(mirror).toHaveBeenCalledWith(`${window.location.origin}/admin/groups?x=1`);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: collectionEditCopy.toast.dismiss }));
     expect(screen.queryByRole("status")).toBeNull();
   });
 

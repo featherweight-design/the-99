@@ -68,6 +68,7 @@ export function SocialToast({
   if (!toast) return null;
   return (
     <ToastFrame
+      onDismiss={onDone}
       key={toast.id}
       frameRef={ref}
       role={role}

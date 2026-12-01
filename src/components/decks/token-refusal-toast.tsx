@@ -29,6 +29,7 @@ export function DeckRefusalToast({ title, detail, kind = "refusal", onDone }: { 
   useDeckAlertClaim(onDone);
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="alert"
       placement="deck"

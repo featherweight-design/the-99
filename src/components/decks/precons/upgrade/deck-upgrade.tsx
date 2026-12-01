@@ -207,6 +207,7 @@ function AppliedToast({ deckId, applied, onDone, onFailed }: { deckId: string; a
 
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       placement="deck"
       kind="receipt"

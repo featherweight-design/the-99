@@ -437,7 +437,6 @@ export const adminCopy = {
       failed: "Couldn’t delete the group. Nothing was deleted.",
       lost: "Lost touch with the server, so the group may be gone. Reload the page before pressing again.",
       toast: (groupName: string) => `Deleted ${groupName}.`,
-      toastDismiss: "Dismiss",
     },
   },
 

@@ -15,8 +15,8 @@ export function CreditsToast({ toast, onDone }: { toast: CreditsToastState | nul
   useEffect(() => restart(), [toast?.id, restart]);
   if (!toast) return null;
   return toast.detail ? (
-    <ToastFrame key={toast.id} frameRef={ref} role="status" placement="center" title={toast.text} detail={toast.detail} />
+    <ToastFrame onDismiss={onDone} key={toast.id} frameRef={ref} role="status" placement="center" title={toast.text} detail={toast.detail} />
   ) : (
-    <ToastFrame key={toast.id} frameRef={ref} role="alert" title={toast.text} />
+    <ToastFrame onDismiss={onDone} key={toast.id} frameRef={ref} role="alert" title={toast.text} />
   );
 }

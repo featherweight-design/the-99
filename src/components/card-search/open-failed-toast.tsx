@@ -8,5 +8,5 @@ import { ToastFrame, useToastClock } from "../collection/edit-toast-frame";
 export function OpenFailedToast({ text, onDone }: { text: string; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useToastClock(ref, true, onDone);
-  return <ToastFrame frameRef={ref} role="alert" placement="center" title={text} />;
+  return <ToastFrame onDismiss={onDone} frameRef={ref} role="alert" placement="center" title={text} />;
 }

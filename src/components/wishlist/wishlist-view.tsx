@@ -103,6 +103,10 @@ export function WishlistView({
     [restart],
   );
 
+  function dismissToast() {
+    setToast(null);
+  }
+
   function dismissStrip() {
     const drawn = shownNotices;
     setDismissed((prev) => new Set([...prev, ...drawn.map(noticeKey)]));
@@ -219,6 +223,7 @@ export function WishlistView({
 
         {toast && (
           <ToastFrame
+            onDismiss={dismissToast}
             frameRef={toastRef}
             role="alert"
             onHold={(kind, on) => (kind === "hover" ? setToastHover : setToastFocus)(on)}

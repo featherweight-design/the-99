@@ -22,6 +22,7 @@ export function GamesFailedToast({ title, onRetry, onDone, kind }: {
   useToastClock(ref, !hover && !focus, onDone);
   return (
     <ToastFrame
+      onDismiss={onDone}
       frameRef={ref}
       role="alert"
       kind={kind}
