@@ -11,9 +11,11 @@
 //   3. Home's "Update collection" ghost link: its track paints, and at DPR 1 it is 2px tall (a
 //      1.5px strip has no whole device pixel there). A screenshot of the button is saved.
 //   4. A kept route (a deck's import page, by its header button, which reports): its own screen
-//      shows and the escalation never does.
-//   5. An inline TEXT link that carries only a PendingReporter (/about's route link to /discover):
-//      a slow press still escalates, and no mark is painted.
+//      shows and the escalation never does. Its "no mark" half needs `next start`, which
+//      prefetches the route's boundary; a dev server never prefetches, so there it prints
+//      NEEDS NEXT START and counts as neither a pass nor a failure.
+//   5. An inline TEXT link that carries only a PendingReporter (a set page's breadcrumb back to
+//      /collection/sets): a slow press still escalates, and no mark is painted.
 //   6. The account menu's About row, whose press unmounts the link: the menu reports the
 //      navigation, so a slow press still escalates.
 //   7. (Retired with the About gate in About visual PR 6b: its dismiss, `Got it`, no longer exists.)
@@ -21,13 +23,15 @@
 //      track paints inside the pressed row at 120ms or later. A screenshot cannot hold it, since
 //      the window between 120ms and the 400ms screen is too short to shoot reliably.
 //
-// Mutations it is built to fail: the shell's <Suspense> removed (check 1 reads no screen), and the
-// 400ms gate set to 0 (check 2 reads the screen before the pip).
+// Mutations it is built to fail: the shell's <Suspense> removed (check 1 reads no screen), the
+// 400ms gate set to 0 (check 2 reads the screen before the pip), and the escalation removed (the
+// provider's timer never sets the screen: checks 2, 5 and 6 read none).
 //
 // Point it at a `next start` on local-dev or a scratch branch, signed in as E2E_AUDIT_USER_EMAIL.
-// It writes that account's About row and nothing else: every entry seen so no sheet covers a page,
-// then one version behind with no entry seen for check 7. The row as it stood before the run is
-// captured first and put back when the run ends. Never production.
+// It writes that account's About row and its page tour marks (stamped for the run, put back after)
+// and nothing else. The About row: every entry seen, so no launch line sits over a press. The row
+// as it stood before the run (`moments_spent` with it) is captured first and put back when the run
+// ends. Never production.
 //
 //   PROBE_BASE=http://localhost:3061 pnpm probe:nav-pending
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -36,7 +40,7 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
-import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
+import { aboutSql, captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -51,6 +55,13 @@ const WIDTHS = [
 ];
 
 let failures = 0;
+// Checks a dev server cannot decide, printed and listed again at the end so a dev run never reads
+// as a whole green. They count as neither a pass nor a failure.
+const unproven = [];
+function needsNextStart(label, why) {
+  unproven.push(label);
+  console.log(` NEEDS NEXT START  ${label} — ${why}`);
+}
 function report(ok, label, detail) {
   if (!ok) failures += 1;
   console.log(`${ok ? " ok " : " FAIL "} ${label}${detail ? ` — ${detail}` : ""}`);
@@ -74,13 +85,44 @@ async function signIn(browser) {
     await window.Clerk.setActive({ session: a.createdSessionId });
     return window.Clerk.user.id;
   }, EMAIL);
-  // Captured BEFORE the first write to it, and put back in the run's `finally`: check 7 sets the
-  // account behind on About, and the dismiss it presses writes the version.
+  // Captured BEFORE the first write to it, and put back in the run's `finally`.
   const aboutRow = await captureAboutSeen(userId);
   await clearAboutSheet(page, userId);
+  const tours = await spendTours(userId);
   const state = await context.storageState();
   await context.close();
-  return { state, userId, aboutRow };
+  return { state, userId, aboutRow, tours };
+}
+
+// The page tours (Home's first run, Collection, the deck page, Commanders, the friends pages) open
+// over a page on its first visit and take the press meant for the page under them. Every tour mark
+// still null is stamped for the run, on the same database as the About row, and the captured marks
+// are put back in the run's `finally`, so the account's tours stand as they did.
+const TOUR_COLUMNS = [
+  "tour_seen_at",
+  "collection_tour_seen_at",
+  "deck_tour_seen_at",
+  "friends_tour_seen_at",
+  "friend_page_tour_seen_at",
+  "commanders_tour_seen_at",
+  "pods_stop_seen_at",
+  "friend_decks_stop_seen_at",
+  "friend_spares_stop_seen_at",
+];
+
+async function spendTours(userId, sql = aboutSql()) {
+  const cols = TOUR_COLUMNS.join(", ");
+  const [before] = await sql.query(`select ${cols} from user_prefs where user_id = $1`, [userId]);
+  if (!before) return null;
+  const set = TOUR_COLUMNS.map((c) => `${c} = coalesce(${c}, now())`).join(", ");
+  await sql.query(`update user_prefs set ${set} where user_id = $1`, [userId]);
+  return { userId, before };
+}
+
+async function restoreTours(capture, sql = aboutSql()) {
+  if (!capture) return;
+  const set = TOUR_COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(", ");
+  await sql.query(`update user_prefs set ${set} where user_id = $1`, [capture.userId, ...TOUR_COLUMNS.map((c) => capture.before[c])]);
 }
 
 // Stamps, from the moment it is armed, the first frame each pending signal is PAINTED: the pip or
@@ -116,12 +158,19 @@ const WATCH = () => {
 
 async function slowPage(context) {
   const page = await context.newPage();
+  // A dev server draws its own overlay (`nextjs-portal`) over the shell's corner, and it takes a
+  // press meant for the account trigger. `next start` draws none, so this changes nothing there.
+  await page.addInitScript(() => {
+    const hide = () => document.head?.insertAdjacentHTML("beforeend", "<style>nextjs-portal{display:none!important}</style>");
+    if (document.head) hide();
+    else document.addEventListener("DOMContentLoaded", hide, { once: true });
+  });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.enable");
   return { page, throttle: (on) => cdp.send("Network.emulateNetworkConditions", on ? SLOW_4G : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }) };
 }
 
-async function run(browser, state, width, userId) {
+async function run(browser, state, width) {
   console.log(`\n${width.label}px`);
   const context = await browser.newContext({ viewport: width.viewport, isMobile: width.isMobile, hasTouch: width.hasTouch, deviceScaleFactor: 1, storageState: state });
   await context.addInitScript(WATCH);
@@ -204,6 +253,9 @@ async function run(browser, state, width, userId) {
     const { page, throttle } = await slowPage(context);
     await page.goto(`${BASE}/decks`, { waitUntil: "networkidle", timeout: 120_000 });
     const deckHref = await page.locator("main li a[href^='/decks/']").first().getAttribute("href");
+    // Visit the kept route once, unthrottled, so a dev server's first-visit compile is not what
+    // the press below waits on.
+    await page.goto(`${BASE}${deckHref}/import`, { waitUntil: "networkidle", timeout: 120_000 });
     await page.goto(`${BASE}${deckHref}`, { waitUntil: "networkidle", timeout: 120_000 });
     const link = page.locator(`main a[href="${deckHref}/import"]`).filter({ visible: true }).first();
     await throttle(true);
@@ -213,26 +265,37 @@ async function run(browser, state, width, userId) {
     await page.waitForTimeout(1_000);
     const nav = await page.evaluate(() => window.__nav);
     report(nav.ownScreen != null, `a kept route (${deckHref}/import) shows its own screen at press`, nav.ownScreen == null ? "none" : `at ${Math.round(nav.ownScreen)}ms`);
-    report(nav.mark == null && nav.overlay == null, "and neither the mark nor the escalation", `mark ${nav.mark == null ? "none" : Math.round(nav.mark) + "ms"}, screen ${nav.overlay == null ? "none" : Math.round(nav.overlay) + "ms"}`);
+    report(nav.overlay == null, "and no escalation", `screen ${nav.overlay == null ? "none" : Math.round(nav.overlay) + "ms"}`);
+    // "No mark" holds only when the route's loading boundary is on hand at press, which `next start`
+    // prefetches for a visible link. A dev server never prefetches (Next's app-router-utils.js:
+    // "Don't prefetch during development"), so its press fetches the boundary over Slow 4G and
+    // the mark paints at ~146ms however warm the route is. On dev the check is reported, not run.
+    const dev = await page.evaluate(() => document.querySelector("script[data-nextjs-dev-overlay]") != null);
+    const markSaw = `mark ${nav.mark == null ? "none" : Math.round(nav.mark) + "ms"}`;
+    if (dev) needsNextStart(`${width.label}px: a kept route draws no mark`, `dev drops prefetch (app-router-utils.js:41); saw ${markSaw}`);
+    else report(nav.mark == null, "and no mark", markSaw);
     await throttle(false);
     await page.close();
   }
 
-  // 5. An inline text link with no mark (PR 2's `PendingReporter`): an About entry's route link
-  //    (plain mono text, no chrome) still escalates to its route's screen, and paints no mark of its
-  //    own. The collection's place tabs are not the subject: they draw their own current-tab rule.
+  // 5. An inline text link with no mark (PR 2's `PendingReporter`): a set page's breadcrumb back
+  //    to /collection/sets (plain mono text, no chrome) still escalates to its route's screen, and
+  //    paints no mark of its own. Both routes are visited first, so a dev server's compile is not
+  //    what is measured.
   {
     const { page, throttle } = await slowPage(context);
-    await page.goto(`${BASE}/about`, { waitUntil: "domcontentloaded", timeout: 120_000 });
-    const link = page.locator('main a[href="/discover"]').filter({ hasText: "/discover", visible: true }).first();
+    await page.goto(`${BASE}/collection/sets`, { waitUntil: "networkidle", timeout: 120_000 });
+    const setHref = await page.locator("main a[href^='/collection/sets/']").first().getAttribute("href");
+    await page.goto(`${BASE}${setHref}`, { waitUntil: "networkidle", timeout: 120_000 });
+    const link = page.locator('main a[href="/collection/sets"]').filter({ visible: true }).first();
     await link.waitFor({ state: "visible", timeout: 120_000 });
     await page.waitForFunction(() => window.next?.router, null, { timeout: 120_000 });
     await throttle(true);
     await page.evaluate(() => window.__navArm());
     await link.click();
-    await page.waitForURL((u) => u.pathname === "/discover", { timeout: 120_000 });
+    await page.waitForURL((u) => u.pathname === "/collection/sets", { timeout: 120_000 });
     const nav = await page.evaluate(() => window.__nav);
-    report(nav.overlay != null && nav.overlay >= 390, "an inline link's slow press escalates to its screen", nav.overlay == null ? "never" : `screen at ${Math.round(nav.overlay)}ms`);
+    report(nav.overlay != null && nav.overlay >= 390, `an inline link's slow press (${setHref} breadcrumb) escalates to its screen`, nav.overlay == null ? "never" : `screen at ${Math.round(nav.overlay)}ms`);
     report(nav.mark == null, "and draws no mark of its own", nav.mark == null ? "" : `mark at ${Math.round(nav.mark)}ms`);
     await throttle(false);
     await page.close();
@@ -263,7 +326,9 @@ async function run(browser, state, width, userId) {
   // 8. A row link's track: pressed on a commander row and a set row, it paints INSIDE that row, at
   //    120ms or later, like the ghost link's in check 3 and the nav slot's pip in check 2.
   for (const [path, selector] of [
-    ["/commanders", "a[href^='/commanders/']"],
+    // The row's stretched link (`commander-row.tsx`), not the place's tab links above the list,
+    // which also start /commanders/ and report without a track of their own.
+    ["/commanders", "a.inset-0[href^='/commanders/']"],
     ["/collection/sets", "a[href^='/collection/sets/']"],
   ]) {
     const { page, throttle } = await slowPage(context);
@@ -316,14 +381,19 @@ async function run(browser, state, width, userId) {
 await clerkSetup();
 const browser = await chromium.launch();
 try {
-  const { state, userId, aboutRow } = await signIn(browser);
+  const { state, aboutRow, tours } = await signIn(browser);
   try {
-    for (const width of WIDTHS) await run(browser, state, width, userId);
+    for (const width of WIDTHS) await run(browser, state, width);
   } finally {
+    await restoreTours(tours);
     await restoreAboutSeen(aboutRow);
   }
 } finally {
   await browser.close();
 }
-console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks passed.");
+console.log(failures ? `\n${failures} check(s) failed.` : "\nAll checks that ran passed.");
+if (unproven.length) {
+  console.log(`\nNOT PROVEN, this is a dev server: ${unproven.length} check(s) need \`next start\`:`);
+  for (const label of unproven) console.log(`  - ${label}`);
+}
 process.exitCode = failures ? 1 : 0;

@@ -3947,3 +3947,26 @@ Fixture: a scratch branch made from local-dev, which the dev server reads, where
 ## probe:receipt-show-all
 
 `pnpm probe:receipt-show-all` (`PROBE_BASE` = a local dev server, `SUMMARY_LONG` = a confirmed upload whose `cleared` list holds more than four rows) presses the import receipt's Show all at 390x844 and 1300x900. It checks that the No longer to buy deck box shows four rows; that Show all follows the row list inside the box's foot band (its own 1px top hairline), next to the section's note; that the control is at least 44px tall at 390 and the 11px mono link at both widths; and that pressing it draws every row, removes the control and leaves no sideways scroll. It is read-only: it signs in as the audit account and loads one receipt. The contact-sheet inventory `collection-refresh-receipt.json` says how to make `SUMMARY_LONG` on a scratch branch. Mutations that fail it: `min-h-[20px]` in place of `min-h-[44px]` on `SHOW_ALL` fails the 44px check at 390, and drawing `more` above the rows in `SectionBox` fails "Show all follows the row list" at both widths.
+
+## probe:nav-pending
+
+`pnpm probe:nav-pending` (`PROBE_BASE`, `E2E_AUDIT_USER_EMAIL`) proves navigation pending and its escalation to the full screen (`src/components/shell/navigation-pending.tsx`), at 1300x900 and 390x844 on Chromium's Slow 4G profile:
+
+1. A direct load streams its screen.
+2. The nav pip paints at 120ms, never before, and the screen is up by about 550ms, never before 400ms. `aria-busy` sits on `<main>` alone, and the screen is a sibling of it. A press lands on the screen, and it is gone after the commit.
+3. Home's "Update collection" ghost link reports, and its track is 2px.
+4. A kept route (`/decks/<id>/import`) shows its own screen at press, with no escalation.
+5. A set page's breadcrumb, a text link that carries only a `PendingReporter`, escalates and draws no mark of its own.
+6. The account menu's About press escalates after the menu closes.
+7. Retired with the About gate in About visual PR 6b.
+8. A commander row's track and a set row's track paint inside their rows.
+
+Needs an engine because every claim is the first painted frame of a signal, timed in the page under a throttled network. The probe writes only the audit account's own `user_prefs` row:
+- the About columns (every entry seen, so no launch line sits over a press), with `moments_spent` captured and put back alongside them;
+- the page tour marks, stamped where null, so no tour scrim takes a press.
+
+Both are captured before the first write and put back in the run's `finally`.
+
+Check 4's "no mark" holds only when the route's loading boundary is prefetched at press, and a dev server never prefetches (Next's `app-router-utils.js`, "Don't prefetch during development"). On a dev server the check prints `NEEDS NEXT START` and is listed under "NOT PROVEN" at the end, counting neither as a pass nor a failure. Prove it against `next start`.
+
+Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalation. Checks 2, 5 and 6 fail.
