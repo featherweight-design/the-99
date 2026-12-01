@@ -128,7 +128,7 @@ export const landingCopy = {
   },
   /**
    * Try it, the live dummy app (public landing, 5l; design handoff `Demo-390` / `Demo-Desktop`). The player is the fixture's
-   * made-up `player` (Wren), named by the caller; every figure is the exported data's own. Nothing here is typed by a
+   * made-up `player` (Chandra), named by the caller; every figure is the exported data's own. Nothing here is typed by a
    * visitor and nothing is saved: the words say so once, at the start.
    */
   demo: {
@@ -166,8 +166,6 @@ export const landingCopy = {
     /** Step 4's note under the list, drawn only when a row is short because another deck holds the player\u2019s one copy: the
      *  card's name (bold) leads, then this. */
     shortNoteRest: (player: string) => ` is short: ${player}\u2019s one copy is in two decks. The first deck to commit keeps it; the other shows it to buy.`,
-    /** The chip on the read-only wish and results of the steps that never take a visitor\u2019s words. */
-    readOnly: "read-only",
     /** The demo's card details: Find a deck is drawn disabled, and this line says who it is for. */
     fitsLocked: "For members: it reads your own decks for where this card fits.",
     /** Step 4's coach where there is no hover (a phone): it rings a card row instead of a mark. */

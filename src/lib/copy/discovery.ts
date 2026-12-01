@@ -309,13 +309,8 @@ export const tourCopy = {
      */
     install: {
       place: 'Install',
-      title: 'Play it from your home screen',
-      body: {
-        safari: 'Install puts The 99 on your home screen: full screen, one tap away, and it can send the alerts you choose.',
-        chrome: 'Install puts The 99 on your home screen: full screen and one tap away. It takes about 10 seconds.',
-        firefox: 'Install puts The 99 on your home screen: full screen and one tap away. It takes about 10 seconds.',
-        android: 'Install puts The 99 on your home screen: full screen and one tap away. Your phone asks once.',
-      },
+      title: 'Access from your home screen',
+      body: 'Installing The 99 on your home screen gives you a faster, full screen experience.',
     },
   },
 } as const;

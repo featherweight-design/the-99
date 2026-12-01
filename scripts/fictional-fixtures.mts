@@ -1,5 +1,5 @@
-// fictional-fixtures — the ONE fixture About's captures and the landing demo are made from: an invented player, Wren
-// Calloway, with a mid-size Commander collection, five decks, a friend, games and an all-decks cart, built from the
+// fictional-fixtures — the ONE fixture About's captures and the landing demo are made from: an invented player, Chandra
+// Nalaar, with a mid-size Commander collection, five decks, a friend, games and an all-decks cart, built from the
 // CATALOG alone. Deterministic: the same catalog and seed give the same ids and the same collection.
 // SCRATCH BRANCH ONLY: `assertScratchBranch` runs before the first write, and stage 0 EMPTIES every user-keyed table for
 // every user, so a scratch branch off local-dev carries no snapshot data. See docs/agents/fictional-fixture.md.

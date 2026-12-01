@@ -4,11 +4,7 @@
 
 import { useId, type KeyboardEvent, type ReactNode } from "react";
 
-import { landingCopy } from "../../../lib/copy/landing";
 import { nextTab } from "./demo-tab-keys";
-
-const CHIP =
-  "inline-flex items-center rounded-[6px] border border-solid border-[color:var(--border-strong)] px-[7px] py-[2px] font-mono text-[10.5px] text-[color:var(--fg-muted)]";
 
 /** What a step or a tab costs, in the landing's own two chips: free in the success hue, a credit in the accent with its diamond. `onAccent` is the chip drawn inside the active (accent-filled) tab, where those hues would vanish. */
 export type Cost = { kind: "free" | "credit"; label: string };
@@ -70,17 +66,11 @@ export function DemoTabs<T extends string>({ tabs, value, onChange, label, child
   );
 }
 
-/** The `read-only` chip, the demo's one word for a control that would be live in the signed-in app. */
-export function ReadOnlyChip() {
-  return <span className={CHIP}>{landingCopy.demo.readOnly}</span>;
-}
-
-/** What a tool is drawn on: the deck's name, and the read-only chip when its presses write nowhere. */
-export function DemoHead({ deckName, readOnly = false, children }: { deckName: string; readOnly?: boolean; children?: ReactNode }) {
+/** What a tool is drawn on: the deck's name. */
+export function DemoHead({ deckName, children }: { deckName: string; children?: ReactNode }) {
   return (
     <p className="m-0 mb-[8px] flex flex-wrap items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
       <span>{deckName}</span>
-      {readOnly ? <ReadOnlyChip /> : null}
       {children}
     </p>
   );

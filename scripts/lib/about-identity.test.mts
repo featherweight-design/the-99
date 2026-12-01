@@ -29,7 +29,7 @@ describe("identityPlan + identityLeftovers", () => {
     expect(plan.trigger).toBe("Account: Ana Ruiz");
     expect(applyPairs("Account: Ana Ruiz", plan.label)).toBe(`Account: ${STAND_IN.name}`);
     expect(applyPairs("Ana Ruiz · ana@example.org", plan.text)).toBe(`${STAND_IN.name} · ${STAND_IN.email}`);
-    expect(plan.chip).toEqual(["AR", "WC"]);
+    expect(plan.chip).toEqual(["AR", "CN"]);
     expect(plan.forbidden).toEqual(expect.arrayContaining(["Ana Ruiz", "ana@example.org", "ana"]));
 
     const clean = { text: `${STAND_IN.name} ${STAND_IN.email} Decks`, attrs: `Account: ${STAND_IN.name}`, chips: [STAND_IN.initials] };
@@ -46,7 +46,7 @@ describe("identityPlan + identityLeftovers", () => {
     expect(plan.nameNode).toEqual([EMAIL_ONLY.email, STAND_IN.name]);
     expect(applyPairs(`Account: ${EMAIL_ONLY.email}`, plan.label)).toBe(`Account: ${STAND_IN.name}`);
     expect(applyPairs(EMAIL_ONLY.email, plan.text)).toBe(STAND_IN.email);
-    expect(plan.chip).toEqual(["H", "WC"]);
+    expect(plan.chip).toEqual(["H", "CN"]);
     expect(plan.forbidden).toEqual(expect.arrayContaining([EMAIL_ONLY.email, "hugh+clerk_test", "clerk_test", "Hugh"]));
     expect(identityLeftovers(plan, { text: STAND_IN.name, attrs: `Account: ${STAND_IN.name}`, chips: [STAND_IN.initials] })).toEqual([]);
     expect(identityLeftovers(plan, { text: "x", attrs: `Account: ${EMAIL_ONLY.email}`, chips: ["H"] })).toEqual([
@@ -57,7 +57,7 @@ describe("identityPlan + identityLeftovers", () => {
 
   it("an account whose initials are the stand-in's own has no chip to swap or check", () => {
     const plan = identityPlan(identityOf({ fullName: "Sky Stone", firstName: "Sky", lastName: "Stone", email: "s@x.io" }));
-    expect(plan.chip).toEqual(["SS", "WC"]);
+    expect(plan.chip).toEqual(["SS", "CN"]);
     const same = identityPlan(identityOf({ fullName: "Wen Cole", firstName: "Wen", lastName: "Cole", email: "s@x.io" }));
     expect(same.chip).toBeNull();
     expect(same.initials).toBeNull();
@@ -89,11 +89,11 @@ describe("identityLeftovers matches whole tokens, and the stand-in is clean", ()
   });
 
   it("an account named like the stand-in is clean on the stand-in itself, and not when it shows its own address", () => {
-    const plan = identityPlan(identityOf({ firstName: "Wren", lastName: "Calloway", fullName: "Wren Calloway", email: "wren.k@x.io" }));
+    const plan = identityPlan(identityOf({ firstName: "Chandra", lastName: "Nalaar", fullName: "Chandra Nalaar", email: "chandra.k@x.io" }));
     expect(identityLeftovers(plan, clean)).toEqual([]);
-    expect(identityLeftovers(plan, { ...clean, attrs: "Account: wren.k@x.io" })).toEqual(["label"]);
+    expect(identityLeftovers(plan, { ...clean, attrs: "Account: chandra.k@x.io" })).toEqual(["label"]);
     // An identity that IS the stand-in's, address and all, has nothing left to find.
-    const twin = identityPlan(identityOf({ firstName: "Wren", lastName: "Calloway", fullName: "Wren Calloway", email: STAND_IN.email }));
+    const twin = identityPlan(identityOf({ firstName: "Chandra", lastName: "Nalaar", fullName: "Chandra Nalaar", email: STAND_IN.email }));
     expect(identityLeftovers(twin, clean)).toEqual([]);
   });
 

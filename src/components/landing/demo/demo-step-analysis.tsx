@@ -55,7 +55,7 @@ export function StepAnalysis({ data }: { data: Projected }) {
   const overview = data.overview;
   return (
     <div data-testid="demo-analysis">
-      <DemoHead deckName={played.deckName} readOnly />
+      <DemoHead deckName={played.deckName} />
       <AnalysisPanel
         state={state}
         onRequest={noop}
@@ -101,7 +101,7 @@ export function StepSuggested({ data }: { data: Projected }) {
   const { state } = suggested;
   return (
     <div data-testid="demo-suggested">
-      <DemoHead deckName={played.deckName} readOnly />
+      <DemoHead deckName={played.deckName} />
       <SuggestedChangesRun
         runId={suggested.runId}
         deckId={suggested.deckId}

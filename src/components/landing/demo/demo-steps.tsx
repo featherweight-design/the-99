@@ -64,7 +64,6 @@ export function StepChoose({ data }: { data: Projected }) {
       <div data-testid="demo-wish" className="rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] p-[12px]">
         <p className="m-0 flex items-center gap-[8px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-muted)]">
           {helpMeChooseCopy.intake.extra.label}
-          <span className="rounded-[6px] border border-solid border-[color:var(--border-strong)] px-[6px] py-[1px] text-[10px] normal-case tracking-normal">{landingCopy.demo.readOnly}</span>
         </p>
         <p className="m-0 mt-[6px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{choose.words}</p>
       </div>

@@ -18,7 +18,7 @@
 // landing haloes (`data-target-halo`), measured, then photographed once the halo is down. A tool with a page of its own
 // is found by its control on that page (`ROUTE_TOOLS`), which is the control its moment anchors.
 //
-// THE IDENTITY: every frame shows the fixture's player (`Wren Calloway`, `wren.calloway@example.com`, a `WC` chip), never the account's own name, address or
+// THE IDENTITY: every frame shows the fixture's player (`Chandra Nalaar`, `chandra.nalaar@example.com`, a `CN` chip), never the account's own name, address or
 // initials (read from Clerk's user and derived as the account control derives them, `scripts/lib/about-identity.mjs`).
 // The page's text, labels and initials chip are rewritten just before each photograph (`disguise`), and a frame that
 // still carries any of them, or whose account control names another identity, fails rather than ships. Clerk's user is
@@ -321,9 +321,9 @@ function routeTools(f) {
 // ── the identity on the page ───────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The identity every shot shows in place of the account's (`STAND_IN`: Wren Calloway, wren.calloway@example.com, WC: the fixture's player): the shots ship
+ * The identity every shot shows in place of the account's (`STAND_IN`: Chandra Nalaar, chandra.nalaar@example.com, CN: the fixture's player): the shots ship
  * publicly. Clerk's user is left alone (other probes sign in as it); the page's copy of it is rewritten just before each
- * photograph, and the reader's social name is the fixture's own (Wren Calloway), so the shell and the Friends frames agree. The REAL identity is read once
+ * photograph, and the reader's social name is the fixture's own (Chandra Nalaar), so the shell and the Friends frames agree. The REAL identity is read once
  * from the signed-in Clerk user and derived as the account control derives it (`identityOf`, held equal to
  * `accountIdentity` by its test), so a full name, its label and its initials chip are replaced as well as the email.
  */

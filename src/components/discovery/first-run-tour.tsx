@@ -25,7 +25,7 @@ import { DEFAULT_THEME } from "../../lib/theme/themes";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { NoteDialog } from "../about/reference/creator-note";
 import { ARRIVE_MS } from "../moments/moments-provider";
-import { holdInstallRowForTour, installAsk, markInstallStopSeen, type InstallKind } from "../pwa/install-ask";
+import { holdInstallRowForTour, installAsk, markInstallStopSeen } from "../pwa/install-ask";
 import { ThemePicker, themeInForce } from "../shell/theme-picker";
 import { TourCard, sameBox, useTourRun } from "../tour/tour-card";
 import { useIsDesktop } from "../ui/use-is-desktop";
@@ -64,9 +64,9 @@ function markSpentHere(account: string | null | undefined) {
  * What a step's card says. The checklist's tour is the shipped copy. The tour taken again on a dashboard (R3·2, plan
  * decision 6) points step 1 at the Collection slot and drops the precon line, and its Commanders body follows the shell's
  * own `locked`: a dashboard with decks and no cards still draws a locked nav, so it keeps the lock sentence, and only an
- * unlocked nav drops it. The Install stop's body follows the slot's ask (`install`).
+ * unlocked nav drops it.
  */
-export function stepCopy(step: Step, mode: TourMode, navLocked: boolean | null, install: InstallKind | null = null) {
+export function stepCopy(step: Step, mode: TourMode, navLocked: boolean | null) {
   const unlocked = navLocked === false;
   switch (step.key) {
     case "collection": {
@@ -79,7 +79,7 @@ export function stepCopy(step: Step, mode: TourMode, navLocked: boolean | null, 
     }
     case "install": {
       const s = c.steps.install;
-      return { place: s.place, title: s.title, body: s.body[install ?? "safari"] };
+      return { place: s.place, title: s.title, body: s.body };
     }
     default:
       return c.steps[step.key];
@@ -283,7 +283,7 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
   const fallback = !rect && step.key !== "install";
   const theme = themeInForce(DEFAULT_THEME);
   const picture = step.picture ? { src: tourPictureSrc(theme, step.picture) } : null;
-  const copy = stepCopy(step, mode, navLocked, ask?.kind ?? null);
+  const copy = stepCopy(step, mode, navLocked);
 
   return (
     <TourCard

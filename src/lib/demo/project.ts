@@ -22,7 +22,7 @@ import type { ResultsPage } from "../intake/rows";
 import type { TrialFigures } from "../intake/trial";
 import { shortName, type ReadDeck } from "../intake/the-read";
 
-/** Step 1, Sam's (Wren's) collection: the first window of the grid, and the two counts the place head prints. */
+/** Step 1, Sam's (Chandra's) collection: the first window of the grid, and the two counts the place head prints. */
 export type DemoCollection = {
   /** Cards owned, copies counted (the grid's `totalCards`). */
   totalCards: number;
