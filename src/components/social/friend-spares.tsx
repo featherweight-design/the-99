@@ -8,6 +8,7 @@
 // (Ask, Ask instead, Ask again, or Requested, Accepted, Declined), the foot line moves behind an ⓘ on the head, and one
 // state sentence sits under the rows. Off, the section is as shipped.
 
+import Link from "next/link";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import type { FriendSpare } from "../../lib/social/spares";
@@ -23,7 +24,8 @@ import { InfoTip } from "../ui/info-tip";
 import { Face } from "./face";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { useGotIt } from "../decks/got-it";
-import { SpareChip, SpareGlyph, isOpen } from "./spare-key-item";
+import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
+import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
 import { useCartGotIt } from "../decks/cart/cart-got-it";
 
 /** One Ask or Ask instead from the modal: the friend, the card and the copies the row is short. */
@@ -39,6 +41,8 @@ export type AskPress = {
 export type RequestsCtx = {
   /** The reader's shown asks for one card, newest first, as the route served them and as the presses since moved them. */
   asksFor: (oracleId: string) => readonly AskStateLine[];
+  /** The live trades carrying one card to the reader, every friend (Shopping marks addendum C1). */
+  tradesFor?: (oracleId: string) => readonly TradeMarkLine[];
   /** Sends the ask; true once the action answered ok (and the asks moved), false on any refusal or failure. */
   ask: (press: AskPress) => Promise<boolean>;
 };
@@ -56,6 +60,8 @@ export type TradePress = {
   /** What the row draws for this friend, or null for a row with no Trade (not read yet, or not a friend). */
   of: (friendPublicId: string) => TradePressFacts | null;
   onTrade: (friendPublicId: string, oracleId: string, from: HTMLElement) => void;
+  /** Where the sheet opened from, for Open the trade's way back (Shopping marks addendum C5). */
+  from?: TradeFrom;
 };
 export const TradePressContext = createContext<TradePress | null>(null);
 
@@ -206,6 +212,19 @@ export const ASK_INK = "font-semibold text-[color:var(--accent-text)] [border:1p
 const ASK_ALT_INK = "font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)]";
 export const STATUS = "inline-flex flex-none items-center gap-[6px] whitespace-nowrap font-sans text-[13px] font-medium";
 
+/**
+ * Open the trade › in Ask's place (Shopping marks addendum C4, C7): a live trade with this friend already carries the
+ * card, so the row's one action is FromDeck D4's link to it, their Spares tab with the trade open, back named for `from`.
+ */
+export function OpenTradeLink({ friend, trade, from, size }: { friend: string; trade: TradeMarkLine; from: TradeFrom; size: keyof typeof ASK_SIZE }) {
+  return (
+    <Link data-testid="friend-spare-open-trade" href={tradeHref(friend, trade.tradeId, from)}
+      className={`${ASK_PRESS} ${ASK_SIZE[size]} ${ASK_ALT_INK} no-underline`}>
+      {tradeCopy.sheet.openTrade}
+    </Link>
+  );
+}
+
 /** The rows with Ask (`.fsx2`, `.fsr`): one sub line and one thing on the right per friend, the ⓘ, the state line. */
 function RequestSection({ spares, card, requests, first }: { spares: readonly FriendSpare[]; card: SectionCard; requests: RequestsCtx; first?: string }) {
   const tipId = useId();
@@ -269,6 +288,11 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
       <ul ref={listRef} role="list" className="m-0 list-none p-0">
         {rows.map(({ s, ask }) => {
           const facts = trade?.of(s.friend.publicId) ?? null;
+          // C5: a live trade with this friend already carries the card: the sub line says where it is, and the one thing on
+          // the right is Open the trade › (FromDeck D4's link), in place of Trade and Ask.
+          // Only under a list that names its origin (TradeFromList), so the trade's back link goes home.
+          const from = trade?.from;
+          const live = from ? requests.tradesFor?.(card.oracleId).find((t) => t.friendPublicId === s.friend.publicId) ?? null : null;
           return (
             <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="flex min-h-[52px] items-center gap-[12px] py-[9px]">
               <Face name={s.friend.displayName} commander={s.friend.commander} size={30} />
@@ -277,13 +301,17 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
                 <span data-testid="friend-spare-sub" className="truncate font-mono text-[11.5px] leading-[1.45] text-[color:var(--fg-faint)]">
                   <em className="not-italic text-[color:var(--fact)]">{spareCopy.request.count(s.spare)}</em>
                   {" · "}
-                  {ask.kind === "requested"
+                  {live ? (
+                    live.state === "accepted"
+                      ? <em className="not-italic text-[color:var(--success)]">✓ {spareCopy.request.tradeAccepted}</em>
+                      : <em className="not-italic text-[color:var(--accent-text)]"><i aria-hidden="true" className="mr-[5px] inline-block size-[6px] rounded-full bg-[color:var(--accent)] align-[1px]" />{spareCopy.request.tradeOffered}</em>
+                  ) : ask.kind === "requested"
                     ? spareCopy.request.daysLeft(ask.daysLeft)
                     : ask.kind === "askAgain"
                       ? spareCopy.request.noAnswer(SPARE_REQUEST_DAYS)
                       : <PersonText text={spareCopy.request.pods(s.friend.pods)} />}
                 </span>
-                {facts && (facts.wants.length > 0 || facts.open > 0) ? (
+                {!live && facts && (facts.wants.length > 0 || facts.open > 0) ? (
                   <span data-testid="friend-spare-trade-line" className="flex min-w-0 items-center gap-[6px] font-mono text-[11px] leading-[1.45]">
                     {facts.wants.length > 0 ? (
                       <span className="flex min-w-0 items-center gap-[6px] text-[color:var(--fact)]">
@@ -297,7 +325,9 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
                   </span>
                 ) : null}
               </span>
-              {trade && facts ? (
+              {live && from ? (
+                <OpenTradeLink friend={s.friend.publicId} trade={live} from={from} size="sheet" />
+              ) : trade && facts ? (
                 facts.held ? (
                   <span data-testid="friend-spare-trade-held" className={`${STATUS} text-[color:var(--fg-body)]`}>{tradeCopy.capShort}</span>
                 ) : (
@@ -308,8 +338,8 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
                   </button>
                 )
               ) : null}
-              <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
-                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />
+              {live ? null : <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
+                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />}
             </li>
           );
         })}

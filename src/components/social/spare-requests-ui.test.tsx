@@ -11,6 +11,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 import { ShoppingKey } from "../decks/shopping-key";
 import { FriendSparesProvider, mergeRead, OtherWaysPress } from "./spare-markers";
 import { cardMark, rowAsk, SpareRequestsContext, stateLine } from "./friend-spares";
+import { markWhy } from "./spare-key-item";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 
@@ -357,6 +358,17 @@ describe("the rules the rows draw from", () => {
     const asks = [ask("Colin", "unavailable", { daysLeft: 3 })];
     expect(rowAsk(asks, "p-Max")).toEqual({ kind: "askInstead", fromRequestId: "req-Colin-unavailable", from: named("Colin") });
     expect(cardMark(asks)).toBe("requested");
+  });
+
+  it("cardMark (Shopping marks C2): accepted beats a pending trade beats an open ask; no trades keeps the ask's flip", () => {
+    const trade = (state: "open" | "accepted") => ({ oracleId: "o", friendPublicId: "p-Max", tradeId: `t-${state}`, state });
+    const open = [ask("Colin", "open")];
+    expect(cardMark([...open, ask("Max", "yes")])).toBe("accepted");
+    expect(markWhy(open, [trade("open")])).toBe("offered");
+    expect(cardMark(open, [trade("open")])).toBe("requested");
+    expect(markWhy([], [trade("open")])).toBe("offered");
+    expect(cardMark(open, [trade("open"), trade("accepted")])).toBe("accepted");
+    expect(markWhy([], [])).toBeNull();
   });
 
   it("rowAsk: a decline holds that friend back even while another friend holds the open ask", () => {

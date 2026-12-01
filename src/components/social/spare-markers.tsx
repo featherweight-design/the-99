@@ -36,7 +36,7 @@ import { SPARE_REQUEST_DAYS, isOpenAskerState } from "../../lib/social/spare-req
 import {
   FriendSpareSection, SpareRequestsContext, type AskPress, type RequestsCtx,
 } from "./friend-spares";
-import { MarkedSpareGlyph, SparesContext, SpareKeyItem, cardMark, usePageSpares, type Ctx, type SpareMark } from "./spare-key-item";
+import { MarkedSpareGlyph, SparesContext, SpareKeyItem, markWhy, usePageSpares, type Ctx, type SpareMark, type TradeMarkLine } from "./spare-key-item";
 
 export { SpareKeyItem, usePageSpares };
 
@@ -71,21 +71,23 @@ export async function fetchSpares(oracleIds: readonly string[]): Promise<{ spare
  * The reader's shown asks for the cards (`GET /api/spare-requests`), read in the same batches. A batch that fails reads
  * as none: the row draws the plain glyph and the modal its Ask, and the action re-checks every ask on the server.
  */
-export async function fetchAsks(oracleIds: readonly string[]): Promise<AskStateLine[]> {
+export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: AskStateLine[]; trades: TradeMarkLine[] }> {
   const out: AskStateLine[] = [];
+  const trades: TradeMarkLine[] = [];
   for (let i = 0; i < oracleIds.length; i += SPARES_PAGE_BATCH) {
     const ids = oracleIds.slice(i, i + SPARES_PAGE_BATCH);
     try {
       const res = await fetch(`/api/spare-requests?ids=${ids.map(encodeURIComponent).join(",")}`, { cache: "no-store" });
       if (!res.ok) continue;
-      const body = (await res.json()) as { asks?: AskStateLine[] } | null;
+      const body = (await res.json()) as { asks?: AskStateLine[]; trades?: TradeMarkLine[] } | null;
       if (Array.isArray(body?.asks)) out.push(...body.asks);
+      if (Array.isArray(body?.trades)) trades.push(...body.trades);
     } catch (e) {
       captureClientError("spares.asks-read", e);
       // Absent on failure: the next batch still reads.
     }
   }
-  return out;
+  return { asks: out, trades };
 }
 
 /** The asks after an ask landed: Ask instead's withdrawn ask leaves (a withdrawn ask is never shown), the new one leads. */
@@ -169,6 +171,8 @@ export function FriendSparesProvider({
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const [opened, setOpened] = useState<SpareCard | null>(null);
   const [asks, setAsks] = useState<AskStateLine[]>([]);
+  // Shopping marks addendum C1: the live trades carrying each card to the reader, read with the asks. None until it lands.
+  const [tradeMarks, setTradeMarks] = useState<TradeMarkLine[]>([]);
   // Moved by Try again: the read below runs once more for the same cards.
   const [round, setRound] = useState(0);
   // On open, the read is the opened card alone, skipped once it has landed this visit.
@@ -229,10 +233,12 @@ export function FriendSparesProvider({
     const seq = ++readSeq.current;
     for (const id of ids) newestRead.current.set(id, seq);
     const sentAt = new Map(ids.map((id) => [id, presses.current.get(id) ?? 0]));
-    void fetchAsks(ids).then((rows) => {
+    void fetchAsks(ids).then(({ asks: rows, trades }) => {
       if (!mounted.current) return;
       const current = new Set(ids.filter((id) => newestRead.current.get(id) === seq));
       if (current.size === 0) return;
+      // A trade moves on its own sheet, never by a press here: the newest read replaces the card's trades.
+      setTradeMarks((now) => [...now.filter((t) => !current.has(t.oracleId)), ...trades.filter((t) => current.has(t.oracleId))]);
       const pressed = new Set([...current].filter((id) => (presses.current.get(id) ?? 0) !== sentAt.get(id)));
       setAsks((now) => mergeRead(now, rows.filter((r) => current.has(r.oracleId)), pressed, current));
     });
@@ -272,9 +278,12 @@ export function FriendSparesProvider({
     // that just left the list (a stand-in taken) must still draw Requested, not offer an Ask the write would refuse.
     const asksByCard = new Map<string, AskStateLine[]>();
     for (const a of asks) asksByCard.set(a.oracleId, [...(asksByCard.get(a.oracleId) ?? []), a]);
-    const req: RequestsCtx | null = requests ? { asksFor: (id) => asksByCard.get(id) ?? [], ask } : null;
+    const req: RequestsCtx | null = requests ? {
+      asksFor: (id) => asksByCard.get(id) ?? [], ask,
+      tradesFor: (id) => tradeMarks.filter((t) => t.oracleId === id),
+    } : null;
     return { byCard, seen, opened: noFriends ? null : opened, open: setOpened, close: () => setOpened(null), newestAsOf, requests: req, loaded: noFriends ? asked : loaded, failed: noFriends ? NO_FAILED : failed, retry };
-  }, [spares, asks, opened, key, newestAsOf, requests, ask, loaded, failed, retry, noFriends]);
+  }, [spares, asks, tradeMarks, opened, key, newestAsOf, requests, ask, loaded, failed, retry, noFriends]);
   return (
     <SparesContext.Provider value={value}>
       <SpareRequestsContext.Provider value={value.requests}>
@@ -388,9 +397,10 @@ export function OtherWaysPress({
   if (!swap && !spare) return null;
   const name = printedFaceName(card);
   // The spare glyph's mark (call 4): requested or accepted while the reader's ask says so, plain otherwise.
-  const mark: SpareMark = spare && ctx?.requests ? cardMark(ctx.requests.asksFor(card.oracleId)) : null;
+  const why = spare && ctx?.requests ? markWhy(ctx.requests.asksFor(card.oracleId), ctx.requests.tradesFor?.(card.oracleId)) : null;
+  const mark: SpareMark = why === "accepted" ? "accepted" : why ? "requested" : null;
   const base = swap && spare ? spareCopy.pressBothAria(name, limitFigure) : swap ? standInAria : spareCopy.markerAria(name);
-  const label = mark ? spareCopy.request.markAria(base, mark) : base;
+  const label = why ? spareCopy.request.markAria(base, why) : base;
   const on = tools && openStandIns ? tools.standIns?.oracleId === card.oracleId : ctx?.opened?.oracleId === card.oracleId;
   return (
     <button
