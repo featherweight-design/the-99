@@ -92,6 +92,9 @@ export function WhoSheet({
   const byFriend = new Map(friends.map((f) => [f.publicId, f]));
   const byGuest = new Map(guests.map((g) => [g.key, g]));
   const tooFew = seated.length < MIN_SEATS;
+  // A friends table's Log is a game row on your own deck (`logGameHref`), so with a friend seated your seat needs one
+  // (fork B). A viewer with no decks cannot pick one, so the table still starts and offers no Log.
+  const needsDeck = !picks.you && decks.length > 0 && seated.some((k) => byFriend.has(k));
   const full = seated.length >= MAX_SEATS;
   const typed = name.trim();
 
@@ -116,7 +119,7 @@ export function WhoSheet({
 
   // As SetupSheet's save: one Done at a time, and a refusal stays on the decks step with its alert.
   async function done() {
-    if (busyRef.current) return;
+    if (busyRef.current || needsDeck) return;
     busyRef.current = true;
     setBusy(true);
     setFailed(null);
@@ -197,7 +200,7 @@ export function WhoSheet({
               <span aria-hidden>‹</span>
               {copy.back}
             </button>
-            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
+            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || needsDeck || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
               {entry.set}
             </button>
           </>
@@ -225,6 +228,11 @@ export function WhoSheet({
               />
             );
           })}
+          {needsDeck ? (
+            <p role="status" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]" data-testid="who-needs-deck">
+              {entry.needsDeck}
+            </p>
+          ) : null}
           {failed ? (
             <p role="alert" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]" data-testid="who-failed">
               {failed === "occupied" ? copy.occupied : copy.failed}

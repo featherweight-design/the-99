@@ -1,6 +1,6 @@
 {
   "feature": "Life tracker entry B2, /play with a friend seated",
-  "note": "WRITES a friends table and its result, so run it only against a dev server on a scratch branch made from local-dev, after scripts/seed-play-friends.mts has seeded Peter (a friend with no decks) for the audit account (probe:play-entry's friends walk does). Rows run in order: friends-setup and friends-board press Done, which sets (then reseats) the friends table; friends-board presses Start, so the game is held; friends-result ends it with You won, which saves the result to the table without the guest.",
+  "note": "WRITES a friends table and its result, so run it only against a dev server on a scratch branch made from local-dev, after scripts/seed-play-friends.mts has seeded Peter (a friend with no decks) for the audit account (probe:play-entry's friends walk does). Rows run in order: friends-needs-deck opens Home's Start, which seats you with no deck, so Next holds (fork B); friends-setup and friends-board press Done, which sets (then reseats) the friends table; friends-board presses Start, so the game is held; friends-result ends it with You won, which saves the result to the table without the guest.",
   "rows": [
     {
       "id": "friends-sheet",
@@ -25,6 +25,16 @@
         { "fill": "[data-testid='who-guest-name']", "text": "Sam Reyes" },
         { "click": "[data-testid='who-guest-seat']", "settle": 300 },
         { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']", "settle": 400 }
+      ]
+    },
+    {
+      "id": "friends-needs-deck",
+      "label": "Home's Start with Peter seated and no deck on your seat: Next held, \"Pick your deck to play with friends.\"",
+      "view": "src/components/tracker/who-sheet.tsx",
+      "steps": [
+        { "goto": "/play?from=home", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "clickRole": "checkbox", "name": "Peter", "settle": 300 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-needs-deck']", "settle": 400 }
       ]
     },
     {
