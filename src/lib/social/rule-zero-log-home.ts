@@ -4,8 +4,9 @@
 //
 // The games are the closed table page's own (`tableGamesIn`), so the card and the page agree on seats, result, deck and
 // the week's end. Two reads: one statement names the viewer's unlogged, unhidden games at ended tables inside their
-// keep window (their own result rows, in a pod they are still in); then `tableGamesIn` draws each table's games under
-// the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw nothing.
+// keep window (their own result rows, at a table whose circle they are still in); then `tableGamesIn` draws each table's games
+// under the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw
+// nothing. The names read still joins `pods` inner, so a pod-less table draws nothing yet (life tracker entry A2).
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { pods, ruleZeroTables } from "../../db/schema";

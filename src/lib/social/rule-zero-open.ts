@@ -35,7 +35,9 @@ export const tableOpenAs = (alias: string) => sql.raw(`(${alias}.closed_at is nu
  * - a pod table's pod members (decision 3: a player who leaves the pod drops out of its table);
  * - a pod-less table's (a friends table, life tracker entry C6) setter and the players seated at it, so a friend of
  *   the setter who is not seated sees nothing.
- * Every grant still asks for the viewer's own seat besides; this replaces only the pod-membership join. Raw, over a
+ * Every grant still asks for the viewer's own seat besides; this replaces only the pod-membership join. Until life
+ * tracker entry A2, the reads that name a table's pod still join `pods` inner, so a pod-less row passes this check
+ * and still draws nothing there. Raw, over a
  * table alias written in this repo's own code (never a client string) and a user expression qualified by the caller,
  * so no column can resolve against the wrong table (a single-table select drops Drizzle's qualification).
  */

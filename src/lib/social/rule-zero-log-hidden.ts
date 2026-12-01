@@ -1,7 +1,7 @@
 // Hide a game's log reminder, and take the hiding back (log reminder 2b, the Home card's ✕ and its Undo). One row per
 // (player, game) in `rule_zero_log_hidden`, the game named as its URL names it (whole milliseconds of the result's
-// `started_at`). Only the viewer's own reminder: the insert is selected from the viewer's own result row, at a table in
-// a pod they are still in, inside its keep window, so no one can hide a reminder they do not hold. Hiding never
+// `started_at`). Only the viewer's own reminder: the insert is selected from the viewer's own result row, at a table whose
+// circle they are still in (`inTableCircleAs`), inside its keep window, so no one can hide a reminder they do not hold. Hiding never
 // touches the log itself: Log this game stays on the table until its week ends.
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";

@@ -305,7 +305,7 @@ export async function reseatTable(viewerId: string, tableId: unknown, rawSeats: 
  * The SQL that holds the viewer's grant over a table: seated at it, open, and still in its circle (`inTableCircleAs`).
  * Raw and aliased throughout, so no column can resolve against the wrong table.
  */
-export const seatedAt = (viewerId: string, tableId: string) => sql`exists (
+const seatedAt = (viewerId: string, tableId: string) => sql`exists (
   select 1 from ${ruleZeroSeats} gs
   join ${ruleZeroTables} gt on gt.id = gs.table_id
   where gs.table_id = ${tableId} and gs.user_id = ${viewerId} and ${tableOpenAs("gt")} and ${inTableCircleAs("gt", sql.raw("gs.user_id"))}
