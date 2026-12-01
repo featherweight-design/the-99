@@ -313,7 +313,9 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const UUID_RE = new RegExp(`^${UUID}$`);
 
 export const listColumns = sql`
-  h.id, h.seq, h.created_at, h.kind, h.source, h.raised, h.lowered,
+  -- \`created_at\` is a naive UTC timestamp, which the driver hands back as zone-less text that \`new Date\` would read in
+  -- the server's own zone; read as UTC it is an instant, so the day groups are right on a server outside UTC too.
+  h.id, h.seq, h.created_at at time zone 'UTC' as created_at, h.kind, h.source, h.raised, h.lowered,
   -- A finish or set correction is two rows and one line: the row its copies left is not counted.
   (
     case when h.rows is null then null
