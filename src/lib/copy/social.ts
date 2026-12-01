@@ -484,11 +484,15 @@ export const spareCopy = {
     nobodyElse: "Nobody else you know has a spare.",
     /** The shared toast on a failed Ask, Ask instead, Ask again, Yes, No or ✕ (G5); the row is left as it was. */
     failed: "We couldn’t send that. Try again.",
-    /** The Shopping key's items, after `friend has a spare`, each only while a row draws it (call 4). */
-    keyRequested: "requested",
+    /** The Shopping key's items, after `friend has a spare`, each only while a row draws it (call 4). The dot covers an
+     *  open ask and a trade waiting on an answer (Shopping marks addendum R2, C3). */
+    keyRequested: "trade/request pending",
     keyAccepted: "accepted",
-    /** The row press's name, with the glyph's mark. */
-    markAria: (base: string, mark: "requested" | "accepted") => `${base}, ${mark}`,
+    /** The row press's name, with why the glyph is marked. */
+    markAria: (base: string, mark: "requested" | "offered" | "accepted") => (mark === "offered" ? `${base}, trade offered` : `${base}, ${mark}`),
+    /** Shopping marks addendum C5: the spares sheet's friend row while a live trade with them carries the card. */
+    tradeOffered: "Offered",
+    tradeAccepted: "Accepted",
     /**
      * The holder's side (PR 3d; board `Friend-Side`, call 8): the ask as a Waiting on you row and Home's lead story,
      * with Yes and No and the days left, and the receipt the row turns into for the visit. The title is the feed's

@@ -6,6 +6,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { FriendSpare } from "../../lib/social/spares";
 import type { AskStateLine } from "../../lib/social/spare-requests";
+import type { TradeMarkLine } from "../../lib/social/trade-reads";
 import { spareCopy } from "../../lib/copy/social";
 import type { RequestsCtx } from "./friend-spares";
 import type { SpareCard } from "./spare-markers";
@@ -21,10 +22,23 @@ export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "un
 /** The spare glyph's mark on the row and in the key (call 4): requested while an ask is open, accepted after a yes. */
 export type SpareMark = "requested" | "accepted" | null;
 
-export function cardMark(asks: readonly AskStateLine[]): SpareMark {
+/** A live trade carrying this card to the reader (Shopping marks addendum, C1), as the asks route serves it. */
+export type { TradeMarkLine };
+
+/** Why the row draws its mark, for the key's words and the press's name (C2: accepted, then a trade, then an ask). */
+export type MarkWhy = "accepted" | "offered" | "requested" | null;
+
+export function markWhy(asks: readonly AskStateLine[], trades: readonly TradeMarkLine[] = []): MarkWhy {
+  if (trades.some((t) => t.state === "accepted") || asks.some((a) => a.state === "yes")) return "accepted";
+  if (trades.some((t) => t.state === "open")) return "offered";
   if (asks.some(isOpen)) return "requested";
-  if (asks.some((a) => a.state === "yes")) return "accepted";
   return null;
+}
+
+/** The glyph's mark: the two shipped marks, no new one (C1). A yes anywhere wins over anything still waiting (C2). */
+export function cardMark(asks: readonly AskStateLine[], trades: readonly TradeMarkLine[] = []): SpareMark {
+  const why = markWhy(asks, trades);
+  return why === "accepted" ? "accepted" : why ? "requested" : null;
 }
 
 /**
@@ -126,7 +140,7 @@ export function SpareKeyItem({ className, among, reading = false }: {
   if (!ctx) return null;
   const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
   if (drawn.length === 0 && !reading) return null;
-  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id))) : []);
+  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id), ctx.requests!.tradesFor?.(id))) : []);
   return (
     <>
       <span className={className} data-testid="spare-key">
@@ -159,18 +173,24 @@ export function SpareKeyItem({ className, among, reading = false }: {
  * The same three items as `MarkKey` entries (keys addendum K1, K7): the spare glyph while a drawn card has a spare (or
  * while spares are read), then `requested` and `accepted`, each while a card draws it.
  */
-export function useSpareKeyEntries({ among, reading = false }: { among?: ReadonlySet<string>; reading?: boolean }): MarkKeyEntry[] {
+export function useSpareKeyEntries({ among, reading = false, trades = true }: {
+  among?: ReadonlySet<string>;
+  reading?: boolean;
+  /** False where the rows draw asks alone (the Wishlist press): the key then counts no trade, so it names only marks a row draws. */
+  trades?: boolean;
+}): MarkKeyEntry[] {
   const ctx = usePageSpares();
   if (!ctx) return [];
   const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
   if (drawn.length === 0 && !reading) return [];
-  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id))) : []);
+  const whys = new Set(ctx.requests ? drawn.map((id) => markWhy(ctx.requests!.asksFor(id), trades ? ctx.requests!.tradesFor?.(id) : undefined)) : []);
   const sample = (mark: SpareMark) => (
     <span className="flex w-[18px] justify-center"><MarkedSpareGlyph mark={mark} size={16} /></span>
   );
   const entries: MarkKeyEntry[] = [{ id: "spare", testId: "spare-key", sample: sample(null), word: spareCopy.key }];
-  if (marks.has("requested")) entries.push({ id: "spare-requested", testId: "spare-key-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
-  if (marks.has("accepted")) entries.push({ id: "spare-accepted", testId: "spare-key-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
+  // C3 (R2): one dot item, whether the row waits on an ask or a trade.
+  if (whys.has("requested") || whys.has("offered")) entries.push({ id: "spare-requested", testId: "spare-key-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
+  if (whys.has("accepted")) entries.push({ id: "spare-accepted", testId: "spare-key-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
   return entries;
 }
 

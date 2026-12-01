@@ -21,7 +21,7 @@ import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./sp
 import { deriveMyAsks, readShownAsks } from "./spare-requests";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import {
-  loadOfferedTo, loadOwnSparesFor, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
+  loadOfferedTo, loadOwnSparesFor, loadTradeMarks, tradeMarksQuery, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
 } from "./trade-reads";
 import { tradeOpenFloor } from "./trade-rules";
@@ -396,5 +396,45 @@ describe("loadTradeSheet", () => {
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
     expect((await loadTradeSheet("viewer", PF, "manapool", NOW))?.asked).toEqual({});
     expect(readShownAsks).not.toHaveBeenCalled();
+  });
+});
+
+/** Shopping marks addendum: the live trades carrying a card to the reader, by card. */
+describe("tradeMarksQuery / loadTradeMarks", () => {
+  it("reads the current round's cards on the FRIEND's side, live and uncleared trades only, through the friendship", () => {
+    const { q, params } = render(tradeMarksQuery("v", [A]));
+    expect(q).toContain("join \"friend_links\" mfl on mfl.user_id = $");
+    // Only a trade the viewer is a party to, whatever ids the caller names.
+    expect(q).toMatch(/\(mtr\.proposer_user_id = \$\d+ or mtr\.recipient_user_id = \$\d+\)/);
+    expect(params).toContain("v");
+    expect(q).toContain("join \"trade_cards\" mtc on mtc.trade_id = mtr.id and mtc.round = mtr.round");
+    expect(q).toMatch(/mtc\.side = \(case when mtr\.proposer_user_id = \$\d+ then 'recipient' else 'proposer' end\)/);
+    expect(q).toContain("mtr.status in ('open', 'accepted', 'traded')");
+    expect(q).toContain("proposer_cleared_at else mtr.recipient_cleared_at end) is null");
+    expect(q).toContain("mfp.public_id::text as public_id");
+    expect(params).toContain(A);
+  });
+
+  it("draws traded as accepted, drops an open trade past its days, and lists accepted before open, newest first", async () => {
+    const fresh = new Date(NOW.getTime() - 86_400_000).toISOString();
+    exec.mockResolvedValueOnce(rows([
+      { id: "t-open-new", status: "open", created_at: fresh, oracle_id: A, public_id: PF },
+      { id: "t-expired", status: "open", created_at: tradeOpenFloor(NOW).toISOString(), oracle_id: A, public_id: PF },
+      { id: "t-traded", status: "traded", created_at: fresh, oracle_id: A, public_id: PV },
+      { id: "t-accepted", status: "accepted", created_at: "2026-11-01T00:00:00Z", oracle_id: B, public_id: PF },
+    ]));
+    expect(await loadTradeMarks("v", [A, B], NOW)).toEqual([
+      { oracleId: A, friendPublicId: PV, tradeId: "t-traded", state: "accepted" },
+      { oracleId: B, friendPublicId: PF, tradeId: "t-accepted", state: "accepted" },
+      { oracleId: A, friendPublicId: PF, tradeId: "t-open-new", state: "open" },
+    ]);
+  });
+
+  it("refuses a batch the app would not send, before reading", async () => {
+    exec.mockClear();
+    expect(await loadTradeMarks("v", [])).toBeNull();
+    expect(await loadTradeMarks("v", ["not-a-uuid"])).toBeNull();
+    expect(await loadTradeMarks("v", Array.from({ length: MAX_SPARES_BATCH + 1 }, () => A))).toBeNull();
+    expect(exec).not.toHaveBeenCalled();
   });
 });

@@ -242,7 +242,8 @@ export function WishlistView({
  * desktop keeps it.
  */
 function WishlistKey({ searching }: { searching: boolean }) {
-  const entries = useSpareKeyEntries({});
+  // The Wishlist press draws asks alone (no trades), so its key counts none.
+  const entries = useSpareKeyEntries({ trades: false });
   if (entries.length === 0) return null;
   return (
     <div className={`${searching ? "hidden md:block" : ""} px-[14px] pt-[12px] md:px-[34px] md:pt-[14px]`} data-testid="wishlist-key">

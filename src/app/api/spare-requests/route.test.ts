@@ -5,10 +5,12 @@ const stub = vi.hoisted(() => ({
   userId: "user_1" as string | null,
   env: { SOME_SWITCH: "on" } as Record<string, string>,
   load: vi.fn(),
+  trades: vi.fn(),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: stub.userId }) }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => stub.env }));
 vi.mock("../../../lib/social/spare-requests", () => ({ loadAskStates: stub.load }));
+vi.mock("../../../lib/social/trade-reads", () => ({ loadTradeMarks: stub.trades }));
 
 import { GET } from "./route";
 import { MAX_SPARES_BATCH } from "../../../lib/social/client-rules";
@@ -20,6 +22,7 @@ const ASK = {
   holder: { publicId: "33333333-3333-4333-8333-333333333333", displayName: "Bob" },
   createdAt: "2026-10-20T12:00:00.000Z", answeredAt: null,
 };
+const TRADE = { oracleId: A, friendPublicId: "33333333-3333-4333-8333-333333333333", tradeId: "55555555-5555-4555-8555-555555555555", state: "open" };
 const get = (qs: string) => GET(new NextRequest(`http://localhost/api/spare-requests?${qs}`));
 
 beforeEach(() => {
@@ -27,6 +30,8 @@ beforeEach(() => {
   stub.env = { SOME_SWITCH: "on" };
   stub.load.mockReset();
   stub.load.mockResolvedValue([ASK]);
+  stub.trades.mockReset();
+  stub.trades.mockResolvedValue([TRADE]);
 });
 
 describe("GET /api/spare-requests", () => {
@@ -34,8 +39,9 @@ describe("GET /api/spare-requests", () => {
     const res = await get(`ids=${A},${B}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(await res.json()).toEqual({ asks: [ASK] });
+    expect(await res.json()).toEqual({ asks: [ASK], trades: [TRADE] });
     expect(stub.load).toHaveBeenCalledWith("user_1", [A, B], stub.env);
+    expect(stub.trades).toHaveBeenCalledWith("user_1", [A, B]);
   });
 
   it("refuses a reader who is not signed in, before reading anything", async () => {
@@ -51,5 +57,10 @@ describe("GET /api/spare-requests", () => {
   ])("refuses %s, before reading anything", async (_label, qs) => {
     expect((await get(qs)).status).toBe(400);
     expect(stub.load).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the trades read refuses the batch, rather than answering half", async () => {
+    stub.trades.mockResolvedValue(null);
+    expect((await get(`ids=${A}`)).status).toBe(400);
   });
 });

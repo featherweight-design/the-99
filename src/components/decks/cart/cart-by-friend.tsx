@@ -19,7 +19,7 @@ import type { OwnFact, SelectedLine } from "../../../lib/decks/cart";
 import type { FriendSpare, SpareFriend } from "../../../lib/social/spares";
 import { frontFaceName } from "../../../lib/cards/faces";
 import { usePageSpares } from "../../social/spare-markers";
-import { MarkedSpareGlyph, RowEnd, SpareRequestsContext, rowAsk, type RequestsCtx } from "../../social/friend-spares";
+import { MarkedSpareGlyph, OpenTradeLink, RowEnd, SpareRequestsContext, rowAsk, type RequestsCtx } from "../../social/friend-spares";
 import { Face } from "../../social/face";
 import { SocialToast, type SocialToastState } from "../../social/social-toast";
 import { Chevron } from "../../ui/chevron";
@@ -27,6 +27,7 @@ import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../ui/empty-stat
 import { BAR } from "../../ui/tile-skeleton";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { CartFriendLine, CartHeldSlot } from "./cart-line";
+import type { TradeFrom } from "../../../lib/social/trade-from";
 import { useCartGotIt } from "./cart-got-it";
 import { NameFitProvider } from "./cart-facts";
 import { FRIEND_GRID } from "./cart-columns";
@@ -185,6 +186,8 @@ export function ByFriendList({
             if (added !== undefined) return <CartHeldSlot key={line.oracleId} name={line.name} added={added} />;
             const key = lineKey(g.friend.publicId, line.oracleId);
             const ask = rowAsk(requests.asksFor(line.oracleId), g.friend.publicId);
+            // C7: a live trade with this friend carrying the card takes Ask's place with Open the trade ›.
+            const live = requests.tradesFor?.(line.oracleId).find((t) => t.friendPublicId === g.friend.publicId) ?? null;
             return (
               <CartFriendLine
                 key={line.oracleId}
@@ -194,7 +197,7 @@ export function ByFriendList({
                 own={ownOf(line)}
                 spare={g.spareOf.get(line.oracleId) ?? 0}
                 newestAsOf={newestAsOf}
-                ask={
+                ask={live ? <OpenTradeLink friend={g.friend.publicId} trade={live} from={SHOPPING_FROM} size="cart" /> : (
                   <RowEnd
                     size="cart"
                     ask={ask}
@@ -204,7 +207,7 @@ export function ByFriendList({
                     locked={busy !== null}
                     onAsk={() => void press(g.friend, line, ask.kind === "askInstead" ? ask.fromRequestId : undefined)}
                   />
-                }
+                )}
               />
             );
           })}
@@ -215,6 +218,8 @@ export function ByFriendList({
     </NameFitProvider>
   );
 }
+
+const SHOPPING_FROM: TradeFrom = { kind: "shopping" };
 
 /**
  * One friend's panel (`.fpn`): its header is the fold press (call 7, the By deck group's shape), and open, its rows.

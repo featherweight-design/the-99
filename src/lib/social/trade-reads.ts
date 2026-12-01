@@ -422,6 +422,47 @@ export async function tradesWaitingWith(viewerId: string, now = new Date()): Pro
   return new Set(rows.filter((r) => rowState(factsOf(r), viewerId, now, false).waitsOnYou).map((r) => r.public_id));
 }
 
+/**
+ * A live trade that carries a card to the reader (Shopping marks addendum, C1): `open` while it waits on an answer,
+ * whoever proposed it; `accepted` once a side said yes, Traded included, until the reader clears it (✕). Public ids only.
+ */
+export type TradeMarkLine = { oracleId: string; friendPublicId: string; tradeId: string; state: "open" | "accepted" };
+
+/**
+ * The reader's live trades whose current round carries one of `oracleIds` on the FRIEND's side, with current friends
+ * only and not cleared by the reader. `traded` is read too (the tick stays until I got it, C5); `tradeStatus` drops an
+ * open trade past its days in the loader.
+ */
+export function tradeMarksQuery(viewerId: string, oracleIds: readonly string[]): SQL {
+  return sql`select mtr.id::text as id, mtr.status, mtr.created_at, mtc.oracle_id::text as oracle_id, mfp.public_id::text as public_id
+    from ${trades} mtr
+    join ${friendLinks} mfl on mfl.user_id = ${viewerId} and mfl.friend_user_id = ${otherParty("mtr", viewerId)}
+    join ${socialProfiles} mfp on mfp.user_id = mfl.friend_user_id
+    join ${tradeCards} mtc on mtc.trade_id = mtr.id and mtc.round = mtr.round
+      and mtc.side = (case when mtr.proposer_user_id = ${viewerId} then 'recipient' else 'proposer' end)
+    where ${isParty("mtr", viewerId)} and mtr.status in ('open', 'accepted', 'traded') and ${notCleared("mtr", viewerId)}
+      and mtc.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})
+    order by mtr.created_at desc`;
+}
+
+/**
+ * The row marks' trades for a batch of cards (C1, C2): accepted first, then open, newest first within each, so a
+ * friend's first line is the trade `Open the trade ›` targets. Null for a batch the app would not send.
+ */
+export async function loadTradeMarks(viewerId: string, oracleIds: readonly unknown[], now = new Date()): Promise<TradeMarkLine[] | null> {
+  if (oracleIds.length === 0 || oracleIds.length > MAX_SPARES_BATCH || !oracleIds.every(isUuid)) return null;
+  type Row = { id: string; status: TradeStatus; created_at: string | Date; oracle_id: string; public_id: string };
+  const rows = (await db.execute<Row>(tradeMarksQuery(viewerId, oracleIds as string[]))).rows;
+  const out: TradeMarkLine[] = [];
+  for (const r of rows) {
+    const s = tradeStatus({ status: r.status, createdAt: new Date(r.created_at) }, now);
+    if (s !== "open" && s !== "accepted" && s !== "traded") continue;
+    out.push({ oracleId: r.oracle_id, friendPublicId: r.public_id, tradeId: r.id, state: s === "open" ? "open" : "accepted" });
+  }
+  // Stable: rows came newest first, so each state keeps that order.
+  return [...out.filter((t) => t.state === "accepted"), ...out.filter((t) => t.state === "open")];
+}
+
 export { TRADE_PRESS_FRIENDS } from "./trade-from";
 
 /** What the spares sheet's Trade press draws for one friend (Ask D1): the cap (Q10), the Wants line, `N trades open`. */

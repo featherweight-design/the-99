@@ -57,6 +57,7 @@ export function TradeFromList({ from, sheet, skip, children }: {
   return (
     <TradePressContext.Provider value={{
       of: (id) => facts[id] ?? null,
+      from,
       onTrade: (friend, oracleId) => {
         // A sheet already being read would ignore this open, so the spares sheet stays rather than closing on nothing.
         if (host.pending !== null) return;
