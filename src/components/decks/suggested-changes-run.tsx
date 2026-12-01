@@ -161,7 +161,7 @@ export function SuggestedChangesRun({
   // part of the read's key, and an opening clears the last read's figures until its own arrives.
   const [opened, setOpened] = useState(0);
   const [busy, setBusy] = useState<"apply" | "undo" | null>(null);
-  // A key per refused Apply, so a second refusal arrives as a newer alert with its own eight seconds (small items 3, item 8).
+  // A key per refused Apply, so a second refusal arrives as a newer alert with its own toast window (small items 3, item 8).
   const [failed, setFailed] = useState<number | null>(null);
   // The toast's detail line: a refused pull's own reason (`pullInTx`'s words), else the shipped retry line.
   const [failedDetail, setFailedDetail] = useState<string>(sc.applyFailed.detail);
