@@ -19,7 +19,7 @@
           "settle": 2500
         },
         {
-          "scrollTo": "[data-mark=accepted]",
+          "scrollTo": "[data-testid=spare-glyph][data-mark=accepted]",
           "settle": 400
         }
       ]
@@ -130,7 +130,7 @@
           "settle": 2500
         },
         {
-          "scrollTo": "[data-mark=requested]",
+          "scrollTo": "[data-testid=spare-glyph][data-mark=requested]",
           "settle": 400
         }
       ]

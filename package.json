@@ -92,6 +92,7 @@
     "probe:csv-flash": "node scripts/probe-csv-flash.mjs",
     "probe:friend-trades-p7": "node scripts/probe-friend-trades-p7.mjs",
     "probe:friend-trades-p8": "node scripts/probe-friend-trades-p8.mjs",
+    "probe:shopping-trade-marks": "node scripts/probe-shopping-trade-marks.mjs",
     "probe:friend-share": "node scripts/probe-friend-share.mjs",
     "probe:launch-landing": "node scripts/probe-launch-landing.mjs",
     "probe:log-reminder": "node scripts/probe-log-reminder.mjs",
