@@ -16,7 +16,7 @@
     },
     {
       "id": "who-rest-deck",
-      "label": "/play from Track a game: you seated on that deck's art",
+      "label": "/play from Track a game: you seated, your tile on your signature card",
       "view": "src/components/tracker/who-sheet.tsx",
       "steps": [
         {

@@ -62,7 +62,7 @@ export function WhoSheet({
   decks: readonly SheetDeck[];
   /** The deck the viewer's seat starts on: the one chosen for this game, else none (#3564). */
   start: string | null;
-  /** The viewer's signature card art, drawn on their tile while no deck is picked; null draws initials. */
+  /** The viewer's signature card art, drawn on their tile; null draws initials. */
   ownArt?: string | null;
   friends: readonly SheetFriend[];
   /** The seats the sheet last left, when the setup's Change reopens it. */
@@ -244,8 +244,8 @@ export function WhoSheet({
     );
   }
 
-  // The viewer's tile shows the deck their seat is on, else their signature card, as a friend's tile does.
-  const you = decks.find((d) => d.deckId === picks.you) ?? null;
+  // The viewer's tile draws their signature card, deck or not, as a friend's tile does (the handoff's Seats board draws
+  // member tiles on signature art; #3566). The deck their seat is on shows on the decks screen, not here.
   return (
     <SocialModal
       title={copy.whoTitle}
@@ -265,7 +265,7 @@ export function WhoSheet({
     >
       <div className="flex flex-col gap-[12px]">
         <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5" data-testid="who-tiles">
-          <Tile name={pods.you} art={you ? you.artCropUri : ownArt} on locked sub={copy.decks(decks.length)} />
+          <Tile name={pods.you} art={ownArt} on locked sub={copy.decks(decks.length)} />
           {friends.map((f) => {
             const on = seated.includes(f.publicId);
             return (
