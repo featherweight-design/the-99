@@ -3008,6 +3008,17 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   choose the numbers. On main Start throws no dice, so it fails at the second check. It writes nothing, but needs
   `INVITE_CODE_SECRET` on the dev server and the fixture from `scripts/seed-rule-zero-fixture.mts` on a scratch branch.
   `PROBE_SHOTS=<dir>` keeps photographs.
+- `pnpm probe:tracker-dice-throw` presses Start under Random on `/play` (#3568, #3569) at phone (390x844) and desktop
+  (1300x820), with 2, 3 and 4 players (you plus guests seated by name; `DICE_REPS` throws per case, default 3). It samples
+  every frame and checks that no panel carries `data-active` while the first-roll layer is up and not yet `data-done`
+  (the mark follows the settle, not the draw), that exactly one is marked once it is done, and that the dice that rest
+  (`data-die-points` on `#tracker-dice`, one per seat) never come within two die radii (`data-die-radius`) of each
+  other. No die is moved after it settles; a throw that would have ended in a touch is simulated again before anything
+  is drawn, and `data-throw-tries` (printed per throw) says how many simulations that took, so the probe records that no
+  nudge fired. Reduced motion shows the result directly and is not driven here. On main every frame is marked and no
+  dice rest is read, so it fails. It writes nothing (guests never leave the browser), so it may run against local-dev with
+  `E2E_AUDIT_USER_EMAIL` set to a `+clerk_test` account whose About gate is acknowledged. `PROBE_SHOTS=<dir>` keeps a
+  photograph of the settled dice and of each result.
 - `pnpm probe:tracker-sheet-seats` opens and closes the tracker's player sheet from every seat of the fixture's S4 at
   phone (390x844) and both tablet orientations (1024x768, 820x1180). Before any sheet opens it hit-tests a grid across
   each seat's panel: every point must land on that seat, since a sideways seat's unturned box once lay across the next
