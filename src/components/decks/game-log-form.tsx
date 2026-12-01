@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { logGame } from "../../app/decks/actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { GAME_AXIS_KEYS, type GameAxisKey } from "../../lib/decks/game-axes";
 import { axisCopy, gameLogCopy } from "../../lib/copy/game-log";
 import { deckTuningGamesCopy } from "../../lib/copy/deck-tuning-games";
@@ -404,6 +405,7 @@ export function GameLogForm({
             <rect x="7.6" y="9.8" width="3.4" height="5.2" rx="1" fill="currentColor" />
           </svg>
           {gameLogCopy.form.track}
+          <PendingReporter href={`/play?deck=${deckId}`} />
         </Link>
       </div>
     );
