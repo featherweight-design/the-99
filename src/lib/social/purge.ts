@@ -14,6 +14,7 @@ import { deckGameOpponents, feedItems, friendInvites, friendLinks, friendRequest
 import { unlinkLinkKeysIn } from "./friend-link-keys";
 import { leavePodIn } from "./pods";
 import { purgeRuleZeroIn } from "./rule-zero";
+import { friendsTableLock } from "./rule-zero-open";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -92,6 +93,15 @@ export async function purgeSocialIn(tx: Tx, userId: string): Promise<SocialPurge
         select t.pod_id from ${ruleZeroTables} t
         where t.set_by = ${userId} or t.closed_by = ${userId} or t.id in (select s.table_id from ${ruleZeroSeats} s where s.user_id = ${userId}))
     order by p.id for update`);
+  // A friends (pod-less) table's setter lock stands where the pod row does (`friendsTableLock`): the account's own,
+  // and every setter of a pod-less table it set, closed or sits at, in setter order. A friends setup, reseat or seat
+  // swap takes its setter's lock before the friendship, deck and table rows, so without these a reseat holding the
+  // table and waiting on a friendship or deck this purge holds would deadlock against the table lock below.
+  const setters = await tx.execute<{ set_by: string }>(sql`
+    select distinct t.set_by from ${ruleZeroTables} t
+    where t.pod_id is null
+      and (t.set_by = ${userId} or t.closed_by = ${userId} or t.id in (select s.table_id from ${ruleZeroSeats} s where s.user_id = ${userId}))`);
+  for (const setter of [...new Set([userId, ...setters.rows.map((r) => r.set_by)])].sort()) await tx.execute(friendsTableLock(setter));
   const links = await tx.execute<{ user_id: string; friend_user_id: string }>(sql`
     select l.user_id, l.friend_user_id from ${friendLinks} l
     where l.user_id = ${userId} or l.friend_user_id = ${userId}

@@ -18,7 +18,7 @@ vi.mock("../../db", async (orig) => ({
 vi.mock("../push/kick", () => ({ kickPush: (user: string) => m.kicked.push({ user, afterCommit: m.state.committed }) }));
 
 import { ruleZeroResultSeats, ruleZeroSeats, ruleZeroSeen, ruleZeroTables } from "../../db/schema";
-import { reseatTable, setSeatDeck, setTable, tableSetup } from "./rule-zero";
+import { reseatTable, setFriendsTable, setSeatDeck, setTable, tableSetup } from "./rule-zero";
 
 const dialect = new PgDialect();
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -39,6 +39,8 @@ function fakeTx(selects: unknown[][]) {
   const inserts: Write[] = [];
   const deletes: Write[] = [];
   const outbox: unknown[] = [];
+  /** Every lock taken, in order: a select's `for` mode by its call index, or an advisory lock by its key. */
+  const locks: string[] = [];
   const thenable = (result: unknown, onValues?: (v: Record<string, unknown>[]) => void, onFor?: (mode: string) => void) => {
     const c: Record<string, unknown> = { then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(result).then(res, rej) };
     for (const name of ["from", "innerJoin", "leftJoin", "where", "orderBy", "limit", "returning"]) c[name] = () => c;
@@ -50,7 +52,8 @@ function fakeTx(selects: unknown[][]) {
     select: (fields: Record<string, unknown>) => {
       const call = { fields, lock: null as string | null };
       selectCalls.push(call);
-      return thenable(queue.shift() ?? [], undefined, (mode) => { call.lock = mode; });
+      const index = selectCalls.length - 1;
+      return thenable(queue.shift() ?? [], undefined, (mode) => { call.lock = mode; locks.push(`select ${index} ${mode}`); });
     },
     delete: (table: unknown) => { deletes.push({ table }); return thenable([]); },
     insert: (table: unknown) => {
@@ -60,6 +63,7 @@ function fakeTx(selects: unknown[][]) {
     },
     execute: async (s: Parameters<PgDialect["sqlToQuery"]>[0]) => {
       const q = dialect.sqlToQuery(s);
+      if (q.sql.includes("pg_advisory_xact_lock")) { locks.push(`advisory ${String(q.params[0])}`); return { rows: [] }; }
       if (q.sql.includes("extract(epoch")) return { rows: [{ ms: "1000" }] };
       if (q.sql.includes('select t.pod_id as "podId"')) return { rows: [{ podId: null }] };
       if (q.sql.includes('into "push_outbox"') || q.sql.includes("push_outbox")) { outbox.push(q.params[0]); return { rows: [{ id: "row" }] }; }
@@ -67,7 +71,7 @@ function fakeTx(selects: unknown[][]) {
     },
   };
   m.tx = tx;
-  return { selectCalls, inserts, deletes, outbox };
+  return { selectCalls, inserts, deletes, outbox, locks };
 }
 
 const asks = (...members: string[]) => members.map((member) => ({ member, deck: null }));
@@ -173,23 +177,23 @@ describe("setTable and the seat notice", () => {
   });
 });
 
-// A pod-less table (friends table, life tracker entry C6) has no pod row to lock, so until its own setup lands the
-// pod-table writers refuse it before taking any lock or writing any seat.
+// A pod-less table (friends table, life tracker entry A3) has no pod row: its setter's advisory lock stands in for it
+// (`friendsTableLock`), and it is set and reseated through `setFriendsTable`, never the pod-table writers.
 describe("a pod-less table at the pod-table writers", () => {
   it("reseatTable refuses it as not found, locks nothing and writes nothing", async () => {
-    const f = fakeTx([[{ podId: null }]]);
+    const f = fakeTx([[{ podId: null, setBy: "setter" }]]);
     expect(await reseatTable("setter", TABLE, asks(P_SETTER, P_STAY))).toEqual({ kind: "refused", reason: "notFound" });
     expect(f.selectCalls).toHaveLength(1);
-    expect(f.selectCalls.some((c) => c.lock !== null)).toBe(false);
+    expect(f.locks).toEqual([]);
     expect(f.inserts).toEqual([]);
     expect(f.deletes).toEqual([]);
   });
 
-  it("setSeatDeck refuses it, locks nothing and writes nothing", async () => {
-    const f = fakeTx([[{ podId: null }]]);
-    expect(await setSeatDeck("setter", TABLE, null)).toBe("refused");
-    expect(f.selectCalls).toHaveLength(1);
-    expect(f.selectCalls.some((c) => c.lock !== null)).toBe(false);
+  it("setSeatDeck takes the setter's lock, then the table, then the deck", async () => {
+    const DECK = "44444444-4444-4444-8444-444444444444";
+    const f = fakeTx([[{ podId: null, setBy: "host" }], [{ id: TABLE }], []]);
+    expect(await setSeatDeck("friend", TABLE, DECK)).toBe("refused");
+    expect(f.locks).toEqual(["advisory rule_zero_friends:host", "select 1 update", "select 2 key share"]);
     expect(f.inserts).toEqual([]);
   });
 
@@ -197,5 +201,78 @@ describe("a pod-less table at the pod-table writers", () => {
     const f = fakeTx([]);
     expect(await tableSetup("setter", TABLE)).toBeNull();
     expect(f.selectCalls).toHaveLength(0);
+  });
+});
+
+describe("setFriendsTable", () => {
+  const you = (deck: string | null = null) => ({ kind: "you", deck });
+  const friend = (publicId: string, deck: string | null = null) => ({ kind: "friend", publicId, deck });
+
+  it("refuses a malformed pick list before reading anything", async () => {
+    const f = fakeTx([]);
+    const refused = { kind: "refused", reason: "invalid" };
+    expect(await setFriendsTable("setter", [you()], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), you()], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [friend(P_STAY), friend(P_NEW)], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), friend(P_STAY), friend(P_STAY)], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), { kind: "guest", key: "g", name: "Sam" }], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), friend("nope")], "UTC")).toEqual(refused);
+    expect(await setFriendsTable("setter", [you("nope"), friend(P_STAY)], "UTC")).toEqual(refused);
+    // Six seats at most (the tracker's own), the viewer's among them.
+    const five = ["1", "2", "3", "4", "5"].map((d) => friend(`${d}${P_STAY.slice(1)}`));
+    expect(await setFriendsTable("setter", [you(), ...five.slice(0, 4)], "UTC")).not.toEqual(refused);
+    expect(await setFriendsTable("setter", [you(), ...five], "UTC")).toEqual(refused);
+    expect(f.locks.filter((l) => l.startsWith("advisory"))).toHaveLength(1);
+  });
+
+  it("sets a new pod-less table under the setter's lock, deleting only the setter's own tables past their keep window", async () => {
+    const f = fakeTx([
+      [{ publicId: P_SETTER }], [],
+      [profile("setter", P_SETTER), profile("friend", P_STAY)],
+      [{ userId: "friend" }],
+    ]);
+    expect(await setFriendsTable("setter", [you(), friend(P_STAY)], "America/New_York")).toEqual({ kind: "set", tableId: TABLE });
+    expect(f.locks).toEqual(["advisory rule_zero_friends:setter", "select 3 share"]);
+    expect(f.deletes.map((d) => d.table)).toEqual([ruleZeroTables]);
+    const tableInsert = f.inserts.find((w) => w.table === ruleZeroTables)!;
+    expect(tableInsert.values).toMatchObject({ podId: null, setBy: "setter" });
+    const seatInsert = f.inserts.find((w) => w.table === ruleZeroSeats)!;
+    expect(seatInsert.values!.map((v) => [v.userId, v.seat])).toEqual([["setter", 1], ["friend", 2]]);
+    expect(f.outbox).toEqual(["friend"]);
+    expect(m.kicked).toEqual([{ user: "friend", afterCommit: true }]);
+  });
+
+  it("refuses a seat that is not the setter's friend, and one unfriended under the lock, writing nothing", async () => {
+    const stranger = fakeTx([[{ publicId: P_SETTER }], [], [profile("setter", P_SETTER)]]);
+    expect(await setFriendsTable("setter", [you(), friend(P_STAY)], "UTC")).toEqual({ kind: "refused", reason: "notMember" });
+    expect(stranger.inserts).toEqual([]);
+    expect(stranger.deletes).toEqual([]);
+    const unfriended = fakeTx([[{ publicId: P_SETTER }], [], [profile("setter", P_SETTER), profile("friend", P_STAY)], []]);
+    expect(await setFriendsTable("setter", [you(), friend(P_STAY)], "UTC")).toEqual({ kind: "refused", reason: "notMember" });
+    expect(unfriended.inserts).toEqual([]);
+    expect(unfriended.deletes).toEqual([]);
+  });
+
+  it("refuses the setter's own public id as a friend's seat", async () => {
+    const f = fakeTx([[{ publicId: P_SETTER }]]);
+    expect(await setFriendsTable("setter", [you(), friend(P_SETTER)], "UTC")).toEqual({ kind: "refused", reason: "invalid" });
+    expect(f.inserts).toEqual([]);
+  });
+
+  it("reseats the setter's open friends table in place: one open table per setter, the staying seat's notice kept", async () => {
+    const f = fakeTx([
+      [{ publicId: P_SETTER }], [{ id: TABLE }],
+      [{ id: TABLE }],
+      [{ userId: "setter", deckId: null, changedAt: CHANGED, noticeSeenAt: SEEN_SETTER }],
+      [profile("setter", P_SETTER), profile("friend", P_NEW)],
+      [profile("setter", P_SETTER), profile("friend", P_NEW)],
+      [{ userId: "friend" }],
+    ]);
+    expect(await setFriendsTable("setter", [you(), friend(P_NEW)], "UTC")).toEqual({ kind: "set", tableId: TABLE });
+    expect(f.inserts.some((w) => w.table === ruleZeroTables)).toBe(false);
+    const seats = f.inserts.find((w) => w.table === ruleZeroSeats)!.values!;
+    expect(seats.find((v) => v.userId === "setter")!.noticeSeenAt).toBe(SEEN_SETTER);
+    expect(seats.find((v) => v.userId === "friend")!.noticeSeenAt).toBeNull();
+    expect(f.outbox).toEqual(["friend"]);
   });
 });

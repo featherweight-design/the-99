@@ -19,3 +19,17 @@ describe("the account purge's friend links half", () => {
     expect(unlink).toBeGreaterThan(profile);
   });
 });
+
+// A friends (pod-less) table has no pod row: its setter's advisory lock stands in for it, so the purge takes those
+// locks where it takes the pods, after the pods and before the friendship rows (life tracker entry A3).
+describe("the account purge's friends table locks", () => {
+  it("takes every setter's lock, in setter order, between the pods and the friendship rows", () => {
+    const podsLock = body.indexOf("order by p.id for update");
+    const setterLocks = body.indexOf("].sort()) await tx.execute(friendsTableLock(setter))");
+    const linksLock = body.indexOf("order by l.user_id, l.friend_user_id for update");
+    expect(podsLock).toBeGreaterThan(-1);
+    expect(setterLocks).toBeGreaterThan(podsLock);
+    expect(linksLock).toBeGreaterThan(setterLocks);
+    expect(body).toContain("[...new Set([userId, ...setters.rows.map((r) => r.set_by)])].sort()");
+  });
+});
