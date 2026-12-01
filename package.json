@@ -73,6 +73,7 @@
     "probe:sign-up-launch": "node scripts/probe-sign-up-launch.mjs",
     "probe:tester-note-first-visit": "node scripts/probe-tester-note-first-visit.mjs",
     "probe:upload-flow-head": "node scripts/probe-upload-flow-head.mjs",
+    "probe:review-r2": "node scripts/probe-review-r2.mjs",
     "probe:spares-search": "node scripts/probe-spares-search.mjs",
     "probe:spares-wishlist": "node scripts/probe-spares-wishlist.mjs",
     "probe:friend-trades-sheet": "node scripts/probe-friend-trades-sheet.mjs",

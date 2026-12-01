@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { bandName } from "../decks/deck-box";
 import { describe, expect, it, vi } from "vitest";
 import type { ShortDeck } from "../../lib/collection/write";
 import { groupShortDecks, ShortDeckWarning } from "./short-deck-warning";
@@ -99,7 +100,7 @@ describe("ShortDeckWarning", () => {
 
   it("embedded: the decks under their own heading, with no title, body or buttons", () => {
     render(<ShortDeckWarning variant="embedded" decks={[line("a", "x", 2), line("b", "x", 1)]} pending={false} />);
-    expect(screen.getByRole("heading", { name: "Decks that will read short · 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Decks that will read short · 2") })).toBeTruthy();
     expect(screen.getByText("Deck a")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(screen.queryByRole("button", { name: collectionEditCopy.shortWarning.confirmReplace })).toBeNull();

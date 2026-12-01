@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { bandName } from "../decks/deck-box";
 import { createRef, useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { UploadChangePreview, UploadPreview, UploadSyncPreview } from "../../app/collection/actions";
@@ -128,8 +129,11 @@ describe("Sync review · the tiles", () => {
 describe("Sync review · the lists", () => {
   it("draws the file-side lists, then Kept from The 99 with its rows read at last upload → now", () => {
     renderReview(data());
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Going up or new · 1", "Kept from The 99 · 119"]);
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings).toEqual([
+      screen.getByRole("heading", { name: bandName("Going up or new · 1") }),
+      screen.getByRole("heading", { name: bandName("Kept from The 99 · 119") }),
+    ]);
     const kept = screen.getByText("Sol Ring").closest("li")!;
     expect(kept.textContent).toContain("×3 → ×4");
     expect((kept.lastElementChild as HTMLElement).style.color).toBe("var(--fg-body)");
@@ -143,7 +147,7 @@ describe("Sync review · the lists", () => {
       conflicts: { rows: [answered], total: 1 },
       kept: { rows: [conflict(90, { name: "Sol Ring", base: 3, app: 4, file: 3 }), answered], total: 2 },
     }));
-    expect(screen.getByRole("heading", { name: "Kept from The 99 · 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Kept from The 99 · 2") })).toBeTruthy();
     // Once in Kept (and once as its conflict row, which is a fieldset, not a list item).
     expect(screen.getAllByText("Esper Sentinel", { selector: "li span" })).toHaveLength(1);
   });

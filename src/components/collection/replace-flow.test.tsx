@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { bandName } from "../decks/deck-box";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadPreview } from "../../app/collection/actions";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
@@ -334,9 +335,9 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     expect(screen.getByText(collectionEditCopy.upload.tiles.up).previousSibling?.textContent).toBe("2");
     expect(screen.getByText("leaving").previousSibling?.textContent).toBe("2");
     expect(screen.getByText(/This overwrites 3 changes you made in the app since your Sep 12 upload/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Decks that will read short · 1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Decks that will read short · 1") })).toBeTruthy();
     expect(screen.getByText("Atraxa")).toBeTruthy();
-    expect(screen.getByText("Leaving your collection · 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Leaving your collection · 2") })).toBeTruthy();
     expect(screen.getByText("edited")).toBeTruthy();
     expect(screen.getByText("Replaces your 25 cards with 12. 1 deck will read short.")).toBeTruthy();
     // No dialog: the bar is the confirm.
@@ -360,7 +361,7 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     await act(async () => fireEvent.click(confirm));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/This changed while you were deciding/);
-    expect(screen.getByRole("heading", { name: "Decks that will read short · 2" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("Decks that will read short · 2") })).toBeTruthy();
     expect(screen.getAllByText("new")).toHaveLength(1);
     expect(push).not.toHaveBeenCalled();
   });
@@ -507,7 +508,7 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     expect(screen.getByText("STEP 3 OF 4", { exact: false })).toBeTruthy();
     expect(screen.getByText("+6")).toBeTruthy();
     expect(screen.getByText("copies across 2 cards")).toBeTruthy();
-    expect(screen.getByText("What gets added · 2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: bandName("What gets added · 2") })).toBeTruthy();
     expect(screen.getByText("Adding 6 copies and skipping 0 rows. Your 25 cards stay.")).toBeTruthy();
     expect(screen.queryByText(/Decks that will read short/)).toBeNull();
     expect(screen.queryByText("edited")).toBeNull();

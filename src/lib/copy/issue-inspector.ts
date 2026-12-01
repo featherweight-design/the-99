@@ -71,10 +71,9 @@ export const issueInspectorCopy = {
     noParseErrors: "Every line was readable.",
     noUnmatched: "Every card found a match.",
   },
-  // The entry card on the review screen. Plain on purpose: it says what happens to the rows (they stay out), not how
+  // The issue entry in the last issue box's foot on the review screen. Plain on purpose: it says what happens to the rows (they stay out), not how
   // the import went. Singular forms are derived, not mocked: a one-row import is reachable.
   entry: {
-    heading: "Some rows were left out.",
     body: (total: number) =>
       total === 1
         ? `${total.toLocaleString("en-US")} row was skipped or couldn’t be read, so it won’t be imported.`

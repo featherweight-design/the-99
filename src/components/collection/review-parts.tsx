@@ -1,10 +1,11 @@
 "use client";
-// The review's shared pieces: a figure tile and a card list with its Show all and its 500 cap. Drawn by the
+// The review's shared pieces: a figure tile and a card list (a deck box) with its Show all and its 500 cap. Drawn by the
 // Replace review (collection edit A2) and the Sync review (collection sync PR 3).
 
 import { useEffect, useRef, useState } from "react";
 import type { PreviewList, PreviewListRow } from "../../lib/collection/upload-preview";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
 
 /**
  * Collection refresh R1: the upload flow's one phone header (the Upload step's ‹ bar and the review's title bar were two
@@ -16,6 +17,8 @@ export const FLOW_HEAD_TITLE = "m-0 min-w-0 truncate font-display text-[19px] fo
 export const FLOW_HEAD_ASIDE = "ml-auto min-w-0 truncate font-mono text-[11px] text-[color:var(--fg-faint)]";
 /** The flow's page titles at the swept scale (Settings' title): 22px, 28px from `md`. */
 export const FLOW_TITLE = "m-0 font-display text-[22px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[28px]";
+/** A bare section head over tiles (no box): the deck box band's type, without its ground. */
+export const BARE_HEAD = "m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]";
 
 /** Rows a list shows before its Show all. */
 export const SHOWN = 8;
@@ -62,25 +65,25 @@ export function Rows({ heading, list, tone }: { heading: string; list: PreviewLi
   if (list.total === 0) return null;
   const shown = all ? list.rows : list.rows.slice(0, SHOWN);
   return (
-    <div className="min-w-0">
-      <h2 className="m-0 mb-[8px] font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-[color:var(--fg-muted)]">
-        {heading}
-      </h2>
+    // Collection refresh R2: a list is a deck box: the "Title · N" copy as its band, the rows on hairlines inside, Show all
+    // and the cap note in the foot.
+    <DeckBox className="mt-0! w-full min-w-0 self-start md:mt-0!">
+      <DeckBoxBand as="h2" {...splitBand(heading)} />
       {/* Shown in full, a long list scrolls inside its own capped box, so Show all reveals rows without pushing
           what is below them down. Focusable and named, so a keyboard reader can scroll it. */}
       <div
         role={all ? "region" : undefined}
         aria-label={all ? heading : undefined}
         tabIndex={all ? 0 : undefined}
-        className={all ? "max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--accent)]" : undefined}
+        className={all ? "max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]" : undefined}
       >
-      <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
+      <ul className="m-0 flex list-none flex-col px-[14px] py-0 md:px-[16px]">
         {shown.map((r: PreviewListRow, i) => (
           <li
             ref={all && i === SHOWN ? firstRevealed : undefined}
             tabIndex={all && i === SHOWN ? -1 : undefined}
             key={`${r.oracleId}|${r.setCode}|${r.collectorNumber}|${r.finish}`}
-            className="flex min-h-[40px] items-center gap-[10px] rounded-[8px] border border-[color:var(--border)] bg-[color:var(--surface)] p-[8px_12px] outline-none"
+            className="flex min-h-[44px] items-center gap-[10px] py-[8px] outline-none [border-top:1px_solid_var(--border)] first:[border-top:0]"
           >
             <span className="min-w-0 flex-1 truncate text-[13px] text-[color:var(--fg)] md:text-[14px]">{r.name}</span>
             {r.edited ? (
@@ -98,18 +101,22 @@ export function Rows({ heading, list, tone }: { heading: string; list: PreviewLi
         ))}
       </ul>
       </div>
-      {all && list.total > list.rows.length ? (
-        <p className="m-0 mt-[8px] text-[12.5px] text-[color:var(--fg-muted)]">{c.capNote(list.rows.length, list.total)}</p>
+      {(all && list.total > list.rows.length) || (!all && list.rows.length > SHOWN) ? (
+        <DeckBoxFoot>
+          {all && list.total > list.rows.length ? (
+            <p className="m-0 text-[12.5px] text-[color:var(--fg-muted)]">{c.capNote(list.rows.length, list.total)}</p>
+          ) : null}
+          {!all && list.rows.length > SHOWN ? (
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              className="self-start min-h-[44px] text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[30px]"
+            >
+              {c.showAll(list.rows.length)}
+            </button>
+          ) : null}
+        </DeckBoxFoot>
       ) : null}
-      {!all && list.rows.length > SHOWN ? (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className="mt-[8px] min-h-[44px] text-[13px] text-[color:var(--accent-text)] underline underline-offset-2"
-        >
-          {c.showAll(list.rows.length)}
-        </button>
-      ) : null}
-    </div>
+    </DeckBox>
   );
 }

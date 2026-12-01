@@ -9,8 +9,8 @@ import { IssueInspector } from "./issue-inspector";
 import { issueInspectorCopy } from "../../lib/copy/issue-inspector";
 import { importReviewCopy } from "../../lib/copy/import-review";
 import { GhostButton, PrimaryButton } from "../ui/button";
-import { STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
-import { Crown } from "../ui/crown";
+import { FLOW_HEAD, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy, rows } from "../../lib/copy/collection-edit";
 import { ReplaceReviewDetail, type ReviewChange } from "./replace-review-detail";
@@ -108,19 +108,16 @@ export function ReviewScreen({
           run's step-1 card (5a) there is no header at all; the card's own title and its
           REVIEWING line say where the reader is. */}
       {!embedded && (
-        <div
-          className="md:hidden flex flex-none items-baseline gap-[12px] p-[18px_18px_14px]"
-          style={{ borderBottom: "1px solid var(--border)" }}
-        >
-          <span className="font-display font-semibold text-[18px]" style={{ color: "var(--fg)" }}>{syncData ? sr.titlePhone : importReviewCopy.review.titlePhone}</span>
-          <span className="ml-auto font-mono text-[10px]" style={{ color: "var(--fg-faint)" }}>{preview.filename}</span>
+        <div className={FLOW_HEAD}>
+          <span className={FLOW_HEAD_TITLE}>{syncData ? sr.titlePhone : importReviewCopy.review.titlePhone}</span>
+          <span className={FLOW_HEAD_ASIDE}>{preview.filename}</span>
         </div>
       )}
 
       {/* Desktop content area — §Desktop Content Area (padding 36px 56px 20px, max-width 940px). Cap widened to 1280px per #32 so the review fills the shell content column instead of leaving an empty right column at typical desktop widths. */}
       <div
         {...(embedded ? {} : STEP_BODY_ARIA)}
-        className={`flex-1 md:max-w-[1280px] md:mx-auto md:p-[36px_56px_20px] ${embedded ? "p-[0_14px]" : `p-[16px_18px] ${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]`}`}
+        className={`flex-1 md:max-w-[1280px] md:mx-auto md:p-[36px_56px_20px] ${embedded ? "p-[0_14px]" : `p-[16px] ${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]`}`}
       >
         {/* Desktop step indicator — §Desktop Step Indicator */}
         <p
@@ -129,10 +126,7 @@ export function ReviewScreen({
         >
           {step} · {preview.filename} · {rows(preview.rowCount)}
         </p>
-        <h1
-          className="hidden md:block font-display font-bold text-[29px] mt-[12px]"
-          style={{ color: "var(--fg)" }}
-        >
+        <h1 className={`hidden md:block mt-[10px]! ${FLOW_TITLE}`}>
           {mode === "add" ? e.reviewAdd : syncData ? sr.title : importReviewCopy.review.titleDesktop}
         </h1>
 
@@ -153,96 +147,112 @@ export function ReviewScreen({
           </div>
         ) : null}
 
+        {/* Collection refresh R2: a Replace with its comparison leads with ONE summary (what the collection becomes,
+            the four figures, what the file gave), not a banner, three mini stats and four tiles. Every other review
+            keeps the shipped summary. */}
+        {change && mode === "replace" && !syncData ? (
+          <ReplaceSummary
+            before={change.data.detail.copiesBefore}
+            after={change.data.detail.copiesAfter}
+            d={change.data.detail}
+            matched={importCount}
+            rowCount={preview.rowCount}
+            skippedTotal={skippedTotal}
+          />
+        ) : (
+          <>
         {/* Summary section — flex row on desktop */}
-        <div className="mt-[16px] md:mt-[24px] flex flex-col md:flex-row gap-[16px]">
-          {/* Matched banner — §Review Summary Banner: Matched Card */}
-          <div
-            className="rounded-[12px] p-[16px] md:p-[20px_22px] flex items-center gap-[10px] md:gap-[16px] md:flex-[1.4]"
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderLeft: "3px solid var(--success)",
-            }}
-          >
-            {/* §Matched Count: Success Icon — 30/44px circle, a 15% wash of --success behind a --success checkmark */}
-            <span
-              aria-hidden
-              className="rounded-full flex items-center justify-center flex-none text-[15px] md:text-[20px] w-[30px] h-[30px] md:w-[44px] md:h-[44px]"
-              style={{ background: "color-mix(in oklab, var(--success) 15%, transparent)", color: "var(--success)" }}
-            >
-              ✓
-            </span>
-            <div>
-              {/* §Matched Count: Number — mono 22/30px 600 --fg */}
-              <div className="font-mono font-semibold text-[22px] md:text-[30px] leading-none" style={{ color: "var(--fg)" }}>
-                {addDetail ? e.addedFigure(addDetail.copiesAfter - addDetail.copiesBefore) : importCount.toLocaleString()}
-              </div>
-              {/* §Matched Count: Label */}
-              <div className="text-[11.5px] md:text-[13px] mt-[2px] md:mt-[4px] text-[color:var(--fg-faint)] md:text-[color:var(--fg-muted)]">
-                {addDetail ? (
-                  e.addedLabel(addDetail.copiesAfter - addDetail.copiesBefore, addDetail.distinctCards)
-                ) : (
-                  <>
-                    <span className="md:hidden">{importReviewCopy.review.readyPhone(importCount)}</span>
-                    <span className="hidden md:inline">{importReviewCopy.review.cardWord(importCount)} {syncData ? sr.matchedLabel : importReviewCopy.review.readyDesktop}</span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop issue tally panel — §Desktop Summary: Issue Tally Panel */}
-          <div
-            className="hidden md:flex flex-1 flex-col justify-center gap-[10px] rounded-[12px] p-[16px_18px]"
-            style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
-          >
-            <div className="flex items-center gap-[10px]">
-              <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--warning)" }} />
-              <span className="font-mono text-[16px]" style={{ color: "var(--warning)" }}>
-                {preview.unmatchedRows.length.toLocaleString()}
-              </span>
-              <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.notInCatalog(preview.unmatchedRows.length)}</span>
-            </div>
-            <div className="flex items-center gap-[10px]">
-              <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--danger)" }} />
-              <span className="font-mono text-[16px]" style={{ color: "var(--danger)" }}>
-                {preview.parseErrors.length.toLocaleString()}
-              </span>
-              <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.unreadable(preview.parseErrors.length)}</span>
-            </div>
-            {skippedShown > 0 && (
-              <div className="flex items-center gap-[10px]">
-                <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--fg-faint)" }} />
-                <span className="font-mono text-[16px]" style={{ color: "var(--fg-faint)" }}>
-                  {skippedShown.toLocaleString()}
-                </span>
-                <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{skippedLine(skippedShown)}</span>
-              </div>
-            )}
+          <div className="mt-[16px] md:mt-[24px] flex flex-col md:flex-row gap-[16px]">
+            {/* Matched banner — §Review Summary Banner: Matched Card */}
             <div
-              className="text-[11.5px] pt-[9px]"
-              style={{ color: "var(--fg-faint)", borderTop: "1px solid var(--border)" }}
+              className="rounded-[12px] p-[16px] md:p-[20px_22px] flex items-center gap-[10px] md:gap-[16px] md:flex-[1.4]"
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderLeft: "3px solid var(--success)",
+              }}
             >
-              {importReviewCopy.review.willBeSkipped(skippedTotal)}
+              {/* §Matched Count: Success Icon — 30/44px circle, a 15% wash of --success behind a --success checkmark */}
+              <span
+                aria-hidden
+                className="rounded-full flex items-center justify-center flex-none text-[15px] md:text-[20px] w-[30px] h-[30px] md:w-[44px] md:h-[44px]"
+                style={{ background: "color-mix(in oklab, var(--success) 15%, transparent)", color: "var(--success)" }}
+              >
+                ✓
+              </span>
+              <div>
+                {/* §Matched Count: Number — mono 22/30px 600 --fg */}
+                <div className="font-mono font-semibold text-[22px] md:text-[30px] leading-none" style={{ color: "var(--fg)" }}>
+                  {addDetail ? e.addedFigure(addDetail.copiesAfter - addDetail.copiesBefore) : importCount.toLocaleString()}
+                </div>
+                {/* §Matched Count: Label */}
+                <div className="text-[11.5px] md:text-[13px] mt-[2px] md:mt-[4px] text-[color:var(--fg-faint)] md:text-[color:var(--fg-muted)]">
+                  {addDetail ? (
+                    e.addedLabel(addDetail.copiesAfter - addDetail.copiesBefore, addDetail.distinctCards)
+                  ) : (
+                    <>
+                      <span className="md:hidden">{importReviewCopy.review.readyPhone(importCount)}</span>
+                      <span className="hidden md:inline">{importReviewCopy.review.cardWord(importCount)} {syncData ? sr.matchedLabel : importReviewCopy.review.readyDesktop}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+  
+            {/* Desktop issue tally panel — §Desktop Summary: Issue Tally Panel */}
+            <div
+              className="hidden md:flex flex-1 flex-col justify-center gap-[10px] rounded-[12px] p-[16px_18px]"
+              style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+            >
+              <div className="flex items-center gap-[10px]">
+                <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--warning)" }} />
+                <span className="font-mono text-[16px]" style={{ color: "var(--warning)" }}>
+                  {preview.unmatchedRows.length.toLocaleString()}
+                </span>
+                <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.notInCatalog(preview.unmatchedRows.length)}</span>
+              </div>
+              <div className="flex items-center gap-[10px]">
+                <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--danger)" }} />
+                <span className="font-mono text-[16px]" style={{ color: "var(--danger)" }}>
+                  {preview.parseErrors.length.toLocaleString()}
+                </span>
+                <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.unreadable(preview.parseErrors.length)}</span>
+              </div>
+              {skippedShown > 0 && (
+                <div className="flex items-center gap-[10px]">
+                  <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--fg-faint)" }} />
+                  <span className="font-mono text-[16px]" style={{ color: "var(--fg-faint)" }}>
+                    {skippedShown.toLocaleString()}
+                  </span>
+                  <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{skippedLine(skippedShown)}</span>
+                </div>
+              )}
+              <div
+                className="text-[11.5px] pt-[9px]"
+                style={{ color: "var(--fg-faint)", borderTop: "1px solid var(--border)" }}
+              >
+                {importReviewCopy.review.willBeSkipped(skippedTotal)}
+              </div>
+            </div>
+  
+            {/* Mobile mini stats — §Issue Summary Mini Stats */}
+            <div className="md:hidden flex flex-col gap-[8px] mt-[14px]">
+              <div className="flex gap-[8px]">
+                <MiniStat number={preview.unmatchedRows.length} numberColor="var(--warning)" label={importReviewCopy.stats.notInCatalogShort} />
+                <MiniStat number={preview.parseErrors.length} numberColor="var(--danger)" label={importReviewCopy.stats.unreadable(preview.parseErrors.length)} />
+                <MiniStat number={preview.rowCount} numberColor="var(--fg)" label={importReviewCopy.review.rowsRead(preview.rowCount)} />
+              </div>
+              {/* Matches the mini-stat label's 11px/--fg-faint. Its own line because a fourth cell
+                  would squeeze all four below the label's legible width on a 360px viewport. */}
+              {skippedShown > 0 && (
+                <p className="text-[11px]" style={{ color: "var(--fg-faint)" }}>
+                  {skippedShown.toLocaleString()} {skippedLine(skippedShown)}
+                </p>
+              )}
             </div>
           </div>
-
-          {/* Mobile mini stats — §Issue Summary Mini Stats */}
-          <div className="md:hidden flex flex-col gap-[8px] mt-[14px]">
-            <div className="flex gap-[8px]">
-              <MiniStat number={preview.unmatchedRows.length} numberColor="var(--warning)" label={importReviewCopy.stats.notInCatalogShort} />
-              <MiniStat number={preview.parseErrors.length} numberColor="var(--danger)" label={importReviewCopy.stats.unreadable(preview.parseErrors.length)} />
-              <MiniStat number={preview.rowCount} numberColor="var(--fg)" label={importReviewCopy.review.rowsRead(preview.rowCount)} />
-            </div>
-            {/* Matches the mini-stat label's 11px/--fg-faint. Its own line because a fourth cell
-                would squeeze all four below the label's legible width on a 360px viewport. */}
-            {skippedShown > 0 && (
-              <p className="text-[11px]" style={{ color: "var(--fg-faint)" }}>
-                {skippedShown.toLocaleString()} {skippedLine(skippedShown)}
-              </p>
-            )}
-          </div>
-        </div>
+          </>
+        )}
 
         {/* Landing PR 7b: why the skipped rows stay out, said only when the skipped ledger is ALL that was left out (no
             unmatched name, no unreadable line), so "everything else is going in" is true. A Sync's own tokens line stands. */}
@@ -259,6 +269,7 @@ export function ReviewScreen({
             freshDeckIds={change.fresh}
             changed={change.changed}
             mode={mode}
+            summarized={mode === "replace" && !syncData}
             onSwitchToReplace={onSwitchToReplace}
             sync={sync}
           />
@@ -276,26 +287,23 @@ export function ReviewScreen({
         >
           {/* Unmatched section */}
           {preview.unmatchedRows.length > 0 && (
-            <div>
-              {/* §Issue Section Headers — mono uppercase 10px, letter-spacing 0.14em, color --warning */}
-              <h2
-                className="font-mono uppercase text-[10px] tracking-[0.14em] mb-[8px] md:mb-[10px]"
-                style={{ color: "var(--warning)" }}
-              >
-                <span className="md:hidden">{importReviewCopy.sections.notInCatalogShort(preview.unmatchedRows.length)}</span>
-                <span className="hidden md:inline">{importReviewCopy.sections.notInCatalog(preview.unmatchedRows.length)}</span>
-              </h2>
-              <ul className="flex flex-col gap-[6px]">
+            // Collection refresh R1: an issue list is a deck box; its rows keep their warning rule at the row's start.
+            <DeckBox className="mt-0! w-full min-w-0 self-start md:mt-0!">
+              <DeckBoxBand
+                title={
+                  <>
+                    <span className="md:hidden">{importReviewCopy.sections.notInCatalogShort(preview.unmatchedRows.length)}</span>
+                    <span className="hidden md:inline">{importReviewCopy.sections.notInCatalog(preview.unmatchedRows.length)}</span>
+                  </>
+                }
+              />
+              <ul className="flex flex-col">
                 {unmatchedShown.map((r, i) => (
                   <li
                     key={`${r.line}-${i}`}
-                    // §Issue Row — Unmatched Name: bg var(--surface), border 1px var(--border), border-left 3px var(--warning), radius 8px, padding 9px 12px / 11px 14px
-                    className="flex items-center justify-between gap-[10px] md:gap-[12px] rounded-lg p-[9px_12px] md:p-[11px_14px]"
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid var(--warning)",
-                    }}
+                    // §Issue Row — Unmatched Name: a deck-box row (hairline above, none on the first) with a 3px var(--warning) left rule; padding 8/14/8/11, md 9/16/9/13
+                    className="flex min-h-[48px] items-center justify-between gap-[10px] md:gap-[12px] p-[8px_14px_8px_11px] md:p-[9px_16px_9px_13px] [border-top:1px_solid_var(--border)] first:[border-top:0]"
+                    style={{ borderLeft: "3px solid var(--warning)" }}
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-[13px] md:text-[14px]" style={{ color: "var(--fg)" }}>{r.name}</span>
@@ -316,28 +324,22 @@ export function ReviewScreen({
                   </li>
                 ))}
               </ul>
-            </div>
+              {/* R2: the issue entry closes the last issue box (the box-foot Show all pattern), instead of a second
+                  panel that counted the same rows again. */}
+              {preview.parseErrors.length === 0 ? <IssuesFoot skipped={skipped} onOpen={() => setInspectorOpen(true)} /> : null}
+            </DeckBox>
           )}
 
           {/* Parse errors section */}
           {preview.parseErrors.length > 0 && (
-            <div>
-              <h2
-                className="font-mono uppercase text-[10px] tracking-[0.14em] mb-[8px] md:mb-[10px]"
-                style={{ color: "var(--danger)" }}
-              >
-                {importReviewCopy.sections.unreadable(preview.parseErrors.length)}
-              </h2>
-              <ul className="flex flex-col gap-[6px]">
+            <DeckBox className="mt-0! w-full min-w-0 self-start md:mt-0!">
+              <DeckBoxBand title={importReviewCopy.sections.unreadable(preview.parseErrors.length)} />
+              <ul className="flex flex-col">
                 {errorsShown.map((e, i) => (
                   <li
                     key={`${e.line}-${i}`}
-                    className="flex items-start gap-[10px] md:gap-[12px] rounded-lg p-[9px_12px] md:p-[11px_14px]"
-                    style={{
-                      background: "var(--surface)",
-                      border: "1px solid var(--border)",
-                      borderLeft: "3px solid var(--danger)",
-                    }}
+                    className="flex min-h-[48px] items-start gap-[10px] md:gap-[12px] p-[10px_14px_10px_11px] md:p-[11px_16px_11px_13px] [border-top:1px_solid_var(--border)] first:[border-top:0]"
+                    style={{ borderLeft: "3px solid var(--danger)" }}
                   >
                     <span
                       className="font-mono text-[10px] md:text-[11px] flex-none pt-[1px]"
@@ -351,36 +353,13 @@ export function ReviewScreen({
                   </li>
                 ))}
               </ul>
-            </div>
+              {/* R2: the issue entry closes the last issue box (the box-foot Show all pattern), instead of a second
+                  panel that counted the same rows again. */}
+              <IssuesFoot skipped={skipped} onOpen={() => setInspectorOpen(true)} />
+            </DeckBox>
           )}
         </div>
 
-        {/* Issue CTA strip — Surfaces v2 §Collection. The quiet crown is
-            allowed here because nothing was lost; the replace confirm
-            stays straight. */}
-        {skipped > 0 && (
-          <div
-            className="mt-[16px] md:mt-[20px] flex flex-col md:flex-row md:items-center gap-[12px] md:gap-[16px] rounded-[12px] p-[14px_16px] md:p-[16px_20px]"
-            style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
-          >
-            <Crown tone="quiet" className="flex-none self-start md:self-center" />
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-bold text-[15px] md:text-[17px]" style={{ color: "var(--fg)" }}>
-                {issueInspectorCopy.entry.heading}
-              </div>
-              <p className="mt-[4px] m-0 text-[13px] md:text-[13.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
-                {issueInspectorCopy.entry.body(skipped)}
-              </p>
-            </div>
-            <GhostButton
-              type="button"
-              onClick={() => setInspectorOpen(true)}
-              className="w-full md:w-auto flex-none text-[13.5px] px-[18px] py-[11px]"
-            >
-              {issueInspectorCopy.entry.cta(skipped)}
-            </GhostButton>
-          </div>
-        )}
       </div>
 
       {/* Confirm bar — §Sticky Confirm Bar: border-top 1px --border-strong, bg --surface-rail.
@@ -390,7 +369,7 @@ export function ReviewScreen({
         className={`${
           embedded
             ? "mt-[14px] p-[12px_14px_14px] md:mt-0"
-            : `${STEP_FOOT} p-[12px_18px_14px]`
+            : `${STEP_FOOT} p-[12px_16px_14px]`
         } z-10 md:p-[16px_56px] md:flex md:items-center md:gap-[20px]`}
         style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)" }}
       >
@@ -560,5 +539,56 @@ function MiniStat({ number, numberColor, label }: { number: number; numberColor:
       <div className="font-mono text-[16px] leading-none" style={{ color: numberColor }}>{number.toLocaleString()}</div>
       <div className="text-[11px] mt-[3px]" style={{ color: "var(--fg-faint)" }}>{label}</div>
     </div>
+  );
+}
+
+/** R2: the review's one summary for a Replace: what the collection becomes, then the four figures in one row of cells
+ * (leaving first, in the order they cost the reader), then what the file gave. Copy is the shipped strings. */
+function ReplaceSummary({ before, after, d, matched, rowCount, skippedTotal }: {
+  before: number;
+  after: number;
+  d: { leaving: number; down: number; up: number; unchanged: number };
+  matched: number;
+  rowCount: number;
+  skippedTotal: number;
+}) {
+  const t = collectionEditCopy.upload.tiles;
+  const cells: [number, string, string][] = [
+    [d.leaving, t.leaving, "var(--warning)"],
+    [d.down, t.down, "var(--fg)"],
+    [d.up, t.up, "var(--success)"],
+    [d.unchanged, t.unchanged, "var(--fg-muted)"],
+  ];
+  return (
+    <section aria-label={importReviewCopy.review.titleDesktop} className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
+      <div className="p-[14px_14px_12px] md:flex md:items-baseline md:gap-[18px] md:p-[18px_20px_16px]">
+        <p className="m-0 font-mono text-[22px] font-semibold leading-[1.15] text-[color:var(--fg)] md:text-[28px]">
+          {collectionEditCopy.upload.after(before, after)}
+        </p>
+        <p className="m-0 mt-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)] md:mt-0 md:text-[12px]">
+          {matched.toLocaleString("en-US")} {importReviewCopy.review.readyPhone(matched)} · {rowCount.toLocaleString("en-US")} {importReviewCopy.review.rowsRead(rowCount)}
+          {skippedTotal > 0 ? <><span className="hidden md:inline"> · </span><span className="block text-[color:var(--warning)] md:inline">{importReviewCopy.review.willBeSkipped(skippedTotal)}</span></> : null}
+        </p>
+      </div>
+      <ul className="m-0 grid list-none grid-cols-4 p-0 [border-top:1px_solid_var(--border)]">
+        {cells.map(([n, label, ink], i) => (
+          <li key={label} className={`min-w-0 p-[10px_10px_12px] md:p-[14px_20px_16px] ${i > 0 ? "[border-left:1px_solid_var(--border)]" : ""}`}>
+            <div className="font-mono text-[18px] font-semibold leading-none md:text-[24px]" style={{ color: ink }}>{n.toLocaleString("en-US")}</div>
+            <div className="mt-[6px] text-[11px] leading-[1.3] text-[color:var(--fg-muted)] md:text-[12.5px]">{label}</div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function IssuesFoot({ skipped, onOpen }: { skipped: number; onOpen: () => void }) {
+  return (
+    <DeckBoxFoot className="flex-col items-stretch! gap-[10px]! md:flex-row md:items-center!">
+      <p data-issues-foot className="m-0 flex-1 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{issueInspectorCopy.entry.body(skipped)}</p>
+      <GhostButton type="button" onClick={onOpen} className="min-h-[44px] flex-none px-[16px] text-[13.5px] md:min-h-[36px]">
+        {issueInspectorCopy.entry.cta(skipped)}
+      </GhostButton>
+    </DeckBoxFoot>
   );
 }

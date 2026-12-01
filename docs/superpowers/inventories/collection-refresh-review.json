@@ -1,0 +1,47 @@
+{
+  "feature": "Collection refresh PR 4: the review step, R2 (board P1-Review)",
+  "clearAbout": true,
+  "note": "Needs an account with a collection, on a scratch branch: the paste rows leave an unconfirmed upload behind. Nothing is confirmed. The pasted list has one known card and two lines the catalog does not hold (the parser reads `%%%` as a name, not an unreadable line), so the not-in-catalog box and its foot draw.",
+  "rows": [
+    {
+      "id": "replace-summary",
+      "label": "/collection/replace: a Replace's review, the one summary at the top",
+      "view": "src/components/collection/review-screen.tsx",
+      "steps": [
+        { "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 },
+        { "clickRole": "button", "name": "Paste a list instead", "wait": "textarea", "settle": 300 },
+        { "fill": "textarea", "text": "1 Sol Ring\n1 Zzqx Notacard Vorn\n%%%", "settle": 300 },
+        { "clickRole": "button", "name": "^Preview", "wait": "[role=radiogroup]", "settle": 2500 },
+        { "click": "[data-choice=replace]", "settle": 300 },
+        { "clickRole": "button", "name": "^Review the replace", "wait": "h2:visible", "settle": 4000 }
+      ]
+    },
+    {
+      "id": "replace-issues",
+      "label": "/collection/replace: a Replace's review scrolled to its end (the issue boxes and their foot)",
+      "view": "src/components/collection/review-screen.tsx",
+      "steps": [
+        { "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 },
+        { "clickRole": "button", "name": "Paste a list instead", "wait": "textarea", "settle": 300 },
+        { "fill": "textarea", "text": "1 Sol Ring\n1 Zzqx Notacard Vorn\n%%%", "settle": 300 },
+        { "clickRole": "button", "name": "^Preview", "wait": "[role=radiogroup]", "settle": 2500 },
+        { "click": "[data-choice=replace]", "settle": 300 },
+        { "clickRole": "button", "name": "^Review the replace", "wait": "h2:visible", "settle": 4000 },
+        { "scrollTo": "[data-issues-foot]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "add",
+      "label": "/collection/replace: an Add's review (keeps the shipped summary; new head, gutter and boxes)",
+      "view": "src/components/collection/review-screen.tsx",
+      "steps": [
+        { "goto": "/collection/replace", "wait": "h1:visible", "settle": 8000 },
+        { "clickRole": "button", "name": "Paste a list instead", "wait": "textarea", "settle": 300 },
+        { "fill": "textarea", "text": "1 Sol Ring\n1 Zzqx Notacard Vorn\n%%%", "settle": 300 },
+        { "clickRole": "button", "name": "^Preview", "wait": "[role=radiogroup]", "settle": 2500 },
+        { "click": "[data-choice=add]", "settle": 300 },
+        { "clickRole": "button", "name": "^Review the add", "wait": "h2:visible", "settle": 4000 }
+      ]
+    }
+  ]
+}
