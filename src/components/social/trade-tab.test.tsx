@@ -148,6 +148,8 @@ describe("many cards on one side (addendum many-cards)", () => {
 
   it("keeps the card from shrinking in a flex row (C0)", () => {
     render(<TradeBox {...box({ state: "theirs", fromThem: many(1) })} />);
-    expect(screen.getByTestId("trade-card").className).toContain("flex-none");
+    const cards = screen.getAllByTestId("trade-card");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.className).toContain("flex-none");
   });
 });
