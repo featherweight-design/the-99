@@ -4,6 +4,7 @@
 
 import { RING_HOLD_MS } from "../ui/ring-timing";
 import { isHistoryUuid } from "./history-rules";
+import { POD_SIZE_MAX, POD_SIZE_MIN } from "../decks/game-seats";
 
 export const GAME_PARAM = "game";
 
@@ -26,4 +27,31 @@ export function gameLandingId(query: Record<string, string | string[] | undefine
   if (query.tab !== "games") return null;
   const game = query[GAME_PARAM];
   return isHistoryUuid(game) ? game : null;
+}
+
+/** A quick log's result, as the form names it. */
+export type QuickResult = "win" | "loss" | "draw";
+
+/** The fill a quick log carries: the game's player count and the viewer's result. */
+export type QuickLog = { podSize: number; result: QuickResult };
+
+const QUICK_RESULTS: readonly string[] = ["win", "loss", "draw"];
+
+/**
+ * A deck's Games tab with a game from /play filled in (life tracker entry addendum, C6): the player count and the
+ * viewer's result. Nothing else rides along: a game seated only with guests never reaches the server, so who they were
+ * stays on the device.
+ */
+export const quickLogHref = (deckId: string, log: QuickLog) =>
+  `/decks/${encodeURIComponent(deckId)}?tab=games&players=${log.podSize}&result=${log.result}`;
+
+/** The fill a deck page's URL carries (`quickLogHref`), read only on the Games tab and only whole; anything else is null. */
+export function quickLogPrefill(query: Record<string, string | string[] | undefined>): QuickLog | null {
+  if (query.tab !== "games") return null;
+  const { players, result } = query;
+  if (typeof players !== "string" || typeof result !== "string" || !/^\d$/.test(players) || !QUICK_RESULTS.includes(result)) return null;
+  // The form's own pod range: a count it would clamp is not this link's.
+  const podSize = Number(players);
+  if (podSize < POD_SIZE_MIN || podSize > POD_SIZE_MAX) return null;
+  return { podSize, result: result as QuickResult };
 }

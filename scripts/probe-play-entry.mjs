@@ -160,6 +160,34 @@ async function walk(browser, width) {
     report(L("no request body carries a guest's name"), leaked.length === 0, `${leaked.length} of ${bodies.length}`);
     report(L("the board with guests is marked off PostHog's autocapture"), (await page.locator("[data-testid='play-board'].ph-no-capture").count()) === 1);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-${width.label}.png` });
+
+    // Log this game (B1b): end the game as taps would (every guest to 0, appended to the held log), then press the
+    // result's Log this game. The viewer's seat starts on their last game's deck, so the link is live.
+    const ended = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith("the99.tracker.play."));
+      const held = key ? JSON.parse(localStorage.getItem(key) ?? "null") : null;
+      const guests = held?.game?.config?.snapshot?.players?.filter((p) => p.guest) ?? [];
+      for (const g of guests) held.game.log.push({ t: "life", seat: g.seat, delta: -40 });
+      if (key && guests.length) localStorage.setItem(key, JSON.stringify(held));
+      return guests.length;
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const result = page.getByTestId("tracker-result");
+    await result.waitFor({ timeout: 30_000 });
+    const log = result.getByTestId("result-log");
+    const href = (await log.getAttribute("href")) ?? "";
+    report(L("the result's Log this game carries the player count and a win"), ended === 3 && /^\/decks\/[^/?]+\?tab=games&players=4&result=win$/.test(href), href);
+    await log.click();
+    await page.waitForURL(/\/decks\//, { timeout: 60_000 });
+    const resultGroup = page.locator("[role='radiogroup'][aria-labelledby='game-result-label']");
+    await resultGroup.first().waitFor({ timeout: 60_000 });
+    const won = await resultGroup.first().locator("[aria-checked='true']").innerText();
+    const pod = await page.locator("[role='radiogroup'][aria-labelledby='game-pod-label']").first().locator("[aria-checked='true']").innerText();
+    report(L("the Games tab opens the log form with the win and four players filled in"), /^(won|win)\b/i.test(won.trim()) && pod.trim() === "4", `${won} / ${pod}`);
+    await page.waitForFunction(() => !/[?&](players|result)=/.test(location.search), null, { timeout: 5_000 }).catch(() => {});
+    const search = await page.evaluate(() => location.search);
+    report(L("the fill leaves the address, so a reload opens the tab plain"), !/[?&](players|result)=/.test(search) && /tab=games/.test(search), search);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-log-${width.label}.png` });
   } catch (error) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-stopped-${width.label}.png` }).catch(() => {});
     throw error;

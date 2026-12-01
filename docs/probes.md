@@ -2957,7 +2957,10 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   a pressed guest tile unseats them and the next guest stands apart; six seated stands the guest row down. Then the
   decks step gives a guest No deck, Done opens setup with a Players row naming everyone (guests tagged), Change goes back
   to the sheet with the same seats, Start opens the board, the game is kept under `the99.tracker.play.<16 hex>` and a
-  reload opens it rather than the sheet; no request body carries a guest's name. On main `/play` does not exist, so it
+  reload opens it rather than the sheet; no request body carries a guest's name. Then (B1b) it ends the game by sending
+  every guest to 0 in the held log, and the result's Log this game links the viewer's deck's Games tab with
+  `players=4&result=win`; pressing it opens the log form with Win and 4 checked, and the two parameters leave the
+  address. Logging against the viewer's deck needs the account to have played a deck before. On main `/play` does not exist, so it
   fails at the first check; removing the field's focus, the six-seat stand-down or the account-keyed read each fails its
   own check. It writes only localStorage and runs on any local branch. `PROBE_SHOTS=<dir>` keeps a photograph of each width.
 - `pnpm probe:tracker-full-screen` proves the tracker's /play route draws full screen (T1b, orchestrator ruling

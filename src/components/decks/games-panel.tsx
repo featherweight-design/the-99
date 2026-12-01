@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { GAME_PARAM, LANDING_RING_MS } from "../../lib/games/landing";
+import { GAME_PARAM, LANDING_RING_MS, type QuickLog } from "../../lib/games/landing";
 import type { DeckGame, GameSummary } from "../../lib/decks/games";
 import type { Headline } from "../../lib/decks/game-headline";
 import { gameHistoryCopy } from "../../lib/copy/game-history";
@@ -45,6 +45,10 @@ export interface GamesPanelProps {
    *  tab change opens the panel plain. */
   openLog?: boolean;
   onOpenLogSpent?: () => void;
+  /** A game from /play (`?tab=games&players=N&result=...`, read per request by the page): the form opens with its result
+   *  and pod size checked. Spent on mount, as the landing is, so a later tab change opens the panel plain. */
+  quickLog?: QuickLog | null;
+  onQuickLogSpent?: () => void;
 }
 
 type GameRecord = GameSummary["record"];
@@ -155,7 +159,7 @@ function deckCells(games: readonly DeckGame[], zone: string | null): SummaryCell
   ];
 }
 
-export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpenTuning, opponents, gameOpponents = null, prefill, onPrefillSpent, landingGameId = null, onLandingSpent, openLog = false, onOpenLogSpent }: GamesPanelProps) {
+export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpenTuning, opponents, gameOpponents = null, prefill, onPrefillSpent, landingGameId = null, onLandingSpent, openLog = false, onOpenLogSpent, quickLog = null, onQuickLogSpent }: GamesPanelProps) {
   const zone = useZone();
   const [announcement, setAnnouncement] = useState("");
   // The table's prefill is held, and spent, by `BuilderShell` (a save or a Cancel in either form mount): this panel
@@ -189,6 +193,19 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
     const timer = setTimeout(() => setRinged(null), LANDING_RING_MS);
     return () => clearTimeout(timer);
   }, [ringed]);
+
+  // A game from /play (entry addendum, C6): its player count and result fill the form, once. Held from the first render
+  // and spent on a save or a Cancel; the parameters leave the address on arrival, so a reload opens the tab plain.
+  const [quick, setQuick] = useState(quickLog);
+  useEffect(() => {
+    if (quickLog) onQuickLogSpent?.();
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("players") && !url.searchParams.has("result")) return;
+    url.searchParams.delete("players");
+    url.searchParams.delete("result");
+    mirrorUrl(url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- spent once, on mount, as the landing is.
+  }, []);
 
   // Held from the first render, as the landing is: the shell forgetting the press does not close the form.
   const [logOpen] = useState(openLog);
@@ -244,6 +261,8 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
               opponents={opponents}
               prefill={prefill}
               onPrefillSpent={onPrefillSpent}
+              quick={quick}
+              onQuickSpent={() => setQuick(null)}
               initialOpen={logOpen}
             />
           </div>
@@ -269,7 +288,9 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
         isFirstGame={games.length === 0}
         opponents={opponents}
         prefill={prefill}
-              onPrefillSpent={onPrefillSpent}
+        onPrefillSpent={onPrefillSpent}
+        quick={quick}
+        onQuickSpent={() => setQuick(null)}
         initialOpen={logOpen}
         onAnnounce={setAnnouncement}
         onSaved={(isFirst, result) =>

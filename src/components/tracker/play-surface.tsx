@@ -109,7 +109,6 @@ export function PlaySurface({
    * A game with no Rule 0 table (entry addendum, /play): seated from Who's playing, so setup draws the Players row and
    * its Change reopens the sheet. Nothing is saved to the server: the result is this device's alone, Undo takes it back
    * here. `logHref` is Log this game: the viewer's deck's Games tab, filled in from the result, or null with No deck.
-   * /play passes a null one until B1b wires the Games tab, so its result offers Rematch and Back to Home.
    */
   quick?: { onPlayers: () => void; logHref: (state: GameState, players: readonly PlaySeat[]) => string | null };
 }) {

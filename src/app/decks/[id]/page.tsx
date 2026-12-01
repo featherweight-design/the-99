@@ -84,7 +84,7 @@ import { readWishlistSync } from "../../../lib/wishlist/sync-pref";
 import { captureServerError } from "../../../lib/sentry/capture";
 import { tablePrefill } from "../../../lib/social/rule-zero-log";
 import { logPrefillGame, logPrefillTable } from "../../../lib/rule-zero/table-view";
-import { gameLandingId } from "../../../lib/games/landing";
+import { gameLandingId, quickLogPrefill } from "../../../lib/games/landing";
 import { suggestedChangesV2Enabled } from "../../../lib/tuning/flag";
 import { loadDeckNotices } from "../../../lib/notices/read";
 import { NOTICES_PARAM, readNoticesArrival } from "../../../lib/notices/arrival";
@@ -783,6 +783,8 @@ async function DeckBuilderBody({
       gamePrefill={prefillRead ? await prefillRead : null}
       // The cross-deck Games view's rows land on a game (`?tab=games&game=<id>`): validated here, ringed by the Games tab.
       gameLanding={gameLandingId(query)}
+      // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
+      gameQuick={quickLogPrefill(query)}
       suggestedChangesV2={suggestedChangesV2Enabled(env)}
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips

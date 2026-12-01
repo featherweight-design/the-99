@@ -13,6 +13,7 @@ import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
 import type { PlaySeat } from "../../lib/tracker/seat";
+import { playLogHref } from "../../lib/tracker/quick-log";
 import { heldGame, playTableId } from "../../lib/tracker/storage";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
@@ -86,9 +87,7 @@ export function QuickPlay({
         logHref={null}
         podName=""
         undoNow={undoNow}
-        // Log this game (the viewer's deck's Games tab, filled in) arrives in B1b; until then the result offers Rematch
-        // and Back to Home, as it does for a seat with No deck.
-        quick={{ onPlayers: () => setAsking(true), logHref: () => null }}
+        quick={{ onPlayers: () => setAsking(true), logHref: playLogHref }}
       />
       </div>
       {sheet}
@@ -104,7 +103,7 @@ export function QuickPlay({
 function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): SeatPick[] {
   return seats.flatMap((s): SeatPick[] => {
     if (s.guest) return typeof s.name === "string" ? [{ kind: "guest", key: `guest-${s.seat}`, name: s.name }] : [];
-    if (s.you) return [{ kind: "you", deck: decks.find((d) => d.name === s.deck && d.commander.name === s.commander)?.deckId ?? null }];
+    if (s.you) return [{ kind: "you", deck: decks.find((d) => (s.deckId ? d.deckId === s.deckId : d.name === s.deck && d.commander.name === s.commander))?.deckId ?? null }];
     return [];
   });
 }
@@ -126,6 +125,7 @@ function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], frien
         partner: d?.partner?.name ?? null,
         partnerIsBackground: d?.partner?.background ?? false,
         deck: d?.name ?? null,
+        ...(d ? { deckId: d.deckId } : {}),
       };
     }
     const f = friends.find((x) => x.publicId === p.publicId);
