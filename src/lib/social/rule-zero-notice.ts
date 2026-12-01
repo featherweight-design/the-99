@@ -10,14 +10,14 @@
  * dropped), and the in-app toast (PR 6b) reads the same list. `markSeatNoticeSeen` is the write: `TableLive` calls it through `markSeatNoticeSeenAction` when the table is open.
  * Nothing returned carries a Clerk id or another player's deck id: the deck is the viewer's own, the host a `ThirdPartyName`.
  */
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { decks, podMembers, pods, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
+import { decks, pods, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
 import type { Reader } from "./access";
-import { tableOpen } from "./rule-zero-open";
+import { inTableCircle, tableOpen } from "./rule-zero-open";
 import { isUuid } from "./rules";
 
 export type SeatNotice = {
@@ -32,7 +32,6 @@ export type SeatNotice = {
 };
 
 const noticeSeat = alias(ruleZeroSeats, "notice_seat");
-const noticePod = alias(podMembers, "notice_pod");
 const noticeHost = alias(socialProfiles, "notice_host");
 const noticeDeck = alias(decks, "notice_deck");
 
@@ -51,11 +50,10 @@ export function unseenSeatNoticesQuery(viewerId: string, tableIds?: readonly str
     })
     .from(ruleZeroTables)
     .innerJoin(noticeSeat, and(eq(noticeSeat.tableId, ruleZeroTables.id), eq(noticeSeat.userId, viewerId), isNull(noticeSeat.noticeSeenAt)))
-    .innerJoin(noticePod, and(eq(noticePod.podId, ruleZeroTables.podId), eq(noticePod.userId, viewerId)))
     .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .innerJoin(noticeHost, eq(noticeHost.userId, ruleZeroTables.setBy))
     .leftJoin(noticeDeck, and(eq(noticeDeck.id, noticeSeat.deckId), eq(noticeDeck.userId, viewerId)))
-    .where(and(tableOpen, ne(ruleZeroTables.setBy, viewerId), tableIds ? inArray(ruleZeroTables.id, [...tableIds]) : undefined))
+    .where(and(tableOpen, inTableCircle(sql`${viewerId}`), ne(ruleZeroTables.setBy, viewerId), tableIds ? inArray(ruleZeroTables.id, [...tableIds]) : undefined))
     .orderBy(asc(ruleZeroTables.expiresAt), asc(ruleZeroTables.id));
 }
 

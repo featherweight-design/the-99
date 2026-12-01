@@ -25,13 +25,14 @@ describe("hideLogReminder", () => {
     expect(m.del).not.toHaveBeenCalled();
   });
 
-  it("selects the insert from the viewer's own result row, at a table in a pod they are in", async () => {
+  it("selects the insert from the viewer's own result row, at a table whose circle they are in", async () => {
     m.execute.mockResolvedValueOnce({ rowCount: 1 });
     expect(await hideLogReminder("user_v", TABLE, 1_700_000_000_000)).toBe(true);
     const { sql } = new PgDialect().sqlToQuery(m.execute.mock.calls[0][0]);
     expect(sql).toContain("from rule_zero_result_seats rs");
     expect(sql).toContain("rs.user_id = $");
-    expect(sql).toContain("pod_members viewer_in");
+    expect(sql.replace(/\s+/g, " ")).toContain("(case when rule_zero_tables.pod_id is null then ($");
+    expect(sql).not.toContain("viewer_in");
     expect(sql).toContain("on conflict do nothing");
     expect(sql).toContain("interval '7 days' > now()");
   });

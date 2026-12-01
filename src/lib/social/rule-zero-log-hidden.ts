@@ -1,12 +1,12 @@
 // Hide a game's log reminder, and take the hiding back (log reminder 2b, the Home card's ✕ and its Undo). One row per
 // (player, game) in `rule_zero_log_hidden`, the game named as its URL names it (whole milliseconds of the result's
-// `started_at`). Only the viewer's own reminder: the insert is selected from the viewer's own result row, at a table in
-// a pod they are still in, inside its keep window, so no one can hide a reminder they do not hold. Hiding never
+// `started_at`). Only the viewer's own reminder: the insert is selected from the viewer's own result row, at a table whose
+// circle they are still in (`inTableCircleAs`), inside its keep window, so no one can hide a reminder they do not hold. Hiding never
 // touches the log itself: Log this game stays on the table until its week ends.
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { ruleZeroLogHidden } from "../../db/schema";
-import { tableKept } from "./rule-zero-open";
+import { inTableCircleAs, tableKept } from "./rule-zero-open";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,8 +26,8 @@ export async function hideLogReminder(viewerId: string, tableId: unknown, gameMs
     select rs.user_id, rs.table_id, ${g.gameMs}::bigint
     from rule_zero_result_seats rs
     join rule_zero_tables on rule_zero_tables.id = rs.table_id
-    join pod_members viewer_in on viewer_in.pod_id = rule_zero_tables.pod_id and viewer_in.user_id = ${viewerId}
     where rs.table_id = ${g.tableId} and rs.user_id = ${viewerId}
+      and ${inTableCircleAs("rule_zero_tables", sql`${viewerId}`)}
       and round(extract(epoch from rs.started_at) * 1000)::bigint = ${g.gameMs}::bigint
       and ${tableKept}
     limit 1

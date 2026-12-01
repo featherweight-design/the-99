@@ -9,6 +9,10 @@ const VIEWER = "user_viewer";
 const TABLE = "7a0e0000-0000-4000-8000-000000000001";
 const MY_DECK = "d0000000-0000-4000-8000-000000000001";
 
+const flat = (s: string) => s.replace(/\s+/g, " ");
+/** `inTableCircle` asked of a bound user id (the viewer), over the unaliased table. */
+const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
+
 const row = (over: Partial<TableSeatRow>): TableSeatRow => ({
   seat: 1, userId: VIEWER, displayName: "Hugh", publicId: "p0000000-0000-4000-8000-000000000001", friend: null,
   deckId: MY_DECK, deckName: "Ghalta Stompy", commanderOracleId: "c0000000-0000-4000-8000-000000000001", partnerOracleId: null,
@@ -30,12 +34,13 @@ const ROWS: TableSeatRow[] = [
 describe("tableSeatsQuery", () => {
   const q = tableSeatsQuery(VIEWER, TABLE).toSQL();
 
-  it("reads the seats in the same statement as the viewer's grant: seated, still in the pod, the table open", () => {
+  it("reads the seats in the same statement as the viewer's grant: seated, both in the table's circle, the table open", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
-    expect(q.sql).toContain(`inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $2)`);
-    expect(q.sql).toContain(`inner join "pod_members" on ("pod_members"."pod_id" = "rule_zero_tables"."pod_id" and "pod_members"."user_id" = "rule_zero_seats"."user_id")`);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(flat(q.sql)).toContain('circle_member.user_id = "rule_zero_seats"."user_id") end)');
+    expect(q.sql).not.toContain(`join "pod_members"`);
     // The kept window (`tableKept`): the live seats stay on the night.
-    expect(q.sql).toMatch(/where \("rule_zero_seats"\."table_id" = \$\d+ and "rule_zero_tables"\."expires_at" > now\(\)\)/);
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_seats"\."table_id" = \$\d+ and "rule_zero_tables"\."expires_at" > now\(\) and \(case when /);
     expect(q.sql).not.toContain("closed_at");
   });
 
@@ -62,7 +67,9 @@ describe("resultSeatsQuery (ruling (b))", () => {
     expect(q.sql).toContain('from "rule_zero_result_seats" inner join "rule_zero_tables"');
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
     expect(q.sql).toContain(`inner join "rule_zero_result_seats" "viewer_played" on ("viewer_played"."table_id" = "rule_zero_tables"."id" and "viewer_played"."started_at" = "rule_zero_result_seats"."started_at" and "viewer_played"."user_id" = $2)`);
-    expect(q.sql).toContain(`inner join "pod_members" on ("pod_members"."pod_id" = "rule_zero_tables"."pod_id" and "pod_members"."user_id" = "rule_zero_result_seats"."user_id")`);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(flat(q.sql)).toContain('circle_member.user_id = "rule_zero_result_seats"."user_id") end)');
+    expect(q.sql).not.toContain(`join "pod_members"`);
     // The kept window (7 days past the morning), not the night, and one game's rows only.
     expect(q.sql).toContain("interval '7 days' > now()");
     expect(q.sql).toContain('"rule_zero_result_seats"."started_at" = $');

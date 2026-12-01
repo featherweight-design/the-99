@@ -3,6 +3,10 @@ import { gameLoggedQuery, gameLoggerQuery, mayReplace, maySave, pickGameQuery, p
 import { resultFor } from "./rule-zero-log";
 
 const TABLE = "7a0e0000-0000-4000-8000-000000000001";
+
+const flat = (s: string) => s.replace(/\s+/g, " ");
+/** `inTableCircle` asked of a bound user id (the viewer), over the unaliased table. */
+const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
 const SEATS = [
   { seat: 1, userId: "user_a" },
   { seat: 2, userId: "user_b" },
@@ -119,14 +123,14 @@ describe("gameLoggedQuery (Undo's refusal)", () => {
 });
 
 describe("gameLoggerQuery (the U3 note's read)", () => {
-  it("joins the viewer's seat and pod membership in the same statement, and the logger's name only through their membership", () => {
+  it("joins the viewer's seat and circle in the same statement, and the logger's name only while they are in the table's circle", () => {
     const { sql: text, params } = gameLoggerQuery("user_a", TABLE, new Date("2026-11-21T03:00:00.000Z")).toSQL();
     expect(text).toContain('inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $');
-    expect(text).toContain('inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $');
-    expect(text).toContain('left join "pod_members" "logger_in" on ("logger_in"."pod_id" = "rule_zero_tables"."pod_id" and "logger_in"."user_id" = "rule_zero_result_seats"."user_id")');
+    expect(flat(text)).toContain(VIEWER_CIRCLE);
+    expect(text).not.toContain("viewer_in");
     expect(text).toContain('"deck_games"."rule_zero_table_id" = "rule_zero_result_seats"."table_id"');
-    expect(text).toContain('left join "social_profiles" on "social_profiles"."user_id" = "logger_in"."user_id"');
-    expect(params.filter((p) => p === "user_a")).toHaveLength(2);
+    expect(flat(text)).toContain('left join "social_profiles" on ("social_profiles"."user_id" = "rule_zero_result_seats"."user_id" and (case when "rule_zero_tables".pod_id is null then ("rule_zero_result_seats"."user_id" = "rule_zero_tables".set_by');
+    expect(params.filter((p) => p === "user_a")).toHaveLength(4);
   });
 });
 

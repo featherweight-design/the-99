@@ -19,10 +19,10 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { deckGames, decks, podMembers, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
+import { deckGames, decks, ruleZeroResultSeats, ruleZeroSeats, ruleZeroTables, socialProfiles } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
-import { tableKept, tableLoggable } from "./rule-zero-open";
+import { inTableCircle, tableKept, tableLoggable } from "./rule-zero-open";
 import { openRoster, rosterSecret, sealRoster, type RosterSeat } from "./rule-zero-roster";
 import { isUuid } from "./rules";
 import { kickPush } from "../push/kick";
@@ -218,12 +218,10 @@ export type GameLogged = { seat: number; at: Date } & (
 );
 
 const viewerSeat = alias(ruleZeroSeats, "viewer_seat");
-const viewerIn = alias(podMembers, "viewer_in");
-const loggerIn = alias(podMembers, "logger_in");
 
 /**
  * Server-only: the first log of the game, under the viewer's grant in ONE statement: the viewer seated at the table
- * now, the table inside its night, the viewer in its pod; the logger's name only while they are in it too. Carries
+ * now, the table inside its night, the viewer in its circle (`inTableCircle`); the logger's name only while they are in it too. Carries
  * the logger's account so the caller can say "You"; `gameLogged` drops it. Apart so a test can render its SQL.
  */
 export const gameLoggerQuery = (viewerId: string, tableId: string, startedAt: Date, q: Pick<typeof db, "select"> = db) =>
@@ -240,15 +238,14 @@ export const gameLoggerQuery = (viewerId: string, tableId: string, startedAt: Da
     .from(ruleZeroResultSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroResultSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
-    .leftJoin(loggerIn, and(eq(loggerIn.podId, ruleZeroTables.podId), eq(loggerIn.userId, ruleZeroResultSeats.userId)))
-    .leftJoin(socialProfiles, eq(socialProfiles.userId, loggerIn.userId))
+    // The logger's name only while they are still in the table's circle; else the row reads as nobody named.
+    .leftJoin(socialProfiles, and(eq(socialProfiles.userId, ruleZeroResultSeats.userId), inTableCircle(sql`${ruleZeroResultSeats.userId}`)))
     .innerJoin(deckGames, and(
       eq(deckGames.userId, ruleZeroResultSeats.userId),
       eq(deckGames.ruleZeroTableId, ruleZeroResultSeats.tableId),
       logsThisGame(sql`${deckGames.ruleZeroGameAt}`),
     ))
-    .where(and(gameRows(tableId, startedAt), tableLoggable))
+    .where(and(gameRows(tableId, startedAt), tableLoggable, inTableCircle(sql`${viewerId}`)))
     .groupBy(ruleZeroResultSeats.seat, ruleZeroResultSeats.userId, socialProfiles.publicId, socialProfiles.displayName)
     .orderBy(sql`min(${deckGames.createdAt})`, asc(ruleZeroResultSeats.seat))
     .limit(1);

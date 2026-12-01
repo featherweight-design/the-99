@@ -1,5 +1,5 @@
 // A table is seen only from the viewer's own seat, while it is open on the DATABASE's clock, and while the viewer is
-// still in its pod. Only the emitted SQL shows that (the `built.test.ts` precedent); `probe:rule-zero` proves the
+// still in its circle (`inTableCircle`: the pod, or a pod-less table's setter and seated players). Only the emitted SQL shows that (the `built.test.ts` precedent); `probe:rule-zero` proves the
 // answers, including a table expiring between two reads.
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,10 @@ const VIEWER = "user_viewer";
 const POD = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 const MEMBER = "7a1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
+const flat = (s: string) => s.replace(/\s+/g, " ");
+/** `inTableCircle` asked of a bound user id (the viewer), over the unaliased table. */
+const VIEWER_CIRCLE = '(case when "rule_zero_tables".pod_id is null then ($';
+
 describe("openTablesQuery", () => {
   const q = openTablesQuery(VIEWER).toSQL();
 
@@ -18,10 +22,11 @@ describe("openTablesQuery", () => {
     expect(q.params).not.toContainEqual(expect.any(Date));
   });
 
-  it("joins the viewer's own seat and the viewer's own pod membership", () => {
+  it("joins the viewer's own seat and asks the viewer's circle of the table", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "mine" on ("mine"."table_id" = "rule_zero_tables"."id" and "mine"."user_id" = $1)`);
-    expect(q.sql).toContain(`inner join "pod_members" "viewer_in" on ("viewer_in"."pod_id" = "rule_zero_tables"."pod_id" and "viewer_in"."user_id" = $2)`);
-    expect(q.params).toEqual([VIEWER, VIEWER]);
+    expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
+    expect(q.sql).not.toContain("viewer_in");
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER]);
   });
 });
 
@@ -36,6 +41,12 @@ describe("the pod row's and Home's read (PR 6)", () => {
     const q = tableFacesQuery(VIEWER, [POD]).toSQL();
     expect(q.sql).toContain(`left join "friend_links" "viewer_friend" on ("viewer_friend"."user_id" = $1 and "viewer_friend"."friend_user_id" = "rule_zero_seats"."user_id")`);
     expect(q.params[0]).toBe(VIEWER);
+  });
+
+  it("draws a seat only while its player is in the table's circle", () => {
+    const q = tableFacesQuery(VIEWER, [POD]).toSQL();
+    expect(flat(q.sql)).toContain('circle_member.user_id = "rule_zero_seats"."user_id") end)');
+    expect(q.sql).not.toContain(`inner join "pod_members"`);
   });
 });
 

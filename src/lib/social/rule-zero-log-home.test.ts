@@ -8,9 +8,10 @@ import { candidateGamesQuery } from "./rule-zero-log-home";
 const q = new PgDialect().sqlToQuery(candidateGamesQuery("user_viewer"));
 
 describe("candidateGamesQuery", () => {
-  it("reads only the viewer's own results, at an ended table still in its keep window, in a pod they are in", () => {
+  it("reads only the viewer's own results, at an ended table still in its keep window, in its circle", () => {
     expect(q.sql).toContain("rs.user_id = $");
-    expect(q.sql).toContain("pod_members viewer_in");
+    expect(q.sql.replace(/\s+/g, " ")).toContain("(case when rule_zero_tables.pod_id is null then ($");
+    expect(q.sql).not.toContain("viewer_in");
     expect(q.sql).toContain('"rule_zero_tables"."expires_at" + interval \'7 days\' > now()');
     expect(q.sql).toContain('"rule_zero_tables"."closed_at" is not null');
     expect(q.params).toContain("user_viewer");

@@ -14,7 +14,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
-import { cards, deckGames, deckProfiles, decks, friendLinks, podMembers, pods, ruleZeroSeats, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
+import { cards, deckGames, deckProfiles, decks, friendLinks, pods, ruleZeroSeats, ruleZeroTables, socialProfiles, userPrefs } from "../../db/schema";
 import { named } from "../person-name/mint";
 import type { ThirdPartyName } from "../person-name/brand";
 import { declarationAsk, type DeclarationAsk } from "../bracket/declaration-ask";
@@ -32,7 +32,7 @@ import { ownedDeckArt } from "./rule-zero-art";
 import { tableGamesIn, type TableGame } from "./rule-zero-games";
 import { ruledSeatOwnersOf, SEATS_MAX, seatDeckVisible } from "./rule-zero";
 import { isUuid } from "./rules";
-import { tableEnded, tableKept, tableOpen } from "./rule-zero-open";
+import { inTableCircle, seatPlayer, tableEnded, tableKept, tableOpen } from "./rule-zero-open";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -112,11 +112,10 @@ export type TableView = {
 export type OfferDeck = { deckId: string; name: string; artCropUri: string | null; permits: Bracket[]; answered: Bracket | null };
 
 const viewerSeat = alias(ruleZeroSeats, "viewer_seat");
-const viewerIn = alias(podMembers, "viewer_in");
 const closer = alias(socialProfiles, "closer");
 
 /**
- * The table, only through the viewer's grant: seated, open, still in the pod. Apart so a test can render its SQL.
+ * The table, only through the viewer's grant: seated, open, still in its circle (`inTableCircle`). Apart so a test can render its SQL.
  * `closed` asks the same grant of a table that has ended (`tableEnded`: closed by its host, or past its morning), for the closed page (L4, H3).
  */
 export function tableGrantQuery(viewerId: string, tableId: string, q: Pick<typeof db, "select"> = db, closed = false) {
@@ -135,18 +134,17 @@ export function tableGrantQuery(viewerId: string, tableId: string, q: Pick<typeo
     })
     .from(ruleZeroTables)
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
     .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroTables.setBy))
     .leftJoin(closer, eq(closer.userId, ruleZeroTables.closedBy))
-    .where(and(eq(ruleZeroTables.id, tableId), closed ? tableEnded : tableOpen));
+    .where(and(eq(ruleZeroTables.id, tableId), closed ? tableEnded : tableOpen, inTableCircle(sql`${viewerId}`)));
 }
 
 const viewerFriend = alias(friendLinks, "viewer_friend");
 const commanderOf = alias(cards, "seat_commander");
 const partnerOf = alias(cards, "seat_partner");
 
-/** The table's seats whose players are still in its pod, in seat order. Read only after the grant. */
+/** The table's seats whose players are still in its circle (`inTableCircle`), in seat order. Read only after the grant. */
 export function seatsQuery(viewerId: string, tableId: string, q: Pick<typeof db, "select">, ruledOwners: readonly string[] = []) {
   // Another player's deck is drawn only while their deck rules let friends see it, under the OWNER's switch.
   const visible = seatDeckVisible(viewerId, ruledOwners);
@@ -168,7 +166,6 @@ export function seatsQuery(viewerId: string, tableId: string, q: Pick<typeof db,
     })
     .from(ruleZeroSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroSeats.tableId))
-    .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, ruleZeroSeats.userId)))
     .innerJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroSeats.userId))
     .leftJoin(viewerFriend, and(eq(viewerFriend.userId, viewerId), eq(viewerFriend.friendUserId, ruleZeroSeats.userId)))
     // The seat player's deck rules, joined ahead of the deck that reads them (the seat's player is the deck's owner).
@@ -177,7 +174,7 @@ export function seatsQuery(viewerId: string, tableId: string, q: Pick<typeof db,
     .leftJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId), visible))
     .leftJoin(commanderOf, eq(commanderOf.oracleId, decks.commanderOracleId))
     .leftJoin(partnerOf, eq(partnerOf.oracleId, decks.partnerOracleId))
-    .where(eq(ruleZeroSeats.tableId, tableId))
+    .where(and(eq(ruleZeroSeats.tableId, tableId), inTableCircle(seatPlayer)))
     .orderBy(asc(ruleZeroSeats.seat));
 }
 
@@ -462,7 +459,7 @@ export type ReadOnTheSpot = "read" | "busy" | "skipped" | "refused";
 
 /**
  * The seat's player and deck, only through the viewer's grant, in ONE statement: the viewer's seat at the table, the
- * table open, the viewer and the seat's player both still in its pod. Two statements under read committed would let a
+ * table open, the viewer and the seat's player both still in its circle (`inTableCircle`). Two statements under read committed would let a
  * reseat committing between them pair the old grant with a newly seated deck. Apart so a test can render its SQL.
  */
 export function seatTargetQuery(viewerId: string, tableId: string, seat: number, q: Pick<typeof db, "select"> = db) {
@@ -471,10 +468,8 @@ export function seatTargetQuery(viewerId: string, tableId: string, seat: number,
     .from(ruleZeroSeats)
     .innerJoin(ruleZeroTables, eq(ruleZeroTables.id, ruleZeroSeats.tableId))
     .innerJoin(viewerSeat, and(eq(viewerSeat.tableId, ruleZeroTables.id), eq(viewerSeat.userId, viewerId)))
-    .innerJoin(viewerIn, and(eq(viewerIn.podId, ruleZeroTables.podId), eq(viewerIn.userId, viewerId)))
-    .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, ruleZeroSeats.userId)))
     .innerJoin(decks, and(eq(decks.id, ruleZeroSeats.deckId), eq(decks.userId, ruleZeroSeats.userId)))
-    .where(and(eq(ruleZeroSeats.tableId, tableId), eq(ruleZeroSeats.seat, seat), tableOpen));
+    .where(and(eq(ruleZeroSeats.tableId, tableId), eq(ruleZeroSeats.seat, seat), tableOpen, inTableCircle(sql`${viewerId}`), inTableCircle(seatPlayer)));
 }
 
 /**

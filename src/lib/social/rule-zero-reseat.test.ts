@@ -18,7 +18,7 @@ vi.mock("../../db", async (orig) => ({
 vi.mock("../push/kick", () => ({ kickPush: (user: string) => m.kicked.push({ user, afterCommit: m.state.committed }) }));
 
 import { ruleZeroResultSeats, ruleZeroSeats, ruleZeroSeen, ruleZeroTables } from "../../db/schema";
-import { reseatTable, setTable } from "./rule-zero";
+import { reseatTable, setSeatDeck, setTable, tableSetup } from "./rule-zero";
 
 const dialect = new PgDialect();
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -61,6 +61,7 @@ function fakeTx(selects: unknown[][]) {
     execute: async (s: Parameters<PgDialect["sqlToQuery"]>[0]) => {
       const q = dialect.sqlToQuery(s);
       if (q.sql.includes("extract(epoch")) return { rows: [{ ms: "1000" }] };
+      if (q.sql.includes('select t.pod_id as "podId"')) return { rows: [{ podId: null }] };
       if (q.sql.includes('into "push_outbox"') || q.sql.includes("push_outbox")) { outbox.push(q.params[0]); return { rows: [{ id: "row" }] }; }
       return { rows: [] };
     },
@@ -169,5 +170,32 @@ describe("setTable and the seat notice", () => {
     expect(byUser.get("friend")!.noticeSeenAt).toBeNull();
     expect(f.outbox).toEqual(["friend"]);
     expect(m.kicked).toEqual([{ user: "friend", afterCommit: true }]);
+  });
+});
+
+// A pod-less table (friends table, life tracker entry C6) has no pod row to lock, so until its own setup lands the
+// pod-table writers refuse it before taking any lock or writing any seat.
+describe("a pod-less table at the pod-table writers", () => {
+  it("reseatTable refuses it as not found, locks nothing and writes nothing", async () => {
+    const f = fakeTx([[{ podId: null }]]);
+    expect(await reseatTable("setter", TABLE, asks(P_SETTER, P_STAY))).toEqual({ kind: "refused", reason: "notFound" });
+    expect(f.selectCalls).toHaveLength(1);
+    expect(f.selectCalls.some((c) => c.lock !== null)).toBe(false);
+    expect(f.inserts).toEqual([]);
+    expect(f.deletes).toEqual([]);
+  });
+
+  it("setSeatDeck refuses it, locks nothing and writes nothing", async () => {
+    const f = fakeTx([[{ podId: null }]]);
+    expect(await setSeatDeck("setter", TABLE, null)).toBe("refused");
+    expect(f.selectCalls).toHaveLength(1);
+    expect(f.selectCalls.some((c) => c.lock !== null)).toBe(false);
+    expect(f.inserts).toEqual([]);
+  });
+
+  it("tableSetup draws no pod setup for it", async () => {
+    const f = fakeTx([]);
+    expect(await tableSetup("setter", TABLE)).toBeNull();
+    expect(f.selectCalls).toHaveLength(0);
   });
 });

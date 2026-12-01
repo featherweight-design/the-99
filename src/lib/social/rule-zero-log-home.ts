@@ -4,14 +4,15 @@
 //
 // The games are the closed table page's own (`tableGamesIn`), so the card and the page agree on seats, result, deck and
 // the week's end. Two reads: one statement names the viewer's unlogged, unhidden games at ended tables inside their
-// keep window (their own result rows, in a pod they are still in); then `tableGamesIn` draws each table's games under
-// the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw nothing.
+// keep window (their own result rows, at a table whose circle they are still in); then `tableGamesIn` draws each table's games
+// under the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw
+// nothing. The names read still joins `pods` inner, so a pod-less table draws nothing yet (life tracker entry A2).
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { podMembers, pods, ruleZeroTables } from "../../db/schema";
+import { pods, ruleZeroTables } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
-import { tableEnded, tableKept } from "./rule-zero-open";
+import { inTableCircle, inTableCircleAs, tableEnded, tableKept } from "./rule-zero-open";
 import { tableGamesIn, type TableGame } from "./rule-zero-games";
 
 /** One row of the card: a game to log, with the table it came from. */
@@ -30,8 +31,8 @@ export const candidateGamesQuery = (viewerId: string, ended = true) => sql`
   select distinct rs.table_id as "tableId", round(extract(epoch from rs.started_at) * 1000)::bigint as ms, rs.started_at as at
   from rule_zero_result_seats rs
   join rule_zero_tables on rule_zero_tables.id = rs.table_id
-  join pod_members viewer_in on viewer_in.pod_id = rule_zero_tables.pod_id and viewer_in.user_id = ${viewerId}
   where rs.user_id = ${viewerId} and rs.deck_id is not null
+    and ${inTableCircleAs("rule_zero_tables", sql`${viewerId}`)}
     and ${ended ? tableEnded : sql`true`} and ${tableKept}
     and not exists (
       select 1 from deck_games dg
@@ -60,8 +61,7 @@ export async function loadLogGames(viewerId: string, ended: boolean): Promise<Ho
       .select({ tableId: ruleZeroTables.id, name: pods.name })
       .from(ruleZeroTables)
       .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
-      .innerJoin(podMembers, and(eq(podMembers.podId, ruleZeroTables.podId), eq(podMembers.userId, viewerId)))
-      .where(inArray(ruleZeroTables.id, tableIds));
+      .where(and(inArray(ruleZeroTables.id, tableIds), inTableCircle(sql`${viewerId}`)));
     const podOf = new Map(names.map((n) => [n.tableId, named(n.name)]));
     const out: HomeLogGame[] = [];
     for (const tableId of tableIds) {
