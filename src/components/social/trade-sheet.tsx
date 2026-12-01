@@ -30,7 +30,7 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
 import { TRADE_DAYS, TRADE_SIDE_MAX, roundDiff } from "../../lib/social/trade-rules";
-import type { OfferedTo, PromisedTo, TradeCard, TradePrices, TradeView } from "../../lib/social/trade-reads";
+import type { OfferedTo, PromisedTo, TradeCard, TradePrices, TradeView, YesCard } from "../../lib/social/trade-reads";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { socialCopy } from "../../lib/copy/social";
 import { useZone } from "../zone-context";
@@ -53,7 +53,7 @@ import { COMPOSING, TradeBox, shortName, sideSum, type BoxBusy, type BoxCard, ty
  */
 export type TradeOpen =
   | { kind: "new"; first?: string }
-  | { kind: "askBack"; fromRequestId: string; yes: TradeCard }
+  | { kind: "askBack"; fromRequestId: string; yes: YesCard }
   | { kind: "trade"; id: string; view?: TradeView | null };
 
 type Compose = {
@@ -137,8 +137,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
 
   const cardsById = useMemo(() => {
     const m = new Map<string, TradeCard>();
-    if (yesCard) m.set(yesCard.oracleId, yesCard);
-    for (const l of [...theirSpares, ...yourSpares]) m.set(l.oracleId, { oracleId: l.oracleId, name: l.name, imageUri: l.imageUri });
+    if (yesCard) m.set(yesCard.oracleId, { ...yesCard, typeLine: "" });
+    for (const l of [...theirSpares, ...yourSpares]) m.set(l.oracleId, { oracleId: l.oracleId, name: l.name, imageUri: l.imageUri, typeLine: l.typeLine });
     if (view) for (const c of [...view.cards.theirs, ...view.cards.yours, ...(view.cards.previous?.theirs ?? []), ...(view.cards.previous?.yours ?? [])]) m.set(c.oracleId, c);
     return m;
   }, [theirSpares, yourSpares, view, yesCard]);
@@ -201,8 +201,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   let fromThem: BoxCard[] = [];
   let fromYou: BoxCard[] = [];
   let was: { them: number | null; you: number | null; day: string } | null = null;
-  const marks = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]): BoxCard[] => {
-    const card = (id: string): TradeCard => cardsById.get(id) ?? { oracleId: id, name: "", imageUri: null };
+  const build = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]): BoxCard[] => {
+    const card = (id: string): TradeCard => cardsById.get(id) ?? { oracleId: id, name: "", imageUri: null, typeLine: "" };
     if (!previous) return current.map((id) => ({ ...card(id), gone: gone.includes(id) || undefined, agreed: id === compose?.agreed || undefined }));
     const { added, removed } = roundDiff(current, previous);
     return [
@@ -210,8 +210,17 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
       ...removed.map((id) => ({ ...card(id), change: "removed" as const })),
     ];
   };
+  // Order (addendum many-cards C3): composing, the newest pick first; reading, the stored order. Marked cards lead either way.
+  const arranged = (list: BoxCard[]) => {
+    const marked = (c: BoxCard) => c.change !== undefined || c.gone || c.agreed;
+    return [...list.filter(marked), ...list.filter((c) => !marked(c))];
+  };
+  const marks = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]) => {
+    // A pick appends to the side, so composing reads it back to front.
+    return arranged(build(compose ? [...current].reverse() : current, previous, gone));
+  };
   const priced = (ids: readonly string[]) => {
-    const s = sideSum(ids.map((id) => ({ oracleId: id, name: "", imageUri: null })), cents);
+    const s = sideSum(ids.map((id) => ({ oracleId: id, name: "", imageUri: null, typeLine: "" })), cents);
     return s.priced ? s.cents : null;
   };
   if (compose) {
@@ -243,6 +252,12 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               daysLeft={draft ? TRADE_DAYS : view?.daysLeft ?? TRADE_DAYS} was={was} busy={busy}
               tradedDay={!draft && view?.tradedAt ? tradeDay(view.tradedAt, timeZone) : undefined}
               onSend={send}
+              onRemove={compose ? (side, id) => {
+                // The same removal the picker's toggle does; the agreed card never comes out.
+                if (id === compose.agreed) return;
+                const key = side === "them" ? "theirs" : "yours";
+                setCompose({ ...compose, [key]: compose[key].filter((x) => x !== id) });
+              } : undefined}
               onKeepTheirs={() => setCompose(null)}
               onAnswer={(a: Answer) => view && void press(a, () => answerTradeAction(view.id, view.round, view.offeredAt, a))}
               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}

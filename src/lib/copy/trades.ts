@@ -58,6 +58,13 @@ export const tradeCopy = {
   /** Under a card in a counter: new to this side, or taken out of it. */
   added: "Added",
   removed: "Taken out",
+  /** One side with more cards than the row holds whole (addendum many-cards C2, C4): the tile, its spoken name, the list. */
+  moreTile: (n: number) => `+${n}`,
+  moreLabel: "more",
+  showAll: { them: (n: number, f: Name) => personText`Show all ${n} cards from ${f}`, you: (n: number) => `Show all ${n} cards from you` },
+  listHead: { them: (n: number, f: Name) => personText`From ${f} · all ${n}`, you: (n: number) => `From you · all ${n}` },
+  showFewer: "Show fewer",
+  takeOutAria: (card: string) => `Take ${card} out of the trade`,
   /** Under a card that stopped being spare (Needs a look). */
   gone: "No longer available",
   /** Under the card the reader already said yes to (Make it a trade). */

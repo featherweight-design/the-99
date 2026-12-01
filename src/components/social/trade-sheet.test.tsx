@@ -194,3 +194,14 @@ describe("your side", () => {
     expect(within(card).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+describe("the box's order while composing (addendum many-cards C3)", () => {
+  it("draws the newest pick first", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction"), line(SOL, "Sol Ring"), line(LATH, "Lathril")] });
+    fireEvent.click(within(tile("Sol Ring")).getByTestId("trade-pick-press"));
+    fireEvent.click(within(tile("Lathril")).getByTestId("trade-pick-press"));
+    const row = within(screen.getByTestId("trade-side-them")).getByTestId("trade-card-row");
+    const names = within(row).getAllByTestId("trade-card").map((li) => within(li).getByRole("img").getAttribute("aria-label"));
+    expect(names).toEqual(["Lathril", "Sol Ring"]);
+  });
+});

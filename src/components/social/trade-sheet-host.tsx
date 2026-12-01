@@ -11,7 +11,7 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import { personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import type { FeedView } from "../../lib/feed/home";
-import type { TradeCard, TradeSheetData } from "../../lib/social/trade-reads";
+import type { TradeSheetData, YesCard } from "../../lib/social/trade-reads";
 import { useSpareToast } from "./spare-answer";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
@@ -129,7 +129,7 @@ export function FeedAskBack({ item, answered, size }: { item: FeedView; answered
  * the sheet with the Yes card on the reader's side. Without a host above it, it draws nothing.
  */
 export function AskBackPress({ friendPublicId, friend, requestId, card, size }: {
-  friendPublicId: string; friend: ThirdPartyName; requestId: string; card: TradeCard; size: "row" | "lead";
+  friendPublicId: string; friend: ThirdPartyName; requestId: string; card: YesCard; size: "row" | "lead";
 }) {
   const host = useTradeSheet();
   if (!host) return null;
