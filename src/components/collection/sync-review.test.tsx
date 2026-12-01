@@ -204,8 +204,9 @@ describe("Sync review · the lists", () => {
   });
 });
 
-describe("G4 · Replace's issues panel is unchanged", () => {
-  it("still sums tokens and emblems on a Replace, whatever the preview splits", () => {
+describe("G4 · a Replace never counts emblems alone", () => {
+  // R2: a Replace's one summary folds tokens and emblems into its skipped total; no emblem-only line.
+  it("counts tokens and emblems in the skipped total on a Replace, whatever the preview splits", () => {
     const { container } = render(
       <ReviewScreen
         preview={preview}
@@ -215,7 +216,7 @@ describe("G4 · Replace's issues panel is unchanged", () => {
         change={{ data: data(), decks: [], fresh: new Set(), changed: false, failure: null }}
       />,
     );
-    expect(container.textContent).toMatch(/120\s*token and emblem rows skipped/);
+    expect(container.textContent).toMatch(/120 rows will be skipped/);
     expect(container.textContent).not.toMatch(/(?<!token and )emblem rows skipped/);
     expect(screen.getByRole("button", { name: collectionEditCopy.upload.confirmReplace })).toBeTruthy();
   });
