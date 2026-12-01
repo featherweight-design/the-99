@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
+import { captureClientError } from "../../lib/sentry/capture-client";
 import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
@@ -29,7 +30,7 @@ import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFr
 export const NO_FRIENDS: readonly SheetFriend[] = [];
 
 /** The friends table a /play game is seated at: where its result saves, and the roster that seals it. */
-type Server = { table: string; roster: string };
+export type Server = { table: string; roster: string };
 
 export function QuickPlay({
   marker,
@@ -118,9 +119,9 @@ type Seated = { kind: "done"; table: (FriendsTableSeats & { id: string }) | null
  * guests, then read back for its seat numbers and roster. With none, the game is this device's alone, and a friends
  * table an earlier Done set is closed, so its friends are not left seated at a game they are not in.
  */
-async function seatTable(picks: readonly SeatPick[], server: Server | null): Promise<Seated> {
+export async function seatTable(picks: readonly SeatPick[], server: Server | null): Promise<Seated> {
   if (!picks.some((p) => p.kind === "friend")) {
-    if (server) await closeTableAction(server.table);
+    if (server) await closeQuietly(server.table);
     return { kind: "done", table: null };
   }
   // Guests are left out here: their names stay on this device.
@@ -128,7 +129,23 @@ async function seatTable(picks: readonly SeatPick[], server: Server | null): Pro
   const out = await setFriendsTableAction(seats, zone());
   if (!out.ok) return { kind: out.reason === "occupied" ? "occupied" : "failed" };
   const read = await loadFriendsTableAction(out.tableId);
-  return read ? { kind: "done", table: { ...read, id: out.tableId } } : { kind: "failed" };
+  if (read) return { kind: "done", table: { ...read, id: out.tableId } };
+  // Set but unreadable (it lapsed, or the roster cannot be sealed): close it, so its friends are not left seated at a
+  // table this game does not know about.
+  await closeQuietly(out.tableId);
+  return { kind: "failed" };
+}
+
+/**
+ * Close a friends table this game no longer uses. A close that throws (offline) is reported and passed over: the game
+ * it leaves is this device's own, and the table closes by itself in the morning.
+ */
+async function closeQuietly(table: string): Promise<void> {
+  try {
+    await closeTableAction(table);
+  } catch (e) {
+    captureClientError("tracker.play-close", e);
+  }
 }
 
 /** The browser's time zone, which decides the morning a friends table closes; the server falls back without one. */

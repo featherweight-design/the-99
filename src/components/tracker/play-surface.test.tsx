@@ -296,3 +296,44 @@ describe("PlaySurface with no Rule 0 table (/play, entry addendum)", () => {
     expect(screen.queryByTestId("tracker-result")).toBeNull();
   });
 });
+
+describe("PlaySurface with a friends table (/play, entry B2)", () => {
+  // Hugh, a guest and Colin: Colin goes out first, then the guest. The result saves to the friends table the game kept at
+  // Start, without the guest, so Colin is second there.
+  const three: PlaySeat[] = [seats[0], { seat: 1, you: false, name: "Sam Reyes", art: null, partnerArt: null, commander: "", partner: null, deck: null, guest: true }, { ...seats[1], seat: 2, publicId: "p-colin" }];
+  const won: Game = {
+    config: { tableId: "play.0123456789abcdef", startingLife: 40, seats: three.map((p) => ({ seat: p.seat, commanders: 1 })), first: 0, layout: "phone-3-end", startedAt: 0, snapshot: { players: three, roster: "r9", table: "t-9" } },
+    log: [
+      { t: "life", seat: 2, delta: -40 },
+      { t: "life", seat: 1, delta: -40 },
+    ],
+  };
+
+  it("saves the result to the kept table without the guest, and links Log this game to it", async () => {
+    window.localStorage.setItem("the99.tracker.play.0123456789abcdef", JSON.stringify({ v: 1, game: won, expiresAt: Date.now() + 3_600_000 }));
+    const logHref = vi.fn(() => "/decks/d?tab=games&table=t-9");
+    render(
+      <PlaySurface
+        tableId="play.0123456789abcdef"
+        roster=""
+        expiresAt={Date.now() + 3_600_000}
+        seats={three}
+        backHref="/"
+        logHref={null}
+        podName=""
+        quick={{ from: "direct", onPlayers: () => {}, table: "t-9", logHref }}
+      />,
+    );
+    await act(async () => {});
+    expect(screen.getByTestId("tracker-result")).toBeTruthy();
+    expect(saveTableResultAction).toHaveBeenCalledTimes(1);
+    const [table, roster, rows] = vi.mocked(saveTableResultAction).mock.calls[0];
+    expect(table).toBe("t-9");
+    expect(roster).toBe("r9");
+    expect([...(rows as { seat: number; place: number }[])].sort((a, b) => a.seat - b.seat)).toEqual([
+      { seat: 0, place: 1 },
+      { seat: 2, place: 2 },
+    ]);
+    expect(logHref).toHaveBeenCalledWith(expect.anything(), expect.anything(), "t-9");
+  });
+});

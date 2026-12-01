@@ -143,6 +143,7 @@ export function WhoSheet({
     const title = k === "you" ? copy.yourDecksTitle : f ? copy.friendDecksTitle(f.displayName) : copy.yourDecksTitle;
     const choose = (deck: string | null) => {
       setPicks((p) => ({ ...p, [k]: deck }));
+      setFailed(null);
       setScreen({ kind: "decks" });
     };
     return (
@@ -184,7 +185,10 @@ export function WhoSheet({
           <>
             <button
               type="button"
-              onClick={() => setScreen({ kind: "who" })}
+              onClick={() => {
+                setFailed(null);
+                setScreen({ kind: "who" });
+              }}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-[6px] border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline decoration-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] underline-offset-[4px]"
             >
               <span aria-hidden>‹</span>
