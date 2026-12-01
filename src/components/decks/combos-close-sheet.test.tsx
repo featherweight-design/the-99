@@ -2,6 +2,7 @@ import { priceCopy } from "../../lib/copy/price";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { combosCloseCopy } from "../../lib/copy/combos-close";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { SPELLBOOK_SOURCE } from "../../lib/bracket/sources";
@@ -340,7 +341,7 @@ describe("a row opens its combo inside the sheet", () => {
     // Focusing a plate says where the card is: its where-line describes the press.
     const describedBy = plate("Searing Touch").getAttribute("aria-describedby");
     expect(describedBy && document.getElementById(describedBy)).toBe(plateWhere("Searing Touch"));
-    expect(registerSheet).toHaveBeenLastCalledWith("Avatar Aang + Searing Touch", undefined, false, undefined);
+    expect(registerSheet).toHaveBeenLastCalledWith("Avatar Aang + Searing Touch", undefined, false, cardSheetCopy.back.kinds.combo);
     // The missing card's art is the catalog's (the read's `missing.card`).
     expect(plate("Searing Touch").querySelector<HTMLImageElement>("img")?.getAttribute("src") ?? plate("Searing Touch").innerHTML).toContain("https://img/searing.jpg");
   });
@@ -371,7 +372,7 @@ describe("a row opens its combo inside the sheet", () => {
     expect(names[1]).toContain("Aardvark Lens");
     expect(within(shownDetail()!).getByRole("heading", { level: 3 }).textContent).toMatch(/Zebra Totem.*\+.*Aardvark Lens/);
     // The dialog's title and a stacked card's back label name it in the same order.
-    expect(registerSheet).toHaveBeenLastCalledWith("Zebra Totem + Aardvark Lens", undefined, false, undefined);
+    expect(registerSheet).toHaveBeenLastCalledWith("Zebra Totem + Aardvark Lens", undefined, false, cardSheetCopy.back.kinds.combo);
   });
 
   it("keeps the turn-again mark beside the combo mark in the detail's title for a loop of turns", () => {

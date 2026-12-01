@@ -57,10 +57,10 @@ describe("a card opened from a sheet, on the phone", () => {
     expect(cardDialog().className).not.toMatch(/max-md:!h-\[calc/);
   });
 
-  it("puts the way back in the ✕'s slot as `← {sheet}`, named in full, with no ✕ beside it", async () => {
+  it("puts the way back in the ✕'s slot as `← Back`, named in full, with no ✕ beside it", async () => {
     draw();
     await openFromSheet();
-    expect(pill()).toHaveTextContent("Fixture sheet title");
+    expect(pill()).toHaveTextContent(cardSheetCopy.back.shown());
     expect(pill()).toHaveAccessibleName(cardSheetCopy.back.a11y("Fixture sheet title"));
     expect(pill().querySelector('[aria-hidden="true"]')).toHaveTextContent("←");
     expect(screen.queryByRole("button", { name: cardModalCopy.closeAria })).toBeNull();
