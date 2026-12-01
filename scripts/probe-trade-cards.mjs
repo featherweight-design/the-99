@@ -101,7 +101,7 @@ async function cardLeg(page, touch, vp, what, target, kept) {
   check((await page.locator(SHEET).count()) >= 1, `${vp}: ${what}: the trade sheet is still under the card`);
   const text = ((await pillOf(page).innerText().catch(() => "")) || "").replace(/\s+/g, " ").trim();
   check(/^←\s?Back to trade$/.test(text), `${vp}: ${what}: the pill reads "← Back to trade" (read "${text}")`);
-  if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/trade-cards-${vp}-${what.replace(/\W+/g, "-")}.png` });
+  if (process.env.PROBE_SHOTS) await calm(page).then(() => page.waitForTimeout(500)).then(() => page.screenshot({ path: `${process.env.PROBE_SHOTS}/trade-cards-${vp}-${what.replace(/\W+/g, "-")}.png` }));
   await press(page, touch, pillOf(page));
   check(await gone(page, CARD, 10_000), `${vp}: ${what}: the pill closes the card`);
   check(await shown(page, SHEET, 5000), `${vp}: ${what}: the trade is back`);
