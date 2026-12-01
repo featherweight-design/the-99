@@ -36,7 +36,10 @@ import {
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
 
 /** A card on a trade, as the sheet draws it. */
-export type TradeCard = { oracleId: string; name: string; imageUri: string | null };
+export type TradeCard = { oracleId: string; name: string; imageUri: string | null; typeLine: string };
+
+/** The card a Yes carried into Make it a trade: the feed's row has no type line, and the sheet reads it from the reader's spares. */
+export type YesCard = Omit<TradeCard, "typeLine">;
 
 /** The sheet's cards: the current offer's two sides, and the offer before's (for `was` and the counter marks). */
 export type TradeViewCards = {
@@ -158,7 +161,7 @@ export function tradeViewQuery(viewerId: string, tradeId: string): SQL {
 
 /** The current and previous round's cards with name and art, read again through the party and the live friendship. */
 export function tradeViewCardsQuery(viewerId: string, tradeId: string): SQL {
-  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri
+  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line
     from ${tradeCards} ctc
     join ${trades} ctr on ctr.id = ctc.trade_id
     join ${cards} cc on cc.oracle_id = ctc.oracle_id
@@ -204,10 +207,10 @@ export async function loadTrade(
   if (!head || (withFriend !== undefined && head.public_id !== withFriend)) return null;
   const facts = factsOf(head);
   const role = sideOf(head, viewerId);
-  const rows = (await db.execute<{ round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null }>(
+  const rows = (await db.execute<{ round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string }>(
     tradeViewCardsQuery(viewerId, tradeId),
   )).rows;
-  const card = (r: (typeof rows)[number]): TradeCard => ({ oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri });
+  const card = (r: (typeof rows)[number]): TradeCard => ({ oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line });
   const inRound = (round: number) => rows.filter((r) => Number(r.round) === round);
   const split = (round: number) => {
     const rs = inRound(round);

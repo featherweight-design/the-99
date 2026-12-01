@@ -82,6 +82,7 @@ describe("the statements", () => {
   it("reads the cards again through the party and the friendship, the current and previous rounds only", () => {
     const { q } = render(tradeViewCardsQuery("v", T));
     expect(q).toContain("ctc.round in (ctr.round, ctr.round - 1)");
+    expect(q).toContain("cc.type_line");
     expect(q).toContain("(ctr.proposer_user_id = $");
     expect(q).toMatch(/exists \(select 1 from "friend_links" cfl where cfl\.user_id = \$\d+ and cfl\.friend_user_id = case when ctr\.proposer_user_id/);
   });
