@@ -47,9 +47,12 @@ export function ReplaceReviewDetail({
   freshDeckIds,
   changed,
   mode = "replace",
+  summarized = false,
   onSwitchToReplace,
   sync,
 }: {
+  /** R2: the review's summary already draws the four figures, so the tiles are left out. */
+  summarized?: boolean;
   mode?: UploadMode;
   /** A Sync's answers and what its review needs from the flow; required for `mode="sync"`. */
   sync?: SyncReviewControls;
@@ -69,12 +72,14 @@ export function ReplaceReviewDetail({
   const overwrite = overwriteLine(change);
   return (
     <div className="mt-[16px] flex flex-col gap-[16px] md:mt-[24px] md:gap-[22px]">
-      <div className="grid grid-cols-2 gap-[10px] md:grid-cols-4 md:gap-[12px]">
-        <Tile n={d.unchanged} label={c.tiles.unchanged} ink="var(--fg)" />
-        <Tile n={d.up} label={c.tiles.up} ink="var(--success)" />
-        <Tile n={d.down} label={c.tiles.down} ink="var(--fg)" />
-        <Tile n={d.leaving} label={c.tiles.leaving} ink="var(--warning)" />
-      </div>
+      {summarized ? null : (
+        <div className="grid grid-cols-2 gap-[10px] md:grid-cols-4 md:gap-[12px]">
+          <Tile n={d.unchanged} label={c.tiles.unchanged} ink="var(--fg)" />
+          <Tile n={d.up} label={c.tiles.up} ink="var(--success)" />
+          <Tile n={d.down} label={c.tiles.down} ink="var(--fg)" />
+          <Tile n={d.leaving} label={c.tiles.leaving} ink="var(--warning)" />
+        </div>
+      )}
       {overwrite ? (
         <p className="m-0 rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">
           {overwrite}

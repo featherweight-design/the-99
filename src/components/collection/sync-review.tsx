@@ -12,7 +12,8 @@ import { answerFor, type SyncAnswers, type SyncReviewRow, type SyncSide } from "
 import type { PreviewList } from "../../lib/collection/upload-preview";
 import type { ShortDeck } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
-import { Rows, SHOWN, Tile } from "./review-parts";
+import { BARE_HEAD, Rows, SHOWN, Tile } from "./review-parts";
+import { BandText } from "../decks/deck-box";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { noteAppScroll } from "../../lib/ui/reveal";
 
@@ -316,8 +317,8 @@ export function SyncConflicts({
     >
       <div className="flex flex-col gap-[10px] md:flex-row md:items-start md:gap-[16px]">
         <div className="min-w-0 flex-1">
-          <h2 id="sync-conflicts-heading" className="m-0 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-[color:var(--fg-muted)]">
-            {s.listDecide(total)}
+          <h2 id="sync-conflicts-heading" className={BARE_HEAD}>
+            <BandText text={s.listDecide(total)} />
           </h2>
           {/* After a bulk press its status line takes the lede's place (K3, P3), rather than sitting under it. */}
           {pressed ? null : (

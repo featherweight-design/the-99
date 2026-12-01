@@ -8,6 +8,8 @@
 // the rest are counted behind `and N more`, which opens inline (in the dialog's
 // scrolling body, or under a 320px cap when embedded). Cancel takes focus, and the confirm is the elevated secondary, never red. The shortage figure is --danger ink, as A·E2 draws it.
 
+import { DeckBoxBand, splitBand } from "../decks/deck-box";
+import { PANEL } from "../social/section-panel";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { ShortDeck, ShortFacts } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
@@ -110,15 +112,14 @@ export function ShortDeckWarning({
   }, [showAll]);
 
   return (
-    <div className="flex flex-col gap-[14px]">
+    // Collection refresh R1: embedded in the review, the warning is a deck box like the lists beside it.
+    <div className={variant === "embedded" ? `${PANEL} mt-0! flex w-full flex-col self-start md:mt-0!` : "flex flex-col gap-[14px]"}>
         {variant === "dialog" ? (
           <h2 id={titleId} className="m-0 flex-none font-display text-[20px] font-bold leading-[1.3] text-[color:var(--fg)]">
             {title}
           </h2>
         ) : (
-          <h2 className="m-0 font-mono text-[10px] font-normal uppercase tracking-[0.14em] text-[color:var(--danger)]">
-            {collectionEditCopy.upload.decksShortHeading(rows.length)}
-          </h2>
+          <DeckBoxBand as="h2" {...splitBand(collectionEditCopy.upload.decksShortHeading(rows.length))} />
         )}
         {/* The dialog's one scroller: everything between the pinned title and the pinned buttons, so a capped
             column on a short viewport shrinks this and never the buttons. The 6px inset keeps focus rings
@@ -128,11 +129,11 @@ export function ShortDeckWarning({
           className={
             variant === "dialog"
               ? "-m-[6px] flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto overscroll-contain p-[6px]"
-              : "flex flex-col gap-[14px]"
+              : "flex flex-col"
           }
         >
         {notice ? (
-          <p role="status" className="m-0 flex-none text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
+          <p role="status" className={`m-0 flex-none text-[13px] leading-[1.5] text-[color:var(--fg-muted)] ${variant === "embedded" ? "px-[14px] pt-[10px] md:px-[16px]" : ""}`}>
             {c.changed}
           </p>
         ) : null}
@@ -140,7 +141,7 @@ export function ShortDeckWarning({
           <p className={`m-0 flex-none text-[13.5px] leading-[1.55] text-[color:var(--fg-body)] ${showAll ? "max-md:hidden" : ""}`}>{body}</p>
         ) : null}
         <ul
-          className={`m-0 flex-none list-none rounded-[10px] border border-[color:var(--border)] bg-[color:var(--bg)] p-0 ${variant === "embedded" ? `overflow-y-auto ${showAll ? "max-h-[320px]" : ""}` : ""}`}
+          className={`m-0 flex-none list-none p-0 ${variant === "embedded" ? `overflow-y-auto ${showAll ? "max-h-[320px]" : ""}` : "rounded-[10px] border border-[color:var(--border)] bg-[color:var(--bg)]"}`}
         >
           {named.map((row, index) => {
             const expandable = !oneCard;
@@ -148,7 +149,7 @@ export function ShortDeckWarning({
             const figure = oneCard ? c.figureOne(row.short) : c.figureMany(row.cards.length);
             return (
               <li key={row.deckId} className="border-b border-b-[color:var(--border)] last:border-b-0">
-                <div className="flex min-h-[44px] items-center gap-[12px] px-[14px]">
+                <div className={`flex min-h-[44px] items-center gap-[12px] px-[14px] ${variant === "embedded" ? "md:px-[16px]" : ""}`}>
                   {/* The deck's name is text, not a link (#2982): a link here left the app (a new tab is the system browser in the
                       installed app) and a same-tab one would lose the review this warning belongs to. */}
                   <span
