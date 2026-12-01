@@ -87,6 +87,8 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
   and each picker tile's single-copy price on the card.
 - `addendum-many-cards/` (approved 2026-12-01): a side with many cards keeps full-size cards, a +N tile and a Show all list in the box
   (replaces picker-search B4's sideways scroll).
+- `addendum-spare-sheet/` (approved 2026-12-01): on a friend's Spares tab, the Friends with a spare sheet names the decks that need the
+  card ("For Thopter Works") and gives every friend's row the deck page's Trade, not only that friend's.
 
 ## Files the plan touches (from `proposal.diff`)
 

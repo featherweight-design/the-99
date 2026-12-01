@@ -1,0 +1,316 @@
+diff --git a/src/components/social/friend-spares-tab.tsx b/src/components/social/friend-spares-tab.tsx
+index b2253276..418f9dac 100644
+--- a/src/components/social/friend-spares-tab.tsx
++++ b/src/components/social/friend-spares-tab.tsx
+@@ -31,6 +31,8 @@ import { rowAsk } from "./friend-spares";
+ import { SocialToast, type SocialToastState } from "./social-toast";
+ import { SparesChassis } from "./spares-chassis";
+ import { TradePressBridge, TradesOnTab, useNoteAsk, type TabTrades } from "./trades-on-tab";
++import { TradeSheetHost } from "./trade-sheet-host";
++import { TradeFromList } from "./trade-from-list";
+ import { SparesWantedCallout } from "./spares-wanted-callout";
+ import { AskChip, TileChip, WantedChip } from "./tile-chip";
+ import { addableCopies } from "../../lib/social/spare-rules";
+@@ -67,6 +69,7 @@ const EAGER_TILES = 4;
+ /** The tab's search, filters and order as the address carries them (`?q=`, `?colors=`, `?types=`, `?wanted=`, `?sort=`). */
+ export type SparesView = { filters: SpareFilters; sort: SpareSort };
+ const NO_NEED: Record<string, number> = {};
++const NO_NAMES: Record<string, readonly string[]> = {};
+ const REST_VIEW: SparesView = { filters: NO_SPARE_FILTERS, sort: "wanted" };
+ 
+ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof SparesTabBody>[0] & {
+@@ -90,20 +93,22 @@ export function FriendSparesTab({ back = null, ...props }: Parameters<typeof Spa
+ 
+ const NO_LINES: FriendSpareLine[] = [];
+ 
+-function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, initial = REST_VIEW }: {
++function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckNames = NO_NAMES, initial = REST_VIEW }: {
+   name: string | ThirdPartyName;
+   spares: FriendSpareList | null;
+   asks?: FriendSparesAsks;
+   share: FriendSparesShare;
+   /** How many of the reader's decks still need each card (oracle id to count); a failed read is `{}`. */
+   deckNeed?: Record<string, number>;
++  /** Those decks by name (oracle id to names), for the spares sheet's deck line; a failed read is `{}`. */
++  deckNames?: Record<string, readonly string[]>;
+   initial?: SparesView;
+ }) {
+   const router = useRouter();
+   // A wishlist write from a spare's details moves its mark and its place: refresh the page, as the Wishlist tab does.
+   const onWishlistWrite = useCallback(() => router.refresh(), [router]);
+   const [view, setView] = useState(initial);
+-  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed), [spares, deckNeed]);
++  const all = useMemo(() => withDeckNeed(spares?.lines ?? [], deckNeed, deckNames), [spares, deckNeed, deckNames]);
+   const visible = useMemo(() => sortSpares(filterSpares(all, view.filters), view.sort), [all, view]);
+   const update = useCallback((next: SparesView) => {
+     setView(next);
+@@ -226,6 +231,8 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
+     return line ? [{ oracleId: id, friend: spares.friend, spare: line.spare }] : [];
+   }, [byId, spares.friend]);
+   const kickerFor = useCallback((id: string) => (byId.get(id)?.onWishlist ? p.spares.onWishlist : null), [byId]);
++  // The box's deck line (call 1): the reader's decks still short of the card, by name, in `loadDeckNeed`'s order.
++  const decksFor = useCallback((id: string) => byId.get(id)?.deckNames ?? [], [byId]);
+   const tiles = useRef(new Map<string, HTMLButtonElement>());
+   const line = friendShareCopy.empty.line(spares.direct, spares.pods);
+   const press = asks.trades ? p.spares.pressToAskOrTrade : p.spares.pressToAsk;
+@@ -240,11 +247,17 @@ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrit
+           {line ? <PersonText text={line} /> : null}{line ? press : press.trimStart()}
+         </p>
+         {none}
+-        <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
+-          wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
+-          open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
+-          <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} fallback={fallback} />
+-        </TradePressBridge>
++        {/* Trade on every friend's row (spare sheet decks R1, call 2): this friend's opens the tab's own sheet; any other
++            friend's opens theirs in place, as on a deck, its back reopening this sheet. */}
++        <TradeSheetHost>
++          <TradeFromList from={{ kind: "friend", publicId: friend.publicId }} skip={friend.publicId}>
++            <TradePressBridge friend={friend.publicId} held={asks.trades?.held ?? false}
++              wants={asks.trades?.yours.filter((l) => l.onWishlist && addableCopies(l) > 0).map((l) => l.name) ?? []}
++              open={asks.trades?.rows.filter((r) => r.status === "open" || r.status === "accepted").length ?? 0}>
++              <SparesSheetHost first={friend.publicId} kickerFor={kickerFor} decksFor={decksFor} fallback={fallback} />
++            </TradePressBridge>
++          </TradeFromList>
++        </TradeSheetHost>
+         {/* Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption. */}
+         <ul className="m-0 mt-[12px] grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] p-0 md:grid-cols-4 md:gap-[20px] xl:grid-cols-6">
+           {lines.map((line, i) => (
+diff --git a/src/components/social/spare-markers.tsx b/src/components/social/spare-markers.tsx
+index dd841945..1cd767a5 100644
+--- a/src/components/social/spare-markers.tsx
++++ b/src/components/social/spare-markers.tsx
+@@ -293,10 +293,13 @@ export function FriendSparesProvider({
+ export function SparesSheetHost({
+   first,
+   kickerFor,
++  decksFor,
+   fallback,
+ }: {
+   first?: string;
+   kickerFor?: (oracleId: string) => string | null;
++  /** The reader's decks still short of the card, by name (a friend's Spares tab: spare sheet decks R1); none draws no line. */
++  decksFor?: (oracleId: string) => readonly string[];
+   fallback?: (oracleId: string) => FriendSpare[];
+ } = {}) {
+   const ctx = usePageSpares();
+@@ -312,6 +315,7 @@ export function SparesSheetHost({
+       newestAsOf={ctx.newestAsOf}
+       onClose={ctx.close}
+       {...(kickerFor ? { kicker: kickerFor(id) } : {})}
++      {...(decksFor ? { decks: decksFor(id) } : {})}
+       {...(first ? { first } : {})}
+     />
+   );
+@@ -427,6 +431,7 @@ export function SparesSheet({
+   newestAsOf,
+   onClose,
+   kicker,
++  decks,
+   first,
+ }: {
+   card: SpareCard;
+@@ -436,13 +441,15 @@ export function SparesSheet({
+   onClose: () => void;
+   /** The box's kicker: the shipped `replacing` when absent, none when null (a friend's tab: `on your wishlist` or nothing). */
+   kicker?: string | null;
++  /** The reader's decks still short of the card, by name: the box's deck line. Absent or empty, no line. */
++  decks?: readonly string[];
+   /** A friend's public id listed first, then the shipped order (the friend whose page the modal opened on). */
+   first?: string;
+ }) {
+   return (
+     <HoverPreviewProvider waitForMove>
+       <ModalChrome title={spareCopy.modalTitleSpares} closeLabel={spareCopy.close} onClose={onClose} width={640}>
+-        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} first={first} />
++        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} decks={decks} first={first} />
+       </ModalChrome>
+     </HoverPreviewProvider>
+   );
+@@ -457,12 +464,14 @@ export function SparesSheetBody({
+   spares,
+   newestAsOf,
+   kicker = spareCopy.replacing,
++  decks,
+   first,
+ }: {
+   card: SpareCard;
+   spares: readonly FriendSpare[] | null;
+   newestAsOf: Date | null;
+   kicker?: string | null;
++  decks?: readonly string[];
+   first?: string;
+ }) {
+   const name = printedFaceName(card);
+@@ -490,6 +499,14 @@ export function SparesSheetBody({
+           </CardDetailTrigger>
+           <BuyTag variant="row" price={card.price ?? null} newestAsOf={newestAsOf} />
+         </ReplacingLine>
++        {/* The deck line (spare sheet decks R1), in the stand-ins box's job-line slot: the tile's dashed deck dot and the
++            decks still short of the card. It wraps, never truncates: a deck's name is the reader's own words. */}
++        {decks && decks.length > 0 ? (
++          <p data-testid="spares-sheet-decks" className="m-0 flex items-start gap-[7px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] [overflow-wrap:anywhere] [text-wrap:pretty]">
++            <i aria-hidden="true" className="mt-[4px] size-[7px] flex-none rounded-full border border-dashed border-[color:var(--fg-muted)]" />
++            {spareCopy.forDecks(decks)}
++          </p>
++        ) : null}
+       </section>
+       {spares === null ? <SheetLoading heading={spareCopy.loadingHeading} /> : <FriendSpareSection spares={spares} card={card} first={first} />}
+     </div>
+diff --git a/src/components/social/trade-from-list.tsx b/src/components/social/trade-from-list.tsx
+index 989bb78a..d6d36cff 100644
+--- a/src/components/social/trade-from-list.tsx
++++ b/src/components/social/trade-from-list.tsx
+@@ -17,7 +17,12 @@ import { useTradeSheet } from "./trade-sheet-host";
+ /** The sheet whose friend rows gain Trade: the card it is open on, how to close it, and how the trade sheet's back reopens it. */
+ export type TradeFromSheet = { oracleId: string | null; close: () => void; reopen: () => void };
+ 
+-export function TradeFromList({ from, sheet, children }: { from: TradeFrom; sheet?: TradeFromSheet; children: ReactNode }) {
++export function TradeFromList({ from, sheet, skip, children }: {
++  from: TradeFrom; sheet?: TradeFromSheet;
++  /** A friend whose row the caller presses itself (a friend's Spares tab: that friend, whose facts the page holds). */
++  skip?: string;
++  children: ReactNode;
++}) {
+   const spares = usePageSpares();
+   const host = useTradeSheet();
+   const [facts, setFacts] = useState<Readonly<Record<string, TradePressFacts>>>({});
+@@ -30,7 +35,7 @@ export function TradeFromList({ from, sheet, children }: { from: TradeFrom; shee
+     reopen: () => { if (opened) spares.open(opened); },
+   } : null);
+   const oracleId = on?.oracleId ?? null;
+-  const friends = oracleId ? (spares?.byCard.get(oracleId) ?? []).map((s) => s.friend.publicId) : [];
++  const friends = oracleId ? (spares?.byCard.get(oracleId) ?? []).map((s) => s.friend.publicId).filter((id) => id !== skip) : [];
+   const friendsKey = friends.join(",");
+   useEffect(() => {
+     const ids = friendsKey === "" ? [] : friendsKey.split(",").filter((id) => !asked.current.has(id));
+diff --git a/src/components/social/trades-on-tab.tsx b/src/components/social/trades-on-tab.tsx
+index df3f166f..089b0569 100644
+--- a/src/components/social/trades-on-tab.tsx
++++ b/src/components/social/trades-on-tab.tsx
+@@ -102,11 +102,16 @@ export function TradePressBridge({ friend, held, wants, open, children }: {
+ }) {
+   const setOpen = useContext(OpenTrade);
+   const spares = usePageSpares();
++  // Every other friend on the card (spare sheet decks R1, call 2): the deck page's rows, from `TradeFromList` around this.
++  const others = useContext(TradePressContext);
+   if (!setOpen) return <>{children}</>;
+   return (
+     <TradePressContext.Provider value={{
+-      of: (id) => (id === friend ? { held, wants, open } : null),
+-      onTrade: (_friend, oracleId) => { spares?.close(); setOpen({ kind: "new", first: oracleId }); },
++      of: (id) => (id === friend ? { held, wants, open } : (others?.of(id) ?? null)),
++      onTrade: (to, oracleId, from) => {
++        if (to !== friend) { others?.onTrade(to, oracleId, from); return; }
++        spares?.close(); setOpen({ kind: "new", first: oracleId });
++      },
+     }}>
+       {children}
+     </TradePressContext.Provider>
+diff --git a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+index 8a44e0e0..7a87bf1a 100644
+--- a/src/lib/copy/social.ts
++++ b/src/lib/copy/social.ts
+@@ -4,6 +4,7 @@
+ // dialog arrive with PR C2, the request card with PR D (`landing`) and the pods with PR E (`pods`).
+ 
+ import { joinNames, listNames, personText, type PersonParts, type ThirdPartyName } from "../person-name/brand";
++import { cardList } from "./trades";
+ 
+ /** A count with thousands separators, kept out of the copy editor's `{hN}` slots by living outside the string. */
+ const n = (x: number) => x.toLocaleString("en-US");
+@@ -447,6 +448,9 @@ export const spareCopy = {
+   pressBothAria: (card: string, limit: string) => `Cheaper stand-ins and friends with a spare of ${card}, over your ${limit} limit`,
+   /** The spares-only modal's Replacing box: no deck line, since it can open where no one deck is meant (the cart). */
+   replacing: "replacing",
++  /** The spares-only modal's deck line on a friend's Spares tab (spare sheet decks R1): the reader's decks still short of
++   *  the card, `For A`, `For A and B`, past two `For A, B and N more`. Under the card, in the box. */
++  forDecks: (decks: readonly string[]) => `For ${cardList(decks)}`,
+   /** The sheet's loader while a card's spares are read on open (a trade match's Ask in place, product call 8). */
+   loadingHeading: "Checking your friends’ spares",
+   /**
+diff --git a/src/lib/social/spare-browse.ts b/src/lib/social/spare-browse.ts
+index c6cdd603..838c5205 100644
+--- a/src/lib/social/spare-browse.ts
++++ b/src/lib/social/spare-browse.ts
+@@ -12,7 +12,11 @@ import { matchesColors, type JoinMode } from "../commanders/filter";
+ import type { FriendSpareLine } from "./spares";
+ 
+ /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
+-export type SpareBrowseLine = FriendSpareLine & { deckNeed: number };
++export type SpareBrowseLine = FriendSpareLine & {
++  deckNeed: number;
++  /** Those decks by name, for the spares sheet's deck line (spare sheet decks R1); empty when none, or the names' read failed. */
++  deckNames: readonly string[];
++};
+ 
+ export type SpareWanted = "wishlist" | "deck";
+ export const SPARE_WANTED: readonly SpareWanted[] = ["wishlist", "deck"];
+@@ -34,8 +38,12 @@ export type SpareFilters = {
+ export const NO_SPARE_FILTERS: SpareFilters = { search: "", colors: [], match: "contains", types: [], wanted: [] };
+ 
+ /** Joins the loader's lines to the deck-need read: a card no deck needs is 0, and so is a read that failed. */
+-export function withDeckNeed(lines: readonly FriendSpareLine[], need: Readonly<Record<string, number>>): SpareBrowseLine[] {
+-  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0 }));
++export function withDeckNeed(
++  lines: readonly FriendSpareLine[],
++  need: Readonly<Record<string, number>>,
++  names: Readonly<Record<string, readonly string[]>> = {},
++): SpareBrowseLine[] {
++  return lines.map((l) => ({ ...l, deckNeed: need[l.oracleId] ?? 0, deckNames: names[l.oracleId] ?? [] }));
+ }
+ 
+ /** True when any dimension (search included) narrows the list. */
+diff --git a/src/lib/social/trade-back.ts b/src/lib/social/trade-back.ts
+index 785e53b8..6179243e 100644
+--- a/src/lib/social/trade-back.ts
++++ b/src/lib/social/trade-back.ts
+@@ -15,6 +15,9 @@ export async function resolveTradeBack(userId: string, raw: unknown): Promise<Fr
+   const from = parseTradeFrom(raw);
+   if (from === null) return null;
+   if (from.kind === "shopping") return { href: tradeFromHref(from), label: tradeCopy.from.shopping };
++  // Another friend's Spares tab (spare sheet decks R1, call 2): `‹ Colin’s spares` once the head can draw a branded name
++  // here (ENG: FriendBack.label is a plain string); until then the plain `‹ Friends`.
++  if (from.kind === "friend") return null;
+   // Not the reader's deck reads as no origin; any other failure is the caller's to report.
+   const deck = await requireDeck(from.deckId, userId).catch((e: unknown) => {
+     if (e instanceof Error && e.message === DECK_NOT_FOUND) return null;
+diff --git a/src/lib/social/trade-from.ts b/src/lib/social/trade-from.ts
+index faa13b39..e27b8c65 100644
+--- a/src/lib/social/trade-from.ts
++++ b/src/lib/social/trade-from.ts
+@@ -14,11 +14,16 @@ import { isUuid } from "../uuid";
+  */
+ export const TRADE_PRESS_FRIENDS = 8;
+ 
+-export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string };
++/** `friend`: another friend's Spares tab, whose spares sheet opened this trade (spare sheet decks R1, call 2). */
++export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string } | { kind: "friend"; publicId: string };
+ 
+ /** The origin `raw` names, or null for anything outside the closed set. */
+ export function parseTradeFrom(raw: unknown): TradeFrom | null {
+   if (raw === "shopping") return { kind: "shopping" };
++  if (typeof raw === "string" && raw.startsWith("friend/")) {
++    const publicId = raw.slice("friend/".length);
++    return /^[A-Za-z0-9_-]{1,64}$/.test(publicId) ? { kind: "friend", publicId } : null;
++  }
+   if (typeof raw !== "string" || !raw.startsWith("deck/")) return null;
+   const id = raw.slice("deck/".length);
+   return isUuid(id) ? { kind: "deck", deckId: id.toLowerCase() } : null;
+@@ -26,7 +31,7 @@ export function parseTradeFrom(raw: unknown): TradeFrom | null {
+ 
+ /** The `from` value for an origin, rebuilt from its parts. */
+ export function tradeFromParam(from: TradeFrom): string {
+-  return from.kind === "shopping" ? "shopping" : `deck/${from.deckId}`;
++  return from.kind === "shopping" ? "shopping" : from.kind === "friend" ? `friend/${from.publicId}` : `deck/${from.deckId}`;
+ }
+ 
+ /** The friend's Spares tab with `tradeId` open on landing, remembering where the sheet opened from. */
+@@ -37,5 +42,6 @@ export function tradeHref(friendPublicId: string, tradeId: string, from: TradeFr
+ 
+ /** Where the origin's back link goes: the deck page, or All shopping. */
+ export function tradeFromHref(from: TradeFrom): string {
+-  return from.kind === "shopping" ? "/decks/shopping" : `/decks/${from.deckId}`;
++  return from.kind === "shopping" ? "/decks/shopping"
++    : from.kind === "friend" ? `/friends/${encodeURIComponent(from.publicId)}/spares` : `/decks/${from.deckId}`;
+ }

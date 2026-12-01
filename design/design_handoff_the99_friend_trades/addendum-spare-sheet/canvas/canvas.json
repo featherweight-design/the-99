@@ -1,0 +1,17 @@
+{
+ "v": 3,
+ "createdOnFiles": { "v": 1, "at": "2026-12-01T06:20:00Z" },
+ "title": "Spare sheet: decks and every friend's Trade",
+ "launch": { "view": "canvas" },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": { "x": 0, "y": 0, "w": 1600, "h": 1320, "title": "Main · calls and notes · R1" },
+  "A1-Phone.dc.html": { "x": 1680, "y": 0, "w": 1832, "h": 1120, "title": "A1 · Phone: today and proposed" },
+  "A2-Desktop.dc.html": { "x": 0, "y": 1440, "w": 1908, "h": 900, "title": "A2 · Desktop: today and proposed" },
+  "B1-Deck-line.dc.html": { "x": 1988, "y": 1440, "w": 2238, "h": 820, "title": "B1 · The deck line, every case" },
+  "T1-Trade-Max.dc.html": { "x": 0, "y": 2460, "w": 1438, "h": 1120, "title": "T1 · Trade on Max's row" }
+ },
+ "order": ["Main.dc.html", "A1-Phone.dc.html", "A2-Desktop.dc.html", "B1-Deck-line.dc.html", "T1-Trade-Max.dc.html"],
+ "notes": {},
+ "designSystems": []
+}
