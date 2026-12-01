@@ -13,6 +13,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import type { FeedView } from "../../lib/feed/home";
 import type { TradeSheetData, YesCard } from "../../lib/social/trade-reads";
 import { useSpareToast } from "./spare-answer";
+import { CardDetailProvider } from "../cards/card-detail-provider";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
@@ -89,7 +90,9 @@ function HostSheet({ sheet, onSheet, refresh }: {
   sheet: OpenSheet; onSheet: (s: OpenSheet | null) => void; refresh: (friendPublicId: string) => void;
 }) {
   const router = useRouter();
+  // Its own provider: the host sits beside its page, outside whatever provider the page keeps for its own cards.
   return (
+    <CardDetailProvider onWishlistWrite={() => router.refresh()}>
     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
       theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
       back={sheet.from && sheet.open.kind === "new"
@@ -108,6 +111,7 @@ function HostSheet({ sheet, onSheet, refresh }: {
         onSheet({ ...sheet, open: o });
         refresh(sheet.friendPublicId);
       }} />
+    </CardDetailProvider>
   );
 }
 
