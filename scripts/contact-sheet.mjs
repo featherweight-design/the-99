@@ -194,6 +194,11 @@ async function run(page, steps) {
     // not happen, and a step that does nothing photographs the route in the
     // previous state while the cell is counted as reached. Playwright rejects
     // `""` loudly, which is the outcome to want.
+    // `clearStore` empties the page's localStorage: the tracker holds a started game there, so a row that must reach /play's
+    // setup (not the board) clears the previous row's game on one load and goes to /play again on the next step.
+    if (step.clearStore === true) {
+      await page.evaluate(() => window.localStorage.clear());
+    }
     // `store` writes the page's localStorage, key by key: a preference a surface reads as it mounts (the scanner's
     // remembered mode) is set before the press that mounts it, so no row races the previous row's leftover.
     if (step.store !== undefined) {
@@ -276,6 +281,11 @@ async function run(page, steps) {
     if (step.waitToast !== undefined) {
       if (typeof step.waitToast !== "string") throw new Error("waitToast takes the toast's kind");
       await page.locator(`[data-deck-toast-stack] [data-toast-kind="${step.waitToast}"]`).first().waitFor({ state: "visible", timeout: 15_000 });
+    }
+    // The first-roll dice (#3569): drawn into a fixed full-screen layer outside `<main>`, so like `waitToast` this wait is not
+    // page-scoped. The layer carries `data-die-points` once every die has come to rest, so the shot is of the settled dice.
+    if (step.waitDice === true) {
+      await page.locator("#tracker-dice[data-die-points]").waitFor({ state: "attached", timeout: 30_000 });
     }
     // A fresh visit for the row's moment, on its NEXT load only (the init script above reads the flag before the page's
     // own scripts run). The page it is on keeps its taken visit, so nothing arrives there in the meantime: a row clears
