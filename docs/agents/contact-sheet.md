@@ -84,7 +84,7 @@ A width may carry `"permissions"` (granted on its context), `"userAgent"`, `"cha
 headless mode, launched for that width alone) and `"notificationPermission"`. The default headless shell reports
 `Notification.permission` as `denied` whatever is granted, so a granted notification permission needs the `chromium`
 channel; and no headless Chromium ever reports `default`, so `notificationPermission` STAGES that read with an init
-script, and a row photographed under it says so in its label. `waitDialog: "<accessible name>"` waits for a sheet
+script, and a row photographed under it says so in its label. `clickDialog: "<selector>"` presses a control inside the open sheet (a sheet portals outside `<main>`, so `click` cannot reach it). `waitDialog: "<accessible name>"` waits for a sheet
 portalled to `<body>` (outside `<main>`) by its name, so the shell's account sheet cannot stand in for it.
 `push-settings.json` uses all of them.
 

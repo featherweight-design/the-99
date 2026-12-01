@@ -1,0 +1,110 @@
+{
+  "feature": "Spare sheet decks R1: the deck line and Trade on every friend's row",
+  "note": "Needs a SCRATCH branch off local-dev seeded by scripts/seed-spare-sheet-fixture.mts, with COLIN_PUBLIC_ID and ANA_PUBLIC_ID exported. Read-only (opening a trade sheet writes nothing until Send).",
+  "out": "contact-sheets/spare-sheet",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "sheet-deck-line",
+      "label": "Spares sheet over Colin's tab: the deck line under the card, Trade on Ana's row as well as Colin's (R1)",
+      "view": "src/components/social/friend-spares-tab.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=spare-tile-press]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=spare-tile-press]"
+        },
+        {
+          "wait": "[data-testid=spares-sheet-decks]",
+          "settle": 1800
+        }
+      ]
+    },
+    {
+      "id": "trade-sheet",
+      "label": "Trade pressed on Ana's row: the spares sheet gives way to Ana's trade sheet, the back reads Colin's spares",
+      "view": "src/components/social/trade-from-list.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=spare-tile-press]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=spare-tile-press]"
+        },
+        {
+          "wait": "[data-testid=spares-sheet-decks]",
+          "settle": 1800
+        },
+        {
+          "clickDialog": "li[data-friend=${ANA_PUBLIC_ID}] [data-testid=friend-spare-trade]"
+        },
+        {
+          "wait": "[data-testid=trade-sheet]",
+          "settle": 1800
+        }
+      ]
+    },
+    {
+      "id": "back-to-sheet",
+      "label": "Back pressed: the spares sheet is open again on the same card, deck line included",
+      "view": "src/components/social/trade-from-list.tsx",
+      "steps": [
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "settle": 500
+        },
+        {
+          "goto": "/friends/${COLIN_PUBLIC_ID}/spares",
+          "wait": "[data-testid=spare-tile-press]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=spare-tile-press]"
+        },
+        {
+          "wait": "[data-testid=spares-sheet-decks]",
+          "settle": 1800
+        },
+        {
+          "clickDialog": "li[data-friend=${ANA_PUBLIC_ID}] [data-testid=friend-spare-trade]"
+        },
+        {
+          "wait": "[data-testid=trade-sheet]",
+          "settle": 1500
+        },
+        {
+          "clickDialog": "button[aria-label^=Back]"
+        },
+        {
+          "wait": "[data-testid=spares-sheet-decks]",
+          "settle": 1800
+        }
+      ]
+    }
+  ]
+}
