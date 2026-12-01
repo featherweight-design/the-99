@@ -243,7 +243,9 @@ export async function resolveDeckPrintings(
    */
   opts: { ownedOnly?: boolean } = {},
 ): Promise<DeckPrintings> {
-  return readDeckPrintings(userId, deckId, oracleIds, opts).catch(() => {
+  return readDeckPrintings(userId, deckId, oracleIds, opts).catch((error) => {
+    // Reported, not only survived: every surface falls back to oracle art, which reads as a data bug.
+    captureServerError("deck-printings", error);
     recordSoftFailure();
     return { printings: new Map(), heldPicks: new Map() };
   });
@@ -438,7 +440,9 @@ export async function readHeldPricePicks(
     return rows.map((r) => ({
       deckId: r.deck_id, oracleId: r.oracle_id, setCode: r.set_code, collectorNumber: r.collector_number,
     }));
-  } catch {
+  } catch (error) {
+    // Reported, not only survived: every row then prices the default printing, and nothing else says why.
+    captureServerError("deck-held-price-picks", error);
     recordSoftFailure();
     return [];
   }
