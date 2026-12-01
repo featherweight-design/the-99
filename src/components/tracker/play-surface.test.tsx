@@ -287,6 +287,27 @@ describe("PlaySurface with no Rule 0 table (/play, entry addendum)", () => {
     expect(gameLoggedAction).not.toHaveBeenCalled();
   });
 
+  it("stamps the held game logged when Log this game is pressed, so the next Start opens fresh (#3567)", async () => {
+    window.localStorage.setItem("the99.tracker.play.0123456789abcdef", JSON.stringify({ v: 1, game: won, expiresAt: Date.now() + 3_600_000 }));
+    render(
+      <PlaySurface
+        tableId="play.0123456789abcdef"
+        roster=""
+        expiresAt={Date.now() + 3_600_000}
+        seats={guestSeats}
+        backHref="/"
+        logHref={null}
+        podName=""
+        quick={{ from: "direct", onPlayers: () => {}, logHref: () => "/decks/d?tab=games&log=1" }}
+      />,
+    );
+    await act(async () => {});
+    const held = () => JSON.parse(window.localStorage.getItem("the99.tracker.play.0123456789abcdef") ?? "null")?.game as Game | undefined;
+    expect(held()?.loggedAt).toBeUndefined();
+    fireEvent.click(screen.getByTestId("result-log"));
+    expect(held()?.loggedAt).toEqual(expect.any(Number));
+  });
+
   it("undoes the ending on this device alone", async () => {
     open();
     await act(async () => {});
