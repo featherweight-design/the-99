@@ -23,6 +23,7 @@ import type { PlaySeat } from "../../lib/tracker/seat";
 import { playLogHref } from "../../lib/tracker/quick-log";
 import { isOver, replay, type Game } from "../../lib/tracker/engine";
 import { discardGame, heldGame, playTableId } from "../../lib/tracker/storage";
+import { mirrorUrl } from "../../lib/url/mirror";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
 import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
@@ -67,7 +68,7 @@ export function QuickPlay({
   useEffect(() => {
     const s = local();
     let held = s ? heldGame(s, marker, Date.now()) : null;
-    // A game ended and logged is done: a fresh Start sets it aside and asks who's playing (#3567).
+    // An ended game that is done (logged, or with nothing to log) gives way to a fresh Who's playing (#3567).
     if (s && held && startsFresh(held.game, from)) {
       discardGame(s, tableId);
       held = null;
@@ -77,6 +78,12 @@ export function QuickPlay({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the held game exists only in the browser, so it is read after mount
     setOpened({ expiresAt, seats: snap?.players ?? null, server: snap?.table ? { table: snap.table, roster: snap.roster } : null });
     if (!held) setAsking(true);
+    // `?from=` is read once: it leaves the address bar, so a reload is not a fresh Start and keeps the result it shows.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("from")) {
+      url.searchParams.delete("from");
+      mirrorUrl(url);
+    }
   }, [marker, tableId, from]);
 
   if (!opened) return null;
@@ -127,12 +134,20 @@ export function QuickPlay({
 }
 
 /**
- * Whether opening /play sets the held game aside for a fresh Who's playing (#3567): only a game that has ended AND been
- * logged, and only on a Start (Home, the shortcut, a deck, a direct open), never the Resume of a running one. An ended
- * game not yet logged keeps its result and its Log, so a result is never lost unlogged. Rematch discards the game itself.
+ * Whether opening /play sets the held game aside for a fresh Who's playing (#3567). Never on a Resume, and never for a
+ * running game. An ended game is done once it has been logged, on any Start (Home, the shortcut, a deck, a direct open).
+ * An ended game whose result offers no Log (no deck on the viewer's seat, so nothing to log against) is done as soon as
+ * it ends, but only Home's Start and the shortcut set it aside: a reload or a direct open still shows its result. An
+ * ended game that offers Log and has not been logged keeps its result, so a result is never lost unlogged. Rematch
+ * discards the game itself.
  */
 export function startsFresh(game: Game, from: (typeof TRACKER_START_FROM)[number]): boolean {
-  return from !== "resume" && game.loggedAt !== undefined && isOver(replay(game));
+  if (from === "resume") return false;
+  const state = replay(game);
+  if (!isOver(state)) return false;
+  if (game.loggedAt !== undefined) return true;
+  const snap = game.config.snapshot;
+  return (from === "home" || from === "shortcut") && playLogHref(state, snap?.players ?? [], snap?.table ?? null) === null;
 }
 
 type Seated = { kind: "done"; table: (FriendsTableSeats & { id: string }) | null } | { kind: Exclude<DoneOutcome, "done"> };
