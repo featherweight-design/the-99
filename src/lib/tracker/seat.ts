@@ -21,6 +21,8 @@ export type PlaySeat = {
   partnerIsBackground?: boolean;
   /** The deck's name, as the table draws it (branded on every seat but the viewer's own), or null while the seat has no deck (S2). */
   deck: string | ThirdPartyName | null;
+  /** The viewer's own deck's id, on a seat seated at /play (entry addendum, C6): Log this game opens its Games tab. */
+  deckId?: string;
   /**
    * Seated by name on this device (entry addendum): no account and no deck, drawn with initials and the plain panel. A
    * guest's name is what the viewer typed; it stays in this device's storage and is never sent to the server.

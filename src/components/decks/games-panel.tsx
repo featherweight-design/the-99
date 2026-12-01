@@ -5,7 +5,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { GAME_PARAM, LANDING_RING_MS } from "../../lib/games/landing";
+import { useSearchParams } from "next/navigation";
+import { GAME_PARAM, LANDING_RING_MS, quickLogPrefill } from "../../lib/games/landing";
 import type { DeckGame, GameSummary } from "../../lib/decks/games";
 import type { Headline } from "../../lib/decks/game-headline";
 import { gameHistoryCopy } from "../../lib/copy/game-history";
@@ -190,6 +191,18 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
     return () => clearTimeout(timer);
   }, [ringed]);
 
+  // A game from /play (entry addendum, C6): its player count and result fill the form, once. Held from the first render
+  // and spent on a save or a Cancel; the parameters leave the address on arrival, so a reload opens the tab plain.
+  const params = useSearchParams();
+  const [quick, setQuick] = useState(() => quickLogPrefill(Object.fromEntries(params ?? [])));
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("players") && !url.searchParams.has("result")) return;
+    url.searchParams.delete("players");
+    url.searchParams.delete("result");
+    mirrorUrl(url);
+  }, []);
+
   // Held from the first render, as the landing is: the shell forgetting the press does not close the form.
   const [logOpen] = useState(openLog);
   useEffect(() => {
@@ -244,6 +257,8 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
               opponents={opponents}
               prefill={prefill}
               onPrefillSpent={onPrefillSpent}
+              quick={quick}
+              onQuickSpent={() => setQuick(null)}
               initialOpen={logOpen}
             />
           </div>
@@ -269,7 +284,9 @@ export function GamesPanel({ deckId, deck, games, summary, tuned = false, onOpen
         isFirstGame={games.length === 0}
         opponents={opponents}
         prefill={prefill}
-              onPrefillSpent={onPrefillSpent}
+        onPrefillSpent={onPrefillSpent}
+        quick={quick}
+        onQuickSpent={() => setQuick(null)}
         initialOpen={logOpen}
         onAnnounce={setAnnouncement}
         onSaved={(isFirst, result) =>

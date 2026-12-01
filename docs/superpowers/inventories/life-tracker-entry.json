@@ -1,6 +1,6 @@
 {
-  "feature": "Life tracker entry B1, /play with guests",
-  "note": "Needs only the audit account signed in; it writes no rows. Rows run in order: the last presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet.",
+  "feature": "Life tracker entry B1 and B1b, /play with guests and Log this game",
+  "note": "Needs only the audit account signed in; it writes no rows. Rows run in order: the last presses Start, so the game is then held in localStorage and a later /play opens the board, not the sheet. B1b: the result row ends the held game from a seat's sheet (End game, You won); the Games tab row opens PLAY_DECK_ID (the audit account's last-played deck, the one /play seats it on) with the fill /play sends.",
   "rows": [
     {
       "id": "who-rest",
@@ -182,6 +182,50 @@
           "click": "button:text-is('Start')",
           "wait": "[data-testid='panel-name']",
           "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "result-log",
+      "label": "Result after You won: Log this game live, Rematch, Back to Home",
+      "view": "src/components/tracker/result.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "wait": "[data-testid='panel-name']",
+          "settle": 800
+        },
+        {
+          "click": "[data-testid='panel-sheet']:visible >> nth=0",
+          "settle": 600
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Table$",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "^End game$",
+          "settle": 400
+        },
+        {
+          "clickRole": "button",
+          "name": "^You won$",
+          "wait": "[data-testid='result-log']",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "games-filled",
+      "label": "Deck Games tab opened from Log this game: Won and 4 filled in",
+      "view": "src/components/decks/games-panel.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${PLAY_DECK_ID}?tab=games&players=4&result=win",
+          "wait": "[aria-labelledby='game-result-label']",
+          "settle": 1200
         }
       ]
     }

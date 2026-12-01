@@ -29,6 +29,7 @@ import { MutationError } from "./mutation-error";
 import { PRIMARY } from "../ui/button";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import type { QuickLog } from "../../lib/games/landing";
 
 export type GameResult = "win" | "loss" | "draw";
 
@@ -71,6 +72,13 @@ export interface GameLogFormProps {
    * both of the panel's form mounts) then stops offering it, so no remount draws the table's seats again.
    */
   onPrefillSpent?: () => void;
+  /**
+   * A game from /play (life tracker entry addendum, C6): `Log this game` on its result opens the form with the player
+   * count and the viewer's result filled in. A table's `prefill` wins when both are offered.
+   */
+  quick?: QuickLog | null;
+  /** Told when the quick fill is spent (a save, or a Cancel), so a remount of the form never fills it again. */
+  onQuickSpent?: () => void;
 }
 
 /** The slot `ruleZeroCopy.log.from` is filled with, then split on, so the pod's phrase can be bold. */
@@ -158,12 +166,18 @@ export function GameLogForm({
   opponents,
   prefill: offered,
   onPrefillSpent,
+  quick: quickOffered = null,
+  onQuickSpent,
 }: GameLogFormProps) {
   // A table's seats are only drawn where the row is.
   const prefill = opponents ? offered : undefined;
-  const [open, setOpen] = useState(initialOpen || prefill !== undefined);
-  const [result, setResult] = useState<GameResult | null>(() => prefill?.result?.viewer ?? null);
-  const [podSize, setPodSize] = useState(() => (prefill ? Math.min(POD_SIZE_MAX, Math.max(POD_SIZE_MIN, prefill.podSize)) : 4));
+  const quick = prefill ? null : quickOffered;
+  const [open, setOpen] = useState(initialOpen || prefill !== undefined || quick !== null);
+  const [result, setResult] = useState<GameResult | null>(() => prefill?.result?.viewer ?? quick?.result ?? null);
+  const [podSize, setPodSize] = useState(() => {
+    const filled = prefill?.podSize ?? quick?.podSize;
+    return filled !== undefined ? Math.min(POD_SIZE_MAX, Math.max(POD_SIZE_MIN, filled)) : 4;
+  });
   // The seats of "Across the table", and whether a pod size below them was just pressed (the line saying why it held).
   const [seats, setSeats] = useState<Seat[]>(() => (prefill ? prefillSeats(prefill, (n) => `table${n}`) : []));
   // The pod whose table filled the seats: the from line, until the form collapses.
@@ -257,6 +271,7 @@ export function GameLogForm({
   // brings it back through this path.
   function collapse() {
     if (prefill) onPrefillSpent?.();
+    if (quick) onQuickSpent?.();
     wantsOpenFocus.current = true;
     setOpen(false);
     setResult(null);
@@ -350,6 +365,7 @@ export function GameLogForm({
       captureEngagement("deck_game_logged", {});
       onSaved(isFirstGame, result);
       if (prefill) onPrefillSpent?.();
+      if (quick) onQuickSpent?.();
       if (isFirstGame) setHolding(true);
       else collapse();
     });
