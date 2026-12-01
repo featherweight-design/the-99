@@ -189,6 +189,34 @@ async function rowFacts(dialog) {
   });
 }
 
+// The placeholder's drawn width against the room the field leaves it: the content box of the
+// input, less the clear button's gutter when the field reserves one. Measured with the input's
+// own font on a canvas, since a placeholder that overflows is clipped with no scrollWidth to read.
+async function placeholderFit(input) {
+  return input.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const text = el.getAttribute("placeholder") ?? "";
+    const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { text, width: Math.ceil(ctx.measureText(text).width), room: Math.floor(room) };
+  });
+}
+
+// The "N of M" count beside the filter: its text against the box it is drawn in, and against the
+// dialog's right edge, since a count that runs past the panel is clipped with no scrollWidth to read.
+async function countFit(dialog) {
+  return dialog.evaluate((el) => {
+    const box = [...el.querySelectorAll("[data-issue-count]")].find((n) => n.offsetParent !== null);
+    if (!box) return null;
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const text = [...range.getClientRects()].reduce((a, r) => ({ left: Math.min(a.left, r.left), right: Math.max(a.right, r.right) }), { left: 1e9, right: -1e9 });
+    const panel = el.getBoundingClientRect();
+    return { text: box.textContent, left: Math.round(text.left), right: Math.round(text.right), panelRight: Math.round(panel.right), boxWidth: Math.round(box.getBoundingClientRect().width), textWidth: Math.round(text.right - text.left) };
+  });
+}
+
 async function subtitleFacts(dialog) {
   return dialog.evaluate((el) => {
     const p = el.querySelector("h2")?.nextElementSibling;
@@ -240,7 +268,7 @@ async function upload(page, csvPath) {
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await onPageRole(page, "button", "Upload a CSV").waitFor();
   await onPage(page, "input[aria-label='Upload collection CSV']").setInputFiles(csvPath);
-  await onPage(page, "text=/^Unmatched(:| names:)/").locator("visible=true").first().waitFor({ timeout: 60_000 });
+  await onPage(page, "text=/^(Not in the catalog|Names not in the card catalog):/").locator("visible=true").first().waitFor({ timeout: 60_000 });
 }
 
 /** The listed tab's list box against its content, to read whether the sheet was sized to it. */
@@ -269,7 +297,7 @@ async function walkShort(browser, vp, csvPath) {
     const cap = 0.86 * open.viewport;
     report(open.height < cap - 50, "a short pair of tabs is held under the 86vh cap", `${open.height}px against ${cap}px`);
     const first = await listFit(dialog);
-    await dialog.getByRole("tab", { name: /Parse errors/ }).click();
+    await dialog.getByRole("tab", { name: /Unreadable lines/ }).click();
     await page.waitForTimeout(150);
     const tabbed = await panelFacts(dialog);
     const second = await listFit(dialog);
@@ -302,6 +330,12 @@ async function walk(browser, vp, csvPath) {
 
     let dialog = await openInspector(page);
     const filter = () => dialog.getByRole("textbox").first();
+
+    const fit = await placeholderFit(filter());
+    report(fit.width <= fit.room, `the unmatched filter placeholder fits its field (${vp.phone ? "390" : "1300"})`, `${fit.width}px of ${fit.room}px: ${fit.text}`);
+    if (vp.phone) await shot(page, vp, "placeholder");
+    const cnt = await countFit(dialog);
+    report(!!cnt && cnt.right <= cnt.panelRight && cnt.textWidth <= cnt.boxWidth, `the filter count fits inside the panel (${vp.phone ? "390" : "1300"})`, cnt ? `"${cnt.text}" ${cnt.textWidth}px text in a ${cnt.boxWidth}px box, right ${cnt.right} of ${cnt.panelRight}` : "no count drawn");
 
     if (!vp.phone) {
       const box = await panelFacts(dialog);
@@ -357,7 +391,7 @@ async function walk(browser, vp, csvPath) {
     await rowChecks(dialog, vp);
 
     // ── Held through a tab switch and a no-match filter
-    await dialog.getByRole("tab", { name: /Parse errors/ }).click();
+    await dialog.getByRole("tab", { name: /Unreadable lines/ }).click();
     await page.waitForTimeout(150);
     const tabbed = await panelFacts(dialog);
     await shot(page, vp, "parse-errors");

@@ -21,11 +21,19 @@ export const issueInspectorCopy = {
     ariaLabel: "Issue type",
   },
   filter: {
-    placeholderUnmatched: (nameCount: number) => `Filter ${nameCount.toLocaleString()} names not in the card catalog…`,
-    placeholderErrors: (errorCount: number) => `Filter ${errorCount.toLocaleString()} errors by line or reason…`,
+    placeholderUnmatched: (nameCount: number) =>
+      nameCount === 1
+        ? `Filter ${nameCount.toLocaleString()} name…`
+        : `Filter ${nameCount.toLocaleString()} names…`,
+    placeholderErrors: (errorCount: number) =>
+      errorCount === 1
+        ? `Filter ${errorCount.toLocaleString()} error by line or reason…`
+        : `Filter ${errorCount.toLocaleString()} errors by line or reason…`,
     clearAriaLabel: "Clear filter",
     count: (shownCount: number, total: number) =>
       `Showing ${shownCount.toLocaleString()} of ${total.toLocaleString()}`,
+    /** The phone's count, as frame 3a draws it: it has 72px beside the field. */
+    countShort: (shownCount: number, total: number) => `${shownCount.toLocaleString()} of ${total.toLocaleString()}`,
   },
   unmatchedRow: {
     metaLong: (line: number, setCode: string) =>

@@ -6,7 +6,7 @@
 //   3  desktop: the card fan stays where it was when the step's text column grows, through
 //      the paste panel and through a whole review screen. The step card was `items-center`,
 //      so the fan drifted to the middle of whatever the flow had drawn.
-//   9  phone: `Unmatched: N skipped` and `Parse errors: N` sit left over their lists. The
+//   9  phone: `Not in the catalog: N skipped` and `Unreadable lines: N` sit left over their lists. The
 //      step card's phone `text-center` leaked into the review screen.
 //   10 phone: the paste textarea fills its column. The same card's `items-center` shrank
 //      the paste panel to its content.
@@ -196,14 +196,14 @@ async function walk(browser, vp, csvPath) {
 
     // ── A CSV through the file input
     await onPage(page, "input[aria-label='Upload collection CSV']").setInputFiles(csvPath);
-    const unmatchedHeading = onPage(page, "text=/^Unmatched(:| names:)/").locator("visible=true").first();
+    const unmatchedHeading = onPage(page, "text=/^(Not in the catalog|Names not in the card catalog):/").locator("visible=true").first();
     await unmatchedHeading.waitFor({ timeout: 60_000 });
     const review = await geometry(page);
     await shot(page, vp, "review");
     if (!vp.phone) {
       report(review.fanTop === rest.fanTop, "3  the fan holds its place under a whole review screen", `rest ${rest.fanTop}px, review ${review.fanTop}px`);
     }
-    for (const pattern of [/^Unmatched(:| names:)/, /^Parse errors:/]) {
+    for (const pattern of [/^(Not in the catalog|Names not in the card catalog):/, /^Unreadable lines:/]) {
       const heading = onPage(page, `text=${pattern}`).locator("visible=true").first();
       const read = await heading.evaluate((el) => {
         // The matched node may be a width-specific <span> inside the heading block, so walk up

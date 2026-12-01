@@ -49,7 +49,7 @@ export const importReviewCopy = {
   },
   stats: {
     /** Desktop issue summary: the count beside it names what it counts. */
-    notInCatalog: "names not in the card catalog",
+    notInCatalog: (nameCount: number) => (nameCount === 1 ? "name not in the card catalog" : "names not in the card catalog"),
     /** Phone mini stat, one word group under the number. */
     notInCatalogShort: "not in catalog",
     unreadable: (lineCount: number) => (lineCount === 1 ? "unreadable line" : "unreadable lines"),
