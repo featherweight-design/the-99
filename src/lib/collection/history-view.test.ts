@@ -84,6 +84,19 @@ describe("groupByDay in the reader's zone", () => {
     expect(g.map((x) => x.label)).toEqual(["Thursday · Nov 12", "Nov 11"]);
   });
 
+  it("keeps an evening entry under Today when UTC has already turned the day (Denver, 8:14 PM Nov 30 = 03:14Z Dec 1)", () => {
+    const now = Date.parse("2026-12-01T03:14:00Z");
+    const g = groupByDay(
+      [entry({ id: "a", createdAt: at("2026-12-01T02:24:00Z") }), entry({ id: "b", createdAt: at("2026-11-30T08:48:00Z") }), entry({ id: "c", createdAt: at("2026-11-30T06:30:00Z") })],
+      now,
+      DENVER,
+    );
+    // 02:24Z Dec 1 is 7:24 PM Nov 30 and 08:48Z is 1:48 AM Nov 30, both today; 06:30Z Nov 30 is 11:30 PM Nov 29.
+    expect(g.map((x) => [x.label, x.entries.map((y) => y.id)])).toEqual([["Today · Nov 30", ["a", "b"]], ["Yesterday · Nov 29", ["c"]]]);
+    expect(g.some((x) => x.label.includes("Dec 1"))).toBe(false);
+    expect(whenPhrase(g[0].entries[0].createdAt, now, DENVER)).toBe(collectionEditCopy.history.minAgo(50));
+  });
+
   it("keeps one wall-clock day across a DST change (Denver falls back on Nov 1, 2026)", () => {
     const now = Date.parse("2026-11-02T20:00:00Z");
     const g = groupByDay(

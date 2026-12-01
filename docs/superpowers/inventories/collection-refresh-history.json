@@ -1,0 +1,36 @@
+{
+  "feature": "Collection refresh: the History tab",
+  "note": "Collection refresh R1 (design/design_handoff_the99_collection_refresh, P1-History). One deck box per day, entries as hairline rows, the pager and the 90-day line in the last box's foot. Needs an account with entries on at least two days, one of them revertible: on a scratch branch made from local-dev, the headless account's ledger with its add entries moved to yesterday and its reverts to today does. The empty state is its own inventory (collection-refresh-history-empty.json), since it needs the ledger cleared.",
+  "fullPage": true,
+  "clearAbout": true,
+  "rows": [
+    {
+      "id": "history",
+      "label": "/collection/history: day boxes, Revert on the figures line (phone), foot in the last box",
+      "view": "src/app/collection/(list)/history/page.tsx",
+      "steps": [
+        {
+          "goto": "/collection/history",
+          "wait": "section[aria-labelledby] h2",
+          "settle": 3000
+        }
+      ]
+    },
+    {
+      "id": "history-open",
+      "label": "/collection/history: an entry opened in its day box",
+      "view": "src/app/collection/(list)/history/page.tsx",
+      "steps": [
+        {
+          "goto": "/collection/history",
+          "wait": "section[aria-labelledby] h2",
+          "settle": 2000
+        },
+        {
+          "click": "section[aria-labelledby] li button[aria-expanded=\"false\"]",
+          "settle": 2500
+        }
+      ]
+    }
+  ]
+}

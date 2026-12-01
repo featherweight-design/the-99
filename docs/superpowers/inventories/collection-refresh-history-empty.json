@@ -1,0 +1,19 @@
+{
+  "feature": "Collection refresh: the History tab, empty",
+  "note": "Collection refresh R1 (P1-History-Empty): the shared ZeroState under the tab's ◆ head, the 90-day line below it. Needs an account with no ledger entries in the last 90 days (on a scratch branch, delete the account's collection_history rows).",
+  "clearAbout": true,
+  "rows": [
+    {
+      "id": "history-empty",
+      "label": "/collection/history with no entries: ZeroState",
+      "view": "src/app/collection/(list)/history/page.tsx",
+      "steps": [
+        {
+          "goto": "/collection/history",
+          "wait": "h2",
+          "settle": 3000
+        }
+      ]
+    }
+  ]
+}

@@ -26,13 +26,15 @@ import { gotItCopy } from "../../lib/copy/i-got-it";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { validTimeZone } from "../../lib/time/zoned";
 import { PendingReporter } from "../shell/pending-reporter";
-import { ReplaceIcon } from "./replace-icon";
 import { RevertConfirm } from "./revert-confirm";
 import { Chevron } from "../ui/chevron";
 import { useHydrated } from "../ui/hydrated-art";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { reveal } from "../../lib/ui/reveal";
 import { SteadyLabel } from "../ui/steady-label";
+import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
+import { ZeroState } from "../ui/zero-state";
+import { HomeSectionHead } from "../home/home-section-head";
 
 const c = collectionEditCopy.history;
 
@@ -113,8 +115,10 @@ function RowLine({ row, rowDecks, live, onWritten }: {
   );
 }
 
-/** The line under a `From Shopping` entry, beside the disclosure. */
-const DECK_LINE = "m-0 px-[14px] pb-[10px] text-[12px] text-[color:var(--fg-muted)] md:pl-[176px] md:text-[12.5px]";
+/** Collection refresh R1: the entry sits in its day's box, so a line under it starts where the title does: 14px on a phone, the
+ *  row button's 16px padding + the 150px tag column + the 12px gap from `md`. */
+const UNDER = "px-[14px] pb-[10px] md:pl-[178px] md:pr-[16px]";
+const DECK_LINE = `m-0 ${UNDER} text-[12px] text-[color:var(--fg-muted)] md:text-[12.5px]`;
 
 /**
  * §D's deck line under a `From Shopping` entry: the deck's name as it reads now, a link to the deck,
@@ -200,7 +204,7 @@ function WentToLine({ wentTo, linked, single, cardName, live, onWritten, large }
 }) {
   const w = gotItCopy.history.wentTo;
   return (
-    <div className="flex items-baseline justify-between gap-[10px] px-[14px] pb-[10px] md:pl-[176px]">
+    <div className={`flex items-baseline justify-between gap-[10px] ${UNDER}`}>
       <p className="m-0 min-w-0 text-[12px] text-[color:var(--fg-muted)] md:text-[12.5px]">
         {wentTo.soft ? w.leadSoft : w.lead} <DeckNames decks={wentTo.decks} linked={linked} />{"."}
         {single && cardName ? <LiveNow wentDeckIds={single.wentDeckIds} soft={wentTo.soft} live={live?.[single.oracleId]} /> : null}
@@ -384,29 +388,35 @@ export function HistoryEntryItem({
   const placedIds = opened ? opened.rows.filter((r) => r.wentTo && !r.wentTo.soft).map((r) => r.oracleId) : e.multi && !e.multi.capped ? e.multi.oracleIds : [];
   const movableCount = live && onWritten && !e.single ? cardsWithChoice(placedIds, live).length : 0;
   return (
+    // Collection refresh R1: a row of its day's box (the deck History's month boxes), hairlines between, no card of its own.
     <li
       id={anchor ? `entry-${e.id}` : undefined}
-      className="rounded-[10px] border border-[color:var(--border)] bg-[color:var(--surface)]"
+      className="[border-top:1px_solid_var(--border)] first:[border-top:0]"
     >
-      <div className="flex items-center">
+      <div className="relative flex items-center">
       <button
         type="button"
         aria-expanded={isOpen}
         // Closing puts the entry back on its first group: the link's tab is one-shot.
         onClick={() => { if (isOpen) setTab(null); onToggle(); }}
-        className="grid min-w-0 flex-1 cursor-pointer grid-cols-[1fr_auto] items-center gap-x-[12px] gap-y-[4px] border-0 bg-transparent p-[12px_14px] text-left text-[color:var(--fg)] md:grid-cols-[150px_1fr_auto]"
+        className="grid min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)] items-center gap-y-[4px] border-0 bg-transparent p-[12px_14px] text-left text-[color:var(--fg)] md:grid-cols-[150px_minmax(0,1fr)_auto] md:gap-x-[12px] md:p-[12px_16px]"
       >
-        <span className="font-mono text-[11px] uppercase tracking-[0.06em]" style={{ color: TAG_INK[kind] }}>
-          {c.kinds[kind]}
+        {/* PHONE: the tag and its time share the first line, so the title below starts at the row's edge. From `md` the
+            wrapper dissolves and they take the shipped columns (tag first, time last). */}
+        <span className="flex items-baseline gap-[10px] md:contents">
+          <span className="font-mono text-[11px] uppercase tracking-[0.06em]" style={{ color: TAG_INK[kind] }}>
+            {c.kinds[kind]}
+          </span>
+          <time
+            dateTime={e.createdAt.toISOString()}
+            title={fullStamp(e.createdAt, clock.zone, clock.locale)}
+            className="font-mono text-[11.5px] text-[color:var(--fg-faint)] md:order-last"
+          >
+            {timeSlot(e.createdAt, clock.nowMs, clock.zone, clock.locale)}
+          </time>
         </span>
-        <time
-          dateTime={e.createdAt.toISOString()}
-          title={fullStamp(e.createdAt, clock.zone, clock.locale)}
-          className="font-mono text-[11.5px] text-[color:var(--fg-faint)] md:order-last"
-        >
-          {timeSlot(e.createdAt, clock.nowMs, clock.zone, clock.locale)}
-        </time>
-        <span className="col-span-2 flex min-w-0 flex-col gap-[3px] md:col-span-1">
+        {/* PHONE: Revert sits at the figures line's end, and a long title truncates before it, so both lines keep clear of it. */}
+        <span className={`flex min-w-0 flex-col gap-[3px] ${!reverted && e.rowCount > 0 ? "max-md:pr-[84px]" : ""}`}>
           <span className="truncate text-[14px]" style={{ color: reverted ? "var(--fg-muted)" : "var(--fg)" }}>
             {title} <Chevron kind="disclosure" open={isOpen} className="text-[color:var(--fg-faint)]" />
           </span>
@@ -421,9 +431,11 @@ export function HistoryEntryItem({
           type="button"
           onClick={() => onRevert(title, kind === "uploadSync")}
           aria-label={`${c.revert} ${title}`}
-          className="mr-[10px] min-h-[44px] flex-none cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[13px] text-[color:var(--fg)] md:min-h-[32px]"
+          // PHONE: out of the row's flow, at the end of the figures line (a 44px hit around a 30px button); the title and
+          // figures column stops 84px short of the row's end for it. From `md` it is the shipped button at the row's end.
+          className="group absolute bottom-[1px] right-[8px] flex h-[44px] flex-none cursor-pointer items-center border-0 bg-transparent p-0 md:static md:mr-[14px] md:h-auto"
         >
-          {c.revert}
+          <span className="flex h-[30px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[12px] text-[13px] text-[color:var(--fg)] md:h-[32px]">{c.revert}</span>
         </button>
       ) : null}
       </div>
@@ -431,7 +443,7 @@ export function HistoryEntryItem({
       {e.shoppingCart ? <ShoppingCartLine linked={anchor} decks={e.cartDecks} /> : null}
       {e.wentTo ? <WentToLine wentTo={e.wentTo} linked={anchor} single={e.single} cardName={e.firstName} live={live} onWritten={onWritten} large={{ count: movableCount, onOpen: () => { setTab("move"); if (!isOpen) onToggle(); } }} /> : null}
       {reverted ? (
-        <p className="m-0 px-[14px] pb-[10px] text-[12.5px] text-[color:var(--fg-faint)] md:pl-[176px]">
+        <p className={`m-0 ${UNDER} text-[12.5px] text-[color:var(--fg-faint)]`}>
           {c.reverted}
           {e.revertedByVisible && revertedByEntry ? (
             <>
@@ -449,10 +461,10 @@ export function HistoryEntryItem({
         </p>
       ) : null}
       {e.kind === "revert" && !e.revertsVisible ? (
-        <p className="m-0 px-[14px] pb-[10px] text-[12.5px] text-[color:var(--fg-faint)] md:pl-[176px]">{c.agedNote}</p>
+        <p className={`m-0 ${UNDER} text-[12.5px] text-[color:var(--fg-faint)]`}>{c.agedNote}</p>
       ) : null}
       {isOpen ? (
-        <div className="border-t border-t-[color:var(--border)] px-[14px] py-[8px] md:pl-[176px]">
+        <div className="border-t border-t-[color:var(--border)] px-[14px] py-[8px] md:pl-[178px] md:pr-[16px]">
           {detail && detail !== "loading" && detail !== "failed" ? (
             <>
               {/* A Sync leads with what it kept and what the player decided (Y2): not rows of the
@@ -585,58 +597,71 @@ export function HistoryList({
     }
   }
 
-  return (
-    <section className="px-[16px] pb-[32px] pt-[18px] md:px-[24px] md:pt-[24px]">
-      <h1 className="m-0 font-display text-[19px] font-semibold md:text-[22px]">{c.heading}</h1>
-      <p className="m-0 mt-[4px] text-[13.5px] text-[color:var(--fg-muted)]">{c.lede}</p>
-
-      {entries.length === 0 ? (
-        <div className="mt-[28px] flex flex-col items-center gap-[10px] py-[24px] text-center">
-          <span aria-hidden className="flex h-[56px] w-[56px] items-center justify-center rounded-full border-[1.5px] border-dashed border-[color:var(--border-dashed)] text-[color:var(--fg-faint)]">
-            <ReplaceIcon size={20} className="" />
-          </span>
-          <p className="m-0 font-display text-[17px] font-semibold">{c.emptyTitle}</p>
-          <p className="m-0 max-w-[420px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.emptyBody(dayLabel(ship, zone))}</p>
-        </div>
-      ) : (
-        groups.map((g) => (
-          <div key={g.key} className="mt-[20px]">
-            <h2 className="m-0 mb-[6px] font-mono text-[10.5px] font-normal uppercase tracking-[0.14em] text-[color:var(--fg-muted)]">{g.label}</h2>
-            <ul className="m-0 flex list-none flex-col gap-[8px] p-0">
-              {g.entries.map((e) => (
-                <HistoryEntryItem
-                  key={e.id}
-                  e={e}
-                  title={entryTitle(e, byId, reachesBack, zone)}
-                  revertedByEntry={e.revertedBy ? byId.get(e.revertedBy) : undefined}
-                  isOpen={open.has(e.id)}
-                  detail={details.get(e.id)}
-                  onToggle={() => toggle(e.id)}
-                  onRevert={(title, sync) => setReverting({ id: e.id, title, when: whenPhrase(e.createdAt, nowMs, zone, locale), sync })}
-                  clock={clock}
-                  live={live}
-                  onWritten={reread}
-                  onRetry={() => void fetchDetail(e.id)}
-                />
-              ))}
-            </ul>
-          </div>
-        ))
-      )}
-
+  // Collection refresh R1: the pager and the 90-day line close the LAST day's box, as the deck History's month boxes do.
+  const pagerFoot = (
+    <>
       {next !== null ? (
-        <div className="mt-[16px]">
+        <div>
           <button
             type="button"
             onClick={() => void older()}
             disabled={pager === "loading"}
-            className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] disabled:cursor-wait disabled:opacity-60"
+            className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] disabled:cursor-wait disabled:opacity-60 md:min-h-[32px] md:text-[13px]"
           >
             <SteadyLabel hold={[c.loading, c.olderEntries]}>{pager === "loading" ? c.loading : c.olderEntries}</SteadyLabel>
           </button>
           {pager === "failed" ? <p role="alert" className="m-0 mt-[6px] text-[13px] text-[color:var(--fg-body)]">{c.loadFailed}</p> : null}
         </div>
       ) : null}
+      <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
+    </>
+  );
+
+  return (
+    // The place's gutters: 16px on a phone (the place head's), 34px from `md` (the Cards and Wishlist tabs').
+    <section className="flex flex-1 flex-col px-[16px] pb-[32px] pt-[18px] md:px-[34px] md:pt-[24px]">
+      {/* Collection refresh R1: the tab's own head is Home's section head (diamond, display 17px), the lede under it. */}
+      <HomeSectionHead as="h1">{c.heading}</HomeSectionHead>
+      <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{c.lede}</p>
+
+      {entries.length === 0 ? (
+        // The app's one empty shape (ZeroState), in place of the hand-built dashed circle.
+        <>
+          <ZeroState heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
+          <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
+        </>
+      ) : (
+        <div className="mt-[18px] flex flex-col gap-[14px] md:mt-[22px]">
+          {groups.map((g, gi) => {
+            const band = splitBand(g.label);
+            const last = gi === groups.length - 1;
+            return (
+              <DeckBox key={g.key} aria-labelledby={`history-day-${g.key}`} className="mt-0! md:mt-0!">
+                <DeckBoxBand id={`history-day-${g.key}`} title={band.title} count={band.count} />
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {g.entries.map((e) => (
+                    <HistoryEntryItem
+                      key={e.id}
+                      e={e}
+                      title={entryTitle(e, byId, reachesBack, zone)}
+                      revertedByEntry={e.revertedBy ? byId.get(e.revertedBy) : undefined}
+                      isOpen={open.has(e.id)}
+                      detail={details.get(e.id)}
+                      onToggle={() => toggle(e.id)}
+                      onRevert={(title, sync) => setReverting({ id: e.id, title, when: whenPhrase(e.createdAt, nowMs, zone, locale), sync })}
+                      clock={clock}
+                      live={live}
+                      onWritten={reread}
+                      onRetry={() => void fetchDetail(e.id)}
+                    />
+                  ))}
+                </ul>
+                {last ? <DeckBoxFoot className="gap-[10px]!">{pagerFoot}</DeckBoxFoot> : null}
+              </DeckBox>
+            );
+          })}
+        </div>
+      )}
 
       {reverting ? (
         <RevertConfirm
@@ -649,7 +674,6 @@ export function HistoryList({
         />
       ) : null}
 
-      <p className="m-0 mt-[28px] max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
     </section>
   );
 }

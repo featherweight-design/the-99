@@ -39,4 +39,10 @@ describe("HomeSectionHead", () => {
     expect(h.textContent).toContain("· 3 new");
     expect(h.querySelector("a")?.textContent).toBe("Choose");
   });
+
+  it("renders as the page's h1 when asked, with no h2", () => {
+    render(<HomeSectionHead as="h1">Changes</HomeSectionHead>);
+    expect(screen.getByRole("heading", { level: 1, name: "Changes" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
 });

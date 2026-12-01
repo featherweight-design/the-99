@@ -40,3 +40,18 @@ describe("listColumns: the deck an import's add came from", () => {
     for (const n of starts) expect(n).toBe(DECK_SOURCE_PREFIX.length + 1);
   });
 });
+
+// `collection_history.created_at` is a timestamp without a zone holding UTC. Read bare, the driver returns zone-less text
+// and `new Date` parses it in the server's zone: on a server in Denver, an entry from 7:24 PM was drawn 7 hours later,
+// under the next day's head.
+describe("listColumns: the entry's time", () => {
+  const { sql } = new PgDialect().sqlToQuery(listColumns as SQL);
+
+  it("writes created_at out as ISO text in UTC with a Z, so the instant does not depend on the server's zone", () => {
+    expect(sql).toContain(`to_char(h.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at`);
+  });
+
+  it("that text parses to the same instant on any server", () => {
+    expect(new Date("2026-12-01T02:24:00.000000Z").toISOString()).toBe("2026-12-01T02:24:00.000Z");
+  });
+});
