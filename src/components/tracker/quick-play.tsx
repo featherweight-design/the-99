@@ -133,4 +133,3 @@ function seatsFrom(picks: readonly SeatPick[], decks: readonly PlayDeck[], frien
     return { seat, you: false, name: f?.displayName ?? "", art: d?.artCropUri ?? f?.art ?? null, partnerArt: null, commander: d?.commanderName ?? "", partner: null, deck: d?.name ?? null };
   });
 }
-

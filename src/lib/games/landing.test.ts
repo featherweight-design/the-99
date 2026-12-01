@@ -43,5 +43,6 @@ describe("a quick log from /play", () => {
     expect(quickLogPrefill({ tab: "games", players: "4", result: "tie" })).toBeNull();
     expect(quickLogPrefill({ tab: "games", players: ["4", "5"], result: "win" })).toBeNull();
     expect(quickLogPrefill({ tab: "games", players: "2", result: "draw" })).toEqual({ podSize: 2, result: "draw" });
+    expect(quickLogPrefill({ tab: "games", players: "8", result: "loss" })).toEqual({ podSize: 8, result: "loss" });
   });
 });

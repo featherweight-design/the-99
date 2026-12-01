@@ -4,6 +4,7 @@
 
 import { RING_HOLD_MS } from "../ui/ring-timing";
 import { isHistoryUuid } from "./history-rules";
+import { POD_SIZE_MAX, POD_SIZE_MIN } from "../decks/game-seats";
 
 export const GAME_PARAM = "game";
 
@@ -48,6 +49,9 @@ export const quickLogHref = (deckId: string, log: QuickLog) =>
 export function quickLogPrefill(query: Record<string, string | string[] | undefined>): QuickLog | null {
   if (query.tab !== "games") return null;
   const { players, result } = query;
-  if (typeof players !== "string" || typeof result !== "string" || !/^[2-8]$/.test(players) || !QUICK_RESULTS.includes(result)) return null;
-  return { podSize: Number(players), result: result as QuickResult };
+  if (typeof players !== "string" || typeof result !== "string" || !/^\d$/.test(players) || !QUICK_RESULTS.includes(result)) return null;
+  // The form's own pod range: a count it would clamp is not this link's.
+  const podSize = Number(players);
+  if (podSize < POD_SIZE_MIN || podSize > POD_SIZE_MAX) return null;
+  return { podSize, result: result as QuickResult };
 }
