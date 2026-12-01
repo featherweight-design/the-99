@@ -96,6 +96,17 @@ export async function fetchAsks(oracleIds: readonly string[]): Promise<{ asks: A
   return { asks: out, trades, landed };
 }
 
+/**
+ * A trades read applied to the held trades: each card it is the newest read of (`current`) and whose batch answered with
+ * trades (`landed`) takes the read's trades, none included; every other card keeps what it holds.
+ */
+export function mergeTrades(
+  now: readonly TradeMarkLine[], read: readonly TradeMarkLine[], current: ReadonlySet<string>, landed: ReadonlySet<string>,
+): TradeMarkLine[] {
+  const replaced = new Set([...current].filter((id) => landed.has(id)));
+  return [...now.filter((t) => !replaced.has(t.oracleId)), ...read.filter((t) => replaced.has(t.oracleId))];
+}
+
 /** The asks after an ask landed: Ask instead's withdrawn ask leaves (a withdrawn ask is never shown), the new one leads. */
 export function afterAsk(asks: readonly AskStateLine[], press: AskPress, id: string, now: Date): AskStateLine[] {
   const kept = press.fromRequestId ? asks.filter((a) => a.id !== press.fromRequestId) : [...asks];
@@ -245,8 +256,7 @@ export function FriendSparesProvider({
       if (current.size === 0) return;
       // A trade moves on its own sheet, never by a press here: the newest read that answered replaces the card's trades
       // (a failed batch leaves them as they were).
-      const replaced = new Set([...current].filter((id) => landed.has(id)));
-      setTradeMarks((now) => [...now.filter((t) => !replaced.has(t.oracleId)), ...trades.filter((t) => replaced.has(t.oracleId))]);
+      setTradeMarks((now) => mergeTrades(now, trades, current, landed));
       const pressed = new Set([...current].filter((id) => (presses.current.get(id) ?? 0) !== sentAt.get(id)));
       setAsks((now) => mergeRead(now, rows.filter((r) => current.has(r.oracleId)), pressed, current));
     });

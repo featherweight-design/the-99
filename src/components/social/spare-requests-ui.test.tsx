@@ -9,9 +9,9 @@ import type { AskStateLine } from "../../lib/social/spare-requests";
 import { spareCopy } from "../../lib/copy/social";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { ShoppingKey } from "../decks/shopping-key";
-import { FriendSparesProvider, mergeRead, OtherWaysPress } from "./spare-markers";
-import { cardMark, rowAsk, SpareRequestsContext, stateLine } from "./friend-spares";
-import { markWhy } from "./spare-key-item";
+import { fetchAsks, FriendSparesProvider, mergeRead, mergeTrades, OtherWaysPress } from "./spare-markers";
+import { cardMark, rowAsk, SpareRequestsContext, stateLine, TradePressContext, type TradePress } from "./friend-spares";
+import { markWhy, useSpareKeyEntries, type TradeMarkLine } from "./spare-key-item";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 
@@ -37,13 +37,15 @@ const ask = (name: string, state: AskStateLine["state"], extra: Partial<AskState
 });
 
 const fetchMock = vi.fn();
-let served: { spares: unknown[]; asks: AskStateLine[] } = { spares: [], asks: [] };
+let served: { spares: unknown[]; asks: AskStateLine[]; trades?: TradeMarkLine[] } = { spares: [], asks: [] };
+const liveTrade = (name: string, state: TradeMarkLine["state"], tradeId = `t-${name}`): TradeMarkLine =>
+  ({ oracleId: JACE.oracleId, friendPublicId: `p-${name}`, tradeId, state });
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) =>
     url.startsWith("/api/spare-requests")
-      ? { ok: true, json: async () => ({ asks: served.asks }) }
+      ? { ok: true, json: async () => (served.trades ? { asks: served.asks, trades: served.trades } : { asks: served.asks }) }
       : { ok: true, json: async () => ({ spares: served.spares }) });
   actions.askSpareAction.mockReset();
   actions.askInsteadAction.mockReset();
@@ -58,12 +60,14 @@ function Press({ c = JACE }: { c?: DeckDetailCard }) {
   return <OtherWaysPress card={c} standIn={false} standInAria="" limitFigure="" />;
 }
 
-async function mount(ui: React.ReactNode, { requests = true, deckId = "deck-1" }: { requests?: boolean; deckId?: string | null } = {}) {
+async function mount(ui: React.ReactNode, { requests = true, deckId = "deck-1", press = null }: { requests?: boolean; deckId?: string | null; press?: TradePress | null } = {}) {
   await act(async () => {
     render(
-      <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
-        <FriendSparesProvider oracleIds={[JACE.oracleId]} newestAsOf={asOf} requests={requests} deckId={deckId}>{ui}</FriendSparesProvider>
-      </CardDetailProvider>,
+      <TradePressContext.Provider value={press}>
+        <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
+          <FriendSparesProvider oracleIds={[JACE.oracleId]} newestAsOf={asOf} requests={requests} deckId={deckId}>{ui}</FriendSparesProvider>
+        </CardDetailProvider>
+      </TradePressContext.Provider>,
     );
   });
 }
@@ -378,5 +382,81 @@ describe("the rules the rows draw from", () => {
 
   it("stateLine: says nothing while a decline leaves others to ask", () => {
     expect(stateLine([{ name: named("Chris"), ask: { kind: "declined" } }, { name: named("Max"), ask: { kind: "ask" } }], true)).toBeNull();
+  });
+});
+
+describe("a live trade on the card (Shopping marks addendum)", () => {
+  afterEach(() => { served.trades = undefined; });
+  const SHOPPING_PRESS: TradePress = { of: () => null, onTrade: vi.fn(), from: { kind: "shopping" } };
+
+  it("marks the row press with the dot while open, named trade offered", async () => {
+    served = { spares: [spare("Pia", 1)], asks: [], trades: [liveTrade("Pia", "open")] };
+    await mount(<Press />);
+    expect(screen.getByTestId("spare-glyph").getAttribute("data-mark")).toBe("requested");
+    expect(screen.getByTestId("other-ways").getAttribute("aria-label")).toBe(r.markAria(spareCopy.markerAria("Jace"), "offered"));
+  });
+
+  it("ticks the row press once the trade is accepted, over an open ask (C2)", async () => {
+    served = { spares: [spare("Pia", 1)], asks: [ask("Pia", "open")], trades: [liveTrade("Pia", "accepted")] };
+    await mount(<Press />);
+    expect(screen.getByTestId("spare-glyph").getAttribute("data-mark")).toBe("accepted");
+  });
+
+  it("swaps Ask for Open the trade on that friend's row under a list that names its origin, and keeps Ask for the rest", async () => {
+    served = { spares: [spare("Pia", 1), spare("Quin", 1)], asks: [], trades: [liveTrade("Pia", "open", "trade-1")] };
+    await mount(<Press />, { press: SHOPPING_PRESS });
+    const d = await openModal();
+    const pia = rowOf(d, "Pia");
+    const link = within(pia).getByTestId("friend-spare-open-trade");
+    expect(link.getAttribute("href")).toContain("/friends/p-Pia/spares?trade=trade-1");
+    expect(within(pia).queryByTestId("friend-spare-ask")).toBeNull();
+    expect(within(rowOf(d, "Quin")).getByTestId("friend-spare-ask")).toBeInTheDocument();
+  });
+
+  it("keeps Ask on the row where no list names an origin", async () => {
+    served = { spares: [spare("Pia", 1)], asks: [], trades: [liveTrade("Pia", "open")] };
+    await mount(<Press />);
+    const d = await openModal();
+    const pia = rowOf(d, "Pia");
+    expect(within(pia).queryByTestId("friend-spare-open-trade")).toBeNull();
+    expect(within(pia).getByTestId("friend-spare-ask")).toBeInTheDocument();
+  });
+
+  function KeyWords({ trades }: { trades: boolean }) {
+    return <>{useSpareKeyEntries({ trades }).map((e) => <span key={e.id} data-testid={e.testId} />)}</>;
+  }
+
+  it("names the trade's dot in the key, unless the surface draws asks alone (the Wishlist)", async () => {
+    served = { spares: [spare("Pia", 1)], asks: [], trades: [liveTrade("Pia", "open")] };
+    await mount(<KeyWords trades />);
+    expect(screen.getByTestId("spare-key-requested")).toBeInTheDocument();
+    cleanup();
+    await mount(<KeyWords trades={false} />);
+    expect(screen.queryByTestId("spare-key-requested")).toBeNull();
+  });
+});
+
+describe("reading the trades", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const t = (oracleId: string, tradeId: string): TradeMarkLine => ({ oracleId, friendPublicId: "p-Pia", tradeId, state: "open" });
+
+  it("a card whose batch answered takes the read's trades, none included", () => {
+    expect(mergeTrades([t(A, "old"), t(B, "kept")], [], new Set([A]), new Set([A]))).toEqual([t(B, "kept")]);
+    expect(mergeTrades([t(A, "old")], [t(A, "new")], new Set([A]), new Set([A]))).toEqual([t(A, "new")]);
+  });
+
+  it("a card whose batch failed, or that a newer read owns, keeps what it holds", () => {
+    expect(mergeTrades([t(A, "old")], [], new Set([A]), new Set())).toEqual([t(A, "old")]);
+    expect(mergeTrades([t(A, "old")], [t(A, "new")], new Set(), new Set([A]))).toEqual([t(A, "old")]);
+  });
+
+  it("counts a batch as landed only when its answer carries trades", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ asks: [], trades: [t(A, "x")] }) });
+    expect([...(await fetchAsks([A])).landed]).toEqual([A]);
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ asks: [] }) });
+    expect((await fetchAsks([A])).landed.size).toBe(0);
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => null });
+    expect((await fetchAsks([A])).landed.size).toBe(0);
   });
 });
