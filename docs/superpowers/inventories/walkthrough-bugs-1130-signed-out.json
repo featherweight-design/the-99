@@ -1,0 +1,16 @@
+{
+  "feature": "Walkthrough bugs 2026-11-30, signed out: the landing demo's Step 2 after Back, and /sign-up's launch panel",
+  "note": "Signed out. The server runs on a scratch Neon branch from local-dev with PUBLIC_LANDING_ENABLED and PUBLIC_PAGES_ENABLED on (app-wide flag_overrides rows). The Back behaviour itself is proven by probe:demo-back; this sheet shows the dialog at Step 2 and the sign-up page at rest.",
+  "out": "contact-sheets/walkthrough-bugs-1130-signed-out",
+  "signedOut": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    { "id": "demo-step-2", "label": "Landing demo at Step 2 (where Back from a commander now returns)", "view": "src/components/landing/demo/demo.tsx",
+      "steps": [ { "goto": "/?demo=step-1" }, { "waitDialog": "See it work before you join", "settle": 1500 } ] },
+    { "id": "sign-up-launch", "label": "/sign-up with no invitation: the launch panel under Sign in", "view": "src/app/sign-up/page.tsx",
+      "steps": [ { "goto": "/sign-up", "wait": "[data-testid=launch-panel]", "settle": 1500 } ] }
+  ]
+}

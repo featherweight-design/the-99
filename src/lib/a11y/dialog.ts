@@ -281,6 +281,8 @@ type BackEntry = {
   release: ReturnType<typeof setTimeout> | null;
   /** Closed by a press that is navigating away; see `leaveDialogsForNavigation`. */
   leaving: boolean;
+  /** When the entry last went on `backStack` (`performance.now()`), so a pop that began before it is not taken as its Back. */
+  stoodAt?: number;
 };
 const backStack: BackEntry[] = [];
 /** Entries a dialog left under a navigation it made; a traversal onto one steps past. */
@@ -470,16 +472,22 @@ function afterFirstGesture(then: () => void): () => void {
   return stop;
 }
 
+/** Put the dialog's entry on `backStack`, stamped with when. */
+function stand(entry: BackEntry) {
+  entry.stoodAt = performance.now();
+  backStack.push(entry);
+}
+
 /** Stand the dialog on a fresh entry at the current URL. */
 function arm(entry: BackEntry) {
   window.history.pushState(null, "");
   entry.key = currentKey();
   entry.path = window.location.pathname;
   entry.onHistory = true;
-  backStack.push(entry);
+  stand(entry);
 }
 
-function onPopState() {
+function onPopState(event: PopStateEvent) {
   const left = hrefBeforeTraverse;
   hrefBeforeTraverse = null;
   if (selfPops > 0 && Date.now() > selfPopsUntil) selfPops = 0;
@@ -508,6 +516,10 @@ function onPopState() {
     else window.history.forward();
     return;
   }
+  // A dialog that opened while this same pop was being handled (the page's router ran first, and the page it put back opened a
+  // dialog from its address: Try it's `?demo=<step>`) went on the stack after the pop began: the Back was not its own.
+  const above = backStack[backStack.length - 1];
+  if (above?.stoodAt !== undefined && above.stoodAt >= event.timeStamp) return;
   const top = backStack.pop();
   if (!top) return;
   top.onHistory = false;
@@ -631,7 +643,7 @@ export function useBackDismiss(open: boolean, onClose: () => void, canClose: () 
       entry.canClose = () => canCloseRef.current();
       entry.stepBack = () => stepBackRef.current?.() ?? false;
       held.current = entry;
-      if (entry.onHistory) backStack.push(entry);
+      if (entry.onHistory) stand(entry);
     } else {
       entry = {
         close: () => closeRef.current(),

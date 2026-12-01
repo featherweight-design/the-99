@@ -38,6 +38,16 @@ describe("ensureSenderProfile", () => {
     expect(m.order).toEqual(["spend", "flyer", "profile"]);
   });
 
+  it("answers whether this call spent: true for either spend, false when both had nothing to do or the profile is old", async () => {
+    expect(await ensureSenderProfile("user_1")).toBe(true);
+    m.spend.mockImplementation(async () => ({ spent: false, reason: "unknown" }));
+    expect(await ensureSenderProfile("user_1")).toBe(true);
+    m.flyer.mockImplementation(async () => ({ spent: false, reason: "already" }));
+    expect(await ensureSenderProfile("user_1")).toBe(false);
+    m.profileAgeMs.mockResolvedValue(16 * 60_000);
+    expect(await ensureSenderProfile("user_1")).toBe(false);
+  });
+
   it("does not try the flyer spend when the personal spend knew the id", async () => {
     await ensureSenderProfile("user_1");
     expect(m.flyer).not.toHaveBeenCalled();
