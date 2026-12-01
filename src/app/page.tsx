@@ -424,9 +424,10 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
 
   if (data.firstRun) {
     // The Choose your news row's boxes (`loadFeedOffer`), read per request on a first run only: a failed read leaves
-    // the row the link to Settings.
+    // the row the link to Settings, and is recorded so the page cache does not keep that fallback.
     const newsOffer = await loadFeedOffer(userId, env).catch((error: unknown) => {
       console.error("home: the news offer could not be read", error instanceof Error ? error.message : "");
+      recordSoftFailure();
       return null;
     });
     const firstRun = (
