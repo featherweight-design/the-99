@@ -12,7 +12,7 @@ import { PersonText } from "../../lib/person-name";
 import type { FirstRoll as Rolls } from "../../lib/tracker/first-roll";
 import type { Layout } from "../../lib/tracker/layouts";
 import type { PlaySeat } from "../../lib/tracker/seat";
-import { type Aim, hideDice, throwDice } from "./dice";
+import { type Aim, dieShare, hideDice, throwDice } from "./dice";
 import { DiceResult } from "./dice-roll";
 
 const copy = trackerCopy.firstRoll;
@@ -32,6 +32,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: Rolls; layout: Layout; seats: readonly PlaySeat[]; onSettled: () => void; onDone: () => void }) {
   // The last round whose numbers are on the panels; -1 while the first throw is in the air.
   const [shown, setShown] = useState(-1);
+  // Each round's die size relative to the phone's: the settled ring, its number and its mark are drawn at the same share.
+  const [shares, setShares] = useState<number[]>([]);
   const settled = useEffectEvent(onSettled);
   const root = useRef<HTMLDivElement>(null);
   // One die per seat, thrown from where that seat sits toward the middle of the board (#3569). The seats' cells are laid
@@ -64,10 +66,13 @@ export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: 
       for (let i = 0; i < rolls.rounds.length && live; i++) {
         if (i > 0) await wait(TIE_MS);
         if (!live) return;
-        const thrown = await throwDice("d20", rolls.rounds[i].map((r) => r.value), aims(rolls.rounds[i]));
+        const aim = aims(rolls.rounds[i]);
+        const thrown = await throwDice("d20", rolls.rounds[i].map((r) => r.value), aim);
         if (thrown) await wait(LAND_MS);
         if (!live) return;
         hideDice();
+        const share = dieShare(aim);
+        setShares((s) => Object.assign([...s], { [i]: share }));
         setShown(i);
         // The last round's dice have stopped and its numbers are up: only now may the board show who goes first.
         if (i === rolls.rounds.length - 1) settled();
@@ -80,9 +85,9 @@ export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: 
   }, [rolls]);
 
   // Each seat's latest number up to the round on screen, and whether it is still in the running there.
-  const latest = new Map<number, { value: number; live: boolean }>();
+  const latest = new Map<number, { value: number; live: boolean; share: number }>();
   for (let i = 0; i <= shown; i++) {
-    for (const r of rolls.rounds[i]) latest.set(r.seat, { value: r.value, live: true });
+    for (const r of rolls.rounds[i]) latest.set(r.seat, { value: r.value, live: true, share: shares[i] ?? 1 });
     if (i > 0) for (const r of rolls.rounds[i - 1]) if (!rolls.rounds[i].some((x) => x.seat === r.seat)) latest.get(r.seat)!.live = false;
   }
   const last = shown === rolls.rounds.length - 1;
@@ -113,12 +118,12 @@ export function FirstRoll({ rolls, layout, seats, onSettled, onDone }: { rolls: 
           >
             <div
               // A seat out of the running dims by brightness, not opacity, so its life number never shows through the ring.
-              className={"flex flex-col items-center gap-[6px] motion-safe:transition-[filter] motion-safe:duration-300 " + (dim ? "[filter:brightness(.45)]" : "")}
-              style={cell.rot === 0 ? undefined : { transform: `rotate(${cell.rot}deg)` }}
+              className={"flex flex-col items-center motion-safe:transition-[filter] motion-safe:duration-300 " + (dim ? "[filter:brightness(.45)]" : "")}
+              style={{ gap: 6 * got.share, ...(cell.rot === 0 ? null : { transform: `rotate(${cell.rot}deg)` }) }}
             >
-              <DiceResult value={String(got.value)} />
-              {first ? <em className="font-mono text-[11px] not-italic text-[color:var(--accent-text)]">{copy.goesFirst}</em> : null}
-              {tied ? <em className="font-mono text-[11px] not-italic text-[color:var(--fg-muted)]">{copy.tie}</em> : null}
+              <DiceResult value={String(got.value)} scale={got.share} />
+              {first ? <em className="font-mono not-italic text-[color:var(--accent-text)]" style={{ fontSize: 11 * got.share }}>{copy.goesFirst}</em> : null}
+              {tied ? <em className="font-mono not-italic text-[color:var(--fg-muted)]" style={{ fontSize: 11 * got.share }}>{copy.tie}</em> : null}
             </div>
           </div>
         );
