@@ -28,7 +28,6 @@ function parse(raw: string | null, tableId: string): Stored | null {
   }
 }
 
-/** The game kept for a table, or null when none is kept, it is unreadable, or its table has closed for logging. */
 /**
  * The table id of a game started from /play (entry addendum): no Rule 0 table, so the id is the account's marker, a
  * one-way hash of the account the server computes. A shared device keeps each account's held game under its own key,
@@ -41,6 +40,7 @@ export function heldGame(storage: Pick<Storage, "getItem" | "removeItem">, marke
   return loadKept(storage, playTableId(marker), now);
 }
 
+/** The game kept for a table, or null when none is kept, it is unreadable, or its table has closed for logging. */
 export function loadGame(storage: Pick<Storage, "getItem" | "removeItem">, tableId: string, now: number): Game | null {
   return loadKept(storage, tableId, now)?.game ?? null;
 }

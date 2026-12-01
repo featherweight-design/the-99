@@ -119,7 +119,17 @@ export function Setup({
 
       <SeatMap seats={seats} order={order} layout={layoutNow} pick={mode === "pick"} first={picked} onMove={setMoved} onPick={setPicked} />
 
-      {onPlayers ? <PlayersRow seats={seats} onChange={onPlayers} /> : null}
+      {onPlayers ? (
+        <PlayersRow
+          seats={seats}
+          onChange={() => {
+            // Seat numbers are reused for whoever the sheet seats next, so a moved order would put new players where
+            // the old ones were moved: Change starts the order over.
+            setMoved(null);
+            onPlayers();
+          }}
+        />
+      ) : null}
 
       <div className="flex min-h-[84px] items-center gap-[12px] border-t border-[color:var(--border)]">
         <span className={KEY}>{copy.table}</span>

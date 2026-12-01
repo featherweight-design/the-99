@@ -2942,7 +2942,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   give the opponent's deck a partner, or clear the seat's deck), and `PROBE_SHOTS=<dir>` keeps a photograph of each state.
 - `pnpm probe:tracker-setup` presses the tracker's setup screen (F02, F02b, F02c) at phone (390x844) and desktop
   (1300x820) width, on a four-seat table (the fixture's S4). It checks the header ("Set up the game" and a 44px ✕ linking
-  back to the table), the lead line naming the phone or the device, the Table row (84px, 64x72 tiles; on a phone two long
+  back to the table), the lead line naming the device, the Table row (84px, 64x72 tiles; on a phone two long
   sides first and checked, then one on each side), the 56px Starting life row with its hairline and 44px stepper, that
   I'll pick starts on the viewer's own seat with Start enabled, that Start is 52px and pinned in the viewport, and that
   Start opens the board on the chosen table. On main the header and the two-long-sides table are missing, so it fails at

@@ -1,20 +1,20 @@
 "use client";
 // Who's playing, for a game with no table (life tracker entry addendum, C1; boards `Seats`). Rule 0's setup sheet
 // (`SetupSheet`) as shipped, sourced from the viewer's friends instead of a pod: the same 640px dialog from md and bottom
-// sheet below it, the same member tiles and seat rows. Two screens: who's playing (you are seated; 2 to 6 in all, the
-// tracker's limit) and a deck for each seat.
+// sheet below it, the same member tiles and seat rows. Three screens: who's playing (you are seated; 2 to 6 in all, the
+// tracker's limit), the decks step, and the deck list a seat's row opens.
 //
 // The invite row's dashed shape becomes "Playing with someone not on The 99?": one name field and Seat them. A guest is
 // an initials tile tagged guest, with no account and no deck. A guest's name is what the viewer typed; it stays on this
 // device and is never sent to the server or a model.
 //
-// Friends come from `friends`, which /play leaves empty until a pod-less table can seat them (B2, `setFriendsTable`).
+// Friends come from `friends`, which /play leaves empty until a pod-less table can seat them (B2, wired to lane A3's pod-less table).
 
 import { useRef, useState } from "react";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
 import { socialCopy } from "../../lib/copy/social";
 import { trackerCopy } from "../../lib/copy/tracker";
-import { PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
+import { NO_CAPTURE, PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { MAX_SEATS } from "../../lib/tracker/engine";
 import { SocialModal } from "../social/social-modal";
 import { SeatArt } from "../social/seat-art";
@@ -335,7 +335,8 @@ function Tile({
         aria-checked={on}
         aria-disabled={off || locked || undefined}
         onClick={off || locked ? undefined : onToggle}
-        className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-[.42]" : ""}`}
+        // A guest's name is a plain string, which PersonName leaves unmarked: the tile marks it for PostHog itself.
+        className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-[.42]" : ""} ${tag ? NO_CAPTURE : ""}`}
         data-testid={tag ? "who-guest-tile" : undefined}
       >
         <SeatArt art={art} name={name} ring={on}>
@@ -385,7 +386,7 @@ function SeatRow({
       type="button"
       aria-disabled={!onOpen || undefined}
       onClick={onOpen}
-      className="flex min-h-[64px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-[color:var(--surface-rail)] py-[8px] pl-[8px] pr-[6px] text-left text-[color:var(--fg)] [border:1px_solid_var(--border)] aria-disabled:cursor-default"
+      className={`flex min-h-[64px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-[color:var(--surface-rail)] py-[8px] pl-[8px] pr-[6px] text-left text-[color:var(--fg)] [border:1px_solid_var(--border)] aria-disabled:cursor-default ${guest ? NO_CAPTURE : ""}`}
     >
       {deck?.artCropUri ? (
         <span aria-hidden className={`${ROW_ART} ${ART_CROP_TRIM.box}`}>

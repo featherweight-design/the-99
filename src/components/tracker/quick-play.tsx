@@ -9,6 +9,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { socialCopy } from "../../lib/copy/social";
+import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
 import { tableClosesAt } from "../../lib/rule-zero/rules";
 import type { PlaySeat } from "../../lib/tracker/seat";
@@ -69,8 +70,13 @@ export function QuickPlay({
   ) : null;
 
   if (!opened.seats) return sheet;
+  // A guest's name is a plain string, which PersonName draws unmarked, and the board draws it in many places (panels,
+  // seat map, sheet, result). One opt-out around the whole board keeps every one off PostHog's autocapture; `contents`
+  // leaves the layout as it was. The Who's playing sheet is portaled outside this box and marks its guests itself.
+  const guests = opened.seats.some((s) => s.guest);
   return (
     <>
+      <div className={guests ? `contents ${NO_CAPTURE}` : "contents"} data-testid="play-board">
       <PlaySurface
         tableId={tableId}
         roster=""
@@ -84,6 +90,7 @@ export function QuickPlay({
         // and Back to Home, as it does for a seat with No deck.
         quick={{ onPlayers: () => setAsking(true), logHref: () => null }}
       />
+      </div>
       {sheet}
     </>
   );

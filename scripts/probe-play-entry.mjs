@@ -108,7 +108,6 @@ async function walk(browser, width) {
 
     // Unseat Ada, seat Bo: Bo is a third, separate guest (no key reused).
     await guestTiles.nth(1).click();
-    await page.getByTestId("who-guest-open").click().catch(() => {});
     await field.fill(GUESTS[2]);
     await field.press("Enter");
     const names = await guestTiles.allInnerTexts();
@@ -118,10 +117,11 @@ async function walk(browser, width) {
       await field.fill(g);
       await field.press("Enter");
     }
+    // Ed is the sixth seat: the table is full, so the field goes and the row stands down.
     await field.fill("Ed");
-    await field.press("Enter").catch(() => {});
+    await field.press("Enter");
     const open = page.getByTestId("who-guest-open");
-    report(L("six seated: the guest row stands down"), (await guestTiles.count()) === 5 && (await open.count()) === 1 && (await disabled(open)), `guests ${await guestTiles.count()}`);
+    report(L("six seated: the guest row stands down, its field gone"), (await guestTiles.count()) === 5 && (await field.count()) === 0 && (await open.count()) === 1 && (await disabled(open)), `guests ${await guestTiles.count()}`);
 
     // Back to four: unseat two, so the board stays small.
     await guestTiles.nth(4).click();
@@ -158,6 +158,7 @@ async function walk(browser, width) {
 
     const leaked = bodies.filter((b) => GUESTS.some((g) => b.includes(g)));
     report(L("no request body carries a guest's name"), leaked.length === 0, `${leaked.length} of ${bodies.length}`);
+    report(L("the board with guests is marked off PostHog's autocapture"), (await page.locator("[data-testid='play-board'].ph-no-capture").count()) === 1);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-${width.label}.png` });
   } catch (error) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-stopped-${width.label}.png` }).catch(() => {});

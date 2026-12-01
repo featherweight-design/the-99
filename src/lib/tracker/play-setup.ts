@@ -1,6 +1,6 @@
 // What /play's Who's playing sheet needs from the server (life tracker entry addendum): the viewer's own decks, each
 // with the commanders the tracker draws, and the deck their seat starts on. Only the viewer's own rows are read, so
-// nothing here crosses to another account; friends come to the sheet through its seat source (B2, `setFriendsTable`).
+// nothing here crosses to another account; friends come to the sheet through its seat source (B2, from the pod-less table lane A3 adds).
 // Guests never reach the server: they are typed and kept on the device.
 
 import { createHash } from "node:crypto";
