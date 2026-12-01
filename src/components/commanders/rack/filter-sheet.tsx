@@ -29,6 +29,7 @@ import {
   type Lane,
   type LaneParams,
 } from "../../../lib/commanders/lane-params";
+import { useSheetDrag } from "../../ui/sheet-drag";
 import { useBackDismiss, useScrollLock } from "../../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { commandersCopy, filterCopy } from "../../../lib/copy/lanes";
@@ -39,8 +40,6 @@ import { ThemeControl, type ThemeOption } from "./theme-control";
 import type { PrintedInOption } from "../../../lib/commanders/printed-in-lane";
 import { ColourControl } from "./colour-control";
 
-/** Travel past which the handle drag dismisses rather than snapping back. */
-const DRAG_DISMISS_PX = 80;
 
 
 export function FilterSheet({
@@ -78,8 +77,6 @@ export function FilterSheet({
       lane's controls exist. */
   resultLine: string;
 }) {
-  // Live offset of the sheet under a handle drag, in px. 0 when not dragging.
-  const [dragY, setDragY] = useState(0);
   // Plain, and it survives nothing, because THIS COMPONENT survives nothing: the
   // rack mounts it only while it is open. Three review rounds went into keeping
   // an announcement honest across a closed sheet — a stale count on reopen, then
@@ -92,7 +89,6 @@ export function FilterSheet({
   const [announcement, setAnnouncement] = useState("");
   // The Printed in layer is up: this sheet goes inert under it, and the layer owns the keys.
   const [layered, setLayered] = useState(false);
-  const dragStartY = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   // The count as last announced. Null means "not announced yet this opening",
   // which is what keeps the sheet from reading its own count out on open.
@@ -139,13 +135,14 @@ export function FilterSheet({
     return () => clearTimeout(t);
   }, [open, shown]);
 
+  // The handle's drag (`ui/sheet-drag.ts`); a release past 80px is the same dismissal as the scrim.
+  const drag = useSheetDrag(open, () => onOpenChange(false));
+
   if (!open) return null;
 
   const active = activeControlCount(params, lane);
 
   function close() {
-    dragStartY.current = null;
-    setDragY(0);
     onOpenChange(false);
   }
 
@@ -176,24 +173,6 @@ export function FilterSheet({
       return;
     }
     if (e.key === "Tab") trapTab(e);
-  }
-
-  // Drag-to-dismiss, tracked live: the sheet follows the pointer down and either
-  // snaps back or dismisses past the threshold.
-  function onHandlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    dragStartY.current = e.clientY;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  }
-  function onHandlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartY.current === null) return;
-    setDragY(Math.max(0, e.clientY - dragStartY.current));
-  }
-  function onHandlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragStartY.current === null) return;
-    const travelled = Math.max(0, e.clientY - dragStartY.current);
-    dragStartY.current = null;
-    setDragY(0);
-    if (travelled >= DRAG_DISMISS_PX) close();
   }
 
   // The pips and their match modifier are one control and one group; the rest
@@ -230,17 +209,14 @@ export function FilterSheet({
         // The drag offset is per-pixel and only exists mid-gesture, so it cannot
         // be a class. Not colour or border — the inline-style rule is about
         // styles that outrank hover: utilities.
-        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+        style={drag.style}
       >
         {/* Drag handle. aria-hidden and unfocusable on purpose: the footer's
             primary is the accessible way out, and a second control with the
             same job would be announced as a duplicate. */}
         <div
           aria-hidden
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={onHandlePointerUp}
-          onPointerCancel={onHandlePointerUp}
+          {...drag.handle}
           className="flex touch-none justify-center pt-[9px] pb-[4px]"
         >
           <span className="h-[4px] w-[36px] rounded-full bg-[color:var(--border-strong)]" />

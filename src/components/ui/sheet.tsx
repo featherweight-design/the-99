@@ -47,15 +47,13 @@
 // two listeners while the sheet is open. Opting in per caller would leave the next sheet to grow a field with its
 // actions behind the keyboard. The default panel is lifted to the visual viewport's bottom (`VV_BOTTOM`) and
 // capped by it; a caller's frame is made the visible window (`VV_FRAME`) and its panel keeps its own cap.
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { inertExemptProps, useInertPage } from "@/lib/a11y/inert-page";
+import { DRAG_DISMISS_PX, useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
 import { TOUCH_HIT } from "./touch-hit";
 import { useVisualViewportFrame, VV_BOTTOM, VV_FRAME } from "./visual-viewport";
-
-/** Travel past which the handle drag dismisses rather than snapping back. */
-const DRAG_DISMISS_PX = 80;
 
 /** Exported for a caller whose board redraws the box's radius, ink or shadow (`twMerge` over it). */
 export const PANEL =
@@ -146,20 +144,6 @@ export type SheetProps = {
   height?: number;
 };
 
-/**
- * What a header drag leaves alone: a press inside any of these belongs to the
- * control, not the gesture. `data-sheet-nodrag` marks a subtree a caller wants
- * treated the same way without it being one of the listed elements.
- */
-const NO_DRAG =
-  'button, a, input, textarea, select, label, [role="tab"], [role="button"], [data-sheet-nodrag]';
-
-function startsOnControl(target: EventTarget, within: Element): boolean {
-  if (!(target instanceof Element)) return false;
-  const hit = target.closest(NO_DRAG);
-  return hit !== null && within.contains(hit);
-}
-
 export function Sheet({
   open,
   onDismiss,
@@ -190,111 +174,21 @@ export function Sheet({
   useInertPage(scrimEl, open);
   // The visible window, while open: on the caller's frame when it has one, else on the panel (above).
   const visible = useVisualViewportFrame(open);
-  // Live offset under a handle drag, in px. 0 when not dragging.
-  const [dragY, setDragY] = useState(0);
-  // Whether this sheet has been TOUCHED since it opened — not whether a drag is
-  // in progress, and not whether it has travelled.
-  //
-  // Three rounds of review found the same fight in three places: a panel class
-  // that animates `transform` and a drag that sets `transform` inline, with the
-  // CSS animation outranking the inline style. Suppressing on the offset let
-  // dragging back to the origin restart the keyframe mid-gesture; suppressing on
-  // the gesture let RELEASING a sub-threshold drag restart it on the way back to
-  // zero. Both are the same bug asked at a different moment.
-  //
-  // So the answer is not another moment. An entrance animation exists to play
-  // once, on arrival; the instant a reader puts a finger on the sheet it has
-  // arrived, and replaying it afterwards is never right. Suppressed from first
-  // touch until the sheet closes, and the close effect below forgets it.
-  const [gestured, setGestured] = useState(false);
-  const dragStartY = useRef<number | null>(null);
-  // WHICH pointer owns the gesture. Six review rounds found symptoms of this
-  // being absent and one cause: a gesture with no identity. A second touch
-  // overwrote the origin, so lifting the first measured from the second's
-  // start and could dismiss. A sheet closed mid-drag left an origin behind, so
-  // reopening before the finger lifted delivered that pointer's move to a fresh
-  // handle as though it had pressed. With an id, an event from any other
-  // pointer is simply not this gesture, and a stale origin cannot be reached
-  // because every gesture begins by claiming the id.
-  const activePointer = useRef<number | null>(null);
-
-  // Forget the gesture once the sheet is closed. A ref cannot be written during
-  // render, so this is an effect — and it has to exist, because the refs outlive
-  // the closed branch: a sheet closed mid-drag kept the pointer id, and the same
-  // finger's move after reopening matched it and was measured from the old
-  // origin. Cleared here, that move belongs to no gesture and is ignored.
-  useEffect(() => {
-    if (open) return;
-    dragStartY.current = null;
-    activePointer.current = null;
-  }, [open]);
+  // The handle's gesture and its 80px dismissal are `useSheetDrag`'s, shared with every surface that draws a handle.
+  const drag = useSheetDrag(open, onDismiss);
 
   // Closed returns null rather than hiding: a hidden duplicate would put a
   // second copy of every control in the accessibility tree, which is the rule
   // the rack's sheet states first and the one most easily lost in a rewrite.
-  if (!open) {
-    // And it carries no gesture across the close. A caller that keeps this
-    // mounted and flips `open` mid-drag would otherwise reopen to a stale
-    // `translateY`, with the next gesture measured from the old coordinate.
-    // Adjusted during render rather than in an effect: React re-runs this pass
-    // before touching the DOM, so nothing paints with the stale value. Only the
-    // state — a ref must not be written during render, which is what the effect
-    // above is for.
-    if (dragY !== 0) setDragY(0);
-    if (gestured) setGestured(false);
-    return null;
-  }
-
-  const onHandlePointerDown = (e: React.PointerEvent) => {
-    // First finger down owns it until it ends. A second is not a new drag.
-    if (activePointer.current !== null) return;
-    activePointer.current = e.pointerId;
-    dragStartY.current = e.clientY;
-    setGestured(true);
-    // Captured, so the gesture still reports once the finger leaves the handle.
-    // A drag is mostly vertical and the handle is 4px tall, so without this the
-    // pointer exits almost immediately: move and up stop arriving, and the sheet
-    // sticks part-way down with no way to finish or cancel the drag.
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onHandlePointerMove = (e: React.PointerEvent) => {
-    if (e.pointerId !== activePointer.current || dragStartY.current === null) return;
-    setDragY(Math.max(0, e.clientY - dragStartY.current));
-  };
-  const onHandlePointerUp = (e: React.PointerEvent) => {
-    if (e.pointerId !== activePointer.current || dragStartY.current === null) return;
-    const travelled = Math.max(0, e.clientY - dragStartY.current);
-    dragStartY.current = null;
-    activePointer.current = null;
-    setDragY(0);
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
-    if (travelled >= DRAG_DISMISS_PX) onDismiss();
-  };
-  // A cancel is the gesture being TAKEN AWAY — by a scroll claiming it, or a
-  // system interaction — not a drag completing. Sharing the up handler meant a
-  // cancel past 80px dismissed a sheet the reader never let go of.
-  const onHandlePointerCancel = (e: React.PointerEvent) => {
-    if (e.pointerId !== activePointer.current) return;
-    dragStartY.current = null;
-    activePointer.current = null;
-    setDragY(0);
-    // No release here. `pointercancel` IS the user agent ending the pointer, so
-    // capture is already gone by the time this runs and asking again throws
-    // `NotFoundError` on a cancelled touch — turning a snap-back into an error.
-  };
-
-  const onHeaderPointerDown = (e: React.PointerEvent) => {
-    if (startsOnControl(e.target, e.currentTarget)) return;
-    onHandlePointerDown(e);
-  };
+  if (!open) return null;
 
   const panelStyle: React.CSSProperties | undefined =
-    height === undefined && !gestured && (frameClassName || !visible)
+    height === undefined && !drag.gestured && (frameClassName || !visible)
       ? undefined
       : {
           ...(frameClassName ? null : visible),
           ...(height !== undefined ? { height: `${height}px` } : null),
-          ...(gestured ? { transform: `translateY(${dragY}px)`, animation: "none" } : null),
+          ...drag.style,
         };
 
   const body = (
@@ -331,10 +225,7 @@ export function Sheet({
             buttons in a row is a defect. */}
         <div
           aria-hidden
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={onHandlePointerUp}
-          onPointerCancel={onHandlePointerCancel}
+          {...drag.handle}
           className={handleClassName}
         >
           <span className={handleBarClassName} />
@@ -343,10 +234,7 @@ export function Sheet({
         {headerDrag && header !== undefined ? (
           // NOT aria-hidden, unlike the handle: this wraps the title.
           <div
-            onPointerDown={onHeaderPointerDown}
-            onPointerMove={onHandlePointerMove}
-            onPointerUp={onHandlePointerUp}
-            onPointerCancel={onHandlePointerCancel}
+            {...drag.head}
             className="touch-none"
             data-sheet-drag="header"
           >
