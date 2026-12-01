@@ -103,6 +103,7 @@
     "probe:precons-skeleton": "node scripts/probe-precons-skeleton.mjs",
     "probe:precons-pip-row": "node scripts/probe-precons-pip-row.mjs",
     "probe:checkin-edit-copy": "node scripts/probe-checkin-edit-copy.mjs",
+    "probe:copy-edit-demo": "node scripts/probe-copy-edit-demo.mjs",
     "probe:printing-x-over-tiles": "node scripts/probe-printing-x-over-tiles.mjs",
     "probe:deck-keys-box": "node scripts/probe-deck-keys-box.mjs",
     "probe:surface-keys-box": "node scripts/probe-surface-keys-box.mjs",

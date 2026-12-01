@@ -10,7 +10,7 @@
 // close mark must be what a press lands on, and a press on the title opens its line editor and on the close mark closes
 // the sheet. Escape steps down a layer: with a line editor open over the preview the first Escape closes the editor and leaves
 // the preview (focus can still be on the sheet's title, so the editor takes the key on window), the second closes the preview. Phone (390): the pencil sits in the header,
-// under every sheet's scrim, so it is not pressable while any sheet is up (not part of this fix); the probe only draws the
+// under every sheet's scrim, so it is not pressable while any sheet is up (the pill now shows there, and probe-copy-edit-demo presses it); the probe only draws the
 // preview there and checks the page is not scrolled sideways.
 //   ADMIN_USER_IDS=<audit user id> ADMIN_ENV_LABEL=staging VERCEL_PROJECT_PRODUCTION_URL=staging.the-99.dev pnpm dev -p 3239
 //   PROBE_BASE=http://localhost:3239 node scripts/probe-checkin-edit-copy.mjs     (read-only; PROBE_SHOTS=<dir> keeps PNGs)

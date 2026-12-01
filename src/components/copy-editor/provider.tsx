@@ -4,7 +4,8 @@
 // the first time the mode turns on.
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { focusDoor } from "./chrome";
 import { OVERLAY_ATTR } from "./scan";
@@ -29,11 +30,31 @@ const Pencil = ({ size = 18 }: { size?: number }) => (
 
 const StagingDot = () => <span aria-hidden className="inline-block h-2 w-2 flex-none rounded-full bg-[color:var(--warning)]" />;
 
+/**
+ * True while a modal is up that may cover the phone's header (the landing demo's dialog, a tour's scrim): the pencil
+ * there cannot be pressed, so the pill shows at every width.
+ */
+function useModalUp() {
+  return useSyncExternalStore(subscribeModals, () => document.querySelector('[aria-modal="true"]') !== null, () => false);
+}
+
+function subscribeModals(notify: () => void) {
+  const watch = new MutationObserver(notify);
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-modal"] });
+  return () => watch.disconnect();
+}
+
+const subscribeNever = () => () => {};
+
 export function CopyEditorProvider({ children }: { children: ReactNode }) {
   const [on, setOn] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const session = useEditSession();
+  const modalUp = useModalUp();
+  // The door, bar and tray live in one root under <body>, marked live: a modal holds every other sibling of its host inert, and the
+  // tree the shell draws is one of them. Above the tour's scrim (z-70) and the demo dialog (z-50).
+  const chromeHost = useSyncExternalStore(subscribeNever, () => document.body, () => null);
   const { edits, sub, submit, setTrayOpen } = session;
   const waiting = edits.length;
   const start = useCallback(() => {
@@ -59,6 +80,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
   return (
     <ModeContext.Provider value={mode}>
       {children}
+      {chromeHost && createPortal(<div {...inertExemptProps}>
       {/* Desktop door: a pill, bottom right. On, the bar takes its place. */}
       {!on && (
         <button
@@ -66,7 +88,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
           {...{ [OVERLAY_ATTR]: "", "data-copy-door": "" }}
           {...inertExemptProps}
           onClick={start}
-          className="fixed bottom-6 right-6 z-[60] hidden h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex"
+          className={`fixed bottom-6 right-6 z-[80] ${modalUp ? "flex" : "hidden"} h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex`}
         >
           <Pencil size={16} />
           {copyEditorCopy.door}
@@ -94,6 +116,7 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
           }}
         />
       )}
+      </div>, chromeHost)}
     </ModeContext.Provider>
   );
 }

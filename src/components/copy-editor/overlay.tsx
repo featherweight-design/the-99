@@ -233,7 +233,7 @@ export default function Overlay({ on, stop, session }: { on: boolean; stop: () =
         aria-label={copyEditorCopy.bar.region}
         aria-keyshortcuts={copyEditorCopy.bar.shortcuts}
         style={{ "--bar-top": `${barTop}px` } as CSSProperties}
-        className="fixed inset-x-0 top-[var(--bar-top)] z-[60] flex h-[46px] items-center gap-3 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-10 md:rounded-full md:shadow-[var(--modal-shadow)]"
+        className="fixed inset-x-0 top-[var(--bar-top)] z-[80] flex h-[46px] items-center gap-3 border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-10 md:rounded-full md:shadow-[var(--modal-shadow)]"
       >
         <span aria-hidden className="inline-block h-2 w-2 flex-none rounded-full bg-[color:var(--warning)]" />
         <span className="font-medium">{copyEditorCopy.bar.title}</span>

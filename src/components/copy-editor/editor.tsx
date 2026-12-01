@@ -84,13 +84,13 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
   const left = Math.max(8, Math.min(box.x, window.innerWidth - 8 - 420));
   return (
     <div {...{ [OVERLAY_ATTR]: "" }} onKeyDown={onKeyDown}>
-      <div aria-hidden onClick={onClose} className="fixed inset-0 z-[70] bg-[rgba(8,6,4,0.55)] md:bg-transparent" />
+      <div aria-hidden onClick={onClose} className="fixed inset-0 z-[90] bg-[rgba(8,6,4,0.55)] md:bg-transparent" />
       <div
         ref={dialog}
         role="dialog"
         aria-label={row ? keyLabel(row.key).path : t.whichKey}
         style={{ "--pop-top": `${top}px`, "--pop-left": `${left}px` } as React.CSSProperties}
-        className="fixed inset-x-0 bottom-0 z-[71] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        className="fixed inset-x-0 bottom-0 z-[91] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
       >
         {row === null ? <Which choices={choices} onPick={setRow} onClose={onClose} /> : <Body key={row.key} rows={rows} row={row} visible={visible} edits={edits} onSave={onSave} onClose={onClose} />}
       </div>
