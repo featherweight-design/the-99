@@ -54,7 +54,7 @@ export const cardSheetCopy = {
     /** What a card reached through a combo partner link calls the card it came from. */
     partnerKind: "card",
     /** The short kind each sheet a card can stack on goes by, for `Back to {kind}`. A sheet with none reads `Back`. */
-    kinds: { combo: "combo", findings: "findings", topOff: "top-off", upgradePath: "upgrade path", standIns: "stand-ins", commander: "commander", pull: "deck" },
+    kinds: { combo: "combo", findings: "findings", topOff: "top-off", upgradePath: "upgrade path", standIns: "stand-ins", commander: "commander", pull: "deck", trade: "trade" },
     a11y: (label: string) => `Back to ${label}`,
   },
 } as const;
