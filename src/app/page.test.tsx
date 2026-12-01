@@ -16,7 +16,6 @@ const stub = vi.hoisted(() => ({
   admin: false,
   noteDue: vi.fn(async (..._a: unknown[]) => false),
   respend: vi.fn(async (..._a: unknown[]) => undefined),
-  clearSnapshot: vi.fn(),
   redirect: vi.fn((to: string): never => { throw new Error(`redirect:${to}`); }),
   loadFeed: vi.fn(),
   feedOffer: vi.fn(async (..._a: unknown[]): Promise<unknown> => null),
@@ -66,7 +65,6 @@ vi.mock("../lib/invites/read", () => ({ loadInviteCount: stub.inviteCount }));
 vi.mock("../lib/social/rule-zero-home", () => ({ loadHomeTables: async () => [] }));
 vi.mock("../lib/admin/access", async (orig) => ({ ...(await orig<object>()), isAdmin: () => stub.admin }));
 vi.mock("./friends/sender-profile", () => ({ ensureSenderProfile: stub.respend }));
-vi.mock("../lib/flags/snapshot", async (orig) => ({ ...(await orig<object>()), clearSwitchSnapshot: stub.clearSnapshot }));
 vi.mock("next/navigation", async (orig) => ({ ...(await orig<object>()), redirect: stub.redirect }));
 vi.mock("../lib/discovery/tester-note", async (orig) => ({ ...(await orig<object>()), testerNoteDue: stub.noteDue }));
 vi.mock("../lib/discovery/tour", async (orig) => ({
@@ -268,7 +266,6 @@ describe("Home's tester note for a sign-up the webhook has not reached yet", () 
     stub.noteDue.mockResolvedValue(false);
     stub.respend.mockReset();
     stub.respend.mockResolvedValue(undefined);
-    stub.clearSnapshot.mockReset();
     stub.redirect.mockClear();
   });
   afterEach(() => {
@@ -282,7 +279,6 @@ describe("Home's tester note for a sign-up the webhook has not reached yet", () 
     stub.noteDue.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await expect(RawHomePage({ searchParams: Promise.resolve({ tour: "1" }) })).rejects.toThrow("redirect:/?tour=1");
     expect(stub.respend).toHaveBeenCalledWith("user_1", { onlyNew: true });
-    expect(stub.clearSnapshot).toHaveBeenCalled();
   });
 
   it("draws the first run as before when the note is still not due after the spend", async () => {
