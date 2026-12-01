@@ -31,7 +31,7 @@ describe("HomeTrackerCard", () => {
   it("draws the live card with Resume to /play for a game still being played, and not the idle one", async () => {
     saveGame(localStorage, held(false), Date.now() + 3_600_000);
     await mount("live");
-    expect(screen.getByTestId("home-tracker-resume").getAttribute("href")).toBe("/play");
+    expect(screen.getByTestId("home-tracker-resume").getAttribute("href")).toBe("/play?from=resume");
     await act(async () => { cleanup(); });
     await mount("idle");
     expect(screen.queryByTestId("home-tracker-idle")).toBeNull();

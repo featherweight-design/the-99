@@ -19,13 +19,13 @@ export const CREDITS_BOUGHT_KIND = ["plan", "pack"] as const;
 /** Where a recommendation run rendered. One surface today; a closed set so a new one is added here, never typed free. */
 export const RECOMMENDATION_RUN_SURFACE = ["choose"] as const;
 
-/** Where a tracker game was started from: the Home card, a deck, the app shortcut, a Rule 0 table, or the address typed. `deck` and `shortcut` are reserved for the ?deck= link and the manifest shortcut (PR D); only `home` is linked today. */
-export const TRACKER_START_FROM = ["home", "deck", "shortcut", "table", "direct"] as const;
+/** Where a tracker game was started from: the Home card, its Resume button, a deck, the app shortcut, a Rule 0 table, or the address typed (`direct` also catches an unknown value, an addition to the handoff's set). `deck` and `shortcut` are reserved for the ?deck= link and the manifest shortcut (PR D); only `home` is linked today. */
+export const TRACKER_START_FROM = ["home", "resume", "deck", "shortcut", "table", "direct"] as const;
 /** How many seats are friends or guests at a started game, bucketed: a quick table holds at most five besides the reader. */
 export const TRACKER_SEAT_BUCKET = ["0", "1", "2", "3", "4_plus"] as const;
 export const trackerSeatBucket = (n: number): (typeof TRACKER_SEAT_BUCKET)[number] => (n >= 4 ? "4_plus" : (String(n) as "0" | "1" | "2" | "3"));
-/** Which tracker a game finished on: a quick game from /play, or a Rule 0 table's. */
-export const TRACKER_FINISH_KIND = ["quick", "table"] as const;
+/** Whether a finished game could be logged to a deck: one of its seats carries a deck. */
+export const TRACKER_FINISH_LOGGED = ["yes", "no"] as const;
 
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
@@ -38,7 +38,7 @@ export type EngagementEvents = {
   credits_bought: { kind: (typeof CREDITS_BOUGHT_KIND)[number] };
   recommendation_run: { surface: (typeof RECOMMENDATION_RUN_SURFACE)[number] };
   tracker_start: { from: (typeof TRACKER_START_FROM)[number]; friends: (typeof TRACKER_SEAT_BUCKET)[number]; guests: (typeof TRACKER_SEAT_BUCKET)[number] };
-  tracker_finish: { kind: (typeof TRACKER_FINISH_KIND)[number] };
+  tracker_finish: { logged: (typeof TRACKER_FINISH_LOGGED)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -53,7 +53,7 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   credits_bought: { kind: CREDITS_BOUGHT_KIND },
   recommendation_run: { surface: RECOMMENDATION_RUN_SURFACE },
   tracker_start: { from: TRACKER_START_FROM, friends: TRACKER_SEAT_BUCKET, guests: TRACKER_SEAT_BUCKET },
-  tracker_finish: { kind: TRACKER_FINISH_KIND },
+  tracker_finish: { logged: TRACKER_FINISH_LOGGED },
 };
 
 /**

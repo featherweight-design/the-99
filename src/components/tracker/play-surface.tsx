@@ -238,7 +238,7 @@ export function PlaySurface({
     finish(Date.now());
     if (!seenLive.current) return;
     seenLive.current = false;
-    captureEngagement("tracker_finish", { kind: quick ? "quick" : "table" });
+    captureEngagement("tracker_finish", { logged: players.some((p) => p.deck) ? "yes" : "no" });
   }, [over, finish, state, quick]);
 
   // The result is saved once per finished game, keyed on its length so an undo that reopens the game and a new finish saves again.

@@ -118,9 +118,9 @@ export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = fals
           <span className={KICKER}>{trackerCopy.table.inProgress}</span>
           <h3 className={TITLE}>{trackerCopy.table.meta(live.round, live.length)}</h3>
         </div>
-        <Link href="/play" className={`${ACCENT_BUTTON} relative no-underline`} data-testid="home-tracker-resume">
+        <Link href="/play?from=resume" className={`${ACCENT_BUTTON} relative no-underline`} data-testid="home-tracker-resume">
           {copy.resume}
-          <PendingReporter href="/play" />
+          <PendingReporter href="/play?from=resume" />
         </Link>
       </section>
     );
