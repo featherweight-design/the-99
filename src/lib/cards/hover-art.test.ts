@@ -65,6 +65,8 @@ const FEEDERS: Record<string, string> = {
   "components/landing/demo/demo-step-deck.tsx": "",
   "components/landing/demo/demo-step-get-to-99.tsx": "",
   "components/landing/demo/demo-top-off.tsx": "",
+  // A trade sheet card previews the same image its details open with: the line's own `imageUri` from the trade read, so no row-level feeder applies the chain.
+  "components/social/trade-tab.tsx": "",
   // The deck's own printing for a matched card or a half it holds, the reader's copy for the rest (`resolveDeckOwnedPrintings`).
   "components/decks/change-commander-sheet.tsx": "lib/commander-change/candidates.ts",
   // The Add a partner section's rows preview the same printings the sheet's candidates carry (`readPartnerAdd`).

@@ -26,6 +26,7 @@ import { SpareGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { TradePicture } from "./trade-rows";
+import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
@@ -44,7 +45,7 @@ import {
   answerTradeAction, counterTradeAction, markTradedAction, openTradeAction, proposeTradeAction, rescindTradeAction,
   reviseTradeAction, withdrawTradeAction,
 } from "../../app/friends/trade-actions";
-import { COMPOSING, TradeBox, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
+import { COMPOSING, TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -239,7 +240,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   const title = <PersonText text={t.sheet.title(name)} />;
 
   return (
-    <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back}
+    <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
       eyebrow={t.feed.kicker} stand={composing && !sent} fit={!composing || sent !== null}>
       <div data-testid="trade-sheet" className="flex flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
         {sent ? (
@@ -461,12 +462,12 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices, 
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
-                      <span aria-hidden className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
+                      <TradeCardPress card={line} as="plain" ariaLabel={line.name} className={`${TILE_BOX} ${inTrade ? RING : ""}`}>
                         {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "opacity-50" : ""}`} /> : (
                           <span className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{line.name}</span>
                         )}
                         <TilePrice cents={price} />
-                      </span>
+                      </TradeCardPress>
                       {locked ? (
                         // C1: a label, not a press; the press's exact height, so the row stays level.
                         <p data-testid="trade-pick-promised" className={`m-0 mt-[10px] inline-flex h-[32px] w-full items-center justify-center gap-[5px] rounded-[7px] px-[6px] font-sans text-[12.5px] font-medium md:h-[28px] ${agreed ? "bg-[color:color-mix(in_oklab,var(--success)_10%,transparent)] text-[color:var(--success)]" : `${PROMISED_WASH} text-[color:var(--fg-muted)]`}`}>

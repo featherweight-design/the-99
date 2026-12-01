@@ -5,10 +5,11 @@
 // parts only: `DeckBox` with the To buy box's cells (a mono label, the 17px figure, the mono notes), the Spares tab's
 // tile shape, and Yes and No as `AnswerPresses` with Counter after No. Totals are each side's own figure at the reader's
 // store, never a comparison. Presentational: `TradeSheet` owns the reads and the presses.
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
+import { CardDetailActionsContext, CardDetailTrigger } from "../cards/card-detail-context";
 import { CopyLines } from "../copy-lines";
 import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { formatCents } from "../../lib/decks/price";
@@ -83,6 +84,16 @@ export function sideSum(cards: readonly TradeCard[], cents: TradePrices["cents"]
   return { n: cards.length, priced: priced.length, cents: priced.reduce((s, c) => s + c, 0) };
 }
 
+/**
+ * A card on the trade sheet, pressed: its details open over the sheet (the sheet's pill reads `Back to trade`). Where no card
+ * details provider is mounted the card is drawn as before, a picture with a spoken name.
+ */
+export function TradeCardPress({ card, className, ariaLabel, as = "img", children }: { card: { oracleId: string; name: string; imageUri: string | null }; className: string; ariaLabel: string; as?: "img" | "plain"; children: ReactNode }) {
+  // The split context only: the whole value re-renders its readers on every swipe in the card details.
+  if (!useContext(CardDetailActionsContext)) return as === "img" ? <span role="img" aria-label={ariaLabel} className={className}>{children}</span> : <span className={className}>{children}</span>;
+  return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview ariaLabel={ariaLabel} className={`cursor-pointer p-0 text-left ${className}`}>{children}</CardDetailTrigger>;
+}
+
 function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
   const out = card.change === "removed" || card.gone;
   // A gone card is marked on the card (faded, the ⊘ badge), not by a caption under it.
@@ -92,11 +103,11 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
   return (
     <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
       <span className="relative block">
-        <span role="img" aria-label={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-45" : ""}`}>
+        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-45" : ""}`}>
           {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
             <span aria-hidden className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{card.name}</span>
           )}
-        </span>
+        </TradeCardPress>
         {card.gone ? (
           <span aria-hidden className="absolute right-[-6px] top-[-6px] grid h-[22px] w-[22px] place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--danger)] [border:1px_solid_color-mix(in_srgb,var(--danger)_45%,transparent)]">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" /></svg>
@@ -185,6 +196,7 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
           const note = c.gone ? t.gone : c.change === "added" ? t.added : c.change === "removed" ? t.removed : c.agreed ? t.agreed : null;
           return (
             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
+              <TradeCardPress card={c} as="plain" ariaLabel={c.name} className="flex min-w-0 flex-1 items-center gap-[10px]">
               <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-45" : ""}`}>
                 {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
               </span>
@@ -192,6 +204,7 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
                 <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
                 {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
               </span>
+              </TradeCardPress>
               {note ? <span className="flex-none font-mono text-[9.5px] uppercase tracking-[.08em] text-[color:var(--fg-faint)]">{note}</span> : null}
               {cents1 !== null ? <span className="flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{formatCents(cents1)}</span> : null}
               {onRemove && !c.agreed && c.change !== "removed" ? (

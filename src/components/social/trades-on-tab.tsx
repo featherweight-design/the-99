@@ -4,6 +4,8 @@
 // a time: a Trade press closes the spares sheet before the trade sheet opens on the pressed card. `?trade=<id>` opens
 // that trade on landing, once, and is stripped from the address first (`mirrorUrl`), as `?spare=` is.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { CardDetailProvider } from "../cards/card-detail-provider";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { useHydrated } from "../ui/hydrated-art";
 import type { FriendSpareLine } from "../../lib/social/spares";
@@ -42,6 +44,8 @@ const NoteAsk = createContext<((press: AskPress) => void) | null>(null);
 export function TradesOnTab({ friend, theirSpares, trades, children }: {
   friend: OtherSide; theirSpares: readonly SpareBrowseLine[]; trades: TabTrades; children: ReactNode;
 }) {
+  const router = useRouter();
+  const refresh = useCallback(() => router.refresh(), [router]);
   const [open, setOpen] = useState<TradeOpen | null>(null);
   // Asks to this friend that landed on the tab since the page read `trades.asked` (the ask actions revalidate nothing),
   // so the picker draws Asked on a card asked for a moment ago. A fresh read (a new `trades.asked`) replaces them.
@@ -73,8 +77,10 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
         onOpen={(id) => setOpen({ kind: "trade", id })} onPropose={() => setOpen({ kind: "new" })} />
       {children}
       {open ? (
+        <CardDetailProvider onWishlistWrite={refresh}>
         <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} yourSpares={trades.yours}
           offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
+        </CardDetailProvider>
       ) : null}
       </NoteAsk.Provider>
     </OpenTrade.Provider>
