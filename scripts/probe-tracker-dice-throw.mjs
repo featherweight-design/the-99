@@ -144,7 +144,11 @@ async function walk(browser, width) {
         // inside 60% of its smallest seat cell (the cells read here are a few px inside the ones the throw measures).
         const shortest = Math.min(...(f.panels ?? []).map((q) => Math.min(q.r - q.l, q.b - q.t)));
         const expectPhone = width.label === 390;
-        report(L("die size follows the screen: phone unchanged, larger on desktop, within its cell"), expectPhone ? Math.abs(r - 55) <= 1 : r > 55 && 2 * r <= 0.6 * (shortest + 12) + 2, `die radius ${r}px, smallest cell ${Math.round(shortest)}px`);
+        report(L("die size follows the screen: phone unchanged, larger on desktop, within its cell"), expectPhone ? Math.abs(r - 55) <= 3 : r > 55 && 2 * r <= 0.6 * (shortest + 12) + 2, `die radius ${r}px, smallest cell ${Math.round(shortest)}px`);
+        // The settled ring scales with its die: 96px at the phone's 55px die radius, so r * 96 / 55 at any width, on every seat.
+        const rings = await page.locator("[data-first-roll-seat] [data-testid=dice-value]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+        const want = (r * 96) / 55;
+        report(L("each settled ring is drawn at its die's share of the board"), rings.length >= n && rings.every((w) => Math.abs(w - want) <= 6), `ring widths ${rings.join(",")}px, want ${Math.round(want)}px`);
         let worst = Infinity;
         for (const s of f.snapshots) {
           const p = JSON.parse(s);

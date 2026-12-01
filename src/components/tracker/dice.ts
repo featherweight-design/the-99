@@ -233,11 +233,15 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
  * they grow with the shorter screen side, but never past `CELL_SHARE` of the smallest seat cell and never below the phone
  * size. Any other roll uses the phone size.
  */
-function dieScale(el: HTMLElement, aim?: readonly Aim[]): number {
+function dieScale(screen: { width: number; height: number }, aim?: readonly Aim[]): number {
   if (!aim?.length) return DIE_SCALE;
-  const r = el.getBoundingClientRect();
   const cell = Math.min(...aim.map((a) => Math.min(a.cell.r - a.cell.l, a.cell.b - a.cell.t)));
-  return Math.round(Math.max(DIE_SCALE, Math.min((DIE_SCALE * Math.min(r.width, r.height)) / PHONE_SHORT, CELL_SHARE * cell)));
+  return Math.round(Math.max(DIE_SCALE, Math.min((DIE_SCALE * Math.min(screen.width, screen.height)) / PHONE_SHORT, CELL_SHARE * cell)));
+}
+
+/** How many times the phone-size die a throw's die is (1 on a phone): the settled ring, its number and its mark scale by the same share. */
+export function dieShare(aim: readonly Aim[]): number {
+  return dieScale({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }, aim) / DIE_SCALE;
 }
 
 /** Starts loading the scene ahead of the first roll (the dice menu opening), so the throw is not held up by the download. */
@@ -257,7 +261,7 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
     s.box.clearDice();
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
-    const size = dieScale(s.el, aim);
+    const size = dieScale(s.el.getBoundingClientRect(), aim);
     const factory = s.box.DiceFactory;
     if (factory.baseScale !== size) {
       factory.baseScale = size;
