@@ -80,10 +80,10 @@ importers:
         specifier: ^2.2.19
         version: 2.2.19(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@fwd-stack/eslint-config':
-        specifier: github:featherweight-design/fwd-stack#path:/packages/eslint-config
+        specifier: github:featherweight-design/fwd-stack#9e48392180f5216dc83c3732cd7d2bbf76769829&path:/packages/eslint-config
         version: https://codeload.github.com/featherweight-design/fwd-stack/tar.gz/9e48392180f5216dc83c3732cd7d2bbf76769829#path:/packages/eslint-config(eslint-config-next@16.3.4(@typescript-eslint/parser@8.64.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
       '@fwd-stack/tsconfig':
-        specifier: github:featherweight-design/fwd-stack#path:/packages/tsconfig
+        specifier: github:featherweight-design/fwd-stack#9e48392180f5216dc83c3732cd7d2bbf76769829&path:/packages/tsconfig
         version: https://codeload.github.com/featherweight-design/fwd-stack/tar.gz/9e48392180f5216dc83c3732cd7d2bbf76769829#path:/packages/tsconfig
       '@tailwindcss/postcss':
         specifier: ^4
