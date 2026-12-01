@@ -91,7 +91,7 @@ export function sideSum(cards: readonly TradeCard[], cents: TradePrices["cents"]
 export function TradeCardPress({ card, className, ariaLabel, as = "img", children }: { card: { oracleId: string; name: string; imageUri: string | null }; className: string; ariaLabel: string; as?: "img" | "plain"; children: ReactNode }) {
   // The split context only: the whole value re-renders its readers on every swipe in the card details.
   if (!useContext(CardDetailActionsContext)) return as === "img" ? <span role="img" aria-label={ariaLabel} className={className}>{children}</span> : <span className={className}>{children}</span>;
-  return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} ariaLabel={ariaLabel} className={`cursor-pointer p-0 text-left ${className}`}>{children}</CardDetailTrigger>;
+  return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview ariaLabel={ariaLabel} className={`cursor-pointer p-0 text-left ${className}`}>{children}</CardDetailTrigger>;
 }
 
 function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
