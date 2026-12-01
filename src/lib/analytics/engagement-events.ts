@@ -19,6 +19,14 @@ export const CREDITS_BOUGHT_KIND = ["plan", "pack"] as const;
 /** Where a recommendation run rendered. One surface today; a closed set so a new one is added here, never typed free. */
 export const RECOMMENDATION_RUN_SURFACE = ["choose"] as const;
 
+/** Where a tracker game was started from: the Home card, its Resume button, a deck, the app shortcut, a Rule 0 table, or the address typed (`direct` also catches an unknown value, an addition to the handoff's set). `deck` and `shortcut` are reserved for the ?deck= link and the manifest shortcut (PR D); only `home` is linked today. */
+export const TRACKER_START_FROM = ["home", "resume", "deck", "shortcut", "table", "direct"] as const;
+/** How many seats are friends or guests at a started game, bucketed: a quick table holds at most five besides the reader. */
+export const TRACKER_SEAT_BUCKET = ["0", "1", "2", "3", "4_plus"] as const;
+export const trackerSeatBucket = (n: number): (typeof TRACKER_SEAT_BUCKET)[number] => (n >= 4 ? "4_plus" : (String(n) as "0" | "1" | "2" | "3"));
+/** Whether a finished game could be logged to a deck: one of its seats carries a deck. */
+export const TRACKER_FINISH_LOGGED = ["yes", "no"] as const;
+
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
   deck_card_added: { via: (typeof DECK_CARD_ADDED_VIA)[number] };
@@ -29,6 +37,8 @@ export type EngagementEvents = {
   friend_invite_created: Record<never, never>;
   credits_bought: { kind: (typeof CREDITS_BOUGHT_KIND)[number] };
   recommendation_run: { surface: (typeof RECOMMENDATION_RUN_SURFACE)[number] };
+  tracker_start: { from: (typeof TRACKER_START_FROM)[number]; friends: (typeof TRACKER_SEAT_BUCKET)[number]; guests: (typeof TRACKER_SEAT_BUCKET)[number] };
+  tracker_finish: { logged: (typeof TRACKER_FINISH_LOGGED)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -42,6 +52,8 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   friend_invite_created: {},
   credits_bought: { kind: CREDITS_BOUGHT_KIND },
   recommendation_run: { surface: RECOMMENDATION_RUN_SURFACE },
+  tracker_start: { from: TRACKER_START_FROM, friends: TRACKER_SEAT_BUCKET, guests: TRACKER_SEAT_BUCKET },
+  tracker_finish: { logged: TRACKER_FINISH_LOGGED },
 };
 
 /**
@@ -58,4 +70,7 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   friend_invite_created: 1,
   credits_bought: 1,
   recommendation_run: 1,
+  // A night's games run in a row, so a few sends per session; the cap still bounds the volume.
+  tracker_start: 3,
+  tracker_finish: 3,
 };

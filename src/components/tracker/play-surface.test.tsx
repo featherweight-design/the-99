@@ -274,7 +274,7 @@ describe("PlaySurface with no Rule 0 table (/play, entry addendum)", () => {
         backHref="/"
         logHref={null}
         podName=""
-        quick={{ onPlayers: () => {}, logHref: () => null }}
+        quick={{ from: "direct", onPlayers: () => {}, logHref: () => null }}
       />,
     );
   };

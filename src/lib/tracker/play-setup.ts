@@ -3,7 +3,6 @@
 // nothing here crosses to another account; friends come to the sheet through its seat source (B2, from the pod-less table lane A3 adds).
 // Guests never reach the server: they are typed and kept on the device.
 
-import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, deckGames, decks } from "../../db/schema";
@@ -76,10 +75,4 @@ export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {
   return toPlaySetup(rows as Row[]);
 }
 
-/**
- * The account's marker for its held /play game (`playTableId`): a one-way hash of the account id, so the key a shared
- * device keeps names no account, and each account reads only its own.
- */
-export function playMarker(viewerId: string): string {
-  return createHash("sha256").update(`play:${viewerId}`).digest("hex").slice(0, 16);
-}
+export { playMarker } from "./play-marker";

@@ -7,6 +7,8 @@
 // change takes a mistaken ending back (Undo addendum): it deletes the saved result, then reopens the game on this device.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { trackerSeatBucket, type TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { gameLoggedAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
@@ -110,7 +112,7 @@ export function PlaySurface({
    * its Change reopens the sheet. Nothing is saved to the server: the result is this device's alone, Undo takes it back
    * here. `logHref` is Log this game: the viewer's deck's Games tab, filled in from the result, or null with No deck.
    */
-  quick?: { onPlayers: () => void; logHref: (state: GameState, players: readonly PlaySeat[]) => string | null };
+  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; logHref: (state: GameState, players: readonly PlaySeat[]) => string | null };
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
@@ -227,9 +229,17 @@ export function PlaySurface({
   if (over && menu) setMenu(false);
   if (over && guide) setGuide(null);
 
+  // PostHog's tracker_finish: once per game finished in this mount. A held game that is already over when it loads
+  // was counted when it ended, so only a game seen live here counts; an undo that reopens it counts its next finish.
+  const seenLive = useRef(false);
   useEffect(() => {
-    if (over) finish(Date.now());
-  }, [over, finish]);
+    if (state && !over) seenLive.current = true;
+    if (!over) return;
+    finish(Date.now());
+    if (!seenLive.current) return;
+    seenLive.current = false;
+    captureEngagement("tracker_finish", { logged: players.some((p) => p.deck) ? "yes" : "no" });
+  }, [over, finish, state, quick]);
 
   // The result is saved once per finished game, keyed on its length so an undo that reopens the game and a new finish saves again.
   useEffect(() => {
@@ -380,6 +390,10 @@ export function PlaySurface({
             snapshot: { players: seated, roster },
           };
           start({ config, log: [] } satisfies Game);
+          // Friends are seated players who are neither the viewer nor a typed guest; only buckets leave the device.
+          const guests = seated.filter((s) => s.guest).length;
+          const friends = seated.filter((s) => !s.you && !s.guest).length;
+          captureEngagement("tracker_start", { from: quick ? quick.from : "table", friends: trackerSeatBucket(friends), guests: trackerSeatBucket(guests) });
         }}
       />
     );
