@@ -3,14 +3,13 @@
 // invite path (`createInvite` then `redeemInvite`), as `seed-rule-zero-fixture.mts` does. A rerun is a no-op.
 //
 // SCRATCH BRANCH ONLY: it names its target and refuses anything else (`assertScratchBranch`).
-//   PLAY_FRIENDS_BRANCH=br-... PLAY_FRIENDS_USER=user_... pnpm tsx scripts/seed-play-friends.mts
+//   pnpm tsx scripts/seed-play-friends.mts <scratch branch id> <viewer's Clerk user id>
 // Prints the friend's display name on success.
 import { requireEnv } from "./lib/env.mjs";
 requireEnv(["DATABASE_URL"]);
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
-const named = process.env.PLAY_FRIENDS_BRANCH;
-const viewer = process.env.PLAY_FRIENDS_USER;
-if (!named || !viewer) throw new Error("set PLAY_FRIENDS_BRANCH and PLAY_FRIENDS_USER");
+const [named, viewer] = process.argv.slice(2);
+if (!named || !viewer) throw new Error("usage: seed-play-friends.mts <scratch branch id> <viewer's user id>");
 const { db } = await import("../src/db");
 const { sql } = await import("drizzle-orm");
 const { rows: branch } = await db.execute<{ b: string | null }>(sql`select current_setting('neon.branch_id', true) as b`);

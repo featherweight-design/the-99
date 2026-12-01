@@ -211,8 +211,7 @@ async function walk(browser, width) {
 let seeded = false;
 function seedFriend(userId) {
   if (seeded) return;
-  execFileSync("pnpm", ["-s", "tsx", "scripts/seed-play-friends.mts"], {
-    env: { ...process.env, PLAY_FRIENDS_BRANCH: FRIENDS_BRANCH, PLAY_FRIENDS_USER: userId },
+  execFileSync("pnpm", ["-s", "tsx", "scripts/seed-play-friends.mts", FRIENDS_BRANCH, userId], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   seeded = true;
