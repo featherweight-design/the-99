@@ -9,9 +9,8 @@ export const trackerCopy = {
   setup: {
     title: "Set up the game",
     close: "Close",
-    lead: "Lay the phone flat and drag each player to the side they sit on.",
-    // From md (768px), where the tracker plays on a tablet.
-    leadDevice: "Lay the device flat and drag each player to the side they sit on.",
+    // Entry addendum: one line for every screen, since a game can start from desktop or an iPad.
+    lead: "Lay the device flat and drag each player to the side they sit on.",
     // F02c: with I'll pick, the map also picks who goes first.
     pickLead: "Tap who goes first. Drag a face to move their seat.",
     mapAria: "Where everyone sits",
@@ -310,4 +309,29 @@ export const trackerCopy = {
     draw: "A draw",
     notLogged: "You haven’t logged it yet: Log this game fills it in.",
   },
+  // Life tracker entry (addendum-entry, C1 and C6): a game started from /play, with no Rule 0 table. Reuses Rule 0's
+  // `setup.next`, `setup.inviteTitle`, `setup.decksTitle`, `setup.pick` and `setup.back`, and `result.meta`.
+  entry: {
+    whoSub: "Pick your friends, or add anyone else by name. The tracker seats 2 to 6.",
+    guestPromptSub: "Seat them by name.",
+    guestField: "Their name",
+    guestSeat: "Seat them",
+    guestTag: "guest",
+    guestTileSub: "added by name",
+    decksSub: "Your seat starts on your last game’s deck.",
+    friendRowSub: "or play without one",
+    noDeck: "No deck",
+    guestDeckSub: "guests have no deck",
+    set: "Next: the table",
+    playersRow: "Players",
+    playersChange: "Change",
+    logSub: "Opens your deck’s Games tab with this game filled in.",
+    backHome: "Back to Home",
+    // "4 players · 6 rounds · 48 min": the tracker seats 2 to 6, so the count is always plural.
+    resultMeta: (players: number, rounds: number, length: string | null) => `${players} players${resultMeta(rounds, length)}`,
+  },
 };
+
+function resultMeta(rounds: number, length: string | null) {
+  return trackerCopy.result.meta(rounds, length);
+}

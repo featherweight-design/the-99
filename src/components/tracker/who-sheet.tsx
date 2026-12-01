@@ -1,0 +1,443 @@
+"use client";
+// Who's playing, for a game with no table (life tracker entry addendum, C1; boards `Seats`). Rule 0's setup sheet
+// (`SetupSheet`) as shipped, sourced from the viewer's friends instead of a pod: the same 640px dialog from md and bottom
+// sheet below it, the same member tiles and seat rows. Two screens: who's playing (you are seated; 2 to 6 in all, the
+// tracker's limit) and a deck for each seat.
+//
+// The invite row's dashed shape becomes "Playing with someone not on The 99?": one name field and Seat them. A guest is
+// an initials tile tagged guest, with no account and no deck. A guest's name is what the viewer typed; it stays on this
+// device and is never sent to the server or a model.
+//
+// Friends come from `friends`, which /play leaves empty until a pod-less table can seat them (B2, `setFriendsTable`).
+
+import { useRef, useState } from "react";
+import { ruleZeroCopy } from "../../lib/copy/rule-zero";
+import { socialCopy } from "../../lib/copy/social";
+import { trackerCopy } from "../../lib/copy/tracker";
+import { PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
+import { MAX_SEATS } from "../../lib/tracker/engine";
+import { SocialModal } from "../social/social-modal";
+import { SeatArt } from "../social/seat-art";
+import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+import { FadingImg } from "../ui/hydrated-art";
+import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
+
+const copy = ruleZeroCopy.setup;
+const entry = trackerCopy.entry;
+const pods = socialCopy.pods;
+const MIN_SEATS = 2;
+/** A guest's name, as long as a display name may be (`social/rules.ts`). */
+const GUEST_NAME_MAX = 30;
+
+/** A deck as the sheet lists it: the viewer's own, or one a friend shares with friends. */
+export type SheetDeck = { deckId: string; name: string | ThirdPartyName; commanderName: string; artCropUri: string | null };
+
+/** A friend the viewer can seat (B2's source): their face, the decks they share with friends, and the one they start on. */
+export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null };
+
+/** One seat as the sheet leaves it, in seating order. */
+export type SeatPick =
+  | { kind: "you"; deck: string | null }
+  | { kind: "friend"; publicId: string; deck: string | null }
+  | { kind: "guest"; key: string; name: string };
+
+type Screen = { kind: "who" } | { kind: "decks" } | { kind: "deck"; seat: string };
+
+export function WhoSheet({
+  decks,
+  start,
+  friends,
+  initial,
+  onClose,
+  onDone,
+}: {
+  /** The viewer's own decks, newest first. */
+  decks: readonly SheetDeck[];
+  /** The deck the viewer's seat starts on: their last game's, else their last edited. */
+  start: string | null;
+  friends: readonly SheetFriend[];
+  /** The seats the sheet last left, when the setup's Change reopens it. */
+  initial?: readonly SeatPick[];
+  onClose: () => void;
+  onDone: (seats: SeatPick[]) => void;
+}) {
+  // Seats by key: "you", a friend's public id, or a guest's own key. The viewer is always seated, first.
+  const [seated, setSeated] = useState<string[]>(() => (initial ? initial.map(keyOf) : ["you"]));
+  const [guests, setGuests] = useState<{ key: string; name: string }[]>(() =>
+    (initial ?? []).flatMap((s) => (s.kind === "guest" ? [{ key: s.key, name: s.name }] : [])),
+  );
+  const [picks, setPicks] = useState<Record<string, string | null>>(() => ({
+    you: start,
+    ...Object.fromEntries(friends.map((f) => [f.publicId, f.start])),
+    ...Object.fromEntries((initial ?? []).flatMap((s) => (s.kind === "you" ? [["you", s.deck]] : s.kind === "friend" ? [[s.publicId, s.deck]] : []))),
+  }));
+  const [screen, setScreen] = useState<Screen>({ kind: "who" });
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  // Past the highest key the sheet reopened with, so a guest seated after another was dropped never reuses a key.
+  const nextKey = useRef(Math.max(0, ...guests.map((g) => Number(g.key.slice("guest-".length)) || 0)));
+
+  const byFriend = new Map(friends.map((f) => [f.publicId, f]));
+  const byGuest = new Map(guests.map((g) => [g.key, g]));
+  const tooFew = seated.length < MIN_SEATS;
+  const full = seated.length >= MAX_SEATS;
+  const typed = name.trim();
+
+  function toggleFriend(publicId: string) {
+    setSeated((s) => (s.includes(publicId) ? s.filter((k) => k !== publicId) : s.length >= MAX_SEATS ? s : [...s, publicId]));
+  }
+
+  // Unseating a guest forgets them: a guest exists only as a seat.
+  function dropGuest(key: string) {
+    setSeated((s) => s.filter((k) => k !== key));
+    setGuests((g) => g.filter((x) => x.key !== key));
+  }
+
+  function seatGuest() {
+    if (!typed || full) return;
+    const key = `guest-${++nextKey.current}`;
+    setGuests((g) => [...g, { key, name: typed.slice(0, GUEST_NAME_MAX) }]);
+    setSeated((s) => [...s, key]);
+    setName("");
+    field.current?.focus();
+  }
+
+  function done() {
+    onDone(
+      seated.flatMap((k): SeatPick[] => {
+        if (k === "you") return [{ kind: "you", deck: picks.you ?? null }];
+        const g = byGuest.get(k);
+        if (g) return [{ kind: "guest", key: g.key, name: g.name }];
+        return byFriend.has(k) ? [{ kind: "friend", publicId: k, deck: picks[k] ?? null }] : [];
+      }),
+    );
+  }
+
+  if (screen.kind === "deck") {
+    const k = screen.seat;
+    const f = byFriend.get(k);
+    const list = k === "you" ? decks : f?.decks ?? [];
+    const title = k === "you" ? copy.yourDecksTitle : f ? copy.friendDecksTitle(f.displayName) : copy.yourDecksTitle;
+    const choose = (deck: string | null) => {
+      setPicks((p) => ({ ...p, [k]: deck }));
+      setScreen({ kind: "decks" });
+    };
+    return (
+      <SocialModal title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
+        <ul {...personAttrs({ "aria-label": k === "you" || !f ? copy.yourDecksTitle : copy.friendDecksList(f.displayName) }, "m-0 flex list-none flex-col gap-[2px] p-0 pt-[12px] md:pt-[16px]")}>
+          {list.map((d) => (
+            <li key={d.deckId}>
+              <button type="button" aria-pressed={picks[k] === d.deckId} onClick={() => choose(d.deckId)} className={PICK_ROW}>
+                <DeckArt art={d.artCropUri} />
+                <DeckText name={d.name} sub={d.commanderName} />
+              </button>
+            </li>
+          ))}
+          {f ? (
+            <li>
+              <button type="button" aria-pressed={picks[k] === null} onClick={() => choose(null)} className={PICK_ROW}>
+                <span aria-hidden className="flex h-[42px] w-[58px] flex-none items-center justify-center rounded-[7px] [border:1px_dashed_var(--border-dashed)] text-[16px] text-[color:var(--fg-muted)]">
+                  ?
+                </span>
+                <DeckText name={entry.noDeck} sub={entry.friendRowSub} />
+              </button>
+            </li>
+          ) : null}
+        </ul>
+      </SocialModal>
+    );
+  }
+
+  if (screen.kind === "decks") {
+    return (
+      <SocialModal
+        title={copy.decksTitle}
+        sub={entry.decksSub}
+        closeLabel={copy.close}
+        onClose={onClose}
+        screen="decks"
+        width={640}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setScreen({ kind: "who" })}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-[6px] border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline decoration-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] underline-offset-[4px]"
+            >
+              <span aria-hidden>‹</span>
+              {copy.back}
+            </button>
+            <button type="button" className={ACCENT_BUTTON} onClick={done} data-testid="who-done">
+              {entry.set}
+            </button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-[8px]" data-testid="who-decks">
+          {seated.map((k) => {
+            if (k === "you") {
+              const d = decks.find((x) => x.deckId === picks.you) ?? null;
+              return <SeatRow key={k} who={pods.you} face={null} deck={d} empty={{ name: copy.pick, sub: "" }} onOpen={decks.length ? () => setScreen({ kind: "deck", seat: k }) : undefined} />;
+            }
+            const g = byGuest.get(k);
+            if (g) return <SeatRow key={k} who={g.name} guest face={g.name} deck={null} empty={{ name: entry.noDeck, sub: entry.guestDeckSub }} />;
+            const f = byFriend.get(k);
+            if (!f) return null;
+            const d = f.decks.find((x) => x.deckId === picks[k]) ?? null;
+            return (
+              <SeatRow
+                key={k}
+                who={f.displayName}
+                face={f.displayName}
+                deck={d}
+                empty={f.decks.length ? { name: copy.pick, sub: entry.friendRowSub, accent: true } : { name: entry.noDeck, sub: "" }}
+                onOpen={f.decks.length ? () => setScreen({ kind: "deck", seat: k }) : undefined}
+              />
+            );
+          })}
+        </div>
+      </SocialModal>
+    );
+  }
+
+  const you = decks.find((d) => d.deckId === start) ?? null;
+  return (
+    <SocialModal
+      title={copy.whoTitle}
+      sub={entry.whoSub}
+      closeLabel={copy.close}
+      onClose={onClose}
+      screen="who"
+      width={640}
+      footer={
+        <>
+          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(seated.length)}</span>
+          <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
+            {copy.next}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-[12px]">
+        <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5" data-testid="who-tiles">
+          <Tile name={pods.you} art={you?.artCropUri ?? null} on locked sub={copy.decks(decks.length)} />
+          {friends.map((f) => {
+            const on = seated.includes(f.publicId);
+            return (
+              <Tile
+                key={f.publicId}
+                name={f.displayName}
+                art={f.art}
+                on={on}
+                off={!on && full}
+                sub={f.decks.length ? copy.decks(f.decks.length) : copy.noDecks}
+                onToggle={() => toggleFriend(f.publicId)}
+              />
+            );
+          })}
+          {guests.map((g) => (
+            <Tile key={g.key} name={g.name} art={null} on tag={entry.guestTag} sub={entry.guestTileSub} onToggle={() => dropGuest(g.key)} />
+          ))}
+        </div>
+        {adding && !full ? (
+          <form
+            className="flex flex-col gap-[10px] rounded-[10px] p-[12px] [border:1.5px_dashed_var(--border-dashed)]"
+            data-testid="who-guest"
+            onSubmit={(e) => {
+              e.preventDefault();
+              seatGuest();
+            }}
+          >
+            <b className="font-sans text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.inviteTitle}</b>
+            <div className="flex gap-[8px]">
+              <input
+                ref={field}
+                // ph-no-capture: a guest's name is a person's name, kept off the session recording like every other.
+                className="ph-no-capture min-h-[44px] min-w-0 flex-1 rounded-[10px] bg-[color:var(--surface)] px-[12px] font-sans text-[15px] text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--accent)]"
+                aria-label={entry.guestField}
+                placeholder={entry.guestField}
+                maxLength={GUEST_NAME_MAX}
+                autoComplete="off"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                data-testid="who-guest-name"
+              />
+              <button type="submit" className={ACCENT_BUTTON} aria-disabled={!typed || full || undefined} data-testid="who-guest-seat">
+                {entry.guestSeat}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            // Six seated is the tracker's limit (STATES): the guest row stands down with the other tiles.
+            aria-disabled={full || undefined}
+            onClick={() => {
+              if (full) return;
+              setAdding(true);
+              requestAnimationFrame(() => field.current?.focus());
+            }}
+            className="flex min-h-[56px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-transparent px-[12px] py-[8px] text-left aria-disabled:cursor-default aria-disabled:opacity-[.42] text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] [border:1.5px_dashed_var(--border-dashed)]"
+            data-testid="who-guest-open"
+          >
+            <span aria-hidden className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-[9px] text-[16px] text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)]">
+              +
+            </span>
+            <span>
+              <b className="font-semibold text-[color:var(--fg)]">{copy.inviteTitle}</b>
+              <br />
+              {entry.guestPromptSub}
+            </span>
+          </button>
+        )}
+        {tooFew ? (
+          <p role="status" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]">
+            {copy.tooFew}
+          </p>
+        ) : null}
+      </div>
+    </SocialModal>
+  );
+}
+
+const keyOf = (s: SeatPick) => (s.kind === "you" ? "you" : s.kind === "friend" ? s.publicId : s.key);
+
+const PICK_ROW =
+  "flex min-h-[60px] w-full cursor-pointer items-center gap-[12px] rounded-[9px] border-0 bg-transparent px-[8px] py-[6px] text-left text-[color:var(--fg)] aria-pressed:bg-[color:var(--elevated)]";
+const ROW_ART = "relative flex h-[46px] w-[64px] flex-none items-center justify-center overflow-hidden rounded-[7px]";
+const INITIALS =
+  "bg-[radial-gradient(120px_80px_at_50%_40%,color-mix(in_oklab,var(--elevated)_50%,var(--border-dashed)),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]";
+
+/** Rule 0's member tile (`MemberTile`): the art seat with its check, the name and its tag, and one sub line. */
+function Tile({
+  name,
+  art,
+  on,
+  off = false,
+  locked = false,
+  tag,
+  sub,
+  onToggle,
+}: {
+  name: string | ThirdPartyName;
+  art: string | null;
+  on: boolean;
+  off?: boolean;
+  locked?: boolean;
+  tag?: string;
+  sub: string;
+  onToggle?: () => void;
+}) {
+  return (
+    <div className="min-w-0 justify-self-stretch">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={on}
+        aria-disabled={off || locked || undefined}
+        onClick={off || locked ? undefined : onToggle}
+        className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-[.42]" : ""}`}
+        data-testid={tag ? "who-guest-tile" : undefined}
+      >
+        <SeatArt art={art} name={name} ring={on}>
+          <span
+            className={`absolute right-[5px] top-[5px] flex h-[24px] w-[24px] items-center justify-center rounded-[7px] ${
+              on
+                ? "bg-[color:var(--accent)] text-[color:var(--bg)] [border:1.5px_solid_var(--accent)]"
+                : "bg-[color-mix(in_oklab,var(--bg)_55%,transparent)] [border:1.5px_solid_color-mix(in_oklab,var(--fg)_70%,transparent)]"
+            }`}
+          >
+            {on ? (
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 7.4 5.8 10 11 4" />
+              </svg>
+            ) : null}
+          </span>
+        </SeatArt>
+        <span className="mt-[6px] flex w-full min-w-0 items-baseline gap-[5px] font-sans text-[13px] font-medium">
+          <span className="min-w-0 truncate"><PersonName n={name} /></span>
+          {tag ? <small className="flex-none whitespace-nowrap font-mono text-[10px] font-normal text-[color:var(--fg-muted)]">{tag}</small> : null}
+        </span>
+        <span className="mt-[6px] block w-full truncate whitespace-nowrap font-mono text-[10px] text-[color:var(--fg-faint)]">{sub}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Rule 0's seat row: the deck's art (or the player's initials), the player, and their deck or what stands in for one. */
+function SeatRow({
+  who,
+  face,
+  guest = false,
+  deck,
+  empty,
+  onOpen,
+}: {
+  who: string | ThirdPartyName;
+  /** Whose initials stand in for a deck's art; null for the viewer. */
+  face: string | ThirdPartyName | null;
+  guest?: boolean;
+  deck: SheetDeck | null;
+  empty: { name: string; sub: string; accent?: boolean };
+  onOpen?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-disabled={!onOpen || undefined}
+      onClick={onOpen}
+      className="flex min-h-[64px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-[color:var(--surface-rail)] py-[8px] pl-[8px] pr-[6px] text-left text-[color:var(--fg)] [border:1px_solid_var(--border)] aria-disabled:cursor-default"
+    >
+      {deck?.artCropUri ? (
+        <span aria-hidden className={`${ROW_ART} ${ART_CROP_TRIM.box}`}>
+          <FadingImg src={deck.artCropUri} alt="" className="block h-full w-full object-cover" style={ART_CROP_TRIM.img} />
+        </span>
+      ) : (
+        <span aria-hidden className={`${ROW_ART} ${INITIALS} text-[18px]`}>
+          {face !== null ? <PersonInitials n={face} /> : null}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        <span className="flex items-baseline font-sans text-[12px] font-medium text-[color:var(--fg-muted)]">
+          <PersonName n={who} />
+          {guest ? <small className="ml-[6px] font-mono text-[10px] font-normal">{entry.guestTag}</small> : null}
+        </span>
+        <b
+          className={`truncate whitespace-nowrap font-sans ${
+            !deck && empty.accent ? "text-[13px] font-medium text-[color:var(--accent-text)]" : deck ? "text-[14px] font-semibold" : "text-[14px] font-medium text-[color:var(--fg-body)]"
+          }`}
+        >
+          {deck ? <PersonText text={deck.name} /> : empty.name}
+        </b>
+        {deck || empty.sub ? (
+          <span className="truncate whitespace-nowrap font-mono text-[10.5px] text-[color:var(--fg-faint)]">{deck ? deck.commanderName : empty.sub}</span>
+        ) : null}
+      </span>
+      <span aria-hidden className="flex w-[32px] flex-none items-center justify-center text-[color:var(--fg-faint)]">
+        {onOpen ? (
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 2.5 9.5 7 5 11.5" />
+          </svg>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+function DeckArt({ art }: { art: string | null }) {
+  return (
+    <span aria-hidden className={`relative flex h-[42px] w-[58px] flex-none overflow-hidden rounded-[7px] ${art ? ART_CROP_TRIM.box : ""}`}>
+      {art ? <FadingImg src={art} alt="" className="block h-full w-full object-cover" style={ART_CROP_TRIM.img} /> : <span className={`h-full w-full ${INITIALS}`} />}
+    </span>
+  );
+}
+
+function DeckText({ name, sub }: { name: string | ThirdPartyName; sub: string }) {
+  return (
+    <span className="flex min-w-0 flex-col gap-[4px]">
+      <b className="truncate whitespace-nowrap font-sans text-[14px] font-semibold"><PersonText text={name} /></b>
+      <span className="truncate whitespace-nowrap font-mono text-[10.5px] text-[color:var(--fg-faint)]">{sub}</span>
+    </span>
+  );
+}

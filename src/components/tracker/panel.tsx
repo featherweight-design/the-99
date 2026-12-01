@@ -287,7 +287,8 @@ export function Panel({
       {seat.you ? <>{seat.name as string}</> : <PersonName n={seat.name} />}
     </b>
   );
-  const deck = seat.deck === null ? (
+  // A guest has no deck by definition, so their panel says nothing about one (entry addendum).
+  const deck = seat.guest ? null : seat.deck === null ? (
     <i className="min-w-0 shrink-[999] truncate font-mono text-[11px] not-italic text-[color:var(--fg-muted)]" data-testid="panel-no-deck">{tablet ? copy.noDeckTablet : copy.noDeck}</i>
   ) : (
     <i className={"min-w-0 shrink-[999] truncate font-mono not-italic text-[color:var(--fg-body)] " + (foot ? "text-[12.5px]" : "text-[12px]")} data-testid="panel-deck">
