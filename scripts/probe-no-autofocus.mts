@@ -6,7 +6,9 @@
 //   (a) "Start with this precon" opens the start dialog; focus is not on the deck name field (it is on a control).
 //   (b) "New folder" on /decks opens the folder dialog; focus is not on the folder name field.
 //   (c) a deck's Games tab, "Log a game", then the date button opens the date field; focus is not on it.
-// A search field naming itself with `initialFocusRef` still takes focus; that half is pinned by `dialog.test.tsx`, not here.
+// A fourth press reads the other half (part B): (d) the Add cards sheet's search field still takes focus. The seat "Add a
+// name" and stand-in limit fields open on their own press and keep their focus; they sit behind Rule 0 and a friends
+// list, which the audit account lacks, so the probe cannot press them.
 //
 // Read-only: it signs in as the audit account, reads a precon file name and a deck id, presses, and cancels. It writes
 // nothing. Local-dev or any dev server with a database holding at least one precon and one deck of the account.
@@ -153,6 +155,16 @@ try {
     await page.waitForTimeout(300);
     const c = await focused(page);
     check(!c.text, `${w.name}: (c) the game log's date field is not focused when it opens`, c);
+
+    // (d) A search field still takes focus: the Add cards sheet's search.
+    await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
+    const addCards = page.getByRole("button", { name: /^Add cards/ }).filter({ visible: true }).first();
+    await addCards.waitFor({ timeout: 60_000 });
+    await addCards.click();
+    await page.getByRole("dialog").waitFor();
+    await page.waitForTimeout(500);
+    const e = await focused(page);
+    check(e.text, `${w.name}: (d) the Add cards sheet's search field takes focus`, e);
 
     await context.close();
   }

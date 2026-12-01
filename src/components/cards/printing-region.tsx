@@ -126,7 +126,7 @@ type ChooseRegionProps = {
   cardName: string;
   colorIdentity: string[];
   onPick: (p: PrintingChoice) => void;
-  /** Move focus into the picker's own search (else its first tile) when it opens. */
+  /** Move focus to the selected tile when it opens; with none selected nothing takes focus (never the filter box). */
   autoFocus?: boolean;
   /**
    * I got it's confirm (plan PR 2, B1/B2): the printing selected now, by catalog id, or null for
@@ -204,11 +204,9 @@ export function PrintingRegion(props: ArtRegionProps | ChooseRegionProps) {
     const root = rootRef.current;
     // A selected tile takes focus first (I got it: focus starts on the selected printing), without
     // the native scroll a focus makes: the reveal below brings that tile in, eased, and the two
-    // would otherwise fight. With no selected tile there is no reveal, so any other first focus
-    // keeps the browser's own scroll (Add cards opens its picker with nothing selected).
+    // would otherwise fight. With no selected tile nothing takes focus: the filter box never does.
     const selected = root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
-    if (selected) selected.focus({ preventScroll: true });
-    else (root?.querySelector<HTMLElement>("input") ?? root?.querySelector<HTMLElement>('[role="radio"]'))?.focus();
+    selected?.focus({ preventScroll: true });
   }, [autoFocus]);
   const [query, setQuery] = useState("");
   const [finish, setFinish] = useState<FinishFilter>("all");

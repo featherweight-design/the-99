@@ -121,6 +121,7 @@ function SeatView({
               maxLength={SEAT_LABEL_MAX * 2}
               disabled={busy}
               aria-label={copy.labelAria}
+              autoFocus={naming && !labelled}
               placeholder={copy.addName}
               onChange={(e) => onLabel(e.target.value)}
               onBlur={() => { if (seat.label === "") setNaming(false); }}

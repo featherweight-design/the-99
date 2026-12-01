@@ -236,7 +236,6 @@ function Body({
               removeLabel={t.removeFill}
               value={values[r.key]}
               invalid={c.problems.length > 0}
-              autoFocus={i === 0}
               handle={handleFor(r.key)}
               onFillChange={announce}
               onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))}

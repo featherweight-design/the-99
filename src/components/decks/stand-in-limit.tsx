@@ -88,6 +88,7 @@ export function StandInLimit({
             >
               <span aria-hidden style={{ color: "var(--fg-faint)" }}>$</span>
               <input
+                autoFocus
                 inputMode="numeric"
                 aria-label={copy.limit.fieldAria}
                 aria-invalid={invalid || undefined}

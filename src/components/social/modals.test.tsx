@@ -114,7 +114,7 @@ describe("AddFriendDialog", () => {
     delete (navigator as { share?: unknown }).share;
   });
 
-  it("shows and selects the link field at phone when the clipboard refuses, even where Share hides it", async () => {
+  it("shows the link field at phone without focusing it when the clipboard refuses, even where Share hides it", async () => {
     Object.defineProperty(navigator, "share", { value: vi.fn(), configurable: true });
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
     render(<AddFriendDialog url={URL_} expiresAt={new Date("2026-10-22T21:41:00Z")} now={NOW} timeZone="UTC" onClose={() => {}} />);
@@ -123,7 +123,7 @@ describe("AddFriendDialog", () => {
     expect(input.className).toContain("max-md:hidden");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: d.copy })));
     expect(input.className).not.toContain("max-md:hidden");
-    expect(input).toHaveFocus();
+    expect(input).not.toHaveFocus();
     delete (navigator as { share?: unknown }).share;
   });
 });

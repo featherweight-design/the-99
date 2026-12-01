@@ -9,7 +9,7 @@
 // The content is `AddFriendBody`, so Add a friend's chooser (invites PR 4) draws the same link as its first path,
 // inside its own modal with a ‹ back; the dialog here is that body in its own frame, as shipped.
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { socialCopy } from "../../lib/copy/social";
 import { qrPath } from "../../lib/social/client-rules";
 import { expiresWhen, underADay } from "../../lib/social/when";
@@ -40,7 +40,6 @@ export function AddFriendDialog({
 export function AddFriendBody({ url, expiresAt, now, timeZone }: LinkProps) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
   // The clipboard refused: show the link field at every width (a phone with Share hides it) and select it.
   const [manual, setManual] = useState(false);
   // No quiet zone in the path: the plate's own 16px padding is the quiet zone (R2 Invite `.qr`).
@@ -51,11 +50,6 @@ export function AddFriendBody({ url, expiresAt, now, timeZone }: LinkProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a browser capability, known only once mounted
     setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
   }, []);
-  useEffect(() => {
-    if (!manual) return;
-    field.current?.focus();
-    field.current?.select();
-  }, [manual]);
   useEffect(() => {
     if (!copied) return;
     const t = setTimeout(() => setCopied(false), COPIED_MS);
@@ -68,10 +62,8 @@ export function AddFriendBody({ url, expiresAt, now, timeZone }: LinkProps) {
       setCopied(true);
     } catch {
       // silent-catch: expected: refusal
-      // No clipboard (an insecure origin, a refused permission): select the field, so a long press copies it.
+      // No clipboard (an insecure origin, a refused permission): show the field, so a long press copies it.
       setManual(true);
-      field.current?.focus();
-      field.current?.select();
     }
   }
   function share() {
@@ -125,7 +117,6 @@ export function AddFriendBody({ url, expiresAt, now, timeZone }: LinkProps) {
 
       <div className={`flex gap-[8px] ${canShare ? "mt-[8px] max-md:flex-col md:mt-[18px]" : "mt-[16px] md:mt-[18px]"}`}>
         <input
-          ref={field}
           readOnly
           value={url}
           aria-label={d.linkAria}

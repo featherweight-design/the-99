@@ -100,7 +100,6 @@ export function FillField({
   invalid,
   label,
   removeLabel,
-  autoFocus,
   handle,
   onFillChange,
 }: {
@@ -109,7 +108,6 @@ export function FillField({
   invalid: boolean;
   label: string;
   removeLabel: (name: string) => string;
-  autoFocus?: boolean;
   handle?: Ref<FillFieldHandle>;
   /** A fill-in left or entered the field, for the editor's polite announcement. */
   onFillChange?: (name: string, how: "removed" | "inserted") => void;
@@ -131,15 +129,6 @@ export function FillField({
     const el = host.current;
     if (!el) return;
     build(el, value, removeLabel);
-    if (autoFocus) {
-      el.focus();
-      // The caret starts at the end, so an insert before the user places a caret lands there.
-      const end = document.createRange();
-      end.selectNodeContents(el);
-      end.collapse(false);
-      window.getSelection()?.removeAllRanges();
-      window.getSelection()?.addRange(end);
-    }
     // Mounted once per field: the parent keys it by row, and later values come from this field.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

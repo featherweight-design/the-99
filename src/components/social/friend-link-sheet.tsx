@@ -185,7 +185,6 @@ function LinkPending({ failed, retry }: { failed: boolean; retry: () => void }) 
 function OwnLink({ link, left, fresh, canShare }: { link: FriendLinkView; left: number | null; fresh: boolean; canShare: boolean }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
   const qr = qrPath(link.url, 0);
   useEffect(() => {
     if (!copied) return;
@@ -198,12 +197,8 @@ function OwnLink({ link, left, fresh, canShare }: { link: FriendLinkView; left: 
       setCopied(true);
     } catch {
       // silent-catch: expected: refusal
-      // Copy failed (shipped): the field is shown and selected for a long press.
+      // Copy failed (shipped): the field is shown for a long press.
       setManual(true);
-      requestAnimationFrame(() => {
-        field.current?.focus();
-        field.current?.select();
-      });
     }
   }
   return (
@@ -227,7 +222,7 @@ function OwnLink({ link, left, fresh, canShare }: { link: FriendLinkView; left: 
       ) : null}
 
       <div className={`flex gap-[8px] ${canShare ? "mt-[8px] max-md:flex-col md:mt-[18px]" : "mt-[16px] md:mt-[18px]"}`}>
-        <input ref={field} readOnly value={link.url} aria-label={c.sheet.linkAria} onFocus={(e) => e.currentTarget.select()} className={`h-[44px] min-w-0 flex-1 rounded-[8px] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[12.5px] text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:rounded-[6px] ${canShare && !manual ? "max-md:hidden" : ""}`} />
+        <input readOnly value={link.url} aria-label={c.sheet.linkAria} onFocus={(e) => e.currentTarget.select()} className={`h-[44px] min-w-0 flex-1 rounded-[8px] bg-[color:var(--surface-sunken)] px-[12px] font-mono text-[16px] [@media(pointer:fine)]:text-[12.5px] text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[40px] md:rounded-[6px] ${canShare && !manual ? "max-md:hidden" : ""}`} />
         <button type="button" onClick={copy} className={`flex-none cursor-pointer rounded-[8px] font-sans font-semibold ${copied ? "bg-[color:var(--elevated)] text-[color:var(--success)] [border:1px_solid_var(--border-strong)]" : canShare ? "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] md:bg-[color:var(--accent)] md:text-[color:var(--bg)] md:[border:0]" : "border-0 bg-[color:var(--accent)] text-[color:var(--bg)]"} ${canShare ? "h-[44px] w-full text-[14px] max-md:font-medium md:h-[40px] md:w-auto md:rounded-[6px] md:px-[16px] md:text-[13px]" : "h-[44px] px-[14px] text-[13px] md:h-[40px] md:rounded-[6px] md:px-[16px]"}`}>
           {copied ? d.copied : d.copy}
         </button>
