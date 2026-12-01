@@ -17,7 +17,7 @@ import type { SyncNext, SyncNote } from "./sync-choice-view";
 import type { BuiltLeaving } from "../../lib/collection/built-leaving";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { ArrowLabel } from "../ui/chevron";
-import { STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+import { FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
 
 export type ReplaceFacts = {
   editsSinceUpload: number;
@@ -71,7 +71,7 @@ function Warning({ facts }: { facts: ReplaceFacts }) {
   else text = facts.editsSinceUpload > 0 ? c.overwriteCount(facts.editsSinceUpload, day(facts.lastUploadAt)) : null;
   if (!text) return null;
   return (
-    <div className="mt-[6px] flex items-start gap-[10px] rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px]">
+    <div className="mt-[6px] flex items-start gap-[10px] rounded-[10px] max-md:-ml-[34px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px]">
       <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--warning)]">
         ⚠
       </span>
@@ -83,7 +83,7 @@ function Warning({ facts }: { facts: ReplaceFacts }) {
 /** The quiet ⓘ note: Add's overlap note, and Sync's. */
 function Note({ text }: { text: string }) {
   return (
-    <div className="mt-[6px] flex items-start gap-[10px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[12px_14px]">
+    <div className="mt-[6px] flex items-start gap-[10px] rounded-[10px] max-md:-ml-[34px] bg-[color:var(--surface-sunken)] p-[12px_14px]">
       <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--fg-faint)]">
         ⓘ
       </span>
@@ -177,7 +177,7 @@ function Card({
         {off ? (
           <span
             id={reasonId}
-            className="mt-[6px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] p-[12px_14px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]"
+            className="mt-[6px] rounded-[10px] max-md:-ml-[34px] border border-dashed border-[color:var(--border-dashed)] p-[12px_14px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]"
           >
             {unavailable}
           </span>
@@ -372,12 +372,12 @@ export function UploadChoice({
     <section className={framed ? STEP_FRAME : "flex flex-col md:flex-1"}>
       <div
         {...(framed ? STEP_BODY_ARIA : {})}
-        className={`flex-1 p-[20px_18px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
+        className={`flex-1 p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
       >
         <p className="m-0 font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">
           {c.step(2, 4)} · {filename} · {importReviewCopy.review.rowsFigure(rows)}
         </p>
-        <h1 id={headingId} className="m-0 mt-[12px] mb-[6px] font-display text-[18px] font-semibold md:text-[29px] md:font-bold">
+        <h1 id={headingId} className={`mt-[10px]! mb-[6px]! ${FLOW_TITLE}`}>
           {sync ? (
             // G10: with Sync drawn, one title at both widths.
             c.choiceTitleSync
@@ -481,7 +481,7 @@ export function ChoiceFoot({
   framed?: boolean;
 }) {
   return (
-    <div className={`${framed ? STEP_FOOT : ""} flex flex-col gap-[10px] border-t border-t-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[14px_18px] md:flex-row md:items-center md:gap-[20px] md:p-[16px_56px]`}>
+    <div className={`${framed ? STEP_FOOT : ""} flex flex-col gap-[10px] border-t border-t-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[14px_16px] md:flex-row md:items-center md:gap-[20px] md:p-[16px_56px]`}>
       <span className="hidden text-[13.5px] text-[color:var(--fg-body)] md:inline">{next}</span>
       <div className="flex flex-col-reverse gap-[10px] md:ml-auto md:flex-row md:gap-[12px]">
         <GhostButton type="button" onClick={onCancel} className="h-[44px] px-[20px] text-[14px]">

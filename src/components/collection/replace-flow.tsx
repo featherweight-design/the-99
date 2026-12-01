@@ -20,7 +20,7 @@ import { importReviewCopy } from "../../lib/copy/import-review";
 import { ReviewScreen } from "./review-screen";
 import type { ReviewChange } from "./replace-review-detail";
 import { ChoiceFoot, UploadChoice, type SyncChoice } from "./upload-choice";
-import { STEP_BODY, STEP_FRAME } from "./review-parts";
+import { FLOW_HEAD, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_FRAME } from "./review-parts";
 import { effectivePick, followUpShown, syncNext, syncNote } from "./sync-choice-view";
 import { syncBar, syncFigures, type SyncConflictsHandle, type SyncReviewControls } from "./sync-review";
 import { isFirstImport, plainSyncPick, type SyncAnswers, type SyncPick } from "../../lib/collection/sync";
@@ -542,20 +542,21 @@ export function ReplaceFlow({
         {embedded ? null : (
           <>
             {/* The phone's page header, the upload step's alone: the review draws its own. */}
-            <div className="md:hidden flex items-center gap-[12px] p-[20px_18px_14px]" style={{ borderBottom: "1px solid var(--border)" }}>
-              <a href="/collection" aria-label={replaceCopy.backAria} className={`${TOUCH_HIT} text-[20px] text-[color:var(--accent-text)]`}>‹</a>
-              <h1 className="font-display font-semibold text-[19px]" style={{ color: "var(--fg)" }}>{pageTitle}</h1>
+            <div className={`${FLOW_HEAD} pl-[6px]!`}>
+              {/* The ‹ is its own 44px slot at the bar's start, so its glyph lines up with the 16px gutter below. */}
+              <a href="/collection" aria-label={replaceCopy.backAria} className={`${TOUCH_HIT} flex h-[44px] w-[44px] flex-none items-center justify-center text-[22px] text-[color:var(--accent-text)]`}>‹</a>
+              <h1 className={`-ml-[8px] ${FLOW_HEAD_TITLE}`}>{pageTitle}</h1>
             </div>
             <div className="hidden md:block md:mx-auto md:w-full md:max-w-[760px] md:p-[28px_48px_0]">
               <a href="/collection" className="font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">{replaceCopy.backCrumb}</a>
-              <h1 className="font-display font-bold text-[30px] mt-[8px]" style={{ color: "var(--fg)" }}>{pageTitle}</h1>
+              <h1 className={`mt-[8px]! ${FLOW_TITLE}`}>{pageTitle}</h1>
             </div>
           </>
         )}
         {/* The phone's gutter (H6): the entry's own column pads itself from `md` only, so on
             the route it ran edge to edge under a header inset 18px. The same 18px here, and none
             when embedded, where the first-run card around it already pads. */}
-        <div className={embedded ? undefined : "px-[18px] pt-[16px] pb-[24px] md:p-0"}>
+        <div className={embedded ? undefined : "px-[16px] pt-[16px] pb-[24px] md:p-0"}>
           <UploadEntry
             currentCardCount={knownCount}
             choice={deckCheck}
