@@ -72,13 +72,13 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
 
   return (
     <div {...{ [OVERLAY_ATTR]: "" }}>
-      <div aria-hidden onClick={onClose} className={`fixed inset-0 z-[62] bg-[rgba(8,6,4,0.55)] md:bg-transparent ${modeOn ? "" : "md:pointer-events-none"}`} />
+      <div aria-hidden onClick={onClose} className={`fixed inset-0 z-[82] bg-[rgba(8,6,4,0.55)] md:bg-transparent ${modeOn ? "" : "md:pointer-events-none"}`} />
       <div
         ref={panel}
         tabIndex={-1}
         role="dialog"
         aria-label={t.region}
-        className="fixed inset-x-0 bottom-0 z-[63] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
+        className="fixed inset-x-0 bottom-0 z-[83] max-h-[85dvh] overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] outline-none md:inset-x-auto md:bottom-[84px] md:right-6 md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]"
       >
         {sentView ? (
           <Sent sub={sub} onClose={onClose} />
