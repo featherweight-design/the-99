@@ -1,0 +1,225 @@
+diff --git a/src/components/social/friend-spares.tsx b/src/components/social/friend-spares.tsx
+index da00dc0..8a7105a 100644
+--- a/src/components/social/friend-spares.tsx
++++ b/src/components/social/friend-spares.tsx
+@@ -23,7 +23,8 @@ import { InfoTip } from "../ui/info-tip";
+ import { Face } from "./face";
+ import { SocialToast, type SocialToastState } from "./social-toast";
+ import { useGotIt } from "../decks/got-it";
+-import { SpareChip, SpareGlyph, isOpen } from "./spare-key-item";
++import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
++import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
+ import { useCartGotIt } from "../decks/cart/cart-got-it";
+ 
+ /** One Ask or Ask instead from the modal: the friend, the card and the copies the row is short. */
+@@ -39,6 +40,8 @@ export type AskPress = {
+ export type RequestsCtx = {
+   /** The reader's shown asks for one card, newest first, as the route served them and as the presses since moved them. */
+   asksFor: (oracleId: string) => readonly AskStateLine[];
++  /** The live trades carrying one card to the reader, every friend (Shopping marks addendum C1). */
++  tradesFor?: (oracleId: string) => readonly TradeMarkLine[];
+   /** Sends the ask; true once the action answered ok (and the asks moved), false on any refusal or failure. */
+   ask: (press: AskPress) => Promise<boolean>;
+ };
+@@ -56,6 +59,8 @@ export type TradePress = {
+   /** What the row draws for this friend, or null for a row with no Trade (not read yet, or not a friend). */
+   of: (friendPublicId: string) => TradePressFacts | null;
+   onTrade: (friendPublicId: string, oracleId: string, from: HTMLElement) => void;
++  /** Where the sheet opened from, for Open the trade's way back (Shopping marks addendum C5). */
++  from?: TradeFrom;
+ };
+ export const TradePressContext = createContext<TradePress | null>(null);
+ 
+@@ -269,6 +274,9 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+       <ul ref={listRef} role="list" className="m-0 list-none p-0">
+         {rows.map(({ s, ask }) => {
+           const facts = trade?.of(s.friend.publicId) ?? null;
++          // C5: a live trade with this friend already carries the card: the sub line says where it is, and the one thing on
++          // the right is Open the trade › (FromDeck D4's link), in place of Trade and Ask.
++          const live = requests.tradesFor?.(card.oracleId).find((t) => t.friendPublicId === s.friend.publicId) ?? null;
+           return (
+             <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="flex min-h-[52px] items-center gap-[12px] py-[9px]">
+               <Face name={s.friend.displayName} commander={s.friend.commander} size={30} />
+@@ -277,13 +285,17 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+                 <span data-testid="friend-spare-sub" className="truncate font-mono text-[11.5px] leading-[1.45] text-[color:var(--fg-faint)]">
+                   <em className="not-italic text-[color:var(--fact)]">{spareCopy.request.count(s.spare)}</em>
+                   {" · "}
+-                  {ask.kind === "requested"
++                  {live ? (
++                    live.state === "accepted"
++                      ? <em className="not-italic text-[color:var(--success)]">✓ {spareCopy.request.tradeAccepted}</em>
++                      : <em className="not-italic text-[color:var(--accent-text)]"><i aria-hidden="true" className="mr-[5px] inline-block size-[6px] rounded-full bg-[color:var(--accent)] align-[1px]" />{spareCopy.request.tradeOffered}</em>
++                  ) : ask.kind === "requested"
+                     ? spareCopy.request.daysLeft(ask.daysLeft)
+                     : ask.kind === "askAgain"
+                       ? spareCopy.request.noAnswer(SPARE_REQUEST_DAYS)
+                       : <PersonText text={spareCopy.request.pods(s.friend.pods)} />}
+                 </span>
+-                {facts && (facts.wants.length > 0 || facts.open > 0) ? (
++                {!live && facts && (facts.wants.length > 0 || facts.open > 0) ? (
+                   <span data-testid="friend-spare-trade-line" className="flex min-w-0 items-center gap-[6px] font-mono text-[11px] leading-[1.45]">
+                     {facts.wants.length > 0 ? (
+                       <span className="flex min-w-0 items-center gap-[6px] text-[color:var(--fact)]">
+@@ -297,7 +309,12 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+                   </span>
+                 ) : null}
+               </span>
+-              {trade && facts ? (
++              {live ? (
++                <a data-testid="friend-spare-open-trade" href={tradeHref(s.friend.publicId, live.tradeId, trade?.from ?? { kind: "shopping" })}
++                  className={`${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK} no-underline`}>
++                  {tradeCopy.sheet.openTrade}
++                </a>
++              ) : trade && facts ? (
+                 facts.held ? (
+                   <span data-testid="friend-spare-trade-held" className={`${STATUS} text-[color:var(--fg-body)]`}>{tradeCopy.capShort}</span>
+                 ) : (
+@@ -308,8 +325,8 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+                   </button>
+                 )
+               ) : null}
+-              <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
+-                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />
++              {live ? null : <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
++                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />}
+             </li>
+           );
+         })}
+diff --git a/src/components/social/spare-key-item.tsx b/src/components/social/spare-key-item.tsx
+index 1916dcf..8b02b88 100644
+--- a/src/components/social/spare-key-item.tsx
++++ b/src/components/social/spare-key-item.tsx
+@@ -21,12 +21,29 @@ export const isOpen = (a: AskStateLine) => a.state === "open" || a.state === "un
+ /** The spare glyph's mark on the row and in the key (call 4): requested while an ask is open, accepted after a yes. */
+ export type SpareMark = "requested" | "accepted" | null;
+ 
+-export function cardMark(asks: readonly AskStateLine[]): SpareMark {
++/**
++ * A live trade that carries this card to the reader (Shopping marks addendum, C1): `open` while it waits on an answer,
++ * whoever proposed it; `accepted` once a side said yes, marked traded included, until the card leaves the list. Read per
++ * card, every friend (ENG: the trades read the row needs; `tradePressQuery`'s live trades, by card on the friend's side).
++ */
++export type TradeMarkLine = { oracleId: string; friendPublicId: string; tradeId: string; state: "open" | "accepted" };
++
++/** Why the row draws its mark, for the key's words and the press's name (C2: accepted, then a trade, then an ask). */
++export type MarkWhy = "accepted" | "offered" | "requested" | null;
++
++export function markWhy(asks: readonly AskStateLine[], trades: readonly TradeMarkLine[] = []): MarkWhy {
++  if (trades.some((t) => t.state === "accepted") || asks.some((a) => a.state === "yes")) return "accepted";
++  if (trades.some((t) => t.state === "open")) return "offered";
+   if (asks.some(isOpen)) return "requested";
+-  if (asks.some((a) => a.state === "yes")) return "accepted";
+   return null;
+ }
+ 
++/** The glyph's mark: the two shipped marks, no new one (C1). A yes anywhere wins over anything still waiting (C2). */
++export function cardMark(asks: readonly AskStateLine[], trades: readonly TradeMarkLine[] = []): SpareMark {
++  const why = markWhy(asks, trades);
++  return why === "accepted" ? "accepted" : why ? "requested" : null;
++}
++
+ /**
+  * The two-people glyph with its mark (`.sg`, `.sg.asked`, `.sg.yes`): fact ink plain, an accent dot at its top right
+  * once requested, success ink with a ticked dot at its foot once accepted. The dot's ring is the row's own ground, and
+@@ -164,13 +181,14 @@ export function useSpareKeyEntries({ among, reading = false }: { among?: Readonl
+   if (!ctx) return [];
+   const drawn = [...ctx.byCard.keys()].filter((id) => !among || among.has(id));
+   if (drawn.length === 0 && !reading) return [];
+-  const marks = new Set(ctx.requests ? drawn.map((id) => cardMark(ctx.requests!.asksFor(id))) : []);
++  const whys = new Set(ctx.requests ? drawn.map((id) => markWhy(ctx.requests!.asksFor(id), ctx.requests!.tradesFor?.(id))) : []);
+   const sample = (mark: SpareMark) => (
+     <span className="flex w-[18px] justify-center"><MarkedSpareGlyph mark={mark} size={16} /></span>
+   );
+   const entries: MarkKeyEntry[] = [{ id: "spare", testId: "spare-key", sample: sample(null), word: spareCopy.key }];
+-  if (marks.has("requested")) entries.push({ id: "spare-requested", testId: "spare-key-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
+-  if (marks.has("accepted")) entries.push({ id: "spare-accepted", testId: "spare-key-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
++  // C3 (R2): one dot item, whether the row waits on an ask or a trade.
++  if (whys.has("requested") || whys.has("offered")) entries.push({ id: "spare-requested", testId: "spare-key-requested", sample: sample("requested"), word: spareCopy.request.keyRequested });
++  if (whys.has("accepted")) entries.push({ id: "spare-accepted", testId: "spare-key-accepted", sample: sample("accepted"), word: spareCopy.request.keyAccepted });
+   return entries;
+ }
+ 
+diff --git a/src/components/social/spare-markers.tsx b/src/components/social/spare-markers.tsx
+index 1cd767a..16d4f92 100644
+--- a/src/components/social/spare-markers.tsx
++++ b/src/components/social/spare-markers.tsx
+@@ -36,7 +36,7 @@ import { SPARE_REQUEST_DAYS, isOpenAskerState } from "../../lib/social/spare-req
+ import {
+   FriendSpareSection, SpareRequestsContext, type AskPress, type RequestsCtx,
+ } from "./friend-spares";
+-import { MarkedSpareGlyph, SparesContext, SpareKeyItem, cardMark, usePageSpares, type Ctx, type SpareMark } from "./spare-key-item";
++import { MarkedSpareGlyph, SparesContext, SpareKeyItem, markWhy, usePageSpares, type Ctx, type SpareMark, type TradeMarkLine } from "./spare-key-item";
+ 
+ export { SpareKeyItem, usePageSpares };
+ 
+@@ -169,6 +169,8 @@ export function FriendSparesProvider({
+   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+   const [opened, setOpened] = useState<SpareCard | null>(null);
+   const [asks, setAsks] = useState<AskStateLine[]>([]);
++  // Shopping marks addendum C1. ENG: filled by a per-card live trades read beside the asks read (not built).
++  const [tradeMarks] = useState<TradeMarkLine[]>([]);
+   // Moved by Try again: the read below runs once more for the same cards.
+   const [round, setRound] = useState(0);
+   // On open, the read is the opened card alone, skipped once it has landed this visit.
+@@ -272,9 +274,12 @@ export function FriendSparesProvider({
+     // that just left the list (a stand-in taken) must still draw Requested, not offer an Ask the write would refuse.
+     const asksByCard = new Map<string, AskStateLine[]>();
+     for (const a of asks) asksByCard.set(a.oracleId, [...(asksByCard.get(a.oracleId) ?? []), a]);
+-    const req: RequestsCtx | null = requests ? { asksFor: (id) => asksByCard.get(id) ?? [], ask } : null;
++    const req: RequestsCtx | null = requests ? {
++      asksFor: (id) => asksByCard.get(id) ?? [], ask,
++      tradesFor: (id) => tradeMarks.filter((t) => t.oracleId === id),
++    } : null;
+     return { byCard, seen, opened: noFriends ? null : opened, open: setOpened, close: () => setOpened(null), newestAsOf, requests: req, loaded: noFriends ? asked : loaded, failed: noFriends ? NO_FAILED : failed, retry };
+-  }, [spares, asks, opened, key, newestAsOf, requests, ask, loaded, failed, retry, noFriends]);
++  }, [spares, asks, tradeMarks, opened, key, newestAsOf, requests, ask, loaded, failed, retry, noFriends]);
+   return (
+     <SparesContext.Provider value={value}>
+       <SpareRequestsContext.Provider value={value.requests}>
+@@ -388,9 +393,10 @@ export function OtherWaysPress({
+   if (!swap && !spare) return null;
+   const name = printedFaceName(card);
+   // The spare glyph's mark (call 4): requested or accepted while the reader's ask says so, plain otherwise.
+-  const mark: SpareMark = spare && ctx?.requests ? cardMark(ctx.requests.asksFor(card.oracleId)) : null;
++  const why = spare && ctx?.requests ? markWhy(ctx.requests.asksFor(card.oracleId), ctx.requests.tradesFor?.(card.oracleId)) : null;
++  const mark: SpareMark = why === "accepted" ? "accepted" : why ? "requested" : null;
+   const base = swap && spare ? spareCopy.pressBothAria(name, limitFigure) : swap ? standInAria : spareCopy.markerAria(name);
+-  const label = mark ? spareCopy.request.markAria(base, mark) : base;
++  const label = why ? spareCopy.request.markAria(base, why) : base;
+   const on = tools && openStandIns ? tools.standIns?.oracleId === card.oracleId : ctx?.opened?.oracleId === card.oracleId;
+   return (
+     <button
+diff --git a/src/components/social/trade-from-list.tsx b/src/components/social/trade-from-list.tsx
+index d6d36cf..743457d 100644
+--- a/src/components/social/trade-from-list.tsx
++++ b/src/components/social/trade-from-list.tsx
+@@ -57,6 +57,7 @@ export function TradeFromList({ from, sheet, skip, children }: {
+   return (
+     <TradePressContext.Provider value={{
+       of: (id) => facts[id] ?? null,
++      from,
+       onTrade: (friend, oracleId) => {
+         // A sheet already being read would ignore this open, so the spares sheet stays rather than closing on nothing.
+         if (host.pending !== null) return;
+diff --git a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+index 7a87bf1..6c38f93 100644
+--- a/src/lib/copy/social.ts
++++ b/src/lib/copy/social.ts
+@@ -485,10 +485,14 @@ export const spareCopy = {
+     /** The shared toast on a failed Ask, Ask instead, Ask again, Yes, No or ✕ (G5); the row is left as it was. */
+     failed: "We couldn’t send that. Try again.",
+     /** The Shopping key's items, after `friend has a spare`, each only while a row draws it (call 4). */
+-    keyRequested: "requested",
++    /** Shopping marks addendum R2: the dot covers an open ask and a trade waiting on an answer. */
++    keyRequested: "trade/request pending",
+     keyAccepted: "accepted",
+-    /** The row press's name, with the glyph's mark. */
+-    markAria: (base: string, mark: "requested" | "accepted") => `${base}, ${mark}`,
++    /** The row press's name, with why the glyph is marked. */
++    markAria: (base: string, mark: "requested" | "offered" | "accepted") => `${base}, ${mark === "offered" ? "trade offered" : mark}`,
++    /** Shopping marks addendum C5: the spares sheet's friend row while a live trade with them carries the card. */
++    tradeOffered: "Offered",
++    tradeAccepted: "Accepted",
+     /**
+      * The holder's side (PR 3d; board `Friend-Side`, call 8): the ask as a Waiting on you row and Home's lead story,
+      * with Yes and No and the days left, and the receipt the row turns into for the visit. The title is the feed's

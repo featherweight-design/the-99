@@ -1,0 +1,16 @@
+{
+ "v": 3,
+ "createdOnFiles": { "v": 1, "at": "2026-12-01T17:40:00Z" },
+ "title": "Trade marks in Shopping",
+ "launch": { "view": "canvas" },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": { "x": 0, "y": 0, "w": 1600, "h": 1500, "title": "Main · calls and questions · R1" },
+  "R1-Deck-Shopping.dc.html": { "x": 1680, "y": 0, "w": 1910, "h": 1420, "title": "R1 · A deck's Shopping: every mark and the key" },
+  "R2-All-Shopping.dc.html": { "x": 0, "y": 1620, "w": 1910, "h": 1900, "title": "R2 · All shopping: the same marks" },
+  "S1-Sheet.dc.html": { "x": 1990, "y": 1620, "w": 1866, "h": 2140, "title": "S1 · The spares sheet on a card in a trade" }
+ },
+ "order": ["Main.dc.html", "R1-Deck-Shopping.dc.html", "R2-All-Shopping.dc.html", "S1-Sheet.dc.html"],
+ "notes": {},
+ "designSystems": []
+}
