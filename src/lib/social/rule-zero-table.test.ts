@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { ON_THE_SPOT_MAX, closedHow, loadTable, ownDecksQuery, readOnTheSpot, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
+import { ON_THE_SPOT_MAX, closedHow, grantNamesSeen, loadTable, ownDecksQuery, readOnTheSpot, seatTargetQuery, seatsQuery, tableGrantQuery } from "./rule-zero-table";
 
 const VIEWER = "user_viewer";
 const TABLE = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -59,8 +59,8 @@ describe("tableGrantQuery", () => {
   });
 
   it("decides open by the database's clock, qualified to the table", () => {
-    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$2 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\) and \(case when .* end\)\)$/);
-    expect(q.params).toEqual([VIEWER, TABLE, VIEWER, VIEWER, VIEWER]);
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$4 and \("rule_zero_tables"\."closed_at" is null and "rule_zero_tables"\."expires_at" > now\(\)\) and \(case when .* end\)\)$/);
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, TABLE, VIEWER, VIEWER, VIEWER]);
   });
 
   it("returns the table's name and times, never a seat's account or deck", () => {
@@ -77,7 +77,7 @@ describe("tableGrantQuery, closed", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "viewer_seat" on ("viewer_seat"."table_id" = "rule_zero_tables"."id" and "viewer_seat"."user_id" = $1)`);
     expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
     // The grant stops at the table's end: a table past its keep window still answers, as C2 (`pastKept`); only deletion ends it.
-    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$2 and \("rule_zero_tables"\."closed_at" is not null or "rule_zero_tables"\."expires_at" <= now\(\)\) and \(case when .* end\)\)$/);
+    expect(flat(q.sql)).toMatch(/where \("rule_zero_tables"\."id" = \$4 and \("rule_zero_tables"\."closed_at" is not null or "rule_zero_tables"\."expires_at" <= now\(\)\) and \(case when .* end\)\)$/);
     expect(q.sql).not.toMatch(/where .*interval '7 days'/);
   });
 
@@ -174,5 +174,20 @@ describe("closedHow", () => {
   it("the viewer's own close stays byYou even when their profile name is missing", () => {
     const at = new Date("2026-11-01T03:00:00Z");
     expect(closedHow(VIEWER, { ...base, closedAt: at, closedBy: VIEWER, closerName: null, loggable: true })).toMatchObject({ byYou: true, by: null });
+  });
+});
+
+// Readiness F1: the setter or closer of a pod-less table, no longer the viewer's friend, reads by initials as their seat does.
+describe("grantNamesSeen", () => {
+  const row = { podId: null, setBy: "user_colin", setByName: "Colin Ode", setterFriend: null, closedBy: "user_colin", closerName: "Colin Ode", closerFriend: null };
+  it("masks a non-friend setter and closer at a pod-less table", () => {
+    const seen = grantNamesSeen(row, "user_v");
+    expect(seen.setByName).toBe("CO");
+    expect(seen.closerName).toBe("CO");
+  });
+  it("keeps the names for a friend, at a pod table, and leaves a missing name missing", () => {
+    expect(grantNamesSeen({ ...row, setterFriend: "user_colin", closerFriend: "user_colin" }, "user_v")).toMatchObject({ setByName: "Colin Ode", closerName: "Colin Ode" });
+    expect(grantNamesSeen({ ...row, podId: "d0000000-0000-4000-8000-000000000001" }, "user_v").setByName).toBe("Colin Ode");
+    expect(grantNamesSeen({ ...row, closedBy: null, closerName: null }, "user_v").closerName).toBeNull();
   });
 });

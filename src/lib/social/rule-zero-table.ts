@@ -114,6 +114,8 @@ export type OfferDeck = { deckId: string; name: string; artCropUri: string | nul
 
 const viewerSeat = alias(ruleZeroSeats, "viewer_seat");
 const closer = alias(socialProfiles, "closer");
+const setterFriend = alias(friendLinks, "setter_friend");
+const closerFriend = alias(friendLinks, "closer_friend");
 
 /**
  * The table, only through the viewer's grant: seated, open, still in its circle (`inTableCircle`). Apart so a test can render its SQL.
@@ -124,12 +126,15 @@ export function tableGrantQuery(viewerId: string, tableId: string, q: Pick<typeo
     .select({
       podName: pods.name,
       podOwner: pods.ownerUserId,
+      podId: ruleZeroTables.podId,
       closesAt: ruleZeroTables.expiresAt,
       setBy: ruleZeroTables.setBy,
       setByName: socialProfiles.displayName,
+      setterFriend: setterFriend.friendUserId,
       closedAt: ruleZeroTables.closedAt,
       closedBy: ruleZeroTables.closedBy,
       closerName: closer.displayName,
+      closerFriend: closerFriend.friendUserId,
       // Inside its keep window (`tableKept`): an ended table keeps Log this game for a week after its morning.
       loggable: sql<boolean>`${tableKept}`,
     })
@@ -139,7 +144,21 @@ export function tableGrantQuery(viewerId: string, tableId: string, q: Pick<typeo
     .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(socialProfiles, eq(socialProfiles.userId, ruleZeroTables.setBy))
     .leftJoin(closer, eq(closer.userId, ruleZeroTables.closedBy))
+    .leftJoin(setterFriend, and(eq(setterFriend.userId, viewerId), eq(setterFriend.friendUserId, ruleZeroTables.setBy)))
+    .leftJoin(closerFriend, and(eq(closerFriend.userId, viewerId), eq(closerFriend.friendUserId, ruleZeroTables.closedBy)))
     .where(and(eq(ruleZeroTables.id, tableId), closed ? tableEnded : tableOpen, inTableCircle(sql`${viewerId}`)));
+}
+
+type GrantNames = { podId: string | null; setBy: string; setByName: string | null; setterFriend: string | null; closedBy: string | null; closerName: string | null; closerFriend: string | null };
+
+/**
+ * Pure: the grant row with the setter's and closer's names as the viewer may see them. At a pod-less table a player the
+ * viewer is not friends with (unfriended since the table was set) reads by initials, as their seat does (readiness F1).
+ */
+export function grantNamesSeen<T extends GrantNames>(row: T, viewerId: string): T {
+  const seen = (userId: string | null, name: string | null, friend: string | null) =>
+    userId === null || name === null ? name : seatDisplayName({ podId: row.podId, userId, friend, displayName: name }, viewerId);
+  return { ...row, setByName: seen(row.setBy, row.setByName, row.setterFriend), closerName: seen(row.closedBy, row.closerName, row.closerFriend) };
 }
 
 const viewerFriend = alias(friendLinks, "viewer_friend");
@@ -362,7 +381,8 @@ async function readTable<R = null>(
   // never leave this function).
   const seatDecks = new Map<number, string>();
   const done = await db.transaction(async (tx): Promise<{ view: TableView; also: R } | null> => {
-    const [table] = await tableGrantQuery(viewerId, tableId, tx);
+    const [granted] = await tableGrantQuery(viewerId, tableId, tx);
+    const table = granted && grantNamesSeen(granted, viewerId);
     if (!table) return null;
     const rows = await readSeats(viewerId, tableId, tx);
     const [seen] = await tx.execute<{ seen_at: Date }>(sql`
@@ -578,7 +598,8 @@ export async function loadClosedTable(viewerId: string, tableId: unknown): Promi
 export async function loadClosedTableWith<R>(viewerId: string, tableId: unknown, also: (tx: Tx) => Promise<R>): Promise<{ closed: ClosedTable; also: R } | null> {
   if (!isUuid(tableId)) return null;
   const read = await db.transaction(async (tx) => {
-    const [table] = await tableGrantQuery(viewerId, tableId, tx, true);
+    const [granted] = await tableGrantQuery(viewerId, tableId, tx, true);
+    const table = granted && grantNamesSeen(granted, viewerId);
     if (!table) return null;
     return { table, rows: await readSeats(viewerId, tableId, tx), loggedAt: await loggedFromTableIn(tx, viewerId, tableId), games: await tableGamesIn(tx, viewerId, tableId), also: await also(tx) };
   }, { isolationLevel: "repeatable read" });
