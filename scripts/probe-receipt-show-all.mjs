@@ -18,6 +18,7 @@ import { requireEnv } from "./lib/env.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, SUMMARY_LONG } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "SUMMARY_LONG"]);
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
+if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 {
   const u = new URL(BASE);
@@ -85,7 +86,8 @@ try {
       // The deck box is the heading's nearest section; the page wraps the boxes in a section of its own.
       const box = page.getByRole("heading", { name: /^No longer to buy\b/i }).locator("xpath=ancestor::section[1]");
       check(w.name, "the No longer to buy deck box draws", (await box.count()) === 1, `boxes ${await box.count()}`);
-      const rows = box.locator("ul > li");
+      // Direct rows of the box's own list only, so a row that nests a list of its own never inflates the count.
+      const rows = box.locator(":scope > ul > li");
       const button = box.getByRole("button", { name: /^Show all/ });
       check(w.name, `the box shows ${PREVIEW} rows before Show all`, (await rows.count()) === PREVIEW, `rows ${await rows.count()}`);
       check(w.name, "Show all is inside the box", (await button.count()) === 1);
@@ -97,7 +99,7 @@ try {
         const foot = el.parentElement;
         const afterList = !!list && (list.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
         const footTop = foot && foot !== section ? getComputedStyle(foot).borderTopWidth : "";
-        const noteInFoot = !!foot && foot.textContent.trim().length > el.textContent.trim().length;
+        const noteInFoot = !!foot && foot !== section && foot.parentElement === section && !!foot.querySelector(":scope > p")?.textContent.trim();
         return { afterList, footTop, noteInFoot, listHoldsIt: !!list?.contains(el) };
       });
       check(w.name, "Show all follows the row list", placement.afterList && !placement.listHoldsIt);
