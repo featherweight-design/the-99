@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play this deck on the Games tab</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF6FAE}a:hover{color:#FF9AC6}
+</style>
+</helmet>
+<div style="width:2288px;height:1140px;box-sizing:border-box;padding:48px 56px 56px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Deck › Games tab · C5 · renamed from Play this deck · the tab's panel drawn alone, under the shipped deck header and tabs</span>
+<h1 style="margin:0;font:700 28px 'Chakra Petch',sans-serif;color:#E6E8F0">Track a game sits beside the log, where the result comes back</h1>
+</div>
+<div style="display:flex;gap:48px;align-items:flex-start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">No games yet · phone</span>
+<img src="art/r2-g-empty-390.webp" alt="Empty Games tab with Log your first game and Track a game" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Under Log your first game, full width, at its height. Side by side from md.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Four games · phone</span>
+<img src="art/r2-g-full-390.webp" alt="Games summary box with Log a game and Track a game side by side" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">The summary box's action cell holds both, half each. Opening the log form hides Track a game while the form spans the row.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Four games · desktop 1300</span>
+<img src="art/r2-g-full-1300.webp" alt="Desktop Games summary box with Log a game above Track a game, the same size" style="width:1300px;height:500px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Stacked in the fourth cell, both the cell's full width and the log button's 44px: one fill, one hairline. It opens Who's playing with this deck in your seat.</figcaption>
+</figure>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2288,"height":1140}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

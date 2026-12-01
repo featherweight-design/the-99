@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A game without a table</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FF6FAE}a:hover{color:#FF9AC6}
+</style>
+</helmet>
+<div style="width:2606px;height:1180px;box-sizing:border-box;padding:48px 56px 56px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">/play · C1, C6, C7 · after Who's playing · phone 390 and desktop 1180 (the tracker draws a desktop as a tablet)</span>
+<h1 style="margin:0;font:700 28px 'Chakra Petch',sans-serif;color:#E6E8F0">Seated players carry their deck's art; everything after Start is the shipped tracker</h1>
+</div>
+<div style="display:flex;gap:48px;align-items:flex-start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C1 · Setup</span>
+<img src="art/r2-q-setup-phone.webp" alt="Setup with the seated players and a Players row with Change" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">The map holds who Who's playing seated. One new row, Players: their faces and Change, which reopens the sheet.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Play · phone</span>
+<img src="art/r2-q-play-phone.webp" alt="Phone play surface: friends' panels with their decks' art, a guest's plain panel" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Colin and Maya play the decks picked for them. Sam, a guest, gets the shipped plain panel with no "no deck" label.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">C6 · Result</span>
+<img src="art/r2-q-result-phone.webp" alt="Result: You win, Log this game, Rematch, Back to Home" style="width:390px;height:844px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Meta reads 4 players where a table prints its pod. A guest's row shows initials. Log this game opens your deck's Games tab with Colin and Maya across the table; Back goes to Home.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1180px;flex:none">
+<span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#FF6FAE">Play · desktop or tablet</span>
+<img src="art/r2-q-play-tablet.webp" alt="Tablet layout of the same game: four panels around the strip" style="width:1180px;height:820px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="font-size:13px;line-height:1.55;color:#959AAD">Started from Home on desktop or an iPad, the same game in the shipped tablet layout.</figcaption>
+</figure>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2606,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
