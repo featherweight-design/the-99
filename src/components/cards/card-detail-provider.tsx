@@ -861,10 +861,10 @@ export function CardDetailProvider({
   // Bumped by every open and close, which is what abandons a read still in flight.
   const feedComboRead = useRef(0);
   const reopenAsCard = useRef<((oracleId: string, opts: { opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string }) => void) | null>(null);
-  const openFeedCombo = useCallback((oracleId: string, variantId: string, added: string | undefined, opener: HTMLElement | null | undefined) => {
+  const openFeedCombo = useCallback((oracleId: string, variantId: string, added: string | undefined, opener: HTMLElement | null | undefined, allowMissing: boolean) => {
     const mine = ++feedComboRead.current;
     setFeedComboReading(true);
-    getComboSheet(variantId).then(
+    getComboSheet(variantId, allowMissing).then(
       (combo) => {
         if (feedComboRead.current !== mine) return;
         setFeedComboReading(false);
@@ -897,7 +897,7 @@ export function CardDetailProvider({
       oracleId: string,
       list?: readonly Sibling[],
       atPrinting?: (PreferredPrinting & { imageUri?: string | null; backImageUri?: string | null; scryfallId?: string }) | null,
-      opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added?: string }; view?: "fits"; onComboClosed?: () => void },
+      opts?: { door?: boolean; art?: string | null; opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string; comboOnly?: { added?: string; missing?: boolean }; view?: "fits"; onComboClosed?: () => void },
     ) => {
       warmCardModal();
       // Every open restates where it lands, so an older ask for Find a deck never outlives it.
@@ -909,7 +909,7 @@ export function CardDetailProvider({
         const focused = document.activeElement;
         const opener = opts && "opener" in opts ? opts.opener : focused instanceof HTMLElement && focused !== document.body ? focused : null;
         feedComboClosed.current = opts.onComboClosed ?? null;
-        openFeedCombo(oracleId, opts.comboVariantId, opts.comboOnly.added, opener);
+        openFeedCombo(oracleId, opts.comboVariantId, opts.comboOnly.added, opener, opts.comboOnly.missing === true);
         return;
       }
       // The control this open came from, for the modal to hand focus back to. Set on every open, so an opener that
@@ -1220,10 +1220,13 @@ export function CardDetailProvider({
   );
   const editedId = editing?.card.oracleId ?? null;
   const editedSiblings = editing?.siblings;
+  const prepared = useRef(false);
   const reopenEdited = useCallback(() => {
     if (editedId === null) return;
-    // Dropped without a re-read: the card is read again by the open below, after the write.
-    evict(editedId, { reread: false });
+    // Dropped without a re-read: the card is read again by the open below, after the write. Not when `prepareEdited` already did
+    // both, which would drop the entry it just filed.
+    if (!prepared.current) evict(editedId, { reread: false });
+    prepared.current = false;
     // `opener: null`: the control that held focus now is inside the edit sheet this reopens from, which is gone by the close.
     open(editedId, editedSiblings, undefined, { opener: null });
   }, [editedId, editedSiblings, evict, open]);
@@ -1343,6 +1346,16 @@ export function CardDetailProvider({
     [prefetchCard, comboScope, comboCommanders, file],
   );
 
+  // The card read for the reopen, taken while the edit sheet is still up on `Saving…`: the host awaits this before it closes the
+  // sheet, so the details come back from the cache in the same pass instead of after a pause with nothing on screen. Best effort:
+  // a prefetch yields to a read already running and a failed one files nothing, which leaves `reopenEdited` to read it as before.
+  const prepareEdited = useCallback(async () => {
+    if (editedId === null) return;
+    // Dropped without a re-read: the card is read again below, after the write.
+    evict(editedId, { reread: false });
+    prepared.current = true;
+    await prefetch(editedId);
+  }, [editedId, evict, prefetch]);
   const sessionActive =
     card !== null || shownPending !== null || held !== null || comboSheet !== null || feedCombo !== null || feedComboReading || fitsFor !== null || editing !== null;
   const openOracleId = card?.oracleId ?? null;
@@ -1772,7 +1785,7 @@ export function CardDetailProvider({
       ) : null}
       {editing ? (
         <Suspense fallback={null}>
-          <EditCopiesHost key={editing.n} card={editing.card} onReopen={reopenEdited} onDone={doneEditing} />
+          <EditCopiesHost key={editing.n} card={editing.card} onPrepare={prepareEdited} onReopen={reopenEdited} onDone={doneEditing} />
         </Suspense>
       ) : null}
      </ChangeDoorContext.Provider>

@@ -781,7 +781,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
 
   return (
     <>
-      <OpenCardSync siblings={siblings} siblingIds={siblingIds} listKey={listKey} mirror={mirror} />
+      <OpenCardSync siblings={siblings} siblingIds={siblingIds} listKey={listKey} mirror={mirror} combos={combosSide !== null} />
       <FilterBar
         colorOptions={colorOptions}
         shown={combosSide ? (comboShown ?? 0) : sorted.length}
@@ -895,11 +895,17 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
  * The two jobs that follow the card on screen: keep the modal's paging order and the URL in step with
  * the list. A leaf of its own, so a swipe re-renders this and nothing else on the page.
  */
-function OpenCardSync({ siblings, siblingIds, listKey, mirror }: {
+function OpenCardSync({ siblings, siblingIds, listKey, mirror, combos }: {
   siblings: readonly Sibling[];
   siblingIds: readonly string[];
   listKey: string;
   mirror: (openId: string | null) => void;
+  /**
+   * The combos view is up, not this list: a card opened there pages through its own combo's pair, so the list may not
+   * re-file itself as the modal's order. Left on, an owned piece of a combo sat in the list and the modal paged through
+   * the whole collection ("837 of 2,926").
+   */
+  combos: boolean;
 }) {
   const { setSiblings, close: closeDetail } = useCardDetailActions();
   const openOracleId = useCardDetailSelect((s) => s.openOracleId);
@@ -925,10 +931,10 @@ function OpenCardSync({ siblings, siblingIds, listKey, mirror }: {
   useEffect(() => {
     const listMoved = lastListKey.current !== listKey;
     lastListKey.current = listKey;
-    if (openOracleId === null) return;
+    if (openOracleId === null || combos) return;
     if (openInList) setSiblings(siblings);
     else if (listMoved) closeDetail();
-  }, [siblings, listKey, openOracleId, openInList, setSiblings, closeDetail]);
+  }, [siblings, listKey, openOracleId, openInList, setSiblings, closeDetail, combos]);
 
   useEffect(() => {
     mirror(openInList ? openOracleId : null);

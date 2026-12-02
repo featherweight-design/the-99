@@ -157,6 +157,7 @@
     "probe:tracker-dice-throw": "node scripts/probe-tracker-dice-throw.mjs",
     "probe:back-label": "node scripts/probe-back-label.mjs",
     "probe:combo-root": "node scripts/probe-combo-root.mjs",
+    "probe:combo-presses": "node scripts/probe-combo-presses.mjs",
     "probe:tracker-sheet-seats": "node scripts/probe-tracker-sheet-seats.mjs",
     "probe:tracker-life-tap": "node scripts/probe-tracker-life-tap.mjs",
     "probe:tracker-layout-parity": "node scripts/probe-tracker-layout-parity.mjs",

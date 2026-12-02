@@ -250,7 +250,7 @@ export function CombosView({
   const open = (pair: CollectionComboPair, opener: HTMLElement, view?: "fits") => {
     // Find a deck looks for a home for the card the reader holds; on Own one that is never the missing piece.
     const target = view && pair.missingId === pair.a.oracleId ? pair.b : pair.a;
-    detail.open(target.oracleId, undefined, undefined, { art: target.imageUri, opener, ...(view ? { view } : comboRootOpenOpts(pair.variantId)) });
+    detail.open(target.oracleId, undefined, undefined, { art: target.imageUri, opener, ...(view ? { view } : comboRootOpenOpts(pair.variantId, !!pair.missingId)) });
   };
   const count = (s: ComboSide) => (counts ? copy.count(counts[s].count, counts[s].floor) : null);
   return (
@@ -290,7 +290,7 @@ export function CombosView({
       ) : (
         <ul className="m-0 mt-[14px] grid list-none gap-[12px] p-0" style={wide ? { gridTemplateColumns: "repeat(auto-fill, minmax(520px, 1fr))" } : undefined}>
           {pairs.slice(0, n).map((p) => (
-            <PairCard key={p.variantId} pair={p} side={side} isNew={newVariantId === p.variantId} wide={wide} onOpen={(pr, el) => open(pr, el)} onOpenPiece={(pc, el) => detail.open(pc.oracleId, undefined, undefined, { art: pc.imageUri, opener: el })} onFind={(pr, el) => open(pr, el, "fits")} />
+            <PairCard key={p.variantId} pair={p} side={side} isNew={newVariantId === p.variantId} wide={wide} onOpen={(pr, el) => open(pr, el)} onOpenPiece={(pc, el) => detail.open(pc.oracleId, [p.a, p.b].map((x) => ({ oracleId: x.oracleId, name: x.name, imageUri: x.imageUri })), undefined, { art: pc.imageUri, opener: el })} onFind={(pr, el) => open(pr, el, "fits")} />
           ))}
         </ul>
       )}

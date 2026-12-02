@@ -25,12 +25,13 @@ const r = collectionEditCopy.remove;
 const card = { oracleId: "o", name: "Sol Ring", imageUri: null };
 const onReopen = vi.fn();
 const onDone = vi.fn();
+const onPrepare = vi.fn(async () => {});
 
-const mount = () => render(<EditCopiesHost card={card} onReopen={onReopen} onDone={onDone} />);
+const mount = () => render(<EditCopiesHost card={card} onPrepare={onPrepare} onReopen={onReopen} onDone={onDone} />);
 const close = (res: EditResult) => act(async () => sheetClose(res));
 
 beforeEach(() => {
-  for (const f of [settle, onReopen, onDone, announce, arm, saved]) f.mockClear();
+  for (const f of [settle, onReopen, onDone, onPrepare, announce, arm, saved]) f.mockClear();
   settle.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -59,9 +60,28 @@ describe("the Edit copies host", () => {
     onReopen.mockImplementationOnce(() => void order.push("reopen"));
     await close({ saved: { entryId: "e1", removed: false, total: 6, copiesRemoved: 5 } });
     expect(order).toEqual(["toast", "settle", "reopen"]);
+    expect(onPrepare).toHaveBeenCalledTimes(1);
     expect(arm).toHaveBeenCalledTimes(1); // the countdown starts once the sheet has closed
     expect(saved).toHaveBeenCalledTimes(1); // and the place head re-reads its totals
     expect(announce).toHaveBeenCalledWith({ entryId: "e1", removed: false, text: c.saved("Sol Ring", 6) });
+  });
+
+  it("keeps the sheet up until the card has been read again, and only then closes it and reopens", async () => {
+    mount();
+    let finish: () => void = () => {};
+    onPrepare.mockImplementationOnce(() => new Promise<void>((resolve) => void (finish = resolve)));
+    await close({ saved: { entryId: "e1", removed: false, total: 6, copiesRemoved: 5 } });
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+    expect(onReopen).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onReopen).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing for a card it removed", async () => {
+    mount();
+    await close({ saved: { entryId: "e2", removed: true, total: 0, copiesRemoved: 5 } });
+    expect(onPrepare).not.toHaveBeenCalled();
   });
 
   it("does not reopen a card it removed, and its toast names the copies", async () => {
