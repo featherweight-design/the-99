@@ -10,22 +10,7 @@
 // sharing that geometry is the point.
 
 import type { ReactNode } from "react";
-
-/** Three hairline diamonds, the same rotated square the end-of-ranking rule
-    draws on /commanders, so every full-stop there is furniture of one family.
-    Decorative: the heading below says the same thing in words. */
-function DiamondRule() {
-  return (
-    <div className="flex gap-[7px]" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="block h-[10px] w-[10px] rotate-45 border border-solid border-[color:var(--border-strong)]"
-        />
-      ))}
-    </div>
-  );
-}
+import { DiamondRule } from "./diamond-rule";
 
 /** The shared shape: rule, heading, one sentence, and at most two affordances.
     The buttons stack full-width at 48px on the phone and sit side by side at

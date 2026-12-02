@@ -31,6 +31,23 @@ const headline = () => within(screen.getByTestId("read-card")).getByRole("headin
 
 const NOW_FOR_SEATS = new Date("2026-10-16T20:00:00Z");
 
+describe("Rule 0 table titles (collection refresh P2, board P2-Rule0)", () => {
+  it("draws the live title at the page-title size, 22 then 28 from xl", () => {
+    render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} />);
+    const cls = screen.getByRole("heading", { level: 1 }).className;
+    expect(cls).toContain("text-[22px]");
+    expect(cls).toContain("xl:text-[28px]");
+    cleanup();
+  });
+  it("draws the closed title at the notice size, 21 then 24 from md", () => {
+    render(<TableClosed closed={{ tableId: "table-1", viewerDeckId: VIEWER_DECK_ID, podName: named("Thursday night"), setBy: named("Colin"), how: { kind: "morning", at: NOW }, faces: [], loggedAt: null, games: [], viewerDeckName: "Deck", pastKept: false, endedAt: new Date("2026-11-20T11:00:00Z") }} />);
+    const cls = screen.getByRole("heading", { level: 1 }).className;
+    expect(cls).toContain("text-[21px]");
+    expect(cls).toContain("md:text-[24px]");
+    cleanup();
+  });
+});
+
 describe("TableBody", () => {
   it("draws Seats for the setter alone (README §3)", () => {
     render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} />);

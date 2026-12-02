@@ -38,6 +38,15 @@ describe("ErrorNotice", () => {
     expect(screen.getByRole("link", { name: copy.home }).getAttribute("href")).toBe("/");
   });
 
+  it("draws the diamond rule over the heading, as the notices do (collection refresh P2)", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(<ErrorNotice boundary="page" error={thrown("x")} retry={() => {}} />);
+    const rule = container.querySelector("[data-diamond-rule]");
+    expect(rule?.querySelectorAll(":scope > span.rotate-45").length).toBe(3);
+    const heading = screen.getByRole("heading", { level: 1, name: copy.heading });
+    expect(rule!.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("retries on a press", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const retry = vi.fn();

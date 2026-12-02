@@ -69,7 +69,7 @@ export function TableClosed({ closed }: { closed: ClosedTable }) {
             );
           })}
         </div>
-        <h1 className="m-0 font-display text-[22px] font-bold">{copy.title}</h1>
+        <h1 className="m-0 font-display text-[21px] font-bold md:text-[24px]">{copy.title}</h1>
         <p className="m-0 text-[14.5px] leading-[1.6] text-[color:var(--fg-muted)] [text-wrap:pretty]">
           <PersonText text={body} />
         </p>

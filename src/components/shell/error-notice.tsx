@@ -7,6 +7,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../ui/empty-state";
+import { DiamondRule } from "../ui/diamond-rule";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { shellCopy } from "../../lib/copy/shell";
 import { reportCopy } from "../../lib/copy/report";
@@ -64,6 +65,8 @@ export function ErrorNotice({
 
   return (
     <EmptyState className="flex-1 min-h-[400px] md:min-h-[480px] p-[40px]">
+      {/* Collection refresh P2: the app's empty mark (ZeroState's three hairline diamonds) over the heading, where the 404 has its numeral. */}
+      <div className="mb-[16px]"><DiamondRule /></div>
       <EmptyStateTitle className="text-[21px] md:text-[24px]">{copy.heading}</EmptyStateTitle>
       <EmptyStateBody className="text-[13.5px] md:text-[15px] max-w-[380px] mt-[10px] mb-0">
         {copy.body}

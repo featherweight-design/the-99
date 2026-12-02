@@ -1,6 +1,6 @@
 // The /credits page as drawn: balance cells, the pack offers (one column, a second pack included), every Buy outcome
 // saying something visible, and the O4 page with no offers section.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { packOffers, creditsPageCopy } from "../../lib/copy/credits-page";
 import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-model";
@@ -42,6 +42,26 @@ describe("the page", () => {
     expect(screen.getByText("Oct 2")).toBeTruthy();
     expect(screen.getByText("$5.31")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Receipt/ })).toBeTruthy();
+  });
+
+  it("collection refresh P2: Purchase history is a deck box named by its band, with the refunds line and the legal links in its foot", () => {
+    render(<CreditsView suggestedV2={false} model={model({ allowance: allowance({ pack: 40 }), history: [row] })} ret={null} />);
+    const box = screen.getByRole("region", { name: creditsPageCopy.hist.title });
+    const list = box.querySelector("ul");
+    const refunds = screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").startsWith(creditsPageCopy.refunds.before));
+    expect(list && box.contains(list)).toBe(true);
+    expect(box.contains(refunds)).toBe(true);
+    // The foot band follows the rows, and carries the legal links with the refunds line.
+    expect(list!.compareDocumentPosition(refunds) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(refunds.parentElement!.querySelectorAll("a").length).toBeGreaterThan(0);
+    expect(within(box).getByRole("link", { name: /^Terms/ })).toBeTruthy();
+    expect(within(box).getByRole("link", { name: /^Privacy/ })).toBeTruthy();
+  });
+
+  it("collection refresh P2: the offers head carries Home's accent diamond", () => {
+    render(<CreditsView suggestedV2={false} model={model({ allowance: allowance({ pack: 40 }), history: [row] })} ret={null} />);
+    const head = screen.getByRole("heading", { level: 2, name: /Get more credits/ });
+    expect(head.querySelector(":scope > span[aria-hidden='true'].rotate-45")).toBeTruthy();
   });
 
   it("the sub follows the reader's Suggested changes v2 switch (a v2 run over 10 changes uses 2 credits)", () => {

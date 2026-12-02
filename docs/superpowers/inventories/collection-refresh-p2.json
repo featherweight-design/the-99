@@ -1,0 +1,40 @@
+{
+  "feature": "Collection refresh part 2: notices, credits, deck import (boards P2-Notices, P2-Credits, P2-DeckImport)",
+  "clearAbout": true,
+  "note": "Needs PAYMENTS_ENABLED on for the account (an app-wide flag_overrides row on a scratch branch of local-dev), or /credits is a 404. Rule 0's tables and the error notice have no reachable fixture; unit tests pin them.",
+  "rows": [
+    {
+      "id": "offline",
+      "label": "/offline: the centered notice with the diamond rule",
+      "view": "src/app/offline/page.tsx",
+      "steps": [{ "goto": "/offline", "wait": "h1:visible", "settle": 1500 }]
+    },
+    {
+      "id": "unsubscribe",
+      "label": "/unsubscribe (no token: the broken-link outcome)",
+      "view": "src/app/unsubscribe/page.tsx",
+      "steps": [{ "goto": "/unsubscribe", "wait": "h1:visible", "settle": 1500 }]
+    },
+    {
+      "id": "credits",
+      "label": "/credits: title, Get more credits head",
+      "view": "src/components/credits/credits-head.tsx",
+      "steps": [{ "goto": "/credits", "wait": "#credits-history", "settle": 3000 }]
+    },
+    {
+      "id": "credits-history",
+      "label": "/credits: Purchase history box, refunds line and legal links in its foot",
+      "view": "src/components/credits/history.tsx",
+      "steps": [
+        { "goto": "/credits", "wait": "#credits-history", "settle": 3000 },
+        { "scrollTo": "[aria-labelledby='credits-history']", "settle": 500 }
+      ]
+    },
+    {
+      "id": "deck-import",
+      "label": "/decks/import: the entry",
+      "view": "src/components/decks/import-entry.tsx",
+      "steps": [{ "goto": "/decks/import", "wait": "h2:visible", "settle": 3000 }]
+    }
+  ]
+}

@@ -328,12 +328,12 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
       className={
         compact
           ? "w-full"
-          : "p-[16px_18px_24px] md:mx-auto md:w-full md:max-w-[760px] md:p-[44px_48px]"
+          : "p-[20px_16px_28px] md:mx-auto md:w-full md:max-w-[760px] md:p-[44px_48px]"
       }
     >
       {!compact && (
         <>
-          <h2 className="font-display font-bold text-[20px] md:text-[28px] m-0 text-[color:var(--fg)]">
+          <h2 className="m-0 font-display text-[22px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[28px]">
             {copy.entry.heading}
           </h2>
           <p className="mt-[3px] md:mt-[4px] font-mono text-[10px] text-[color:var(--fg-faint)] md:font-sans md:text-[14px] md:text-[color:var(--fg-muted)]">
@@ -509,7 +509,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
       </p>
       <div className="hidden md:grid md:grid-cols-2 md:gap-[24px] md:mt-[26px] md:pt-[20px] md:border-t md:border-[color:var(--border)]">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.16em] uppercase mb-[7px] text-[color:var(--fg-faint)]">
+          <p className="font-mono text-[10px] tracking-[0.06em] uppercase mb-[7px] text-[color:var(--fg-faint)]">
             {copy.entry.aboutWhatComesHeading}
           </p>
           <p className="text-[13px] leading-[1.6] text-[color:var(--fg-body)]">
@@ -517,7 +517,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
           </p>
         </div>
         <div>
-          <p className="font-mono text-[10px] tracking-[0.16em] uppercase mb-[7px] text-[color:var(--fg-faint)]">
+          <p className="font-mono text-[10px] tracking-[0.06em] uppercase mb-[7px] text-[color:var(--fg-faint)]">
             {copy.entry.aboutFailureHeading}
           </p>
           <p className="text-[13px] leading-[1.6] text-[color:var(--fg-body)]">
@@ -536,7 +536,7 @@ function ParsingBlock() {
   // A faked bar would report a number nothing measured, so the indeterminate
   // dots stand in until a streaming API exists. Escalated to Design.
   return (
-    <div className="flex-1 flex flex-col items-center justify-center text-center p-[16px_18px_24px] md:p-[34px_48px]">
+    <div className="flex-1 flex flex-col items-center justify-center text-center p-[20px_16px_28px] md:p-[34px_48px]">
       <Crown tone="page" pulse className="mb-[18px] md:mb-[12px]" />
       <h2 className="font-display font-bold text-[17px] md:text-[19px] m-0 text-[color:var(--fg)]">
         {copy.parsing.heading}
