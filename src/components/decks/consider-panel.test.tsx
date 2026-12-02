@@ -523,6 +523,12 @@ describe("ConsiderPanel — a role at or over target (small items 11, item 2)", 
   });
 });
 
+// The sort is the app's order menu: press the trigger, then the option.
+function pickSort(option: string) {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${addPanelCopy.consider.sortLabel}:`) }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: option }));
+}
+
 describe("ConsiderPanel — sort", () => {
   it("reorders within a shelf without regrouping it", () => {
     mount({
@@ -534,14 +540,10 @@ describe("ConsiderPanel — sort", () => {
     const names = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 
     expect(names()[0]).toContain("Expensive");
-    fireEvent.change(screen.getByRole("combobox", { name: /sort suggestions/i }), {
-      target: { value: "cheapest" },
-    });
+    pickSort(addPanelCopy.consider.sortCheapest);
     expect(names()[0]).toContain("Cheap");
 
-    fireEvent.change(screen.getByRole("combobox", { name: /sort suggestions/i }), {
-      target: { value: "edhrec" },
-    });
+    pickSort(addPanelCopy.consider.sortEdhrec);
     expect(names()[0]).toContain("Expensive");
   });
 
@@ -554,9 +556,7 @@ describe("ConsiderPanel — sort", () => {
         suggestion({ name: "Known", inclusionPct: 5 }),
       ],
     });
-    fireEvent.change(screen.getByRole("combobox", { name: /sort suggestions/i }), {
-      target: { value: "edhrec" },
-    });
+    pickSort(addPanelCopy.consider.sortEdhrec);
     expect(screen.getAllByRole("listitem")[0].textContent).toContain("Known");
   });
 });
@@ -802,7 +802,7 @@ describe("ConsiderPanel — panel states", () => {
 
     mount({ degraded: true });
     expect(screen.queryByText(/you already own/i)).toBeNull();
-    expect(screen.getByRole("combobox", { name: /sort suggestions/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(`^${addPanelCopy.consider.sortLabel}:`) })).toBeInTheDocument();
   });
 });
 

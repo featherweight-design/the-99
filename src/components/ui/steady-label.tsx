@@ -15,7 +15,7 @@ export function SteadyLabel({ children, hold }: { children: ReactNode; hold: rea
   return (
     <span
       data-hold={hold.filter(Boolean).join("\n")}
-      className="inline-block whitespace-nowrap text-center after:invisible after:block after:h-0 after:overflow-hidden after:whitespace-pre after:content-[attr(data-hold)]"
+      className="inline-block whitespace-nowrap text-center align-top after:invisible after:block after:h-0 after:overflow-hidden after:whitespace-pre after:content-[attr(data-hold)]"
     >
       {children}
     </span>

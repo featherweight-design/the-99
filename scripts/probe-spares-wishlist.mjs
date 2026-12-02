@@ -69,8 +69,9 @@ for (const vp of VIEWPORTS) {
   const box = await presses.first().boundingBox();
   check("the press is a 26px box", Math.abs(box.height - 26) <= 1.5 && box.width < 80, `${box.width}x${box.height}`);
   check("the meta row names the key", (await page.locator("body").innerText()).includes("friend has a spare"));
-  const sort = page.getByRole("combobox", { name: "Sort" });
-  check(wide ? "desktop Sort has Friends' spares" : "phone has no Sort", wide ? (await sort.locator("option", { hasText: "Friends\u2019 spares" }).count()) === 1 : (await sort.count()) === 0 || !(await sort.isVisible()));
+  const sort = page.getByRole("button", { name: /^Sort:/ });
+  const friendsRow = page.getByRole("menuitemradio", { name: "Friends\u2019 spares" });
+  check(wide ? "desktop Sort has Friends' spares" : "phone has no Sort", wide ? (await sort.click(), (await friendsRow.count()) === 1 && (await page.keyboard.press("Escape"), true)) : (await sort.count()) === 0 || !(await sort.isVisible()));
   if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/wishlist-spares-rest-${vp.width}.png` });
   await presses.first().click();
   const dialog = page.getByRole("dialog");
@@ -82,7 +83,8 @@ for (const vp of VIEWPORTS) {
   if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/wishlist-spares-${vp.width}.png` });
   await page.keyboard.press("Escape");
   if (wide) {
-    await sort.selectOption("friends");
+    await sort.click();
+    await friendsRow.click();
     await page.waitForTimeout(300);
     const first = page.locator("[data-testid='wishlist-tile']").first();
     check("Friends' spares puts a press first", (await first.locator("[data-testid='wishlist-spare-press']").count()) === 1);

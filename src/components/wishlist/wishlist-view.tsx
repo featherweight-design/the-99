@@ -26,6 +26,7 @@ import type { WishlistTileLine } from "../../lib/wishlist/tile-line";
 import { Parts, WISHLIST_TILE_SHELL, WishlistTileFace, wishlistCaptionText } from "./wishlist-tile";
 import { CartOffer, groupTiles, WISHLIST_FOLD_KEY, WishlistBoxBand } from "./wishlist-groups";
 import { DeckBox } from "../decks/deck-box";
+import { OrderMenu } from "../decks/deck-sort-menu";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -41,6 +42,12 @@ export type WishlistViewTile = { oracleId: string; name: string; imageUri: strin
 export type WishlistViewNotice = { oracleId: string; name: string; collectedAt: string };
 
 type Sort = "newest" | "name" | "friends";
+const SORT_ORDER: readonly Sort[] = ["newest", "name", "friends"];
+const SORT_LABELS: Readonly<Record<Sort, string>> = {
+  newest: copy.page.sort.newest,
+  name: copy.page.sort.name,
+  friends: copy.page.sort.friends,
+};
 
 export function WishlistView({
   tiles: served,
@@ -124,23 +131,22 @@ export function WishlistView({
         <div className="flex items-center gap-[12px] px-[14px] pt-[14px] md:px-[34px] md:pt-[18px]">
           <WishlistSearch onOpenChange={setSearching} onWant={onWant} onFailure={onFailure} />
           {tiles.length > 0 && (
-            // The pill reads `Sort: Newest ▾`; the native select lies transparent over it and takes the press.
-            <label className="relative ml-auto hidden h-[44px] flex-none cursor-pointer items-center gap-[10px] rounded-[9px] border border-solid border-[color:var(--surface-raised)] bg-[color:var(--surface-raised)] px-[16px] text-[14.5px] font-medium text-[color:var(--fg)] focus-within:border-[color:var(--accent)] md:inline-flex">
-              <span aria-hidden>
-                {copy.page.sort.lead} {sort === "name" ? copy.page.sort.name : copy.page.sort.newest}
-              </span>
-              <span aria-hidden>▾</span>
-              <select
-                aria-label={copy.page.sort.label}
+            // The pill reads `Sort: Newest ▾` and opens the app's order menu.
+            <div className="ml-auto hidden flex-none md:block">
+              <OrderMenu
                 value={sort}
-                onChange={(e) => setSort(e.target.value as Sort)}
-                className="absolute inset-0 h-full w-full cursor-pointer appearance-none border-0 bg-transparent opacity-0"
-              >
-                <option value="newest">{copy.page.sort.newest}</option>
-                <option value="name">{copy.page.sort.name}</option>
-                {hasFriend && <option value="friends">{copy.page.sort.friends}</option>}
-              </select>
-            </label>
+                order={hasFriend ? SORT_ORDER : SORT_ORDER.filter((k) => k !== "friends")}
+                labels={SORT_LABELS}
+                triggerLabel={(label) => `${copy.page.sort.lead} ${label}`}
+                heading={copy.page.sort.label}
+                onChange={setSort}
+                pill={{
+                  trigger:
+                    "inline-flex h-[44px] cursor-pointer items-center gap-[10px] rounded-[9px] border border-solid border-[color:var(--surface-raised)] bg-[color:var(--surface-raised)] px-[16px] text-[14.5px] font-medium text-[color:var(--fg)] focus-visible:border-[color:var(--accent)]",
+                  menu: "right-0",
+                }}
+              />
+            </div>
           )}
         </div>
 

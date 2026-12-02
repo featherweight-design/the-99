@@ -16,6 +16,7 @@
 // only menu the Decks frames specify.
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Chevron } from "../ui/chevron";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { DECK_SORT_LABELS, DECK_SORT_ORDER, type DeckSort } from "../../lib/decks/sort";
 
@@ -63,6 +64,7 @@ export function OrderMenu<T extends string>({
   onChange,
   wideFrom = "chassis",
   action,
+  pill,
 }: {
   value: T;
   order: readonly T[];
@@ -75,6 +77,9 @@ export function OrderMenu<T extends string>({
   wideFrom?: "chassis" | "md";
   /** An optional last row, past a hairline, in the menu's roving focus. */
   action?: OrderMenuAction;
+  /** A labelled pill at every width, for a surface with no filter chassis: the caller's trigger classes (its
+   *  size and place in its own row) and the menu's anchor classes. The trigger reads `triggerLabel` and a chevron. */
+  pill?: { trigger: string; menu: string };
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -157,12 +162,21 @@ export function OrderMenu<T extends string>({
         // wrapping, which decision 18 forbids outright — so compact draws the
         // glyph alone in a 44px square and wide draws the full label at 32px.
         aria-label={triggerLabel(labels[sort])}
-        className={wideFrom === "md" ? TRIGGER_MD : TRIGGER_CHASSIS}
+        className={pill ? pill.trigger : wideFrom === "md" ? TRIGGER_MD : TRIGGER_CHASSIS}
       >
-        <span aria-hidden className={wideFrom === "md" ? "md:hidden" : "min-[1000px]:hidden"}>⇅</span>
-        <span aria-hidden className={wideFrom === "md" ? "hidden md:inline" : "hidden min-[1000px]:inline"}>
-          {triggerLabel(labels[sort])}
-        </span>
+        {pill ? (
+          <>
+            {triggerLabel(labels[sort])}
+            <Chevron open={open} />
+          </>
+        ) : (
+          <>
+            <span aria-hidden className={wideFrom === "md" ? "md:hidden" : "min-[1000px]:hidden"}>⇅</span>
+            <span aria-hidden className={wideFrom === "md" ? "hidden md:inline" : "hidden min-[1000px]:inline"}>
+              {triggerLabel(labels[sort])}
+            </span>
+          </>
+        )}
       </button>
 
       {open && (
@@ -170,7 +184,7 @@ export function OrderMenu<T extends string>({
           id={menuId}
           role="menu"
           aria-label={heading}
-          className="absolute right-0 top-full z-20 mt-[6px] w-[186px] overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]"
+          className={`absolute top-full z-20 mt-[6px] w-[186px] ${pill ? pill.menu : "right-0"} overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}
         >
           {order.map((option, i) => (
             <button
