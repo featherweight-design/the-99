@@ -22,6 +22,7 @@ import { invoiceReceiptUrlFor, readReturn, receiptUrlFor } from "../../lib/payme
 import { isInvoiceId, type ReturnRead } from "../../lib/payments/return-rule";
 import { stripeClient } from "../../lib/payments/stripe";
 import { requestFlags } from "../../lib/flags/request";
+import { captureServerError } from "../../lib/sentry/capture";
 import { isUuid } from "../../lib/uuid";
 
 /**
@@ -55,9 +56,9 @@ export async function buyPackAction(packId: unknown, actionId: unknown): Promise
   try {
     return await createPackCheckout(stripe, { userId, email: email.emailAddress, packId, actionId: actionId as string });
   } catch (error) {
-    // A fixed line: a Stripe or driver error's message can carry ids.
-    const type = (error as { type?: unknown })?.type;
-    console.error(`[checkout] failed${typeof type === "string" && /^Stripe\w+$/.test(type) ? ` (${type})` : ""}`);
+    // A fixed line: a Stripe or driver error's message can carry ids. Sentry gets the site tag and the Stripe class only.
+    console.error(`[checkout] failed${stripeType(error)}`);
+    captureServerError("checkout-pack", error);
     return { ok: false, reason: "failed" };
   }
 }
@@ -88,6 +89,7 @@ export async function buyPlanAction(planId: unknown, actionId: unknown): Promise
     return await createPlanCheckout(stripe, { userId, email: email.emailAddress, planId, actionId: actionId as string });
   } catch (error) {
     console.error(`[checkout] plan failed${stripeType(error)}`);
+    captureServerError("checkout-plan", error);
     return { ok: false, reason: "failed" };
   }
 }

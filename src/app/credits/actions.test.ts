@@ -15,7 +15,9 @@ const m = vi.hoisted(() => ({
   purchaseBlocked: vi.fn(),
   setPlanCancelling: vi.fn(),
   openCardPortal: vi.fn(),
+  captureServerError: vi.fn(),
 }));
+vi.mock("../../lib/sentry/capture", () => ({ captureServerError: m.captureServerError }));
 vi.mock("../../lib/payments/plan-manage", () => ({ setPlanCancelling: m.setPlanCancelling, openCardPortal: m.openCardPortal }));
 vi.mock("../../lib/payments/blocked", () => ({ purchaseBlocked: m.purchaseBlocked }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
@@ -89,6 +91,8 @@ describe("buyPackAction", () => {
     m.createPackCheckout.mockRejectedValue(Object.assign(new Error("No such customer: cus_secret"), { type: "StripeInvalidRequestError" }));
     expect(await buyPackAction("pack40", ACTION)).toEqual({ ok: false, reason: "failed" });
     expect(log).toHaveBeenCalledWith("[checkout] failed (StripeInvalidRequestError)");
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("checkout-pack", expect.objectContaining({ type: "StripeInvalidRequestError" }));
     log.mockRestore();
   });
 });
@@ -139,6 +143,16 @@ describe("buyPlanAction", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     m.createPlanCheckout.mockRejectedValueOnce(Object.assign(new Error("cus_1 broke"), { type: "StripeAPIError" }));
     expect(await buyPlanAction("monthly", ACTION)).toEqual({ ok: false, reason: "failed" });
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("checkout-plan", expect.objectContaining({ type: "StripeAPIError" }));
+  });
+
+  it("reports nothing for the outcomes that are not failures", async () => {
+    m.createPlanCheckout.mockResolvedValueOnce({ ok: false, reason: "already" });
+    await buyPlanAction("monthly", ACTION);
+    m.purchaseBlocked.mockResolvedValueOnce(true);
+    await buyPlanAction("monthly", ACTION);
+    expect(m.captureServerError).not.toHaveBeenCalled();
   });
 });
 
