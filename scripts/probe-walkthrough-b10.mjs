@@ -24,7 +24,6 @@ const WIDTHS = [
   { label: 1300, viewport: { width: 1300, height: 900 } },
   { label: 390, viewport: { width: 390, height: 844 } },
 ];
-const TOLERANCE = 1.5;
 
 let failures = 0;
 function report(label, ok, detail) {
