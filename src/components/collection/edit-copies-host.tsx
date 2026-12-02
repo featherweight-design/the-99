@@ -54,7 +54,13 @@ export function EditCopiesHost({
     }
     // The card is read BEFORE the sheet goes (the settle above is what makes that read the saved one): closing first left the
     // reader on the list for the length of the read, then the details arrived. A failed read is the reopen's to repeat.
-    if (fresh && !saved.removed) await onPrepare().catch(() => undefined);
+    if (fresh && !saved.removed) {
+      try {
+        await onPrepare();
+      } catch {
+        // silent-catch: expected: offline: a failed early read leaves the reopen to read the card itself.
+      }
+    }
     setSheet(false);
     armEditToast();
     // The head keeps its totals in state of its own: it re-reads them, as it does after an Add.
