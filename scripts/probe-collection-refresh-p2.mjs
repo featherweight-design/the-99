@@ -129,6 +129,8 @@ async function credits(page, w) {
     return {
       title: parseFloat(cs(h1).fontSize),
       boxNamed: !!box && box.contains(band),
+      // A deck box draws its own frame; the bare section it replaced drew none.
+      boxFramed: !!box && parseFloat(cs(box).borderTopWidth) >= 1,
       rowInset: row ? parseFloat(cs(row).paddingLeft) : null,
       refundsInBox: !!refunds,
       heads: heads.length,
@@ -139,7 +141,7 @@ async function credits(page, w) {
     };
   });
   check(w.name, `/credits: title ${w.phone ? 22 : 28}px`, near(m.title, w.phone ? 22 : 28), `${m.title}`);
-  check(w.name, "/credits: Purchase history is a box named by its own band", m.boxNamed);
+  check(w.name, "/credits: Purchase history is a framed box named by its own band", m.boxNamed && m.boxFramed);
   check(w.name, "/credits: the refunds line sits inside the history box", m.refundsInBox);
   if (!w.phone && m.rowInset !== null) check(w.name, "/credits: history rows inset 16", near(m.rowInset, 16), `${m.rowInset}`);
   check(w.name, "/credits: section heads carry Home's ◆", m.heads > 0 && m.headsDiamond, `heads ${m.heads}`);
