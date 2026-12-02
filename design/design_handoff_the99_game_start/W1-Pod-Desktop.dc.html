@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Who's playing with a pod, after (desktop)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="D">
+<div class="rail"><img src="/_blob/c9e2fa87223c28981eedfbc5a7af32af" alt=""></div>
+<div class="hmain">
+<img class="cut" src="/_blob/397b434000ba94370c60af10e01d799d" alt="" width="1238" height="85">
+<div class="hcols">
+<div class="hcl"><img class="cut" src="/_blob/d9934ba966e2677555ebe2e6592f321f" alt="" width="849" height="463"></div>
+<img class="cut" src="/_blob/d1456027c8646d209b09fc7b91ce9e3f" alt="" width="316" height="343">
+</div>
+</div>
+<div class="scrim"></div>
+<section class="sheet" role="dialog" aria-label="Who’s playing?">
+<div class="sh"><h2>Who’s playing?</h2><button class="cl" aria-label="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="ss">Pick your friends, or add anyone else by name. The tracker seats 2 to 6.</p>
+<div class="sb">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span class="podl">Play as a pod</span>
+<div class="pods" role="group" aria-label="Play as a pod">
+<button class="pod on" type="button" aria-pressed="true"><span class="fs" aria-hidden="true"><i><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""></i><i><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""></i><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i></span>Commander Club</button>
+<button class="pod" type="button" aria-pressed="false"><span class="fs" aria-hidden="true"><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i><i>C</i></span>Tuesday Brew</button>
+</div>
+<p class="podn">Seats the pod and plays at <b>Commander Club’s</b> Rule 0 table, so the pod picks decks there.</p>
+</div>
+<div class="wt" role="group" aria-label="Who is playing">
+<button class="wb" role="checkbox" aria-checked="true" aria-disabled="true"><span class="sa on"><img src="/_blob/2222026d29d183536443deef9b36bb24" alt=""><span class="ck on"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.4 5.8 10 11 4"/></svg></span></span><span class="wn">You</span><span class="wsub">5 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="true"><span class="sa on"><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""><span class="ck on"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.4 5.8 10 11 4"/></svg></span></span><span class="wn">Colin</span><span class="wsub">4 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="true"><span class="sa on"><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""><span class="ck on"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.4 5.8 10 11 4"/></svg></span></span><span class="wn">Peter</span><span class="wsub">6 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="true"><span class="sa on"><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""><span class="ck on"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.4 5.8 10 11 4"/></svg></span></span><span class="wn">Max</span><span class="wsub">3 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="false"><span class="sa"><span class="ini">C</span><span class="ck"></span></span><span class="wn">Chris</span><span class="wsub">2 decks</span></button>
+</div>
+<button class="guest" type="button"><span class="pl" aria-hidden="true">+</span><span><b>Playing with someone not on The 99?</b><br>Seat them by name.</span></button>
+</div>
+<div class="sf"><span class="mt">4 seated</span><button class="acc" type="button">Next: the table</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1300,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
