@@ -94,19 +94,32 @@ describe("What's new on Home", () => {
     expect(screen.getByText(feedCopy.home.newCount(1), { exact: false })).toBeInTheDocument();
   });
 
-  it("rings the next ✕ (2px accent, radius 8) even after a pointer press", async () => {
+  it("styles the next ✕'s ring as a 2px accent with radius 8, and a keyboard press carries it there", async () => {
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { cb(0); return 0; });
     render(<WhatsNew feed={feed([view(1), view(2)])} now={NOW} />);
+    const first = screen.getByRole("button", { name: plain(d.aria(titleOf(1))) });
     const second = screen.getByRole("button", { name: plain(d.aria(titleOf(2))) });
     expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-[8px]", "focus-visible:outline-transparent", "focus-visible:shadow-[0_0_0_2px_var(--accent)]"]));
     // A transparent outline, never none: forced-colors mode drops the shadow and paints the outline in a system color.
     expect(second.className).not.toContain("focus-visible:outline-none");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(d.aria(titleOf(1))) })); });
+    // A keyboard press leaves the pressed ✕ :focus-visible; the ring rides a marker, since a scripted focus does not match it.
+    const matches = vi.spyOn(first, "matches").mockImplementation((q: string) => q === ":focus-visible");
+    await act(async () => { fireEvent.click(first); });
     expect(document.activeElement).toBe(second);
-    // The ring rides a marker, since :focus-visible does not match after a pointer press; blur clears it.
     expect(second).toHaveAttribute("data-ring");
     expect(second.className.split(/\s+/)).toContain("data-[ring]:shadow-[0_0_0_2px_var(--accent)]");
     act(() => { second.blur(); });
+    expect(second).not.toHaveAttribute("data-ring");
+    matches.mockRestore();
+    raf.mockRestore();
+  });
+
+  it("moves focus to the next ✕ without the ring after a pointer press", async () => {
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => { cb(0); return 0; });
+    render(<WhatsNew feed={feed([view(1), view(2)])} now={NOW} />);
+    const second = screen.getByRole("button", { name: plain(d.aria(titleOf(2))) });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: plain(d.aria(titleOf(1))) })); });
+    expect(document.activeElement).toBe(second);
     expect(second).not.toHaveAttribute("data-ring");
     raf.mockRestore();
   });

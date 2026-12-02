@@ -2,8 +2,8 @@
 // The Theme field (Help me choose, HANDOFF §2 field 3): the picked themes as chips, then a text
 // input that filters the vocabulary. An ARIA combobox over a multiselectable listbox: the input
 // keeps focus throughout, the arrows move the active option, and Enter toggles it. Picking does
-// not close the list, since picking more than one is the point, and it keeps the typed text so the
-// next theme of the same search is one press away. Escape, or a press outside the field and its list, clears the
+// not close the list, since picking more than one is the point, and it clears the typed text, so
+// the list is whole again for the next theme; removing a chip leaves the text alone. Escape, or a press outside the field and its list, clears the
 // text and closes the list (`useSearchDismiss`).
 //
 // The phone's list is not drawn in the handoff; it is the same list, full width under the field.
@@ -46,9 +46,15 @@ export function ThemePicker({
     setOpen(false);
   });
 
-  // A pick keeps the search it came from, so the next theme of the same search is one press away.
-  const toggle = (slug: string) =>
-    onChange(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
+  // A pick clears the search it came from (walkthrough 5.5): the chip says what was chosen, and the list is whole again.
+  const toggle = (slug: string) => {
+    const adding = !value.includes(slug);
+    onChange(adding ? [...value, slug] : value.filter((s) => s !== slug));
+    if (adding) {
+      setQuery("");
+      setActive(0);
+    }
+  };
 
   const activeIndex = Math.min(active, Math.max(0, shown.length - 1));
   const optionId = (i: number) => `${listId}-o${i}`;

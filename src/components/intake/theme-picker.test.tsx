@@ -26,22 +26,22 @@ const options = () => screen.queryAllByRole("option").filter((o) => !o.closest("
 
 // One rule for every pick-from-a-list field (DECK INPUT UX, Hugh 2026-10-12).
 describe("the Theme picker", () => {
-  it("keeps the typed text after a pick and the list open on the same matches", () => {
+  it("clears the typed text after a pick and leaves the list open on every theme", () => {
     render(<Picker />);
     fireEvent.focus(field());
     fireEvent.change(field(), { target: { value: "elf" } });
     fireEvent.click(screen.getByRole("option", { name: /Elfball/ }));
     expect(screen.getAllByTestId("theme-chip").map((c) => c.textContent)).toEqual(["Elfball✕"]);
-    expect(field()).toHaveValue("elf");
-    expect(options().map((o) => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Elfball")]));
+    expect(field()).toHaveValue("");
+    expect(options().map((o) => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Elfball"), expect.stringContaining("Orcs")]));
   });
 
-  it("keeps the text on Enter's pick too", () => {
+  it("clears the text on Enter's pick too", () => {
     render(<Picker />);
     fireEvent.focus(field());
     fireEvent.change(field(), { target: { value: "orc" } });
     fireEvent.keyDown(field(), { key: "Enter" });
-    expect(field()).toHaveValue("orc");
+    expect(field()).toHaveValue("");
   });
 
   it("leaves the typed text alone when a chip is removed", () => {

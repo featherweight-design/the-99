@@ -122,6 +122,9 @@ export function stepsFor(mode: TourMode, withCredits: boolean, withInstall: bool
 export type Box = { x: number; y: number; w: number; h: number };
 export type Cutout = Box & { r: number };
 
+/** The ring's own reach past its box: the 2px line and the 6px halo (`tour-card.tsx`). */
+const RING_ROOM = 6;
+
 /** Room around the lit control and its corner: 5/14 on a slot, 4/round on the account button, 8/20 a card, 8/16 the banner. */
 const ROOM: Record<CutoutKind, { pad: number; r: number | "round" }> = {
   slot: { pad: 5, r: 14 },
@@ -134,9 +137,19 @@ const ROOM: Record<CutoutKind, { pad: number; r: number | "round" }> = {
  * `phone`: the header's account button is a 38px square inside the button's 3px pad, lit with 4px of room and a 15
  * corner; the rail's is a circle, lit round.
  */
-export function cutoutFor(rect: Box, kind: CutoutKind, phone = false): Cutout {
+export function cutoutFor(rect: Box, kind: CutoutKind, phone = false, frameW?: number): Cutout {
   const { pad, r } = kind === "account" && phone ? { pad: 1, r: 15 } : ROOM[kind];
   const box = { x: rect.x - pad, y: rect.y - pad, w: rect.w + pad * 2, h: rect.h + pad * 2 };
+  // A control at the screen's edge (the phone's Add+) would draw its ring past the edge, where it is cut off: the box
+  // gives up the room beside that edge, so the ring's halo (RING_ROOM) stays on screen.
+  if (frameW !== undefined) {
+    const left = Math.max(box.x, RING_ROOM);
+    const right = Math.min(box.x + box.w, frameW - RING_ROOM);
+    if (right > left) {
+      box.x = left;
+      box.w = right - left;
+    }
+  }
   return { ...box, r: r === "round" ? Math.min(box.w, box.h) / 2 : r };
 }
 
