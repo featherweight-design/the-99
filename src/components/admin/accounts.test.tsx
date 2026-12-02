@@ -8,6 +8,7 @@ import type { AccountRow } from "../../lib/admin/account-page-rule";
 import type { MoveResult } from "../../lib/admin/group-writes";
 import { adminMaskCopy } from "../../lib/copy/admin";
 import { adminCopy } from "../../lib/copy/admin";
+import { collectionEditCopy } from "../../lib/copy/collection-edit";
 
 let path = "/admin/accounts";
 const refresh = vi.fn();
@@ -203,7 +204,7 @@ describe("AccountsList (A1 to A3)", () => {
     expect(revealFn).toHaveBeenCalledTimes(2);
   });
 
-  it("closes the failed-Show toast on its own once its window runs out", async () => {
+  it("keeps the failed-Show toast past its window until it is closed (walkthrough 12.11)", async () => {
     revealFn.mockResolvedValue({ ok: false, error: "failed" });
     render(<AccountsList viewerId="user_2hugh" rows={ROWS} clerk="ok" month="October" env="production" />);
     vi.useFakeTimers();
@@ -212,6 +213,8 @@ describe("AccountsList (A1 to A3)", () => {
       await act(async () => fireEvent.click(within(mara).getByRole("button", { name: /Show/ })));
       expect(screen.getByRole("alert")).toBeInTheDocument();
       act(() => vi.advanceTimersByTime(30_000));
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: collectionEditCopy.toast.dismiss }));
       expect(screen.queryByRole("alert")).toBeNull();
     } finally {
       vi.useRealTimers();

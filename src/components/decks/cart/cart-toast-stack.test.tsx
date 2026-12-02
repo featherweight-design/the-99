@@ -77,7 +77,7 @@ describe("below 1224px (a phone, and a tablet from md)", () => {
     expect(screen.getByRole("alert").textContent).toContain("Again.");
   });
 
-  it("keeps its own clock across the move", () => {
+  it("stays through the move and past the toast window: a failed ask ends only when closed (walkthrough 12.11)", () => {
     vi.useFakeTimers();
     try {
       wide(false);
@@ -85,12 +85,9 @@ describe("below 1224px (a phone, and a tablet from md)", () => {
       const { rerender } = render(<SocialToast toast={failed} onDone={onDone} placement="cart" />);
       act(() => { vi.advanceTimersByTime(3000); });
       rerender(<SocialToast toast={failed} onDone={onDone} placement="center" />);
+      act(() => { vi.advanceTimersByTime(TOAST_MS * 2); });
       expect(onDone).not.toHaveBeenCalled();
-      // 3000ms were spent before the move: a clock that kept running fires at TOAST_MS in all, a reset one 3000ms later.
-      act(() => { vi.advanceTimersByTime(TOAST_MS - 3000 - 250); });
-      expect(onDone).not.toHaveBeenCalled();
-      act(() => { vi.advanceTimersByTime(250); });
-      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }

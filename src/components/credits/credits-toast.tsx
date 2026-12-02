@@ -1,6 +1,6 @@
 "use client";
 // The one toast the /credits page draws: a Buy press that did not start Checkout (an alert, centered), and a
-// failed return re-read (R6, a status with its mono detail line, bottom of the page). The shared `ToastFrame`
+// failed return re-read (R6, an alert with its mono detail line, bottom of the page). The shared `ToastFrame`
 // and its clock, as `SocialToast` uses them.
 
 import { useEffect, useRef } from "react";

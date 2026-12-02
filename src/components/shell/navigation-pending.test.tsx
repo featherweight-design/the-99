@@ -33,12 +33,11 @@ const { default: Link } = await import("next/link");
 const { NavigationPendingProvider, OVERLAY_AFTER_MS, ShellMain } = await import("./navigation-pending");
 const { usePendingReport, usePendingContentScope } = await import("./pending-report");
 const { OVERLAY_OUT_MS } = await import("./pending-overlay");
-const { use, useEffect, useLayoutEffect, useState } = await import("react");
+const { use, useEffect, useLayoutEffect, useRef, useState } = await import("react");
 const { usePendingPush } = await import("./pending-push");
 const { mirrorUrl } = await import("../../lib/url/mirror");
 const { DeckToastStackHost } = await import("../decks/deck-toast-stack");
-const { QuickAddFailedToast } = await import("../decks/quick-add-failed-toast");
-const { TOAST_MS } = await import("../collection/edit-toast");
+const { TOAST_MS, ToastFrame, useToastClock } = await import("../collection/edit-toast");
 const { createPortal } = await import("react-dom");
 const { COVERED_WITH_MAIN } = await import("./covered-layer");
 const { shellCopy: shellLoading } = await import("../../lib/copy/shell");
@@ -316,6 +315,12 @@ describe("a registered content scope", () => {
 // the loading screen, and the toast clock (which counts only while its toast can be pressed) stops with it.
 describe("the page's layers outside main", () => {
   const done = vi.fn();
+  // A success receipt: only a status toast runs a clock (walkthrough 12.11), so it is the one that can be held.
+  function DeckReceipt() {
+    const ref = useRef<HTMLDivElement>(null);
+    useToastClock(ref, true, done);
+    return <ToastFrame frameRef={ref} role="status" placement="deck" title="Saved" onDismiss={done} />;
+  }
   function DeckApp({ links, scoped = false, toast = true }: { links: string[]; scoped?: boolean; toast?: boolean }) {
     return (
       <NavigationPendingProvider>
@@ -326,7 +331,7 @@ describe("the page's layers outside main", () => {
             </Link>
           ))}
           {/* A deck toast mounts from a press, after the shell (and its stack) are drawn. */}
-          {toast ? <QuickAddFailedToast insideProps={{}} onRetry={() => {}} onDone={done} /> : null}
+          {toast ? <DeckReceipt /> : null}
         </ShellMain>
         <DeckToastStackHost />
       </NavigationPendingProvider>
@@ -354,8 +359,8 @@ describe("the page's layers outside main", () => {
     const { rerender: local } = render(<DeckApp links={["/commanders"]} toast={false} />);
     local(<DeckApp links={["/commanders"]} />);
     // The toast is in the shell's stack, not in <main>.
-    expect(stack().contains(screen.getByRole("alert"))).toBe(true);
-    expect(main().contains(screen.getByRole("alert"))).toBe(false);
+    expect(stack().contains(screen.getByText("Saved"))).toBe(true);
+    expect(main().contains(screen.getByText("Saved"))).toBe(false);
     state.pending.set("/commanders", true);
     act(() => local(<DeckApp links={["/commanders"]} />));
     act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS));

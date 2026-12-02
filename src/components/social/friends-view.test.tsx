@@ -20,6 +20,7 @@ import { FriendsView } from "./friends-view";
 import { PodsPane } from "./pods-pane";
 import { SocialToast } from "./social-toast";
 import { socialCopy } from "../../lib/copy/social";
+import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { TOAST_MS } from "../collection/edit-toast";
 import type { Friend } from "../../lib/social/access";
 import { named } from "../../lib/person-name/mint";
@@ -211,28 +212,7 @@ describe("the head", () => {
     expect(document.activeElement).toBe(search);
   });
 
-  it("a toast that replaces a hovered one, with no leave fired, still counts down", async () => {
-    vi.useFakeTimers();
-    try {
-      a.setDisplayNameAction.mockResolvedValue({ ok: false, reason: "invalid" });
-      draw();
-      for (const next of ["One", "Two"]) {
-        fireEvent.click(screen.getByRole("button", { name: "Change" }));
-        fireEvent.change(screen.getByLabelText(socialCopy.page.nameField.label), { target: { value: next } });
-        await act(async () => fireEvent.click(screen.getByRole("button", { name: socialCopy.page.nameField.save })));
-        // The first toast is hovered and then replaced: no pointer leave reaches it.
-        if (next === "One") fireEvent.pointerEnter(alert());
-      }
-      act(() => {
-        vi.advanceTimersByTime(TOAST_MS + 500);
-      });
-      expect(screen.queryByRole("alert")).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("holds the toast's window while it is hovered or holds focus, and runs it once both let go", async () => {
+  it("a failed write's toast stays past the toast window until it is closed (walkthrough 12.11)", async () => {
     vi.useFakeTimers();
     try {
       a.setDisplayNameAction.mockResolvedValue({ ok: false, reason: "invalid" });
@@ -240,23 +220,11 @@ describe("the head", () => {
       fireEvent.click(screen.getByRole("button", { name: "Change" }));
       fireEvent.change(screen.getByLabelText(socialCopy.page.nameField.label), { target: { value: "New" } });
       await act(async () => fireEvent.click(screen.getByRole("button", { name: socialCopy.page.nameField.save })));
-      const toast = alert();
-      fireEvent.pointerEnter(toast);
-      fireEvent.focus(toast);
       act(() => {
-        vi.advanceTimersByTime(TOAST_MS * 2);
+        vi.advanceTimersByTime(TOAST_MS * 3);
       });
       expect(screen.queryByRole("alert")).not.toBeNull();
-      // The pointer leaves; focus still holds it.
-      fireEvent.pointerLeave(toast);
-      act(() => {
-        vi.advanceTimersByTime(TOAST_MS * 2);
-      });
-      expect(screen.queryByRole("alert")).not.toBeNull();
-      fireEvent.blur(toast, { relatedTarget: null });
-      act(() => {
-        vi.advanceTimersByTime(TOAST_MS + 500);
-      });
+      fireEvent.click(within(alert()).getByRole("button", { name: collectionEditCopy.toast.dismiss }));
       expect(screen.queryByRole("alert")).toBeNull();
     } finally {
       vi.useRealTimers();
