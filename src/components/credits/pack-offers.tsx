@@ -22,7 +22,8 @@ export function PackOffers({ offers, onFailure, lead }: {
 }) {
   return (
     <section aria-labelledby="credits-offers" className={lead ? "md:col-span-2" : "flex flex-col md:max-w-[463px]"}>
-      <h2 id="credits-offers" className="mb-[10px] font-display text-[17px] font-semibold text-[color:var(--fg)] md:text-[19px]">{c.pack.heading}</h2>
+      {/* Collection refresh P2: Home's ◆ section head over the offer cards (tiles, so no box). */}
+      <h2 id="credits-offers" className="mb-[12px]! m-0 flex items-center gap-[9px] font-display text-[17px] leading-[1.2] font-semibold text-[color:var(--fg)]"><span aria-hidden="true" className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)]" />{c.pack.heading}</h2>
       <div className={`flex flex-col gap-[14px] ${lead ? "md:grid md:grid-cols-2 md:items-stretch md:gap-[18px]" : "flex-1"}`}>
         {/* One grid item for however many packs there are (P8), so a second pack stacks in the pack column beside the plan. */}
         <div className="flex flex-1 flex-col gap-[14px]">

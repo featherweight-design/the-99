@@ -14,7 +14,8 @@ export function CreditsHead({ suggestedV2 }: { suggestedV2: boolean | null }) {
   const sub = suggestedV2 === false ? c.sub : c.subV2;
   return (
     <div className="flex flex-col gap-[6px]">
-      <h1 className="m-0 font-display text-[26px] font-bold text-[color:var(--fg)] md:text-[30px]">{c.title}</h1>
+      {/* Collection refresh P2: the swept page title (Settings' 22, 28 from md; was 26 and 30). */}
+      <h1 className="m-0 font-display text-[22px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[28px]">{c.title}</h1>
       <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">
         <CreditsText text={`${sub} · ${c.subLink}`} />
       </span>

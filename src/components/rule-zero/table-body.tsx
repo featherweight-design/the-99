@@ -60,7 +60,7 @@ export function TableBody({
             right edge on desktop (R2 `.dph`, aligned to the end). */}
         <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-[10px] xl:gap-x-[20px] xl:border-b xl:border-b-[color:var(--border)] xl:px-[34px] xl:pb-[16px] xl:pt-[22px]">
           <BackLink className="col-start-1 mb-[6px] hidden gap-[6px] text-[13px] xl:flex" />
-          <h1 className="col-start-1 m-0 font-display text-[24px] font-bold leading-[1.2] xl:text-[30px]">{copy.title}</h1>
+          <h1 className="col-start-1 m-0 font-display text-[22px] font-bold leading-[1.2] xl:text-[28px]">{copy.title}</h1>
           <p className="col-start-1 m-0 mt-[6px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)] xl:text-[12px] xl:leading-normal">
             {view.podName === null ? (
               <PersonText text={copy.metaSetByNoPod(view.setByYou ? null : view.setBy, view.seats.length)} />

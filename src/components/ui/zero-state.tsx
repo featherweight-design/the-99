@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 /** Three hairline diamonds, the same rotated square the end-of-ranking rule
     draws on /commanders, so every full-stop there is furniture of one family.
     Decorative: the heading below says the same thing in words. */
-function DiamondRule() {
+export function DiamondRule() {
   return (
     <div className="flex gap-[7px]" aria-hidden="true">
       {[0, 1, 2].map((i) => (

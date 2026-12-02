@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { PendingReporter } from "../../components/shell/pending-reporter";
 import { PRIMARY } from "../../components/ui/button";
+import { DiamondRule } from "../../components/ui/zero-state";
 import { unsubscribePageCopy } from "../../lib/copy/emails";
 import { tokenShaped, unsubscribeByToken, type UnsubscribeOutcome } from "../../lib/flyer/launch-unsubscribe";
 import { overAnonymousLimit } from "../../lib/rate/anon";
@@ -37,11 +38,14 @@ export default async function UnsubscribePage({ searchParams }: Props) {
   const copy = unsubscribePageCopy;
   const state = copy[await outcomeFor(t)];
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[560px] flex-col justify-center gap-[12px] px-[20px] py-[40px]">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.eyebrow}</span>
-      <h1 className="m-0 font-display text-[24px] font-bold text-[color:var(--fg)]">{state.title}</h1>
-      <p className="m-0 text-[14px] text-[color:var(--fg-muted)]">{state.sub}</p>
-      <div className="mt-[8px]">
+    // Collection refresh P2: the 404 and error notice's shape (centered, the display heading at 21/24, the body at 13.5/15),
+    // with ZeroState's diamond mark and the eyebrow as a mono line under it. 16px gutter.
+    <main className="mx-auto flex min-h-screen w-full max-w-[560px] flex-col items-center justify-center px-[16px] py-[40px] text-center">
+      <DiamondRule />
+      <span className="mt-[14px] font-mono text-[11px] uppercase tracking-[0.06em] text-[color:var(--accent-text)]">{copy.eyebrow}</span>
+      <h1 className="m-0 mt-[6px] font-display text-[21px] font-bold text-[color:var(--fg)] md:text-[24px]">{state.title}</h1>
+      <p className="m-0 mt-[10px] max-w-[380px] text-[13.5px] leading-[1.6] text-[color:var(--fg-body)] md:text-[15px]">{state.sub}</p>
+      <div className="mt-[24px]">
         <Link
           href="/"
           className={`${PRIMARY} inline-flex w-fit min-h-[44px] items-center rounded-lg px-[20px] font-sans text-[14px] font-semibold`}
