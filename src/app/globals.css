@@ -1131,6 +1131,29 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
   .pending-track { height: 2px; }
 }
 
+/* Every button that is waiting says so with the busy edge (walkthrough 12.12, on #3538's rule). A button already marks
+   itself busy with `aria-busy` (a screen reader's word for it), so this one rule draws the strip for all of them rather
+   than each of ~150 call sites drawing `BusyEdge`. It is the same strip as `BusyEdge`'s (the shared `.pending-track`
+   height, `--fg-muted`, the 120ms beat before it shows, the 900ms sweep) drawn as the button's own background, which
+   clips to its corners and cannot collide with a button's `::before` or `::after` (the touch-hit pseudo-elements). A
+   button that draws `BusyEdge` itself is skipped, so no button draws two. */
+button[aria-busy="true"]:not(:has([data-busy-edge])),
+[role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
+  background-image: linear-gradient(var(--fg-muted), var(--fg-muted));
+  background-repeat: no-repeat;
+  background-size: 40% 2px;
+  background-position: -67% 100%;
+  animation: busy-edge-sweep 900ms linear 120ms infinite backwards;
+}
+@keyframes busy-edge-sweep {
+  from { background-position: -67% 100%; }
+  to { background-position: 167% 100%; }
+}
+@media (resolution >= 2dppx) {
+  button[aria-busy="true"]:not(:has([data-busy-edge])),
+  [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) { background-size: 40% 1.5px; }
+}
+
 /* The escalation screen fades in over the page it is leaving and out over the page that
    landed. Both fades are kept under reduced motion, a deliberate departure from the list below
    (escalation correction 7): a screen that cuts in and out over a whole page is a harder change
@@ -1655,6 +1678,14 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
   .anim-pending-in { animation: pending-in 0s linear 120ms both; }
   .anim-pending-pip { animation: none; opacity: 1; }
   .anim-pending-sweep { animation: none; width: 100%; }
+  /* The busy edge of a waiting button: still, full width, after the same 120ms beat. */
+  button[aria-busy="true"]:not(:has([data-busy-edge])),
+  [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
+    background-size: 100% 2px;
+    background-position: 0 100%;
+    animation: busy-edge-still 0s linear 120ms backwards;
+  }
+  @keyframes busy-edge-still { from { background-size: 0 2px; } }
   /* Loading L2's highlight band is not drawn, so the scanner's bar just sits full (the band is also hidden in markup). */
   .anim-scan-shim { animation: none; background: none; }
 

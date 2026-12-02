@@ -15,6 +15,7 @@ import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../car
 import { usePreviewRow } from "./hover-preview";
 import { ArtLayer } from "../ui/art-layer";
 import { useDeckTokens } from "./deck-tokens-context";
+import { TokenHeldToast } from "./token-held-toast";
 import { TokenRefusalToast } from "./token-refusal-toast";
 import { tokenPT } from "./tokens-shopping-view";
 import { useStoreInfo } from "../stores/store-provider";
@@ -67,22 +68,33 @@ const CONTROL = "rounded-[6px] text-[12px] disabled:opacity-60";
 export function useTokenPress() {
   const ctx = useDeckTokens();
   const [own, setOwn] = useState<{ name: string; key: number } | null>(null);
+  const [ownHeld, setOwnHeld] = useState<{ name: string; undo: () => Promise<{ ok: boolean }>; key: number } | null>(null);
   const [pending, start] = useTransition();
   const refuse = (token: { oracleId: string; name: string }) => (ctx ? ctx.refuse(token) : setOwn({ name: token.name, key: Date.now() }));
-  const press = (write: () => Promise<{ ok: boolean }>, token: { oracleId: string; name: string }) => {
+  /** `undo`, when the press is one worth taking back (the hand mark going on): a landed press then shows its receipt. */
+  const press = (write: () => Promise<{ ok: boolean }>, token: { oracleId: string; name: string }, undo?: () => Promise<{ ok: boolean }>) => {
     setOwn(null);
+    setOwnHeld(null);
     ctx?.clear(token.oracleId);
     start(async () => {
       try {
         const r = await write();
         if (!r.ok) refuse(token);
+        else if (undo) {
+          if (ctx) ctx.receive(token, undo);
+          else setOwnHeld({ name: token.name, undo, key: Date.now() });
+        }
       } catch (e) {
         captureClientError("token.press", e);
         refuse(token);
       }
     });
   };
-  const toast = own ? <TokenRefusalToast key={own.key} name={own.name} onDone={() => setOwn(null)} /> : null;
+  const toast = own ? (
+    <TokenRefusalToast key={own.key} name={own.name} onDone={() => setOwn(null)} />
+  ) : ownHeld ? (
+    <TokenHeldToast key={ownHeld.key} name={ownHeld.name} undo={ownHeld.undo} onDone={() => setOwnHeld(null)} />
+  ) : null;
   return { press, pending, toast };
 }
 
@@ -114,7 +126,7 @@ export function TokenControls({
         aria-describedby={`token-${token.oracleId}-face`}
         aria-pressed={byHand}
         aria-label={byHand ? tokensCopy.row.haveOffAria(token.name) : tokensCopy.row.haveAria(token.name)}
-        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !byHand), token)}
+        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !byHand), token, byHand ? undefined : () => setTokenHeld(deckId, token.oracleId, false))}
         // 44 on a phone, 24 from md up; regular weight until it is held.
         className={`${CONTROL} h-[44px] bg-transparent px-[8px] md:h-[24px] ${
           byHand
