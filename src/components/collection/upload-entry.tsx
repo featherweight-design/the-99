@@ -297,7 +297,7 @@ export function UploadEntry({
         {mode === "dropzone" && !noColumn ? (
           // Landing PR 7b: under the buttons and any error, the line that opens the export guides. The no-column error
           // carries its own link, so the line gives way to it.
-          <p className="m-0 w-full text-left text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
+          <p className="m-0 mt-[12px] w-full text-left text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
             {refreshCopy.firstRun.howToLead}{" "}
             <ExportGuides className={`${TOUCH_HIT_INLINE} inline cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)]`}>
               {refreshCopy.firstRun.howTo}
