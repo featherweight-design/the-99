@@ -15,6 +15,8 @@ const stub = vi.hoisted(() => ({
   apply: vi.fn(),
   receipt: vi.fn(),
   invalidate: vi.fn(),
+  later: [] as Array<() => unknown>,
+  order: [] as string[],
   editedKeys: vi.fn(async () => new Set<string>()),
   lastUpload: null as Date | null,
   built: vi.fn(async () => [] as { source: string | null; rows: unknown[] | null }[]),
@@ -25,7 +27,10 @@ vi.mock("../../db", () => ({
 }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, updateTag: () => {} }));
-vi.mock("next/server", () => ({ after: () => {} }));
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => void stub.later.push(fn) }));
+vi.mock("../../lib/collection/payload", () => ({ warmCollectionList: async () => void stub.order.push("list") }));
+vi.mock("../../lib/recs/warm", () => ({ warmCommanderScores: async () => void stub.order.push("scores") }));
+vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../../lib/collection/write", async (actual) => ({
   ...(await actual<typeof import("../../lib/collection/write")>()),
   applyCollectionChange: stub.apply,
@@ -61,6 +66,8 @@ const applied = (kind: string) => ({
 beforeEach(() => {
   stub.upload = { id: UPLOAD, userId: "user_1", confirmedAt: null, previewPayload: { pendingItems: items } };
   for (const f of [stub.apply, stub.receipt, stub.invalidate]) f.mockReset();
+  stub.later.length = 0;
+  stub.order.length = 0;
 });
 
 describe("confirmUpload", () => {
@@ -70,6 +77,13 @@ describe("confirmUpload", () => {
     stub.apply.mockResolvedValue(applied("upload_replace"));
     await confirmUpload(UPLOAD);
     expect(stub.apply.mock.calls[0][1].tokens).toEqual(tokens);
+  });
+
+  it("warms the collection list before the commander scores once the write has committed", async () => {
+    stub.apply.mockResolvedValue(applied("upload_replace"));
+    await confirmUpload(UPLOAD);
+    for (const fn of stub.later) await fn();
+    expect(stub.order).toEqual(["list", "scores"]);
   });
 
   it("refuses a mode it does not know", async () => {

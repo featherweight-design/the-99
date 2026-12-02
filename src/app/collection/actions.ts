@@ -29,6 +29,8 @@ import { loadDeckBuyRows } from "../../lib/decks/availability-query";
 
 import { aggregatePendingItems, totalQuantity, type PendingItem } from "../../lib/collection/pending";
 import { warmCommanderScores } from "../../lib/recs/warm";
+import { warmCollectionList } from "../../lib/collection/payload";
+import { readerStoreForPage } from "../../lib/stores/preference";
 import {
   COLLECTION_FILE_MAX_BYTES,
   COLLECTION_FILE_MAX_LABEL,
@@ -516,7 +518,13 @@ export async function confirmUpload(
   // Warm the new collection's scores without blocking the upload response. If this
   // is cut short by the route's max duration, the read path recomputes on first
   // visit — the warm is an optimisation, never a correctness requirement.
-  after(() => warmCommanderScores(userId, env));
+  //
+  // The collection list goes FIRST and the scores after it: the next press is "View your
+  // collection", which reads the list, and the two warms on one database slowed each other.
+  after(async () => {
+    await warmCollectionList(userId, await readerStoreForPage(userId, env));
+    await warmCommanderScores(userId, env);
+  });
 }
 
 /**

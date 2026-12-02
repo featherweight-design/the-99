@@ -88,3 +88,21 @@ export async function loadCollectionList(userId: string, store: Store = "manapoo
     return { cards: error.cards, pricesFailed: error.pricesFailed, comboPairCount: error.comboPairCount };
   }
 }
+
+/**
+ * Fills `userId`'s `/collection` list entry, for a collection write to run in `after()`. Every
+ * collection write drops the entry (`revalidateUserLists`), and the first read after an upload is
+ * the "View your collection" press on the summary: with nothing warm it pays the whole rebuild
+ * (`loadBrowseCards`) inside the navigation, behind a spinner, while the commander warm started by
+ * the same write competes for the same database.
+ *
+ * An optimisation, never a correctness requirement: a failure or a cut-short run leaves the entry
+ * empty and the first visit rebuilds it, as before.
+ */
+export async function warmCollectionList(userId: string, store: Store): Promise<void> {
+  try {
+    await loadCollectionList(userId, store);
+  } catch {
+    // Swallow: the visit's own read is the correctness backstop.
+  }
+}
