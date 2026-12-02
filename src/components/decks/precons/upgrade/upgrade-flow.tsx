@@ -22,7 +22,8 @@ import type { SuggestedChangesPress } from "../../suggested-changes-run";
 import { picksOf, type UpgradeActionDeps } from "./upgrade-lines";
 import { markUpgradeSeenAction, pickUpgradeLineAction, upgradeSetBracketAction } from "../../../../lib/precons/upgrade/actions";
 import { CreditsText } from "../../../ui/credits-text";
-import { SheetGrabber } from "../../../ui/sheet-grabber";
+import { useSheetDrag } from "../../../ui/sheet-drag";
+import { GRAB_AREA, SheetGrabber } from "../../../ui/sheet-grabber";
 import { captureClientError } from "../../../../lib/sentry/capture-client";
 import { IntroStep } from "./intro-step";
 import { BracketStep, CommanderStep, StrategyStep, type UpgradeArt } from "./pick-steps";
@@ -125,6 +126,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialogA11y(dialog, leave, { initialFocusRef: closeRef });
   const inertRef = useInertWhileOpen(true);
+  const drag = useSheetDrag(true, leave);
   const visible = useVisualViewportFrame();
 
   const index = step === "intro" ? -1 : steps.indexOf(step);
@@ -261,9 +263,10 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
+        style={drag.style}
         className="anim-sheet-in-phone relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]"
       >
-        <SheetGrabber className="pt-0" />
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
         <div className="flex flex-none items-start justify-between gap-[12px]">
           <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
             {stage === "history" && <button type="button" onClick={() => setHistory(false)} className="min-h-[44px] w-fit cursor-pointer border-0 bg-transparent p-0 text-left font-sans text-[12.5px] font-medium text-[color:var(--accent-text)] md:min-h-0">{copy.history.backLink}</button>}
