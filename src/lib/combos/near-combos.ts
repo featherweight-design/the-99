@@ -291,7 +291,7 @@ export type CardComboOther = {
   decks: HoldingDeck[];
   /** The where-line, `state` with its decks and, for `notOwned`, its buy tag's figure. */
   where: CardComboWhere;
-  /** The catalog's art, for the piece's plate in the combo detail (`cards.image_uri`). */
+  /** The piece's plate art in the combo detail: the catalog's (`cards.image_uri`) as shaped, the owned printing once `withOwnedPieceArt` has run. */
   imageUri: string | null;
   /** One of the scoped deck's commanders: the line's faint `commander` tag. */
   isCommander: boolean;
@@ -541,8 +541,9 @@ export function keptInDeckScope(
 }
 
 /**
- * Each listed piece drawn with the printing the reader owns (the opening printing for one they do not), the art the
- * card details open it on, in place of the catalog's one arbitrary printing (`cards.image_uri`). The combo sheet
+ * Each listed piece drawn with the printing the reader owns in the Collection (the opening printing for one they do
+ * not), in place of the catalog's one arbitrary printing (`cards.image_uri`). A deck's own pin is not read here: the
+ * card is opened with no deck id, so a piece a deck pins to another printing still draws the Collection's. The combo sheet
  * draws the opened card from its own row and every other piece from here, so a sheet opened from the Collection
  * showed the catalog Vito beside the Exquisite Blood the reader owns. Only the URL changes: no field, no row.
  * Fail-soft: `chainArt` answers an empty map on a failed read and every piece keeps its catalog art.
