@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One game-start experience</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.M{width:880px;box-sizing:border-box;padding:44px 48px 48px;background:#14110E;color:#EDE6D8;font-family:"IBM Plex Sans",sans-serif}
+.M .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#CF8745}
+.M h1{font-family:"Cinzel",serif;font-size:34px;margin:8px 0 6px}
+.M .lede{margin:0 0 22px;font-size:15px;line-height:1.6;color:#C0B8A6}
+.M h2{font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#A59C89;margin:26px 0 12px}
+.M ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.M li{display:grid;grid-template-columns:36px 1fr;gap:4px 12px;padding:14px 18px;border-radius:12px;background:#1E1A15;box-shadow:inset 0 0 0 1px #2B241B}
+.M li>b{grid-row:1 / 3;font-family:"IBM Plex Mono",monospace;font-size:12px;color:#CF8745;padding-top:3px}
+.M li h3{font-family:"IBM Plex Sans",sans-serif;font-size:15.5px;font-weight:600;margin:0}
+.M li p{margin:0;font-size:14px;line-height:1.6;color:#C0B8A6}
+.M .flow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.M .fb{padding:14px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px #3A3229;font-size:13.5px;line-height:1.6;color:#C0B8A6}
+.M .fb b{display:block;color:#EDE6D8;font-weight:600;margin-bottom:4px}
+.M .q{padding:14px 18px;border-radius:12px;box-shadow:inset 0 0 0 1px #494037;font-size:14px;line-height:1.6;color:#C0B8A6;display:flex;flex-direction:column;gap:8px}
+.M .q b{color:#EDE6D8}
+</style>
+</helmet>
+<div class="M">
+<span class="k">Design round · 4.6</span>
+<h1>One game-start experience</h1>
+<p class="lede">Every game starts from the same Who’s playing sheet, and every game that ends with your deck lands in Game to log on Home the moment it ends.</p>
+
+<div class="flow">
+<div class="fb"><b>Today</b>Home’s Play a game and deck details’ Track a game already open the same Who’s playing sheet. A pod’s Rule 0 table opens that sheet from Friends › Pods. Game to log reads only results saved to a table, and only once the table has ended (closed, or 6 am). A game with only guests never shows there. A game with friends shows the next morning. Start a new game on the result throws away a game that was never logged.</div>
+<div class="fb"><b>After</b>One sheet for all three starts. Rule 0 is a pod choice inside the sheet, not a question. Every tracker game saves its result, and Game to log lists it as soon as it ends, from any start. Unlogged games have one state everywhere: a row in Game to log, until it’s logged, dismissed or its week runs out.</div>
+</div>
+
+<h2>The six items</h2>
+<ol>
+<li><b>1</b><h3>Starts converge on Who’s playing</h3><p>Home, deck details and a pod table all open the shipped sheet. A new Pods row sits above the tiles. Pick a pod and its members are seated, and Next goes to that pod’s Rule 0 table, so the game is the pod’s. Leave it unpicked and the game is a friends game, as shipped.</p></li>
+<li><b>2</b><h3>Pods › Rule 0 stays where it is</h3><p>Friends › Pods › Rule 0 is unchanged and is still where you set a table ahead of game night. The sheet’s Pods row leads to that same table, so there is one Rule 0 path with two doors.</p></li>
+<li><b>3</b><h3>Game to log shows games from every start</h3><p>A Rule 0 table game, a friends game and a game with only guests all show, as soon as the result is saved. There’s no wait for the table’s morning. The week to log stays as shipped.</p></li>
+<li><b>4</b><h3>Ended but not logged</h3><p>The result keeps Log this game, Rematch and Start a new game (#3594). Start a new game no longer drops the game: it moves to Game to log, and the shipped toast says so as the sheet opens.</p></li>
+<li><b>5</b><h3>Rows that tell themselves apart</h3><p>Each row adds the start time and who played (faces and names), beside the result, pod and your deck with your place. The count stays in the kicker, and past four games Show N more opens the rest in place. The one-game card uses the same lines.</p></li>
+<li><b>6</b><h3>Logging one row</h3><p>A logged game leaves the card. The count drops, and when one game is left the card turns into the one-game card. Nothing stays behind that looks unlogged.</p></li>
+</ol>
+
+<h2>Open questions, with a recommendation each</h2>
+<div class="q">
+<span><b>Q1. Rule 0: a question at the start, or a pod choice?</b> Recommend the pod choice in the sheet. A yes/no question adds a step to every game, and most games aren’t pod games.</span>
+<span><b>Q2. One game: keep the seat tiles, or show a single row?</b> Recommend keeping the shipped tiles, with the same text lines as a row (time, pod, deck). The card stays easy to read, and the lines match.</span>
+<span><b>Q3. List games played only with guests?</b> Recommend yes. They are games on your deck too. This needs engineering to save a result for a game with no friends seated.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

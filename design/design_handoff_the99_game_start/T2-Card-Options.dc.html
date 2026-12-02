@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game to log card options</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.T{width:2540px;box-sizing:border-box;background:#0B0A09;display:flex;flex-direction:column;gap:60px;font-family:"IBM Plex Sans",sans-serif}
+.orow{display:flex;flex-direction:column;gap:14px}
+.oname{font-family:"IBM Plex Sans",sans-serif;font-size:22px;font-weight:600;color:#EDE6D8;height:30px}
+.oname small{font-weight:400;font-size:16px;color:#A59C89;margin-left:12px}
+.trow{display:flex;gap:40px}
+.tcol{display:flex;flex-direction:column;gap:10px;width:390px}
+.tname{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.08em;color:#C0B8A6;height:20px}
+.T .kk{color:var(--accent-text)}
+/* B: Quiet. No art wash, the plain card border; accent stays on the kicker, the winner ring and Log */
+.T .hc.ob{border-color:var(--border-strong);background:var(--surface-rail)}
+.T .hc.ob .wash{display:none}
+/* C: Outline. No art wash; the accent border stays on a flat surface */
+.T .hc.oc{background:var(--surface)}
+.T .hc.oc .wash{display:none}
+</style>
+</helmet>
+<div class="T">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+<div class="orow">
+<span class="oname">{{o.name}}<small>{{o.sub}}</small></span>
+<div class="trow">
+<sc-for list="{{o.themes}}" as="t" hint-placeholder-count="6">
+<div class="tcol">
+<span class="tname">{{t.name}}</span>
+<div class="P" style="{{t.vars}}">
+<img class="cut" src="{{t.head}}" alt="" width="390" height="206">
+<div class="hb">
+<section class="hc lg {{o.cls}}" aria-label="Games to log · 5">
+<div class="wash" aria-hidden="true"><img src="/_blob/2222026d29d183536443deef9b36bb24" alt=""><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></div>
+<span class="kk z">Games to log · 5</span>
+<div class="rows">
+<div class="gr"><a class="gl" href="#" aria-label="Log Commander Club’s game, Dec 2 at 10:52 pm"><span class="wf"><img src="/_blob/2222026d29d183536443deef9b36bb24" alt=""></span><span class="gt"><b>You won</b><small>Commander Club · Dec 2 · 10:52 pm</small><span class="who"><span class="fs" aria-hidden="true"><i><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""></i><i><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""></i><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i></span><em>Colin, Peter, Max</em></span><span>Sai Thopters, 1st</span></span><span class="go">Log</span></a><button class="x" aria-label="Dismiss Commander Club’s game, Dec 2 at 10:52 pm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="gr"><a class="gl" href="#" aria-label="Log Commander Club’s game, Dec 2 at 9:31 pm"><span class="wf"><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""></span><span class="gt"><b>Colin won</b><small>Commander Club · Dec 2 · 9:31 pm</small><span class="who"><span class="fs" aria-hidden="true"><i><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""></i><i><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""></i><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i></span><em>Colin, Peter, Max</em></span><span>Sai Thopters, 2nd</span></span><span class="go">Log</span></a><button class="x" aria-label="Dismiss Commander Club’s game, Dec 2 at 9:31 pm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="gr"><a class="gl" href="#" aria-label="Log this game, Nov 29 at 4:15 pm"><span class="wf"><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></span><span class="gt"><b>Max won</b><small>Nov 29 · 4:15 pm</small><span class="who"><span class="fs" aria-hidden="true"><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i><i>C</i></span><em>Max, Chris</em></span><span>Sai Thopters, 3rd</span></span><span class="go">Log</span></a><button class="x" aria-label="Dismiss this game, Nov 29 at 4:15 pm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="gr"><a class="gl" href="#" aria-label="Log this game, Nov 28 at 8:05 pm"><span class="wf"><img src="/_blob/2222026d29d183536443deef9b36bb24" alt=""></span><span class="gt"><b>You won</b><small>Nov 28 · 8:05 pm</small><span class="who"><span class="fs" aria-hidden="true"><i>S</i></span><em>Sam (guest)</em></span><span>Sai Thopters, 1st</span></span><span class="go">Log</span></a><button class="x" aria-label="Dismiss this game, Nov 28 at 8:05 pm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<button class="more" type="button">Show 1 more</button>
+</div>
+</section>
+</div>
+<img class="cut" src="{{t.rest}}" alt="" width="390" height="265">
+<img class="tabbar" src="{{t.tab}}" alt="">
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2540,"height":2874}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = [
+      ["Low Sun", "--bg:#14110E;--surface:#1E1A15;--surface-rail:#1A1611;--surface-sunken:#18140F;--surface-raised:#211D18;--elevated:#29241F;--border:#2B241B;--border-strong:#3A3229;--border-dashed:#494037;--fg:#EDE6D8;--fg-body:#C0B8A6;--fg-muted:#A59C89;--fg-faint:#948B78;--accent:#CF8745;--accent-text:#CF8745;--warning:#DEAA29", "8211e55d36906e5a51f7e8f35b65b29f", "1fcd08c6cef6f8961b893295e2872cc8", "47c7d6ddc2ce3cff39b59c20a4773bca"],
+      ["Neon Rain", "--bg:#0E0F14;--surface:#16181F;--surface-rail:#12141B;--surface-sunken:#101219;--surface-raised:#191B22;--elevated:#20222A;--border:#181C26;--border-strong:#262A35;--border-dashed:#343843;--fg:#E6E8F0;--fg-body:#B1B6C7;--fg-muted:#959AAD;--fg-faint:#84899B;--accent:#FF4D9A;--accent-text:#FF4D9A;--warning:#E0913C", "fec195ad1693e348ae075330eafd55da", "54015580070f2be6841abb492321e247", "a1af743b452d6d8e28b6a308b6df198f"],
+      ["Canopy", "--bg:#0E1310;--surface:#171E19;--surface-rail:#121814;--surface-sunken:#101512;--surface-raised:#1A221C;--elevated:#212A23;--border:#1D2620;--border-strong:#2C3830;--border-dashed:#3B4A3F;--fg:#E0E7DE;--fg-body:#B6C2B3;--fg-muted:#98A695;--fg-faint:#879383;--accent:#A3C445;--accent-text:#A3C445;--warning:#E0913C", "673df0a037e1db89cfaf9f7c6136bef5", "c7af7cc9fc0803653e53aa1f8f1b100e", "24129852d53816449ae777eeaf53a6c0"],
+      ["Oil Haze", "--bg:#0D0B0E;--surface:#151317;--surface-rail:#110F13;--surface-sunken:#100E12;--surface-raised:#18161A;--elevated:#1E1C20;--border:#19161C;--border-strong:#262329;--border-dashed:#332F36;--fg:#E4E2E6;--fg-body:#B5B2BB;--fg-muted:#9A96A0;--fg-faint:#87838D;--accent:#52827A;--accent-text:#5D8E85;--warning:#E0913C", "00f0aa354cd7a2f077502c365d4d8e92", "0c27ad80214b259015eff582226ec917", "3920432f13a0fc87a3d55f1625363ea0"],
+      ["Witching Hour", "--bg:#120E17;--surface:#1B1821;--surface-rail:#15121B;--surface-sunken:#131018;--surface-raised:#1F1C25;--elevated:#26232C;--border:#241D30;--border-strong:#342C41;--border-dashed:#443C52;--fg:#E4DEEE;--fg-body:#B9B2C5;--fg-muted:#9C95A8;--fg-faint:#8F899B;--accent:#AE88E6;--accent-text:#AE88E6;--warning:#E0913C", "deb8ec8d0e2c2f85625405530a10f801", "8eb77b57e84e7553ae6344569d4ddce8", "cd6adcabc6b6570a65e58dd229a92807"],
+      ["First Frost", "--bg:#121217;--surface:#1E1F26;--surface-rail:#181920;--surface-sunken:#16171D;--surface-raised:#22232B;--elevated:#2D2E35;--border:#1A1F2B;--border-strong:#2E3340;--border-dashed:#424755;--fg:#C6D2D3;--fg-body:#B3C0C2;--fg-muted:#95A4A6;--fg-faint:#8A999B;--accent:#6C97DB;--accent-text:#6C97DB;--warning:#E0913C", "fa249a402ed69b062af83455625a4da3", "57b9abc4f9f2c6688743d42da88ae1cf", "67b75e00586ed1a51ea2ca80c5364c5b"]
+    ];
+    const themes = T.map(([name, vars, h, r, tb]) => ({ name, vars, head: "/_blob/" + h, rest: "/_blob/" + r, tab: "/_blob/" + tb }));
+    return { opts: [
+      { name: "A · As shipped", sub: "Art wash behind the rows, accent border", cls: "", themes },
+      { name: "B · Quiet", sub: "No wash, plain border. Accent only on the kicker, winner ring and Log", cls: "ob", themes },
+      { name: "C · Outline", sub: "No wash, accent border kept on a flat surface", cls: "oc", themes }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

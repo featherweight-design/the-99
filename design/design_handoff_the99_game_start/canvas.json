@@ -1,0 +1,30 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-02T21:40:00Z"},"title":"One game-start experience","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":880,"h":1180,"title":"Main · the round on one page"},
+"L0-Before-Phone.dc.html":{"x":0,"y":1500,"w":390,"h":844,"title":"Game to log · BEFORE (shipped)"},
+"L1-After-Phone.dc.html":{"x":470,"y":1500,"w":390,"h":844,"title":"5 · Several games · AFTER"},
+"L2-One-Phone.dc.html":{"x":940,"y":1500,"w":390,"h":844,"title":"5 · One game · AFTER"},
+"L3-Logged-Phone.dc.html":{"x":1410,"y":1500,"w":390,"h":844,"title":"6 · After logging one · AFTER"},
+"L0-Before-Desktop.dc.html":{"x":0,"y":2464,"w":1300,"h":900,"title":"Game to log · BEFORE (shipped)"},
+"L1-After-Desktop.dc.html":{"x":1380,"y":2464,"w":1300,"h":900,"title":"5 · Several games · AFTER"},
+"W0-Before-Phone.dc.html":{"x":0,"y":3830,"w":390,"h":844,"title":"Who's playing · BEFORE (shipped)"},
+"W1-Pod-Phone.dc.html":{"x":470,"y":3830,"w":390,"h":844,"title":"1-2 · Seat a pod · AFTER"},
+"W2-NewGame-Phone.dc.html":{"x":940,"y":3830,"w":390,"h":844,"title":"4 · Start a new game · AFTER"},
+"W1-Pod-Desktop.dc.html":{"x":1410,"y":3830,"w":1300,"h":900,"title":"1-2 · Seat a pod · AFTER"},
+"T1-Themes-Phone.dc.html":{"x":0,"y":5110,"w":2540,"h":1788,"title":"Game to log in all six themes · AFTER"},
+"T2-Card-Options.dc.html":{"x":0,"y":7240,"w":2540,"h":2874,"title":"Game to log card: A shipped, B quiet, C outline"},
+"X1-Stack-Phone.dc.html":{"x":0,"y":10494,"w":390,"h":1180,"title":"C with Tonight's table and the lead"},
+"X1-Stack-Desktop.dc.html":{"x":470,"y":10494,"w":1300,"h":1060,"title":"C with Tonight's table and the lead"},
+"X2-Collapsed-Phone.dc.html":{"x":0,"y":12054,"w":390,"h":844,"title":"Collapsed (default)"},
+"X2-Expanded-Phone.dc.html":{"x":470,"y":12054,"w":390,"h":1180,"title":"Expanded"},
+"X2-Collapsed-Desktop.dc.html":{"x":940,"y":12054,"w":1300,"h":900,"title":"Collapsed (default)"}
+},
+"order":["Main.dc.html","L0-Before-Phone.dc.html","L1-After-Phone.dc.html","L2-One-Phone.dc.html","L3-Logged-Phone.dc.html","L0-Before-Desktop.dc.html","L1-After-Desktop.dc.html","W0-Before-Phone.dc.html","W1-Pod-Phone.dc.html","W2-NewGame-Phone.dc.html","W1-Pod-Desktop.dc.html","T1-Themes-Phone.dc.html","T2-Card-Options.dc.html","X1-Stack-Phone.dc.html","X1-Stack-Desktop.dc.html","X2-Collapsed-Phone.dc.html","X2-Expanded-Phone.dc.html","X2-Collapsed-Desktop.dc.html"],
+"notes":{
+"t1":{"x":0,"y":1240,"text":"Game to log on Home (items 3, 5, 6)","kind":"title1","maxW":1800},
+"t2":{"x":0,"y":3570,"text":"One start: Who's playing (items 1, 2, 4)","kind":"title1","maxW":2710},
+"t3":{"x":0,"y":4850,"text":"Game to log across themes (R1 feedback)","kind":"title1","maxW":2540},
+"t4":{"x":0,"y":6980,"text":"Card treatment options (R1b)","kind":"title1","maxW":2540},
+"t5":{"x":0,"y":10234,"text":"C in a full Home stack (R1c)","kind":"title1","maxW":1770},
+"t6":{"x":0,"y":11794,"text":"Collapse and expand Games to log (R1d)","kind":"title1","maxW":2240}
+}}
