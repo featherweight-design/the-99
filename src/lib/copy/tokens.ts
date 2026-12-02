@@ -41,6 +41,11 @@ export const tokensCopy = {
     haveOn: "✓ I have one",
     haveAria: (name: string) => `Mark the ${name} token as in your collection`,
     haveOffAria: (name: string) => `Unmark the ${name} token`,
+    /** The receipt after `I have one` lands (walkthrough 8.12a): what happened, and the one Undo that unmarks it. */
+    heldReceipt: (name: string) => `${name} token marked as yours.`,
+    heldUndone: (name: string) => `${name} token unmarked.`,
+    heldUndo: "Undo",
+    heldUndoing: "Undoing…",
     joinAria: (name: string) => `Add the ${name} token to this deck’s Shopping list`,
     leaveAria: (name: string) => `Take the ${name} token off this deck’s Shopping list`,
     toggleAria: (name: string, count: number) => `${name} token, made by ${cards(count)}`,

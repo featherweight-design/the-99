@@ -606,7 +606,7 @@ function StapleRow({ staple, siblings, trade, stale = false, picked, commander, 
             onClick={() => onApply(trade)}
             aria-disabled={busy !== null || undefined}
             disabled={busy !== null}
-            className="h-[44px] w-full rounded-[8px] text-[13px] font-semibold md:h-auto md:w-auto md:self-start md:rounded-[7px] md:px-[13px] md:py-[7px] md:text-[12.5px] text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors"
+            className="h-[44px] w-full rounded-[8px] px-[12px] text-[13px] font-semibold leading-[1.2] [&>span]:whitespace-normal md:h-auto md:w-auto md:self-start md:rounded-[7px] md:px-[13px] md:py-[7px] md:text-[12.5px] md:[&>span]:whitespace-nowrap text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors"
           >
             <SteadyLabel hold={[deckTuningCopy.card.applying, copy.help.tradeApply(trade.out.name)]}>{busy === staple.oracleId ? deckTuningCopy.card.applying : copy.help.tradeApply(trade.out.name)}</SteadyLabel>
           </button>

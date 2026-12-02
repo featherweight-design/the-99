@@ -142,6 +142,27 @@ describe("pressing", () => {
     expect(stub.held).toHaveBeenLastCalledWith(DECK, "t1", false);
   });
 
+  it("I have one shows a receipt with Undo, and Undo unmarks the token (walkthrough 8.12a)", async () => {
+    draw(ok([token()]));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Mark the Food token/ })); });
+    expect(screen.getByText(tokensCopy.row.heldReceipt("Food"))).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: tokensCopy.row.heldUndo })); });
+    expect(stub.held).toHaveBeenLastCalledWith(DECK, "t1", false);
+    expect(screen.getByText(tokensCopy.row.heldUndone("Food"))).toBeTruthy();
+  });
+
+  it("an Undo that is refused says so, and unmarking by the mark itself shows no receipt", async () => {
+    draw(ok([token()]));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Mark the Food token/ })); });
+    stub.held.mockResolvedValue({ ok: false });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: tokensCopy.row.heldUndo })); });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    cleanup();
+    draw(ok([token({ state: "owned", source: "manual" })]));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Unmark the Food token/ })); });
+    expect(screen.queryByText(tokensCopy.row.heldReceipt("Food"))).toBeNull();
+  });
+
   it("Add to Shopping joins; a joined row leaves", async () => {
     draw(ok([token()]));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Add the Food token/ })); });

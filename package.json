@@ -159,6 +159,7 @@
     "probe:combo-root": "node scripts/probe-combo-root.mjs",
     "probe:combo-presses": "node scripts/probe-combo-presses.mjs",
     "probe:consider-add": "node scripts/probe-consider-add.mjs",
+    "probe:b12b": "node scripts/probe-b12b.mjs",
     "probe:tour-ask-delay": "node scripts/probe-tour-ask-delay.mjs",
     "probe:tracker-sheet-seats": "node scripts/probe-tracker-sheet-seats.mjs",
     "probe:tracker-life-tap": "node scripts/probe-tracker-life-tap.mjs",
