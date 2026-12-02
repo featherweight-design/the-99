@@ -50,7 +50,10 @@ export function ThemePicker({
   const toggle = (slug: string) => {
     const adding = !value.includes(slug);
     onChange(adding ? [...value, slug] : value.filter((s) => s !== slug));
-    if (adding) setQuery("");
+    if (adding) {
+      setQuery("");
+      setActive(0);
+    }
   };
 
   const activeIndex = Math.min(active, Math.max(0, shown.length - 1));
