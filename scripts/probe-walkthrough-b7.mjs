@@ -138,14 +138,12 @@ async function run() {
       await page.goto(`${BASE}/decks`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("main", { timeout: 30_000 });
       await wait(1200);
-      const more = page.locator("button[aria-haspopup='menu']").filter({ hasNot: page.locator("xpath=self::*[@aria-label='']") });
       const menuTriggers = await page.locator("button[aria-label*='options' i], button[aria-label*='more' i], button[aria-label*='menu' i]").count();
       if (menuTriggers > 0) {
         await page.locator("button[aria-label*='options' i], button[aria-label*='more' i], button[aria-label*='menu' i]").first().click({ force: true }).catch(() => null);
         await sweep(page, label, "deck menu");
         await page.keyboard.press("Escape");
       }
-      void more;
 
       // The deck page and its tabs.
       await page.goto(`${BASE}/decks`, { waitUntil: "domcontentloaded" });
