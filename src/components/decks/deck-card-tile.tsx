@@ -226,10 +226,10 @@ export function DeckCardTile({
           if (taken) {
             // A refusal (another writer moved the row) is a failed removal, said as one: the row is still there.
             const outcome = await setBasicQuantity(deckId, card.oracleId, 0, await taken);
-            if (!outcome.ok) throw new Error(outcome.reason);
+            if (!outcome.ok) throw new Error(outcome.reason === "locked" ? lockedCardsCopy.remove.refused : outcome.reason);
           } else {
             const outcome = await removeCardFromDeck(deckId, card.oracleId);
-            if (!outcome.ok) {
+            if (outcome && !outcome.ok) {
               if (shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
               return outcome;
             }

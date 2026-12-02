@@ -282,7 +282,8 @@ function ownedOnly(printings: Map<string, DeckPrinting>): Map<string, DeckPrinti
 /**
  * Each deck's commander art, for a grid of deck tiles (`/decks`, Home): the deck's own pick of
  * its commander when held, else the Collection's. One collection read and one picks read for the
- * whole grid, keyed by deck id; a deck whose commander the player does not own is absent.
+ * whole grid, keyed by deck id. A commander the player does not own is absent unless its deck pinned a printing of it (a precon
+ * started without "I own this precon" pins the box's own): then the entry is that printing's art, `quantity` 0.
  * Fail-soft: an empty map keeps every tile on the oracle-level art.
  */
 export async function resolveCommanderPrintingsByDeck(
