@@ -125,6 +125,7 @@ async function changePlan(cancel: boolean): Promise<PlanChangeOutcome> {
     return { ok: true, unchanged: !result.changed };
   } catch (error) {
     console.error(`[plan] change failed${stripeType(error)}`);
+    captureServerError("plan-change", error);
     return { ok: false, reason: "failed" };
   }
 }
@@ -153,6 +154,7 @@ export async function manageCardAction(): Promise<ManageCardOutcome> {
     return await openCardPortal(stripe, userId);
   } catch (error) {
     console.error(`[plan] portal failed${stripeType(error)}`);
+    captureServerError("plan-portal", error);
     return { ok: false, reason: "failed" };
   }
 }
@@ -173,6 +175,7 @@ export async function readReturnAction(sessionId: unknown): Promise<ReturnOutcom
     return { ok: true, read: await readReturn(stripe, { sessionId, viewerId: userId }) };
   } catch (error) {
     console.error(`[checkout] return read failed${stripeType(error)}`);
+    captureServerError("checkout-return", error);
     return { ok: false, reason: "failed" };
   }
 }
@@ -195,6 +198,7 @@ export async function receiptAction(reference: unknown): Promise<ReceiptOutcome>
     return url ? { ok: true, url } : { ok: false, reason: "none" };
   } catch (error) {
     console.error(`[checkout] receipt read failed${stripeType(error)}`);
+    captureServerError("checkout-receipt", error);
     return { ok: false, reason: "failed" };
   }
 }
