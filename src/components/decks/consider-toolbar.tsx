@@ -6,8 +6,16 @@
 // shelves. The strings exist once, so the two widths cannot drift.
 
 import { addPanelCopy } from "../../lib/copy/decks-builder";
+import { OrderMenu } from "./deck-sort-menu";
 
 export type SortKey = "gaps" | "edhrec" | "cheapest";
+
+const SORT_ORDER: readonly SortKey[] = ["gaps", "edhrec", "cheapest"];
+const SORT_LABELS: Readonly<Record<SortKey, string>> = {
+  gaps: addPanelCopy.consider.sortGaps,
+  edhrec: addPanelCopy.consider.sortEdhrec,
+  cheapest: addPanelCopy.consider.sortCheapest,
+};
 
 interface ConsiderToolbarProps {
   sort: SortKey;
@@ -39,24 +47,21 @@ export function ConsiderToolbar({
             : addPanelCopy.consider.provenance(ownedCount)}
         </p>
       )}
-      <label className="contents">
-        <span className="sr-only">{addPanelCopy.consider.sortLabel}</span>
-        <select
+      <div className="order-1 md:order-2">
+        <OrderMenu
           value={sort}
-          onChange={(e) => onSortChange(e.target.value as SortKey)}
-          aria-label={addPanelCopy.consider.sortAria}
-          className="rounded-[8px] px-[11px] py-[7px] md:px-[12px] text-[16px] [@media(pointer:fine)]:text-[12px] [@media(pointer:fine)]:md:text-[12.5px] font-medium cursor-pointer pointer-coarse:min-h-[44px] order-1 md:order-2"
-          style={{
-            background: "var(--elevated)",
-            border: "1px solid var(--border-strong)",
-            color: "var(--fg)",
+          order={SORT_ORDER}
+          labels={SORT_LABELS}
+          triggerLabel={(label) => `${addPanelCopy.consider.sortLabel}: ${label}`}
+          heading={addPanelCopy.consider.sortAria}
+          onChange={onSortChange}
+          pill={{
+            trigger:
+              "inline-flex min-h-[44px] cursor-pointer items-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[11px] text-[13px] font-medium text-[color:var(--fg)] md:min-h-[32px] md:px-[12px] md:text-[12.5px] pointer-coarse:min-h-[44px]",
+            menu: "left-0 md:left-auto md:right-0",
           }}
-        >
-          <option value="gaps">{addPanelCopy.consider.sortGaps}</option>
-          <option value="edhrec">{addPanelCopy.consider.sortEdhrec}</option>
-          <option value="cheapest">{addPanelCopy.consider.sortCheapest}</option>
-        </select>
-      </label>
+        />
+      </div>
     </>
   );
 }

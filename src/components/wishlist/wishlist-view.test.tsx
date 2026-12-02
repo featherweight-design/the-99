@@ -39,6 +39,12 @@ vi.mock("../cards/card-detail-provider", () => ({
 import { WishlistView, type WishlistViewTile } from "./wishlist-view";
 import { WISHLIST_FOLD_KEY } from "./wishlist-groups";
 
+// The sort is the app's order menu: press the trigger, then the option.
+function pickSort(option: string) {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${wishlistCopy.page.sort.lead}`) }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: option }));
+}
+
 const SOL = "11111111-1111-4111-8111-111111111111";
 const ARCANE = "22222222-2222-4222-8222-222222222222";
 const tile = (over: Partial<WishlistViewTile> = {}): WishlistViewTile => ({
@@ -100,7 +106,7 @@ describe("the list", () => {
     view({ tiles: [tile(), tile({ oracleId: ARCANE, name: "Arcane Signet", addedAt: "2026-10-01T00:00:00.000Z" })] });
     const names = () => screen.getAllByTestId("wishlist-tile").map((t) => within(t).getByRole("button").getAttribute("data-card"));
     expect(names()).toEqual(["Sol Ring", "Arcane Signet"]);
-    fireEvent.change(screen.getByRole("combobox", { name: wishlistCopy.page.sort.label }), { target: { value: "name" } });
+    pickSort(wishlistCopy.page.sort.name);
     expect(names()).toEqual(["Arcane Signet", "Sol Ring"]);
   });
 });
@@ -341,7 +347,8 @@ describe("friends' spares", () => {
     view({ tiles: [tile()], hasFriend: false });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByTestId("wishlist-spare-press")).toBeNull();
-    expect(screen.queryByRole("option", { name: wishlistCopy.page.sort.friends })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${wishlistCopy.page.sort.lead}`) }));
+    expect(screen.queryByRole("menuitemradio", { name: wishlistCopy.page.sort.friends })).toBeNull();
   });
 
   it("draws nothing when the read fails", async () => {
@@ -358,7 +365,7 @@ describe("friends' spares", () => {
     ]);
     view({ tiles: [tile(), tile({ oracleId: ARCANE, name: "Arcane Signet", addedAt: "2026-10-01T00:00:00.000Z" })], hasFriend: true });
     await screen.findByTestId("wishlist-spare-press");
-    fireEvent.change(screen.getByRole("combobox", { name: wishlistCopy.page.sort.label }), { target: { value: "friends" } });
+    pickSort(wishlistCopy.page.sort.friends);
     const names = screen.getAllByTestId("wishlist-tile").map((li) => li.textContent);
     expect(names[0]).toContain("Arcane Signet");
   });
