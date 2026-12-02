@@ -106,12 +106,7 @@ export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (
     const next = nextDismiss(from);
     // The ring follows focus only for a keyboard press, which leaves the pressed ✕ `:focus-visible`: after a tap or a click it
     // lands on the next row's ✕ unasked (walkthrough 4.5), so focus moves there plainly.
-    let ring = false;
-    try {
-      ring = from.matches(":focus-visible");
-    } catch {
-      // An engine without the selector gets the plain focus.
-    }
+    const ring = from.matches(":focus-visible");
     put(key, true);
     if (move) requestAnimationFrame(() => (next ? (ring ? ringFocus(next) : next.focus()) : fallback?.()?.focus()));
     void (keys.length > 1 ? clearInSlices(keys) : dismissFeedItemAction(key))
