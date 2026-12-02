@@ -41,7 +41,7 @@ import { isBasicLand } from "../../lib/decks/grouping";
 import { validateDeckName } from "../../lib/decks/deck-name";
 import { deckBodySize } from "../../lib/decks/deck-size";
 import { touchDeck } from "../../lib/decks/touch";
-import { removeOneCopy } from "../../lib/decks/remove-card";
+import { removeOneCopyOutcome } from "../../lib/decks/remove-card";
 import { setBasicQuantityFor, type BasicQuantityOutcome } from "../../lib/decks/set-basic-quantity";
 import { isCommanderCandidate } from "../../lib/recs/score";
 import { canPair, partnerAbility } from "../../lib/decks/partner";
@@ -537,11 +537,17 @@ export async function setCardLocked(
   return { ok: true };
 }
 
-export async function removeCardFromDeck(deckId: string, oracleId: string): Promise<void> {
+/**
+ * The deck page's remove. A locked card is refused, in words and not thrown (a thrown server action reaches the
+ * client as an opaque digest); the refusal leaves the deck as it was and revalidates, so a page that drew the card
+ * unlocked redraws it locked.
+ */
+export async function removeCardFromDeck(deckId: string, oracleId: string): Promise<DeckMutationResult> {
   const userId = await requireUserId();
   await requireDeck(deckId, userId);
-  await removeOneCopy(deckId, oracleId);
+  const outcome = await removeOneCopyOutcome(deckId, oracleId);
   revalidateClaims(deckId, userId);
+  return outcome === "locked" ? { ok: false, message: lockedCardsCopy.remove.refused } : { ok: true };
 }
 
 /**
@@ -558,7 +564,7 @@ export async function setBasicQuantity(
   const userId = await requireUserId();
   const outcome = await setBasicQuantityFor(userId, deckId, oracleId, n, expected);
   // A row that moved or went is drawn stale on the page that sent this: re-render it as well.
-  if ((outcome.ok && outcome.changed) || (!outcome.ok && (outcome.reason === "moved" || outcome.reason === "not-in-deck"))) {
+  if ((outcome.ok && outcome.changed) || (!outcome.ok && (outcome.reason === "moved" || outcome.reason === "not-in-deck" || outcome.reason === "locked"))) {
     revalidateClaims(deckId, userId);
   }
   return outcome;

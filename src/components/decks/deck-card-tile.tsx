@@ -208,7 +208,15 @@ export function DeckCardTile({
   // below agree on what "has a cost" means.
   const cost = hasFrontFaceCost(card.manaCost) ? card.manaCost : null;
 
+  // As the row: a locked card's ✕ is refused before anything is spent (8.3); the server refuses it too.
+  const [removeRefused, setRemoveRefused] = useState(false);
+  if (removeRefused && !locked) setRemoveRefused(false);
+
   function handleRemove() {
+    if (locked) {
+      setRemoveRefused(true);
+      return;
+    }
     const generation = markSlotSpent(card);
     run(
       async () => {
@@ -218,8 +226,14 @@ export function DeckCardTile({
           if (taken) {
             // A refusal (another writer moved the row) is a failed removal, said as one: the row is still there.
             const outcome = await setBasicQuantity(deckId, card.oracleId, 0, await taken);
-            if (!outcome.ok) throw new Error(outcome.reason);
-          } else await removeCardFromDeck(deckId, card.oracleId);
+            if (!outcome.ok) throw new Error(outcome.reason === "locked" ? lockedCardsCopy.remove.refused : outcome.reason);
+          } else {
+            const outcome = await removeCardFromDeck(deckId, card.oracleId);
+            if (outcome && !outcome.ok) {
+              if (shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
+              return outcome;
+            }
+          }
         } catch (cause) {
           if (shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
           throw cause;
@@ -629,6 +643,7 @@ export function DeckCardTile({
       {fromSpoken && <span id={fromDescriptionId} className="sr-only">{fromSpoken}</span>}
       {/* A refused lock reverts and says why here, under its tile, as the row does. */}
       {lockError && <MutationError message={lockError} />}
+      {removeRefused && <MutationError message={lockedCardsCopy.remove.refused} />}
     </li>
   );
 }

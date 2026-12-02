@@ -33,6 +33,13 @@ export const lockedCardsCopy = {
      */
     refused: "That may not have saved. Reload to see which cards are locked.",
   },
+  /**
+   * A locked card's remove (walkthrough 8.3): refused, under its row, until the player unlocks it. New copy,
+   * for /copy-review.
+   */
+  remove: {
+    refused: "That card is locked. Unlock it to remove it.",
+  },
   /** The review screen's Pull it guard (L2), in the commander guard's shape. */
   pull: {
     /** The tag beside the holding deck's name, which the row already prints. */

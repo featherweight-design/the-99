@@ -37,7 +37,7 @@ describe("INERT_ROW_WIRING", () => {
     render(<DeckRowWiringProvider value={INERT_ROW_WIRING}>{field}</DeckRowWiringProvider>);
     expect(screen.getByText("0 / 240")).toBeInTheDocument();
     expect(error).not.toHaveBeenCalled();
-    await expect(INERT_ROW_WIRING.removeCard("d", "o")).resolves.toBeUndefined();
+    await expect(INERT_ROW_WIRING.removeCard("d", "o")).resolves.toEqual({ ok: true });
     await expect(INERT_ROW_WIRING.setBasicQuantity("d", "o", 3)).resolves.toEqual({ ok: false, reason: "not-in-deck" });
     await expect(INERT_ROW_WIRING.addCard("d", "o")).resolves.toEqual({ ok: false, message: "" });
     await expect(INERT_ROW_WIRING.pullCard("s", "o", "d")).resolves.toEqual({ ok: false, message: "" });

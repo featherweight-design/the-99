@@ -282,7 +282,8 @@ function ownedOnly(printings: Map<string, DeckPrinting>): Map<string, DeckPrinti
 /**
  * Each deck's commander art, for a grid of deck tiles (`/decks`, Home): the deck's own pick of
  * its commander when held, else the Collection's. One collection read and one picks read for the
- * whole grid, keyed by deck id; a deck whose commander the player does not own is absent.
+ * whole grid, keyed by deck id. A commander the player does not own is absent unless its deck pinned a printing of it (a precon
+ * started without "I own this precon" pins the box's own): then the entry is that printing's art, `quantity` 0.
  * Fail-soft: an empty map keeps every tile on the oracle-level art.
  */
 export async function resolveCommanderPrintingsByDeck(
@@ -312,6 +313,29 @@ export async function resolveCommanderPrintingsByDeck(
         collectorNumber: p.collectorNumber,
         source: held ? "deck" : "collection",
       });
+    }
+    // A commander the player does not hold, led by a deck that pinned a printing of it (a precon started without
+    // "I own this precon" pins the box's own): the tile draws that box printing, from the catalog. Commander art
+    // only; every ownership read elsewhere still sees the card as unowned.
+    const pinned = rows.flatMap((row) => {
+      const pick = out.has(row.deckId) ? undefined : picks.get(row.deckId)?.get(row.commanderOracleId);
+      return pick ? [{ deckId: row.deckId, oracleId: row.commanderOracleId, setCode: pick.setCode, collectorNumber: pick.collectorNumber }] : [];
+    });
+    if (pinned.length > 0) {
+      const art = await readRecordedPrintingArt(pinned);
+      for (const pin of pinned) {
+        const a = art.get(recordedKey(pin));
+        if (!a) continue;
+        out.set(pin.deckId, {
+          quantity: 0,
+          printedName: a.printedName,
+          imageUri: a.imageUri,
+          artCropUri: a.artCropUri,
+          setCode: pin.setCode.toUpperCase(),
+          collectorNumber: pin.collectorNumber,
+          source: "deck",
+        });
+      }
     }
     return out;
   } catch (error) {
