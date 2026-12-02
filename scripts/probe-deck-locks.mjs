@@ -10,9 +10,10 @@
 //     card; Done leaves the mode and the locked row keeps its mark.
 //   - Clear all auto counts only the copies it can take, sweeps every auto card but the locked one,
 //     and its receipt says the locked card stayed.
-//   - A locked card removed with its ✕ and brought back with the row's Undo comes back LOCKED (L1).
+//   - A locked card's ✕ is refused: the card stays in the deck, locked (walkthrough 8.3; it was removable, with Undo
+//     returning it locked, until then).
 //   - The card view (4b): the mode is kept across List and Card, a tile's toggle locks its card,
-//     the tile keeps its lock on the meta line at rest (F8), and the tile's Undo returns it locked.
+//     the tile keeps its lock on the meta line at rest (F8), and the tile's ✕ is refused too.
 //   - Under the Shopping filter Lock cards is absent, and a locked card opened from its Shopping row
 //     draws no stand-ins door while an unlocked one does (PR 6's modal half).
 //   - Outside the mode (Hugh, 2026-09-25): a locked row draws a 14px mark left of its ✕ at both
@@ -294,18 +295,17 @@ async function run() {
       report(`${tag} · the receipt says the locked card stayed`, receipt > 0, `${receipt}`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-receipt-${label}.png` });
 
-      // L1: remove the locked plain card, then Undo.
+      // 8.3: a locked card cannot be removed from the list; the card stays, its lock stays live.
       await visible(onPage(page, `[aria-label="Remove ${fx.plain.name}"]`)).click();
-      const gone = await until(async () => !(await holds(fx.deckId, fx.plain.oracleId)));
-      await visible(onPage(page, `[aria-label="Undo removing ${fx.plain.name}"]`)).click();
-      const back = await until(() => holds(fx.deckId, fx.plain.oracleId));
+      await page.waitForTimeout(1200);
+      const kept = await holds(fx.deckId, fx.plain.oracleId);
       const lock = await lockOf(fx.deckId, fx.plain.oracleId);
-      report(`${tag} · Undo returns a locked card LOCKED (L1)`, gone && back && lock?.removed_at === null,
-        `removed ${gone}, back ${back}, lock ${lock ? `removed_at ${lock.removed_at}` : "none"}`);
+      report(`${tag} · a locked card's ✕ is refused and the card stays locked (8.3)`, kept && lock?.removed_at === null,
+        `in deck ${kept}, lock ${lock ? `removed_at ${lock.removed_at}` : "none"}`);
 
       // The card view (Locked 4b): the mode is kept across List and Card, a tile's toggle locks its
       // card, the tile keeps its mark at rest (never dropped from its meta line, F8), and the tile's
-      // Undo returns a locked card locked.
+      // ✕ is refused too.
       await lockButton.click();
       await visible(onPageRole(page, "button", /^Card view$/)).click();
       report(`${tag} · the mode is kept across List and Card`, await done.isVisible().catch(() => false), "");
@@ -359,12 +359,11 @@ async function run() {
       report(`${tag} · the crowded line keeps its lock and slices no fact mark (F8)`, !!crowd && crowd.lockInside && crowd.sliced === 0 && crowd.glyphs > 0, JSON.stringify(crowd));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-card-rest-${label}.png` });
       await visible(onPage(page, `[aria-label="Remove ${fx.tile.name}"]`)).click();
-      const tileGone = await until(async () => !(await holds(fx.deckId, fx.tile.oracleId)));
-      await visible(onPage(page, `[aria-label="Undo removing ${fx.tile.name}"]`)).click();
-      const tileBack = await until(() => holds(fx.deckId, fx.tile.oracleId));
+      await page.waitForTimeout(1200);
+      const tileKept = await holds(fx.deckId, fx.tile.oracleId);
       const tileLock = await lockOf(fx.deckId, fx.tile.oracleId);
-      report(`${tag} · the tile's Undo returns a locked card LOCKED (L1)`, tileGone && tileBack && tileLock?.removed_at === null,
-        `removed ${tileGone}, back ${tileBack}, lock ${tileLock ? `removed_at ${tileLock.removed_at}` : "none"}`);
+      report(`${tag} · the tile's ✕ is refused and the card stays locked (8.3)`, tileKept && tileLock?.removed_at === null,
+        `in deck ${tileKept}, lock ${tileLock ? `removed_at ${tileLock.removed_at}` : "none"}`);
       await visible(onPageRole(page, "button", /^List view$/)).click();
 
       // Shopping: Lock cards is absent.

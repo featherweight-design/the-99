@@ -1047,6 +1047,33 @@ describe("removeCardFromDeck — the touch stamp follows the removal", () => {
   });
 });
 
+// Walkthrough 8.3: a locked card cannot be removed from the list. The refusal is RETURNED (a thrown error is
+// redacted in production), the card's row stays, and the deck is not stamped as edited.
+describe("removeCardFromDeck — a locked card is refused", () => {
+  const DECK = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+  const CARD = "11111111-1111-1111-1111-111111111111";
+  const CMDR = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+
+  beforeEach(() => {
+    stub.state.decks.push({ id: DECK, userId: "user_1", commanderOracleId: CMDR });
+    stub.state.deckRows.push({ oracleId: CARD, quantity: 1 });
+  });
+
+  it("returns the refusal copy and writes nothing when the card is live-locked", async () => {
+    stub.state.executeRows = [{ locked: true }];
+    const { removeCardFromDeck } = await import("./actions");
+    expect(await removeCardFromDeck(DECK, CARD)).toEqual({ ok: false, message: lockedCardsCopy.remove.refused });
+    expect(stamped()).toBe(false);
+  });
+
+  it("removes the card when it is not locked", async () => {
+    stub.state.executeRows = [{ locked: false }];
+    const { removeCardFromDeck } = await import("./actions");
+    expect(await removeCardFromDeck(DECK, CARD)).toEqual({ ok: true });
+    expect(stamped()).toBe(true);
+  });
+});
+
 describe("restoreAutoCards — the rows come from the client", () => {
   const DECK = "dddddddd-dddd-dddd-dddd-dddddddddddd";
   const CARD_A = "11111111-1111-1111-1111-111111111111";
