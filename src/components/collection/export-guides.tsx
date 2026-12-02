@@ -12,7 +12,8 @@ import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { allGuideApps, collectionSources, type GuideApp, type GuideText } from "../../lib/copy/collection-sources";
-import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { MoxfieldNote } from "./moxfield-note";
 
 const s = collectionSources;
@@ -42,6 +43,7 @@ function Dialog({ onClose, returnFocusRef, openApp }: { onClose: () => void; ret
   const [open, setOpen] = useState<string | null>(openApp);
   // Focus lands on the close button; Tab is held inside, Escape closes, focus returns to the opener (`useDialogA11y`).
   useDialogA11y(dialogRef, onClose, { initialFocusRef: closeRef, returnFocusRef });
+  const drag = useSheetDrag(true, onClose);
   const inertRef = useInertWhileOpen(true);
   return (
     <div
@@ -57,10 +59,11 @@ function Dialog({ onClose, returnFocusRef, openApp }: { onClose: () => void; ret
         aria-labelledby={titleId}
         tabIndex={-1}
         data-testid="export-guides"
+        style={drag.style}
         onClick={(e) => e.stopPropagation()}
         className="anim-sheet-in-phone relative flex max-h-[92dvh] w-full flex-col gap-[6px] overflow-hidden rounded-[18px_18px_0_0] border border-solid border-[color:var(--border-strong)] max-md:border-b-0 bg-[color:var(--surface-raised)] px-[18px] pb-[24px] pt-[10px] outline-none md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[18px] md:pt-[22px]"
       >
-        <SheetGrabber className="pt-0" barClassName="mb-[2px]" />
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[2px]" />
         <div className="flex flex-none items-start justify-between gap-[12px]">
           <h3 id={titleId} className="m-0 font-display text-[18px] font-bold leading-[1.3] text-[color:var(--fg)] md:text-[19px]">{c.title}</h3>
           <button

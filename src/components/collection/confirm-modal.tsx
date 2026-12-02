@@ -20,7 +20,8 @@ import { replaceCopy } from "../../lib/copy/replace";
 import type { ShortDeck } from "../../lib/collection/write";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
-import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { SteadyLabel } from "../ui/steady-label";
 
 export function ConfirmModal({
@@ -86,6 +87,7 @@ export function ConfirmModal({
     returnFocusRef: openedFrom,
     closeOnEscape: !pending,
   });
+  const drag = useSheetDrag(true, () => { if (!pending) onClose(); });
   // Pressing Replace disables the button that has focus, which would drop focus to the body and
   // let Tab leave the dialog for the length of the write; the dialog takes it instead.
   useEffect(() => {
@@ -113,10 +115,10 @@ export function ConfirmModal({
         // keyboard shrinks it) as a column that never scrolls itself: the title and the buttons are pinned,
         // `flex-none`, and the body between them is the one scroller.
         className="anim-sheet-in-phone flex max-h-[88dvh] w-full flex-col overflow-hidden md:w-[520px] rounded-[22px_22px_0_0] md:rounded-2xl p-[12px_22px_30px] md:p-[30px_34px] [border-top:1px_solid_var(--border-strong)] md:[border:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,.5)] md:shadow-[0_40px_100px_rgba(0,0,0,.7)] outline-none"
-        style={{ background: "var(--surface-rail)" }}
+        style={{ background: "var(--surface-rail)", ...drag.style }}
       >
         {/* §1.3 Sheet handle, decorative */}
-        <SheetGrabber className="pt-0" barClassName="mb-[18px]" />
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[18px]" />
 
         {warning ? (
           // §E replaces the confirm's content inside this same dialog: one focus trap and one

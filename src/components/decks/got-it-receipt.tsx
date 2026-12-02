@@ -27,7 +27,8 @@ import type { ReceiptFacts } from "../../lib/decks/mark-bought";
 import { ShortDeckWarning } from "../collection/short-deck-warning";
 import { PendingReporter } from "../shell/pending-reporter";
 import { DECK_TOAST_CLAIM, ToastFrame, useToastClock } from "../collection/edit-toast";
-import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { SteadyLabel } from "../ui/steady-label";
 
 const c = gotItCopy.receipt;
@@ -521,6 +522,7 @@ function UndoWarning({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogA11y(dialogRef, onCancel);
+  const drag = useSheetDrag(true, onCancel);
   const inertRef = useInertWhileOpen(true);
   return (
     <div
@@ -537,9 +539,9 @@ function UndoWarning({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full flex-col overflow-hidden anim-sheet-in-phone rounded-[22px_22px_0_0] p-[12px_22px_26px] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,.5)] md:w-[560px] md:rounded-2xl md:p-[28px_32px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_40px_100px_rgba(0,0,0,.7)]"
-        style={{ background: "var(--surface-rail)" }}
+        style={{ background: "var(--surface-rail)", ...drag.style }}
       >
-        <SheetGrabber className="pt-0" barClassName="mb-[16px]" />
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[16px]" />
         {/* The warning is laid out for a capped column: its deck list shrinks and scrolls, and its title and
             Cancel and Keep sit outside it, `flex-none`. Its root is told to fill this column (as RevertConfirm). */}
         <div className="flex min-h-0 flex-1 flex-col *:min-h-0 *:flex-1">

@@ -13,7 +13,8 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { CreditsText } from "../../ui/credits-text";
-import { SheetGrabber } from "../../ui/sheet-grabber";
+import { useSheetDrag } from "../../ui/sheet-drag";
+import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
@@ -161,6 +162,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   useDialogA11y(dialog, onClose, { initialFocusRef: closeRef });
+  const drag = useSheetDrag(true, onClose);
   const inertRef = useInertWhileOpen(true);
   const visible = useVisualViewportFrame();
 
@@ -173,8 +175,8 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
   return (
     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
-        <SheetGrabber className="pt-0" />
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className="relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] md:h-auto md:max-h-[88dvh] md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]">
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
         <div className="flex flex-none items-start justify-between gap-[12px]">
           <h2 id={titleId} className="m-0 min-w-0 flex-1 font-display text-[20px] font-normal text-[color:var(--fg)]">{stage === "result" ? copy.result.title(deckName) : copy.title(deckName)}</h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>

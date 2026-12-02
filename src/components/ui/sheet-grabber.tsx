@@ -16,3 +16,7 @@ export function SheetGrabber({ className, barClassName, handlers }: { className?
     </div>
   );
 }
+
+// A grabber on a panel whose own top padding is 10px or more (every migrated dialog): the hit area grows 10px upward
+// into that padding and the layout does not move. The bar is 4px, which a thumb cannot hold.
+export const GRAB_AREA = "touch-none cursor-grab pt-[10px] -mt-[10px]";
