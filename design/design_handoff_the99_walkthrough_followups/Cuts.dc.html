@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tuning and cuts boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 3400px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":3400}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '8.6', title: 'Help text before a reading', note: 'Points at the Analysis tab: "Works from the deck’s analysis. Cut the deck to 99, then press Analyze on the Analysis tab." (new copy). Other tools stays as shipped (recommendation).',
+  slots: four('/_blob/83e498dfcfc4977558146d24dcece9d8', '/_blob/a603f6a44d11c68f5eaafe07195080cb', '/_blob/771ad7419c2e4cd7ecc1bc18ea456786', '/_blob/aa40cd8c3c47807eeb0c1357fc6ab3d2', 'Tuning landing') },
+{ id: '8.6', title: 'Proposed cuts: free count apart from the credit', note: 'The free EDHREC count comes first in its own box with a "free count" chip; the credit offer sits after it, so it is clear which part costs.',
+  slots: four('/_blob/790062a6765f8a10954d066fe09c9d12', '/_blob/55c12e26bf753c647ae27a7a62fd6351', '/_blob/f2c4159a1a34550c50916af947d2acb1', '/_blob/cdf6523ef8eb0cf788c7d11cff530eca', 'Proposed cuts') },
+{ id: '8.6', title: 'Counting your cards', note: 'Its own loading state: the shuffling fan beside the counting line and three skeleton rows.',
+  slots: four('/_blob/5920e677ef69ad692556bd53ee7728da', '/_blob/e382eaffa490e1774e79edce39357cd0', '/_blob/1ebaa6dd15b1e239bc4eecbb0efbdcb9', '/_blob/d2767dd99a076fd33f4ea642204ee724', 'Counting') },
+{ id: '8.6', title: 'The cut counter stops at the limit', note: 'Four of six cut, the deck at 99: the remaining Cut presses dim and stop.',
+  slots: four('/_blob/f998b3cb6ddd1d8ef5e2be1157ccc4a4', '/_blob/85a599283def68da0914d56fd7c123cf', '/_blob/11540775376fa925eae75abc2a6e8f2d', '/_blob/1a6dc4e930996d5f99756756408d635f', 'Cuts at the limit') },
+{ id: '8.6', title: 'Done', note: 'A shared Done box (check, head, body, History → and All tools →), which Suggested changes would reuse.',
+  slots: four('/_blob/4fd966d64c70f181382b0b4c8fea520a', '/_blob/6b1c79931964b4c0d2e236650c427bf1', '/_blob/431bb424e809a933e26aba4e62726f51', '/_blob/7f7e9ca7af67ac48c18553ed71619c32', 'Cuts done') }
+] };
+}
+}
+</script>
+</body>
+</html>

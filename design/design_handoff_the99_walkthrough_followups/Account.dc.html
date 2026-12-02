@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 2700px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '11.2', title: 'Settings: Spares', note: 'Kept-back cards in one compact box like Who sees them, each a one-line row (card, count, name, cost, set, ✕). The eleven-entry key shows only when a kept card carries one of its marks.',
+  slots: four('/_blob/da71bf6f1b1651b5b341c4d2364a13ce', '/_blob/ca2578bd3f8dfcc4b1f5d7fcb2b89b0f', '/_blob/f49ca7077bf717a8e97184e71f9e9b8d', '/_blob/3a1dc34b0ed2c3f68045369fc1e92a5c', 'Settings Spares') },
+{ id: '11.12', title: 'What uses credits?', note: 'BEFORE: the link leaves for the landing page. AFTER: it opens a sheet with the landing’s With credits list, then the free tools in one line.',
+  slots: four('/_blob/d466b53891566dec9c5cc0e065bd2b88', '/_blob/87747443de4ebbba56e9f218631289e9', '/_blob/bb086b83a829fc55681c56cc18b5445e', '/_blob/1414de3eeed584e809c84eb27f264568', 'What uses credits') },
+{ id: '12.7', title: '404', note: 'A fan of Maze of Ith, Totally Lost and Lost in the Woods, the numeral over their feet.',
+  slots: four('/_blob/eb747f823f0719c1bfb0b8e129d103d1', '/_blob/246b23971a14048534029be362c178e2', '/_blob/d85ce139723f43eed05105877d298e2d', '/_blob/ce9271b50e0cca163b259e89645a3ca1', '404') }
+] };
+}
+}
+</script>
+</body>
+</html>
