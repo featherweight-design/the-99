@@ -53,10 +53,11 @@ const OVER_PAGE = '[aria-modal="true"], [role="dialog"], [role="menu"]';
 function clearOver(el: HTMLElement, shown = false): boolean {
   // An inert control is covered by something inside its own surface (card details' zoom and inner views).
   if (el.closest("[inert]") !== null) return false;
-  const { locks, holds } = overPageCount();
-  // A hold (a toast, a popover) keeps a moment from ARRIVING; one already showing stays through it, since its bubble sits
-  // under the toast (z 35 against 60) and a toast would otherwise end every bubble a reader had barely begun to read.
-  if (holds > 0 && !shown) return false;
+  const { locks, holds, toasts } = overPageCount();
+  if (holds > 0) return false;
+  // A toast keeps a moment from ARRIVING; one already showing stays through it, since its bubble sits under the toast
+  // (z 35 against 60) and a toast would otherwise end every bubble a reader had barely begun to read.
+  if (toasts > 0 && !shown) return false;
   const open = [...document.querySelectorAll<HTMLElement>(OVER_PAGE)].filter((n) => n.getClientRects().length > 0);
   if (locks === 0 && open.length === 0) return true;
   // A control in a modal may show while nothing is drawn over that modal. Every surface portals to the end of the

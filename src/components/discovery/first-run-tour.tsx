@@ -119,7 +119,7 @@ export function FirstRunTour({
     // Clear means the page has settled (`load`), the tab is in front, and nothing stands over Home; every path into
     // `arm` checks all three, so a tour is never spent where nobody is looking.
     const clear = () =>
-      document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0;
+      document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0 && overPageCount().toasts === 0;
     // Each time the page might be clear, start the wait again; anything opening over Home cancels it.
     const arm = () => {
       window.clearTimeout(timer);

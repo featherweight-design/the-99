@@ -224,7 +224,7 @@ export function ToastFrame({
 }) {
   const swipe = useSwipeDismiss(onDismiss);
   // A toast up over the page keeps every moment off it until it closes (moments plan, E6); the specimen does not.
-  useMomentHold(placement !== "inline");
+  useMomentHold(placement !== "inline", "toast");
   // The cart's toasts stand in the phone stack (`cart-toast-stack.tsx`) below 1224px; from there each keeps its fixed slot.
   const cartStacked = useCartStacked();
   const holds = onHold
