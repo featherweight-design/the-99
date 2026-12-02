@@ -129,9 +129,10 @@ async function run() {
       await page.setViewportSize(viewport);
       await page.goto(`${BASE}/collection?combos=both`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("[data-combos-view]", { timeout: 30_000 });
+      await page.waitForSelector("[data-combo-pair]", { timeout: 20_000 }).catch(() => null);
       const pairCard = page.locator("[data-combo-pair]").filter({ hasText: fx[0].name }).filter({ hasText: fx[1].name }).first();
       const found = (await pairCard.count()) > 0;
-      report(`${label}px · the Two-card combos view lists ${fx[0].name} + ${fx[1].name}`, found, found ? "listed" : "pair not drawn");
+      report(`${label}px · the Two-card combos view lists ${fx[0].name} + ${fx[1].name}`, found, found ? "listed" : `pair not drawn; ${await page.locator("[data-combo-pair]").count()} pairs, first: ${(await page.locator("[data-combo-pair]").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)}`);
       if (!found) continue;
       if (label === 1300) await visible(pairCard.getByRole("button", { name: "How it works" })).click();
       else await pairCard.click();
