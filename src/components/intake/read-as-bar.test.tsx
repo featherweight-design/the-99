@@ -8,6 +8,7 @@ import { emptyParams } from "../../lib/intake/params";
 import { answerChips } from "../../lib/intake/present";
 import type { CardChip } from "../../lib/intake/rows";
 import { ReadAsBar } from "./read-as-bar";
+import { ReadScope } from "./read-panel";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 
 const CARD = "0000aaaa-0000-4000-8000-000000000001";
@@ -34,6 +35,23 @@ function bar(props: { card?: CardChip | null; words?: string; empty?: boolean } 
 }
 
 describe("the read-as answer bar", () => {
+  it("holds the two ways back while the read runs, and draws them once it settles", () => {
+    const at = (phase: "reading" | "done") => (
+      <ReadScope initial={phase}>
+        <CardDetailProvider fetchCard={vi.fn()}>
+          <ReadAsBar chips={[]} card={null} changeHref="/decks/new/choose?t=x" startOverHref="/decks/new/choose" />
+        </CardDetailProvider>
+      </ReadScope>
+    );
+    const { rerender } = render(at("reading"));
+    expect(screen.queryByRole("link", { name: helpMeChooseCopy.readAs.change })).toBeNull();
+    expect(screen.queryByRole("link", { name: helpMeChooseCopy.readAs.startOver })).toBeNull();
+    rerender(at("done"));
+    expect(screen.getByRole("link", { name: helpMeChooseCopy.readAs.change })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: helpMeChooseCopy.readAs.startOver })).toBeInTheDocument();
+  });
+
+
   it("draws one read-only chip per answer, in the form's order", () => {
     bar();
     const chips = screen.getAllByTestId("answer-chip").map((c) => c.textContent);

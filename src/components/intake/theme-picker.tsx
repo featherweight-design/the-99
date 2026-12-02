@@ -46,9 +46,11 @@ export function ThemePicker({
     setOpen(false);
   });
 
-  // A pick keeps the search it came from, so the next theme of the same search is one press away.
-  const toggle = (slug: string) =>
+  // A pick clears the search it came from (walkthrough 5.5): the chip says what was chosen, and the list is whole again.
+  const toggle = (slug: string) => {
     onChange(value.includes(slug) ? value.filter((s) => s !== slug) : [...value, slug]);
+    setQuery("");
+  };
 
   const activeIndex = Math.min(active, Math.max(0, shown.length - 1));
   const optionId = (i: number) => `${listId}-o${i}`;

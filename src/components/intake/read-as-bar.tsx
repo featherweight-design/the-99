@@ -20,6 +20,7 @@ import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import type { AnswerChip } from "../../lib/intake/present";
 import type { CardChip } from "../../lib/intake/rows";
 import { priceFactOf } from "./price-fact";
+import { useReadPhase } from "./read-panel";
 
 export function ReadAsBar({
   chips,
@@ -39,6 +40,8 @@ export function ReadAsBar({
   offer?: ReactNode;
 }) {
   const wrote = words.trim();
+  // Leaving mid-read abandons the run the results are waiting on, so the two ways back wait for it (walkthrough 5.7).
+  const reading = useReadPhase() === "reading";
   return (
     <HoverPreviewProvider>
     <section
@@ -106,6 +109,7 @@ export function ReadAsBar({
             </div>
           )}
         </div>
+        {!reading && (
         <div className="flex gap-[8px] shrink-0">
           <Link
             href={changeHref}
@@ -120,6 +124,7 @@ export function ReadAsBar({
             {copy.readAs.startOver}
           </Link>
         </div>
+        )}
       </div>
       {offer}
     </section>

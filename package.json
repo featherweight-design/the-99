@@ -380,6 +380,7 @@
     "probe:walkthrough-b5": "node scripts/probe-walkthrough-b5.mjs",
     "probe:walkthrough-b6": "node scripts/probe-walkthrough-b6.mjs",
     "probe:walkthrough-b7": "node scripts/probe-walkthrough-b7.mjs",
+    "probe:walkthrough-b10": "node scripts/probe-walkthrough-b10.mjs",
     "probe:deck-sort": "node scripts/probe-deck-sort.mjs",
     "probe:undo-stack": "node scripts/probe-undo-stack.mjs",
     "check:client-values": "node scripts/check-client-values.mjs",

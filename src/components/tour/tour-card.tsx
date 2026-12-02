@@ -218,7 +218,7 @@ export function TourCard({
   const titleId = useId();
   const bodyId = useId();
   const litId = useId();
-  const cut = rect ? cutoutFor(rect, stop.kind, !desktop) : null;
+  const cut = rect ? cutoutFor(rect, stop.kind, !desktop, frame.w) : null;
   // Nothing to light: the card stands centred. A stop whose control left mid-stop keeps its own placement (its tour
   // passes a `lit` while it still has one to name).
   const fallback = lit === null;

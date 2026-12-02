@@ -50,6 +50,15 @@ describe("the tour's stops", () => {
 });
 
 describe("cutoutFor", () => {
+  it("keeps the ring on screen for a control at the frame's edge", () => {
+    const edge = cutoutFor({ x: 350, y: 20, w: 36, h: 36 }, "slot", true, 390);
+    expect(edge.x + edge.w).toBe(384);
+    const left = cutoutFor({ x: 2, y: 20, w: 36, h: 36 }, "slot", true, 390);
+    expect(left.x).toBe(6);
+    // A control well inside the frame is unchanged.
+    expect(cutoutFor({ x: 100, y: 20, w: 36, h: 36 }, "slot", true, 390)).toEqual(cutoutFor({ x: 100, y: 20, w: 36, h: 36 }, "slot"));
+  });
+
   it("gives a slot 5px of room and a 14 corner, the account button 4px and a round one, a card 8 and 20", () => {
     expect(cutoutFor({ x: 12, y: 163, w: 38, h: 38 }, "slot")).toEqual({ x: 7, y: 158, w: 48, h: 48, r: 14 });
     expect(cutoutFor({ x: 13, y: 750, w: 36, h: 36 }, "account")).toEqual({ x: 9, y: 746, w: 44, h: 44, r: 22 });

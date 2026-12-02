@@ -20,9 +20,9 @@ const HIT =
   "relative pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:h-[44px] pointer-coarse:after:w-[44px] pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
 /**
- * Focuses the ✕ that follows a dismiss with its ring showing, as the boards draw it (Row-States), after a pointer press
- * too. `:focus-visible` does not match there, and `focus({ focusVisible })` is not supported everywhere, so the ring
- * rides a `data-ring` marker cleared on blur. A fallback (the section's head) takes focus plainly, never this.
+ * Focuses the ✕ that follows a keyboard dismiss with its ring showing, as the boards draw it (Row-States). A pointer press
+ * moves focus without the ring (`useFeedDismiss`). `:focus-visible` does not match a scripted focus, and
+ * `focus({ focusVisible })` is not supported everywhere, so the ring rides a `data-ring` marker cleared on blur. A fallback (the section's head) takes focus plainly, never this.
  */
 export function ringFocus(el: HTMLElement): void {
   el.dataset.ring = "";
@@ -104,8 +104,16 @@ export function useFeedDismiss(fallback?: () => HTMLElement | null, onChange?: (
    */
   function dismiss(key: string, from: HTMLElement, move = true, keys: readonly string[] = [key]) {
     const next = nextDismiss(from);
+    // The ring follows focus only for a keyboard press, which leaves the pressed ✕ `:focus-visible`: after a tap or a click it
+    // lands on the next row's ✕ unasked (walkthrough 4.5), so focus moves there plainly.
+    let ring = false;
+    try {
+      ring = from.matches(":focus-visible");
+    } catch {
+      // An engine without the selector gets the plain focus.
+    }
     put(key, true);
-    if (move) requestAnimationFrame(() => (next ? ringFocus(next) : fallback?.()?.focus()));
+    if (move) requestAnimationFrame(() => (next ? (ring ? ringFocus(next) : next.focus()) : fallback?.()?.focus()));
     void (keys.length > 1 ? clearInSlices(keys) : dismissFeedItemAction(key))
       .then((r) => {
         if (!r.ok) throw new Error(r.reason);
