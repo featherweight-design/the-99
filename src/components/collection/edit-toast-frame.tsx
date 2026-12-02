@@ -69,6 +69,8 @@ export function armEditToast() {
 
 /**
  * The toast's window: `TOAST_MS`, counted only while `running` and while the toast can be pressed.
+ * Only a success expires (walkthrough 12.11, R4): a frame drawn `role="alert"` is an error or a warning, and it stays
+ * until the reader closes it, so the clock never runs out on one.
  * Another sheet over the page makes its subtree inert, and a window spent behind that is one the
  * reader never had. What is left survives a pause; `restart` starts it over.
  */
@@ -81,7 +83,7 @@ export function useToastClock(ref: RefObject<HTMLElement | null>, running: boole
   useEffect(() => {
     if (!running) return;
     const tick = setInterval(() => {
-      if (ref.current?.closest("[inert]")) return;
+      if (ref.current?.closest("[inert]") || ref.current?.getAttribute("role") === "alert") return;
       left.current -= TICK_MS;
       if (left.current <= 0) expire.current();
     }, TICK_MS);

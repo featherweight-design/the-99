@@ -50,11 +50,13 @@ const TAB_ID = Math.random().toString(36).slice(2);
  * scroll or holds the moments, and the DOM sees every drawn dialog or menu, including the many that lock nothing.
  */
 const OVER_PAGE = '[aria-modal="true"], [role="dialog"], [role="menu"]';
-function clearOver(el: HTMLElement): boolean {
+function clearOver(el: HTMLElement, shown = false): boolean {
   // An inert control is covered by something inside its own surface (card details' zoom and inner views).
   if (el.closest("[inert]") !== null) return false;
   const { locks, holds } = overPageCount();
-  if (holds > 0) return false;
+  // A hold (a toast, a popover) keeps a moment from ARRIVING; one already showing stays through it, since its bubble sits
+  // under the toast (z 35 against 60) and a toast would otherwise end every bubble a reader had barely begun to read.
+  if (holds > 0 && !shown) return false;
   const open = [...document.querySelectorAll<HTMLElement>(OVER_PAGE)].filter((n) => n.getClientRects().length > 0);
   if (locks === 0 && open.length === 0) return true;
   // A control in a modal may show while nothing is drawn over that modal. Every surface portals to the end of the
@@ -346,7 +348,7 @@ export function MomentsProvider({
     () =>
       subscribeOverPage(() => {
         const s = showingRef.current;
-        if (s !== null && !clearOver(s.el)) close(false);
+        if (s !== null && !clearOver(s.el, true)) close(false);
         // A surface closing restarts the window at once rather than waiting out a retry.
         if (windowTimer.current !== null) window.clearTimeout(windowTimer.current);
         windowTimer.current = null;

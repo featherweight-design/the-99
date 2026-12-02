@@ -16,7 +16,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   card details). Nothing arrives while a surface is open over the page, read two ways: `dialog.ts`'s scroll-lock
   counter and `useMomentHold` (the desktop account popover, every `ToastFrame`), and the DOM, where any drawn
   `aria-modal`, `role="dialog"` or `role="menu"` counts, since many surfaces lock nothing; a covered control is looked
-  at again each second. A bubble the reader closes
+  at again each second. A hold (a toast, a popover) only stops a moment ARRIVING: a bubble already showing stays through it
+  (walkthrough 12.10). A press dismisses; on touch only the tap does, never the pointerdown that starts a scroll. A bubble the reader closes
   is spent at once, one the page tears down only after a second on screen, through `spendMomentAction`, which re-checks
   the id is live for the reader. Every moment is spoken once through the provider's one polite live region. A control can be a FALLBACK
   for its moment (`useMomentAnchor`'s `fallback`), which counts only while no other control of that moment is registered:

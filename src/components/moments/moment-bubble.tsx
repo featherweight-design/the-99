@@ -207,7 +207,10 @@ export function MomentBubble({
     };
     // A press anywhere but the bubble, by pointer or by keyboard and assistive tech (a click with no pointerdown).
     // Caught on the way down, before the tool's own handler runs, and never prevented, so the tool still opens.
+    // A touch that starts a scroll fires pointerdown too: on touch only the tap that follows (the click) dismisses, so
+    // the bubble rides along under a scrolling finger (it is re-placed on every scroll) instead of vanishing at once.
     const onPress = (e: Event) => {
+      if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
       if (ref.current && !ref.current.contains(e.target as Node)) onDismiss();
     };
     window.addEventListener("keydown", onKey, true);
