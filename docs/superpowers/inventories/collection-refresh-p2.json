@@ -7,13 +7,13 @@
       "id": "offline",
       "label": "/offline: the centered notice with the diamond rule",
       "view": "src/app/offline/page.tsx",
-      "steps": [{ "goto": "/offline", "wait": "main h1:visible", "settle": 1500 }]
+      "steps": [{ "goto": "/offline", "wait": "h1:visible", "settle": 1500 }]
     },
     {
       "id": "unsubscribe",
       "label": "/unsubscribe (no token: the broken-link outcome)",
       "view": "src/app/unsubscribe/page.tsx",
-      "steps": [{ "goto": "/unsubscribe", "wait": "main h1:visible", "settle": 1500 }]
+      "steps": [{ "goto": "/unsubscribe", "wait": "h1:visible", "settle": 1500 }]
     },
     {
       "id": "credits",
@@ -34,7 +34,7 @@
       "id": "deck-import",
       "label": "/decks/import: the entry",
       "view": "src/components/decks/import-entry.tsx",
-      "steps": [{ "goto": "/decks/import", "wait": "main h2:visible", "settle": 3000 }]
+      "steps": [{ "goto": "/decks/import", "wait": "h2:visible", "settle": 3000 }]
     }
   ]
 }
