@@ -1,6 +1,6 @@
 "use client";
 // The one toast the /credits page draws: a Buy press that did not start Checkout (an alert, centered), and a
-// failed return re-read (R6, a status with its mono detail line, bottom of the page). The shared `ToastFrame`
+// failed return re-read (R6, an alert with its mono detail line, bottom of the page). The shared `ToastFrame`
 // and its clock, as `SocialToast` uses them.
 
 import { useEffect, useRef } from "react";
@@ -15,7 +15,7 @@ export function CreditsToast({ toast, onDone }: { toast: CreditsToastState | nul
   useEffect(() => restart(), [toast?.id, restart]);
   if (!toast) return null;
   return toast.detail ? (
-    <ToastFrame onDismiss={onDone} key={toast.id} frameRef={ref} role="status" placement="center" title={toast.text} detail={toast.detail} />
+    <ToastFrame onDismiss={onDone} key={toast.id} frameRef={ref} role="alert" placement="center" title={toast.text} detail={toast.detail} />
   ) : (
     <ToastFrame onDismiss={onDone} key={toast.id} frameRef={ref} role="alert" title={toast.text} />
   );

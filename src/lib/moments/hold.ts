@@ -13,14 +13,15 @@ import { scrollLockCount, subscribeScrollLock } from "../a11y/dialog";
  * Client-only module state, like the counter it reads.
  */
 let holds = 0;
+let toasts = 0;
 const listeners = new Set<() => void>();
 
 function moved() {
   for (const l of listeners) l();
 }
 
-export function overPageCount(): { locks: number; holds: number } {
-  return { locks: scrollLockCount(), holds };
+export function overPageCount(): { locks: number; holds: number; toasts: number } {
+  return { locks: scrollLockCount(), holds, toasts };
 }
 
 export function subscribeOverPage(listener: () => void): () => void {
@@ -32,15 +33,21 @@ export function subscribeOverPage(listener: () => void): () => void {
   };
 }
 
-/** Holds every moment off while `active`: for a menu, popover or toast that is open over the page without locking it. */
-export function useMomentHold(active: boolean) {
+/**
+ * Holds every moment off while `active`: for a menu, popover or toast that is open over the page without locking it.
+ * A `toast` hold only keeps a moment from arriving: a bubble already showing stays through it, because a toast sits
+ * beside the bubble rather than over what it points at (walkthrough 8.4, 12.10). Any other hold closes a showing bubble.
+ */
+export function useMomentHold(active: boolean, kind: "surface" | "toast" = "surface") {
   useEffect(() => {
     if (!active) return;
-    holds += 1;
+    if (kind === "toast") toasts += 1;
+    else holds += 1;
     moved();
     return () => {
-      holds -= 1;
+      if (kind === "toast") toasts -= 1;
+      else holds -= 1;
       moved();
     };
-  }, [active]);
+  }, [active, kind]);
 }

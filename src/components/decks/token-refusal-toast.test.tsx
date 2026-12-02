@@ -19,18 +19,14 @@ describe("TokenRefusalToast", () => {
     expect([...alert.querySelectorAll("button, a")].filter((el) => el.getAttribute("aria-label") !== collectionEditCopy.toast.dismiss)).toEqual([]);
   });
 
-  it("leaves after the toast window, and not while the pointer is on it", () => {
+  it("stays until it is closed: no window ends a refusal (walkthrough 12.11)", () => {
     vi.useFakeTimers();
     const done = vi.fn();
     render(<TokenRefusalToast name="Spirit" onDone={done} />);
-    const alert = screen.getByRole("alert");
-    fireEvent.pointerEnter(alert);
-    act(() => { vi.advanceTimersByTime(TOAST_MS * 2); });
+    act(() => { vi.advanceTimersByTime(TOAST_MS * 3); });
     expect(done).not.toHaveBeenCalled();
-    fireEvent.pointerLeave(alert);
-    act(() => { vi.advanceTimersByTime(TOAST_MS + 500); });
-    // The clock keeps asking until the owner unmounts the toast, which a mock does not.
-    expect(done).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: collectionEditCopy.toast.dismiss }));
+    expect(done).toHaveBeenCalledTimes(1);
   });
 
   it("steps aside when a receipt claims the deck slot, since that toast holds an Undo", () => {

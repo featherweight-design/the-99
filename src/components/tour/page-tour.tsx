@@ -141,7 +141,7 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
     let timer: number | undefined;
     const drawn = new AbortController();
     const clear = () =>
-      document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0;
+      document.readyState === "complete" && !document.hidden && overPageCount().locks === 0 && overPageCount().holds === 0 && overPageCount().toasts === 0;
     const open = () => {
       void withVisitLock(() => takeVisit());
       setPhase("running");
