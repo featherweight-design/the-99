@@ -165,7 +165,9 @@ export function FirstRunTour({
             setPhase("waiting");
             setArmed((n) => n + 1);
           });
-      }, claimed.current ? 0 : ARRIVE_MS);
+        // An asked-for tour does not wait out the arrival hush (walkthrough 3.13b): the reader pressed `Take the tour` and is
+        // looking at the page, so only the page being clear holds it. The hush is for the tour nobody asked for.
+      }, claimed.current || again ? 0 : ARRIVE_MS);
     };
     const settled = () => arm();
     arm();

@@ -481,6 +481,9 @@ interface ConsiderPanelProps {
   onSeeCards?: (role: MixRole) => void;
 }
 
+/** A suggestion the refresh dropped because it is now in the deck, with the place it held on each shelf. */
+type KeptSuggestion = { suggestion: DeckSuggestionWithFacts; places: Map<ShelfKey, number> };
+
 export function ConsiderPanel({
   mix,
   deckId, declaredBracket, noteCounts, suggestions, deckCards, deckOracleIds,
@@ -497,15 +500,59 @@ export function ConsiderPanel({
     [deckOracleIds, commanderOracleId],
   );
   const countRoles = useRoleCounter();
+  // A card the reader adds stays on its shelf, in its place, for the visit (walkthrough 8.3b). The
+  // server's list leaves out every card already in the deck, so the refresh that follows an add
+  // returns a list without it: the card read "added" and then vanished, and the shelf backfilled
+  // from behind. A card the previous payload drew, that is in the deck now and gone from the new
+  // payload, is kept with the place it held on each shelf and drawn with its "In deck" badge. It is
+  // derived while rendering, from the payloads, so there is no effect; a card taken back out of the
+  // deck is released, and a different deck starts clean.
+  const [seen, setSeen] = useState({ deckId, suggestions });
+  const [kept, setKept] = useState<KeptSuggestion[]>([]);
+  if (seen.suggestions !== suggestions || seen.deckId !== deckId) {
+    const sameDeck = seen.deckId === deckId;
+    const now = new Set(suggestions.map((s) => s.oracleId));
+    const next: KeptSuggestion[] = [];
+    if (sameDeck) {
+      // Where the previous payload drew each card, under the sort and deck as they stand.
+      const before = new Map<string, Map<ShelfKey, number>>();
+      for (const shelf of buildShelves(seen.suggestions, countRoles(deckCards), mix)) {
+        sortWithin(shelf.suggestions, sort, mix, deckCards, shelf.key).forEach((s, i) => {
+          const at = before.get(s.oracleId) ?? new Map<ShelfKey, number>();
+          at.set(shelf.key, i);
+          before.set(s.oracleId, at);
+        });
+      }
+      for (const k of kept) {
+        if (inDeckIds.has(k.suggestion.oracleId) && !now.has(k.suggestion.oracleId)) next.push(k);
+      }
+      for (const s of seen.suggestions) {
+        if (inDeckIds.has(s.oracleId) && !now.has(s.oracleId) && !next.some((k) => k.suggestion.oracleId === s.oracleId)) {
+          next.push({ suggestion: s, places: before.get(s.oracleId) ?? new Map() });
+        }
+      }
+    }
+    setSeen({ deckId, suggestions });
+    setKept(next);
+  }
+  const keptIds = useMemo(() => new Set(kept.map((k) => k.suggestion.oracleId)), [kept]);
+  const drawn = useMemo(
+    () => (kept.length > 0 ? [...suggestions, ...kept.map((k) => k.suggestion)] : suggestions),
+    [suggestions, kept],
+  );
   const shelves = useMemo(
-    () => buildShelves(suggestions, countRoles(deckCards), mix).map((shelf) => ({
-      ...shelf,
-      suggestions: sortWithin(shelf.suggestions, sort, mix, deckCards, shelf.key),
-    })),
+    () => buildShelves(drawn, countRoles(deckCards), mix).map((shelf) => {
+      const live = sortWithin(shelf.suggestions.filter((s) => !keptIds.has(s.oracleId)), sort, mix, deckCards, shelf.key);
+      const held = kept
+        .filter((k) => shelf.suggestions.includes(k.suggestion))
+        .sort((x, y) => (x.places.get(shelf.key) ?? 0) - (y.places.get(shelf.key) ?? 0));
+      for (const k of held) live.splice(Math.min(k.places.get(shelf.key) ?? 0, live.length), 0, k.suggestion);
+      return { ...shelf, suggestions: live };
+    }),
     // `mix` is a dependency: `buildShelves` counts coverage against its targets, so a
     // refreshed mix with the same suggestions and cards would otherwise leave every shelf
     // reading against the previous commander's figures.
-    [suggestions, deckCards, sort, mix, countRoles],
+    [drawn, kept, keptIds, deckCards, sort, mix, countRoles],
   );
   const { isFolded, toggleFold } = useFoldedShelves(deckId);
   // A shelf at or over target starts FOLDED, the inverse of every other shelf's default, so the
