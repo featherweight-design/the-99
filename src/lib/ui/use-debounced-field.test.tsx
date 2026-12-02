@@ -40,4 +40,16 @@ describe("useDebouncedField", () => {
     act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2));
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it("keeps a keystroke typed between its own commit and the parent echoing it", () => {
+    const commit = vi.fn();
+    const { result, rerender } = renderHook(({ value }) => useDebouncedField(value, commit), { initialProps: { value: "" } });
+    act(() => result.current.change("sol"));
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+    act(() => result.current.change("sol r"));
+    rerender({ value: "sol" });
+    expect(result.current.text).toBe("sol r");
+    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+    expect(commit).toHaveBeenLastCalledWith("sol r");
+  });
 });

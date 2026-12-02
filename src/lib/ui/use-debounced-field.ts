@@ -19,11 +19,20 @@ export function useDebouncedField(value: string, commit: (next: string) => void,
   });
   // The committed value moved: take it during render (a state adjustment, not an effect) and drop the pending commit.
   const [seen, setSeen] = useState(value);
+  // What this field last committed: the parent echoing it back is not an outside change, and must not overwrite a
+  // keystroke typed between the commit and the echo.
+  const [committed, setCommitted] = useState<string | null>(null);
   if (seen !== value) {
     setSeen(value);
-    setText(value);
+    if (value !== committed) {
+      setText(value);
+      setCommitted(null);
+    }
   }
+  const committedRef = useRef<string | null>(null);
   useEffect(() => {
+    if (value === committedRef.current) return;
+    committedRef.current = null;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
   }, [value]);
@@ -35,6 +44,8 @@ export function useDebouncedField(value: string, commit: (next: string) => void,
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = null;
+      setCommitted(next);
+      committedRef.current = next;
       latest.current(next);
     }, ms);
   };
@@ -43,6 +54,8 @@ export function useDebouncedField(value: string, commit: (next: string) => void,
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     setText(next);
+    setCommitted(next);
+    committedRef.current = next;
     latest.current(next);
   };
   return { text, change, flush };
