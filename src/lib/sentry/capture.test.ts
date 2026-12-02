@@ -21,6 +21,11 @@ describe("captureServerError", () => {
     expect(sentry.captureException.mock.calls[0][1]).toEqual({ tags: { site: "x" } });
   });
 
+  it("does not read a Stripe error's code as a SQLSTATE", () => {
+    captureServerError("x", Object.assign(new Error("s"), { type: "StripeAPIError", code: "AB123" }));
+    expect(sentry.captureException.mock.calls[0][1]).toEqual({ tags: { site: "x", stripe_type: "StripeAPIError" } });
+  });
+
   it("keeps the SQLSTATE", () => {
     captureServerError("x", Object.assign(new Error("db"), { code: "57P01" }));
     expect(sentry.captureException.mock.calls[0][1]).toEqual({ tags: { site: "x", sqlstate: "57P01" } });

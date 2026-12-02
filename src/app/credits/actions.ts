@@ -22,7 +22,7 @@ import { invoiceReceiptUrlFor, readReturn, receiptUrlFor } from "../../lib/payme
 import { isInvoiceId, type ReturnRead } from "../../lib/payments/return-rule";
 import { stripeClient } from "../../lib/payments/stripe";
 import { requestFlags } from "../../lib/flags/request";
-import { captureServerError } from "../../lib/sentry/capture";
+import { captureServerError, stripeType as stripeClass } from "../../lib/sentry/capture";
 import { isUuid } from "../../lib/uuid";
 
 /**
@@ -201,8 +201,8 @@ export async function receiptAction(reference: unknown): Promise<ReceiptOutcome>
 
 /** A fixed suffix for a log line: a Stripe or driver error's message can carry ids. */
 function stripeType(error: unknown): string {
-  const type = (error as { type?: unknown })?.type;
-  return typeof type === "string" && /^Stripe\w+$/.test(type) ? ` (${type})` : "";
+  const type = stripeClass(error);
+  return type ? ` (${type})` : "";
 }
 
 /**
