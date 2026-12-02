@@ -871,7 +871,10 @@ function PhoneFrame() {
       hidden={!isOpen && !veiled}
       inert={!isOpen && veiled}
       style={visible}
-      className={`fixed inset-0 ${VV_FRAME} z-40 flex flex-col bg-[color:var(--bg)] outline-none md:hidden`}
+      // The ::before is the whole layout viewport in the page colour, behind the sheet's content: the frame follows the visual
+      // viewport, which lags the keyboard and pans with it, and where it stops short the page underneath (its own search bar
+      // included) would show (walkthrough 4.2).
+      className={`fixed inset-0 ${VV_FRAME} z-40 flex flex-col bg-[color:var(--bg)] outline-none before:fixed before:inset-0 before:-z-10 before:bg-[color:var(--bg)] before:content-[''] md:hidden`}
     >
       <h2 id="card-search-heading" className="sr-only">
         {cardSearchCopy.label}

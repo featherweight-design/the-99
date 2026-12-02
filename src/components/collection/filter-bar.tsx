@@ -32,6 +32,7 @@ import { chassisCopy } from "../../lib/copy/filter-chassis";
 import { useMinWidth } from "../ui/use-min-width";
 import { ResultLine } from "../ui/result-line";
 import { SearchField } from "../ui/text-field";
+import { useDebouncedField } from "../../lib/ui/use-debounced-field";
 import { FilterPanel } from "../ui/filter-panel";
 // Placeholder copy differs by breakpoint (§Copy (placeholders)) and the
 // placeholder attribute can't vary via CSS, so track the md breakpoint.
@@ -195,6 +196,9 @@ export function FilterBar({
   // takes it instead, which is `/decks`' answer to the identical problem.
   const [handOffFocus, setHandOffFocus] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The box is live and the filtering waits for a pause (walkthrough 3.2): a keystroke on a big collection re-filtered
+  // every card before the letter drew.
+  const searchField = useDebouncedField(filters.search, (search) => onFiltersChange({ ...filters, search }));
   // Imperative, NOT `autoFocus`. This field sits in the same position in both
   // branches, so React reuses the one `<input>` across the crossing rather than
   // mounting a new one — and `autoFocus` is a MOUNT-time prop, so flipping it
@@ -370,9 +374,9 @@ export function FilterBar({
               <SearchField
                 containerClassName="gap-[10px] flex-1 px-[14px] py-[10px]"
                 className="text-[16px] [@media(pointer:fine)]:text-[14px]"
-                value={filters.search}
-                onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
-                onClear={() => onFiltersChange({ ...filters, search: "" })}
+                value={searchField.text}
+                onChange={(e) => searchField.change(e.target.value)}
+                onClear={() => searchField.flush("")}
                 placeholder={collectionChassisCopy.searchPlaceholder.wide}
                 aria-label={collectionPlaceCopy.searchAria}
                 ref={searchRef}
@@ -509,14 +513,14 @@ export function FilterBar({
             // 16px, the iOS zoom floor (#101; readiness E3) — the shipped 14px
             // zoomed the page on focus under a head that must not move.
             className="text-[16px]"
-            value={filters.search}
-            onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
+            value={searchField.text}
+            onChange={(e) => searchField.change(e.target.value)}
             placeholder={collectionChassisCopy.searchPlaceholder.compact}
             aria-label={collectionPlaceCopy.searchAria}
             ref={searchRef}
             // Readiness E4: the field's own clear, the rack's copy key.
             clearLabel={filterCopy.search.clear}
-            onClear={() => onFiltersChange({ ...filters, search: "" })}
+            onClear={() => searchField.flush("")}
           />
           <div data-collection-view-well className="flex-none">
             <ViewToggle options={COLLECTION_VIEWS} value={view} onChange={onViewChange} compact />
@@ -586,18 +590,22 @@ export function FilterBar({
           same trick `card-tile-caption.tsx` uses for its own margin. */}
       {chips.length > 0 && (
         <div
-          className="-mb-[6px] flex h-[44px] items-center gap-[6px] overflow-x-auto whitespace-nowrap px-[16px]"
+          className="-mb-[6px] flex h-[44px] items-center gap-[6px] px-[16px]"
           data-collection-chip-shelf
         >
-          {chips.map((chip) => (
-            <FilterChipPill key={chip.key} chip={chip} />
-          ))}
+          {/* The chips scroll sideways inside their own box and Clear all stays outside it, pinned at the right: as the
+              shelf's last item it scrolled off the screen once enough filters were on (walkthrough 3.2). */}
+          <div className="flex h-full min-w-0 flex-1 items-center gap-[6px] overflow-x-auto whitespace-nowrap">
+            {chips.map((chip) => (
+              <FilterChipPill key={chip.key} chip={chip} />
+            ))}
+          </div>
           <button
             type="button"
             onClick={onClearAll}
             aria-label={chassisCopy.chips.clearAllAria}
             className={[
-              "relative ml-auto shrink-0 border-0 bg-transparent p-0",
+              "relative shrink-0 border-0 bg-transparent p-0",
               "font-mono text-[11px] leading-[14px] underline text-[color:var(--fg-muted)]",
               "after:absolute after:left-1/2 after:top-1/2 after:h-[44px] after:min-w-[44px]",
               "after:w-full after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']",
