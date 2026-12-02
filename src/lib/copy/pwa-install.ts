@@ -37,8 +37,8 @@ export const pwaInstallCopy = {
     done: "Got it",
   },
   /**
-   * The first-run checklist's install row (install onboarding R1c, the tour-skip fallback; /copy-review 2026-11-14). Its
-   * line follows the slot's ask: only Safari's names alerts, since push from a Chrome or Firefox install is unconfirmed.
+   * The first-run checklist's install row (install onboarding R1c, the tour-skip fallback; /copy-review 2026-11-14). One line
+   * for every browser (walkthrough 1.12, Hugh's text); the keys stay so the row picks by the slot's ask.
    */
   row: {
     title: "Access from your home screen",
