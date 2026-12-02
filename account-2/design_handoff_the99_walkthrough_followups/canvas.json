@@ -1,0 +1,91 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Account.dc.html": {
+      "h": 2700,
+      "title": "Account and errors: 11.2, 11.12, 12.7",
+      "w": 1900,
+      "x": 9200,
+      "y": 0
+    },
+    "Analysis.dc.html": {
+      "h": 3600,
+      "title": "Analysis: 8.5",
+      "w": 1900,
+      "x": 3260,
+      "y": 0
+    },
+    "Collection.dc.html": {
+      "h": 6600,
+      "title": "Collection and cards: 3.6, 3.7, 3.10, 8.14",
+      "w": 1900,
+      "x": 7220,
+      "y": 0
+    },
+    "Cuts.dc.html": {
+      "h": 3400,
+      "title": "Tuning and cuts: 8.6",
+      "w": 1900,
+      "x": 5240,
+      "y": 0
+    },
+    "Deck.dc.html": {
+      "h": 6500,
+      "title": "Deck page: 8.1, 8.4, 8.9, 8.10, 8.11",
+      "w": 1900,
+      "x": 1280,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 1500,
+      "title": "Round summary and calls",
+      "w": 1200,
+      "x": 0,
+      "y": 0
+    },
+    "R2.dc.html": {
+      "x": 11180,
+      "y": 0,
+      "w": 1900,
+      "h": 6600,
+      "title": "R2\u2013R3: deck page (8.1, 8.4, 8.9, 8.11)"
+    },
+    "R2b.dc.html": {
+      "x": 13160,
+      "y": 0,
+      "w": 1900,
+      "h": 6800,
+      "title": "R2: analysis, cuts, proxies, credits (8.5, 8.6, 3.7, 11.12)"
+    },
+    "R3.dc.html": {
+      "x": 15140,
+      "y": 0,
+      "w": 1900,
+      "h": 3000,
+      "title": "R4: price limit, C picked (8.4)"
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-02T16:45:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {},
+  "order": [
+    "Main.dc.html",
+    "Deck.dc.html",
+    "Analysis.dc.html",
+    "Cuts.dc.html",
+    "Collection.dc.html",
+    "Account.dc.html",
+    "R2.dc.html",
+    "R2b.dc.html",
+    "R3.dc.html"
+  ],
+  "pages": [],
+  "title": "Walkthrough follow-ups R1\u2013R4"
+}

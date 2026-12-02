@@ -1,0 +1,2191 @@
+diff -ruN app/src/components/collection/add-cards-sheet.tsx appa/src/components/collection/add-cards-sheet.tsx
+--- app/src/components/collection/add-cards-sheet.tsx	2026-12-02 16:15:33.783276262 +0000
++++ appa/src/components/collection/add-cards-sheet.tsx	2026-12-02 16:16:20.127998310 +0000
+@@ -162,6 +162,8 @@
+   const [saved, setSaved] = useState<{ copies: number; cards: number; entryId: string; went: WentInputs | null } | null>(null);
+   const [discarding, setDiscarding] = useState(false);
+   const [pickerChosen, setPickerFor] = useState<string | null>((globalThis as any).__ADDPICK ?? null);
++  // 3.10: the line last taken off, and where it stood, so its place on the list offers it back until the next add or Save.
++  const [removed, setRemoved] = useState<{ line: AddLineState; at: number } | null>((globalThis as any).__ADDREM ?? null);
+   const [loadingCard, setLoadingCard] = useState<string | null>(null);
+   const [notice, setNotice] = useState<{ text: string; kind: "combined" | "error" } | null>(null);
+   const [announce, setAnnounce] = useState("");
+@@ -321,6 +323,7 @@
+   async function addCard(card: InitialAddCard) {
+     // A search pick is a new line of its own: an open fix closes rather than coming back once the pick is done.
+     setFixing(null);
++    setRemoved(null);
+     setLoadingCard(card.name);
+     setNotice(null);
+     let choices: PrintingChoice[] = [];
+@@ -514,7 +517,15 @@
+   }
+ 
+   const saveHeld = !canSave(lines) || saving || scanPending > 0 || swapping;
++  function undoRemove() {
++    if (removed === null) return;
++    const { line, at } = removed;
++    setRemoved(null);
++    writeLines((ls) => [...ls.slice(0, at), line, ...ls.slice(at)]);
++  }
++
+   async function save() {
++    setRemoved(null);
+     if (saveHeld) return;
+     phaseRef.current = "saving";
+     setPhase("saving");
+@@ -741,7 +752,8 @@
+               </div>
+               <ul className={`m-0 flex list-none flex-col gap-[8px] p-0 ${frozen}`}>
+                 <ArrivalOrder>
+-                {lines.map((l) => (
++                {lines.flatMap((l, i) => [
++                  removed?.at === i ? <RemovedLine key={`removed-${removed.line.id}`} line={removed.line} onUndo={undoRemove} /> : null,
+                   <AddLine
+                     key={l.id}
+                     line={l}
+@@ -769,12 +781,14 @@
+                     }}
+                     onQuantity={(q) => writeLines((ls) => setQuantity(ls, l.id, q))}
+                     onRemove={() => {
++                      setRemoved({ line: l, at: linesRef.current.findIndex((x) => x.id === l.id) });
+                       writeLines((ls) => removeLine(ls, l.id));
+                       if (pickerFor === l.id) setPickerFor(null);
+                       if (fixing === l.id) setFixing(null);
+                     }}
+-                  />
+-                ))}
++                  />,
++                ])}
++                {removed !== null && removed.at >= lines.length ? <RemovedLine key={`removed-${removed.line.id}`} line={removed.line} onUndo={undoRemove} /> : null}
+                 </ArrivalOrder>
+               </ul>
+             </>
+@@ -838,6 +852,26 @@
+   return (globalThis as any).__EAGER ? dialog : host ? createPortal(dialog, host) : null;
+ }
+ 
++/** 3.10: a line just taken off, held in its place: its thumb and name struck through, and Undo. */
++function RemovedLine({ line, onUndo }: { line: AddLineState; onUndo: () => void }) {
++  const uri = line.printing?.imageUri ?? line.imageUri;
++  return (
++    <li className="flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] px-[12px] py-[6px] md:min-h-[44px]">
++      <span aria-hidden className="relative h-[30px] w-[22px] shrink-0 overflow-hidden rounded-[3px] opacity-40 grayscale">
++        {uri ? <ArtLayer src={uri} /> : null}
++      </span>
++      <span className="min-w-0 flex-1 truncate text-[13.5px] text-[color:var(--fg-faint)] line-through">{line.name}</span>
++      <button
++        type="button"
++        onClick={onUndo}
++        className="flex h-[44px] cursor-pointer items-center rounded-[7px] px-[12px] text-[13px] font-semibold text-[color:var(--accent-text)] md:h-[30px] md:px-[10px]"
++      >
++        {collectionEditCopy.copies.undo}
++      </button>
++    </li>
++  );
++}
++
+ function ResultRow({
+   id, result, query, active, onHover, onPick,
+ }: {
+diff -ruN app/src/components/collection/add-line.tsx appa/src/components/collection/add-line.tsx
+--- app/src/components/collection/add-line.tsx	2026-12-02 14:52:44.503396886 +0000
++++ appa/src/components/collection/add-line.tsx	2026-12-02 16:16:09.566153216 +0000
+@@ -26,6 +26,15 @@
+   );
+ }
+ 
++/** 3.10: the remove press's mark, drawn in the system's 1.5 line, at the size the ✕ was. */
++function TrashGlyph() {
++  return (
++    <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
++      <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.3a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4M6.8 6.8v4.6M9.2 6.8v4.6" />
++    </svg>
++  );
++}
++
+ /** A holding with no catalog printing behind it (edit mode only) names no set to draw. */
+ const printingLabel = (p: PrintingChoice) =>
+   p.setCode === "" && p.collectorNumber === "" ? collectionEditCopy.copies.noPrinting : labelOf(p);
+@@ -153,7 +162,9 @@
+           onClick={props.onRemove}
+           className="-mr-[8px] -mt-[8px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-[13px] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] disabled:cursor-default md:mr-0 md:mt-0 md:h-[28px] md:w-[28px] transition-colors"
+         >
+-          {"✕"}
++          {/* 3.10: a bin, not a ✕. Over an open printing picker a ✕ read as the picker's own close and took the card
++              off instead; the bin says what it does, and the sheet keeps the line to put back (Undo). */}
++          <TrashGlyph />
+         </button>
+       </div>
+ 
+diff -ruN app/src/components/collection/edit-toast-frame.tsx appa/src/components/collection/edit-toast-frame.tsx
+--- app/src/components/collection/edit-toast-frame.tsx	2026-12-02 16:18:18.309116649 +0000
++++ appa/src/components/collection/edit-toast-frame.tsx	2026-12-02 16:18:18.339634467 +0000
+@@ -14,6 +14,8 @@
+ import { collectionEditCopy } from "../../lib/copy/collection-edit";
+ import { useMomentHold } from "../../lib/moments/hold";
+ import { isUuid } from "../../lib/uuid";
++import { ArtLayer } from "../ui/art-layer";
++import { PRIMARY } from "../ui/button";
+ 
+ /** The toast lasts this long, unless a revert is being decided or the reader holds it. R2 §D set eight seconds; #3570 cut it to
+  *  five (the Undo stays reachable: hover and focus still stop the clock, and the close button ends it early). */
+@@ -194,11 +196,16 @@
+  * explicit `aria-live`, which would override `alert` (audit errata 2).
+  */
+ export function ToastFrame({
+-  frameRef, role = "status", placement = "center", lift = 0, kind, marks, title, detail, body, actions, onHold, onDismiss,
++  frameRef, role = "status", placement = "center", lift = 0, kind, marks, title, detail, body, actions, onHold, onDismiss, art, doneLabel,
+ }: {
+   frameRef: RefObject<HTMLDivElement | null>;
+   role?: "status" | "alert";
+-  placement?: "center" | "deck" | "cart" | "inline";
++  /** `modal` (8.14): the answer drawn in the modal the press was made in, kept until Done, never on a clock. */
++  placement?: "center" | "deck" | "cart" | "inline" | "modal";
++  /** `modal` only: the card the answer is about, at card shape beside it. */
++  art?: string | null;
++  /** `modal` only: the foot's closing press. */
++  doneLabel?: string;
+   /** `center` only: draw this many px above the slot, over a page's own sticky bar (the precon pick's foot). A deck
+    *  toast is never lifted: the stack it is drawn into stands above the dock and above the receipt. */
+   lift?: number;
+@@ -235,6 +242,51 @@
+         },
+       }
+     : {};
++  if (placement === "modal") {
++    // 8.14: the confirm's own chrome (got-it-confirm.tsx), so Add turns the modal into its answer in place rather than
++    // closing it on a toast in the page's corner that leaves on its own. Done (or the bare ✕, or the scrim) closes it.
++    return (
++      <div className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_70%,transparent)] md:items-center md:bg-[color-mix(in_oklab,var(--bg)_74%,transparent)]" role="presentation" onClick={onDismiss}>
++        <div
++          ref={frameRef}
++          role={role === "alert" ? "alertdialog" : "dialog"}
++          aria-modal="true"
++          {...holds}
++          data-toast="modal"
++          data-toast-kind={kind}
++          onClick={(e) => e.stopPropagation()}
++          className="anim-sheet-in-phone relative flex w-full flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]"
++        >
++          <span aria-hidden className="mb-[2px] h-[4px] w-[36px] flex-none self-center rounded-[2px] bg-[color:var(--border-dashed)] md:hidden" />
++          <button
++            type="button"
++            aria-label={doneLabel}
++            onClick={onDismiss}
++            className="absolute right-[18px] top-[18px] hidden h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[13px] text-[color:var(--fg-muted)] md:flex"
++          >
++            ✕
++          </button>
++          <div className="flex items-start gap-[16px] md:pr-[44px]">
++            <span aria-hidden className="relative aspect-[63/88] w-[84px] flex-none overflow-hidden rounded-[6px] shadow-[0_10px_24px_-10px_rgba(0,0,0,.7)] [border:1px_solid_var(--border-strong)] md:w-[104px]">
++              {art ? <ArtLayer src={art} /> : null}
++              <span className="absolute -bottom-px -right-px flex h-[26px] w-[26px] items-center justify-center rounded-[8px_0_6px_0] text-[13px] font-bold text-[color:var(--bg)]" style={{ background: "var(--success)" }}>✓</span>
++            </span>
++            <span className="flex min-w-0 flex-1 flex-col gap-[6px] pt-[2px]">
++              <span className="m-0 font-display text-[19px] font-bold leading-[1.25] text-[color:var(--fg)] md:text-[21px]">{title}</span>
++              {detail ? <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{detail}</span> : null}
++              {body ? <span className="mt-[4px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{body}</span> : null}
++            </span>
++          </div>
++          <div className="flex items-center gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[14px]">
++            {actions}
++            <button type="button" onClick={onDismiss} className={`ml-auto h-[46px] cursor-pointer rounded-[10px] px-[26px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}>
++              {doneLabel}
++            </button>
++          </div>
++        </div>
++      </div>
++    );
++  }
+   if (placement === "center") {
+     return (
+       <div
+diff -ruN app/src/components/credits/what-uses-credits-sheet.tsx appa/src/components/credits/what-uses-credits-sheet.tsx
+--- app/src/components/credits/what-uses-credits-sheet.tsx	1970-01-01 00:00:00.000000000 +0000
++++ appa/src/components/credits/what-uses-credits-sheet.tsx	2026-12-02 15:14:00.511034387 +0000
+@@ -0,0 +1,49 @@
++"use client";
++
++import { creditsCopy } from "../../lib/copy/credits";
++import { landingCopy } from "../../lib/copy/landing";
++import { ModalChrome } from "../decks/receipt-modal";
++import { CreditTips } from "../landing/credit-tips";
++
++const c = landingCopy.credits;
++
++/**
++ * 11.12: `What uses credits?` opens this sheet in place, over the surface the reader is on, instead of leaving for the
++ * About entry. Its body IS the landing page's `With credits` column (title, per-run chip, sub and the ⓘ rows), so the
++ * two lists cannot drift; the free tools follow as one quiet line. `Get more credits` stays on the line that opened it, so the sheet carries no foot.
++ * No new copy: every word is `landingCopy.credits` / `creditsCopy`.
++ */
++export function WhatUsesCreditsSheet({ onClose, suggestedTwo, upgradeUnits }: {
++  onClose: () => void;
++  /** The same claims the landing reads (`LandingClaims`): Suggested changes' 2-credit rule and Upgrade this precon's row. */
++  suggestedTwo: boolean;
++  upgradeUnits: number | null;
++}) {
++  const tools = upgradeUnits ? [...landingCopy.tools, landingCopy.upgradeTool] : landingCopy.tools;
++  return (
++    <ModalChrome
++      title={creditsCopy.link}
++      closeLabel={landingCopy.sheet.close}
++      onClose={onClose}
++      width={520}
++      fit
++    >
++      <div className="flex flex-col gap-[14px] px-[18px] pb-[18px] pt-[16px] text-left">
++        <div className="rounded-[14px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))] bg-[color:var(--surface-inset)] p-[16px]">
++          <h3 className="m-0 mb-[4px] flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
++            {c.paid.title}
++            <span className="inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap rounded-[6px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,transparent)] px-[8px] font-mono text-[10.5px] font-medium tracking-[0.04em] text-[color:var(--accent-text)]">
++              <i aria-hidden="true" className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--accent)]" />
++              {suggestedTwo || upgradeUnits ? c.paid.chip : c.paid.chipOne}
++            </span>
++          </h3>
++          <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">{c.paid.sub}</p>
++          <CreditTips suggestedTwo={suggestedTwo} tools={tools} upgradeUnits={upgradeUnits ?? 0} />
++        </div>
++        <p className="m-0 px-[2px] text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)]">
++          <b className="font-semibold text-[color:var(--fg-body)]">{c.free.title}.</b> {c.free.items.join(" · ")}
++        </p>
++      </div>
++    </ModalChrome>
++  );
++}
+diff -ruN app/src/components/decks/analysis-empty.tsx appa/src/components/decks/analysis-empty.tsx
+--- app/src/components/decks/analysis-empty.tsx	2026-12-02 16:44:40.786716695 +0000
++++ appa/src/components/decks/analysis-empty.tsx	2026-12-02 16:44:40.819969700 +0000
+@@ -163,9 +163,11 @@
+     return () => observer.disconnect();
+   }, [phase]);
+   return (
+-    <section ref={sectionRef} className={`${PANEL} !mt-0`} data-testid="analysis-empty" data-phase={phase} style={{ minHeight: (globalThis as any).__HOLDH }}>
++    <section ref={sectionRef} className={`${PANEL} !mt-0 flex flex-col`} data-testid="analysis-empty" data-phase={phase} style={{ minHeight: (globalThis as any).__HOLDH }}>
+       <DeckBoxBand as="h3" title={copy.overview} />
+-      <div className="flex flex-col items-center text-center px-[14px] pt-[22px] pb-[18px] md:flex-row md:items-start md:justify-center md:gap-[40px] md:text-left md:px-[24px] md:pt-[28px] md:pb-[18px]">
++      {/* 8.5: while the block holds its idle height (loading, failed), the ring and the words sit in the middle of it, not
++          at its top over an empty half (Hugh, 2026-12-02). Idle is as shipped. */}
++      <div className={`flex flex-1 flex-col items-center text-center px-[14px] pt-[22px] pb-[18px] md:flex-row md:justify-center md:gap-[40px] md:text-left md:px-[24px] md:pt-[28px] md:pb-[18px] ${phase === "idle" ? "md:items-start" : "justify-center md:items-center"}`}>
+         <AnalysisRing busy={busy} opacity={phase === "failed" ? 0.3 : undefined} testId="analysis-ring" />
+         <div className="flex flex-col items-center md:min-w-0 md:max-w-[640px] md:flex-1 md:items-start">
+           <h2
+diff -ruN app/src/components/decks/analysis-panel.tsx appa/src/components/decks/analysis-panel.tsx
+--- app/src/components/decks/analysis-panel.tsx	2026-12-02 14:52:44.511336011 +0000
++++ appa/src/components/decks/analysis-panel.tsx	2026-12-02 16:06:33.334008454 +0000
+@@ -253,7 +253,9 @@
+           grid puts the overview over the climb in the left column and spans the box down the right;
+           the second row takes any slack, so a tall box never opens a gap under the overview. */}
+       <div className={`flex flex-col gap-[22px] md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start ${overview ? "md:grid-rows-[auto_1fr] md:gap-x-[30px] md:gap-y-[26px]" : "md:gap-[30px]"}`}>
+-        {overview ? <div className="min-w-0 md:col-start-1 md:row-start-1">{overview}</div> : null}
++        {/* 8.5: the overview box's own 26px top margin (DeckBox) is dropped in this cell at 1300, so its top lines up with
++            the bracket box beside it. */}
++        {overview ? <div className="min-w-0 md:col-start-1 md:row-start-1 md:[&>section]:mt-0">{overview}</div> : null}
+         <div data-testid="verdict-cell" className={`min-w-0 md:col-start-2 md:row-start-1 ${overview ? "md:row-span-2" : ""}`}>
+           <VerdictBlock
+             verdict={verdict}
+@@ -305,7 +307,7 @@
+ /**
+  * The opening loader (§8, 8a): the same ring the empty state draws while it reads, waving, and
+  * `Loading…` under it (Hugh, 2026-10-11: one loading picture across the tab, not a second row of
+- * marks). It holds a 320 / 420px block from the first frame, so the tab does not jump, and is
++ * marks). It holds a 200 / 240px block (8.5: was 320 / 420, the ring at 60%) from the first frame, so the tab does not jump, and is
+  * empty until drawn.
+  */
+ function OpeningLoader({ drawn }: { drawn: boolean }) {
+@@ -313,11 +315,11 @@
+     <div
+       role="status"
+       data-opening-loader={drawn ? "drawn" : "waiting"}
+-      className="flex min-h-[320px] flex-col items-center justify-center gap-[12px] md:min-h-[420px] md:gap-[14px]"
++      className="flex min-h-[200px] flex-col items-center justify-center gap-[10px] md:min-h-[240px]"
+     >
+       {drawn ? (
+         <>
+-          <AnalysisRing busy testId="opening-ring" />
++          <AnalysisRing busy small testId="opening-ring" />
+           <span className="font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)] md:text-[11px]">
+             {deckAnalysisCopy.panel.opening}
+           </span>
+diff -ruN app/src/components/decks/analysis-ring.tsx appa/src/components/decks/analysis-ring.tsx
+--- app/src/components/decks/analysis-ring.tsx	2026-12-02 14:52:44.511375530 +0000
++++ appa/src/components/decks/analysis-ring.tsx	2026-12-02 16:06:20.937022470 +0000
+@@ -21,7 +21,10 @@
+   busy,
+   opacity,
+   testId,
++  small = false,
+ }: {
++  /** 8.5: the opening loader's ring, at 60%: a wait, not a feature. */
++  small?: boolean;
+   busy: boolean;
+   opacity?: number;
+   testId: string;
+@@ -30,9 +33,10 @@
+     <span
+       aria-hidden="true"
+       data-testid={testId}
+-      className="relative mx-auto block h-[150px] w-[150px] flex-none md:mx-0"
++      className={small ? "relative mx-auto block h-[90px] w-[90px] flex-none" : "relative mx-auto block h-[150px] w-[150px] flex-none md:mx-0"}
+       style={{ opacity }}
+     >
++      <span className={small ? "absolute left-0 top-0 block h-[150px] w-[150px] origin-top-left scale-[0.6]" : "contents"}>
+       {RING.map(({ bracket, left, top }, i) => (
+         <span
+           key={bracket}
+@@ -42,6 +46,7 @@
+           <BracketMark bracket={bracket} px={44} />
+         </span>
+       ))}
++      </span>
+     </span>
+   );
+ }
+diff -ruN app/src/components/decks/builder-shell.tsx appa/src/components/decks/builder-shell.tsx
+--- app/src/components/decks/builder-shell.tsx	2026-12-02 15:11:48.271393839 +0000
++++ appa/src/components/decks/builder-shell.tsx	2026-12-02 16:50:20.014506135 +0000
+@@ -11,6 +11,9 @@
+ import { useDeckTokens } from "./deck-tokens-context";
+ import type { DeckStatsInput } from "../../lib/decks/stats";
+ import { printedFaceName, type CardArt } from "../../lib/collection/browse";
++import { SegmentedSwitch as PinnedSwitch } from "../ui/segmented-switch";
++import { deckStatsCopy as pinnedStatsCopy } from "@/lib/copy/deck-stats";
++import { deckNotesCopy as pinnedNotesCopy } from "../../lib/copy/deck-notes";
+ import { useState, useMemo, useCallback, useContext, useEffect, useRef, useTransition } from "react";
+ import { deckBodySize } from "../../lib/decks/deck-size";
+ import type { DeckDetail } from "../../lib/decks/read";
+@@ -2067,6 +2070,15 @@
+               onViewChange={changeView}
+               anchor={{ view: "tuning", ref: tuningTabRef, describedBy: tuningTabDescribedBy }}
+               targets={DECK_TOUR_TARGETS}
++              // 8.1: once the toolbar's own well scrolls under the bar (an IntersectionObserver on it), its mirror pins here.
++              pinned={view === "deck" && (globalThis as any).__PINNED ? (
++                <PinnedDeckWell
++                  value={deckPanel[0] === "list" ? filter : deckPanel[0]}
++                  allCount={built}
++                  shoppingCount={cards.filter((c) => !c.owned).length}
++                  onChange={(v) => { if (v === "all" || v === "shopping") { deckPanel[1]("list"); changeFilter(v); } else deckPanel[1](v); }}
++                />
++              ) : undefined}
+             />
+ 
+             {view === "analysis" ? (
+@@ -2122,6 +2134,7 @@
+                         pressed={synopsis.pressed}
+                         deckName={deck.name}
+                         commanderId={deck.commander.oracleId}
++                        commanderArt={deck.commander.artCropUri ?? null}
+                         art={findingArt}
+                         readingFresh={readingFresh}
+                         settled={synopsis.view.current}
+@@ -2215,6 +2228,7 @@
+                         pending: tuningPermits === null && isOpening({ shown: true, kind: profile.state.kind, storedPermits, peekSettled: profile.peekSettled, storedUnknown: storedPermitsUnknown }),
+                         // The hub reads `at`, `over` and `onTopOff` off the run's own figures.
+                         v2: suggestedV2,
++                        onAnalysis: () => setView("analysis"),
+                       },
+                       { tool: "mana" as const, panel: manaPanel },
+                       { tool: "cuts" as const, panel: cutsPanel, over: Math.max(0, built - bodySize), total: built + (deck.partner !== null ? 2 : 1) },
+@@ -2497,7 +2511,8 @@
+                 open: two comboboxes on one narrow screen means the keyboard
+                 covers one of them and `↵` is ambiguous. Desktop has room for
+                 both, so it keeps the bar. */}
+-            {(isDesktop || !unresolvedExpanded) && (
++            {/* 8.9 R2: Versions is a read of a past list, with nothing to add a card to, and the bar covered its foot. */}
++            {view !== "versions" && (isDesktop || !unresolvedExpanded) && (
+               <div
+                 ref={setQuickAddDock}
+                 data-testid="quick-add-dock"
+@@ -2636,3 +2651,25 @@
+ 
+ // Re-export types so Task 9+ can import from this module without circular deps.
+ export type { BuilderShellProps };
++
++/** 8.1: the deck toolbar's All · Shopping · Stats · Notes well, as the pinned bar draws it (the same SegmentedSwitch). */
++function PinnedDeckWell({ value, allCount, shoppingCount, onChange }: {
++  value: "all" | "shopping" | "stats" | "notes"; allCount: number; shoppingCount: number; onChange: (v: "all" | "shopping" | "stats" | "notes") => void;
++}) {
++  return (
++    <PinnedSwitch
++      kind="tabs"
++      ariaLabel={pinnedStatsCopy.segment.groupAria}
++      tone="accent"
++      fill
++      value={value}
++      onChange={onChange}
++      segments={[
++        { value: "all", label: "All", count: <span className="font-mono text-[11.5px]">{allCount}</span> },
++        { value: "shopping", label: "Shopping", count: <span className="font-mono text-[11.5px]">{shoppingCount}</span>, ink: "var(--warning)" },
++        { value: "stats", label: pinnedStatsCopy.segment.stats, divideBefore: true },
++        { value: "notes", label: pinnedNotesCopy.head.segment },
++      ]}
++    />
++  );
++}
+diff -ruN app/src/components/decks/builder-tabs.tsx appa/src/components/decks/builder-tabs.tsx
+--- app/src/components/decks/builder-tabs.tsx	2026-12-02 14:52:44.512772970 +0000
++++ appa/src/components/decks/builder-tabs.tsx	2026-12-02 16:48:52.506234662 +0000
+@@ -12,6 +12,7 @@
+ // Declared outside this module so a server route can read the URL parameter that
+ // names a tab without importing a client module to do it.
+ export type { BuilderView } from "../../lib/decks/builder-view";
++import { useEffect, useState } from "react";
+ import type { BuilderView } from "../../lib/decks/builder-view";
+ import type { TargetId } from "../../lib/discovery/targets";
+ import { TargetBox } from "../discovery/targets-provider";
+@@ -35,6 +36,9 @@
+   anchor?: { view: BuilderView; ref: (el: HTMLElement | null) => void; describedBy?: string };
+   /** A tour's target on a tab (the deck tour's four tab stops), drawn over the tab's own box. */
+   targets?: Partial<Record<BuilderView, TargetId>>;
++  /** 8.1 (walkthrough follow-ups): the deck panel's All · Shopping · Stats · Notes well, drawn in the pinned bar once the
++   *  in-page toolbar has scrolled under it. Desktop: the right end of the tab row. Phone: its own full-width row. */
++  pinned?: React.ReactNode;
+ }
+ 
+ function Tab({
+@@ -99,11 +103,38 @@
+   );
+ }
+ 
+-export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets }: BuilderTabsProps) {
++/**
++ * 8.1 R2: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back the moment
++ * they scroll up (or reach the top), so it costs no height while reading and is one flick away (Hugh, 2026-12-02).
++ * Desktop keeps it pinned: the bar is one 44px row there.
++ */
++function useHiddenOnScrollDown(): boolean {
++  const [hidden, setHidden] = useState(!!(globalThis as any).__TABSHIDE);
++  useEffect(() => {
++    let last = window.scrollY;
++    const onScroll = () => {
++      const y = window.scrollY;
++      // A few px of slack so a resting thumb does not flicker it; always shown near the top.
++      if (y < 120) setHidden(false);
++      else if (y > last + 6) setHidden(true);
++      else if (y < last - 6) setHidden(false);
++      last = y;
++    };
++    window.addEventListener("scroll", onScroll, { passive: true });
++    return () => window.removeEventListener("scroll", onScroll);
++  }, []);
++  return hidden;
++}
++
++export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {
++  const hidden = useHiddenOnScrollDown();
+   return (
+     <div
+-      className="px-[16px] pt-[10px] md:px-[30px] md:pt-[12px]"
+-      style={{ borderBottom: "1px solid var(--border)" }}
++      // 8.1: the tab row pins to the top of the page at both widths, on the page's own ground.
++      data-pinned-bar={pinned ? "" : undefined}
++      data-scrolled-away={hidden ? "" : undefined}
++      className={`sticky top-0 z-[25] px-[16px] pt-[10px] transition-transform duration-200 motion-reduce:transition-none md:translate-y-0 md:px-[30px] md:pt-[12px] ${hidden ? "-translate-y-full" : ""}`}
++      style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
+     >
+       {/* The row, of which the tablist is one part: the version link and the
+           toolbar are peers of it rather than children, because a tablist owns
+@@ -163,7 +194,9 @@
+         {/* Desktop only: the toolbar shares the tab row, pushed right. At phone
+             width it draws as its own row inside the panel body instead. */}
+         {children && <div className="hidden md:flex ml-auto items-center gap-[12px] pb-[8px]">{children}</div>}
++        {pinned && <div className="hidden md:flex ml-auto items-center self-center pb-[6px]">{pinned}</div>}
+       </div>
++      {pinned && <div className="md:hidden pb-[10px] pt-[2px]">{pinned}</div>}
+     </div>
+   );
+ }
+diff -ruN app/src/components/decks/change-commander-sheet.tsx appa/src/components/decks/change-commander-sheet.tsx
+--- app/src/components/decks/change-commander-sheet.tsx	2026-12-02 16:51:23.251434568 +0000
++++ appa/src/components/decks/change-commander-sheet.tsx	2026-12-02 18:08:21.349489603 +0000
+@@ -10,6 +10,7 @@
+ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+ import { HoverPreviewProvider } from "./hover-preview";
+ import { ModalChrome } from "./receipt-modal";
++import { DeckBox, DeckBoxBand } from "./deck-box";
+ import { BuyTag } from "./buy-tag";
+ import { SwapGlyph } from "./change-commander-glyph";
+ import { AvailabilityMarker } from "../ui/availability-marker";
+@@ -137,9 +138,9 @@
+     <HoverPreviewProvider waitForMove>
+     <ModalChrome
+       title={title}
+-      // Desktop only: the phone's 43px header cannot hold the deck's name beside the title without
+-      // cutting the title, the same call the verdict lean's qualifier made.
+-      aside={<span className="hidden md:inline">{deckName}</span>}
++      // 8.11: the pass sheet's head (`.hd2`): the deck's name as the kicker at both widths, the lede under the title.
++      eyebrow={deckName}
++      lead={pair ? copy.sheet.lede.pair : copy.sheet.lede.single}
+       closeLabel={pair ? copy.sheet.close.pair : copy.sheet.close.single}
+       // A stacked card's way back is `← Change commander` for a pair too (handoff §3), never the
+       // pair's title, which is what ModalChrome falls back to.
+@@ -326,26 +327,28 @@
+           </SectionHead>
+         </>
+       ) : (
+-        <Lede pair={pair} counted={data.counted} />
++        // 8.11: the lede moved into the head; what was counted stays as the body's first line.
++        <p className="m-0 -mb-[4px] font-mono text-[10.5px] leading-[1.55] text-pretty" style={{ color: "var(--fg-faint)" }}>{copy.sheet.counted(data.counted)}</p>
+       )}
+       {replaceYours.length > 0 ? (
+-        <section className="flex flex-col" aria-label={copy.sheet.groupYours(replaceYours.length)}>
+-          <CandidateGroupHeading label={copy.sheet.groupYours(replaceYours.length)} note={copy.sheet.groupNote} />
+-          {yours.map(row)}
++        // 8.11: each group is a deck box (◆ band, the count in mono, its note at the band's end), as Deck details draws them.
++        <DeckBox className="!mt-0" aria-label={copy.sheet.groupYours(replaceYours.length)}>
++          <BoxBand label={copy.sheet.groupYours(replaceYours.length)} note={copy.sheet.groupNote} />
++          <div className="flex flex-col px-[14px] md:px-[16px] [&>*:last-child]:!border-b-0">{yours.map(row)}</div>
+           <GroupToggle total={replaceYours.length} all={allYours} onToggle={() => setAllYours((v) => !v)} />
+-        </section>
++        </DeckBox>
+       ) : (
+         <p className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>{copy.sheet.ownsNone}</p>
+       )}
+       {data.toBuy.length > 0 ? (
+-        <section className="flex flex-col" aria-label={copy.sheet.groupBuy(data.toBuy.length)}>
+-          <CandidateGroupHeading
++        <DeckBox className="!mt-0" aria-label={copy.sheet.groupBuy(data.toBuy.length)}>
++          <BoxBand
+             label={copy.sheet.groupBuy(data.toBuy.length)}
+             note={data.toBuy.some((c) => c.halves.length > 1) ? copy.sheet.groupNotePairBuy : copy.sheet.groupNote}
+           />
+-          {toBuy.map(row)}
++          <div className="flex flex-col px-[14px] md:px-[16px] [&>*:last-child]:!border-b-0">{toBuy.map(row)}</div>
+           <GroupToggle total={data.toBuy.length} all={allBuy} onToggle={() => setAllBuy((v) => !v)} />
+-        </section>
++        </DeckBox>
+       ) : null}
+     </ArrivalOrder>
+   );
+@@ -399,6 +402,17 @@
+ }
+ 
+ export function Thumb({ halves }: { halves: CandidateHalf[] }) {
++  // 8.11: the candidate as a card (63:88), the collection tile's shape, a pair fanned two deep.
++  if ((globalThis as any).__CARD_THUMB !== false) return (
++    <span aria-hidden="true" className="relative mt-[1px] flex flex-none" style={{ width: halves.length > 1 ? 78 : 64, height: 89 }}>
++      {halves.map((h, i) => (
++        <span key={h.oracleId} className="absolute top-0 block overflow-hidden rounded-[4px] shadow-[0_2px_6px_rgba(0,0,0,.45)] [border:1px_solid_var(--border-strong)]"
++          style={{ left: i * 14, width: 64, height: 89, background: "var(--elevated)", transform: halves.length > 1 ? `rotate(${i ? 4 : -3}deg)` : undefined }}>
++          {h.imageUri ? <img src={h.imageUri} alt="" className="block h-full w-full object-cover" /> : null}
++        </span>
++      ))}
++    </span>
++  );
+   return (
+     <span
+       aria-hidden="true"
+@@ -492,10 +506,16 @@
+               aria-controls={panelId}
+               aria-label={copy.sheet.figureAria(candidate.fit.n, candidate.fit.of, name)}
+               onClick={onToggle}
+-              className="relative inline-flex h-[36px] cursor-pointer items-center gap-[7px] font-mono text-[12px] text-[color:var(--fg-body)] after:absolute after:-inset-y-[4px] after:inset-x-0"
++              className="relative inline-flex min-h-[40px] cursor-pointer items-center gap-[7px] font-mono text-[12px] text-[color:var(--fg-body)] after:absolute after:-inset-y-[4px] after:inset-x-0"
+             >
+-              <span style={{ borderBottom: "1px dotted var(--fg-faint)" }}>
+-                {copy.sheet.figure(candidate.fit.n, candidate.fit.of, pair)}
++              <span className="flex flex-col gap-[5px]">
++                <span style={{ borderBottom: "1px dotted var(--fg-faint)" }}>
++                  {copy.sheet.figure(candidate.fit.n, candidate.fit.of, pair)}
++                </span>
++                {/* 8.11: the figure as a bar too, the mix tile's track. A share, never a verdict: no colour moves with it. */}
++                <span aria-hidden className="block h-[3px] w-[150px] overflow-hidden rounded-full" style={{ background: "var(--elevated)" }}>
++                  <span className="block h-full rounded-full" style={{ width: `${Math.round((candidate.fit.n / candidate.fit.of) * 100)}%`, background: "var(--accent)" }} />
++                </span>
+               </span>
+               <Chevron kind="disclosure" open={open} style={{ color: "var(--fg-faint)" }} />
+             </button>
+@@ -519,22 +539,34 @@
+           <p className="font-mono text-[10px] tracking-[0.12em] uppercase" style={{ color: "var(--fg-faint)" }}>
+             {copy.sheet.expandCaption(candidate.fit.n, name)}
+           </p>
+-          <div className="grid grid-cols-2 gap-x-[14px] md:grid-cols-3">
++          {/* 8.11 R2: the shared cards as cards, at card shape with their names, where a plain list of names read as a
++              list to skim (Hugh, 2026-12-02). Each opens card details, paging the rest. */}
++          {/* 8.11 R3: 48 shared cards would push the other candidates far below the fold, so the grid holds two rows and
++              a peek of the third and scrolls inside itself; the fade says there is more (Hugh, 2026-12-02). */}
++          <ul
++            data-matched-scroll=""
++            tabIndex={0}
++            aria-label={copy.sheet.expandCaption(candidate.fit.n, name)}
++            className="m-0 grid max-h-[318px] list-none grid-cols-4 gap-x-[8px] gap-y-[10px] overflow-y-auto overscroll-contain p-0 pb-[18px] pr-[4px] md:max-h-[356px] md:grid-cols-6 md:gap-x-[10px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]"
++          >
+             {candidate.matched.map((m) => (
+-              <CardDetailTrigger
+-                key={m.oracleId}
+-                oracleId={m.oracleId}
+-                name={m.name}
+-                siblings={candidate.matched.map((x) => x.oracleId)}
+-                imageUri={m.imageUri}
+-                preview
+-                className="min-w-0 truncate py-[3px] text-left text-[12.5px] leading-[1.35]"
+-                style={{ color: "var(--fg-body)" }}
+-              >
+-                {m.name}
+-              </CardDetailTrigger>
++              <li key={m.oracleId} className="min-w-0">
++                <CardDetailTrigger
++                  oracleId={m.oracleId}
++                  name={m.name}
++                  siblings={candidate.matched.map((x) => x.oracleId)}
++                  imageUri={m.imageUri}
++                  preview
++                  className="flex w-full min-w-0 flex-col gap-[5px] text-left"
++                >
++                  <span className="relative block w-full overflow-hidden rounded-[5px] border border-[color:var(--border-strong)]" style={{ aspectRatio: "63 / 88", backgroundColor: "var(--elevated)" }}>
++                    {m.imageUri ? <ArtLayer src={m.imageUri} /> : null}
++                  </span>
++                  <span className="block truncate text-[11px] leading-[1.3]" style={{ color: "var(--fg-body)" }}>{m.name}</span>
++                </CardDetailTrigger>
++              </li>
+             ))}
+-          </div>
++          </ul>
+         </div>
+       ) : null}
+     </div>
+@@ -887,3 +919,9 @@
+     </div>
+   );
+ }
++
++/** 8.11: a group's band: `Yours · 2` split into the ◆ title and its mono count, the note at the band's end. */
++function BoxBand({ label, note }: { label: string; note: string }) {
++  const [title, count] = label.split(" · ");
++  return <DeckBoxBand as="h3" title={title.charAt(0) + title.slice(1).toLowerCase()} count={count} aside={<span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{note}</span>} />;
++}
+diff -ruN app/src/components/decks/cuts-free-count.tsx appa/src/components/decks/cuts-free-count.tsx
+--- app/src/components/decks/cuts-free-count.tsx	2026-12-02 14:52:44.515235897 +0000
++++ appa/src/components/decks/cuts-free-count.tsx	2026-12-02 16:48:22.479564808 +0000
+@@ -15,6 +15,7 @@
+ import { CreditButton } from "../ui/credit-button";
+ import { CreditsText } from "../ui/credits-text";
+ import { useAiSweepRef } from "../ui/use-ai-sweep";
++import { ToolDone } from "./tool-done";
+ 
+ /**
+  * Proposed cuts' free count (Tuning hub R2, canvas C1): the heading, the lead, the Look deeper offer
+@@ -93,24 +94,16 @@
+         <h2 id="cuts-heading" ref={headingRef} tabIndex={-1} className="font-display text-[17px] font-semibold outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>
+           {copy.heading}
+         </h2>
+-        <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{copy.sub}</span>
++        {/* 8.6: the kicker's two costs now sit on the two parts they price (the count's chip, the offer's credit). */}
+       </div>
+       {over === 0 && headlineOverride === null ? (
+-        // C8 / C8b, as drawn (R2 canvas C, the `done` box, lines 212-217): the same box at both widths.
+-        <div
+-          data-testid="cuts-done"
+-          className="mt-[14px] flex flex-col gap-[4px] rounded-[10px] px-[14px] py-[12px]"
+-          style={{ background: "var(--surface)", border: "1px solid var(--success)" }}
+-        >
+-          {/* `over` is clamped at zero, so a deck trimmed BELOW its size elsewhere while the tool was
+-              open also lands here (Copilot, PR #1809 round 2). The head claims the line, `Back to
+-              99 / 99.`, so it is drawn only for a deck exactly at it; under it, the body line alone,
+-              which is true of either. */}
+-          {panel.total >= DECK_TOTAL ? (
+-            <span className="text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>{copy.done.head(panel.bodySize, cutCount)}</span>
+-          ) : null}
+-          <span className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>{copy.done.body}</span>
+-        </div>
++        // 8.6: the Done state (`ToolDone`), Suggested changes' too. The head claims the line, so it is drawn only for a deck
++        // exactly at it (Copilot, PR #1809 round 2); under it, the body line alone, which is true of either.
++        <ToolDone
++          testId="cuts-done"
++          head={panel.total >= DECK_TOTAL ? copy.done.head(panel.bodySize, cutCount) : null}
++          body={copy.done.body}
++        />
+       ) : (
+         <p className="mt-[8px] text-[13px] leading-[1.5]" style={{ color: "var(--fg-body)" }}>
+           <b className="font-semibold" style={{ color: "var(--fg)" }}>{headline}</b>{" "}
+@@ -118,13 +111,14 @@
+         </p>
+       )}
+ 
++      {/* 8.6: the free count comes first, in its own box, and the credit offer after it, the order the lead reads them in. */}
++      {over === 0 ? null : <Count panel={panel} divider={divider} onSeeRoleCards={onSeeRoleCards} />}
+       {over === 0 ? null : band !== undefined ? band : (
+         <CutsBand>
+           <CutsOffer panel={panel} variant="offer" blocked={cutsBlocked(panel)} standing={standing} onPress={onPress} />
+         </CutsBand>
+       )}
+       {after}
+-      {over === 0 ? null : <Count panel={panel} divider={divider} onSeeRoleCards={onSeeRoleCards} />}
+     </>
+   );
+ }
+@@ -170,7 +164,7 @@
+ function Count({ panel, divider, onSeeRoleCards }: { panel: CutsPanel; divider: string | null; onSeeRoleCards?: (role: MixRole) => void }) {
+   const f = copy.facts;
+   return (
+-    <div className="mt-[18px]">
++    <div className="mt-[14px] rounded-[10px] px-[14px] py-[14px] md:px-[16px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+       {divider ? (
+         <div className="mb-[10px] flex items-center gap-[10px]">
+           <span className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{divider}</span>
+@@ -178,7 +172,11 @@
+         </div>
+       ) : null}
+       <div className="flex flex-col gap-[3px] md:flex-row md:items-baseline md:gap-[10px]">
+-        <h3 className="text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>{f.head}</h3>
++        <h3 className="flex items-center gap-[8px] text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>
++          {f.head}
++          {/* 8.6: the count's price, in the Tools tiles' cost chip: `free count` from the old kicker. */}
++          <span className="inline-flex h-[20px] items-center rounded-[5px] px-[7px] font-mono text-[10px] font-medium" style={{ color: "var(--fg-muted)", border: "1px solid var(--border-strong)" }}>{copy.sub.split(" · ")[0]}</span>
++        </h3>
+         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
+           {f.read(panel.total, panel.commander, panel.edhrecDecks, panel.declaredBracket)}
+         </span>
+diff -ruN app/src/components/decks/cuts-panel.tsx appa/src/components/decks/cuts-panel.tsx
+--- app/src/components/decks/cuts-panel.tsx	2026-12-02 16:07:29.567022645 +0000
++++ appa/src/components/decks/cuts-panel.tsx	2026-12-02 16:10:00.485547948 +0000
+@@ -286,14 +286,14 @@
+         onPress={() => void press()}
+         onSeeRoleCards={onSeeRoleCards}
+         headingRef={headRef}
+-        renderRow={(item, rows) => <CutRow item={item} panel={panel} deps={deps} items={rows} onSettled={verdictSettled} />}
++        renderRow={(item, rows, atLimit) => <CutRow item={item} panel={panel} deps={deps} items={rows} atLimit={atLimit} onSettled={verdictSettled} />}
+       />
+     </VerdictOverridesProvider>
+   );
+ }
+ 
+-function CutRow({ item, panel, deps, items, onSettled }: {
+-  item: CutItem; panel: CutsPanel; deps: CutsDeps; items: CutItem[]; onSettled: (announce: string, refusal?: string) => Promise<boolean>;
++function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
++  item: CutItem; panel: CutsPanel; deps: CutsDeps; items: CutItem[]; atLimit?: boolean; onSettled: (announce: string, refusal?: string) => Promise<boolean>;
+ }) {
+   const [busy, setBusy] = useState<string | null>(null);
+   const { open } = useCardDetail();
+@@ -344,6 +344,7 @@
+       reviewing={!!panel.review}
+       chipSet={panel.chips}
+       busy={busy !== null}
++      atLimit={atLimit}
+       onAnswer={(kind) => void answer(kind)}
+       onOpen={openCard}
+       previewHandlers={previewHandlers}
+diff -ruN app/src/components/decks/cuts-view.tsx appa/src/components/decks/cuts-view.tsx
+--- app/src/components/decks/cuts-view.tsx	2026-12-02 14:52:44.515342755 +0000
++++ appa/src/components/decks/cuts-view.tsx	2026-12-02 16:48:22.478921185 +0000
+@@ -10,10 +10,12 @@
+ import { cutChips, type Chip } from "../../lib/tuning/cuts-count";
+ import { cutStands, type CutItem, type CutsPanel } from "../../lib/tuning/cuts-state";
+ import { pickState, type PickState } from "../../lib/tuning/pick-n";
++import { FanShuffle } from "./fan-shuffle";
+ import type { MixRole } from "../../lib/decks/mix";
+ import { FailMark } from "../ui/credit-button";
+ import { ArtLayer } from "../ui/art-layer";
+ import { ArrivalOrder } from "../ui/arrival-queue";
++import { ToolDone } from "./tool-done";
+ import { CutsBand, CutsFrame, CutsFreeCount, CutsOffer, cutsBlocked, cutsFootStanding, cutsStanding } from "./cuts-free-count";
+ import { MutationError } from "./mutation-error";
+ import { PickList } from "./pick-list";
+@@ -47,12 +49,29 @@
+ }
+ 
+ /** The counting frame, drawn only after a short delay by the caller so a fast read never flashes it. */
++/** 8.6: counting has its own picture: Suggested changes' shuffling fan beside the line, over the count's rows as they will
++ *  stand, breathing until the count lands in their place (same box, same rows, so nothing moves when it does). */
+ export function CutsCountingView() {
+   return (
+     <section aria-label={copy.heading} aria-busy className="mt-[18px] rounded-[11px] px-[14px] py-[16px] md:px-[20px] md:py-[18px]"
+       style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}>
+       <h2 className="font-display text-[17px] font-semibold md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
+-      <p className="mt-[8px] font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>{copy.counting}</p>
++      <div className="mt-[14px] flex items-center gap-[14px] rounded-[10px] px-[14px] py-[14px] md:gap-[18px] md:px-[16px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
++        <span className="md:hidden"><FanShuffle size="phone" /></span>
++        <span className="hidden md:inline-flex"><FanShuffle size="desktop" /></span>
++        <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
++          <p role="status" className="m-0 text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{copy.counting}</p>
++          <ul aria-hidden className="m-0 flex list-none flex-col p-0" style={{ borderTop: "1px solid var(--border)" }}>
++            {[62, 48, 70].map((w, i) => (
++              <li key={i} className="flex items-center gap-[12px] py-[9px]" style={{ borderBottom: "1px solid var(--border)" }}>
++                <span className="anim-skeleton block h-[9px] w-[38px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
++                <span className="anim-skeleton block h-[11px] rounded-[3px]" style={{ width: `${w}%`, background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
++                <span className="anim-skeleton ml-auto block h-[11px] w-[22px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
++              </li>
++            ))}
++          </ul>
++        </div>
++      </div>
+     </section>
+   );
+ }
+@@ -82,7 +101,8 @@
+   onSeeRoleCards?: (role: MixRole) => void;
+   headingRef?: Ref<HTMLHeadingElement>;
+   /** One named cut's row: the caller's, so the card press and the verdict presses stay with it. */
+-  renderRow: (item: CutItem, items: CutItem[]) => ReactNode;
++  /** 8.6: `atLimit` once the cuts made reach what the deck needs: the remaining rows' Cut holds until one is undone. */
++  renderRow: (item: CutItem, items: CutItem[], atLimit?: boolean) => ReactNode;
+   /** Draw the credits line after the result's foot. Off for a surface that has no credits to stand for (the landing demo's
+    *  read-only result); the signed-in panel leaves it on. */
+   showStanding?: boolean;
+@@ -183,6 +203,11 @@
+             {resultShown && !running ? (
+               <ResultBlock panel={panel} pick={pick} words={words} standing={showStanding ? cutsFootStanding(panel) : ""} renderRow={renderRow} />
+             ) : null}
++            {/* 8.6 R2: the line reached from a named list is closed where the last Cut was pressed, at the list's foot,
++                not only in the head above a list that can run several screens (Hugh, 2026-12-02). */}
++            {resultShown && !running && (pick.phase === "enough" || pick.phase === "past") ? (
++              <div className="mt-[14px]"><ToolDone testId="cuts-done-foot" head={copy.done.head(panel.bodySize, madeCuts)} body={copy.done.body} /></div>
++            ) : null}
+           </>
+         )}
+         divider={resultShown && !running ? (answered > 0 ? copy.facts.dividerPart : copy.facts.dividerResult) : null}
+@@ -215,7 +240,7 @@
+       ) : null}
+     >
+       <ArrivalOrder>{items.map((item) => (
+-        <li key={item.id}>{renderRow(item, items)}</li>
++        <li key={item.id}>{renderRow(item, items, pick.phase === "enough" || pick.phase === "past")}</li>
+       ))}</ArrivalOrder>
+       {slots.map((n) => (
+         <li key={`short-${n}`} data-testid="short-slot"
+@@ -239,6 +264,8 @@
+   chipSet: CutsPanel["chips"];
+   /** A press is in flight: every control is disabled until the follow-up read lands. */
+   busy: boolean;
++  /** 8.6: the deck is back at its size, so Cut is held (aria-disabled) until an Undo frees one; Keep still answers. */
++  atLimit?: boolean;
+   onAnswer: (kind: "cut" | "undo" | "keep" | "restore") => void;
+   /** The card's name or thumbnail pressed. */
+   onOpen: (event: MouseEvent<HTMLElement>) => void;
+@@ -249,7 +276,7 @@
+ };
+ 
+ /** One named cut, drawn from props: offered (Cut / Keep), answered (Cut or Kept, with its undo) or no longer applying. */
+-export function CutRowView({ item, verdict, reviewing, chipSet, busy, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
++export function CutRowView({ item, verdict, reviewing, chipSet, busy, atLimit = false, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
+   if (verdict !== "pending") {
+     const done = verdict === "accepted";
+     return (
+@@ -313,8 +340,8 @@
+           </button>
+         </span>
+         <span className="flex gap-[8px] md:flex-none md:gap-[7px]">
+-          <button type="button" disabled={busy} onClick={() => onAnswer("cut")}
+-            className="h-[44px] flex-1 rounded-[8px] text-[13px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] md:h-auto md:flex-none md:rounded-[7px] md:px-[13px] md:py-[6px] md:text-[12.5px] transition-colors">
++          <button type="button" disabled={busy} aria-disabled={atLimit || undefined} onClick={atLimit ? undefined : () => onAnswer("cut")}
++            className={`h-[44px] flex-1 rounded-[8px] text-[13px] font-semibold md:h-auto md:flex-none md:rounded-[7px] md:px-[13px] md:py-[6px] md:text-[12.5px] transition-colors ${atLimit ? "cursor-default text-[color:var(--fg-disabled)] [border:1px_solid_var(--border)]" : "text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)]"}`}>
+             {copy.cut}
+           </button>
+           <button type="button" disabled={busy} onClick={() => onAnswer("keep")}
+diff -ruN app/src/components/decks/export-dialog.tsx appa/src/components/decks/export-dialog.tsx
+--- app/src/components/decks/export-dialog.tsx	2026-12-02 14:52:44.517947112 +0000
++++ appa/src/components/decks/export-dialog.tsx	2026-12-02 15:03:50.422248441 +0000
+@@ -312,7 +312,9 @@
+         )}
+       </div>
+ 
+-      <div className="flex flex-none" style={{ padding: isMobile ? "14px 18px 0" : "0 24px 16px" }}>
++      {/* 8.10: Export is the deck's list alone. The Shopping list already lives on Your deck › Shopping, whose To buy box
++          carries the store's whole-list link (or its paste row for a store with no cart), so its second copy here goes. */}
++      {false && <div className="flex flex-none" style={{ padding: isMobile ? "14px 18px 0" : "0 24px 16px" }}>
+         <SegmentedSwitch
+           kind="tabs"
+           ariaLabel={exportDialogCopy.title}
+@@ -325,7 +327,7 @@
+           fill={isMobile}
+           ids={{ tab: (v) => `${tabIds}-tab-${v}`, panel: (v) => `${tabIds}-panel-${v}` }}
+         />
+-      </div>
++      </div>}
+       {/* Body. min-h-0 is load-bearing: a flex item's default min-height is its
+           content, so without it the body refuses to shrink and the modal's
+           max-height has nothing to give. */}
+@@ -400,11 +402,8 @@
+               </span>
+               {/* Body lines (desktop: two columns) */}
+               <span
+-                style={
+-                  !isMobile
+-                    ? { columns: 2, columnGap: 36, display: "block" }
+-                    : {}
+-                }
++                // 8.10: one column at both widths, so the list reads top to bottom as it pastes.
++                style={{ display: "block" }}
+               >
+                 {bodyLines.map((line, i) => (
+                   <span key={line} style={{ color: "var(--fg-body)" }}>
+diff -ruN app/src/components/decks/got-it-receipt.tsx appa/src/components/decks/got-it-receipt.tsx
+--- app/src/components/decks/got-it-receipt.tsx	2026-12-02 14:52:44.519156190 +0000
++++ appa/src/components/decks/got-it-receipt.tsx	2026-12-02 16:18:08.246588522 +0000
+@@ -133,7 +133,7 @@
+ 
+ export function GotItReceipt({
+   deckId, oracleId, cardName, written, body: bodyOverride, placement = "deck", host, failed = false, onExpire,
+-  undoPlacement,
++  undoPlacement, art,
+ }: {
+   /**
+    * The decks the undo leaves out of its deck check (call B): the deck the copy was bought for, or
+@@ -146,8 +146,11 @@
+   written: GotItWritten<unknown>;
+   /** The receipt's body when the caller writes its own (the cart's); else read from a deck's facts. */
+   body?: ReactNode;
+-  /** Where the toast sits: a deck page's slot, or the cart's (bottom right; on the phone above the tab bar). */
+-  placement?: "deck" | "cart";
++  /** Where the toast sits: a deck page's slot, or the cart's (bottom right; on the phone above the tab bar), or (8.14)
++   *  the modal the press was made in, where it stays until Done. */
++  placement?: "deck" | "cart" | "modal";
++  /** `modal`: the card's art, drawn at card shape beside the answer. */
++  art?: string | null;
+   host: GotItUndoHost;
+   /** Drawn straight in the failed form: an undo that failed after its toast was replaced. */
+   failed?: boolean;
+@@ -209,7 +212,8 @@
+   const held = busy || changing || unknown;
+   // The toast's clock holds while the chooser is open, as it does for an undo (design table: open).
+   const inFlight = held || phase.k === "warning" || choosing;
+-  const { restart } = useToastClock(ref, !hover && !focus && !inFlight, onExpire);
++  // 8.14: the modal answer is never on the clock; it closes on Done.
++  const { restart } = useToastClock(ref, placement !== "modal" && !hover && !focus && !inFlight, onExpire);
+ 
+   // A warning closes with its toast; a request out is still the host's, and ends when it settles.
+   useEffect(() => {
+@@ -400,8 +404,10 @@
+     );
+   }
+ 
+-  const added = c.added(cardName, written.quantity);
+-  const detail = c.detail(`${written.setCode.toUpperCase()} #${written.collectorNumber}`, written.finish);
++  const modal = placement === "modal";
++  const added = modal ? c.inCollection(cardName) : c.added(cardName, written.quantity);
++  const printingLabel = `${written.setCode.toUpperCase()} #${written.collectorNumber}`;
++  const detail = modal ? c.addedDetail(printingLabel, gotItCopy.confirm.finishes[written.finish], written.quantity) : c.detail(printingLabel, written.finish);
+   // History opens on this entry, expanded (C1).
+   const history = `/collection/history?entry=${written.entryId}`;
+   const btn = "inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px]";
+@@ -446,6 +452,8 @@
+       placement={placement}
+       kind="receipt"
+       onHold={hold}
++      art={art}
++      doneLabel={c.done}
+       title={added}
+       detail={detail}
+       body={chooser && body && !busy ? (
+diff -ruN app/src/components/decks/got-it.tsx appa/src/components/decks/got-it.tsx
+--- app/src/components/decks/got-it.tsx	2026-12-02 14:52:44.519247888 +0000
++++ appa/src/components/decks/got-it.tsx	2026-12-02 16:18:08.247129126 +0000
+@@ -122,6 +122,9 @@
+           cardName={receipt.name}
+           written={receipt.written}
+           failed={receipt.failed}
++          // 8.14: the answer stays in the modal the press was made in, under the card, until Done.
++          placement="modal"
++          art={receipt.card.imageUri}
+           host={hostFor(receipt)}
+           onExpire={expire}
+         />
+diff -ruN app/src/components/decks/lean-line.tsx appa/src/components/decks/lean-line.tsx
+--- app/src/components/decks/lean-line.tsx	2026-12-02 15:17:23.830804880 +0000
++++ appa/src/components/decks/lean-line.tsx	2026-12-02 16:45:48.679692717 +0000
+@@ -7,7 +7,7 @@
+ import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
+ import type { CardRef } from "../../lib/profile/types";
+ import { ComboGlyph } from "../cards/combo-glyph";
+-import { CardDetailTrigger } from "../cards/card-detail-context";
++import { CardDetailTrigger, comboOpenOpts, useCardDetailIfAny } from "../cards/card-detail-context";
+ import { ModalChrome, type FindingArt } from "./receipt-modal";
+ import { ArtLayer } from "../ui/art-layer";
+ import { ArrivalOrder } from "../ui/arrival-queue";
+@@ -63,7 +63,8 @@
+     >
+       <span
+         className="font-mono text-[9px] uppercase tracking-[0.14em]"
+-        style={{ color: "var(--fg-disabled)" }}
++        // 8.5: raised from --fg-disabled so the label reads as a heading, not a watermark.
++        style={{ color: "var(--fg-muted)" }}
+       >
+         {copy.lean.label}
+       </span>
+@@ -285,6 +286,9 @@
+             );
+           })}</ArrivalOrder>
+         </ul>
++        {/* 8.5 R2: the combo itself, in the app, as a full-width press under the pieces it joins, not a mono link in the
++            foot (Hugh, 2026-12-02: easily missed). It opens the combo's sheet the findings' see the combo opens. */}
++        <SeeCombo variantId={receipt.combo.variantId} pieces={receipt.pieces.map((p) => p.piece)} art={art} />
+         <div className="flex flex-col gap-[6px] border-t border-[color:var(--border)] pt-[12px]">
+           <p className="m-0 text-[12px] leading-[1.6]" style={{ color: "var(--fg-faint)" }}>
+             {copy.reasoning.tutorsAreNotALimit}
+@@ -307,3 +311,30 @@
+     </ModalChrome>
+   );
+ }
++
++/** 8.5: `see the combo →` in the reasoning's foot: the combo's own sheet, the one the findings' Two-card infinites opens. */
++function SeeCombo({ variantId, pieces, art }: { variantId: string; pieces: CardRef[]; art: FindingArt }) {
++  const detail = useCardDetailIfAny();
++  const piece = pieces[0];
++  if (!piece) return null;
++  return (
++    <button
++      type="button"
++      onClick={() => detail?.open(piece.oracleId, undefined, undefined, { ...comboOpenOpts(variantId), comboOnly: {} })}
++      className="flex min-h-[56px] w-full cursor-pointer items-center gap-[14px] rounded-[10px] border border-solid border-[color:var(--accent)] bg-[color:var(--surface)] px-[14px] py-[8px] text-left hover:bg-[color:var(--elevated)] transition-colors"
++    >
++      <span aria-hidden className="flex flex-none items-center">
++        {pieces.slice(0, 2).map((p, i) => (
++          <span key={p.oracleId} className={`relative block h-[42px] w-[30px] overflow-hidden rounded-[3px] [border:1px_solid_var(--border-strong)] ${i > 0 ? "-ml-[8px] rotate-[6deg]" : "-rotate-[4deg]"}`} style={{ background: "var(--surface-raised)" }}>
++            {art.get(p.oracleId)?.imageUri ? <ArtLayer src={art.get(p.oracleId)!.imageUri!} /> : null}
++          </span>
++        ))}
++      </span>
++      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
++        <span className="text-[14px] font-semibold text-[color:var(--accent-text)] first-letter:uppercase">{copy.findings.openCombo(1)}</span>
++        <span className="truncate font-mono text-[10.5px] text-[color:var(--fg-muted)]">{pieces.map((p) => art.get(p.oracleId)?.name ?? p.name).join(" + ")}</span>
++      </span>
++      <span aria-hidden className="flex-none text-[16px] text-[color:var(--accent-text)]">→</span>
++    </button>
++  );
++}
+diff -ruN app/src/components/decks/price-strip.tsx appa/src/components/decks/price-strip.tsx
+--- app/src/components/decks/price-strip.tsx	2026-12-02 14:52:44.522922837 +0000
++++ appa/src/components/decks/price-strip.tsx	2026-12-02 18:51:37.634709870 +0000
+@@ -11,6 +11,7 @@
+ // the buy link on the left — easily missed, and a second arrangement someone
+ // could drift from the phone's. It now reuses the phone's column exactly.
+ 
++import { StandInLimit } from "./stand-in-limit";
+ import { useId } from "react";
+ import { CopyLines } from "../copy-lines";
+ import { priceCopy } from "../../lib/copy/price";
+@@ -137,20 +138,11 @@
+ 
+   const box = priceCopy.strip.box;
+   const noteClass = "m-0 font-mono text-[11px] leading-[1.5]";
+-  const cellClass = "flex min-w-0 flex-col gap-[5px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
++  // 8.4 R4: one column on a phone (Hugh, 2026-12-02): each cell a full-width row, so editing the mark in place never wraps the
++  // field and the box does not grow. Rows are split by a top rule there; desktop keeps its side-by-side cells.
++  const cellClass = "flex min-w-0 flex-col gap-[5px] px-[14px] py-[12px] md:py-[14px] md:px-[16px] max-md:[border-top:1px_solid_var(--border)] max-md:first:[border-top:0] md:[border-left:1px_solid_var(--border)] md:first:[border-left:0]";
+   const labelClass = "font-mono text-[10px] font-medium uppercase tracking-[.12em]";
+   const limitFigure = tools ? formatLimit(tools.limitCents) : null;
+-  const changeMark =
+-    tools && limitFigure && onToggleLimit ? (
+-      <button
+-        type="button"
+-        aria-expanded={limitOpen}
+-        onClick={onToggleLimit}
+-        className="inline-flex min-h-[44px] items-center bg-transparent border-0 p-0 font-mono text-[11.5px] underline underline-offset-2 cursor-pointer text-[color:var(--fg-muted)]"
+-      >
+-        {box.changeMark(limitFigure)}
+-      </button>
+-    ) : null;
+   const behindNotes = [
+     ...(dated.behind ? [priceCopy.strip.behind] : []),
+     // Only beside a figure: why the cart the link builds can cost more than it.
+@@ -166,7 +158,7 @@
+         title={box.title}
+         count={box.count(summary.totalCopies + tokenN)}
+       />
+-      <div className={`grid grid-cols-2 ${tools ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
++      <div className={`grid grid-cols-1 ${tools ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+         <div className={cellClass}>
+           <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.total}</span>
+           <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>
+@@ -198,15 +190,40 @@
+           </p>
+         </div>
+         {tools && limitFigure ? (
++          // 8.4 (walkthrough R4, Hugh's pick C): the cell names the setting. The limit is its figure, pressable, and edits in
++          // place; the count over it is a note on the default line, like the other cells' notes. Pressed, the field takes the
++          // figure's place, so the box keeps its height.
+           <div className={cellClass}>
+-            <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.over(limitFigure)}</span>
+-            <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>{box.overValue(overCount)}</span>
+-            {tools.storedLimitCents === null ? (
+-              <span className={noteClass} style={{ color: "var(--fg-faint)" }}>{swapToolsCopy.limit.defaultChip}</span>
+-            ) : null}
++            <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.limit}</span>
++            {limitOpen && onToggleLimit ? (
++              <StandInLimit shoppingCount={shoppingCards.length} overCount={overCount} countInBox inCell open onClose={onToggleLimit} />
++            ) : (
++              <>
++                {onToggleLimit ? (
++                  <button
++                    type="button"
++                    aria-expanded={limitOpen}
++                    onClick={onToggleLimit}
++                    aria-label={box.limitAria(limitFigure)}
++                    className="relative inline-flex h-[32px] items-center gap-[7px] self-start rounded-[8px] px-[10px] text-[17px] font-semibold cursor-pointer text-[color:var(--fg)] [border:1px_solid_var(--accent)] hover:bg-[color:var(--surface)] after:absolute after:-inset-y-[6px] after:inset-x-0"
++                    style={{ background: "var(--elevated)" }}
++                  >
++                    {limitFigure}<span aria-hidden className="text-[12px] text-[color:var(--accent-text)]">✎</span>
++                  </button>
++                ) : (
++                  <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>{limitFigure}</span>
++                )}
++                <span className={noteClass} style={{ color: "var(--fg-faint)" }}>
++                  <CopyLines
++                    lines={[...(tools.storedLimitCents === null ? [swapToolsCopy.limit.defaultChip] : []), box.overNote(overCount)]}
++                    sep=" · "
++                  />
++                </span>
++              </>
++            )}
+           </div>
+         ) : null}
+-        <div className={`${cellClass} ${tools ? "col-span-2 md:col-span-1 max-md:[border-left:0] max-md:[border-top:1px_solid_var(--border)]" : ""}`}>
++        <div className={cellClass}>
+           <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.lastChecked}</span>
+           <span className="text-[15px] font-semibold" style={{ color: "var(--fg)" }}>{dated.when}</span>
+           {behindNotes.length > 0 ? <span className={noteClass} style={{ color: "var(--fg-locked)" }}><CopyLines lines={behindNotes} sep=" · " /></span> : null}
+@@ -219,14 +236,12 @@
+             {storeCopy.noCart(store)}
+           </p>
+           <StorePasteRow store={store} lines={shoppingCards} />
+-          {changeMark}
+         </DeckBoxFoot>
+       ) : null}
+       {buyHref ? (
+         <DeckBoxFoot className="!gap-0 !py-0">
+           <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-[16px]">
+             <ExternalLink href={buyHref} label={exportLinkOutCopy.shopping} />
+-            {changeMark}
+           </div>
+           {/* What the link sends, said once: cards by name and quantity, tokens by set and number. */}
+           {tokens ? (
+diff -ruN app/src/components/decks/proxy-list-view.tsx appa/src/components/decks/proxy-list-view.tsx
+--- app/src/components/decks/proxy-list-view.tsx	2026-12-02 14:52:44.523173574 +0000
++++ appa/src/components/decks/proxy-list-view.tsx	2026-12-02 16:51:55.430427524 +0000
+@@ -17,6 +17,10 @@
+ import type { ProxyRow } from "../../lib/decks/proxy-list";
+ import { HoverPreviewProvider } from "./hover-preview";
+ import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";
++import { ArtLayer } from "../ui/art-layer";
++import { ViewToggle } from "../ui/view-toggle";
++import { useStoredView } from "../ui/use-stored-view";
++import { DECK_VIEWS, isDeckView } from "./group-toggle";
+ 
+ /** The two states that carry a real amount. `soldOut` does not: its figure is a
+  *  last-known price for something nobody is selling. */
+@@ -66,6 +70,9 @@
+   hasCollection: boolean;
+ }) {
+   const deckCount = new Set(rows.flatMap((r) => r.decks.map((d) => d.id))).size;
++  // 3.7: lines or tiles, the deck page's own two answers and toggle, remembered under this page's own key.
++  const [storedView, chooseView] = useStoredView(PROXY_VIEW_KEY, isDeckView);
++  const view = storedView ?? "list";
+   // Each row's STATE, via the app's own rule rather than a null check: a card
+   // can be priced, foil-only at a different figure, sold out with a frozen
+   // price, or never stocked at all, and only the first belongs in a total.
+@@ -109,9 +116,12 @@
+     // tab). The way back is the place head's Cards tab above it, which is why the
+     // breadcrumb is gone.
+     <section className="mx-auto w-full max-w-[900px] px-[16px] py-[20px] md:px-[34px] md:py-[28px]">
+-      <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--fg)" }}>
+-        {proxyCopy.page.title}
+-      </h1>
++      <div className="flex items-center gap-[12px]">
++        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--fg)" }}>
++          {proxyCopy.page.title}
++        </h1>
++        {rows.length > 0 ? <ViewToggle options={DECK_VIEWS} value={view} onChange={chooseView} className="ml-auto flex-none" /> : null}
++      </div>
+ 
+       {rows.length === 0 ? (
+         <Empty hasDecks={hasDecks} />
+@@ -170,110 +180,60 @@
+ 
+           <CardDetailProvider>
+             <HoverPreviewProvider>
+-            <ul className="m-0 list-none p-0">
++            {view === "card" ? (
++              // 3.7 tiles: the card at card shape, its name, its decks and the figure, in the deck page's tile grid.
++              <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-[18px]">
++                {rows.map((row) => (
++                  <li key={row.oracleId} className="relative flex min-w-0 flex-col gap-[7px]">
++                    <CardDetailTrigger oracleId={row.oracleId} name={row.name} imageUri={row.imageUri} preview ariaLabel={proxyCopy.row.cardAria(row.name)}
++                      className="relative block aspect-[63/88] w-full overflow-hidden rounded-[7px] shadow-[0_8px_18px_-8px_rgba(0,0,0,.6)] [border:1px_solid_var(--border-strong)] transition-transform hover:-translate-y-[2px]">
++                      {row.imageUri ? <ArtLayer src={row.imageUri} /> : null}
++                    </CardDetailTrigger>
++                    <span className="flex min-w-0 items-baseline justify-between gap-[8px]">
++                      <span className="truncate text-[12.5px] font-medium" style={{ color: "var(--fg)" }}>{row.name}</span>
++                      <Figure row={row} state={states.get(row.oracleId)} />
++                    </span>
++                    <Decks row={row} />
++                  </li>
++                ))}
++              </ul>
++            ) : (
++            // 3.7 lines: one box of hairline rows, each led by its card at card shape (the cut rows' thumb, larger).
++            <ul className="m-0 list-none overflow-hidden rounded-[12px] p-0" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
+               {rows.map((row) => (
+                 <li
+                   key={row.oracleId}
+-                  // A coarse pointer's deck links are 44px lines, so a row that holds some ends at the last line (no bottom padding) and
+-                  // the link never reaches the next row's press.
+-                  className={`relative flex items-center gap-[12px] rounded-[10px] px-[12px] py-[11px] min-h-[44px] hover:bg-[color:var(--elevated)] transition-colors${row.decks.length > 0 ? " pointer-coarse:pb-0" : ""}`}
++                  className="relative flex items-center gap-[12px] px-[12px] py-[10px] min-h-[44px] [&+li]:border-t [&+li]:border-solid [&+li]:border-t-[color:var(--border)] hover:bg-[color:var(--elevated)] transition-colors md:gap-[14px] md:px-[16px]"
+                 >
++                  <span aria-hidden className="relative h-[47px] w-[34px] flex-none overflow-hidden rounded-[4px] [border:1px_solid_var(--border-strong)]" style={{ background: "var(--surface-raised)" }}>
++                    {row.imageUri ? <ArtLayer src={row.imageUri} /> : null}
++                  </span>
+                   <span className="min-w-0 flex-1">
+-                    {/* The whole row opens the card (H20): the card name's
+-                        button is stretched over the row by its `::after`, and
+-                        each deck link sits above that stretch on its own layer,
+-                        so neither swallows the other. The row itself stays a
+-                        container, never a button: a button cannot hold links. */}
+-                    <CardDetailTrigger
+-                      oracleId={row.oracleId}
+-                      name={row.name}
+-                      imageUri={row.imageUri}
+-                      preview
+-                      ariaLabel={proxyCopy.row.cardAria(row.name)}
+-                      className="text-[13px] block truncate text-left after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
+-                    >
+-                      {row.name}
+-                    </CardDetailTrigger>
+-                    {/* The printing identity the loader carries, which is what
+-                        tells two same-named cards apart — and what the commander
+-                        plate sits after. */}
+-                    {(row.setCode || row.rarity) && (
+-                      <span className="mt-[2px] block font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
+-                        {[row.setCode, row.rarity].filter(Boolean).join(" · ")}
+-                      </span>
+-                    )}
+-                    <span className="mt-[2px] flex flex-wrap items-center gap-x-[8px] gap-y-[2px] font-mono text-[11px] pointer-coarse:mt-0">
+-                      {row.decks.map((deck) => (
+-                        <Link
+-                          key={deck.id}
+-                          href={`/decks/${deck.id}`}
+-                          aria-label={proxyCopy.row.deckAria(deck.name)}
+-                          className="relative z-[1] truncate text-[color:var(--fg-muted)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors pointer-coarse:inline-flex pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px] pointer-coarse:max-w-full pointer-coarse:items-center"
+-                        >
+-                          <span className="truncate">{deck.name}</span>
+-                        </Link>
+-                      ))}
+-                      {/* Ruling 3's case is otherwise invisible here — a legend
+-                          looks like any other card in this list. */}
+-                      {row.commander && (
+-                        <span
+-                          title={proxyCopy.row.commanderAria}
+-                          className="relative z-[1] rounded-[4px] px-[5px] py-[1px] text-[color:var(--fg-muted)] border border-[color:var(--border-strong)]"
+-                        >
+-                          {proxyCopy.row.commander}
++                    <span className="flex min-w-0 items-baseline gap-[8px]">
++                      <CardDetailTrigger
++                        oracleId={row.oracleId}
++                        name={row.name}
++                        imageUri={row.imageUri}
++                        preview
++                        ariaLabel={proxyCopy.row.cardAria(row.name)}
++                        className="min-w-0 truncate text-left text-[13.5px] font-medium after:absolute after:inset-0 after:content-['']"
++                      >
++                        {row.name}
++                      </CardDetailTrigger>
++                      {(row.setCode || row.rarity) && (
++                        <span className="hidden flex-none font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:inline">
++                          {[row.setCode, row.rarity].filter(Boolean).join(" · ")}
+                         </span>
+                       )}
+                     </span>
++                    <Decks row={row} />
+                   </span>
+-
+-                  {/* EVERY printed cost, not the front face's alone. This sheet
+-                      stands in for the card you play with, and a proxy of
+-                      `Repudiate // Replicate` carrying one of its two costs is a
+-                      card you cannot cast the other half of.
+-
+-                      The gate asks the same question the run does — does this
+-                      card print ANY cost — rather than `hasFrontFaceCost`, which
+-                      the rows use. A land-front, spell-back card has no front
+-                      cost and a real back one, and on this sheet that cost is
+-                      exactly what the reader needs. */}
+-                  {faceCosts(row.manaCost).length > 0 && (
+-                    // SPOKEN, which this row never did: the pips are aria-hidden
+-                    // and the card trigger's label is the name alone, so no cost
+-                    // was in the accessible tree at all — and the half this change
+-                    // adds would have been missing in the same way.
+-                    //
+-                    // A SIBLING of the trigger rather than part of its label,
+-                    // which is the pattern every cost-bearing surface here uses
+-                    // (`deck-card-tile.tsx` says why: a trigger's own accessible
+-                    // name replaces everything nested inside it, so a cost spoken
+-                    // in there is spoken nowhere). The cost is therefore read in
+-                    // browse mode and not announced on focus — the same trade the
+-                    // decklist rows make, and not one to change on this surface
+-                    // alone.
+-                    <CostPips cost={row.manaCost} allFaces spoken />
+-                  )}
+-
+-                  {/* A BARE FIGURE, never a buy tag: `isShoppingCard` has just
+-                      removed every one of these from every Shopping list, and
+-                      drawing the tag they were removed from would put two
+-                      surfaces in direct disagreement. */}
+-                  <span
+-                    className={`font-mono text-[11.5px] flex-none ${
+-                      costableState(states.get(row.oracleId))
+-                        ? "text-[color:var(--fg-body)]"
+-                        : "text-[color:var(--fg-locked)]"
+-                    }`}
+-                  >
+-                    {/* `priced` OR `foilOnly`: the strip counts a live foil-only
+-                        card at its foil price, so a row saying `no stock` beside
+-                        it would have the same screen disagreeing with itself. */}
+-                    {row.price && costableState(states.get(row.oracleId))
+-                      ? formatCents(priceOf(row.price, states.get(row.oracleId)!) ?? 0)
+-                      : proxyCopy.row.noStock}
+-                  </span>
++                  {faceCosts(row.manaCost).length > 0 && <CostPips cost={row.manaCost} allFaces spoken />}
++                  <Figure row={row} state={states.get(row.oracleId)} />
+                 </li>
+               ))}
+             </ul>
++            )}
+             </HoverPreviewProvider>
+           </CardDetailProvider>
+         </>
+@@ -281,3 +241,52 @@
+     </section>
+   );
+ }
++
++/** 3.7: the Proxies page's own view key (lines or tiles), apart from the deck page's. */
++const PROXY_VIEW_KEY = "the99:proxy-view";
++
++/**
++ * 3.7 R2: the row's decks as chips, one per deck, so a card proxied in several reads as several (Hugh, 2026-12-02: names
++ * run together as plain text). The commander plate (ruling 3) leads them. Past `DECK_CHIPS` the rest fold into `+N`,
++ * which names them on hover and press.
++ */
++const DECK_CHIPS = 2;
++function Decks({ row }: { row: ProxyRow }) {
++  const shown = row.decks.slice(0, DECK_CHIPS);
++  const rest = row.decks.slice(DECK_CHIPS);
++  const chip = "relative z-[1] inline-flex h-[22px] max-w-full items-center rounded-full px-[9px] font-mono text-[10.5px] border border-solid";
++  return (
++    <span className="mt-[5px] flex min-w-0 flex-wrap items-center gap-[5px]">
++      {row.commander && (
++        <span title={proxyCopy.row.commanderAria} className={`${chip} flex-none border-[color:var(--accent)] text-[color:var(--accent-text)]`}>
++          {proxyCopy.row.commander}
++        </span>
++      )}
++      {shown.map((deck) => (
++        <Link
++          key={deck.id}
++          href={`/decks/${deck.id}`}
++          aria-label={proxyCopy.row.deckAria(deck.name)}
++          className={`${chip} border-[color:var(--border-strong)] text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)] hover:border-[color:var(--fg-faint)] transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-y-[11px] pointer-coarse:after:inset-x-0 pointer-coarse:after:content-['']`}
++        >
++          <span className="truncate">{deck.name}</span>
++        </Link>
++      ))}
++      {rest.length > 0 && (
++        <span title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
++          +{rest.length}
++        </span>
++      )}
++    </span>
++  );
++}
++
++/** A bare figure, never a buy tag (see the line above it in git history: `isShoppingCard` took these off Shopping). */
++function Figure({ row, state }: { row: ProxyRow; state: ReturnType<typeof priceState> | undefined }) {
++  const ok = state !== undefined && costableState(state);
++  return (
++    <span className={`flex-none font-mono text-[11.5px] ${ok ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg-locked)]"}`}>
++      {row.price && ok ? formatCents(priceOf(row.price, state!) ?? 0) : proxyCopy.row.noStock}
++    </span>
++  );
++}
+diff -ruN app/src/components/decks/shopping-key.tsx appa/src/components/decks/shopping-key.tsx
+--- app/src/components/decks/shopping-key.tsx	2026-12-02 14:52:44.524663446 +0000
++++ appa/src/components/decks/shopping-key.tsx	2026-12-02 15:02:03.067201103 +0000
+@@ -16,12 +16,13 @@
+ import { useGotIt } from "./got-it-context";
+ import { useSpareKeyEntries } from "../social/spare-key-item";
+ import { MarkKey, type MarkKeyEntry } from "./mark-key";
++import { StandInGlyph } from "../social/spare-markers";
+ 
+ /** `⇄ cheaper stand-ins`, the swap tools' item. */
+ export function swapEntry(): MarkKeyEntry {
+   return {
+     id: "swap",
+-    sample: <span className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>,
++    sample: <span className="flex w-[18px] justify-center text-[color:var(--warning)]"><StandInGlyph className="size-[14px]" /></span>,
+     word: gotItCopy.row.keySwap,
+   };
+ }
+diff -ruN app/src/components/decks/stand-in-limit.tsx appa/src/components/decks/stand-in-limit.tsx
+--- app/src/components/decks/stand-in-limit.tsx	2026-12-02 14:52:44.525079618 +0000
++++ appa/src/components/decks/stand-in-limit.tsx	2026-12-02 18:07:47.838585301 +0000
+@@ -23,6 +23,7 @@
+   countInBox = false,
+   open = false,
+   onClose,
++  inCell = false,
+ }: {
+   shoppingCount: number;
+   overCount: number;
+@@ -30,6 +31,8 @@
+   countInBox?: boolean;
+   open?: boolean;
+   onClose?: () => void;
++  /** 8.4 R3: drawn inside the To buy box's Over cell, in place of the button that opened it (Hugh, 2026-12-02: edit in place). */
++  inCell?: boolean;
+ }) {
+   const tools = useSwapTools();
+   const [editingOwn, setEditing] = useState(false);
+@@ -41,6 +44,8 @@
+   const errorId = useId();
+ 
+   if (!tools || shoppingCount === 0) return null;
++  // The box edits in its own Over cell now; the line under the box is only for a deck the box does not draw.
++  if (countInBox && !inCell) return null;
+   const figure = formatLimit(tools.limitCents);
+   // With the box drawing the figure, the line is the editor and nothing else, shown while the box's link has it open.
+   const editing = countInBox ? open : editingOwn;
+@@ -75,11 +80,11 @@
+   return (
+     <div
+       data-testid="stand-in-limit"
+-      className="flex flex-col gap-0 md:gap-[4px] mt-[4px] md:mt-[10px] px-[2px] pb-[2px] md:px-[4px] md:pb-0"
++      className={inCell ? "mt-[8px] flex flex-col" : "flex flex-col gap-0 md:gap-[4px] mt-[4px] md:mt-[10px] px-[2px] pb-[2px] md:px-[4px] md:pb-0"}
+     >
+       {countInBox && !open ? null : (
+       <form onSubmit={submit} className="flex flex-wrap items-center gap-[8px] min-h-[44px] md:min-h-[30px]">
+-        <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>{copy.limit.lead}</span>
++        {inCell ? null : <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>{copy.limit.lead}</span>}
+         {editing ? (
+           <>
+             <label
+diff -ruN app/src/components/decks/synopsis-body.tsx appa/src/components/decks/synopsis-body.tsx
+--- app/src/components/decks/synopsis-body.tsx	2026-12-02 14:52:44.526320661 +0000
++++ appa/src/components/decks/synopsis-body.tsx	2026-12-02 16:45:19.629529203 +0000
+@@ -17,6 +17,7 @@
+ import { analyzedWhen } from "./verdict-block";
+ import { CreditsText } from "../ui/credits-text";
+ import { useZone } from "../zone-context";
++import { BandText } from "./deck-box";
+ 
+ /**
+  * The full overview, `ModalChrome`'s fourth body (`SYNOPSIS-modal.md`; the `Synopsis Sheet`
+@@ -41,7 +42,10 @@
+   retryNote,
+   spent,
+   onClose,
++  commanderArt = null,
+ }: {
++  /** 8.5: the commander's art crop (the deck header's), drawn as the sheet's head band. */
++  commanderArt?: string | null;
+   synopsis: SynopsisRow;
+   stale: boolean;
+   deckName: string;
+@@ -63,16 +67,15 @@
+   return (
+     <ModalChrome
+       title={synopsisCopy.modal.title}
+-      // DESKTOP ONLY in the header, as the lean's reasoning does it: at 390 the title and a deck's
+-      // name cannot share the 43px header (the contact sheet drew the title as `OVER…`), so on the
+-      // phone the aside opens the body instead, whole.
+-      aside={<span className="hidden md:inline">{aside}</span>}
++      // 8.5: the pass sheet's head (`.hd2`) at both widths: the deck and when it was written as the kicker, so the phone
++      // no longer opens the body with it.
++      eyebrow={aside}
+       closeLabel={synopsisCopy.modal.close}
+       onClose={onClose}
+       width={700}
+     >
+       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
+-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
++        {commanderArt ? <ArtBand src={commanderArt} /> : null}
+         {stale ? (
+           <div
+             role="status"
+@@ -369,14 +372,28 @@
+   );
+ }
+ 
++/** 8.5: the commander's art across the sheet's top, under the head and fading into the ground, as the deck page's header
++ *  draws it. Decoration only (the commander is named in the overview under it). */
++function ArtBand({ src }: { src: string }) {
++  return (
++    <div aria-hidden="true" className="relative -mx-[16px] -mt-[16px] mb-[-6px] h-[112px] overflow-hidden md:-mx-[22px] md:-mt-[20px] md:h-[150px]">
++      <img src={src} alt="" className="block h-full w-full object-cover object-[50%_28%]" />
++      <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,var(--surface-raised)_100%)]" />
++    </div>
++  );
++}
++
+ function Section({ id, first = false, children }: { id: SectionId; first?: boolean; children: React.ReactNode }) {
+   return (
+     <section
+       aria-labelledby={`synopsis-${id}`}
+       className={`flex flex-col gap-[11px] md:gap-[12px] ${first ? "" : "border-t border-[var(--border)] pt-[18px] md:pt-[20px]"}`}
+     >
+-      <h3 id={`synopsis-${id}`} className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--fg-faint)]">
+-        {synopsisCopy.modal.sections[id]}
++      {/* 8.5: the first section's label repeats the sheet's own title (Overview), so it is read, not drawn. */}
++      {/* 8.5 R2: each section's head takes the deck box band's ◆ heading (Primer, Key cards, Weaknesses…), in place of
++          the faint mono label (Hugh, 2026-12-02). */}
++      <h3 id={`synopsis-${id}`} className={`m-0 font-display text-[16px] font-semibold leading-[1.2] text-[var(--fg)] md:text-[17px] ${first ? "sr-only" : ""}`}>
++        <BandText text={synopsisCopy.modal.sections[id]} />
+       </h3>
+       {children}
+     </section>
+diff -ruN app/src/components/decks/synopsis-overview.tsx appa/src/components/decks/synopsis-overview.tsx
+--- app/src/components/decks/synopsis-overview.tsx	2026-12-02 16:03:49.973542779 +0000
++++ appa/src/components/decks/synopsis-overview.tsx	2026-12-02 16:05:33.130696616 +0000
+@@ -54,6 +54,7 @@
+   announceReady = true,
+   deckName,
+   commanderId = null,
++  commanderArt = null,
+   art,
+   readingFresh,
+   settled,
+@@ -74,6 +75,8 @@
+   deckName: string;
+   /** The deck's commander (the first of a pair), drawn beside the Overview paragraph in the stages shape. */
+   commanderId?: string | null;
++  /** 8.5: the commander's art crop, for the full overview's head band. */
++  commanderArt?: string | null;
+   art: FindingArt;
+   /** The reading beside it is current: a write control is offered only over one. */
+   readingFresh: boolean;
+@@ -338,6 +341,7 @@
+           stale={stale}
+           deckName={deckName}
+           commanderId={commanderId}
++          commanderArt={commanderArt}
+           art={named}
+           evidenceNames={state.evidenceNames}
+           busy={busy}
+diff -ruN app/src/components/decks/tool-done.tsx appa/src/components/decks/tool-done.tsx
+--- app/src/components/decks/tool-done.tsx	1970-01-01 00:00:00.000000000 +0000
++++ appa/src/components/decks/tool-done.tsx	2026-12-02 16:11:20.013953201 +0000
+@@ -0,0 +1,46 @@
++"use client";
++
++import type { ReactNode } from "react";
++
++import { tuningHubCopy } from "../../lib/copy/tuning-hub";
++import { ARROW_CLASS } from "../ui/chevron";
++import { useOpenHistory, useOpenLanding } from "./review-run";
++
++/**
++ * 8.6: a tuning tool's Done state (Proposed cuts at the line, Suggested changes once its set is applied), one picture for
++ * both: the success disc with its check, a figure when the head does not already say it, the tool's own head and line,
++ * and the two ways on (every tool, and History, where the run now lives). Each way is drawn only where the hub hands it.
++ */
++export function ToolDone({ figure, head, body, testId }: { /** A figure the head does not already say; Proposed cuts gives none, its head names the line. */ figure?: string; head: ReactNode; body: ReactNode; testId?: string }) {
++  const openLanding = useOpenLanding();
++  const openHistory = useOpenHistory();
++  return (
++    <div data-testid={testId} className="anim-gentle-in mt-[14px] flex flex-col gap-[14px] rounded-[12px] px-[16px] py-[16px] md:flex-row md:items-center md:gap-[20px] md:px-[20px] md:py-[18px]"
++      style={{ background: "color-mix(in oklab, var(--success) 7%, var(--surface))", border: "1px solid color-mix(in oklab, var(--success) 55%, var(--border))" }}>
++      <span className="flex items-center gap-[12px] md:flex-none">
++        <span aria-hidden className="flex h-[40px] w-[40px] flex-none items-center justify-center rounded-full" style={{ background: "color-mix(in oklab, var(--success) 18%, transparent)", border: "1px solid var(--success)" }}>
++          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="var(--success)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>
++        </span>
++        {figure ? <span className="font-display text-[30px] font-bold leading-none md:text-[34px]" style={{ color: "var(--fg)" }}>{figure}</span> : null}
++      </span>
++      <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
++        <span className="text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{head}</span>
++        <span className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>{body}</span>
++      </span>
++      {openLanding || openHistory ? (
++        <span className="flex gap-[8px] md:flex-none">
++          {openHistory ? (
++            <button type="button" onClick={openHistory} className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center gap-[6px] rounded-[8px] bg-transparent px-[14px] text-[13px] font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[34px] md:flex-none">
++              {tuningHubCopy.tools.history.name}<span aria-hidden className={ARROW_CLASS}>→</span>
++            </button>
++          ) : null}
++          {openLanding ? (
++            <button type="button" onClick={openLanding} className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border-0 bg-[color:var(--fg)] px-[14px] text-[13px] font-semibold text-[color:var(--bg)] md:h-[34px] md:flex-none">
++              {tuningHubCopy.allTools}<span aria-hidden className={ARROW_CLASS}>→</span>
++            </button>
++          ) : null}
++        </span>
++      ) : null}
++    </div>
++  );
++}
+diff -ruN app/src/components/decks/tuning-hub.tsx appa/src/components/decks/tuning-hub.tsx
+--- app/src/components/decks/tuning-hub.tsx	2026-12-02 16:07:29.566009052 +0000
++++ appa/src/components/decks/tuning-hub.tsx	2026-12-02 16:46:34.575833363 +0000
+@@ -13,6 +13,7 @@
+ import { readTuningHub } from "../../app/decks/tuning-hub-actions";
+ import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
+ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
++import { addPanelCopy } from "../../lib/copy/decks-builder";
+ import { reveal } from "../../lib/ui/reveal";
+ import { visitBaseline } from "../../lib/decks/visit";
+ import type { HubTileRun, HubTiles } from "../../lib/tuning/hub-tiles";
+@@ -43,6 +44,8 @@
+     /** Suggested changes v2 on (plan 2026-10-27, UI PR 5a): the deck's count on the tool's 99 scale, how far it is from its
+      *  body size (over positive, under negative), and the way to Top off on Your deck. Off, the tile is as shipped. */
+     v2?: { at: number; over: number; onTopOff?: () => void } | null;
++    /** 8.6 R2: the way to the Analysis tab, drawn under the tile's needs-a-reading line. */
++    onAnalysis?: () => void;
+   }
+   /** Free and read on every open: no run in flight, never inert. */
+   | { tool: "mana"; panel: ReactNode }
+@@ -92,7 +95,7 @@
+   offer: boolean;
+   inert: boolean;
+   /** An inert tile's one control (Suggested changes v2 off 99, Not-At-99 A and B): the tool that fixes it. */
+-  link?: { label: string; go: "topOff" | "cuts" } | null;
++  link?: { label: string; go: "topOff" | "cuts" | "analysis" } | null;
+ };
+ 
+ function runStatus(run: HubTileRun | null, words: string, outcome: (run: Extract<HubTileRun, { kind: "ok" }>) => string, now: number) {
+@@ -139,7 +142,9 @@
+       return { tool: "suggested", purpose: v2 ? suggestedChangesV2Copy.tile.purpose : t.purpose, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true };
+     }
+     if (spec.panel === null) {
+-      return { tool: "suggested", purpose: t.needsReading, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true };
++      // 8.6 R2: the line says where the reading comes from, and the tile links straight there (Hugh, 2026-12-02).
++      return { tool: "suggested", purpose: t.needsReading, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true,
++        link: spec.onAnalysis ? { label: addPanelCopy.tabs.analysis, go: "analysis" as const } : null };
+     }
+     const last = tiles?.suggested_changes ?? null;
+     // A v2 run says which list it is on (Wait A: `choosing cuts · 0:41`); v10's reads the deck as shipped.
+@@ -510,8 +515,9 @@
+   // An inert tile's link: Top off is the shell's (Your deck), Proposed cuts opens here in place, as its own tile would.
+   const suggestedSpec = tools.find((t): t is Extract<HubToolSpec, { tool: "suggested" }> => t.tool === "suggested");
+   const onTopOff = suggestedSpec?.v2?.onTopOff;
+-  const followLink = (go: "topOff" | "cuts") => {
++  const followLink = (go: "topOff" | "cuts" | "analysis") => {
+     if (go === "topOff") onTopOff?.();
++    else if (go === "analysis") suggestedSpec?.onAnalysis?.();
+     else open("cuts", { focus: true, scroll: true });
+   };
+   // History's chips: the run-making tools this hub draws.
+@@ -704,7 +710,7 @@
+   suggested: "suggested-changes", mana: "mana-balance", cuts: "proposed-cuts",
+ };
+ 
+-function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts") => void; narrow?: boolean }) {
++function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; narrow?: boolean }) {
+   const name = NAMES[view.tool];
+   const targetRef = useTarget(TILE_TARGETS[view.tool] ?? null);
+   const markInk = view.running ? "var(--accent-text)" : view.inert ? "var(--fg-locked)" : "var(--fg-body)";
+diff -ruN app/src/components/decks/verdict-block.tsx appa/src/components/decks/verdict-block.tsx
+--- app/src/components/decks/verdict-block.tsx	2026-12-02 14:52:44.530138449 +0000
++++ appa/src/components/decks/verdict-block.tsx	2026-12-02 15:16:46.272438514 +0000
+@@ -275,10 +275,11 @@
+         BELOW A HAIRLINE, so it can never look like a reason. What other players declared is never
+         an input to the verdict: feeding it in makes the reading a popularity contest.
+       */}
+-      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[color:var(--fg-disabled)]">
++      {/* 8.5: label --fg-disabled → --fg-muted, the line --fg-faint → --fg-body: the hairline keeps it apart, not the dimness. */}
++      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[color:var(--fg-muted)]">
+         {copy.label}
+       </span>
+-      <p className="text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)] md:text-[12px] md:leading-[1.6]">
++      <p className="text-[11.5px] leading-[1.55] text-[color:var(--fg-body)] md:text-[12px] md:leading-[1.6]">
+         {line.kind === "absent"
+           ? copy.absent(subject)
+           : copy
+diff -ruN app/src/components/decks/version-diff.tsx appa/src/components/decks/version-diff.tsx
+--- app/src/components/decks/version-diff.tsx	2026-12-02 14:57:39.761088289 +0000
++++ appa/src/components/decks/version-diff.tsx	2026-12-02 16:50:20.015434288 +0000
+@@ -39,6 +39,10 @@
+ import { DecklistGroupHeader } from "./decklist-group-header";
+ import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
+ import { VersionOverviewLink } from "./synopsis-version";
++import { ReadOnlyCardTile } from "./read-only-card-tile";
++import { ViewToggle } from "../ui/view-toggle";
++import { useStoredView } from "../ui/use-stored-view";
++import { DECK_VIEWS, DECK_VIEW_KEY, isDeckView, type DeckView } from "./group-toggle";
+ import { ROW_PLATE_HOVER, useRowOpen } from "./update-diff-row";
+ import { useZone } from "../zone-context";
+ 
+@@ -168,7 +172,9 @@
+   wide,
+   hiddenOnPhone,
+   headingOnPhone,
++  view = "list",
+ }: {
++  view?: DeckView;
+   heading: string;
+   /** `--success` coming in, `--warning` going out. The direction is the one fact
+    *  the header carries that the rows below it do not. */
+@@ -186,18 +192,33 @@
+   headingOnPhone: boolean;
+ }) {
+   return (
++    // 8.9 R2: each direction is its own box, its head a tinted band in the direction's tone, so In's last group can
++    // never read on into Out's first (Hugh, 2026-12-02). Same at both views.
+     <section
+-      className={`flex-1 min-w-0 flex-col ${hiddenOnPhone ? "hidden md:flex" : "flex"}`}
++      className={`flex-1 min-w-0 flex-col overflow-hidden rounded-[12px] [border:1px_solid_var(--border)] bg-[color:var(--surface)] ${hiddenOnPhone ? "hidden md:flex" : "flex"}`}
+     >
+       <h3
+-        className={`${headingOnPhone ? "block" : "hidden"} md:block font-mono text-[10px] uppercase tracking-[0.14em] m-0 pb-[8px] mb-[11px] [border-bottom:1px_solid_var(--elevated)]`}
+-        style={{ color: headingTone }}
++        className={`${headingOnPhone ? "flex" : "hidden"} md:flex items-center gap-[8px] font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] m-0 px-[14px] py-[10px] [border-bottom:1px_solid_var(--border)]`}
++        style={{ color: headingTone, background: `color-mix(in oklab, ${headingTone} 10%, var(--surface))` }}
+       >
++        <span aria-hidden className="h-[7px] w-[7px] rotate-45" style={{ background: headingTone }} />
+         {heading}
+       </h3>
++      <div className="px-[12px] pt-[12px] pb-[4px] md:px-[14px]">
+       {groupByCardType(grouped(cards)).map(([group, groupCards]) => (
+         <div key={group} className="mb-[13px] last:mb-[16px] md:last:mb-0">
+           <DecklistGroupHeader label={group} count={groupCards.length} />
++          {view === "card" ? (
++            // 8.9: the deck's own card view (Your deck's ▦), read-only: the tile the open precon and a friend's deck draw.
++            <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:gap-[16px]">
++              {groupCards.map((card) => (
++                <ReadOnlyCardTile key={card.oracleId} siblings={siblings.map((id) => ({ oracleId: id })) as never} card={{
++                  ...card, name: printedFaceName(card), quantity: card.to || card.from, owned: side === "out" || card.buy === 0,
++                  printedSetCode: null, printedCollectorNumber: null, printedFoil: false,
++                } as never} />
++              ))}
++            </ul>
++          ) : (
+           <div className="flex flex-col gap-[4px]">
+             {groupCards.map((card) => (
+               <DiffCardRow
+@@ -210,8 +231,10 @@
+               />
+             ))}
+           </div>
++          )}
+         </div>
+       ))}
++      </div>
+     </section>
+   );
+ }
+@@ -343,6 +366,9 @@
+   // drawn twice.
+   const [shown, setShown] = useState<"in" | "out">("in");
+   const diffTabs = useId();
++  // 8.9: the list/card choice is Your deck's own (one stored key), so the deck reads the same way in both tabs.
++  const [storedView, chooseView] = useStoredView(DECK_VIEW_KEY, isDeckView);
++  const view: DeckView = storedView ?? "list";
+ 
+   useEffect(() => {
+     // A diff already in hand is either the rail's cached copy — read out of the
+@@ -524,10 +550,12 @@
+               <p className="m-0 text-[color:var(--fg-faint)]">{historyOriginCopy.kept(diff.origin.kept, diff.origin.of)}</p>
+             </div>
+           )}
++          <div className="mb-[12px] flex items-center gap-[8px]">
++          {inCount > 0 && <p className="m-0 hidden flex-1 font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">{copy.todayNote(version.number)}</p>}
+           {segmented && (
+             // A tablist without panels: a tab cannot label a column that is also drawn beside it
+             // from `md:`, where the switch is gone and both columns show.
+-            <div className="md:hidden mb-[12px]">
++            <div className="md:hidden flex-1">
+               <SegmentedSwitch
+                 kind="tabs"
+                 tone="neutral"
+@@ -543,17 +571,20 @@
+               />
+             </div>
+           )}
++          <ViewToggle options={DECK_VIEWS} value={view} onChange={chooseView} className="ml-auto flex-none" />
++          </div>
+           {inCount > 0 && (
+             // Above the columns at both widths. On the phone it describes the In list, so it
+             // goes while the Out segment is pressed.
+             <p
+-              className={`${segmented && shown === "out" ? "hidden md:block" : "block"} m-0 mb-[12px] font-mono text-[10.5px] text-[color:var(--fg-faint)]`}
++              className={`${segmented && shown === "out" ? "hidden" : "block"} md:hidden m-0 mb-[12px] font-mono text-[10.5px] text-[color:var(--fg-faint)]`}
+             >
+               {copy.todayNote(version.number)}
+             </p>
+           )}
+           <HoverPreviewProvider>
+-          <div className="flex flex-col md:flex-row md:items-start gap-[22px]">
++          {/* 8.9 R2: tiles stack In over Out at full width, where two side-by-side tile columns ran into each other. */}
++          <div className={`flex flex-col gap-[22px] ${view === "card" ? "" : "md:flex-row md:items-start"}`}>
+             {inCount > 0 && (
+               <Column
+                 heading={copy.diffIn(inCount)}
+@@ -565,6 +596,7 @@
+                 wide={wide}
+                 hiddenOnPhone={segmented && shown !== "in"}
+                 headingOnPhone={!segmented}
++                view={view}
+               />
+             )}
+             {outCount > 0 && (
+@@ -578,6 +610,7 @@
+                 wide={wide}
+                 hiddenOnPhone={segmented && shown !== "out"}
+                 headingOnPhone={!segmented}
++                view={view}
+               />
+             )}
+           </div>
+diff -ruN app/src/components/sets/cost-strip.tsx appa/src/components/sets/cost-strip.tsx
+--- app/src/components/sets/cost-strip.tsx	2026-12-02 15:06:44.257605297 +0000
++++ appa/src/components/sets/cost-strip.tsx	2026-12-02 15:08:51.272124684 +0000
+@@ -98,16 +98,18 @@
+       {/* The phone's collapsed row. `md:hidden` and unmounted above it rather than styled
+           away, because it is a BUTTON: left in the tree at desktop it would be a second
+           control with the same job, reachable by keyboard and invisible. */}
+-      {!expanded ? (
++      {/* 3.6: the row stays as the disclosure's head and the full form unfolds under it (grid rows 0fr → 1fr, 220ms
++          ease-out, the chevron turning with it), instead of the row being swapped out in one frame. */}
++      {true ? (
+         <button
+           type="button"
+           ref={takeFocus}
+           data-set-cost-toggle
+           onClick={() => {
+             focusToggle.current = true;
+-            setExpanded(true);
++            setExpanded((e) => !e);
+           }}
+-          aria-expanded={false}
++          aria-expanded={expanded}
+           aria-label={setPageCopy.cost.expandAria(
+             `${total} ${(scope === "extras"
+               ? setPageCopy.cost.collapsedTailExtras
+@@ -134,21 +136,24 @@
+           ) : null}
+           {/* The app's chevron size (H15 raised it from 11px, where it read as punctuation; bug
+               batch 2026-10-12 set every chevron to one size, 13px). */}
+-          <Chevron kind="disclosure" className="shrink-0" style={{ color: "var(--fg-muted)" }} />
++          <Chevron kind="disclosure" open={expanded} className="shrink-0 motion-safe:transition-transform motion-safe:duration-[220ms]" style={{ color: "var(--fg-muted)" }} />
+         </button>
+       ) : null}
+ 
+       {/* The full form. Always mounted at desktop; on the phone it replaces the row above
+           on tap, in place. */}
++      <div data-cost-fold className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-[220ms] motion-safe:ease-out ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"} md:grid-rows-[1fr] md:opacity-100`}>
++      <div className="min-h-0 overflow-hidden">
+       <div
+-        className={`${expanded ? "flex" : "hidden"} md:flex flex-wrap items-center
+-                    gap-x-[14px] gap-y-[8px] py-[10px] pl-[12px] pr-[44px] md:pr-[12px]`}
++        className={`flex flex-wrap items-center
++                    gap-x-[14px] gap-y-[8px] py-[10px] pl-[12px] pr-[12px] max-md:[border-top:1px_solid_var(--border)]`}
+       >
+       <span className="flex min-w-0 flex-col">
+-        <span className="font-mono text-[10px] tracking-[0.08em]" style={{ color: "var(--fg-faint)" }}>
++        {/* 3.6: on the phone the head row already says the figure and its gap, so the fold holds only what it adds. */}
++        <span className="font-mono text-[10px] tracking-[0.08em] max-md:hidden" style={{ color: "var(--fg-faint)" }}>
+           {scope === "extras" ? setPageCopy.cost.labelExtras : setPageCopy.cost.label}
+         </span>
+-        <span className="flex flex-wrap items-baseline gap-[8px]">
++        <span className="flex flex-wrap items-baseline gap-[8px] max-md:hidden">
+           <span className="font-mono text-[19px]" style={{ color: "var(--accent-text)" }}>
+             {total}
+           </span>
+@@ -216,7 +221,7 @@
+ 
+       {/* The way back, phone only — the desktop form has never been closable and does not
+           become so. Rendered inside the expanded block so it leaves with it. */}
+-      {expanded ? (
++      {false ? (
+         <button
+           type="button"
+           ref={takeFocus}
+@@ -239,6 +244,8 @@
+         </button>
+       ) : null}
+       </div>
++      </div>
++      </div>
+     </div>
+   );
+ }
+diff -ruN app/src/components/sets/set-cell.tsx appa/src/components/sets/set-cell.tsx
+--- app/src/components/sets/set-cell.tsx	2026-12-02 14:52:44.538008734 +0000
++++ appa/src/components/sets/set-cell.tsx	2026-12-02 15:08:11.521565269 +0000
+@@ -132,7 +132,7 @@
+             className="art-lift h-full w-full object-cover"
+             style={cell.owned
+               ? { opacity: 1 }
+-              : { opacity: 0.28, "--art-base": "saturate(.55)" } as CSSProperties}
++              : { opacity: 0.5, "--art-base": "saturate(.7)" } as CSSProperties /* 3.6: from .28 / .55, so a missing card reads as the card it is */}
+           />
+         ) : null}
+ 
+diff -ruN app/src/components/sets/set-grid-view.tsx appa/src/components/sets/set-grid-view.tsx
+--- app/src/components/sets/set-grid-view.tsx	2026-12-02 15:07:15.281267501 +0000
++++ appa/src/components/sets/set-grid-view.tsx	2026-12-02 15:08:11.520691989 +0000
+@@ -1440,13 +1440,16 @@
+             <div
+               role="group"
+               aria-label={setFilterCopy.rarity.label}
+-              className="mb-[16px] flex flex-wrap gap-[8px]"
++              // 3.6: a fixed two-column grid of `fill` chips (/collection's sheet, H8), so a count that shrinks as filters
++              // narrow never moves a chip, and no value drops to a row of its own.
++              className="mb-[16px] grid grid-cols-2 gap-[8px]"
+             >
+               {rarityOptions.map(({ code: r, count, disabled }) => (
+                 <SheetChip
+                   key={r}
+                   label={setFilterCopy.rarity.options[r]}
+                   count={count}
++                  fill
+                   on={filters.rarities.includes(r)}
+                   disabled={disabled}
+                   unavailableAria={setFilterCopy.rarityPanel.optionAriaUnavailable(
+@@ -1468,13 +1471,14 @@
+             <div
+               role="group"
+               aria-label={setFilterCopy.ownership.heading}
+-              className="mb-[16px] flex flex-wrap gap-[8px]"
++              className="mb-[16px] grid grid-cols-2 gap-[8px]"
+             >
+               {ownOptions.map((o) => (
+                 <SheetChip
+                   key={o.own}
+                   label={setFilterCopy.ownership[o.own].short}
+                   count={o.count}
++                  fill
+                   on={filters.own === o.own}
+                   disabled={o.disabled}
+                   unavailableAria={setFilterCopy.ownership.unavailable(
+diff -ruN app/src/components/settings/spares-section.tsx appa/src/components/settings/spares-section.tsx
+--- app/src/components/settings/spares-section.tsx	2026-12-02 14:52:44.538926638 +0000
++++ appa/src/components/settings/spares-section.tsx	2026-12-02 16:20:09.529556808 +0000
+@@ -21,14 +21,14 @@
+ import { SPARE_MIN_HIGH, SPARE_MIN_LOW } from "../../lib/social/spare-rules";
+ import type { SpareSearchHit } from "../../lib/social/spare-settings";
+ import { keepCardAction, releaseCardAction, searchSpareCardsAction, setSpareMinAction } from "../../app/settings/actions";
+-import { CollectionRowCells, collectionRowSpoken } from "../collection/rows-view";
++import { collectionRowSpoken } from "../collection/rows-view";
++import { ArtLayer } from "../ui/art-layer";
++import { CostPips } from "../ui/cost-pips";
+ import { CollectionMarkKey } from "../collection/collection-mark-key";
+ import { SECTION_HEAD } from "../social/friends-list";
+ import { SocialToast, type SocialToastState } from "../social/social-toast";
+ import { SearchField } from "../ui/text-field";
+-import { ROW_SHELL_GRID } from "../ui/row-shell";
+ import { PendingReporter } from "../shell/pending-reporter";
+-import { TOUCH_HIT } from "../ui/touch-hit";
+ 
+ const c = settingsCopy.spares;
+ const w = friendShareCopy.whoSees;
+@@ -123,12 +123,13 @@
+       <KeepSearch keptKey={keptKey} onFail={fail} />
+       {shown.length > 0 && (
+         <>
+-        {/* The kept rows draw /collection's wordless fact marks, so the key that decodes them travels with them
+-            (collection-mark-key.tsx's surface-local rule). */}
+-        <CollectionMarkKey className="mt-[10px]" boxed={false} />
+-        <ul className="m-0 mt-[10px] flex list-none flex-col gap-[6px] p-0">
++        {/* 11.2: the key travels with the marks it decodes, so it is drawn only when a kept row carries one; rows that
++            carry none (the usual case: a spare is rarely a game changer) get no key of eleven entries above them. */}
++        {shown.some((k) => (k.facts?.length ?? 0) > 0) ? <CollectionMarkKey className="mt-[10px]" boxed={false} /> : null}
++        {/* 11.2: one box of hairline rows, as Who sees them above, in place of four full collection rows. */}
++        <ul className="m-0 mt-[10px] flex list-none flex-col overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] p-0">
+           {shown.map((card) => (
+-            <li key={card.oracleId}>
++            <li key={card.oracleId} className="[&+li]:[border-top:1px_solid_var(--border)]">
+               <KeptRow card={card} onRelease={() => release(card.oracleId)} />
+             </li>
+           ))}
+@@ -365,24 +366,26 @@
+ }
+ 
+ /**
+- * A kept card (`.crow`): the shipped collection row's cells, with the ✕ in the column `/collection` gives its chevron
+- * (26px here, per the board), at both widths.
++ * A kept card, 11.2: the one-line row (card at card shape, count, name, cost, set) at 44px, with the ✕ to let it go.
++ * The full collection row's type and rarity columns said nothing a kept-back list needs, and drew each card 52px tall.
+  */
+ function KeptRow({ card, onRelease }: { card: BrowseListCard; onRelease: () => void }) {
+-  // The cells draw cost, rarity and bracket marks silently and leave the speaking to their host; this row is a div,
+-  // so the ✕ carries the same spoken row `/collection` gives its button, as its description.
+   const describedBy = useId();
+   return (
+-    <div
+-      className={`${ROW_SHELL_GRID} gap-[10px] bg-[color:var(--surface)] [--row-bg:var(--surface)] [border:1px_solid_var(--border)] py-[10px] pl-[12px] pr-0 [grid-template-columns:38px_1fr_76px_auto_26px] md:gap-[16px] md:py-[12px] md:pl-[18px] md:[grid-template-columns:52px_1fr_90px_150px_92px_26px]`}
+-    >
+-      <CollectionRowCells card={card} />
++    <div className="flex min-h-[52px] items-center gap-[12px] pl-[12px] pr-[2px] md:min-h-[44px]">
++      <span aria-hidden className="relative h-[34px] w-[24px] flex-none overflow-hidden rounded-[3px] [border:1px_solid_var(--border-strong)]" style={{ background: "var(--surface-raised)" }}>
++        {card.imageUri ? <ArtLayer src={card.imageUri} /> : null}
++      </span>
++      <span className="w-[26px] flex-none font-mono text-[12px] text-[color:var(--accent-text)]">{"×"}{card.quantity}</span>
++      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[color:var(--fg)]">{printedNameOf(card)}</span>
++      {card.manaCost ? <CostPips cost={card.manaCost} /> : null}
++      <span className="hidden w-[40px] flex-none text-right font-mono text-[10.5px] uppercase text-[color:var(--fg-faint)] md:inline">{card.primarySetCode}</span>
+       <button
+         type="button"
+         aria-label={c.releaseAria(printedNameOf(card))}
+         aria-describedby={describedBy}
+         onClick={onRelease}
+-        className={`${TOUCH_HIT} flex h-full cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)]`}
++        className="flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
+       >
+         ✕
+       </button>
+diff -ruN app/src/components/shell/not-found-view.tsx appa/src/components/shell/not-found-view.tsx
+--- app/src/components/shell/not-found-view.tsx	2026-12-02 14:52:44.539774028 +0000
++++ appa/src/components/shell/not-found-view.tsx	2026-12-02 15:10:41.002430370 +0000
+@@ -12,10 +12,23 @@
+     <div
+       className="flex flex-col items-center justify-center text-center p-[40px] flex-1 min-h-[400px] md:min-h-[480px] bg-[color:var(--bg)] bg-[radial-gradient(520px_300px_at_50%_70%,color-mix(in_oklab,var(--accent)_7%,transparent),transparent_70%)]"
+     >
++      {/* 12.7: three lost cards fanned over the numeral, the deck page's tilt and lift. Pictures only: the heading
++          and caption below are the words, and the art is decoration (aria-hidden). */}
++      <span aria-hidden="true" className="relative mb-[-26px] md:mb-[-38px] flex h-[176px] w-[260px] md:h-[236px] md:w-[360px] items-end justify-center">
++        {LOST.map((c, i) => (
++          <span
++            key={c.src}
++            className="absolute bottom-0 block overflow-hidden rounded-[7px] md:rounded-[9px] shadow-[0_14px_30px_-8px_rgba(0,0,0,.75)] [border:1px_solid_var(--border-strong)] motion-safe:transition-transform motion-safe:duration-300 hover:-translate-y-[8px]"
++            style={{ width: "var(--lost-w)", aspectRatio: "63 / 88", transform: `translateX(${c.x}%) rotate(${c.r}deg)`, transformOrigin: "50% 120%", zIndex: c.z, ["--lost-w" as string]: "clamp(104px, 28vw, 140px)" }}
++          >
++            <img src={c.src} alt="" className="block h-full w-full object-cover" />
++          </span>
++        ))}
++      </span>
+       <span
+         aria-hidden="true"
+-        className="font-display leading-none text-[48px] md:text-[64px] mb-[2px]"
+-        style={{ fontWeight: 900, color: "var(--elevated)", letterSpacing: "0.04em" }}
++        className="relative z-[3] font-display leading-none text-[64px] md:text-[96px] mb-[6px]"
++        style={{ fontWeight: 900, color: "var(--fg)", letterSpacing: "0.04em", textShadow: "0 4px 24px var(--bg), 0 0 2px var(--bg)" }}
+       >
+         {shellCopy.notFound.numeral}
+       </span>
+@@ -35,5 +48,12 @@
+   );
+ }
+ 
++/** 12.7: the fan's three cards (uploaded art, never a Scryfall URL): Maze of Ith, Totally Lost, Lost in the Woods. */
++const LOST = [
++  { src: "art/c-maze-of-ith.jpg", x: -62, r: -12, z: 1 },
++  { src: "art/c-lost-in-the-woods.jpg", x: 62, r: 12, z: 1 },
++  { src: "art/c-totally-lost.jpg", x: 0, r: 0, z: 2 },
++];
++
+ /** The size both not-found pages give their buttons. */
+ export const NOT_FOUND_ACTION = "text-[13px] md:text-[14px] px-[22px] py-[12px]";
+diff -ruN app/src/components/social/spare-markers.tsx appa/src/components/social/spare-markers.tsx
+--- app/src/components/social/spare-markers.tsx	2026-12-02 14:52:44.542814182 +0000
++++ appa/src/components/social/spare-markers.tsx	2026-12-02 15:01:50.834612734 +0000
+@@ -437,9 +437,11 @@
+       <span
+         aria-hidden="true"
+         // No pressed fill (#1875 draws none): the open modal is the state, and aria-expanded says it.
+-        className={`flex items-center bg-transparent [border:1px_solid_var(--border-strong)] ${oneLine ? "h-[26px] gap-[6px] rounded-[6px] px-[7px]" : "h-[36px] gap-[8px] rounded-[9px] px-[10px] md:h-[26px] md:gap-[6px] md:rounded-[6px] md:px-[7px]"}`}
++        // 8.4: centred. A lone ⇄ sits in a square (26 / 36 on the phone's two-line row); the glyph is drawn, not set in mono,
++        // whose arrows ride above the centre line.
++        className={`flex items-center justify-center bg-transparent [border:1px_solid_var(--border-strong)] ${swap && !spare ? (oneLine ? "size-[26px] rounded-[6px]" : "size-[36px] rounded-[9px] md:size-[26px] md:rounded-[6px]") : oneLine ? "h-[26px] gap-[6px] rounded-[6px] px-[7px]" : "h-[36px] gap-[8px] rounded-[9px] px-[10px] md:h-[26px] md:gap-[6px] md:rounded-[6px] md:px-[7px]"}`}
+       >
+-        {swap ? <span data-testid="standin-glyph" className={`font-mono leading-none text-[color:var(--warning)] ${oneLine ? "text-[14px]" : "text-[16px] md:text-[14px]"}`}>⇄</span> : null}
++        {swap ? <StandInGlyph testId="standin-glyph" className={`text-[color:var(--warning)] ${oneLine ? "size-[14px]" : "size-[16px] md:size-[14px]"}`} /> : null}
+         {spare ? (
+           <MarkedSpareGlyph mark={mark} size={16} testId="spare-glyph" />
+         ) : null}
+@@ -540,3 +542,13 @@
+     </div>
+   );
+ }
++
++/** 8.4: the stand-ins ⇄, drawn on a 16-unit box so it centres in its press and its key sample alike. */
++export function StandInGlyph({ className = "", testId }: { className?: string; testId?: string }) {
++  return (
++    <svg data-testid={testId} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`block flex-none ${className}`}>
++      <path d="M2.5 5.5h10M10 3l2.5 2.5L10 8" />
++      <path d="M13.5 10.5h-10M6 8l-2.5 2.5L6 13" />
++    </svg>
++  );
++}
+diff -ruN app/src/components/ui/credits-text.tsx appa/src/components/ui/credits-text.tsx
+--- app/src/components/ui/credits-text.tsx	2026-12-02 14:52:44.546126480 +0000
++++ appa/src/components/ui/credits-text.tsx	2026-12-02 15:14:10.730423790 +0000
+@@ -1,9 +1,10 @@
+ "use client";
+ 
+ import Link from "next/link";
+-import { Fragment, type MouseEvent } from "react";
++import { Fragment, useState, type MouseEvent } from "react";
+ 
+-import { CREDITS_HREF, creditsCopy } from "../../lib/copy/credits";
++import { creditsCopy } from "../../lib/copy/credits";
++import { WhatUsesCreditsSheet } from "../credits/what-uses-credits-sheet";
+ import { PendingReporter } from "../shell/pending-reporter";
+ import { useHydrated } from "./hydrated-art";
+ import { ARROW_CLASS } from "./chevron";
+@@ -96,6 +97,8 @@
+ }
+ 
+ function Phrases({ text }: { text: string }) {
++  // 11.12: the phrase opens the landing's `With credits` list in a sheet, in place, rather than leaving for the About entry.
++  const [open, setOpen] = useState(false);
+   const parts = text.split(creditsCopy.link);
+   if (parts.length === 1) return <Expiring text={text} />;
+   return (
+@@ -104,16 +107,19 @@
+         <Fragment key={i}>
+           <Expiring text={part} />
+           {i < parts.length - 1 ? (
+-            <Link
+-              href={CREDITS_HREF}
+-              className="text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
++            <button
++              type="button"
++              aria-haspopup="dialog"
++              onClick={() => setOpen(true)}
++              className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
+             >
+               {creditsCopy.link}
+-              <PendingReporter href={CREDITS_HREF} />
+-            </Link>
++            </button>
+           ) : null}
+         </Fragment>
+       ))}
++      {/* The claims the landing reads; the build passes them in from `landingClaims()`. */}
++      {open ? <WhatUsesCreditsSheet onClose={() => setOpen(false)} suggestedTwo upgradeUnits={2} /> : null}
+     </>
+   );
+ }
+diff -ruN app/src/lib/copy/i-got-it.ts appa/src/lib/copy/i-got-it.ts
+--- app/src/lib/copy/i-got-it.ts	2026-12-02 14:52:44.567428592 +0000
++++ appa/src/lib/copy/i-got-it.ts	2026-12-02 16:18:08.245170870 +0000
+@@ -57,6 +57,10 @@
+   },
+   receipt: {
+     added: (card: string, copyCount: number) => `${card} added · ×${n(copyCount)}`,
++    /** (new, 8.14, for /copy-review) The confirm's own answer once Add lands: it stays in the modal, under the card. */
++    inCollection: (card: string) => `${card} is in your collection`,
++    /** (new, 8.14) The answer's detail line: the printing, the finish and how many, in one. */
++    addedDetail: (printing: string, finish: string, copyCount: number) => `${printing} · ${finish} · ×${n(copyCount)}`,
+     detail: (printing: string, finish: string) => `${printing} · ${finish}`,
+     claimed: (deck: string, need: number) =>
+       `${deck} is older and was short too, so the copy went there. This deck still needs ${n(need)}.`,
+diff -ruN app/src/lib/copy/price.ts appa/src/lib/copy/price.ts
+--- app/src/lib/copy/price.ts	2026-12-02 14:52:44.568142157 +0000
++++ appa/src/lib/copy/price.ts	2026-12-02 18:51:58.449575413 +0000
+@@ -72,11 +72,11 @@
+       /** The Total cell's figure when no row on the list has a price. */
+       unpriced: "No prices",
+       lastChecked: "Last checked",
+-      /** The Over cell's label, naming the deck's limit (`$10` by default). */
+-      over: (figure: string) => `Over ${figure}`,
+-      /** The foot link that opens the limit editor, naming the current mark. */
+-      changeMark: (figure: string) => `Change the ${figure} mark`,
+-      overValue: (n: number) => (n === 0 ? "none" : n === 1 ? "1 card" : `${n} cards`),
++      /** The limit cell's label (8.4): the cell names the setting, and its figure is the limit itself. */
++      limit: "Price limit",
++      limitAria: (figure: string) => `Change the price limit, now ${figure}`,
++      /** The note under the limit, beside `default`: how many cards on the list cost more than it. */
++      overNote: (n: number) => (n === 0 ? "none over" : n === 1 ? "1 card over" : `${n} cards over`),
+     },
+   },
+ 
+diff -ruN app/src/lib/copy/tuning-hub.ts appa/src/lib/copy/tuning-hub.ts
+--- app/src/lib/copy/tuning-hub.ts	2026-12-02 14:52:44.569286265 +0000
++++ appa/src/lib/copy/tuning-hub.ts	2026-12-02 16:11:53.023951036 +0000
+@@ -41,7 +41,8 @@
+       costV2: suggestedChangesV2Cost,
+       /** Engineering (plan 2026-10-11): Suggested changes reads the deck's reading, and a deck
+        *  over 100 has none, so its tile is inert there and says why. */
+-      needsReading: "Works from the deck’s analysis, and analysis needs a full deck.",
++      // 8.6 (new copy, owed to /copy-review): the line points at where the reading is made.
++      needsReading: "Works from the deck’s analysis. Cut the deck to 99, then press Analyze on the Analysis tab.",
+     },
+     mana: {
+       name: "Mana Balance",
