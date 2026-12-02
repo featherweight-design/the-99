@@ -134,7 +134,7 @@ export function WishlistView({
             // The pill reads `Sort: Newest ▾` and opens the app's order menu.
             <div className="ml-auto hidden flex-none md:block">
               <OrderMenu
-                value={sort}
+                value={hasFriend || sort !== "friends" ? sort : "newest"}
                 order={hasFriend ? SORT_ORDER : SORT_ORDER.filter((k) => k !== "friends")}
                 labels={SORT_LABELS}
                 triggerLabel={(label) => `${copy.page.sort.lead} ${label}`}
