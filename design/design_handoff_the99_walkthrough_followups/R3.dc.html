@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Price limit control</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 3000px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: 'C ✓', title: 'Picked: C, with the count on the default line', note: 'Price limit, the $10 as the pressable figure, then “default · 2 cards over” as one note line, like the other cells. Pressed, the field takes the figure’s place and the box keeps its height. This is what the handoff ships.',
+  slots: [slot('FINAL · desktop', '/_blob/e3e4d2e484da9e59af2b09836e86a89b', 640, 'Price limit'), slot('FINAL · desktop, pressed', '/_blob/3ab610fc1e1ae2c1718bb20590874eb6', 640, 'Price limit editing'), slot('FINAL · phone', '/_blob/45d0e6a5d2c1ae110ce95e52a7530e9d', 220, 'Price limit phone'), slot('FINAL · phone, pressed', '/_blob/28fd4f8aedd61f345606728741a305b9', 220, 'Price limit phone editing')] },
+{ id: 'A', title: "The figure is the button: Over [$10 \u270e]", note: "R1\u2019s idea, made easier to see: the $10 in the label becomes a tinted accent pill with the pencil. No added words. Pressed, the field takes the place of the count, so the box keeps its height.",
+  slots: [slot('AFTER A · desktop', '/_blob/6a32a00dcdf67c517402acf5cd8dbbad', 640, 'Cap A'), slot('AFTER A · desktop, pressed', '/_blob/eebaccc652962ddcb01f9f5ec0f8dfef', 640, 'Cap A editing'), slot('AFTER A · phone', '/_blob/6e508f050e66cd8ff57d4accd36c1d47', 220, 'Cap A phone'), slot('AFTER A · phone, pressed', '/_blob/d3938c6967b9b9b27e950d3a1e0a83f3', 220, 'Cap A phone editing')] },
+{ id: 'B', title: "A small action in the label row: Over $10 \u00b7 \u270e Set limit", note: "The cell keeps its shipped label and count. A compact bordered \u201cSet limit\u201d sits at the right end of the label row, like a link on a box band. It\u2019s the most findable, and it adds no height.",
+  slots: [slot('AFTER B · desktop', '/_blob/d26b4f9fc1ccc03c2b15d3dade9d754c', 640, 'Cap B'), slot('AFTER B · desktop, pressed', '/_blob/cac559246693a53211b333a4ccf6066e', 640, 'Cap B editing'), slot('AFTER B · phone', '/_blob/cadffba23bd6d7327e8f01680c9848d2', 220, 'Cap B phone'), slot('AFTER B · phone, pressed', '/_blob/07b64d339e464c6d23336ef9b3e20189', 220, 'Cap B phone editing')] },
+{ id: 'C', title: "The cell names the setting: Price limit [$10 \u270e] 2 cards over", note: "The cell is relabelled \u201cPrice limit\u201d, the limit becomes the big figure as a pressable box, and the count becomes its note. It reads as a setting at a glance, at the cost of moving the count off the headline.",
+  slots: [slot('AFTER C · desktop', '/_blob/6b04b202793be4ba92b51bfcc8c12c8b', 640, 'Cap C'), slot('AFTER C · desktop, pressed', '/_blob/cc740fb0799669978d1b6703ee2dd354', 640, 'Cap C editing'), slot('AFTER C · phone', '/_blob/253c39a506ee1f624bebece08fca5607', 220, 'Cap C phone'), slot('AFTER C · phone, pressed', '/_blob/c896b6e36f4e60996c0f2bb1d46c5b59', 220, 'Cap C phone editing')] },
+] };
+}
+}
+</script>
+</body>
+</html>

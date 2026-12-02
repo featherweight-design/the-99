@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round 2 deck page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 6600px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":6600}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '8.1', title: 'Phone: the pinned bar steps aside while you read', note: 'Scrolling down the list, the tabs and the All / Shopping / Stats / Notes row slide up out of view; the first flick up brings them back, and they always show near the top. Desktop stays pinned: it is one 44px row there.',
+  slots: [slot('AFTER · scrolling up', '/_blob/647f0af5dfb83d458021ea44fb67ea8a', 220, 'Pinned bar shown'), slot('AFTER · scrolling down', '/_blob/89fd59d50265923df0be122257e8297d', 220, 'Pinned bar hidden')] },
+{ id: '8.4', title: 'Flag cards over $10, as a button you can see', note: 'R3: the button reads "✎ Flag cards over $10", under the Over figure it sets.',
+  slots: [slot('AFTER · desktop', '/_blob/5f403394aedb446e754864b7c7654101', 640, 'Shopping cap, desktop'), slot('AFTER · phone', '/_blob/77cc8572fbb137a7fc0cac39f380b862', 220, 'Shopping cap, phone')] },
+{ id: '8.4', title: 'Pressed: the figure edits in place', note: 'R3: the button turns into the $ field with Save and cancel inside the Over cell, instead of opening a line under the To buy box. A deck that set its own figure also gets "reset to $10" there. R4: on phone the box is one column, Total, then Over, then Last checked, so the field fits on one line and the box keeps its height while editing.',
+  slots: [slot('AFTER · desktop', '/_blob/0c927a95e056da6f25891bfb6f6bab1f', 640, 'Shopping cap editing, desktop'), slot('AFTER · phone', '/_blob/029e545567ff9398ec89fb112e4649da', 220, 'Shopping cap editing, phone')] },
+{ id: '8.9', title: 'Versions: In and Out are separate boxes', note: 'Each direction gets its own box with a tinted head in its tone, so In’s last group never runs on into Out’s first. Tiles stack In over Out at full width. The add-a-card bar is gone from Versions.',
+  slots: [slot('AFTER · list', '/_blob/16b6560059c849230ed49b48edbf5c2d', 640, 'Versions list'), slot('AFTER · phone list', '/_blob/1ad939f3c8d6826951e3ba7d5ae79db8', 220, 'Versions list phone')] },
+{ id: '8.9', title: 'Versions: tiles', note: 'In above Out, each boxed.',
+  slots: [slot('AFTER · tiles', '/_blob/068b67aec4eb4cc04c0449ae0dfd1c3c', 640, 'Versions tiles'), slot('AFTER · phone tiles', '/_blob/94c091572f666b02f0bfd17e3963ff29', 220, 'Versions tiles phone')] },
+{ id: '8.11', title: 'Change commander: "48 of 62 are in its decks", opened', note: 'The shared cards drawn as cards with their names, each opening card details, instead of a plain list of names. R3: with all 48, the grid holds two rows and a peek of the third and scrolls inside itself, fading at the foot, so the next commander stays in view.',
+  slots: four('/_blob/dc6392c5d7d81763d70a87d241830831', '/_blob/db5e425ced6524ac294aee40b660df05', '/_blob/cff3c5bba9229dd5adb5e3caddff5499', '/_blob/4f6f8621e098e3c6cfffe6c59a35cbb2', 'Change commander expanded') }
+] };
+}
+}
+</script>
+</body>
+</html>

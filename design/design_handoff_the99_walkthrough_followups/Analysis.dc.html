@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analysis boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 3600px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '8.5', title: 'Analysis: boxes top-aligned, labels readable', note: 'Desktop: the Overview and bracket boxes start on the same line. "How we determined this bracket" and "What other players say" move from disabled grey to muted ink, and their lines to body ink.',
+  slots: four('/_blob/bd5203460739d0045139b7653d096fce', '/_blob/139aece7ed8ac65a243c70945d584543', '/_blob/3e98989f6a5ac034e9dd53af5dedf1b3', '/_blob/873b80c1b323e7b16c4b6901297574d4', 'Analysis tab') },
+{ id: '8.5', title: 'Bracket reasoning links to the combo', note: 'The reasoning modal’s foot gains "see the combo →", which opens the combo in card details, before the Spellbook link.',
+  slots: four('/_blob/7cebe76099b8f1c48fe590a470978963', '/_blob/43fa64effaf804fc73ec8d5c9fc2499b', '/_blob/52e1690238b9824d313ceee252d81421', '/_blob/8db70b0cad21924be2328160b71e598c', 'Bracket reasoning modal') },
+{ id: '8.5', title: 'Overview modal: a header with the commander', note: 'The commander’s art bleeds across the top, with the deck name and written date as the kicker.',
+  slots: four('/_blob/5af18f13f0328705ef3fa766db29d852', '/_blob/fb4bd8b5ac27b93f3004f343bae7115e', '/_blob/eaa82a5f1917163775d800436181499a', '/_blob/8cf33e6fa8da3f942ab43a785a8cd53d', 'Overview modal') },
+{ id: '8.5', title: 'Analysis loading, smaller and centred', note: 'The ring at 60% in a shorter box (200 phone, 240 desktop), centred.',
+  slots: four('/_blob/e30c28268bdce97fb25f8d1eac1bd5ee', '/_blob/2ffa98127725e62dba9d1e991b91af91', '/_blob/1785fe12c3c24b8170933802049cb9ed', '/_blob/f60d9a626cfba52d573394d884d28756', 'Analysis loader') }
+] };
+}
+}
+</script>
+</body>
+</html>

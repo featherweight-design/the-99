@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round summary</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1200px; height: 1500px; box-sizing: border-box; padding: 64px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: ui-monospace, monospace; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #b8aa98">The 99 · walkthrough follow-ups · R1 · 2 Dec 2026</span>
+<h1 style="margin: 0; font-size: 48px; font-weight: 700">14 items, before and after</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #cfc5b8; max-width: 980px">Each board to the right shows the shipped page (BEFORE) beside the proposal (AFTER), desktop then phone, drawn from the real components with only the intended change. Poster-visible surfaces first: the deck page, Analysis, Tuning, then Collection, then account and errors.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 40px">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="14">
+<div style="display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #3a322a">
+<span style="flex: none; width: 52px; font-family: ui-monospace, monospace; font-size: 15px; color: #e8a25c">{{it.id}}</span>
+<span style="font-size: 15.5px; line-height: 1.5; color: #e9e2d8">{{it.text}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid #5a4a3a; border-radius: 14px; background: #1f1a15">
+<h2 style="margin: 0; font-size: 22px">Calls to make, with my recommendation</h2>
+<sc-for list="{{calls}}" as="c" hint-placeholder-count="4">
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8"><b style="color: #e9e2d8">{{c.q}}</b> {{c.r}}</p>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+items: [
+{ id: '8.1', text: 'Deck tabs and the All / Shopping / Stats / Notes row stick under the page head as you scroll.' },
+{ id: '8.4', text: 'The cap shows in the Over cell as a "$10 ✎" chip you press to change; the stand-ins icon is redrawn centred.' },
+{ id: '8.9', text: 'Versions gets the deck page’s list / tile toggle; tiles show cards in and out at card shape.' },
+{ id: '8.10', text: 'Export lists the deck in one column; the Shopping switch is gone.' },
+{ id: '8.11', text: 'Change commander modal refreshed in the current modal chrome; behaviour unchanged.' },
+{ id: '8.5', text: 'Overview and bracket boxes top-align; the two labels gain contrast; the bracket reading links to the combo; the Overview modal gets a commander art header; the loader is smaller and centred.' },
+{ id: '8.6', text: 'Counting your cards gets its own state; the free count and the credit offer are split; Cut stops at the limit; the help text points at the Analysis tab; a shared Done state.' },
+{ id: '3.6', text: 'Set page: "$X to finish" folds open with motion, unowned cards at .5 opacity, mobile chips in an equal two-column grid.' },
+{ id: '3.7', text: 'Proxies: a line view with card thumbs and a tile view, same toggle as the deck page, remembered.' },
+{ id: '3.10', text: 'Add cards review: the ✕ becomes a bin, and a removed card leaves an Undo row in its place.' },
+{ id: '8.14', text: 'Buy chip: the answer stays in the modal you pressed Add in, card art and Done, no vanishing toast.' },
+{ id: '11.2', text: 'Settings Spares: kept-back rows in one compact box; the mark key shows only when a kept card carries a mark.' },
+{ id: '11.12', text: '"What uses credits?" opens a sheet with the landing page’s With credits list, then the free list.' },
+{ id: '12.7', text: '404: a fan of three lost-themed cards behind the numeral.' }
+],
+calls: [
+{ q: '8.10 Should Shopping be in Export?', r: 'No. Export is the deck list for another tool; Shopping already has Buy these at your store. Drawn without it.' },
+{ q: '8.6 Should Other tools show only before a run?', r: 'Keep it as shipped: it fills the space while the tool is short, and after a run the results need the room. Not redrawn.' },
+{ q: '8.6 Suggested changes Done state?', r: 'Proposed cuts shows the new shared Done box; Suggested changes would use the same one. I can draw it next if you want to see it.' },
+{ q: 'New copy for /copy-review', r: '8.14 “Sol Ring is in your collection” and its detail line; 8.6 help text “Works from the deck’s analysis. Cut the deck to 99, then press Analyze on the Analysis tab.”' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

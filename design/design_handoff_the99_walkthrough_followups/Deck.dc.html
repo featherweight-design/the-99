@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck page boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 6500px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":6500}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '8.1', title: 'Sticky deck tabs', note: 'Scrolled past the deck head: the tabs and the All / Shopping / Stats / Notes row stay pinned at the top, with the deck name beside them.',
+  slots: four('/_blob/630d156c01bcbf7bd9fcfb26d7bf2671', '/_blob/d8f1cec98d6d82bc76a488030c994160', '/_blob/e43221895bede21ee069a7824959c590', '/_blob/776055e13f7db1577662779f90c8adec', 'Deck page scrolled') },
+{ id: '8.4', title: 'The $X mark, and the stand-ins icon', note: 'The cap now reads in the Over cell as a "$10 ✎" chip that opens the change; the old underlined "Change the $10 mark" link is gone. The cheaper stand-ins icon is a new centred glyph.',
+  slots: four('/_blob/417e79d1ab4099812458066747fffe6b', '/_blob/2e30b5d5a8671ef040190fd42e9bb418', '/_blob/67050ee1f5ccb0447795bfe3975358d8', '/_blob/a46d0946d95a8c9de61655cf626a275a', 'Shopping') },
+{ id: '8.4', title: 'The cap, opened', note: 'Pressing the chip opens the same limit control as shipped.',
+  slots: four('/_blob/abfb20f089bbd86c97558842fc15835a', '/_blob/0c52136f1bdafe147ca7b67aa832e13a', '/_blob/3114348420fff65f9ea910db77685590', '/_blob/577bffb4f2f79b970dbed2a0427ccf02', 'Shopping limit open') },
+{ id: '8.9', title: 'Versions: list, with a tile toggle', note: 'The deck page’s own list / tile toggle on an opened version. List is as shipped.',
+  slots: four('/_blob/efd82e5134b8967c5f6a3469c9052445', '/_blob/35cde017f72030d1dd4c706ddc5a0037', '/_blob/0023dadc67deba5696815fc7da20cd20', '/_blob/f71e9e7d36fa512a60d0f16c493d2773', 'Versions list') },
+{ id: '8.9', title: 'Versions: tiles', note: 'Cards in and out at card shape, in the deck page’s tile grid. New, so there is no BEFORE.',
+  slots: [slot('AFTER · desktop', '/_blob/59a758529c6c110dd5d92876a69ac539', 640, 'Versions tiles, proposed, desktop'), slot('AFTER · phone', '/_blob/b6ca8ce5f2b6e7e0802c4e7dbbc7b0dc', 220, 'Versions tiles, proposed, phone')] },
+{ id: '8.10', title: 'Export in one column, no Shopping', note: 'Recommendation: take Shopping out of Export. The list reads top to bottom in one column.',
+  slots: four('/_blob/a61e544d347f6b768e8828fc340016db', '/_blob/77bf3e2d94ed09c281ba7a36f423b02a', '/_blob/f40ca91ddff93bb65b9854aa08cd12c9', '/_blob/52b0e3fb4f73782d79008b7722746dbc', 'Export') },
+{ id: '8.11', title: 'Change commander refresh', note: 'The modal redrawn in the current modal chrome; behaviour unchanged.',
+  slots: four('/_blob/952efb37224b14792d8c1f6a353df883', '/_blob/cdb93fff63a02c6504221f7d605e731d', '/_blob/2fab78dd4ee3876f84ed08bd63184d05', '/_blob/d016f8bb15cfd05a7518314e15b034f3', 'Change commander') }
+] };
+}
+}
+</script>
+</body>
+</html>

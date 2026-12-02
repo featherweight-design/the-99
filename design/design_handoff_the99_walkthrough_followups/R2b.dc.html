@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round 2 analysis and more</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 6800px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":6800}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [{ id: '8.5', title: 'Writing the overview: centred in its box', note: 'The box keeps its height so nothing below jumps, as shipped, but the ring and the words now sit in the middle of it instead of at the top over an empty half. Idle is unchanged.',
+  slots: four('/_blob/e61c0cfad972246b296c11fe3190895e', '/_blob/8041a0aa288e638bee04951162b00317', '/_blob/6ed6b3ecbdd5f7df38848e598dd0ccc3', '/_blob/3bb8ffe3a680b890098208cf1a17d52b', 'Overview loading') },
+{ id: '8.5', title: 'Overview modal: ◆ section headers', note: 'Primer, Key cards, Weaknesses and the rest take the deck box’s ◆ heading. The art header from R1 stays.',
+  slots: [slot('AFTER · desktop', '/_blob/b7e4a8173992974ba925daa87313cc89', 640, 'Overview modal'), slot('AFTER · phone', '/_blob/445893c3b85d52c3203be889b6888b2d', 220, 'Overview modal phone')] },
+{ id: '8.5', title: 'Bracket modal: See the combo, as a press', note: 'A full-width accent row under the two pieces, with both cards and their names, opening the combo. The mono link in the foot is gone.',
+  slots: [slot('AFTER · desktop', '/_blob/a18635a61be3717ab6074cddef7a52ec', 640, 'Bracket modal'), slot('AFTER · phone', '/_blob/dc44e4e865b8b0bd9bdac6e5b5175b94', 220, 'Bracket modal phone')] },
+{ id: '8.6', title: 'Suggested changes links to Analysis', note: 'The tile’s needs-a-reading line gets an "Analysis" link, the same small link the tile already uses for Top off and Proposed cuts.',
+  slots: [slot('AFTER · desktop', '/_blob/2afcff20057f1aac927de87b1e1964a7', 640, 'Tuning tools'), slot('AFTER · phone', '/_blob/90ed58e55bd479e405f51f6c7bf1ecc6', 220, 'Tuning tools phone')] },
+{ id: '8.6', title: 'Done where the last Cut was pressed', note: 'Twelve named, eight cut. BEFORE: at the foot of a long list the line is reached with nothing said there. AFTER: the Done box closes the list right under the last row.',
+  slots: four('/_blob/c8f684308436dcb829a050adc8b9d4a8', '/_blob/02cd8b9e780ec472547eae1bc83cf999', '/_blob/6900f36c997d0b2c037290592ceb83be', '/_blob/b7001c263fe1e6572abc0c158857d9e2', 'Long cuts list') },
+{ id: '3.7', title: 'Proxies: decks as chips, Commander first', note: 'One chip per deck, so several decks read as several; past two, the rest fold into "+N" (named on hover). The Commander chip leads, in the accent.',
+  slots: [slot('AFTER · lines', '/_blob/db9d731fe396390c0657ff6cb1b3f6ef', 640, 'Proxies lines'), slot('AFTER · phone', '/_blob/086e4334f926d5cd1e6eb69f947ecee4', 220, 'Proxies phone')] },
+{ id: '3.7', title: 'Proxies: tiles with chips', note: '',
+  slots: [slot('AFTER · tiles', '/_blob/d1d51e885c44573d364c1d65d4156116', 640, 'Proxies tiles'), slot('AFTER · phone tiles', '/_blob/5831abce9ffca8acaf58d651284c25bd', 220, 'Proxies tiles phone')] },
+{ id: '11.12', title: 'Credits page: What uses credits? opens the sheet', note: 'The link in the Credits head was the same one: it now opens the same sheet here too, instead of leaving for the landing page.',
+  slots: four('/_blob/9c80f41133f83b035dc38d1c8077dfd3', '/_blob/4ca85ee606fa5c5225bfdccdf739e323', '/_blob/bfd702ac3281aa31c54f8e38caa5bb68', '/_blob/13702c818f1e583b6824dd3e3730f128', 'Credits page') }
+] };
+}
+}
+</script>
+</body>
+</html>

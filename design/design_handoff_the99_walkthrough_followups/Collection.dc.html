@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collection boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 6600px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":6600}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const four = (bd, ad, bp, ap, alt) => [slot('BEFORE · desktop', bd, 640, alt + ', shipped, desktop'), slot('AFTER · desktop', ad, 640, alt + ', proposed, desktop'), slot('BEFORE · phone', bp, 220, alt + ', shipped, phone'), slot('AFTER · phone', ap, 220, alt + ', proposed, phone')];
+return { rows: [
+{ id: '3.6', title: 'Set page: unowned cards and the chip grid', note: 'Unowned cards at .5 opacity (from fainter), and on the phone the filter chips sit in an equal two-column grid.',
+  slots: four('/_blob/26d001a3a3b036b78496d2d61e94c1a7', '/_blob/b56c35c245845a892e2d82470a92d903', '/_blob/4e17d693bc8b93ff5bc761a434c7c7f6', '/_blob/8d3d3b328a3dd40fa37199c6db363570', 'Set page') },
+{ id: '3.6', title: '"$X to finish" folds open', note: 'Phone: the drop-down now opens with motion. Shown closed, mid-fold and open; then the filter sheet.',
+  slots: [slot('BEFORE · closed', '/_blob/5495ce4ccc95a736b33238c3d19a1752', 220, 'Cost closed, shipped'), slot('AFTER · closed', '/_blob/43f37c48a0f965540eada7aad840d4dd', 220, 'Cost closed, proposed'), slot('AFTER · mid-fold', '/_blob/f0f2a0729b33288cf3c589fb661d3307', 220, 'Cost opening, proposed'), slot('BEFORE · open', '/_blob/aa19fa804f3de5b18070e66964258bf9', 220, 'Cost open, shipped'), slot('AFTER · open', '/_blob/4dbb4b07509400df7a640815d382373b', 220, 'Cost open, proposed'), slot('BEFORE · filters', '/_blob/5a4b6053793674854215b6b770a7fbae', 220, 'Filter sheet, shipped'), slot('AFTER · filters', '/_blob/f6ecf383eaf53592451890971585639b', 220, 'Filter sheet, proposed')] },
+{ id: '3.7', title: 'Proxies: line view', note: 'Rows in one box, each led by its card at card shape, with decks, cost and price. The view toggle sits beside the title.',
+  slots: four('/_blob/bca87d920e4e80e2fbd02a4c8a715d4d', '/_blob/2ef3d4ee645446d6710ab7853eeb11a1', '/_blob/d63460393904a32bab6eca96250b29c5', '/_blob/aaa7da5bcf63084e9306514d45ca0d63', 'Proxies') },
+{ id: '3.7', title: 'Proxies: tile view', note: 'Cards at card shape with name, price and decks beneath. Remembered per reader.',
+  slots: [slot('AFTER · desktop', '/_blob/2c9b778a5bac16ba841cc8ac06d205f4', 640, 'Proxies tiles, desktop'), slot('AFTER · phone', '/_blob/116de0aa6632c13c480d4956f0d94fe5', 220, 'Proxies tiles, phone')] },
+{ id: '3.10', title: 'Add cards: remove is a bin', note: 'Over an open printing picker the ✕ read as the picker’s close. It becomes a bin.',
+  slots: four('/_blob/83b9ffcd769ecfa13a277be249b043b8', '/_blob/416ab5d2f636a241e42a895ec1400e44', '/_blob/769c0ea5fe84a1af42241f1f48c79ce6', '/_blob/bcccd6d453f60bfb1cd6296bf7785e76', 'Add cards review') },
+{ id: '3.10', title: 'Add cards: Undo in place', note: 'A removed card leaves a struck-through row with Undo where it stood, until the next add or Save.',
+  slots: [slot('AFTER · desktop', '/_blob/d9888bd4cdf0baa8ca6c35ba764d3876', 640, 'Removed with Undo, desktop'), slot('AFTER · phone', '/_blob/08f928aeeb805faa13fc51520a2ed941', 220, 'Removed with Undo, phone')] },
+{ id: '8.14', title: 'Buy chip: the answer stays in the modal', note: 'Add no longer closes into a corner toast that leaves on a timer. The modal becomes its answer: the card, "Thornbite Staff is in your collection" (new copy), printing, finish and count, where it went, History, Undo and Done.',
+  slots: four('/_blob/e77cbc5fb3ebfa83346c2b9facd2da87', '/_blob/5c19aa30d1dc29f57f0eb493bf3fc0c4', '/_blob/945e0d3d81c0291a0636b47d72c0f572', '/_blob/8a6bfa2567b1c67c64fe75f5caad424f', 'Buy chip answer') }
+] };
+}
+}
+</script>
+</body>
+</html>
