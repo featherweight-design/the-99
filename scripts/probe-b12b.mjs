@@ -80,8 +80,19 @@ try {
       await page.waitForTimeout(2_500);
       if (!tokenDone) {
         const mark = page.locator('button[aria-label^="Mark the "][aria-label$=" token as in your collection"]:visible').first();
+        if (!(await mark.count())) {
+          // A run on main leaves a token marked (it has no Undo): put one back so this run has an unmarked token.
+          const unmark = page.locator('button[aria-label^="Unmark the "]:visible').first();
+          if (await unmark.count()) {
+            await unmark.scrollIntoViewIfNeeded();
+            await unmark.evaluate((el) => el.click());
+            await page.waitForTimeout(3_000);
+          }
+        }
         if (await mark.count()) {
           tokenDone = true;
+          const pressedLabel = await mark.getAttribute("aria-label");
+          const pressedName = pressedLabel.replace(/^Mark the | token as in your collection$/g, "");
           await mark.scrollIntoViewIfNeeded();
           await page.waitForTimeout(400);
           const box = await mark.boundingBox();
@@ -103,16 +114,13 @@ try {
           if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/b12b-busy-${vp.label}.png` });
           release();
           // 8.12a: the receipt with Undo appears; Undo unmarks.
-          const undo = page.locator('[role="status"] button:has-text("Undo")').first();
+          const undo = page.locator('[role="status"]', { hasText: `${pressedName} token marked as yours.` }).locator('button:has-text("Undo")').first();
           check(await undo.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false), `${vp.label}: Undo receipt shows after "I have one"`);
           if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/b12b-held-undo-${vp.label}.png` });
           const ub = await undo.boundingBox();
           await page.mouse.click(ub.x + ub.width / 2, ub.y + ub.height / 2);
-          await page.waitForFunction(
-            () => document.querySelector('button[aria-label^="Mark the "][aria-label$=" token as in your collection"]'),
-            null,
-            { timeout: 20_000 },
-          ).then(() => check(true, `${vp.label}: Undo puts the token back to unmarked`), () => check(false, `${vp.label}: Undo puts the token back to unmarked`));
+          const back = page.locator(`button[aria-label="${pressedLabel}"]:visible`).first();
+          check(await back.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false), `${vp.label}: Undo puts ${pressedName} back to unmarked`);
         }
       }
       if (!tradeDone) {
