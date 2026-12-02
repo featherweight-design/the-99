@@ -447,6 +447,21 @@ describe("FirstRunTour asked for again, with the stamp already set (R3·2 over t
   });
 });
 
+describe("FirstRunTour asked for again does not wait out the arrival hush (walkthrough 3.13b)", () => {
+  it("opens as soon as the page is clear, with no ARRIVE_MS wait", async () => {
+    render(
+      <TargetsProvider>
+        <Lit id="tour:step-one" label="Upload" />
+        <FirstRunTour precons credits={null} again />
+      </TargetsProvider>,
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(card()).toBeInTheDocument();
+  });
+});
+
 /** A dashboard Home (R3·2): the shell's slots, its lock handed down, and the tour asked for again. */
 function Dashboard({ locked, collection = true }: { locked: boolean; collection?: boolean }) {
   return (
