@@ -6,7 +6,7 @@
 // card, scrim and run are the tours' shared ones (`../tour/tour-card`); this file is Home's definition of its stops and
 // what its cards add (precons, pictures, Credits, the theme picker, Install's pass-throughs, the note).
 //
-// It opens once the page has settled, plus `ARRIVE_MS`, with nothing open over Home; a sheet open at load holds it
+// It opens once the page has settled, plus `ARRIVE_MS` (an asked-for tour, `?tour=1`, skips that hush), with nothing open over Home; a sheet open at load holds it
 // until it closes. Opening takes the visit (no moment arrives the same visit) and spends the tour on the server, so a
 // reload, a closed tab or Back never shows it again (R3 gap 4). ✕, Esc, Finish and `Read the note ›` end it.
 //
