@@ -313,6 +313,29 @@ export async function resolveCommanderPrintingsByDeck(
         source: held ? "deck" : "collection",
       });
     }
+    // A commander the player does not hold, led by a deck that pinned a printing of it (a precon started without
+    // "I own this precon" pins the box's own): the tile draws that box printing, from the catalog. Commander art
+    // only; every ownership read elsewhere still sees the card as unowned.
+    const pinned = rows.flatMap((row) => {
+      const pick = out.has(row.deckId) ? undefined : picks.get(row.deckId)?.get(row.commanderOracleId);
+      return pick ? [{ deckId: row.deckId, oracleId: row.commanderOracleId, setCode: pick.setCode, collectorNumber: pick.collectorNumber }] : [];
+    });
+    if (pinned.length > 0) {
+      const art = await readRecordedPrintingArt(pinned);
+      for (const pin of pinned) {
+        const a = art.get(recordedKey(pin));
+        if (!a) continue;
+        out.set(pin.deckId, {
+          quantity: 0,
+          printedName: a.printedName,
+          imageUri: a.imageUri,
+          artCropUri: a.artCropUri,
+          setCode: pin.setCode.toUpperCase(),
+          collectorNumber: pin.collectorNumber,
+          source: "deck",
+        });
+      }
+    }
     return out;
   } catch (error) {
     // Reported, not only survived: a throw here draws every tile in its oracle art, which reads as a data
