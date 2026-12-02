@@ -65,16 +65,17 @@ export async function getCardDetail(
 /**
  * The combo sheet the feed opens on its own (small items 12 PR 3b): one stored variant, with where each piece is for
  * the caller. Reads only the public combo index and the caller's own collection, so nothing of another reader is
- * reachable. Null is a combo that cannot be shown (signed out, over the limit, gone, or a piece the reader no longer owns),
+ * reachable. Null is a combo that cannot be shown (signed out, over the limit, gone, or a piece the reader no longer owns, unless the caller allows a missing one),
  * which the provider answers with card details; a throw is a read that failed.
  */
-export async function getComboSheet(variantId: string): Promise<CardCombo | null> {
+export async function getComboSheet(variantId: string, allowMissing = false): Promise<CardCombo | null> {
   const userId = await currentUserId();
   if (userId === null) return null;
   if (typeof variantId !== "string" || variantId.length === 0 || variantId.length > 80) return null;
   if ((await enforceHit(userId, "card-detail")) !== null) return null;
   // The reader's store (store preference): a piece's buy tag is priced there, as card details' are.
   const combo = await loadVariantCombo({ userId, variantId, store: await readerStoreForPage(userId, await requestFlags(userId)) });
-  // Both halves owned is what the feed item said; a piece no longer held is a combo that is no longer there.
-  return combo && combo.others.length > 0 && combo.others.every((o) => o.state !== "notOwned") ? combo : null;
+  // Both halves owned is what the feed item said; a piece no longer held is a combo that is no longer there. `allowMissing` is
+  // the Collection's Own one list, whose combos each lack a piece by definition: its sheet draws the missing one.
+  return combo && combo.others.length > 0 && (allowMissing === true || combo.others.every((o) => o.state !== "notOwned")) ? combo : null;
 }

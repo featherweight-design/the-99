@@ -11,7 +11,7 @@ const open = vi.fn();
 const addToWishlist = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 vi.mock("../cards/card-detail-context", () => ({
   useCardDetail: () => ({ open }),
-  comboRootOpenOpts: (id: string) => ({ combo: true, comboVariantId: id, comboOnly: {} }),
+  comboRootOpenOpts: (id: string, missing = false) => ({ combo: true, comboVariantId: id, comboOnly: missing ? { missing } : {} }),
 }));
 vi.mock("../stores/store-provider", () => ({ useStoreInfo: () => ({ name: "Mana Pool" }) }));
 vi.mock("../../app/collection/wishlist/actions", () => ({ addToWishlistAction: addToWishlist }));
@@ -98,6 +98,25 @@ describe("CombosView", () => {
     expect(open.mock.calls[0][3]).toMatchObject({ combo: true, comboVariantId: "v1", comboOnly: {} });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.ownOne) }));
     expect(onSide).toHaveBeenCalledWith("one");
+  });
+
+  it("opens an Own one combo with its missing piece allowed, so the sheet is not refused for the card it lacks", async () => {
+    stubFetch({ both, one });
+    render(<Harness />);
+    await waitFor(() => screen.getAllByRole("button", { name: copy.howItWorks }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.ownOne) }));
+    await waitFor(() => expect(screen.getByText(copy.notOwned)).toBeTruthy());
+    fireEvent.click(screen.getAllByRole("button", { name: copy.howItWorks })[0]);
+    expect(open.mock.calls[0][3]).toMatchObject({ comboVariantId: "v3", comboOnly: { missing: true } });
+  });
+
+  it("a piece pressed on the card opens with just the pair as its list, never the whole collection's", async () => {
+    stubFetch({ both, one });
+    render(<Harness />);
+    await waitFor(() => screen.getAllByRole("button", { name: copy.howItWorks }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Aang/ })[0]);
+    expect(open.mock.calls[0][0]).toBe("a");
+    expect((open.mock.calls[0][1] as { oracleId: string }[]).map((x) => x.oracleId)).toEqual(["a", "b"]);
   });
 
   it("one request fetches both sides, both toggle counts show with the first pairs, and the toggle costs no request", async () => {

@@ -23,10 +23,13 @@ const r = collectionEditCopy.remove;
 
 export function EditCopiesHost({
   card,
+  onPrepare,
   onReopen,
   onDone,
 }: {
   card: EditCard;
+  /** Reads the card again, resolving once it is filed: awaited while the sheet still shows `Saving…`, so the reopen is not a pause. */
+  onPrepare: () => Promise<void>;
   /** The card's details again, re-read: Save or Cancel on a card that is still owned. */
   onReopen: () => void;
   /** Nothing is left to show. */
@@ -49,6 +52,9 @@ export function EditCopiesHost({
     for (let attempt = 0; attempt < 3 && !fresh; attempt++) {
       fresh = await settleCollectionWrite().then(() => true, () => false);
     }
+    // The card is read BEFORE the sheet goes (the settle above is what makes that read the saved one): closing first left the
+    // reader on the list for the length of the read, then the details arrived. A failed read is the reopen's to repeat.
+    if (fresh && !saved.removed) await onPrepare().catch(() => undefined);
     setSheet(false);
     armEditToast();
     // The head keeps its totals in state of its own: it re-reads them, as it does after an Add.
