@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start a new game, after</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="P">
+<div class="toast" role="status" style="top:16px;bottom:auto;z-index:30">Your last game is in Game to log on Home.</div>
+<div class="scrim"></div>
+<section class="sheet" role="dialog" aria-label="Who’s playing?">
+<div class="grab" aria-hidden="true"><span></span></div>
+<div class="sh"><h2>Who’s playing?</h2><button class="cl" aria-label="Close"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="ss">Pick your friends, or add anyone else by name. The tracker seats 2 to 6.</p>
+<div class="sb">
+<div style="display:flex;flex-direction:column;gap:8px">
+<span class="podl">Play as a pod</span>
+<div class="pods" role="group" aria-label="Play as a pod">
+<button class="pod" type="button" aria-pressed="false"><span class="fs" aria-hidden="true"><i><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""></i><i><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""></i><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i></span>Commander Club</button>
+<button class="pod" type="button" aria-pressed="false"><span class="fs" aria-hidden="true"><i><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""></i><i>C</i></span>Tuesday Brew</button>
+</div>
+</div>
+<div class="wt" role="group" aria-label="Who is playing">
+<button class="wb" role="checkbox" aria-checked="true" aria-disabled="true"><span class="sa on"><img src="/_blob/2222026d29d183536443deef9b36bb24" alt=""><span class="ck on"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.4 5.8 10 11 4"/></svg></span></span><span class="wn">You</span><span class="wsub">5 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="false"><span class="sa"><img src="/_blob/948847608b1d7561d8b33ffe59b6e22d" alt=""><span class="ck"></span></span><span class="wn">Colin</span><span class="wsub">4 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="false"><span class="sa"><img src="/_blob/52a3f8b62830e14d304e21841a915dd9" alt=""><span class="ck"></span></span><span class="wn">Peter</span><span class="wsub">6 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="false"><span class="sa"><img src="/_blob/40182d1e912550928316d39c8bd69bc3" alt=""><span class="ck"></span></span><span class="wn">Max</span><span class="wsub">3 decks</span></button>
+<button class="wb" role="checkbox" aria-checked="false"><span class="sa"><span class="ini">C</span><span class="ck"></span></span><span class="wn">Chris</span><span class="wsub">2 decks</span></button>
+</div>
+<button class="guest" type="button"><span class="pl" aria-hidden="true">+</span><span><b>Playing with someone not on The 99?</b><br>Seat them by name.</span></button>
+</div>
+<div class="sf"><span class="mt">1 seated</span><button class="acc" type="button" aria-disabled="true" style="opacity:.4">Next: decks</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
