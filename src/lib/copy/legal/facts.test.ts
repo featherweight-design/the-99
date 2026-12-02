@@ -70,7 +70,7 @@ describe("the numbers", () => {
 
   it("states how long a report sent without an account is kept, and who reads reports", () => {
     expect(ANON_REPORT_RETENTION_DAYS).toBe(90);
-    expect(privacy).toContain(`A report sent without an account has no account id, and we delete it after ${ANON_REPORT_RETENTION_DAYS} days`);
+    expect(privacy).toContain(`A report sent without an account has no account ID, and we delete it after ${ANON_REPORT_RETENTION_DAYS} days`);
     expect(privacy).toContain("(its path only, never a link token)");
     expect(privacy).toContain("Only the person running The 99 reads reports and check-ins");
   });

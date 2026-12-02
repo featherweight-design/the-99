@@ -37,16 +37,16 @@ export const pwaInstallCopy = {
     done: "Got it",
   },
   /**
-   * The first-run checklist's install row (install onboarding R1c, the tour-skip fallback; /copy-review 2026-11-14). Its
-   * line follows the slot's ask: only Safari's names alerts, since push from a Chrome or Firefox install is unconfirmed.
+   * The first-run checklist's install row (install onboarding R1c, the tour-skip fallback; /copy-review 2026-11-14). One line
+   * for every browser (walkthrough 1.12, Hugh's text); the keys stay so the row picks by the slot's ask.
    */
   row: {
-    title: "Install The 99",
+    title: "Access from your home screen",
     line: {
-      safari: "Full screen and one tap away, and it can send the alerts you choose.",
-      chrome: "Full screen and one tap away. It takes about 10 seconds.",
-      firefox: "Full screen and one tap away. It takes about 10 seconds.",
-      android: "Full screen and one tap away. Your phone asks once.",
+      safari: "Installing The 99 on your home screen gives you a faster, full screen experience.",
+      chrome: "Installing The 99 on your home screen gives you a faster, full screen experience.",
+      firefox: "Installing The 99 on your home screen gives you a faster, full screen experience.",
+      android: "Installing The 99 on your home screen gives you a faster, full screen experience.",
     },
     dismissAria: "Don’t show this again",
   },

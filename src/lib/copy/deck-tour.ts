@@ -16,7 +16,7 @@ export const deckTourCopy = {
     next: {
       place: 'Next step',
       title: 'What it needs next',
-      body: 'The next thing this deck needs, with a press that does it. It changes as the list fills in.',
+      body: 'This section highlights any gaps the deck has until it’s considered Complete and will update as you make changes.',
     },
     mix: {
       place: 'Recommended mix',
