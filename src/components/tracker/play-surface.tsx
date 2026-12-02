@@ -114,7 +114,7 @@ export function PlaySurface({
    * game keeps it in its Start snapshot and saves its result there, less the guests, as a Rule 0 table does.
    * `logHref` is Log this game for the finished game and the table it saved to (null with only guests), or null with No deck.
    */
-  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; table?: string; logHref: (state: GameState, players: readonly PlaySeat[], table: string | null) => string | null };
+  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; onNewGame?: () => void; table?: string; logHref: (state: GameState, players: readonly PlaySeat[], table: string | null) => string | null };
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
@@ -604,6 +604,7 @@ export function PlaySurface({
           undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo } : null}
           logged={logged}
           onLog={quick ? markLogged : undefined}
+          onNewGame={quick?.onNewGame}
           onRematch={() => {
             setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seatsInPlay });
             setSaved(null);

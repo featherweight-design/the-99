@@ -8,13 +8,14 @@
 // Removing is the page's write; this draws the pane and reports the press. The row leaves when the write
 // lands, so the list itself is the receipt, and a failure is the page's toast.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import type { Friend } from "../../lib/social/access";
 import { socialCopy } from "../../lib/copy/social";
 import { folderCopy } from "../../lib/copy/folders";
 import { sinceDay } from "../../lib/social/when";
 import { DeleteConfirm, DELETE_CONFIRM_WIDTH } from "../ui/delete-confirm";
+import { useAnchoredPanel, type AnchoredAt } from "../ui/anchored-panel";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { PersonName, personAttrs, type PersonParts } from "../../lib/person-name";
 import { Face } from "./face";
@@ -206,8 +207,10 @@ export function FriendMenu({
   className?: string;
 }) {
   const [menu, setMenu] = useState<"closed" | "menu" | "confirm">("closed");
-  const trigger = useRef<HTMLButtonElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  // Fixed to the trigger's rect, so the panel is never cut by the card around the rows nor hidden by the phone's tab bar:
+  // it hangs below, or flips above when the last row leaves no room below, and its body scrolls inside the room it has.
+  const { at, triggerRef: trigger, panelRef } = useAnchoredPanel({ open: menu !== "closed", width: DELETE_CONFIRM_WIDTH, remeasure: menu });
 
   // An outside press closes the menu, as the shelf menu's does; never while the removal is in flight.
   useEffect(() => {
@@ -247,7 +250,7 @@ export function FriendMenu({
           </svg>
         </button>
         {menu !== "closed" ? (
-          <MenuPanel label={f.menuAria(friend.displayName)} onDismiss={close}>
+          <MenuPanel label={f.menuAria(friend.displayName)} onDismiss={close} panelRef={panelRef} at={at}>
             {menu === "menu" ? (
               <button
                 type="button"
@@ -264,6 +267,7 @@ export function FriendMenu({
                 confirmLabel={f.removeConfirm}
                 pending={removing}
                 error={null}
+                phoneTall
                 onCancel={close}
                 onConfirm={onRemove}
               />
@@ -274,8 +278,20 @@ export function FriendMenu({
   );
 }
 
-function MenuPanel({ label, onDismiss, children }: { label: string | PersonParts; onDismiss: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
+function MenuPanel({
+  label,
+  onDismiss,
+  panelRef,
+  at,
+  children,
+}: {
+  label: string | PersonParts;
+  onDismiss: () => void;
+  panelRef: RefObject<HTMLDivElement | null>;
+  at: AnchoredAt | null;
+  children: React.ReactNode;
+}) {
+  const ref = panelRef;
   // A popover with no backdrop: Escape and focus are the dialog hook's, the page keeps its scroll.
   useDialogA11y(ref, onDismiss, { lockScroll: false });
   // It locks no scroll, so it holds moments and the tour off itself while it is up (hold.ts).
@@ -286,10 +302,10 @@ function MenuPanel({ label, onDismiss, children }: { label: string | PersonParts
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
-      style={{ width: DELETE_CONFIRM_WIDTH }}
+      style={{ width: DELETE_CONFIRM_WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, maxHeight: at.maxHeight } : {}) }}
       {...personAttrs(
         { "aria-label": label },
-        "absolute right-0 top-[calc(100%+4px)] z-30 overflow-hidden rounded-[10px] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)] [border:1px_solid_var(--border-strong)]",
+        "absolute right-0 top-[calc(100%+4px)] z-30 flex flex-col overflow-hidden rounded-[10px] bg-[color:var(--surface)] shadow-[0_22px_50px_rgba(0,0,0,0.6)] [border:1px_solid_var(--border-strong)]",
       )}
     >
       {children}

@@ -32,6 +32,7 @@ const { CollectionEditToast, announceEditToast, armEditToast, TOAST_MS } = await
 const { DeckToastStackHost } = await import("../decks/deck-toast-stack");
 const { COVERED_WITH_MAIN } = await import("../shell/covered-layer");
 const { useInertPage } = await import("../../lib/a11y/inert-page");
+const { inertExemptProps } = await import("../../lib/a11y/inert-exempt");
 const { CardDetailProvider, CardDetailTrigger } = await import("../cards/card-detail-provider");
 await (await import("../cards/card-detail-provider")).warmCardModal();
 const { CollectionEditScope } = await import("../cards/collection-edit-scope");
@@ -69,7 +70,7 @@ function Shell({ children, sheetUp = false }: { children?: React.ReactNode; shee
         </main>
       </div>
       <DeckToastStackHost />
-      <div {...{ [COVERED_WITH_MAIN]: "" }} className="contents">
+      <div {...{ [COVERED_WITH_MAIN]: "" }} {...inertExemptProps} className="contents">
         <CollectionEditToast />
       </div>
     </div>
@@ -106,18 +107,13 @@ describe("a save from a provider that is not the deck builder's, on a deck page"
 
 describe("a sheet over the page", () => {
   for (const [label, path] of [["the centre slot", "/collection"], ["the deck stack", DECK_PATH]] as const) {
-    it(`makes the toast in ${label} inert and holds its window`, async () => {
+    it(`keeps the toast in ${label} pressable under a sheet, and its window runs`, async () => {
       window.history.replaceState(null, "", path);
       const { rerender } = render(<Shell />);
       act(() => announceEditToast({ entryId: "e1", removed: false, text: c.saved("Sol Ring", 1) }));
       act(() => armEditToast());
       rerender(<Shell sheetUp />);
-      // Under the sheet: Undo cannot be pressed, and the toast window does not run.
-      expect(screen.getByRole("button", { name: c.undo, hidden: true }).closest("[inert]")).not.toBeNull();
-      await act(async () => void vi.advanceTimersByTime(TOAST_MS + 1000));
-      expect(screen.queryByText(c.saved("Sol Ring", 1))).not.toBeNull();
-      // The sheet goes: the toast is live again and its window runs out.
-      rerender(<Shell />);
+      // Under the sheet the page is inert but the toast is exempt: Undo can be pressed, so its window counts down.
       expect(screen.getByRole("button", { name: c.undo }).closest("[inert]")).toBeNull();
       await act(async () => void vi.advanceTimersByTime(TOAST_MS + 1000));
       expect(screen.queryByText(c.saved("Sol Ring", 1))).toBeNull();

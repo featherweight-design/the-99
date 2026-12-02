@@ -14,6 +14,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { COVERED_WITH_MAIN } from "../../shell/covered-layer";
+import { INERT_EXEMPT, inertExemptProps } from "../../../lib/a11y/inert-exempt";
 
 const HOST = "data-cart-toast-stack";
 
@@ -28,7 +29,7 @@ export const CART_STACK_CLASS =
 export function CartToastStackHost() {
   // Part of the page under <main>, though drawn outside it: a navigation's screen makes it inert with <main>, so a
   // receipt cannot start an old page's mutation over the loading screen, and its clock stops (`covered-layer.ts`).
-  return <div {...{ [HOST]: "", [COVERED_WITH_MAIN]: "" }} className={CART_STACK_CLASS} />;
+  return <div {...{ [HOST]: "", [COVERED_WITH_MAIN]: "" }} {...inertExemptProps} className={CART_STACK_CLASS} />;
 }
 
 /** The stack to portal a cart toast into below 1224px (only ever asked for in the browser: a cart toast mounts from a press). */
@@ -38,6 +39,7 @@ export function cartToastStack(): HTMLElement {
   const made = document.createElement("div");
   made.setAttribute(HOST, "");
   made.setAttribute(COVERED_WITH_MAIN, "");
+  made.setAttribute(INERT_EXEMPT, "");
   made.className = CART_STACK_CLASS;
   document.body.appendChild(made);
   return made;

@@ -58,6 +58,7 @@ export function Result({
   logged,
   onRematch,
   onLog,
+  onNewGame,
   backLabel,
   logSub,
 }: {
@@ -83,6 +84,8 @@ export function Result({
   onRematch: () => void;
   /** Called as Log is pressed, before it navigates: /play stamps its game logged (#3567). */
   onLog?: () => void;
+  /** Set the ended game aside for a fresh Who's playing: /play only, beside Log while the game is unlogged. */
+  onNewGame?: () => void;
   /** Back's words, when they are not the table's (entry addendum: Back to Home). */
   backLabel?: string;
   /** The line under Log this game, when it is not the table's (entry addendum: where the button goes). */
@@ -235,6 +238,11 @@ export function Result({
               <PersonText text={copy.logWin(win.name)} />
             )}
           </p> : null}
+          {live && onNewGame ? (
+            <button type="button" onClick={onNewGame} className={ghost} data-testid="result-new-game">
+              {copy.newGame}
+            </button>
+          ) : null}
           {stopped ? null : (
             <button type="button" onClick={onRematch} className={ghost} data-testid="result-rematch">
               {copy.rematch}

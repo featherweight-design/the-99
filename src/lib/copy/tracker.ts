@@ -244,6 +244,7 @@ export const trackerCopy = {
     logDraw: (drew: PersonParts, lost: PersonParts | null): PersonParts =>
       lost ? personText`Logs as a draw for ${drew}, and a loss for ${lost}.` : personText`Logs as a draw for ${drew}.`,
     rematch: "Rematch, same seats",
+    newGame: "Start a new game",
   },
   // Undo a mistaken ending (addendum U1 to U5): the row under the winner, its line naming the change that ended the game,
   // the toast once the game is back on, and the note that takes the row's place once someone seated has logged it.

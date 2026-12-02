@@ -4,6 +4,7 @@ import { CartToastStackHost } from "../decks/cart/cart-toast-stack";
 import { CollectionEditToast } from "../collection/edit-toast";
 import { CollectionEditScope } from "../cards/collection-edit-scope";
 import { COVERED_WITH_MAIN } from "./covered-layer";
+import { inertExemptProps } from "../../lib/a11y/inert-exempt";
 import { after } from "next/server";
 import { NavRail, TabBar, MobileHeader, type NavBadges } from "./nav";
 import { getCollectionStats, hasAnyDeck } from "../../lib/home/summary";
@@ -235,7 +236,7 @@ export default async function Shell({
         {/* The Edit copies toast with its Undo (collection edit R2 §D), drawn once for every page: card details adds from
             anywhere in the shell, so the save's toast cannot live in /collection's head (READINESS O1). It belongs to
             the page, so a navigation's screen makes it inert with <main> and its clock stops. */}
-        <div {...{ [COVERED_WITH_MAIN]: "" }} className="contents">
+        <div {...{ [COVERED_WITH_MAIN]: "" }} {...inertExemptProps} className="contents">
           <CollectionEditToast />
         </div>
       </div>
