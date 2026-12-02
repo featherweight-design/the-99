@@ -180,6 +180,8 @@ describe("readReturnAction", () => {
     m.readReturn.mockRejectedValue(Object.assign(new Error("No such session cs_secret"), { type: "StripeConnectionError" }));
     expect(await readReturnAction("cs_1")).toEqual({ ok: false, reason: "failed" });
     expect(log).toHaveBeenCalledWith("[checkout] return read failed (StripeConnectionError)");
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("checkout-return", expect.objectContaining({ type: "StripeConnectionError" }));
     log.mockRestore();
   });
 
@@ -203,6 +205,8 @@ describe("receiptAction", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     m.receiptUrlFor.mockRejectedValueOnce(new Error("boom"));
     expect(await receiptAction("cs_1")).toEqual({ ok: false, reason: "failed" });
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("checkout-receipt", expect.any(Error));
     log.mockRestore();
   });
 });
@@ -274,6 +278,17 @@ describe("cancelPlanAction / keepPlanAction", () => {
   it("answers failed on a throw, leaking nothing", async () => {
     m.setPlanCancelling.mockRejectedValue(new Error("cus_secret sub_123"));
     expect(await cancelPlanAction()).toEqual({ ok: false, reason: "failed" });
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("plan-change", expect.any(Error));
+  });
+  it("KEEP reports a throw under the same site, and a refused change reports nothing", async () => {
+    m.setPlanCancelling.mockRejectedValueOnce(new Error("cus_secret"));
+    expect(await keepPlanAction()).toEqual({ ok: false, reason: "failed" });
+    expect(m.captureServerError).toHaveBeenCalledWith("plan-change", expect.any(Error));
+    m.captureServerError.mockClear();
+    m.setPlanCancelling.mockResolvedValueOnce({ ok: false, reason: "foreign" });
+    expect(await cancelPlanAction()).toEqual({ ok: false, reason: "not_found" });
+    expect(m.captureServerError).not.toHaveBeenCalled();
   });
 });
 
@@ -295,7 +310,10 @@ describe("manageCardAction", () => {
     expect(await manageCardAction()).toEqual({ ok: false, reason: "unconfigured" });
     m.openCardPortal.mockResolvedValueOnce({ ok: false, reason: "not_found" });
     expect(await manageCardAction()).toEqual({ ok: false, reason: "not_found" });
+    expect(m.captureServerError).not.toHaveBeenCalled();
     m.openCardPortal.mockRejectedValueOnce(new Error("x"));
     expect(await manageCardAction()).toEqual({ ok: false, reason: "failed" });
+    expect(m.captureServerError).toHaveBeenCalledTimes(1);
+    expect(m.captureServerError).toHaveBeenCalledWith("plan-portal", expect.any(Error));
   });
 });
