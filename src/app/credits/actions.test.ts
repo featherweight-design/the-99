@@ -17,7 +17,10 @@ const m = vi.hoisted(() => ({
   openCardPortal: vi.fn(),
   captureServerError: vi.fn(),
 }));
-vi.mock("../../lib/sentry/capture", () => ({ captureServerError: m.captureServerError }));
+vi.mock("../../lib/sentry/capture", async (importActual) => ({
+  ...(await importActual<typeof import("../../lib/sentry/capture")>()),
+  captureServerError: m.captureServerError,
+}));
 vi.mock("../../lib/payments/plan-manage", () => ({ setPlanCancelling: m.setPlanCancelling, openCardPortal: m.openCardPortal }));
 vi.mock("../../lib/payments/blocked", () => ({ purchaseBlocked: m.purchaseBlocked }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
