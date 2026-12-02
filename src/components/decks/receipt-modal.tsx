@@ -22,6 +22,7 @@ import { combosCloseCopy } from "../../lib/copy/combos-close";
 import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag, type SheetDrag } from "../ui/sheet-drag";
 import type { FindingArt } from "../../lib/decks/builder-figures";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
@@ -132,7 +133,6 @@ export function ModalChrome({
   lead,
   foot,
   fit = false,
-  grabber = false,
   cap = false,
   stand = false,
   back,
@@ -164,8 +164,6 @@ export function ModalChrome({
    * sheet is as shipped.
    */
   fit?: boolean;
-  /** The phone sheet draws the grabber over its head (the month jump, `Archive` F2); the desktop dialog never does. */
-  grabber?: boolean;
   /**
    * The confirmation's caps (Suggested changes v2, handoff H6 and the Apply board): min(640px, 100dvh − 96px) tall on
    * desktop, and a phone sheet sized to its rows up to 88% of the screen, so a 20 + 20 confirmation scrolls its lists
@@ -221,6 +219,11 @@ export function ModalChrome({
   const revealing = detail?.revealing ?? false;
   useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef });
   const inertRef = useInertWhileOpen(true);
+  // The phone sheet's handle and its head drag it down to dismiss. A drag never closes what the ✕ would not: a held
+  // sheet (an action in flight) snaps back.
+  const drag = useSheetDrag(true, () => {
+    if (!closeHeld) onClose();
+  });
   // The footer is read through a ref, so a sheet whose state moves does not re-register itself (and
   // flicker the stacked card's way back) on every render.
   const footerRef = useRef(stackFooter);
@@ -302,6 +305,7 @@ export function ModalChrome({
         style={{
           background: behind ? "var(--surface-sunken)" : ground,
           boxShadow: "var(--modal-shadow)",
+          ...drag.style,
         }}
       >
         <ModalPanel
@@ -322,7 +326,8 @@ export function ModalChrome({
           lead={lead}
           foot={foot}
           back={back}
-          grabber={grabber}
+          drag={drag}
+          headDrag={narrow}
         >
           {children}
         </ModalPanel>
@@ -356,6 +361,8 @@ export function ModalPanel({
   foot,
   back,
   grabber = false,
+  drag,
+  headDrag = false,
   children,
 }: {
   titleId?: string;
@@ -378,12 +385,15 @@ export function ModalPanel({
   lead?: React.ReactNode;
   foot?: React.ReactNode;
   back?: SheetBack;
+  /** A visual-only handle, for a figure that draws the sheet in place. A sheet with a `drag` draws its own. */
   grabber?: boolean;
+  /** The phone sheet's drag-to-dismiss (`ModalChrome`'s): the handle takes it, and the header when `headDrag`. */
+  drag?: SheetDrag;
+  headDrag?: boolean;
   children: React.ReactNode;
 }) {
-  return (
+  const header = (
     <>
-      {grabber ? <SheetGrabber /> : null}
       {back !== undefined ? (
         // `.bk2`: the way back to what the body was pushed from, and the close.
         <div
@@ -490,6 +500,23 @@ export function ModalPanel({
           </button>
         )}
       </div>
+      )}
+    </>
+  );
+  return (
+    <>
+      {drag ? (
+        <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab pt-[10px] pb-[6px]" />
+      ) : grabber ? (
+        <SheetGrabber />
+      ) : null}
+      {drag && headDrag ? (
+        // NOT aria-hidden, unlike the handle: this wraps the title. A press on a control inside it stays that control's.
+        <div {...drag.head} className="flex-none touch-none" data-sheet-drag="header">
+          {header}
+        </div>
+      ) : (
+        header
       )}
       {/* Behind a card the body steps down further than the header (0.35 against 0.55): the
           header is the strip that says where a dismissal lands, and the body is only context.

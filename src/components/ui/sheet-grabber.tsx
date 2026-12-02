@@ -1,4 +1,5 @@
 import { twMerge } from "tailwind-merge";
+import type { SheetDragHandlers } from "./sheet-drag";
 
 // The grabber a phone bottom sheet draws over its head: 40 x 4, the strong border ink, phone only. It began in
 // `SocialModal` and is shared with the month jump's sheet (small items 11, `Archive` F2).
@@ -8,9 +9,9 @@ import { twMerge } from "tailwind-merge";
 //
 // A sheet whose own padding already sets the grabber's top offset, or whose gap below it differs, passes the
 // geometry it carries (`className` on the wrapper, `barClassName` on the bar) rather than drawing its own.
-export function SheetGrabber({ className, barClassName }: { className?: string; barClassName?: string }) {
+export function SheetGrabber({ className, barClassName, handlers }: { className?: string; barClassName?: string; handlers?: SheetDragHandlers }) {
   return (
-    <div aria-hidden data-sheet-grabber="" className={twMerge("flex flex-none justify-center pt-[9px] md:hidden", className)}>
+    <div aria-hidden data-sheet-grabber="" {...handlers} className={twMerge("flex flex-none justify-center pt-[9px] md:hidden", className)}>
       <span className={twMerge("mb-[4px] h-[4px] w-[40px] rounded-full bg-[color:var(--border-strong)]", barClassName)} />
     </div>
   );
