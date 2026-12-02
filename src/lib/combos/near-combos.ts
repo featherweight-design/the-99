@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
+import { chainArt, withChainArt } from "../cards/chain-art";
 import { cards, deckCards, decks, spellbookVariantCards, spellbookVariants } from "../../db/schema";
 import type { Availability } from "../decks/availability";
 import { loadAvailability } from "../decks/availability-query";
@@ -290,7 +291,7 @@ export type CardComboOther = {
   decks: HoldingDeck[];
   /** The where-line, `state` with its decks and, for `notOwned`, its buy tag's figure. */
   where: CardComboWhere;
-  /** The catalog's art, for the piece's plate in the combo detail (`cards.image_uri`). */
+  /** The piece's plate art in the combo detail: the catalog's (`cards.image_uri`) as shaped, the owned printing once `withOwnedPieceArt` has run. */
   imageUri: string | null;
   /** One of the scoped deck's commanders: the line's faint `commander` tag. */
   isCommander: boolean;
@@ -539,6 +540,21 @@ export function keptInDeckScope(
   return addableMissingPiece(rows, identity) !== null;
 }
 
+/**
+ * Each listed piece drawn with the printing the reader owns in the Collection (the opening printing for one they do
+ * not), in place of the catalog's one arbitrary printing (`cards.image_uri`). A deck's own pin is not read here: the
+ * card is opened with no deck id, so a piece a deck pins to another printing still draws the Collection's. The combo sheet
+ * draws the opened card from its own row and every other piece from here, so a sheet opened from the Collection
+ * showed the catalog Vito beside the Exquisite Blood the reader owns. Only the URL changes: no field, no row.
+ * Fail-soft: `chainArt` answers an empty map on a failed read and every piece keeps its catalog art.
+ */
+async function withOwnedPieceArt(combos: CardCombo[], userId: string, store: Store): Promise<CardCombo[]> {
+  const ids = combos.flatMap((c) => c.others.map((o) => o.oracleId));
+  if (ids.length === 0) return combos;
+  const art = await chainArt(userId, null, ids, store).catch(() => new Map<string, string>());
+  return combos.map((c) => ({ ...c, others: withChainArt(c.others, art) }));
+}
+
 const NO_CARD_COMBOS: CardCombos = { combos: [], total: 0, inScope: false };
 
 /** Read B. Empty while the switch is off, without a query. */
@@ -591,7 +607,7 @@ export async function loadCardCombos(args: {
       return w.kind === "buy" ? w : UNPRICED;
     },
   );
-  return { ...shaped, inScope };
+  return { ...shaped, combos: await withOwnedPieceArt(shaped.combos, args.userId, args.store), inScope };
 }
 
 /** The query's rows grouped by variant, in the order they arrived. */
@@ -635,5 +651,5 @@ export async function loadVariantCombo(args: { userId: string; variantId: string
       return w.kind === "buy" ? w : UNPRICED;
     },
   );
-  return shaped.combos[0] ?? null;
+  return (await withOwnedPieceArt(shaped.combos, args.userId, args.store))[0] ?? null;
 }
