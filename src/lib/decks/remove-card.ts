@@ -2,15 +2,26 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { deckCards, decks } from "../../db/schema";
-import { pruneOrphanLocks } from "./locks";
+import { isLiveLocked, pruneOrphanLocks } from "./locks";
 import { pruneOrphanProxies } from "./prune-proxies";
 import { touchDeck } from "./touch";
+
+export type RemoveOutcome = "removed" | "gone" | "locked";
 
 /**
  * One copy of a card out of a deck's draft: the deck page's remove, and Find a deck's undo of an
  * `Add only`. The caller has already checked the deck is the reader's. Returns whether a copy went.
+ * A locked card goes nowhere (`removeOneCopyOutcome` says why).
  */
 export async function removeOneCopy(deckId: string, oracleId: string): Promise<boolean> {
+  return (await removeOneCopyOutcome(deckId, oracleId)) === "removed";
+}
+
+/**
+ * `removeOneCopy` with the reason a copy did not go: `gone` (the deck holds no such row) or `locked`
+ * (the player locked the card, so no press of a remove may take any copy of it; Unlock first).
+ */
+export async function removeOneCopyOutcome(deckId: string, oracleId: string): Promise<RemoveOutcome> {
   // Decrement multiples (basics); delete the row once quantity would hit 0.
   //
   // Both halves take the row's own lock, in one transaction, because the choice
@@ -33,7 +44,10 @@ export async function removeOneCopy(deckId: string, oracleId: string): Promise<b
       .from(deckCards)
       .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)))
       .for("update");
-    if (!row) return false;
+    if (!row) return "gone";
+    // Decided under the deck row lock above, so a lock landing first is honoured and none can land
+    // between this read and the write below (the sweeps' rule, `notLiveLocked`).
+    if (await isLiveLocked(tx, deckId, oracleId)) return "locked";
     const where = and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId));
     if (row.quantity > 1) await tx.update(deckCards).set({ quantity: row.quantity - 1 }).where(where);
     else {
@@ -46,6 +60,6 @@ export async function removeOneCopy(deckId: string, oracleId: string): Promise<b
     // nothing wrote nothing, and a stamp for a write that did not happen is the
     // one lie this column can tell.
     await touchDeck(tx, deckId);
-    return true;
+    return "removed";
   });
 }

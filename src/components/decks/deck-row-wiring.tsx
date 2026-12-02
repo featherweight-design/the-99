@@ -43,7 +43,7 @@ export function useDeckRowWiring(): DeckRowWiring | null {
  *  the lookups find nothing. A surface that draws writable rows without a deck to write to (the landing demo) passes this;
  *  a missing provider is a bug and is reported (`reportMissingWiring`), never read as this. */
 export const INERT_ROW_WIRING: DeckRowWiring = {
-  removeCard: async () => {},
+  removeCard: async () => ({ ok: true }),
   setBasicQuantity: async () => ({ ok: false, reason: "not-in-deck" }),
   addCard: async () => ({ ok: false, message: "" }),
   pullCard: async () => ({ ok: false, message: "" }),

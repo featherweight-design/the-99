@@ -465,8 +465,17 @@ export function DecklistRow({
   if (availState === "over") rowEdges.push("inset 0 0 0 1px var(--avail-over-border)");
   if (ownedRing) rowEdges.push(OWNED_RING_EDGE);
 
+  // A press on a locked card's ✕ is refused here, before anything is spent or predicted away (8.3). The server
+  // refuses it too, for a page that drew the card unlocked.
+  const [removeRefused, setRemoveRefused] = useState(false);
+  if (removeRefused && !locked) setRemoveRefused(false);
+
   function handleRemove() {
     if (wiring === null) return reportMissingWiring("DecklistRow remove", true);
+    if (locked) {
+      setRemoveRefused(true);
+      return;
+    }
     // Outside `run`: the slot and its announcement are ordinary state, which
     // React holds for the length of an async transition. Inside, they would
     // land only once the server answered — after the window they exist for.
@@ -484,7 +493,14 @@ export function DecklistRow({
             // A refusal (another writer moved the row) is a failed removal, said as one: the row is still there.
             const outcome = await wiring.setBasicQuantity(deckId, card.oracleId, 0, await taken);
             if (!outcome.ok) throw new Error(outcome.reason);
-          } else await wiring.removeCard(deckId, card.oracleId);
+          } else {
+            const outcome = await wiring.removeCard(deckId, card.oracleId);
+            // A refusal returned (the card was locked since this page drew it): the card never left, said as a failed removal.
+            if (!outcome.ok) {
+              if (shellReportsFailure) reportRemoveFailure(card.oracleId, displayName, generation);
+              return outcome;
+            }
+          }
         } catch (cause) {
           // Only when this was the last copy, because only then has the
           // prediction unmounted the row and left `run`'s message with nothing
@@ -925,6 +941,7 @@ export function DecklistRow({
       {error && !shellReportsFailure && <MutationError message={error} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
+      {removeRefused && <MutationError message={lockedCardsCopy.remove.refused} />}
     </div>
   );
 }

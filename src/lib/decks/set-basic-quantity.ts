@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
 import { isBasicLand } from "./grouping";
-import { pruneOrphanLocks } from "./locks";
+import { isLiveLocked, pruneOrphanLocks } from "./locks";
 import { pruneOrphanProxies } from "./prune-proxies";
 import { requireDeck } from "./read";
 import { touchDeck } from "./touch";
@@ -24,11 +24,12 @@ export const BASIC_QUANTITY_MAX = 999;
  * - `not-in-deck`: the deck holds no row for the card. The stepper draws only on a row that
  *   exists, so this is a row removed elsewhere since the page drew it; adding a basic stays the
  *   Add panel's job, which is where colour identity is checked.
+ * - `locked`: a write of 0 for a card the player locked. A locked card is not removed from the list (Unlock first).
  * - `moved`: the caller said what count it last saw (`expected`) and the row holds another. Some other writer on
  *   the page (an add, a trade, an undo, a restore) reached the row first, and an absolute figure computed from the
  *   old count would erase its change, so nothing is written and the caller re-reads.
  */
-export type BasicQuantityRefusal = "out-of-range" | "not-basic" | "not-in-deck" | "moved";
+export type BasicQuantityRefusal = "out-of-range" | "not-basic" | "not-in-deck" | "moved" | "locked";
 
 export type BasicQuantityOutcome =
   | { ok: true; quantity: number; changed: boolean }
@@ -76,6 +77,9 @@ export async function setBasicQuantityFor(
       .from(deckCards).where(where).for("update");
     if (!row) return { ok: false, reason: "not-in-deck" } as const;
     if (expected !== undefined && row.quantity !== expected) return { ok: false, reason: "moved" } as const;
+    // A locked card is never removed from the list, and a typed 0 or the ✕ at 1 removes the row. Lowering the count
+    // short of 0 leaves the card in the deck and is not a removal.
+    if (n === 0 && (await isLiveLocked(tx, deckId, oracleId))) return { ok: false, reason: "locked" } as const;
 
     if (n === 0) {
       await tx.delete(deckCards).where(where);
