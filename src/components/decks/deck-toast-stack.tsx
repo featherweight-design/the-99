@@ -12,6 +12,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { COVERED_WITH_MAIN } from "../shell/covered-layer";
+import { INERT_EXEMPT, inertExemptProps } from "../../lib/a11y/inert-exempt";
 
 /** The root custom property the stack's floor reads: how far the bar at the page's foot stands above the slot. */
 export const DECK_FOOT_VAR = "--deck-foot-h";
@@ -31,7 +32,7 @@ export const DECK_STACK_CLASS =
 export function DeckToastStackHost() {
   // Part of the page under <main>, though drawn outside it: a navigation's screen makes it inert with <main>, so a
   // receipt cannot start an old page's mutation over the loading screen, and its clock stops (`covered-layer.ts`).
-  return <div {...{ [HOST]: "", [COVERED_WITH_MAIN]: "" }} className={DECK_STACK_CLASS} />;
+  return <div {...{ [HOST]: "", [COVERED_WITH_MAIN]: "" }} {...inertExemptProps} className={DECK_STACK_CLASS} />;
 }
 
 /** The stack to portal a deck toast into (only ever asked for in the browser: a deck toast mounts from a press). */
@@ -41,6 +42,7 @@ export function deckToastStack(): HTMLElement {
   const made = document.createElement("div");
   made.setAttribute(HOST, "");
   made.setAttribute(COVERED_WITH_MAIN, "");
+  made.setAttribute(INERT_EXEMPT, "");
   made.className = DECK_STACK_CLASS;
   document.body.appendChild(made);
   return made;

@@ -461,13 +461,13 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
         ) : null}
       </div>
       <div className={CARD + " flex items-center justify-between gap-3"}>
-        <span>
+        <span className="min-w-0">
           <b className="block text-[13.5px] font-semibold">{copy.sheet.leaveTitle}</b>
           <small className="block text-[12px] text-[color:var(--fg-muted)]">{copy.sheet.leaveHint}</small>
         </span>
-        <span className="flex gap-1">
-          <button type="button" disabled={seat.out !== null} onClick={onConcede} className="min-h-[44px] rounded-[10px] border border-[color:var(--danger)] px-4 text-[14px] text-[color:var(--critical-fg)] disabled:opacity-40">{copy.sheet.concede}</button>
-          <button type="button" onClick={onEnd} className="min-h-[44px] rounded-[10px] border border-[color:var(--danger)] px-4 text-[14px] text-[color:var(--critical-fg)]">{copy.sheet.endGame}</button>
+        <span className="flex shrink-0 gap-1">
+          <button type="button" disabled={seat.out !== null} onClick={onConcede} className="min-h-[44px] whitespace-nowrap rounded-[10px] border border-[color:var(--danger)] px-3 text-[14px] text-[color:var(--critical-fg)] disabled:opacity-40">{copy.sheet.concede}</button>
+          <button type="button" onClick={onEnd} className="min-h-[44px] whitespace-nowrap rounded-[10px] border border-[color:var(--danger)] px-3 text-[14px] text-[color:var(--critical-fg)]">{copy.sheet.endGame}</button>
         </span>
       </div>
     </div>

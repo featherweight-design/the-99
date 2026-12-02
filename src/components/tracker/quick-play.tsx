@@ -11,7 +11,7 @@
 // Game to log. Guests keep the seats after the table's. Change that drops every friend closes that table.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
@@ -64,18 +64,20 @@ export function QuickPlay({
   const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null; server: Server | null } | null>(null);
   const [picks, setPicks] = useState<SeatPick[] | null>(null);
   const [asking, setAsking] = useState(false);
+  // `?from=` is read once, as the page opened. The strip below makes Next adopt the bare address, which hands this
+  // component `from="direct"`; the mount read must not run again on it, or it would reseat a sheet already in use.
+  const openedFrom = useRef(from);
 
   useEffect(() => {
     const s = local();
     let held = s ? heldGame(s, marker, Date.now()) : null;
     // An ended game that is done (logged, or with nothing to log) gives way to a fresh Who's playing (#3567).
-    if (s && held && startsFresh(held.game, from)) {
+    if (s && held && startsFresh(held.game, openedFrom.current)) {
       discardGame(s, tableId);
       held = null;
     }
     const expiresAt = held?.expiresAt ?? tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone).getTime();
     const snap = held?.game.config.snapshot;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the held game exists only in the browser, so it is read after mount
     setOpened({ expiresAt, seats: snap?.players ?? null, server: snap?.table ? { table: snap.table, roster: snap.roster } : null });
     if (!held) setAsking(true);
     // `?from=` is read once: it leaves the address bar, so a reload is not a fresh Start and keeps the result it shows.
@@ -84,9 +86,19 @@ export function QuickPlay({
       url.searchParams.delete("from");
       mirrorUrl(url);
     }
-  }, [marker, tableId, from]);
+  }, [marker, tableId]);
 
   if (!opened) return null;
+
+  // The result's Start a new game: the ended game is set aside and Who's playing opens empty. Its friends table, if
+  // any, stays in `server`, so the next Done reseats or closes it.
+  const startOver = () => {
+    const s = local();
+    if (s) discardGame(s, tableId);
+    setPicks(null);
+    setOpened({ ...opened, seats: null });
+    setAsking(true);
+  };
 
   const sheetDecks: SheetDeck[] = decks.map((d) => ({ deckId: d.deckId, name: d.name, commanderName: d.commander.name, artCropUri: d.commander.artCropUri }));
   const sheet = asking ? (
@@ -125,7 +137,7 @@ export function QuickPlay({
         logHref={null}
         podName=""
         undoNow={undoNow}
-        quick={{ from, onPlayers: () => setAsking(true), table: opened.server?.table, logHref: playLogHref }}
+        quick={{ from, onPlayers: () => setAsking(true), onNewGame: startOver, table: opened.server?.table, logHref: playLogHref }}
       />
       </div>
       {sheet}

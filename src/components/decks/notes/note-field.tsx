@@ -8,6 +8,7 @@ import { TaggedBox } from "../../cards/tagged-box";
 import { CardTagList, useCardTagPicker, type DeckCardOption } from "../../cards/card-tag-picker";
 import { PRIMARY } from "../../ui/button";
 import { InfoTip } from "../../ui/info-tip";
+import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
 import { SteadyLabel } from "../../ui/steady-label";
 
 export type { DeckCardOption };
@@ -35,7 +36,7 @@ export function NoteField({
   error?: string | null;
   disabledSubmit?: boolean;
 }) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   // A field that unmounts while focused (a saved edit, a switched panel) must not leave the bars hidden.
   useEffect(() => () => document.documentElement.removeAttribute("data-note-focus"), []);
@@ -46,8 +47,10 @@ export function NoteField({
     normalize: (text) => text.replace(/\s+/g, " "),
   });
   const { open, count } = picker;
+  // The box grows with its words, and a note still has no line break: Enter submits and a pasted break folds to a space.
+  useAutoGrow(input, value);
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const handled = picker.onKeyDown(e);
     if (handled) return;
     if (e.key === "Escape") {
@@ -81,9 +84,9 @@ export function NoteField({
             frameRef={frame}
             className="relative"
           >
-            <input
+            <textarea
               ref={input}
-              type="text"
+              rows={1}
               value={value}
               autoFocus={autoFocus}
               disabled={pending}
@@ -95,9 +98,9 @@ export function NoteField({
               onBlur={() => { document.documentElement.removeAttribute("data-note-focus"); }}
               onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
               onKeyDown={onKeyDown}
-              // One line: nowrap with an ellipsis, 9 12 3 padding, min-height 1.5em + 12px (Tag-Places board c); the right
-              // padding clears the ⓘ.
-              className="box-border min-h-[calc(1.5em+12px)] w-full min-w-0 scroll-mt-[96px] truncate border-0 bg-transparent pt-[9px] pb-[3px] pl-[12px] pr-[38px] font-sans text-[16px] leading-[1.5] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-placeholder)] [@media(pointer:fine)]:md:text-[13.5px]"
+              // Grows with its words: 9 12 3 padding, min-height 1.5em + 12px (Tag-Places board c); the right padding clears
+              // the ⓘ.
+              className="box-border min-h-[calc(1.5em+12px)] w-full min-w-0 scroll-mt-[96px] resize-none overflow-hidden border-0 bg-transparent pt-[9px] pb-[3px] pl-[12px] pr-[38px] font-sans text-[16px] leading-[1.5] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-placeholder)] [@media(pointer:fine)]:md:text-[13.5px]"
             />
             {/* The tip anchors to the frame, so on a phone it spans the frame instead of the ⓘ's own box. */}
             <InfoTip
@@ -107,6 +110,7 @@ export function NoteField({
               className="contents"
               phoneAbove
               buttonClassName="absolute right-[11px] top-[9px]"
+              tipClassName="z-30"
             />
           </TaggedBox>
           {/* Floats over the page (a portal, fixed, the picker's own z-60), anchored to the frame: drawn in flow it sat

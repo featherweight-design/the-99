@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import { INERT_EXEMPT, inertExemptProps } from "./inert-exempt";
 
 /**
  * Holds the rest of the page still while a modal is up: the page behind it takes no press, no focus and no screen
@@ -25,9 +26,7 @@ import { useLayoutEffect, useState } from "react";
  * A layout effect, so its cleanup runs before the dialog hook's passive one restores focus: the control that opened the
  * modal is out of `inert` by the time focus returns to it.
  */
-export const INERT_EXEMPT = "data-inert-exempt";
-/** Spread onto the root of a portal that stays live under a modal, or a sheet's scrim. */
-export const inertExemptProps = { [INERT_EXEMPT]: "" } as const;
+export { INERT_EXEMPT, inertExemptProps };
 
 /** A live region that holds a control is page chrome (the seat notice's Open and dismiss), and is held like any other. */
 const PRESSABLE = 'a[href], button, input, select, textarea, [tabindex]';
