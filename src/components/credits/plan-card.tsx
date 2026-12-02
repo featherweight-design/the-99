@@ -24,6 +24,7 @@ import type { PlanCardModel } from "../../lib/payments/page-model";
 import { cardPresses, reachedChange, type PlanChange } from "../../lib/payments/plan-card-rule";
 import type { BuyFailure } from "./pack-offers";
 import { OfferArt } from "./offer-art";
+import { HomeSectionHead } from "../home/home-section-head";
 import { LinkOutLabel } from "../ui/link-out-icon";
 
 const c = creditsPageCopy;
@@ -249,7 +250,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
   if (state === "offer") return card;
   return (
     <section aria-labelledby="credits-plan" className="flex flex-col md:max-w-[463px]">
-      <h2 id="credits-plan" className="mb-[12px]! m-0 flex items-center gap-[9px] font-display text-[17px] leading-[1.2] font-semibold text-[color:var(--fg)]"><span aria-hidden="true" className="h-[7px] w-[7px] flex-none rotate-45 bg-[color:var(--accent)]" />{p.heading}</h2>
+      <HomeSectionHead id="credits-plan" className="mb-[12px]!">{p.heading}</HomeSectionHead>
       {card}
     </section>
   );

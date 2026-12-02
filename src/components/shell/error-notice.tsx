@@ -7,7 +7,7 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../ui/empty-state";
-import { DiamondRule } from "../ui/zero-state";
+import { DiamondRule } from "../ui/diamond-rule";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { shellCopy } from "../../lib/copy/shell";
 import { reportCopy } from "../../lib/copy/report";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { TryAgain } from "../../components/pwa/try-again";
 import { pwaCopy } from "../../lib/copy/pwa";
-import { DiamondRule } from "../../components/ui/zero-state";
+import { DiamondRule } from "../../components/ui/diamond-rule";
 
 // The page the service worker shows when a page load finds no network (`public/sw.js`). Public in
 // `src/proxy.ts`, and the worker fetches it with no credentials, so the copy it keeps is the

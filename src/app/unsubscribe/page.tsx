@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { PendingReporter } from "../../components/shell/pending-reporter";
 import { PRIMARY } from "../../components/ui/button";
-import { DiamondRule } from "../../components/ui/zero-state";
+import { DiamondRule } from "../../components/ui/diamond-rule";
 import { unsubscribePageCopy } from "../../lib/copy/emails";
 import { tokenShaped, unsubscribeByToken, type UnsubscribeOutcome } from "../../lib/flyer/launch-unsubscribe";
 import { overAnonymousLimit } from "../../lib/rate/anon";
