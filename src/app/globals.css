@@ -1141,7 +1141,8 @@ button[aria-busy="true"]:not(:has([data-busy-edge])),
 [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
   background-image: linear-gradient(var(--fg-muted), var(--fg-muted));
   background-repeat: no-repeat;
-  background-size: 40% 2px;
+  --busy-edge-h: 1.5px;
+  background-size: 40% var(--busy-edge-h);
   background-position: -67% 100%;
   animation: busy-edge-sweep 900ms linear 120ms infinite backwards;
 }
@@ -1149,9 +1150,10 @@ button[aria-busy="true"]:not(:has([data-busy-edge])),
   from { background-position: -67% 100%; }
   to { background-position: 167% 100%; }
 }
-@media (resolution >= 2dppx) {
+/* The same density steps as `.pending-track`: 2px up to 1.5dppx, 1.5px above. */
+@media (max-resolution: 1.5dppx) {
   button[aria-busy="true"]:not(:has([data-busy-edge])),
-  [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) { background-size: 40% 1.5px; }
+  [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) { --busy-edge-h: 2px; }
 }
 
 /* The escalation screen fades in over the page it is leaving and out over the page that
@@ -1681,11 +1683,11 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
   /* The busy edge of a waiting button: still, full width, after the same 120ms beat. */
   button[aria-busy="true"]:not(:has([data-busy-edge])),
   [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
-    background-size: 100% 2px;
+    background-size: 100% var(--busy-edge-h);
     background-position: 0 100%;
     animation: busy-edge-still 0s linear 120ms backwards;
   }
-  @keyframes busy-edge-still { from { background-size: 0 2px; } }
+  @keyframes busy-edge-still { from { background-size: 0 var(--busy-edge-h); } }
   /* Loading L2's highlight band is not drawn, so the scanner's bar just sits full (the band is also hidden in markup). */
   .anim-scan-shim { animation: none; background: none; }
 
