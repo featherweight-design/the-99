@@ -287,8 +287,12 @@ function AskTile({ line, price, eager, friend, tileRef }: {
   const ctx = usePageSpares();
   const open = ctx?.opened?.oracleId === line.oracleId;
   const count = p.spares.count(line.spare);
-  // THIS friend's ask for the card, in the modal's words: Requested while open, Accepted after a yes, else nothing.
-  const ask = ctx?.requests ? rowAsk(ctx.requests.asksFor(line.oracleId), friend).kind : null;
+  // THIS friend's ask for the card, in the modal's words: Requested while open, Accepted after a yes, else nothing. A
+  // live trade with this friend that carries the card and was accepted reads Accepted too (Shopping marks addendum C2:
+  // accepted, then a trade, then an ask), the same as the glyph and the row mark on the other surfaces.
+  const asked = ctx?.requests ? rowAsk(ctx.requests.asksFor(line.oracleId), friend).kind : null;
+  const tradeAccepted = ctx?.requests?.tradesFor?.(line.oracleId).some((t) => t.friendPublicId === friend && t.state === "accepted") ?? false;
+  const ask = tradeAccepted ? "accepted" : asked;
   const state = ask === "requested" ? p.spares.chipAsked : ask === "accepted" ? p.spares.chipYours : null;
   const aria = [spareCopy.markerAria(line.name), count, line.onWishlist ? p.spares.onWishlist : null, line.deckNeed > 0 ? sparesSearchCopy.tile.deck(line.deckNeed) : null, state].filter(Boolean).join(", ");
   return (
