@@ -245,6 +245,8 @@ export const trackerCopy = {
       lost ? personText`Logs as a draw for ${drew}, and a loss for ${lost}.` : personText`Logs as a draw for ${drew}.`,
     rematch: "Rematch, same seats",
     newGame: "Start a new game",
+    // The toast as Who's playing opens: the ended game was kept, not discarded (game start, 4.6).
+    newGameKept: "Your last game is in Game to log on Home.",
   },
   // Undo a mistaken ending (addendum U1 to U5): the row under the winner, its line naming the change that ended the game,
   // the toast once the game is back on, and the note that takes the row's place once someone seated has logged it.
