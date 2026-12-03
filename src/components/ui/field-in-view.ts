@@ -19,7 +19,7 @@ export function isTextField(el: Element | null): el is HTMLElement {
   if (!el) return false;
   if (el instanceof HTMLTextAreaElement) return !el.readOnly;
   if (el instanceof HTMLInputElement) return TEXT_TYPES.has(el.type) && !el.readOnly;
-  return el instanceof HTMLElement && el.isContentEditable;
+  return el instanceof HTMLElement && el.isContentEditable === true;
 }
 
 /** The nearest ancestor that scrolls vertically and has something to scroll, stopping at the dialog or sheet frame. */
