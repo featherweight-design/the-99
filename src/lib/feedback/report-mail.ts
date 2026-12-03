@@ -25,7 +25,7 @@ export function plainWords(text: string): string {
 
 /** The html part's twin of the text: escaped, with a zero-width space after each `.`, `:` and `@` that a word follows, so a mail client links nothing (a URL, `www.` text, `mailto:`). */
 export function defangHtml(text: string): string {
-  return escapeHtml(text).replace(/([.:@])(?=\w)/g, "$1\u200b");
+  return escapeHtml(text).replace(/([.:@])(?=[\w/])/g, "$1\u200b");
 }
 
 /** The mail's subject, text and html for one report. The html is the same text, escaped and defanged, in one pre-wrapped block. */
