@@ -11,6 +11,7 @@ import { trackerSeatBucket, type TRACKER_START_FROM } from "../../lib/analytics/
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { saveTrackerGameAction, undoTrackerGameAction } from "../../app/play/game-actions";
 import { gameLoggedAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
 import { trackerCopy } from "../../lib/copy/tracker";
 import type { GameLogged } from "../../lib/social/rule-zero-result";
@@ -275,6 +276,34 @@ export function PlaySurface({
     );
   }, [state, over, serverTable, roster, snapshot]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
 
+  // A game with no friends table keeps a record of its own (game start, 4.6 PR 1), saved quietly when it ends: it draws
+  // nothing here, and a failed save only reports. Keyed on the game's length so an undo that reopens it saves again.
+  const soloSavedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!over) soloSavedFor.current = null;
+    if (serverTable !== null || !state || !over || !game) return;
+    const key = `${game.config.startedAt}:${state.entries}`;
+    if (soloSavedFor.current === key) return;
+    const me = players.find((p) => p.you);
+    const mine = placements(state).find((r) => r.seat === me?.seat);
+    if (!me || !mine) return;
+    soloSavedFor.current = key;
+    const forget = () => {
+      if (soloSavedFor.current === key) soloSavedFor.current = null;
+    };
+    const save = chain.current.then(() => saveTrackerGameAction({ startedMs: game.config.startedAt, deckId: me.deckId ?? null, seatCount: players.length, place: mine.place }));
+    chain.current = save.then(
+      (r) => {
+        if (!r.ok) captureClientError("tracker.solo-save", new Error("refused"));
+      },
+      (e) => {
+        // A failed call is tried again on the next render; a refusal is the server's decision and is not.
+        forget();
+        captureClientError("tracker.solo-save", e);
+      },
+    );
+  }, [state, over, serverTable, game, players]);
+
   // Who logged the game (U3) is the server's, read once the save settles and again whenever the screen comes back into view.
   const sealedRoster = snapshot?.roster ?? roster;
   function readLogged(seq: number) {
@@ -301,7 +330,13 @@ export function PlaySurface({
     const before = state ? new Set(state.seats.filter((x) => x.out).map((x) => x.seat)) : new Set<number>();
     const seq = saveSeq.current;
     if (serverTable === null) {
-      // No server holds a tableless result, so Undo reopens the game here at once.
+      // A tableless game's record is the player's own: Undo takes it back, and a game a log drew stays over.
+      const startedMs = game.config.startedAt;
+      // Queued behind the save, so an Undo tapped while the save is in flight cannot reach the server first.
+      chain.current = chain.current.then(() => undoTrackerGameAction(startedMs)).then(
+        () => undefined,
+        (e) => captureClientError("tracker.solo-undo", e),
+      );
       const back = replay({ config: game.config, log: game.log.slice(0, -1) });
       refocus.current = back.seats.find((x) => before.has(x.seat) && !x.out)?.seat ?? players.find((p) => p.you)?.seat ?? null;
       undo();

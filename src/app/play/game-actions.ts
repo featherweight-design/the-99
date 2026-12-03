@@ -1,0 +1,18 @@
+"use server";
+
+// A finished tracker game with no friends table (game start, 4.6 PR 1): saved to the player's own record so Game to log
+// can list it. The reader comes from the session; the library checks the input.
+
+import { requireUserId } from "../../lib/auth";
+import { saveTrackerGame, undoTrackerGame, type TrackerGameInput } from "../../lib/tracker/games-store";
+
+export async function saveTrackerGameAction(input: TrackerGameInput): Promise<{ ok: boolean }> {
+  const userId = await requireUserId();
+  return { ok: (await saveTrackerGame(userId, input)) === "saved" };
+}
+
+/** Takes the record back when Undo reopens the game; a game a log already drew stays. */
+export async function undoTrackerGameAction(startedMs: unknown): Promise<{ result: "undone" | "logged" }> {
+  const userId = await requireUserId();
+  return { result: await undoTrackerGame(userId, startedMs) };
+}

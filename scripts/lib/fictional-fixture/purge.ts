@@ -80,6 +80,7 @@ export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   token_ownership: ["user_id"],
   token_printing_holdings: ["user_id"],
   token_reads: ["user_id"],
+  tracker_games: ["user_id"],
   trades: ["proposer_user_id", "recipient_user_id", "offered_by_user_id", "ended_by_user_id"],
   user_data_stamps: ["user_id"],
   user_prefs: ["user_id"],
