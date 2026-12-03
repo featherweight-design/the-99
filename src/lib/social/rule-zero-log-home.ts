@@ -7,7 +7,12 @@
 // keep window (their own result rows, at a table whose circle they are still in); then `tableGamesIn` draws each table's games
 // under the table's grant. A table whose viewer left the pod, a game with no deck for them and a deleted deck draw
 // nothing. A pod-less (friends) table draws with no pod name.
+//
+// Home's card also lists the viewer's own tracker games (game start, 4.6 PR 3): a finished game with no friends table has
+// a `tracker_games` row, read here with no grant (the row is the player's alone). A game is ended when its result is
+// saved, and is kept a week past `saved_at`; a log (`deck_games.tracker_game_id`) or a hide (`hidden_at`) takes it off.
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { TRACKER_GAME_KEEP_DAYS } from "../tracker/games-store";
 import { db } from "../../db";
 import { pods, ruleZeroTables } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
@@ -17,6 +22,26 @@ import { tableGamesIn, type TableGame } from "./rule-zero-games";
 
 /** One row of the card: a game to log, with the table it came from. */
 export type HomeLogGame = TableGame & { tableId: string; /** Null at a pod-less (friends) table. */ podName: ThirdPartyName | null };
+
+/**
+ * One game to log that had no friends table: the viewer's own record (`tracker_games`). It holds a seat count and a place,
+ * never a name (guest names stay on the device), and the deck only while it still exists. `gameMs` is the game's id.
+ */
+export type TrackedLogGame = {
+  gameMs: number;
+  startedAt: Date;
+  deckId: string | null;
+  deckName: string | null;
+  seatCount: number;
+  place: number;
+  /** The end of the keep: a week past the save. */
+  until: Date;
+};
+
+/** A row of Home's card: a game at a friends table, or a tracker game with none. */
+export type HomeLogEntry = HomeLogGame | TrackedLogGame;
+
+export const isTracked = (g: HomeLogEntry): g is TrackedLogGame => "seatCount" in g;
 
 /** How many tables one read draws: a week of weekly nights is one or two, so this only bounds a stuffed fixture. */
 const TABLES_CAP = 12;
@@ -43,8 +68,44 @@ export const candidateGamesQuery = (viewerId: string, ended = true) => sql`
   order by rs.started_at desc
   limit ${TABLES_CAP * 4}`;
 
-/** The viewer's games to log at ended tables, newest first (Home's card). Empty when there is nothing to remind of. */
-export const loadHomeLogGames = (viewerId: string): Promise<HomeLogGame[]> => loadLogGames(viewerId, true);
+/** The most tracker games one read draws: a week of games, bounded like the tables. */
+const TRACKED_CAP = TABLES_CAP * 4;
+
+/**
+ * The viewer's own saved, unlogged, unhidden tracker games inside their keep, newest first. The join keeps the
+ * qualification of every column, and the `not exists` is aliased and qualified (Drizzle drops it in a single-table select).
+ */
+export const trackedGamesQuery = (viewerId: string) => sql`
+  select round(extract(epoch from tg.started_at) * 1000)::bigint as ms, tg.started_at as "startedAt", tg.saved_at as "savedAt",
+    tg.seat_count as "seatCount", tg.place, d.id as "deckId", d.name as "deckName"
+  from tracker_games tg
+  left join decks d on d.id = tg.deck_id and d.user_id = tg.user_id
+  where tg.user_id = ${viewerId} and tg.hidden_at is null
+    and tg.saved_at > now() - make_interval(days => ${TRACKER_GAME_KEEP_DAYS})
+    and not exists (select 1 from deck_games dg where dg.user_id = tg.user_id and dg.tracker_game_id = tg.id)
+  order by tg.started_at desc
+  limit ${TRACKED_CAP}`;
+
+type TrackedRow = { ms: string | number; startedAt: string | Date; savedAt: string | Date; seatCount: number; place: number; deckId: string | null; deckName: string | null };
+
+async function loadTrackedGames(viewerId: string): Promise<TrackedLogGame[]> {
+  const { rows } = await db.execute<TrackedRow>(trackedGamesQuery(viewerId));
+  return rows.map((r) => ({
+    gameMs: Number(r.ms),
+    startedAt: new Date(r.startedAt),
+    deckId: r.deckId,
+    deckName: r.deckName,
+    seatCount: Number(r.seatCount),
+    place: Number(r.place),
+    until: new Date(new Date(r.savedAt).getTime() + TRACKER_GAME_KEEP_DAYS * 86_400_000),
+  }));
+}
+
+/** The viewer's games to log, newest first (Home's card): ended tables' games and tracker games. Empty when there is nothing to remind of. */
+export async function loadHomeLogGames(viewerId: string): Promise<HomeLogEntry[]> {
+  const [tables, tracked] = await Promise.all([loadLogGames(viewerId, true), loadTrackedGames(viewerId)]);
+  return [...tables, ...tracked].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+}
 
 /**
  * The viewer's games to log, newest first. `ended` false also draws a game at a table still open (a game saved at 7 pm is

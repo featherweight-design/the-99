@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // Every refusal below happens before the database is touched, so the mock is only a tripwire.
 vi.mock("../../db", () => ({ db: { transaction: () => { throw new Error("db touched"); } } }));
 
-import { saveTrackerGame, undoTrackerGame } from "./games-store";
+import { hideTrackerGame, saveTrackerGame, undoTrackerGame, unhideTrackerGame } from "./games-store";
 
 const NOW = new Date("2026-12-03T12:00:00Z");
 const ok = { startedMs: NOW.getTime() - 3_600_000, deckId: null, seatCount: 4, place: 2 };
@@ -28,3 +28,11 @@ describe("undoTrackerGame", () => {
     expect(await undoTrackerGame("u", "x")).toBe("undone");
   });
 });
+
+describe("hideTrackerGame", () => {
+  it("hides and unhides nothing for a start that is not a whole number", async () => {
+    expect(await hideTrackerGame("u", "x")).toBe(false);
+    expect(await unhideTrackerGame("u", 1.5)).toBe(false);
+  });
+});
+

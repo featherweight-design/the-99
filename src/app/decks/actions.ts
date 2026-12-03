@@ -13,7 +13,7 @@ import { after } from "next/server";
 import { db } from "../../db";
 import {
   cards, collectionItems, deckCards, deckGameAxes, deckGames, decks,
-  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses,
+  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses, trackerGames,
 } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
@@ -1227,6 +1227,9 @@ export type LogGameInput = {
   /** The Rule 0 table the game was logged from, and the seating its prefill was drawn from (`TablePrefill.table`).
    *  Required when any opponent is a `tableSeat`, and ignored when none is. */
   table?: { id: string; seating: string; game?: number | null };
+  /** The start (ms) of the tracker game this log records, from Home's `Game to log` card. The server links it only to the
+   *  viewer's own saved game on this deck that no log has drawn; anything else logs the game with no link. */
+  tracked?: number;
 };
 
 /** A table claim's shape: a uuid and a sha256 in hex. Who sat there is read again under the grant. */
@@ -1271,6 +1274,8 @@ export async function logGame(
   if (!input || typeof input !== "object") return refuse;
   if (!GAME_RESULTS.includes(input.result)) return refuse;
   if (!Number.isInteger(input.podSize) || input.podSize < 2 || input.podSize > 8) return refuse;
+
+  if (input.tracked !== undefined && !(Number.isSafeInteger(input.tracked) && input.tracked > 0)) return refuse;
 
   const sent = input.playedAt ?? new Date();
   if (!(sent instanceof Date) || Number.isNaN(sent.getTime())) return refuse;
@@ -1341,10 +1346,25 @@ export async function logGame(
       if (seated === null) throw new SeatRefused();
       if (seated === "twice") throw new SeatRefused(true);
       const friends = await resolveOpponentsIn(tx, userId, seated);
+      // The tracker game this log draws, locked first so two logs of one game cannot both link it (undo and a second tab
+      // meet here too): the viewer's own row on this deck with no log yet, else the game logs with no link.
+      let trackerGameId: string | null = null;
+      if (input.tracked !== undefined) {
+        const [row] = await tx
+          .select({ id: trackerGames.id })
+          .from(trackerGames)
+          .where(and(eq(trackerGames.userId, userId), eq(trackerGames.startedAt, new Date(input.tracked)), eq(trackerGames.deckId, deckId)))
+          .for("update");
+        if (row) {
+          const [taken] = await tx.select({ id: deckGames.id }).from(deckGames).where(and(eq(deckGames.userId, userId), eq(deckGames.trackerGameId, row.id))).limit(1);
+          if (!taken) trackerGameId = row.id;
+        }
+      }
       const [game] = await tx
         .insert(deckGames)
         .values({
           deckId, userId, result: input.result, podSize: input.podSize, playedAt,
+          trackerGameId,
           versionId: version?.id ?? null,
           // Blank is null, never an empty string, so the row renders and the
           // reader queries one absence rather than two.

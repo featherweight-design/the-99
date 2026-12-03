@@ -28,6 +28,14 @@ describe("the landing on a deck's Games tab", () => {
 describe("a quick log from /play", () => {
   const read = (href: string) => Object.fromEntries(new URL(href, "https://x.test").searchParams);
 
+  it("carries a tracked game's id whole, and reads it back only as a positive integer", () => {
+    const href = quickLogHref("deck-1", { podSize: 4, result: "loss", tracked: 1764720000000 });
+    expect(href).toBe("/decks/deck-1?tab=games&players=4&result=loss&tracked=1764720000000");
+    expect(quickLogPrefill(read(href))).toEqual({ podSize: 4, result: "loss", tracked: 1764720000000 });
+    expect(quickLogPrefill({ tab: "games", players: "4", result: "win", tracked: "12x" })).toEqual({ podSize: 4, result: "win" });
+    expect(quickLogPrefill({ tab: "games", players: "4", result: "win", tracked: "0" })).toEqual({ podSize: 4, result: "win" });
+  });
+
   it("carries the player count and the result, and the deck page reads the same pair back", () => {
     const href = quickLogHref("deck-1", { podSize: 4, result: "win" });
     expect(href).toBe("/decks/deck-1?tab=games&players=4&result=win");

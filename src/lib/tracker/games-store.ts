@@ -72,3 +72,23 @@ export async function undoTrackerGame(viewerId: string, startedMs: unknown): Pro
     return "undone" as const;
   });
 }
+
+/** The Home card's ✕ for a tracker game: hides the viewer's own row. False when they hold no such game. */
+export async function hideTrackerGame(viewerId: string, startedMs: unknown): Promise<boolean> {
+  return setTrackerGameHidden(viewerId, startedMs, true);
+}
+
+/** Takes the hiding back (Undo): the game draws again on the next Home read. */
+export async function unhideTrackerGame(viewerId: string, startedMs: unknown): Promise<boolean> {
+  return setTrackerGameHidden(viewerId, startedMs, false);
+}
+
+async function setTrackerGameHidden(viewerId: string, startedMs: unknown, hidden: boolean): Promise<boolean> {
+  if (typeof startedMs !== "number" || !Number.isSafeInteger(startedMs) || startedMs <= 0) return false;
+  const rows = await db
+    .update(trackerGames)
+    .set({ hiddenAt: hidden ? sql`coalesce(${trackerGames.hiddenAt}, now())` : null })
+    .where(and(eq(trackerGames.userId, viewerId), eq(trackerGames.startedAt, new Date(startedMs))))
+    .returning({ id: trackerGames.id });
+  return rows.length > 0;
+}

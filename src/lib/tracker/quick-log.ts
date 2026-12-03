@@ -17,5 +17,7 @@ export function playLogHref(state: GameState, players: readonly PlaySeat[], tabl
   const mine = places.find((p) => p.seat === you.seat)?.place;
   const firsts = places.filter((p) => p.place === 1).length;
   const result = mine === 1 ? (firsts > 1 ? "draw" : "win") : "loss";
-  return quickLogHref(you.deckId, { podSize: players.length, result });
+  // The game's start is the id its saved record carries, so the log can retire it from Home's card.
+  const tracked = state.config.startedAt;
+  return quickLogHref(you.deckId, tracked === undefined ? { podSize: players.length, result } : { podSize: players.length, result, tracked });
 }

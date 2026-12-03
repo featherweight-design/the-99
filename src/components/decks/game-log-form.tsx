@@ -357,6 +357,8 @@ export function GameLogForm({
         ...(opponents && seats.length > 0 ? { opponents: opponentsFor(seats, result) } : {}),
         // The table rides only while a seat still came from it: an edited seat is an ordinary one.
         ...(prefill && seats.some((s) => s.table) ? { table: prefill.table } : {}),
+        // The tracker game this log records (Home's card): the server links it only when it is the viewer's own on this deck.
+        ...(quick?.tracked !== undefined ? { tracked: quick.tracked } : {}),
       });
       if (!outcome.ok) {
         // State 12: nothing is cleared. There is no edit action, so a wiped
