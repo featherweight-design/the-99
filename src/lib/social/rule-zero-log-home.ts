@@ -14,6 +14,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { TRACKER_GAME_KEEP_DAYS } from "../tracker/games-store";
 import { db } from "../../db";
+import { captureServerError } from "../sentry/capture";
 import { pods, ruleZeroTables } from "../../db/schema";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
@@ -66,6 +67,9 @@ export const candidateGamesQuery = (viewerId: string, ended = true) => sql`
   order by rs.started_at desc
   limit ${TABLES_CAP * 4}`;
 
+/** The Sentry tag for a failed tracker read (the site only, never who). */
+const TRACKED_READ_FAILED_TAG = "home-log.tracked-read";
+
 /** The most tracker games one read draws: a week of games, bounded like the tables. */
 const TRACKED_CAP = TABLES_CAP * 4;
 
@@ -101,7 +105,14 @@ async function loadTrackedGames(viewerId: string): Promise<TrackedLogGame[]> {
 
 /** The viewer's games to log, newest first (Home's card): ended tables' games and tracker games. Empty when there is nothing to remind of. */
 export async function loadHomeLogGames(viewerId: string): Promise<HomeLogEntry[]> {
-  const [tables, tracked] = await Promise.all([loadLogGames(viewerId, true), loadTrackedGames(viewerId)]);
+  // Each source stands alone: a failed tracker read is reported and draws no tracker games, never taking the table games with it.
+  const [tables, tracked] = await Promise.all([
+    loadLogGames(viewerId, true),
+    loadTrackedGames(viewerId).catch((e): TrackedLogGame[] => {
+      captureServerError(TRACKED_READ_FAILED_TAG, e);
+      return [];
+    }),
+  ]);
   return [...tables, ...tracked].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
 }
 
