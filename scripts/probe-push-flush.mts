@@ -63,7 +63,7 @@ async function main() {
     if (mode === "busy") return { ok: false as const, gone: false, status: 503 };
     if (mode === "gone") return { ok: false as const, gone: true, status: 410 };
     sent.push({ endpoint: t.endpoint, payload: JSON.parse(payload) });
-    return { ok: true as const };
+    return { ok: true as const, status: 201 };
   };
   const on = { PUSH_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
   const off = { PUSH_ENABLED: "false" } as unknown as NodeJS.ProcessEnv;
@@ -142,7 +142,7 @@ async function main() {
       calls++;
       if (calls === 2) return { ok: false as const, gone: false, status: 503 };
       sent.push({ endpoint: t.endpoint, payload: JSON.parse(payload) });
-      return { ok: true as const };
+      return { ok: true as const, status: 201 };
     };
     sent.length = 0;
     await flushPush({ config, now: DAY, send: flaky as never, resolveEnv: async () => on });
