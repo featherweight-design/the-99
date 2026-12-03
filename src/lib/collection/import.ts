@@ -13,7 +13,7 @@ import { addedByKey, addedFor, fileArrival } from "./added-at";
 import { collectionItemKey } from "./key";
 import { sweepCollectedIn } from "../wishlist/collected";
 import { afterCommit } from "../feed/after-commit";
-import { refreshCollectionStats } from "./refresh-stats";
+import { analyzeCollectionItems } from "./refresh-stats";
 import { comboDeltaIn, comboWatchIn, noticeCombos, type ComboDelta } from "../feed/combo-writer";
 
 const INSERT_BATCH = 500;
@@ -241,7 +241,7 @@ export async function replaceCollection(
     });
     // Reached only when the replace committed (a sentinel rolls back and throws). The new rows are not in the
     // planner's statistics yet: refresh them before any reader rebuilds a list on that estimate (R1).
-    await refreshCollectionStats(values.length);
+    await analyzeCollectionItems();
     // Assigned inside the transaction's callback, which narrowing cannot see.
     const delta = combos as ComboDelta | null;
     if (delta) await afterCommit("combo notice", () => noticeCombos(db, userId, delta));

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stub = vi.hoisted(() => ({ execute: vi.fn(async (..._a: unknown[]) => ({ rows: [] })) }));
 vi.mock("../../db", () => ({ db: { execute: stub.execute } }));
 
-import { BULK_WRITE_ROWS, refreshCollectionStats } from "./refresh-stats";
+import { analyzeCollectionItems, BULK_WRITE_ROWS, refreshCollectionStats } from "./refresh-stats";
 
 const statement = () => JSON.stringify(stub.execute.mock.calls[0][0]);
 
@@ -25,6 +25,11 @@ describe("refreshCollectionStats", () => {
     expect(stub.execute).not.toHaveBeenCalled();
   });
 
+  it("analyzes an upload of any size", async () => {
+    await analyzeCollectionItems();
+    expect(stub.execute).toHaveBeenCalledTimes(1);
+  });
+
   it("never fails the write it follows", async () => {
     stub.execute.mockRejectedValueOnce(new Error("permission denied"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -38,9 +43,9 @@ describe("refreshCollectionStats", () => {
 describe("bulk write paths refresh the statistics", () => {
   const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
   it("replaceCollection (upload confirm) calls it", () => {
-    expect(source("./import.ts")).toMatch(/await refreshCollectionStats\(values\.length\)/);
+    expect(source("./import.ts")).toMatch(/await analyzeCollectionItems\(\)/);
   });
   it("applyCollectionChange calls it after its transaction", () => {
-    expect(source("./write.ts")).toMatch(/await refreshCollectionStats\(/);
+    expect(source("./write.ts")).toMatch(/status === "applied" && !opts\.dryRun\) \{\s+if \(change\.kind === "replace"\) await analyzeCollectionItems\(\);\s+else await refreshCollectionStats\(/);
   });
 });

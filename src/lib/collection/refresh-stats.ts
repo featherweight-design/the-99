@@ -7,7 +7,7 @@ import { db } from "../../db";
 export const BULK_WRITE_ROWS = 200;
 
 /**
- * Refreshes `collection_items`' planner statistics right after a bulk write commits (R1, checklist 3.1).
+ * Refreshes `collection_items`' planner statistics right after a bulk write commits (R1).
  *
  * WHY. A new account's rows are absent from the table's statistics until autovacuum's analyze runs, minutes later.
  * Until then the planner estimates the player's collection at about one row. `ownBothPairsQuery` joins that set to
@@ -18,11 +18,16 @@ export const BULK_WRITE_ROWS = 200;
  * `analyze collection_items` the query took 174ms.
  *
  * Awaited inside the request, before the caller invalidates, so no reader rebuilds a list on the stale estimate:
- * the analyze samples a bounded number of rows, so its cost does not grow with the table. NON-FATAL, the write has
+ * the analyze reads a bounded sample (21ms measured on local-dev) and takes a lock that blocks no read or write. NON-FATAL, the write has
  * already committed and an unrefreshed table is only slow, never wrong.
  */
 export async function refreshCollectionStats(rowsWritten: number): Promise<void> {
   if (rowsWritten < BULK_WRITE_ROWS) return;
+  await analyzeCollectionItems();
+}
+
+/** The unconditional form, for an upload: a new account's file of any size starts with no statistics at all. */
+export async function analyzeCollectionItems(): Promise<void> {
   try {
     await db.execute(sql`analyze collection_items`);
   } catch (error) {
