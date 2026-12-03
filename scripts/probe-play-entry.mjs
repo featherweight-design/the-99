@@ -11,7 +11,7 @@
 //   - Start opens the board, and a reload opens the held game, not the sheet. The game is kept under `play.<marker>`
 //     in the tracker's prefix, a key that names no account, and a guest's name never leaves the browser (no request
 //     body carries it).
-// That walk writes nothing to the database: the game lives in the browser. Local dev server only. It opens /play as
+// That walk writes nothing to the database but the player's own tracker game when one ends (4.6 PR 1): the game lives in the browser. Local dev server only. It opens /play as
 // Track a game on `PLAY_DECK_ID` (one of the signed-in account's decks) does, so the viewer's seat has a deck to log to.
 // The entry walk (#3564, #3565, #3567), also browser-only, then checks:
 //   - the viewer's tile draws the signature card (or initials) from Track a game and Home's Start alike, never a deck's
@@ -472,6 +472,18 @@ async function entryWalk(browser, width) {
     await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 });
     await go("/play?from=home");
     report(L("after a no-Log game ends, Home's Start opens Who's playing (#3567)"), await sheetOpen(page));
+
+    // Game start (4.6) PR 2: Start a new game keeps the ended game (its result is saved when it ends) and says where it is.
+    await page.evaluate(() => localStorage.clear());
+    await go(`/play?deck=${DECK}`);
+    await startWithGuest(page);
+    await endGame(page);
+    await page.getByTestId("result-new-game").click();
+    const keptToast = await page.getByRole("status").filter({ hasText: "Your last game is in Game to log on Home." }).waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    report(L("Start a new game raises the kept-game toast as Who's playing opens"), keptToast && (await sheetOpen(page)));
+    report(L("Start a new game sets the device's game aside"), (await held(page)) === null);
+    await page.getByTestId("who-tiles").waitFor({ timeout: 10_000 }).catch(() => {});
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-new-game-${width.label}.png` });
 
     // #3567, with Log: kept until Log is pressed, then Home's Start is fresh.
     await page.evaluate(() => localStorage.clear());

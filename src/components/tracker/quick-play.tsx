@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from "react";
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
+import { trackerCopy } from "../../lib/copy/tracker";
+import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { NO_CAPTURE } from "../../lib/person-name";
 import type { PlayDeck } from "../../lib/tracker/play-setup";
@@ -64,6 +66,7 @@ export function QuickPlay({
   const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null; server: Server | null } | null>(null);
   const [picks, setPicks] = useState<SeatPick[] | null>(null);
   const [asking, setAsking] = useState(false);
+  const [toast, setToast] = useState<SocialToastState | null>(null);
   // `?from=` is read once, as the page opened. The strip below makes Next adopt the bare address, which hands this
   // component `from="direct"`; the mount read must not run again on it, or it would reseat a sheet already in use.
   const openedFrom = useRef(from);
@@ -92,9 +95,13 @@ export function QuickPlay({
 
   // The result's Start a new game: the ended game is set aside and Who's playing opens empty. Its friends table, if
   // any, stays in `server`, so the next Done reseats or closes it.
+  // The game is not lost: its result was saved when it ended (a table's result, or the player's own tracker game), so it
+  // waits in Game to log on Home. The toast says so unless a log already drew it.
   const startOver = () => {
     const s = local();
+    const held = s ? heldGame(s, marker, Date.now()) : null;
     if (s) discardGame(s, tableId);
+    if (held && held.game.loggedAt === undefined) setToast({ id: Date.now(), text: trackerCopy.result.newGameKept });
     setPicks(null);
     setOpened({ ...opened, seats: null });
     setAsking(true);
@@ -120,7 +127,13 @@ export function QuickPlay({
     />
   ) : null;
 
-  if (!opened.seats) return sheet;
+  const toastEl = <SocialToast toast={toast} onDone={() => setToast(null)} role="status" />;
+  if (!opened.seats) return (
+    <>
+      {sheet}
+      {toastEl}
+    </>
+  );
   // A guest's name is a plain string, which PersonName draws unmarked, and the board draws it in many places (panels,
   // seat map, sheet, result). One opt-out around the whole board keeps every one off PostHog's autocapture; `contents`
   // leaves the layout as it was. The Who's playing sheet is portaled outside this box and marks its guests itself.
@@ -141,6 +154,7 @@ export function QuickPlay({
       />
       </div>
       {sheet}
+      {toastEl}
     </>
   );
 }
