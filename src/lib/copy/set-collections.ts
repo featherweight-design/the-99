@@ -353,8 +353,7 @@ export const setPageCopy = {
     // More than one cart: a send over 99 cards splits into carts of 99 (Hugh, 2026-12-02), one button each.
     cart: (index: number, count: number) => `Cart ${index} of ${count}`,
     cartAria: (index: number, count: number, cardCount: number) =>
-      `Open Mana Pool Mass Entry with cart ${index} of ${count}, ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}.`
-      + " Opens in a new tab",
+      `Open Mana Pool Mass Entry with cart ${index} of ${count}, ${cardCount} in this cart. Opens in a new tab`,
     // Mass Entry, not a cart: #330 ships no cart or checkout, and the link goes to
     // /add-deck. Telling a screen-reader user "cart" names an action that does not exist.
     sendAria: (cardCount: number, totalPrice: string) =>

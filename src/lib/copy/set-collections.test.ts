@@ -175,11 +175,9 @@ describe("set-collections copy — counts of one", () => {
     expect(setsIndexCopy.restLine(3, 1200)).toBe("3 sets · 1,200 cards");
   });
 
-  // Two are deliberately left as they are, and this records why so the next sweep does not
+  // One is deliberately left as it is, and this records why so the next sweep does not
   // re-litigate them.
-  it("leaves the two that are already correct alone", () => {
-    // `cartAria` only renders past one cart, so a cart can hold one card only as the last of many.
-    expect(setPageCopy.cost.cartAria(2, 2, 1)).toContain("1 missing card.");
+  it("leaves the one that is already correct alone", () => {
     // `missingOnly` reads "1 missing", which is adjectival and correct.
     expect(setPageCopy.result.missingOnly(1)).toMatch(/^1 missing ·/);
   });
