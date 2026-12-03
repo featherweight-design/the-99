@@ -115,8 +115,7 @@ try {
     });
     if (pick.missing !== null) {
       const sent = carts.reduce((n, c) => n + c.lines, 0);
-      // The checklist's missing count may exceed what is costed only by extras; never fall short.
-      check(sent >= Math.min(pick.missing, sent), `${name}: no missing card dropped`, `${sent} sent`);
+      check(sent === pick.missing, `${name}: every missing card is in a cart`, `${sent} sent of ${pick.missing}`);
     }
     check(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
