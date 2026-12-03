@@ -9,6 +9,7 @@ import { resolveTheme } from "../lib/theme/server";
 import { preconnect, preload } from "react-dom";
 import { MANA_SPRITE_PATH } from "../lib/cards/mana-sprite";
 import { ZoneCookie } from "../components/zone-cookie";
+import { FieldInView } from "../components/ui/field-in-view-mount";
 import { ServiceWorker } from "../components/shell/service-worker";
 import { HomeUnderneath } from "../components/shell/home-underneath";
 import { Analytics } from "../components/shell/analytics";
@@ -79,6 +80,7 @@ export default async function RootLayout({
           <Shell theme={theme}>{children}</Shell>
           <ServiceWorker />
           <ZoneCookie />
+          <FieldInView />
           <Analytics />
           {/* Reloads a tab left a deployment behind (`skew-guard.tsx`); the id is this document's own build. */}
           <SkewGuard deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} />
