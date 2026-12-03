@@ -38,6 +38,7 @@ import { readSyncBase } from "./sync-base";
 import { addedFor, dateOf, fileArrival, handArrival, restoredAdded, type Arrival } from "./added-at";
 import { sweepCollectedIn } from "../wishlist/collected";
 import { afterCommit } from "../feed/after-commit";
+import { analyzeCollectionItems, refreshCollectionStats } from "./refresh-stats";
 import { trackFunnel } from "../analytics/funnel";
 import { comboDeltaIn, comboWatchIn, noticeCombos, type ComboDelta } from "../feed/combo-writer";
 /** Entries older than this are hidden from history and pruned on the player's next write. */
@@ -1278,6 +1279,12 @@ export async function applyCollectionChange(
         ...(syncPreview ? { sync: syncPreview.counts } : {}),
       };
     });
+    // A bulk write leaves the planner's statistics behind the rows (R1): refresh before any reader rebuilds.
+    // A replace rewrites the whole collection, whatever its size; the other kinds write the entry's rows.
+    if (result.status === "applied" && !opts.dryRun) {
+      if (change.kind === "replace") await analyzeCollectionItems();
+      else await refreshCollectionStats(result.entry.rows.length);
+    }
     // Assigned inside the transaction's callback, which narrowing cannot see.
     const delta = combos as ComboDelta | null;
     if (delta) await afterCommit("combo notice", () => noticeCombos(db, userId, delta));
