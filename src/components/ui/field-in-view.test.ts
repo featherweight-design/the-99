@@ -100,6 +100,19 @@ describe("nudgeFieldIntoView", () => {
 });
 
 describe("watchFocusedFields", () => {
+  it("nudges at once on focus when the field is already under the scroller's edge", () => {
+    stubViewport(0, 500);
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    const { body, input } = tree({ scroller: { top: 100, bottom: 300 }, field: { top: 280, bottom: 330 } });
+    const stop = watchFocusedFields(document);
+    try {
+      input.focus();
+      expect(body.scrollTop).toBe(330 - (300 - FIELD_MARGIN));
+    } finally {
+      stop();
+    }
+  });
+
   it("nudges on focus and again when the visual viewport shrinks, and stops once the field blurs", () => {
     const vv = stubViewport(0, 500);
     vi.stubGlobal("requestAnimationFrame", (fn: () => void) => {
@@ -108,6 +121,7 @@ describe("watchFocusedFields", () => {
     });
     const { body, input } = tree({ scroller: { top: 100, bottom: 300 }, field: { top: 150, bottom: 190 } });
     const stop = watchFocusedFields(document);
+    const removed = vi.spyOn(vv, "removeEventListener");
     try {
       input.focus();
       expect(body.scrollTop).toBe(0);
@@ -117,6 +131,7 @@ describe("watchFocusedFields", () => {
       expect(body.scrollTop).toBe(190 - (200 - FIELD_MARGIN));
       // Blurred, a later resize moves nothing.
       input.blur();
+      expect(removed).toHaveBeenCalledWith("resize", expect.any(Function));
       const before = body.scrollTop;
       vv.height = 100;
       vv.dispatchEvent(new Event("resize"));
