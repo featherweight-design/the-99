@@ -162,7 +162,7 @@ describe("the other-ways press", () => {
     await mount(tools(<Press standIn />));
     const press = screen.getByTestId("other-ways");
     expect(press.getAttribute("aria-label")).toBe(STAND_IN_ARIA);
-    expect(press.textContent).toContain("⇄");
+    expect(within(press).getByTestId("standin-glyph")).toBeInTheDocument();
     expect(within(press).queryByTestId("spare-glyph")).toBeNull();
   });
 
@@ -171,7 +171,7 @@ describe("the other-ways press", () => {
     await mount(tools(<Press />));
     const press = screen.getByTestId("other-ways");
     expect(press.getAttribute("aria-label")).toBe(spareCopy.markerAria("Polyraptor"));
-    expect(press.textContent).not.toContain("⇄");
+    expect(within(press).queryByTestId("standin-glyph")).toBeNull();
     expect(within(press).getByTestId("spare-glyph")).toBeInTheDocument();
   });
 
@@ -180,7 +180,7 @@ describe("the other-ways press", () => {
     await mount(tools(<Press standIn />));
     const press = screen.getByTestId("other-ways");
     expect(press.getAttribute("aria-label")).toBe(spareCopy.pressBothAria("Polyraptor", "$10"));
-    const swap = within(press).getByText("⇄");
+    const swap = within(press).getByTestId("standin-glyph");
     expect(swap.compareDocumentPosition(within(press).getByTestId("spare-glyph")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

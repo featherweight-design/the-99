@@ -31,7 +31,7 @@ export function StandInLimit({
   countInBox?: boolean;
   open?: boolean;
   onClose?: () => void;
-  /** 8.4 R3: drawn inside the To buy box's Over cell, in place of the button that opened it (Hugh, 2026-12-02: edit in place). */
+  /** 8.4 R3: drawn inside the To buy box's Price limit cell, in place of the button that opened it (Hugh, 2026-12-02: edit in place). */
   inCell?: boolean;
 }) {
   const tools = useSwapTools();
@@ -44,7 +44,7 @@ export function StandInLimit({
   const errorId = useId();
 
   if (!tools || shoppingCount === 0) return null;
-  // The box edits in its own Over cell now; the line under the box is only for a deck the box does not draw.
+  // The box edits in its own Price limit cell now; the line under the box is only for a deck the box does not draw.
   if (countInBox && !inCell) return null;
   const figure = formatLimit(tools.limitCents);
   // With the box drawing the figure, the line is the editor and nothing else, shown while the box's link has it open.

@@ -1825,7 +1825,7 @@ describe("DecklistRow, the other-ways press", () => {
     await withSpares(<DecklistRow deckId="d1" card={missing(500)} inShopping newestAsOf={asOf} />);
     const press = screen.getByTestId("other-ways");
     expect(press.getAttribute("aria-label")).toBe(spareCopy.markerAria("Sol Ring"));
-    expect(press.textContent).not.toContain("⇄");
+    expect(within(press).queryByTestId("standin-glyph")).toBeNull();
   });
 
   it("draws no press on an All row at any width: it is a buying control, and buying is Shopping's (L2)", async () => {
@@ -1855,7 +1855,7 @@ describe("DecklistRow, the other-ways press", () => {
 
   it("offers no ⇄ on an All row over the limit: stand-ins open from Shopping alone", async () => {
     await withSpares(<DecklistRow deckId="d1" card={missing(1500)} newestAsOf={asOf} />);
-    expect(screen.queryByText("⇄")).toBeNull();
+    expect(screen.queryByTestId("standin-glyph")).toBeNull();
   });
 
   it("opens the spares-only modal with the swap tools off", async () => {
