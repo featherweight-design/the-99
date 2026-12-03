@@ -26,12 +26,13 @@ const card = { oracleId: "o", name: "Sol Ring", imageUri: null };
 const onReopen = vi.fn();
 const onDone = vi.fn();
 const onPrepare = vi.fn(async () => {});
+const onRefresh = vi.fn();
 
-const mount = () => render(<EditCopiesHost card={card} onPrepare={onPrepare} onReopen={onReopen} onDone={onDone} />);
+const mount = () => render(<EditCopiesHost card={card} onPrepare={onPrepare} onReopen={onReopen} onRefresh={onRefresh} onDone={onDone} />);
 const close = (res: EditResult) => act(async () => sheetClose(res));
 
 beforeEach(() => {
-  for (const f of [settle, onReopen, onDone, onPrepare, announce, arm, saved]) f.mockClear();
+  for (const f of [settle, onReopen, onDone, onPrepare, onRefresh, announce, arm, saved]) f.mockClear();
   settle.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -99,5 +100,45 @@ describe("the Edit copies host", () => {
     expect(onReopen).not.toHaveBeenCalled();
     expect(announce).toHaveBeenCalled(); // the write DID commit
     expect(onDone).toHaveBeenCalled();
+  });
+
+  describe("an optimistic save (3.12)", () => {
+    const optimistic = (send: () => Promise<{ k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" }>) =>
+      ({ saved: null, optimistic: { total: 6, held: 5, send } }) satisfies EditResult;
+
+    it("closes the sheet and reopens the card with the change before the request answers", async () => {
+      mount();
+      let answer: (o: { k: "applied"; entryId: string }) => void = () => {};
+      const send = vi.fn(() => new Promise<{ k: "applied"; entryId: string }>((resolve) => void (answer = resolve)));
+      await close(optimistic(send));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(onReopen).toHaveBeenCalledWith(1);
+      expect(announce).not.toHaveBeenCalled();
+      expect(onDone).not.toHaveBeenCalled();
+      await act(async () => answer({ k: "applied", entryId: "e9" }));
+      expect(announce).toHaveBeenCalledWith({ entryId: "e9", removed: false, text: c.saved("Sol Ring", 6) });
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
+    it("says so and re-reads the card when the write fails", async () => {
+      mount();
+      await close(optimistic(async () => ({ k: "failed" })));
+      expect(announce).toHaveBeenCalledWith({ entryId: "", removed: false, done: true, text: c.failed });
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("says the copies changed elsewhere on a stale answer", async () => {
+      mount();
+      await close(optimistic(async () => ({ k: "stale" })));
+      expect(announce).toHaveBeenCalledWith({ entryId: "", removed: false, done: true, text: c.stale });
+    });
+
+    it("says nothing and reads nothing when the save changed nothing", async () => {
+      mount();
+      await close(optimistic(async () => ({ k: "unchanged" })));
+      expect(announce).not.toHaveBeenCalled();
+      expect(onRefresh).not.toHaveBeenCalled();
+    });
   });
 });

@@ -85,8 +85,11 @@ describe("Edit copies, at rest", () => {
     fireEvent.click((await screen.findAllByRole("radio"))[0]);
     edit.mockResolvedValue({ applied: { id: "e" } });
     await press(save());
+    // A save that lowers nothing hands its write to the host and closes at once (3.12): the sheet sends nothing itself.
+    expect(edit).not.toHaveBeenCalled();
+    const { optimistic } = onClose.mock.calls[0][0];
+    await optimistic.send();
     expect(edit.mock.calls[0][3]).toEqual([]);
-    expect(onClose).toHaveBeenCalled();
   });
 
   it("says so when the holdings cannot be read, and reads again on Try again", async () => {
@@ -191,9 +194,10 @@ describe("Edit copies, a printing fixed by re-picking", () => {
     expect(screen.getByText((_c, el) => el?.tagName === "SPAN" && el.textContent === `${c.was("SLD · #1512")} · ${c.goesWith(1)}` && el.children.length === 2)).toBeTruthy();
     edit.mockResolvedValue({ applied: { id: "e" } });
     await press(save());
+    expect(onClose).toHaveBeenCalled();
+    await onClose.mock.calls[0][0].optimistic.send();
     expect(edit).toHaveBeenCalledTimes(1);
     expect(edit.mock.calls[0][1]).toHaveLength(2);
-    expect(onClose).toHaveBeenCalled();
   });
 });
 
