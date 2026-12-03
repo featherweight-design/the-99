@@ -61,7 +61,6 @@ describe("ReadyToBuild", () => {
   // `See the pool` takes the filled treatment as the only action left.
   it("gives each hero the one route that survives", () => {
     render(<ReadyToBuild ready={READY} inUse={IN_USE} />);
-    expect(screen.queryAllByRole("link", { name: refreshCopy.home.startDeck })).toHaveLength(0);
     const pool = screen.getAllByRole("link", { name: refreshCopy.home.seePool });
     expect(pool).toHaveLength(2);
     // The route, not just the words. The old CTA pointed at

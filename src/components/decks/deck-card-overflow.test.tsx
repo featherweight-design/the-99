@@ -381,7 +381,6 @@ describe("DeckCardOverflow · Export", () => {
     commanderPrinting: {},
     partnerPrinting: null,
     decklistCards: [{ name: "Sol Ring", quantity: 1 }],
-    shoppingCards: [],
   };
 
   it("reads the deck's export on the press and opens the deck page's own dialog", async () => {

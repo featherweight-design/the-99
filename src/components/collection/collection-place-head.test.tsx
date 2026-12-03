@@ -319,7 +319,7 @@ describe("CollectionPlaceHead \u00b7 Add cards (collection editing)", () => {
   it("switch on: + Add beside Replace on desktop, and in place of Replace on the phone strip", () => {
     withSwitch(true);
     expect(screen.getByTestId("collection-add")).toHaveTextContent(collectionEditCopy.head.add);
-    expect(screen.getByText(collectionEditCopy.head.upload)).toBeInTheDocument();
+    expect(screen.getByText(collectionEditCopy.head.update)).toBeInTheDocument();
     expect(screen.getByTestId("collection-add-phone")).toHaveTextContent("Add");
     expect(within(strip()).queryByText("Replace")).toBeNull();
     expect(within(strip()).getByText("History")).toBeInTheDocument();

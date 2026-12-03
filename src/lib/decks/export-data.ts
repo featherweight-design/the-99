@@ -6,18 +6,6 @@ import { printedNameOf } from "../collection/browse";
 import { commanderExportName, type DecklistCard } from "./export-helpers";
 import type { DeckDetailCard } from "./grouping";
 import type { DeckCommander } from "./read";
-import { commanderShoppingRows, isShoppingCard } from "./shopping";
-
-/**
- * One Shopping row as the dialog draws it: the shipped read-only `DecklistRow`'s own card, cut to the fields
- * that row reads. The oracle id and the printing (set, number, art, foil) ride along so the row is the one
- * the deck page draws, not a name-keyed imitation of it.
- */
-export type ExportShoppingCard = Pick<
-  DeckDetailCard,
-  | "oracleId" | "name" | "typeLine" | "cardTypeGroup" | "role" | "cmc" | "owned" | "quantity" | "auto"
-  | "printedName" | "printedSetCode" | "printedCollectorNumber" | "printedFoil" | "manaCost" | "imageUri"
->;
 
 export type DeckExportData = {
   commanderName: string;
@@ -25,7 +13,6 @@ export type DeckExportData = {
   commanderPrinting: { setCode?: string; collectorNumber?: string };
   partnerPrinting: { setCode?: string; collectorNumber?: string } | null;
   decklistCards: DecklistCard[];
-  shoppingCards: ExportShoppingCard[];
 };
 
 export function deckExportData(
@@ -60,32 +47,6 @@ export function deckExportData(
       collectorNumber: c.printedCollectorNumber ?? undefined,
       // The deck view's own group, so the export's type sections are the ones it draws.
       typeGroup: c.cardTypeGroup,
-    })),
-    // The Shopping filter's own predicate, not a second `!owned` list.
-    // The two diverged: this one carried the unowned basics the filter
-    // refuses to show and dropped the spoken-for cards it puts front
-    // and centre, so the buy link under it bought a basket the player
-    // never saw.
-    // The commanders first, as the list draws them (H28).
-    shoppingCards: [
-      ...commanderShoppingRows(commander, partner, cards),
-      ...cards.filter(isShoppingCard),
-    ].map((c) => ({
-      oracleId: c.oracleId,
-      name: c.name,
-      typeLine: c.typeLine,
-      cardTypeGroup: c.cardTypeGroup,
-      role: c.role,
-      cmc: c.cmc,
-      owned: c.owned,
-      quantity: c.quantity,
-      auto: c.auto,
-      printedName: c.printedName,
-      printedSetCode: c.printedSetCode,
-      printedCollectorNumber: c.printedCollectorNumber,
-      printedFoil: c.printedFoil,
-      manaCost: c.manaCost,
-      imageUri: c.imageUri,
     })),
   };
 }

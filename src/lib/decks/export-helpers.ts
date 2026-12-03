@@ -116,19 +116,6 @@ export function buildDecklistText(args: {
   ].join("\n");
 }
 
-/**
- * Assemble the shopping list text: names only, one per line.
- *
- * Deliberately NOT the decklist's `Name (SET) CN` form. #330 ruled that we
- * recommend an oracle card and let the player choose the printing on Mana
- * Pool's all-printings grid — `manapoolCardUrl` is keyed on the oracle name for
- * the same reason. Pinning a printing on a list of cards the player is about to
- * *buy* would quote them the priciest one.
- */
-export function buildShoppingText(cards: { name: string }[]): string {
-  return cards.map((c) => c.name).join("\n");
-}
-
 /** Deck names are user-controlled — strip path separators, OS-reserved and control characters. */
 function sanitizeFilename(name: string): string {
   const cleaned = name.replace(/[\/\\:*?"<>|\u0000-\u001F]/g, "-")
@@ -147,11 +134,4 @@ function sanitizeFilename(name: string): string {
  */
 export function decklistFilename(deckName: string): string {
   return `${sanitizeFilename(deckName)}.txt`;
-}
-
-/**
- * Filename for the shopping list download.
- */
-export function shoppingFilename(deckName: string): string {
-  return `${sanitizeFilename(deckName)} — shopping.txt`;
 }
