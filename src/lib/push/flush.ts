@@ -124,7 +124,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
     await q.execute(sql`
       update ${pushOutbox} set payload = payload || jsonb_build_object('results',
         coalesce(payload->'results', '{}'::jsonb) || jsonb_build_object(${deviceId}::text, ${status}::int))
-      where id in (${sql.join(rowIds.map((id) => sql`${id}`), sql`, `)})`).catch(() => undefined);
+      where id in (${sql.join(rowIds.map((id) => sql`${id}`), sql`, `)})`).catch(() => console.error("[push-flush] a send result could not be recorded"));
   };
 
   const settle = async (ids: string[], reason: string) => {
@@ -175,7 +175,6 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
         let allOk = true;
         for (const s of plan.sends) {
           const result = await send({ endpoint: device.endpoint, p256dh: device.p256dh, auth: device.auth }, payloadFor(s.message), config);
-          await recordResult(s.rowIds, device.id, result.status);
           if (result.ok) {
             report.sent += 1;
             // Recorded in the database AT ONCE, before anything else can throw: a later send or a bookkeeping write failing must
@@ -185,9 +184,12 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
               await markDone(id, [device.id]);
               recorded.get(id)!.add(device.id);
             }
+            // After the delivery is recorded, never before it: the diagnostic must not widen the window a duplicate send fits in.
+            await recordResult(s.rowIds, device.id, result.status);
             await q.update(pushSubscriptions).set({ lastOkAt: now }).where(eq(pushSubscriptions.id, device.id)).catch(() => undefined);
           } else if (result.gone) {
             report.gone += 1;
+            await recordResult(s.rowIds, device.id, result.status);
             // Never the endpoint (a capability URL): the device id and the status the push service gave.
             console.warn(`[push-flush] device ${device.id} deleted: push service answered ${result.status}`);
             await q.delete(pushSubscriptions).where(eq(pushSubscriptions.id, device.id));
@@ -195,6 +197,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
             break;
           } else {
             report.failed += 1;
+            await recordResult(s.rowIds, device.id, result.status);
             allOk = false;
             break;
           }
