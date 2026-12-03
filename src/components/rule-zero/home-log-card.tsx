@@ -22,7 +22,7 @@ import { trackerCopy } from "../../lib/copy/tracker";
 import { quickLogHref } from "../../lib/games/landing";
 import { joinNames, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
 import { logGameHref } from "../../lib/rule-zero/table-view";
-import { isTracked, type HomeLogEntry, type HomeLogGame, type TrackedLogGame } from "../../lib/social/rule-zero-log-home";
+import type { HomeLogEntry, HomeLogGame, TrackedLogGame } from "../../lib/social/rule-zero-log-home";
 import { clockTime, gameDay, monthDay } from "../../lib/social/when";
 import { ordinal } from "../../lib/tracker/result";
 import type { PlaySeat } from "../../lib/tracker/seat";
@@ -37,6 +37,9 @@ const last = trackerCopy.table;
 const DAY_MS = 86_400_000;
 /** Up to four rows draw; a fifth game is behind `Show N more` (board H2: four in a week is the realistic top). */
 const ROWS = 4;
+
+/** A tracker game carries a seat count; a friends table's game carries its seats. (Not imported from the reader: it pulls the database into the client.) */
+const isTracked = (g: HomeLogEntry): g is TrackedLogGame => "seatCount" in g;
 
 const keyOf = (g: HomeLogEntry) => (isTracked(g) ? `t:${g.gameMs}` : `${g.tableId}:${g.gameMs}`);
 

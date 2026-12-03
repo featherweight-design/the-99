@@ -11,7 +11,7 @@
 //   - Start opens the board, and a reload opens the held game, not the sheet. The game is kept under `play.<marker>`
 //     in the tracker's prefix, a key that names no account, and a guest's name never leaves the browser (no request
 //     body carries it).
-// That walk writes nothing to the database but the player's own tracker game when one ends (4.6 PR 1): the game lives in the browser. Local dev server only. It opens /play as
+// That walk writes nothing to the database but the player's own tracker game when one ends (4.6 PR 1), its log and its hide (PR 3: the Game to log card on Home), so it runs on a scratch branch: the game lives in the browser. Local dev server only. It opens /play as
 // Track a game on `PLAY_DECK_ID` (one of the signed-in account's decks) does, so the viewer's seat has a deck to log to.
 // The entry walk (#3564, #3565, #3567), also browser-only, then checks:
 //   - the viewer's tile draws the signature card (or initials) from Track a game and Home's Start alike, never a deck's
@@ -208,7 +208,7 @@ async function walk(browser, width) {
     await result.waitFor({ timeout: 30_000 });
     const log = result.getByTestId("result-log");
     const href = (await log.getAttribute("href")) ?? "";
-    report(L("the result's Log this game carries the player count and a win"), ended === 3 && /^\/decks\/[^/?]+\?tab=games&players=4&result=win$/.test(href), href);
+    report(L("the result's Log this game carries the player count and a win"), ended === 3 && /^\/decks\/[^/?]+\?tab=games&players=4&result=win(&tracked=\d+)?$/.test(href), href);
     await log.click();
     await page.waitForURL(/\/decks\//, { timeout: 60_000 });
     const resultGroup = page.locator("[role='radiogroup'][aria-labelledby='game-result-label']");
@@ -484,6 +484,49 @@ async function entryWalk(browser, width) {
     report(L("Start a new game sets the device's game aside"), (await held(page)) === null);
     await page.getByTestId("who-tiles").waitFor({ timeout: 10_000 }).catch(() => {});
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-new-game-${width.label}.png` });
+
+    // Game start (4.6) PR 3: the kept game is on Home as a Game to log card (two or more start collapsed, so open it);
+    // Log carries its id, the ✕ hides a tracker game with an Undo, and saving the log takes that game off the card.
+    await go("/");
+    const card = page.getByTestId("home-log-card");
+    const onHome = await card.first().waitFor({ timeout: 60_000 }).then(() => true, () => false);
+    report(L("the kept game draws a Game to log card on Home"), onHome);
+    const expand = page.getByTestId("home-log-expand");
+    const opened = async () => {
+      if ((await expand.count()) > 0) await expand.click();
+      await page.getByTestId("home-log-hide").first().waitFor({ timeout: 15_000 });
+    };
+    await opened();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-home-card-${width.label}.png` });
+    const links = page.locator("[data-testid='home-log-open'], [data-testid='home-log-row'] a");
+    const href = (await links.count()) > 0 ? await links.first().getAttribute("href") : null;
+    const gameId = href?.match(/[?&]tracked=(\d+)/)?.[1] ?? null;
+    report(L("Log opens the deck's Games tab with the game's id"), !!gameId && href.includes(`/decks/${DECK}`), String(href));
+    const hides = page.getByTestId("home-log-hide");
+    const before = await hides.count();
+    await hides.first().click();
+    const undo = page.getByRole("button", { name: "Undo" });
+    report(L("the ✕ hides the tracker game and offers Undo"), await undo.waitFor({ timeout: 15_000 }).then(() => true, () => false));
+    await undo.click();
+    await page.waitForTimeout(1500);
+    report(L("Undo brings the game back"), (await hides.count()) === before);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await card.first().waitFor({ timeout: 60_000 });
+    await opened();
+    report(L("an undone hide survives a reload"), (await hides.count()) === before);
+    await links.first().click();
+    await page.waitForURL(/\/decks\//, { timeout: 60_000 });
+    const save = page.getByRole("button", { name: "Save this game" });
+    await save.waitFor({ timeout: 60_000 });
+    await save.click();
+    await page.getByTestId("log-from").waitFor({ state: "detached", timeout: 30_000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    await go("/");
+    await page.waitForLoadState("domcontentloaded");
+    await page.waitForTimeout(2500);
+    if ((await expand.count()) > 0) await expand.click().catch(() => {});
+    const still = await page.locator(`a[href*='tracked=${gameId}']`).count();
+    report(L("after the log is saved, that game is gone from Home"), still === 0, `${still} link(s) still carry ${gameId}`);
 
     // #3567, with Log: kept until Log is pressed, then Home's Start is fresh.
     await page.evaluate(() => localStorage.clear());

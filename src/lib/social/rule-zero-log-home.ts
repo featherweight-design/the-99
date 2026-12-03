@@ -41,8 +41,6 @@ export type TrackedLogGame = {
 /** A row of Home's card: a game at a friends table, or a tracker game with none. */
 export type HomeLogEntry = HomeLogGame | TrackedLogGame;
 
-export const isTracked = (g: HomeLogEntry): g is TrackedLogGame => "seatCount" in g;
-
 /** How many tables one read draws: a week of weekly nights is one or two, so this only bounds a stuffed fixture. */
 const TABLES_CAP = 12;
 
