@@ -14,9 +14,9 @@ export type Roll = { kind: DieKind; values: readonly number[]; k: number };
 /** How long the coin turns (P1 `cA`/`cB`); the result lands as it settles. */
 const COIN_MS = 1150;
 
-/** The coin's side on a phone and on a tablet; the readout sits clear of it by `READOUT_GAP`. */
+/** The coin's side on a phone and on a tablet. The readout starts one coin side below the coin's centre, `READOUT_GAP` past the landing ring at its widest (166% of the coin, grown 1.2 times: one coin side across its radius). */
 const COIN_PX = { phone: 72, tablet: 120 } as const;
-const READOUT_GAP = 16;
+const READOUT_GAP = 8;
 
 /**
  * `label` names the throw for a screen reader and the tap that repeats it ("Rolled a 4. Tap to roll again"); `onAgain`
@@ -94,10 +94,10 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
       ) : null}
       {done ? (
         // Centred on the screen, whichever way the device lies: it never sits at one player's edge. Under the coin it sits
-        // just below it (the coin is thrown at 38%), so the two never overlap.
+        // below the coin and the ring that lands under it (the coin is thrown at 38%).
         <div
           className={`pointer-events-none fixed inset-x-0 z-[70] flex flex-col items-center gap-3 px-4 ${roll.kind === "coin" ? "" : "top-1/2 -translate-y-1/2"}`}
-          style={roll.kind === "coin" ? { top: `calc(38% + ${coinPx / 2 + READOUT_GAP}px)` } : undefined}
+          style={roll.kind === "coin" ? { top: `calc(38% + ${coinPx + READOUT_GAP}px)` } : undefined}
         >
           <div key={roll.k} className="pointer-events-auto flex flex-col items-center gap-3 motion-safe:animate-[sheet-in_.25s_ease-out]">{children}</div>
         </div>
