@@ -232,6 +232,36 @@ describe("POST /api/clerk-webhook", () => {
       expect(spend).not.toHaveBeenCalled();
     });
 
+    describe("every welcome skip is observable", () => {
+      // A verified primary address and a usable key, so the only warnings are the ones the skip reason itself raises.
+      const withMailbox = () => {
+        vi.stubEnv("SENTRY_USER_HASH_KEY", "k".repeat(40));
+        vi.stubEnv("ANON_KEY_SALT", "");
+        return created({}, { email_addresses: [{ id: "idn_1", email_address: "a@example.com", verification: { status: "verified" } }], primary_email_address_id: "idn_1" });
+      };
+      it("logs the reason of every outcome and warns, with the reason as a tag and no value, on alias and expired only", async () => {
+        const info = vi.spyOn(console, "info").mockImplementation(() => {});
+        verify.mockResolvedValue(withMailbox());
+        for (const reason of ["switch", "deleted", "already", "alias", "expired", "unclaimable"] as const) {
+          grant.mockResolvedValueOnce({ granted: false, reason });
+          expect((await POST(req())).status).toBe(200);
+          expect(info).toHaveBeenCalledWith(`[clerk-webhook] user.created: welcome skipped reason=${reason}`);
+        }
+        expect(warn.mock.calls.map((c) => c.slice(0, 3))).toEqual([
+          ["clerk-webhook:welcome-alias", expect.any(String), { reason: "alias" }],
+          ["clerk-webhook:welcome-expired", expect.any(String), { reason: "expired" }],
+        ]);
+      });
+
+      it("logs a grant as granted and warns of nothing", async () => {
+        const info = vi.spyOn(console, "info").mockImplementation(() => {});
+        verify.mockResolvedValue(withMailbox());
+        await POST(req());
+        expect(info).toHaveBeenCalledWith("[clerk-webhook] user.created: welcome granted");
+        expect(warn).not.toHaveBeenCalled();
+      });
+    });
+
     describe("one welcome lot per mailbox", () => {
       const KEY = "k".repeat(40);
       const withEmail = (address: string, status = "verified") => ({

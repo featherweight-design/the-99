@@ -105,7 +105,13 @@ async function handleCreated(data: { id?: unknown; created_at?: unknown; first_n
     if (!email) captureServerWarning("clerk-webhook:welcome-email", "no verified primary email on user.created: no welcome lot granted");
     else if (!emailHash) captureServerWarning("clerk-webhook:welcome-key", "welcome claim key missing or too short: no welcome lot granted");
     const result = await grantWelcome(data.id, created, await resolveFlagsStrict(data.id), emailHash);
-    console.info(`[clerk-webhook] user.created: welcome ${result.granted ? "granted" : result.reason}`);
+    // One structured line per outcome, the reason only (never an address, hash or id), so a skipped grant is countable in the logs.
+    console.info(`[clerk-webhook] user.created: welcome ${result.granted ? "granted" : `skipped reason=${result.reason}`}`);
+    // `switch`, `already` and `deleted` are expected. The rest mean a new account got no lot for a reason someone should be able to count:
+    // `alias` (its mailbox was claimed), `expired` (a user.created older than the lot's 30 days), `unclaimable` (no address or key, warned above).
+    if (!result.granted && (result.reason === "alias" || result.reason === "expired")) {
+      captureServerWarning(`clerk-webhook:welcome-${result.reason}`, `welcome lot skipped on user.created: ${result.reason}`, { reason: result.reason });
+    }
   } catch (error) {
     console.error("[clerk-webhook] user.created: welcome grant failed");
     captureServerError("clerk-webhook:welcome", error);
