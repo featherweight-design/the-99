@@ -323,6 +323,10 @@ export const trackerCopy = {
     resume: "Resume",
     whoSub: "Pick your friends, or add anyone else by name. The tracker seats 2 to 6.",
     guestPromptSub: "Seat them by name.",
+    // Game start handoff, row 1 and board W1 (verbatim): the pod chips above the tiles.
+    podLabel: "Play as a pod",
+    podNote: (pod: Name): PersonParts => personText`Seats the pod and plays at ${pod}’s Rule 0 table, so the pod picks decks there.`,
+    podNext: "Next: the table",
     guestField: "Their name",
     guestSeat: "Seat them",
     guestTag: "guest",
