@@ -1221,8 +1221,16 @@ export function CardDetailProvider({
   const editedId = editing?.card.oracleId ?? null;
   const editedSiblings = editing?.siblings;
   const prepared = useRef(false);
-  const reopenEdited = useCallback(() => {
+  const reopenEdited = useCallback((ownedDelta?: number) => {
     if (editedId === null) return;
+    if (ownedDelta !== undefined) {
+      // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
+      // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
+      const hit = cache.current.get(editedId);
+      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta) });
+      open(editedId, editedSiblings, undefined, { opener: null });
+      return;
+    }
     // Dropped without a re-read: the card is read again by the open below, after the write. Not when `prepareEdited` already did
     // both, which would drop the entry it just filed.
     if (!prepared.current) evict(editedId, { reread: false });
@@ -1230,6 +1238,9 @@ export function CardDetailProvider({
     // `opener: null`: the control that held focus now is inside the edit sheet this reopens from, which is gone by the close.
     open(editedId, editedSiblings, undefined, { opener: null });
   }, [editedId, editedSiblings, evict, open]);
+  const refreshEdited = useCallback(() => {
+    if (editedId !== null) evict(editedId);
+  }, [editedId, evict]);
   const doneEditing = useCallback(() => setEditing(null), []);
 
   // The combo sheet's way back is its close: the sheet unmounts and its registration puts the card back.
@@ -1785,7 +1796,7 @@ export function CardDetailProvider({
       ) : null}
       {editing ? (
         <Suspense fallback={null}>
-          <EditCopiesHost key={editing.n} card={editing.card} onPrepare={prepareEdited} onReopen={reopenEdited} onDone={doneEditing} />
+          <EditCopiesHost key={editing.n} card={editing.card} onPrepare={prepareEdited} onReopen={reopenEdited} onRefresh={refreshEdited} onDone={doneEditing} />
         </Suspense>
       ) : null}
      </ChangeDoorContext.Provider>

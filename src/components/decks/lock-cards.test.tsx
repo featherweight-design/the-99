@@ -335,20 +335,20 @@ describe("DecklistRow's lock", () => {
     expect(lock.toggle).not.toHaveBeenCalled();
   });
 
-  it("draws a locked row's 14px mark left of the ✕ at both widths, as a mark and not a control", () => {
+  it("draws a locked row's lock where the ✕ was at both widths, as a mark and not a control (8.3)", () => {
     const lock = lockValue();
     const card = { ...sol, locked: true };
     renderRow(<DecklistRow deckId="d1" card={card} newestAsOf={null} />, lock);
     const mark = screen.getByTestId("row-lock-mark");
-    expect(mark.className).toContain("w-[14px]");
+    expect(mark.className).toContain("w-[26px]");
     // Both widths: no `md:hidden` or `hidden md:` on it.
     expect(mark.className).not.toMatch(/(^|\s)(md:hidden|hidden)(\s|$)/);
     expect(mark.closest("button")).toBeNull();
     expect(within(mark).getByTestId("lock-mark").dataset.lockState).toBe("closed");
     expect(within(mark).getByTestId("lock-mark").style.color).toBe("var(--fg-body)");
-    // The mark sits just left of the ✕, which stays at rest.
-    const remove = screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") });
-    expect(mark.nextElementSibling).toBe(remove);
+    // The lock stands in the ✕'s place: there is no ✕, and no message about it.
+    expect(screen.queryByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeNull();
+    expect(screen.queryByText(lockedCardsCopy.remove.refused)).toBeNull();
   });
 
   it("says the lock on the trigger's description, right after the availability word", () => {
@@ -479,8 +479,9 @@ describe("DeckCardTile's lock", () => {
     expect(chip).toBeGreaterThan(0);
     expect(children.indexOf(mark)).toBeGreaterThan(chip);
     expect(children.indexOf(facts)).toBeGreaterThan(children.indexOf(mark));
-    // The ✕ stays at rest.
-    expect(screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeInTheDocument();
+    // A locked tile has no ✕ (8.3): its column is an empty slot.
+    expect(screen.queryByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeNull();
+    expect(screen.getByTestId("tile-remove-slot")).toBeInTheDocument();
   });
 
   // F8: the fullest meta line (dot, a claimed chip, a count and three fact marks) keeps the lock.

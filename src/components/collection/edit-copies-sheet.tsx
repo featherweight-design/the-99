@@ -45,7 +45,14 @@ const r = collectionEditCopy.remove;
 /** What a sheet that wrote tells its host, so the host can reopen the card and offer Undo. */
 export type EditResult = {
   saved: { entryId: string; removed: boolean; total: number; copiesRemoved: number } | null;
+  /**
+   * A save that needs no confirmation (it lowers nothing and removes nothing) closes the sheet at once and hands the write to the
+   * host: `send` runs it in the background, and nothing waits on it. `total` and `held` are the card's copies after and before.
+   */
+  optimistic?: { total: number; held: number; send: () => Promise<OptimisticOutcome> };
 };
+
+export type OptimisticOutcome = { k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" };
 
 type Loaded = { choices: PrintingChoice[]; holdings: CardHolding[] };
 type Read = { k: "loading" } | { k: "failed" } | ({ k: "ready" } & Loaded);
@@ -223,12 +230,36 @@ export function EditCopiesSheet({
     const rows = diffRows(card.oracleId, holdings, lines, removing);
     const json = JSON.stringify(rows);
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
+    // `seen` is every holding the sheet drew, with its count: one added or changed elsewhere since
+    // (a holding this save never touches included) answers `stale`.
+    const seen = holdings.map((h) => ({
+      oracleId: card.oracleId, setCode: h.setCode, collectorNumber: h.collectorNumber, finish: h.finish, quantity: h.quantity, condition: h.condition,
+    }));
+    // Never make the reader wait on a write that cannot ask them anything: only a save that lowers or removes can come back with
+    // a question (`wouldShort`, `assignRefused`), so every other save goes back to the card at once and the host sends it.
+    if (!sum.lowers && !isRemoval && !confirmShort && !keep) {
+      const id = attempt.current.id;
+      onClose({
+        saved: null,
+        optimistic: {
+          total: sum.total,
+          held: sum.held,
+          send: async () => {
+            try {
+              const out = await editCollection(id, rows, undefined, seen);
+              if ("applied" in out) return { k: "applied", entryId: out.applied.id };
+              if ("unchanged" in out) return { k: "unchanged" };
+              if ("stale" in out) return { k: "stale" };
+            } catch (e) {
+              captureClientError("collection.edit-save", e);
+            }
+            return { k: "failed" };
+          },
+        },
+      });
+      return;
+    }
     try {
-      // `seen` is every holding the sheet drew, with its count: one added or changed elsewhere since
-      // (a holding this save never touches included) answers `stale`.
-      const seen = holdings.map((h) => ({
-        oracleId: card.oracleId, setCode: h.setCode, collectorNumber: h.collectorNumber, finish: h.finish, quantity: h.quantity, condition: h.condition,
-      }));
       const out = keep ? await editCollection(attempt.current.id, rows, confirmShort, seen, keep) : await editCollection(attempt.current.id, rows, confirmShort, seen);
       if ("applied" in out) {
         onClose({ saved: { entryId: out.applied.id, removed: isRemoval, total: sum.total, copiesRemoved: sum.held } });

@@ -15,7 +15,7 @@ import { settleCollectionWrite } from "../../app/collection/edit-actions";
 import type { EditCard } from "../../lib/collection/edit-lines";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
-import type { EditResult } from "./edit-copies-sheet";
+import type { EditResult, OptimisticOutcome } from "./edit-copies-sheet";
 import { announceCollectionSaved, announceEditToast, armEditToast } from "./edit-toast";
 
 const c = collectionEditCopy.copies;
@@ -25,13 +25,19 @@ export function EditCopiesHost({
   card,
   onPrepare,
   onReopen,
+  onRefresh,
   onDone,
 }: {
   card: EditCard;
   /** Reads the card again, resolving once it is filed: awaited while the sheet still shows `Saving…`, so the reopen is not a pause. */
   onPrepare: () => Promise<void>;
-  /** The card's details again, re-read: Save or Cancel on a card that is still owned. */
-  onReopen: () => void;
+  /**
+   * The card's details again: Save or Cancel on a card that is still owned, re-read. With `ownedDelta` (an optimistic save) it
+   * reopens at once from what is cached, its owned count moved by the delta, and `onRefresh` reads the truth when the write lands.
+   */
+  onReopen: (ownedDelta?: number) => void;
+  /** Reads the open card again, after an optimistic write settled or failed. */
+  onRefresh: () => void;
   /** Nothing is left to show. */
   onDone: () => void;
 }) {
@@ -70,11 +76,37 @@ export function EditCopiesHost({
     onDone();
   }
 
+  // The reader is back on the card before the request leaves. The change is drawn locally (the owned count), and what the server
+  // answers decides the rest: a toast with Undo when it wrote, a toast saying so when it did not, and the card re-read either way,
+  // which is the roll back. This host stays mounted until then so the card's reread has its edit to name.
+  async function optimisticSave(o: NonNullable<EditResult["optimistic"]>) {
+    setSheet(false);
+    onReopen(o.total - o.held);
+    const out: OptimisticOutcome = await o.send();
+    if (out.k === "applied") {
+      let fresh = false;
+      for (let attempt = 0; attempt < 3 && !fresh; attempt++) {
+        fresh = await settleCollectionWrite().then(() => true, () => false);
+      }
+      announceEditToast({ entryId: out.entryId, removed: false, text: c.saved(card.name, o.total) });
+    } else if (out.k === "stale") {
+      announceEditToast({ entryId: "", removed: false, done: true, text: c.stale });
+    } else if (out.k === "failed") {
+      announceEditToast({ entryId: "", removed: false, done: true, text: c.failed });
+    }
+    armEditToast();
+    announceCollectionSaved();
+    // An unchanged answer with nothing patched needs no re-read; one that follows a patched count does, to take the count back.
+    if (out.k !== "unchanged" || o.total !== o.held) onRefresh();
+    onDone();
+  }
+
   return sheet ? (
     <AddCardsSheet
       mode="edit"
       card={card}
       onClose={(result) => {
+        if (result.optimistic) return void optimisticSave(result.optimistic);
         if (result.saved) return void savedAndClosed(result.saved);
         setSheet(false);
         onReopen();
