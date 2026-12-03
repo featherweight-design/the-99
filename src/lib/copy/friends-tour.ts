@@ -23,12 +23,12 @@ export const friendsTourCopy = {
     add: {
       place: 'Friends',
       title: 'Friends join by link',
-      body: 'Send a friend link, or show its QR code at the table. Nobody can find you by name.',
+      body: 'Send a friend link or show this QR code at the table.',
     },
     requests: {
       place: 'Friends',
       title: 'What’s waiting on you',
-      body: 'When a friend asks for one of your spares or offers a trade, it lands here with its next step. An ask with no answer lapses after 14 days.',
+      body: 'When a friend asks for one of your spares or offers a trade, it lands here. No reply after 14 days cancels the request.',
       // Under the picture the stop carries while the box is empty (decision 25).
       picture: 'Waiting on you, once a friend asks',
       pictureAlt: 'Waiting on you, on a real account',
@@ -36,14 +36,14 @@ export const friendsTourCopy = {
     friends: {
       place: 'Friends',
       title: 'Your friends',
-      body: 'Each friend opens to their decks, wishlist and spares. The chips count their spares you want and your spares they want.',
+      body: 'View each of your friends\' decks, wishlist, and spares. Markers will show you which of their spares you want and vice versa.',
       picture: 'Your friends, once one joins',
       pictureAlt: 'Your friends, on a real account',
     },
     pods: {
       place: 'Friends',
-      title: 'The people you play with',
-      body: 'A pod is a group of friends you play with. Select one to share your spares with it, and open its Rule 0 check to compare everyone’s deck before a game.',
+      title: 'Your pods',
+      body: 'Pods are who you play and share your spares with. Start the Rule 0 check here and compare your decks before starting every game.',
       picture: 'A pod, once you make one',
       pictureAlt: 'A pod, on a real account',
     },
