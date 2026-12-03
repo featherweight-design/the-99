@@ -1,10 +1,12 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { db } from "../db";
 import { playerFeedback } from "../db/schema";
 import { currentUserId } from "../lib/auth";
 import { feedbackEnabled } from "../lib/feedback/flag";
+import { mailProblemReport } from "../lib/feedback/report-mail";
 import { deviceSummary, parseReport } from "../lib/feedback/report-rule";
 import { overAnonymousCeiling, overAnonymousLimit } from "../lib/rate/anon";
 import { enforceHit } from "../lib/rate/observe";
@@ -38,16 +40,18 @@ export async function sendProblemReport(input: {
   // after signing in (another tab) carries it anyway, so the source follows who is signed in NOW: an error code makes it `error`, else `about`.
   const source = report.source === "report" ? (report.digest ? "error" : "about") : report.source;
   if ((await enforceHit(userId, "feedback")) !== null) return { ok: false, reason: "limited" };
+  const device = deviceSummary((await headers()).get("user-agent"));
   await db.insert(playerFeedback).values({
     userId,
     kind: "problem",
     answers: { what: report.what, doing: report.doing },
     page: report.page,
-    device: deviceSummary((await headers()).get("user-agent")),
+    device,
     digest: report.digest,
     sentryEventId: report.sentryEventId,
     source,
   });
+  after(() => mailProblemReport(report, device, source));
   return { ok: true };
 }
 
@@ -69,15 +73,17 @@ async function sendSignedOutReport(input: ReportInput): Promise<ReportOutcome> {
   // Then the ceiling across every visitor, counted only for a visit its own caps let through.
   if (await overAnonymousCeiling("report-anon-all")) return { ok: false, reason: "limited" };
   if (await overAnonymousCeiling("report-anon-all-day")) return { ok: false, reason: "limited" };
+  const device = deviceSummary(h.get("user-agent"));
   await db.insert(playerFeedback).values({
     userId: null,
     kind: "problem",
     answers: { what: report.what, doing: report.doing },
     page: report.page,
-    device: deviceSummary(h.get("user-agent")),
+    device,
     digest: report.digest,
     sentryEventId: report.sentryEventId,
     source: "report",
   });
+  after(() => mailProblemReport(report, device, "report"));
   return { ok: true };
 }

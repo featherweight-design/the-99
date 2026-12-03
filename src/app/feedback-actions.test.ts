@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   headers: vi.fn(),
   values: vi.fn(),
   insert: vi.fn(),
+  mail: vi.fn(),
 }));
 import { deviceSummary } from "../lib/feedback/report-rule";
 vi.mock("../lib/auth", () => ({ currentUserId: m.currentUserId }));
@@ -22,6 +23,9 @@ vi.mock("../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
 vi.mock("../lib/rate/observe", () => ({ enforceHit: async (...a: unknown[]) => (await m.enforceHit(...a)) ?? null }));
 vi.mock("next/headers", () => ({ headers: m.headers }));
 vi.mock("../db", () => ({ db: { insert: m.insert } }));
+// The owner's mail runs after the response: the callback runs at once here, against a mock that sends nothing.
+vi.mock("next/server", () => ({ after: (run: () => unknown) => void run() }));
+vi.mock("../lib/feedback/report-mail", () => ({ mailProblemReport: m.mail }));
 
 import { sendProblemReport } from "./feedback-actions";
 
@@ -56,6 +60,9 @@ describe("sendProblemReport", () => {
       source: "error",
     });
     expect(m.enforceHit).toHaveBeenCalledWith("user_a", "feedback");
+    // One mail for the one saved report, carrying the stored device and source and no user id.
+    expect(m.mail).toHaveBeenCalledTimes(1);
+    expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({ what: "Blank page", page: "/decks/abc" }), "Chrome on Windows", "error");
   });
 
   it("refuses as limited, writing nothing, over the feedback rule", async () => {
@@ -63,6 +70,7 @@ describe("sendProblemReport", () => {
     const out = await sendProblemReport(input);
     expect(out).toEqual({ ok: false, reason: "limited" });
     expect(m.values).not.toHaveBeenCalled();
+    expect(m.mail).not.toHaveBeenCalled();
   });
 
   it("refuses, writing nothing, while the switch is off for the reader", async () => {
