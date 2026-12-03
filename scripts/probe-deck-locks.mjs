@@ -254,15 +254,14 @@ async function run() {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-mode-${label}.png` });
       await done.click();
       report(`${tag} · Done leaves the mode`, await lockButton.isVisible().catch(() => false), "");
-      // The locked row keeps its mark at rest, at both widths: a 14px mark just left of the card's
-      // own ✕, not a control (Hugh, 2026-09-25: the desktop hover shortcut and its slot are gone).
+      // The locked row draws its lock where the ✕ was (walkthrough 8.3), at both widths: the card has no Remove
+      // button at all, and the mark is not a control.
       const mark = await page.evaluate((name) => {
         const remove = [...document.querySelectorAll("main button")].find((b) => b.getAttribute("aria-label") === `Remove ${name}` && b.getBoundingClientRect().width > 0);
-        const el = remove?.previousElementSibling;
-        if (!el || el.getAttribute("data-testid") !== "row-lock-mark") return { drawn: false, before: el?.outerHTML.slice(0, 80) ?? null };
-        return { drawn: el.getBoundingClientRect().width > 0, width: Math.round(el.getBoundingClientRect().width), control: !!el.closest("button") };
+        const el = [...document.querySelectorAll("main [data-testid='row-lock-mark']")].find((m) => m.getBoundingClientRect().width > 0 && m.closest("[data-decklist-row]")?.textContent.includes(name));
+        return { removeDrawn: !!remove, drawn: !!el, width: el ? Math.round(el.getBoundingClientRect().width) : 0, control: !!el?.closest("button") };
       }, fx.plain.name);
-      report(`${tag} · the locked row keeps its mark at rest, left of its ✕`, !!mark?.drawn && mark.width === 14 && !mark.control, JSON.stringify(mark));
+      report(`${tag} · the locked row draws its lock where the ✕ was, and no ✕`, mark.drawn && !mark.removeDrawn && !mark.control, JSON.stringify(mark));
 
       // An UNLOCKED row carries nothing of the lock: no mark, no shortcut, and no empty slot before
       // its ✕, so it is the width it was before locks existed. Read on every drawn unlocked row.
@@ -295,17 +294,15 @@ async function run() {
       report(`${tag} · the receipt says the locked card stayed`, receipt > 0, `${receipt}`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-receipt-${label}.png` });
 
-      // 8.3: a locked card cannot be removed from the list; the card stays, its lock stays live.
-      await visible(onPage(page, `[aria-label="Remove ${fx.plain.name}"]`)).click();
-      await page.waitForTimeout(1200);
+      // 8.3: a locked card has no ✕ to press (its lock stands there), so nothing can remove it and nothing says why.
+      const noX = await onPage(page, `[aria-label="Remove ${fx.plain.name}"]`).count();
       const kept = await holds(fx.deckId, fx.plain.oracleId);
       const lock = await lockOf(fx.deckId, fx.plain.oracleId);
-      report(`${tag} · a locked card's ✕ is refused and the card stays locked (8.3)`, kept && lock?.removed_at === null,
-        `in deck ${kept}, lock ${lock ? `removed_at ${lock.removed_at}` : "none"}`);
+      report(`${tag} · a locked card has no ✕, stays in the deck and stays locked (8.3)`, noX === 0 && kept && lock?.removed_at === null,
+        `Remove buttons ${noX}, in deck ${kept}, lock ${lock ? `removed_at ${lock.removed_at}` : "none"}`);
 
       // The card view (Locked 4b): the mode is kept across List and Card, a tile's toggle locks its
-      // card, the tile keeps its mark at rest (never dropped from its meta line, F8), and the tile's
-      // ✕ is refused too.
+      // card, the tile keeps its mark at rest (never dropped from its meta line, F8), and a locked tile has no ✕.
       await lockButton.click();
       await visible(onPageRole(page, "button", /^Card view$/)).click();
       report(`${tag} · the mode is kept across List and Card`, await done.isVisible().catch(() => false), "");
@@ -358,12 +355,11 @@ async function run() {
       }, fx.crowded.name);
       report(`${tag} · the crowded line keeps its lock and slices no fact mark (F8)`, !!crowd && crowd.lockInside && crowd.sliced === 0 && crowd.glyphs > 0, JSON.stringify(crowd));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-card-rest-${label}.png` });
-      await visible(onPage(page, `[aria-label="Remove ${fx.tile.name}"]`)).click();
-      await page.waitForTimeout(1200);
+      const tileNoX = await onPage(page, `[aria-label="Remove ${fx.tile.name}"]`).count();
       const tileKept = await holds(fx.deckId, fx.tile.oracleId);
       const tileLock = await lockOf(fx.deckId, fx.tile.oracleId);
-      report(`${tag} · the tile's ✕ is refused and the card stays locked (8.3)`, tileKept && tileLock?.removed_at === null,
-        `in deck ${tileKept}, lock ${tileLock ? `removed_at ${tileLock.removed_at}` : "none"}`);
+      report(`${tag} · the tile has no ✕, stays in the deck and stays locked (8.3)`, tileNoX === 0 && tileKept && tileLock?.removed_at === null,
+        `Remove buttons ${tileNoX}, in deck ${tileKept}, lock ${tileLock ? `removed_at ${tileLock.removed_at}` : "none"}`);
       await visible(onPageRole(page, "button", /^List view$/)).click();
 
       // Shopping: Lock cards is absent.

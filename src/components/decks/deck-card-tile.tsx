@@ -208,15 +208,9 @@ export function DeckCardTile({
   // below agree on what "has a cost" means.
   const cost = hasFrontFaceCost(card.manaCost) ? card.manaCost : null;
 
-  // As the row: a locked card's ✕ is refused before anything is spent (8.3); the server refuses it too.
-  const [removeRefused, setRemoveRefused] = useState(false);
-  if (removeRefused && !locked) setRemoveRefused(false);
-
   function handleRemove() {
-    if (locked) {
-      setRemoveRefused(true);
-      return;
-    }
+    // As the row: a locked card draws a lock where the ✕ is (8.3), so nothing presses it; the server refuses a stale page's.
+    if (locked) return;
     const generation = markSlotSpent(card);
     run(
       async () => {
@@ -607,6 +601,10 @@ export function DeckCardTile({
                   <LockMark open={!locked} tone="mode" />
                 </span>
               </button>
+            ) : locked ? (
+            /* A locked card has no ✕ (8.3): its lock is the meta line's, so the column stays as wide and empty, and
+               nothing here is pressable or says a word. */
+            <span aria-hidden="true" className="flex-none self-stretch w-[44px] md:w-[32px]" data-testid="tile-remove-slot" />
             ) : (
             /* A full-height column rather than an item on the name line: this
                is the only way to remove a card in card view, so it takes the
@@ -643,7 +641,6 @@ export function DeckCardTile({
       {fromSpoken && <span id={fromDescriptionId} className="sr-only">{fromSpoken}</span>}
       {/* A refused lock reverts and says why here, under its tile, as the row does. */}
       {lockError && <MutationError message={lockError} />}
-      {removeRefused && <MutationError message={lockedCardsCopy.remove.refused} />}
     </li>
   );
 }

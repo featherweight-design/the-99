@@ -465,17 +465,11 @@ export function DecklistRow({
   if (availState === "over") rowEdges.push("inset 0 0 0 1px var(--avail-over-border)");
   if (ownedRing) rowEdges.push(OWNED_RING_EDGE);
 
-  // A press on a locked card's ✕ is refused here, before anything is spent or predicted away (8.3). The server
-  // refuses it too, for a page that drew the card unlocked.
-  const [removeRefused, setRemoveRefused] = useState(false);
-  if (removeRefused && !locked) setRemoveRefused(false);
-
   function handleRemove() {
     if (wiring === null) return reportMissingWiring("DecklistRow remove", true);
-    if (locked) {
-      setRemoveRefused(true);
-      return;
-    }
+    // A locked card draws a lock where the ✕ is (8.3), so there is nothing to press. The server refuses a remove of
+    // one too, for a page that drew the card unlocked, and the redraw shows the lock.
+    if (locked) return;
     // Outside `run`: the slot and its announcement are ordinary state, which
     // React holds for the length of an async transition. Inside, they would
     // land only once the server answered — after the window they exist for.
@@ -615,6 +609,18 @@ export function DecklistRow({
       {addPanelCopy.row.remove}
     </button>
   );
+
+  // A locked card's remove slot (walkthrough 8.3): the lock where the ✕ was, in the ✕'s own footprint, and not a
+  // control. No message: the lock says it. Outside Lock cards mode, whose toggle owns the slot.
+  const lockedSlot = (
+    <span
+      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
+      data-testid="row-lock-mark"
+    >
+      <LockMark title={lockedCardsCopy.mark.title} />
+    </span>
+  );
+  const removeSlot = locked ? lockedSlot : removeButton;
 
   return (
     // Wrapper keeps the row and any error message as a single grid item. A row an undo brought
@@ -868,16 +874,9 @@ export function DecklistRow({
           </span>
         )}
 
-        {/* THE LOCK MARK (Locked), left of the ✕, on a LOCKED row only and outside the mode. It is a
-            mark, not a control: Lock cards mode is the one way to set or clear a lock (Hugh, staging
-            walk 2026-09-25, overruling R2's decision 2, the desktop hover shortcut and the 22px slot it
-            reserved on every row). An unlocked row reserves nothing at either width. That slot also
-            widened every row's min-content, which is what pushed Shopping past the frame. */}
-        {locked && !lockMode && (
-          <span className="flex flex-none w-[14px] items-center justify-center" data-testid="row-lock-mark">
-            <LockMark title={lockedCardsCopy.mark.title} />
-          </span>
-        )}
+        {/* THE LOCK MARK (Locked) is the remove slot's own content on a LOCKED row outside the mode (`removeSlot`,
+            walkthrough 8.3): a mark, not a control. Lock cards mode is the one way to set or clear a lock (Hugh,
+            staging walk 2026-09-25). An unlocked row reserves nothing extra at either width. */}
 
         {/* In the mode the ✕ is a lock toggle: `aria-pressed` carries the state, and the name
             names the card. 26×22 on desktop; a 36px box in a 44px hit on the phone. Unlocked, an
@@ -927,10 +926,10 @@ export function DecklistRow({
           onType={basic.type}
           // A bare button in the −’s own place, so React keeps the focused node from 2 to 1; it takes the −’s 22px
           // on desktop (the ✕ elsewhere shrinks to its glyph) so nothing moves at 1.
-          atOne={removeButton}
+          atOne={removeSlot}
         />
         ) : (
-        removeButton
+        removeSlot
         )}
       </div>
       {basic.error && <MutationError message={basic.error} />}
@@ -941,7 +940,6 @@ export function DecklistRow({
       {error && !shellReportsFailure && <MutationError message={error} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
-      {removeRefused && <MutationError message={lockedCardsCopy.remove.refused} />}
     </div>
   );
 }
