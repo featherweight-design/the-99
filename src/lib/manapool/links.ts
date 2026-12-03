@@ -94,3 +94,35 @@ export function manapoolAddDeckUrls(
   if (currentUrl !== null) parts.push({ href: currentUrl, lineCount: current.length });
   return parts;
 }
+
+/** The most cards one Mana Pool cart takes (Hugh, 2026-12-02: a send over 99 splits into carts of 99). */
+export const MANAPOOL_CART_CARDS = 99;
+
+/**
+ * A list as one add-deck link per cart, each holding at most `limit` cards (summed quantities).
+ * Lines keep their order and a line is never split, so a line whose quantity alone passes the
+ * limit gets a cart of its own. The URL-length ceiling is not a concern at 99 lines (about 2.8K
+ * characters), so this does not chain through `manapoolAddDeckUrls`. Empty for an empty list.
+ */
+export function manapoolCartUrls(
+  cards: ManapoolLine[],
+  limit: number = MANAPOOL_CART_CARDS,
+): { href: string; cardCount: number }[] {
+  const carts: ManapoolLine[][] = [];
+  let current: ManapoolLine[] = [];
+  let held = 0;
+  for (const card of cards) {
+    if (current.length > 0 && held + card.quantity > limit) {
+      carts.push(current);
+      current = [];
+      held = 0;
+    }
+    current.push(card);
+    held += card.quantity;
+  }
+  if (current.length > 0) carts.push(current);
+  return carts.map((lines) => ({
+    href: manapoolAddDeckUrl(lines)!,
+    cardCount: lines.reduce((sum, c) => sum + c.quantity, 0),
+  }));
+}

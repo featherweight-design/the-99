@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   manapoolAddDeckUrl,
   manapoolAddDeckUrls,
+  manapoolCartUrls,
+  MANAPOOL_CART_CARDS,
   manapoolCardUrl,
   MANAPOOL_URL_MAX,
   manapoolDeckText,
@@ -155,5 +157,40 @@ describe("manapoolAddDeckUrls (the all-decks cart)", () => {
 
   it("refuses a line too long for any link rather than emitting one over the limit", () => {
     expect(() => manapoolAddDeckUrls([{ name: "x".repeat(40_000), quantity: 1 }])).toThrow(/longer than a whole link/);
+  });
+});
+
+describe("manapoolCartUrls", () => {
+  const cards = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `Card ${i}`, quantity: 1 }));
+
+  it("keeps up to 99 cards in one cart", () => {
+    const carts = manapoolCartUrls(cards(MANAPOOL_CART_CARDS));
+    expect(carts).toHaveLength(1);
+    expect(carts[0].cardCount).toBe(MANAPOOL_CART_CARDS);
+  });
+
+  it("splits 100 cards into a cart of 99 and a cart of 1, nothing lost or reordered", () => {
+    const list = cards(100);
+    const carts = manapoolCartUrls(list);
+    expect(carts.map((c) => c.cardCount)).toEqual([99, 1]);
+    expect(carts.map((c) => decodeDeckParam(c.href)).join("\n")).toBe(manapoolDeckText(list));
+  });
+
+  it("counts quantities, so a cart never holds more than 99 copies", () => {
+    const list = [
+      { name: "A", quantity: 60 },
+      { name: "B", quantity: 60 },
+      { name: "C", quantity: 3 },
+    ];
+    expect(manapoolCartUrls(list).map((c) => c.cardCount)).toEqual([60, 63]);
+  });
+
+  it("gives a line over the limit a cart of its own rather than splitting it", () => {
+    const carts = manapoolCartUrls([{ name: "Relentless Rats", quantity: 120 }, { name: "B", quantity: 1 }]);
+    expect(carts.map((c) => c.cardCount)).toEqual([120, 1]);
+  });
+
+  it("is empty for an empty list", () => {
+    expect(manapoolCartUrls([])).toEqual([]);
   });
 });

@@ -17,11 +17,17 @@ import type { CostToComplete } from "../../lib/sets/cost";
 import { Chevron } from "../ui/chevron";
 import { useStoreInfo } from "../stores/store-provider";
 
+// Left-aligned on the phone (H15), where it wraps onto its own line and a right-pinned button
+// sat apart from everything it acts on; right from `md`.
+const SEND_CLASS = `inline-flex min-h-[44px] md:min-h-[32px] items-center rounded-[8px]
+                   px-[14px] text-[13px] bg-[color:var(--fg)] text-[color:var(--bg)]
+                   hover:opacity-90 transition-opacity`;
+
 export function CostStrip({
   cost,
   href,
   sendCount,
-  sendCapped = false,
+  carts = [],
   scope = "base",
   staleAsOf = null,
 }: {
@@ -34,8 +40,8 @@ export function CostStrip({
   href: string | null;
   /** How many cards the link actually carries, which the URL's size can cap below the total. */
   sendCount?: number;
-  /** True when the cap bit, so the button says what it is sending rather than implying all. */
-  sendCapped?: boolean;
+  /** One link per cart when the list passes one cart's 99 cards; fewer than two draws the single button. */
+  carts?: { href: string; cardCount: number }[];
   /** At 100% the same strip re-scopes to the extras rather than becoming a new control. */
   scope?: "base" | "extras";
   /** Set only when the feed itself trails. Staleness is a page fact, not a cell fact. */
@@ -184,34 +190,29 @@ export function CostStrip({
       {/* The page's one filled button, and it takes bone rather than accent: accent is
           already doing `to buy` on every price tag below. Absent when there is nothing to
           send, which is not the same as a strip with no figure. */}
-      {href ? (
+      {href && carts.length > 1 ? (
+        carts.map((cart, index) => (
+          <a
+            key={cart.href}
+            href={cart.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={setPageCopy.cost.cartAria(index + 1, carts.length, cart.cardCount)}
+            className={`${SEND_CLASS} ${index === 0 ? "md:ml-auto" : ""}`}
+          >
+            {setPageCopy.cost.cart(index + 1, carts.length)}
+          </a>
+        ))
+      ) : href ? (
       <a
         href={href}
         target="_blank"
         rel="noreferrer noopener"
-        // The price is dropped when the cap bites: `total` costs every missing card and
-        // the link carries only the first N, so announcing both together describes a
-        // basket the reader is not getting.
-        aria-label={sendCapped
-          ? setPageCopy.cost.sendCappedAria(sending)
-          : setPageCopy.cost.sendAria(sending, total)}
-        // Left-aligned on the phone (H15), where it wraps onto its own line and a
-        // right-pinned button sat apart from everything it acts on; right from `md`.
-        className="md:ml-auto inline-flex min-h-[44px] md:min-h-[32px] items-center rounded-[8px]
-                   px-[14px] text-[13px] bg-[color:var(--fg)] text-[color:var(--bg)]
-                   hover:opacity-90 transition-opacity"
+        aria-label={setPageCopy.cost.sendAria(sending, total)}
+        className={`${SEND_CLASS} md:ml-auto`}
       >
-        {sendCapped ? setPageCopy.cost.sendCapped(sending) : setPageCopy.cost.send(sending)}
+        {setPageCopy.cost.send(sending)}
       </a>
-      ) : null}
-      {href && sendCapped ? (
-        <span
-          data-set-cost-cap
-          className="basis-full font-mono text-[10px]"
-          style={{ color: "var(--fg-locked)" }}
-        >
-          {setPageCopy.cost.capNote(sending)}
-        </span>
       ) : null}
 
       {/* The way back, phone only — the desktop form has never been closable and does not

@@ -178,8 +178,8 @@ describe("set-collections copy — counts of one", () => {
   // Two are deliberately left as they are, and this records why so the next sweep does not
   // re-litigate them.
   it("leaves the two that are already correct alone", () => {
-    // `sendCappedAria` only renders past the 99-card cap, so `n` can never be 1.
-    expect(setPageCopy.cost.sendCappedAria(99)).toContain("first 99 missing cards");
+    // `cartAria` only renders past one cart, so a cart can hold one card only as the last of many.
+    expect(setPageCopy.cost.cartAria(2, 2, 1)).toContain("1 missing card.");
     // `missingOnly` reads "1 missing", which is adjectival and correct.
     expect(setPageCopy.result.missingOnly(1)).toMatch(/^1 missing ·/);
   });

@@ -350,17 +350,11 @@ export const setPageCopy = {
     stale: (asOf: string) => `prices as of ${asOf}`,
     // The page's one selector. Its count always equals the sentence's.
     send: (cardCount: number) => (cardCount === 1 ? "Send 1 to Mana Pool" : `Send ${cardCount} to Mana Pool`),
-    // The list travels in a URL, so a full set does not fit. The button says what it is
-    // actually sending rather than implying it sends everything missing.
-    sendCapped: (cardCount: number) => `Send the first ${cardCount} to Mana Pool`,
-    // Why only the first N (H15, Hugh's walk 2026-10-02): the cap was stated on the button
-    // and never explained. Drawn under it only when the cap bites. Through /copy-review: the
-    // missing count is already the figure's own line above, so it is not said twice.
-    capNote: (cap: number) => `One send holds up to ${cap} cards. Filter the grid to send the rest.`,
-    // No price: the figure above costs every missing card, and this link carries only the
-    // first N of them.
-    sendCappedAria: (cardCount: number) =>
-      `Open Mana Pool Mass Entry with the first ${cardCount} missing cards. Opens in a new tab`,
+    // More than one cart: a send over 99 cards splits into carts of 99 (Hugh, 2026-12-02), one button each.
+    cart: (index: number, count: number) => `Cart ${index} of ${count}`,
+    cartAria: (index: number, count: number, cardCount: number) =>
+      `Open Mana Pool Mass Entry with cart ${index} of ${count}, ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}.`
+      + " Opens in a new tab",
     // Mass Entry, not a cart: #330 ships no cart or checkout, and the link goes to
     // /add-deck. Telling a screen-reader user "cart" names an action that does not exist.
     sendAria: (cardCount: number, totalPrice: string) =>

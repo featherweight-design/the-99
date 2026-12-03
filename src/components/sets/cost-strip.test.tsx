@@ -274,15 +274,33 @@ describe("CostStrip — the accessible name with no send link", () => {
     expect(opener()?.getAttribute("aria-label")).toMatch(/1 note/);
   });
 
-  it("explains the cap when it bites, and only then (H15)", () => {
-    const { rerender, container } = render(
-      <CostStrip cost={cost()} href="https://manapool.com/add-deck?x=1" sendCount={99} sendCapped />,
+  it("draws one labeled button per cart when the list passes one cart (3.6)", () => {
+    const carts = [
+      { href: "https://manapool.com/add-deck?c=1", cardCount: 99 },
+      { href: "https://manapool.com/add-deck?c=2", cardCount: 21 },
+    ];
+    const { container } = render(
+      <CostStrip cost={cost()} href={carts[0].href} sendCount={120} carts={carts} />,
     );
-    expect(container.querySelector("[data-set-cost-cap]")?.textContent).toBe(
-      "One send holds up to 99 cards. Filter the grid to send the rest.",
+    const links = Array.from(container.querySelectorAll("a")).filter((a) => a.href.includes("c="));
+    expect(links.map((a) => a.textContent)).toEqual([
+      setPageCopy.cost.cart(1, 2),
+      setPageCopy.cost.cart(2, 2),
+    ]);
+    expect(links[1].getAttribute("aria-label")).toBe(setPageCopy.cost.cartAria(2, 2, 21));
+  });
+
+  it("draws the single send button for one cart", () => {
+    const { container } = render(
+      <CostStrip
+        cost={cost()}
+        href="https://manapool.com/add-deck?x=1"
+        sendCount={99}
+        carts={[{ href: "https://manapool.com/add-deck?x=1", cardCount: 99 }]}
+      />,
     );
-    rerender(<CostStrip cost={cost()} href="https://manapool.com/add-deck?x=1" sendCount={99} />);
-    expect(container.querySelector("[data-set-cost-cap]")).toBeNull();
+    expect(container.textContent).toContain(setPageCopy.cost.send(99));
+    expect(container.textContent).not.toContain(setPageCopy.cost.cart(1, 1));
   });
 
   it("keeps the phone's close control where the open control was (H15)", () => {
