@@ -103,8 +103,8 @@ describe("the Edit copies host", () => {
   });
 
   describe("an optimistic save (3.12)", () => {
-    const optimistic = (send: () => Promise<{ k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" }>) =>
-      ({ saved: null, optimistic: { total: 6, held: 5, send } }) satisfies EditResult;
+    const optimistic = (send: () => Promise<{ k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" }>, held = 5) =>
+      ({ saved: null, optimistic: { total: 6, held, send } }) satisfies EditResult;
 
     it("closes the sheet and reopens the card with the change before the request answers", async () => {
       mount();
@@ -134,9 +134,16 @@ describe("the Edit copies host", () => {
       expect(announce).toHaveBeenCalledWith({ entryId: "", removed: false, done: true, text: c.stale });
     });
 
-    it("says nothing and reads nothing when the save changed nothing", async () => {
+    it("says nothing but takes a patched count back when the server found nothing to change", async () => {
       mount();
       await close(optimistic(async () => ({ k: "unchanged" })));
+      expect(announce).not.toHaveBeenCalled();
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("says nothing and reads nothing when nothing was patched and nothing changed", async () => {
+      mount();
+      await close(optimistic(async () => ({ k: "unchanged" }), 6));
       expect(announce).not.toHaveBeenCalled();
       expect(onRefresh).not.toHaveBeenCalled();
     });

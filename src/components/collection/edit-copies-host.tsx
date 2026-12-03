@@ -96,7 +96,8 @@ export function EditCopiesHost({
     }
     armEditToast();
     announceCollectionSaved();
-    if (out.k !== "unchanged") onRefresh();
+    // An unchanged answer with nothing patched needs no re-read; one that follows a patched count does, to take the count back.
+    if (out.k !== "unchanged" || o.total !== o.held) onRefresh();
     onDone();
   }
 
