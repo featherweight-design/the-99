@@ -1,8 +1,9 @@
 // A finished tracker game with no friends table (game start, 4.6 PR 1): the player's own record of it, so Game to log
 // can list a game started with no friend picked or with guests only. The row is the player's alone, so it needs no
 // grant; it holds a seat count, a place and the player's own deck, never a guest's name (guest names stay on the
-// device). Saved once per game (the game's start time is its key) and kept a week past the save. Undo takes it back
-// unless a log already drew it. Rows past their week are swept by the next save.
+// device). Saved once per game (the game's start time is its key). A game is listed for a week past the save: the
+// reader filters on `saved_at`, and the owner's next save sweeps what has expired. Undo takes the row back unless a log
+// already drew it.
 import { and, count, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { deckGames, decks, trackerGames } from "../../db/schema";
@@ -23,12 +24,15 @@ const wholeBetween = (v: unknown, lo: number, hi: number): v is number => typeof
 
 /** Saves (or re-saves, idempotent on the start time) the viewer's record of a finished game with no table. */
 export async function saveTrackerGame(viewerId: string, input: TrackerGameInput, now = new Date()): Promise<SaveTrackerGame> {
+  if (typeof input !== "object" || input === null) return "refused";
   const { startedMs, deckId, seatCount, place } = input;
   if (typeof startedMs !== "number" || !Number.isInteger(startedMs)) return "refused";
   if (startedMs > now.getTime() + FUTURE_SLACK_MS || startedMs < now.getTime() - PAST_LIMIT_MS) return "refused";
   if (!wholeBetween(seatCount, 2, 8) || !wholeBetween(place, 1, seatCount)) return "refused";
   if (deckId !== null && !isUuid(deckId)) return "refused";
   return db.transaction(async (tx) => {
+    // One save at a time per player, so the cap cannot be passed by two games that finish together.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`tracker_games:${viewerId}`}))`);
     // The deck must be the viewer's own; one that is not saves the game with no deck, as a deleted deck does.
     let ownDeck: string | null = null;
     if (deckId !== null) {
