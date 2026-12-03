@@ -489,6 +489,7 @@
     "probe:public-pages": "node scripts/probe-public-pages.mjs",
     "probe:precon-add": "tsx scripts/probe-precon-add.ts",
     "probe:precon-start": "tsx scripts/probe-precon-start.ts",
+    "probe:precon-unowned-pins": "tsx scripts/probe-precon-unowned-pins.ts",
     "probe:precon-start-owned": "tsx scripts/probe-precon-start-owned.ts",
     "probe:deck-own": "tsx scripts/probe-deck-own.ts",
     "probe:draft-wants": "tsx scripts/probe-draft-wants.ts",

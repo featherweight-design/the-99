@@ -22,9 +22,14 @@ import { commanderDisplayName } from "../cards/printed-name";
 import { resolveOwnedPrintings } from "../collection/owned-printings";
 import {
   resolveCommanderPrintingsByDeck,
+  readDeckPicks,
+  readUnownedPinArt,
   resolveDeckOwnedPrintings,
+  unownedPinKey,
   type DeckPrinting,
+  type UnownedPinArt,
 } from "./printings";
+import { captureServerError } from "../sentry/capture";
 import { lockedOracleIds } from "./locks";
 import type { FoilFinish, PreferredPrinting } from "../collection/browse";
 import { proxiedOracleIds, proxyCounts, type ProxyCount } from "./proxies";
@@ -519,9 +524,31 @@ export async function getDeckDetail(
     readNoteFlags([...cardRows.map((r) => r.oracleId), ...commanderIds]),
   ]);
 
+  // A card the player does not hold, led by a pin of this deck (a precon started without "I own this
+  // precon" pins the box's own printing): the deck draws that printing, and the box's finish, through the
+  // ONE reader the deck tiles use, so a tile and this page cannot name two printings. Fail-soft: no pin
+  // art keeps the oracle-level art the page arrived with.
+  const unownedIds = [...new Set([
+    ...commanderRows.filter((r) => !r.owned).map((r) => r.oracleId),
+    ...cardRows.filter((r) => !r.owned).map((r) => r.oracleId),
+  ])];
+  const pinArt = unownedIds.length === 0
+    ? new Map<string, UnownedPinArt>()
+    : await readDeckPicks(userId, [deckId])
+        .then((byDeck) => {
+          const picks = byDeck.get(deckId);
+          return readUnownedPinArt(unownedIds.flatMap((oracleId) => {
+            const pick = picks?.get(oracleId);
+            return pick ? [{ deckId, oracleId, setCode: pick.setCode, collectorNumber: pick.collectorNumber }] : [];
+          }));
+        })
+        .catch((error) => { captureServerError("deck-unowned-pin-art", error); return new Map<string, UnownedPinArt>(); });
+  const pinFor = (oracleId: string) => pinArt.get(unownedPinKey(deckId, oracleId));
+
   /** A commander drawn from the player's own copy where they have one. */
   const asCommander = (row: typeof commanderRow): DeckCommander => {
     const own = resolved.get(row.oracleId);
+    const pin = row.owned ? undefined : pinFor(row.oracleId);
     return {
       ...row,
       proxied: proxiedIds.has(row.oracleId),
@@ -533,18 +560,18 @@ export async function getDeckDetail(
       // rule for every reader of a printing's art. A mutation run confirmed these two
       // `??`s are unreachable for an owned card today; they are here so an owned
       // commander cannot lose its art to a null if that resolution ever changes.
-      imageUri: own?.imageUri ?? row.imageUri,
-      artCropUri: own?.artCropUri ?? row.artCropUri,
+      imageUri: own?.imageUri ?? pin?.imageUri ?? row.imageUri,
+      artCropUri: own?.artCropUri ?? pin?.artCropUri ?? row.artCropUri,
       // The name of whichever printing the art just came from. Held to the same
       // invariant as every decklist row: a Secret Lair art under the oracle name is
       // the mismatch the collection reader forbids, and taking the art without the
       // name would have introduced it here.
-      printedName: own?.printedName ?? null,
+      printedName: own?.printedName ?? pin?.printedName ?? null,
       // Read by the export's commander line alone.
-      printedSetCode: own?.setCode ?? null,
-      printedCollectorNumber: own?.collectorNumber ?? null,
-      // Set only when there is a film, as on a decklist row.
-      ...(row.owned && own?.foil ? { foil: own.foil } : {}),
+      printedSetCode: own?.setCode ?? pin?.setCode ?? null,
+      printedCollectorNumber: own?.collectorNumber ?? pin?.collectorNumber ?? null,
+      // Set only when there is a film, as on a decklist row. An unowned card's film is the box's, for the pin.
+      ...(row.owned && own?.foil ? { foil: own.foil } : pin?.foil ? { foil: pin.foil } : {}),
     };
   };
   const flags = bracketFlags ?? new Map<string, CardBracketFlags>();
@@ -571,16 +598,16 @@ export async function getDeckDetail(
     // image for a card they do not. `row.imageUri` alone captioned a renamed
     // card with its printed name over another printing's art — the one thing
     // the collection reader's standing invariant forbids.
-    imageUri: (row.owned ? resolved.get(row.oracleId)?.imageUri : null) ?? row.imageUri,
+    imageUri: (row.owned ? resolved.get(row.oracleId)?.imageUri : pinFor(row.oracleId)?.imageUri) ?? row.imageUri,
     // The `row.owned` guard is belt-and-braces — an unowned card has no
     // collection row and so cannot be in the map — but it states locked
     // decision 2 in the code rather than leaving it to the query's shape.
-    printedName: row.owned ? (resolved.get(row.oracleId)?.printedName ?? null) : null,
-    printedSetCode: row.owned ? (resolved.get(row.oracleId)?.setCode ?? null) : null,
+    printedName: row.owned ? (resolved.get(row.oracleId)?.printedName ?? null) : (pinFor(row.oracleId)?.printedName ?? null),
+    printedSetCode: row.owned ? (resolved.get(row.oracleId)?.setCode ?? null) : (pinFor(row.oracleId)?.setCode ?? null),
     printedCollectorNumber:
-      row.owned ? (resolved.get(row.oracleId)?.collectorNumber ?? null) : null,
+      row.owned ? (resolved.get(row.oracleId)?.collectorNumber ?? null) : (pinFor(row.oracleId)?.collectorNumber ?? null),
     // Set only when there is a film, so a plain card carries nothing more than it did.
-    ...(row.owned && resolved.get(row.oracleId)?.foil ? { foil: resolved.get(row.oracleId)!.foil } : {}),
+    ...(row.owned && resolved.get(row.oracleId)?.foil ? { foil: resolved.get(row.oracleId)!.foil } : !row.owned && pinFor(row.oracleId)?.foil ? { foil: pinFor(row.oracleId)!.foil } : {}),
     layout: row.layout,
   }));
 

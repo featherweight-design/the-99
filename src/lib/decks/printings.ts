@@ -54,7 +54,8 @@ export type DeckPrinting = {
   source: DeckPrintingSource;
   /**
    * The finish every owned copy of this printing shares, when it is foil or etched: the foil film on
-   * the deck's Card view (foil handoff R1). Owned sources only; the catalog's printing is no copy.
+   * the deck's Card view (foil handoff R1). An owned copy's finish, or, for a card the player does not hold, the
+   * box's own when a precon start pinned it (`readUnownedPinArt`); the catalog's printing is no copy.
    */
   foil?: FoilFinish;
 };
@@ -322,9 +323,9 @@ export async function resolveCommanderPrintingsByDeck(
       return pick ? [{ deckId: row.deckId, oracleId: row.commanderOracleId, setCode: pick.setCode, collectorNumber: pick.collectorNumber }] : [];
     });
     if (pinned.length > 0) {
-      const art = await readRecordedPrintingArt(pinned);
+      const art = await readUnownedPinArt(pinned);
       for (const pin of pinned) {
-        const a = art.get(recordedKey(pin));
+        const a = art.get(unownedPinKey(pin.deckId, pin.oracleId));
         if (!a) continue;
         out.set(pin.deckId, {
           quantity: 0,
@@ -334,6 +335,7 @@ export async function resolveCommanderPrintingsByDeck(
           setCode: pin.setCode.toUpperCase(),
           collectorNumber: pin.collectorNumber,
           source: "deck",
+          ...(a.foil ? { foil: a.foil } : {}),
         });
       }
     }
@@ -345,6 +347,65 @@ export async function resolveCommanderPrintingsByDeck(
     recordSoftFailure();
     return new Map();
   }
+}
+
+/** A deck's pin on a card the player does not hold: what a surface draws for it. */
+export type UnownedPinArt = {
+  imageUri: string | null;
+  artCropUri: string | null;
+  printedName: string | null;
+  setCode: string;
+  collectorNumber: string;
+  /** The box's finish, when the pin is the printing a precon's own list names and every copy there is foil. */
+  foil?: FoilFinish;
+};
+
+export const unownedPinKey = (deckId: string, oracleId: string) => `${deckId}:${oracleId}`;
+
+/**
+ * The art, printed name and finish for pins on cards the player does NOT hold (a precon started
+ * without "I own this precon" pins the box's own printing and adds no copy). The ONE reader for the
+ * tiles' commander art and the deck page's commander and list rows, so the two cannot disagree about
+ * which printing an unowned card shows. The finish is the box's (`precon_cards.foil_quantity`, every
+ * copy foil), read through the deck's own precon or its Collector's Edition twin; a pin the box does
+ * not name carries none. Keyed by `unownedPinKey`; a pin whose printing the catalog does not list is absent.
+ */
+export async function readUnownedPinArt(
+  pins: { deckId: string; oracleId: string; setCode: string; collectorNumber: string }[],
+): Promise<Map<string, UnownedPinArt>> {
+  const out = new Map<string, UnownedPinArt>();
+  if (pins.length === 0) return out;
+  const [art, boxFoil] = await Promise.all([
+    readRecordedPrintingArt(pins),
+    db.execute<{ deck_id: string; oracle_id: string }>(sql`
+      select distinct w.deck_id, w.oracle_id
+      from unnest(
+        ${sql.param(pins.map((w) => w.deckId))}::uuid[],
+        ${sql.param(pins.map((w) => w.oracleId))}::uuid[],
+        ${sql.param(pins.map((w) => w.setCode.toLowerCase()))}::text[],
+        ${sql.param(pins.map((w) => w.collectorNumber))}::text[]
+      ) as w(deck_id, oracle_id, set_code, collector_number)
+      join decks d on d.id = w.deck_id
+      join printings p on p.oracle_id = w.oracle_id and p.set_code = w.set_code and p.collector_number = w.collector_number
+      join precon_cards pc on pc.oracle_id = w.oracle_id and pc.scryfall_id = p.scryfall_id and pc.foil_quantity >= pc.quantity
+      join precons pr on pr.file_name = pc.file_name
+      where d.built_from_precon is not null and (pr.file_name = d.built_from_precon or pr.twin_of = d.built_from_precon)
+    `).then((r) => new Set(r.rows.map((x) => unownedPinKey(x.deck_id, x.oracle_id)))),
+  ]);
+  for (const pin of pins) {
+    const a = art.get(recordedKey(pin));
+    if (!a) continue;
+    const key = unownedPinKey(pin.deckId, pin.oracleId);
+    out.set(key, {
+      imageUri: a.imageUri,
+      artCropUri: a.artCropUri,
+      printedName: a.printedName,
+      setCode: pin.setCode.toUpperCase(),
+      collectorNumber: pin.collectorNumber,
+      ...(boxFoil.has(key) ? { foil: "foil" as const } : {}),
+    });
+  }
+  return out;
 }
 
 /** A printing a version recorded, as `(oracle_id, set_code, collector_number)`. */
