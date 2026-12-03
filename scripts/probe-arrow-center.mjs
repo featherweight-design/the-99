@@ -145,7 +145,13 @@ function measureArrows(scope) {
     const m = metrics(el, "→");
     const baseline = ar.top + m.fontBoundingBoxAscent;
     const ink = baseline - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    const labelCentre = (lr.top + lr.bottom) / 2;
+    // The label's VISUAL centre, not its text box's: a mixed-case label's mass sits on the x-height, so the midline of
+    // the lowercase body (baseline minus half the x-height) is where the eye centres the arrow. The text box's centre
+    // sits above it by (ascent - descent) / 2 - xHeight / 2, which read as "too high" on Help me choose and Browse
+    // precons (Hugh, third report, 2026-12-03).
+    const lm = metrics(label.parentElement, "x");
+    const boxCentre = (lr.top + lr.bottom) / 2;
+    const labelCentre = boxCentre + ((lm.fontBoundingBoxAscent - lm.fontBoundingBoxDescent) / 2 - lm.actualBoundingBoxAscent / 2);
     out.push({
       text,
       font: getComputedStyle(el).fontFamily.split(",")[0].replace(/"/g, ""),
