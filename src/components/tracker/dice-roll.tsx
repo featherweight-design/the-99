@@ -14,6 +14,10 @@ export type Roll = { kind: DieKind; values: readonly number[]; k: number };
 /** How long the coin turns (P1 `cA`/`cB`); the result lands as it settles. */
 const COIN_MS = 1150;
 
+/** The coin's side on a phone and on a tablet; the readout sits clear of it by `READOUT_GAP`. */
+const COIN_PX = { phone: 72, tablet: 120 } as const;
+const READOUT_GAP = 16;
+
 /**
  * `label` names the throw for a screen reader and the tap that repeats it ("Rolled a 4. Tap to roll again"); `onAgain`
  * throws again. A tap on a landed die or on the coin rolls again (bug 9); only a tap off them, on the veil, closes.
@@ -44,6 +48,7 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
   }, [roll]);
   useEffect(() => hideDice, []);
   const done = landed === roll.k;
+  const coinPx = tablet ? COIN_PX.tablet : COIN_PX.phone;
 
   return (
     // The veil sits under the dice layer (z-60) and the card over it, so a die that lands low never covers the result.
@@ -53,7 +58,7 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
         // The coin toss (tablet addendum, K1 to K9): a coin with an edge, thrown up off the table and caught by it. It rises
         // toward you (scale) as it turns end over end about its width (rotateX), falls back, rattles flat and a ring lands
         // under it, matching the dice's throw, settle and land. Its shadow stays on the table and shrinks while it is up.
-        <div className="pointer-events-none fixed left-1/2 top-[38%] z-[60] -translate-x-1/2 -translate-y-1/2 [perspective:900px]" style={{ width: tablet ? 120 : 72, height: tablet ? 120 : 72 }}>
+        <div className="pointer-events-none fixed left-1/2 top-[38%] z-[60] -translate-x-1/2 -translate-y-1/2 [perspective:900px]" style={{ width: coinPx, height: coinPx }}>
           <span key={`shadow-${roll.k}`} aria-hidden className="coin-shadow motion-safe:animate-[coin-shadow_.9s_linear_both]" />
           <span key={`land-${roll.k}`} aria-hidden className="absolute left-1/2 top-1/2 size-[166%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 shadow-[0_0_0_2px_var(--accent)] motion-safe:animate-[coin-land_.5s_ease-out_.9s_forwards]" />
           <span key={`arc-${roll.k}`} className="absolute inset-0 [transform-style:preserve-3d] motion-safe:animate-[coin-arc_.9s_linear_both]">
@@ -92,7 +97,7 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
         // just below it (the coin is thrown at 38%), so the two never overlap.
         <div
           className={`pointer-events-none fixed inset-x-0 z-[70] flex flex-col items-center gap-3 px-4 ${roll.kind === "coin" ? "" : "top-1/2 -translate-y-1/2"}`}
-          style={roll.kind === "coin" ? { top: `calc(38% + ${(tablet ? 60 : 36) + 16}px)` } : undefined}
+          style={roll.kind === "coin" ? { top: `calc(38% + ${coinPx / 2 + READOUT_GAP}px)` } : undefined}
         >
           <div key={roll.k} className="pointer-events-auto flex flex-col items-center gap-3 motion-safe:animate-[sheet-in_.25s_ease-out]">{children}</div>
         </div>
