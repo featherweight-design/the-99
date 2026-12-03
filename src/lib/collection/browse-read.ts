@@ -20,6 +20,7 @@ import { factsFor } from "../bracket/facts";
 import type { CardBracketFlags } from "../bracket/flags-read";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { perfRead } from "../perf/timing";
+import { timePhase, type Phases } from "./rebuild-timing";
 import type { Store } from "../stores/rows";
 import type { DistinctPair } from "../combos/near-miss";
 
@@ -160,9 +161,11 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   readPrices?: (oracleIds: readonly string[], store: Store) => Promise<Map<string, PrintingPrices>>,
   /** The reader's store (store preference): every card's figure and the Price sort read from it alone. */
   store: Store = "manapool",
+  /** Filled with each phase's milliseconds, for the rebuild's log line. Left out, nothing is timed. */
+  phases?: Phases,
 ): Promise<{ cards: BrowseListCard[]; pricesFailed: boolean; comboPairCount: number }> {
   // Spans for the miss-path breakdown (PERF_TIMING=1 only; a pass-through otherwise).
-  const aggregated = aggregateCollection(await perfRead("browse.rows", () => selectCollectionRows(userId)));
+  const aggregated = aggregateCollection(await timePhase(phases, "rows", () => perfRead("browse.rows", () => selectCollectionRows(userId))));
   // STARTED BEFORE THE TWO PASSES AND AWAITED AFTER THEM, keyed on the cards of the snapshot just
   // read rather than on the user: a second read of the collection could see a card this one does
   // not, or miss one it has, and that card would ship silent and be cached so. A failure is
@@ -170,14 +173,14 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   // Resolved here, outside any catch: an import that fails throws out of this function as it always did.
   const loadPrices: (oracleIds: readonly string[], store: Store) => Promise<Map<string, PrintingPrices>> =
     readPrices ?? (await import("../cards/prices")).loadOwnedPrintingPrices;
-  const prices = startPriceRead(aggregated, (ids) => perfRead("browse.prices", () => loadPrices(ids, store)));
+  const prices = startPriceRead(aggregated, (ids) => timePhase(phases, "prices", () => perfRead("browse.prices", () => loadPrices(ids, store))));
   // SEQUENTIAL, and the order is not arbitrary: both passes mutate the same card objects, and
   // running them together would be two concurrent writers to one array for no gain — the combo
   // read is 492ms of database time that does not overlap with the flags read's own round trip
   // in any way this function can express.
-  const withFacts = await perfRead("browse.bracketFacts", () => attachBracketFacts(aggregated));
-  const { cards: attached, comboPairCount } = await perfRead("browse.combos", () => attachComboPartners(userId, withFacts));
-  const read = await perfRead("browse.pricesWait", () => prices);
+  const withFacts = await timePhase(phases, "bracket", () => perfRead("browse.bracketFacts", () => attachBracketFacts(aggregated)));
+  const { cards: attached, comboPairCount } = await timePhase(phases, "combos", () => perfRead("browse.combos", () => attachComboPartners(userId, withFacts)));
+  const read = await timePhase(phases, "pricesWait", () => perfRead("browse.pricesWait", () => prices));
   const cards = toListCards(attached);
   attachPrices(attached, cards, read);
   return { cards, pricesFailed: read === null, comboPairCount };
