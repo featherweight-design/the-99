@@ -80,3 +80,17 @@ export const checkInCopy = {
   // it eases. Its own line, so a reader who has sent a few does not read "couldn't send" as breakage. Copy-reviewed.
   failedLimited: "You’ve sent a few already. Try again later.",
 } as const;
+
+/** The mail to the owner for each report (C4, walkthrough 12.4). Read by one person, never drawn in the app. */
+export const reportMailCopy = {
+  subject: (source: string) => `The 99 problem report (${source})`,
+  subjectOn: (source: string, page: string) => `The 99 problem report (${source}): ${page}`,
+  labelWhat: "What happened",
+  labelDoing: "What they were doing",
+  labelPage: "Page",
+  labelDevice: "Device",
+  labelError: "Error code",
+  labelSentry: "Sentry event",
+  none: "none",
+  footer: "Saved in Admin feedback. Replies to this email aren’t read.",
+} as const;

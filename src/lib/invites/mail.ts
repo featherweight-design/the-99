@@ -28,7 +28,7 @@ export type MailConfig = { apiKey: string; from: string; origin: string };
  * as a Resend tag, so the bounce webhook (`api/resend-webhook`) can say which email bounced without holding an address.
  */
 /** Resend tag values are letters, digits, underscores and dashes, so the names are a closed set. */
-export type MailTemplate = "code" | "flyer-code" | "invite" | "launch";
+export type MailTemplate = "code" | "flyer-code" | "invite" | "launch" | "problem-report";
 /**
  * `listUnsubscribe`, when given, is the one-click unsubscribe URL (RFC 8058): sent as `List-Unsubscribe` with
  * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, so a mail client can offer its own Unsubscribe (the launch email's).
