@@ -72,11 +72,11 @@ export const priceCopy = {
       /** The Total cell's figure when no row on the list has a price. */
       unpriced: "No prices",
       lastChecked: "Last checked",
-      /** The Over cell's label, naming the deck's limit (`$10` by default). */
-      over: (figure: string) => `Over ${figure}`,
-      /** The foot link that opens the limit editor, naming the current mark. */
-      changeMark: (figure: string) => `Change the ${figure} mark`,
-      overValue: (n: number) => (n === 0 ? "none" : n === 1 ? "1 card" : `${n} cards`),
+      /** The limit cell's label (8.4): the cell names the setting, and its figure is the limit itself. */
+      limit: "Price limit",
+      limitAria: (figure: string) => `Change the price limit, now ${figure}`,
+      /** The note under the limit, beside `default`: how many cards on the list cost more than it. */
+      overNote: (n: number) => (n === 0 ? "none over" : n === 1 ? "1 card over" : `${n} cards over`),
     },
   },
 

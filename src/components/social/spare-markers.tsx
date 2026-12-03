@@ -437,9 +437,11 @@ export function OtherWaysPress({
       <span
         aria-hidden="true"
         // No pressed fill (#1875 draws none): the open modal is the state, and aria-expanded says it.
-        className={`flex items-center bg-transparent [border:1px_solid_var(--border-strong)] ${oneLine ? "h-[26px] gap-[6px] rounded-[6px] px-[7px]" : "h-[36px] gap-[8px] rounded-[9px] px-[10px] md:h-[26px] md:gap-[6px] md:rounded-[6px] md:px-[7px]"}`}
+        // 8.4: centred. A lone ⇄ sits in a square (26 / 36 on the phone's two-line row); the glyph is drawn, not set in mono,
+        // whose arrows ride above the centre line.
+        className={`flex items-center justify-center bg-transparent [border:1px_solid_var(--border-strong)] ${swap && !spare ? (oneLine ? "size-[26px] rounded-[6px]" : "size-[36px] rounded-[9px] md:size-[26px] md:rounded-[6px]") : oneLine ? "h-[26px] gap-[6px] rounded-[6px] px-[7px]" : "h-[36px] gap-[8px] rounded-[9px] px-[10px] md:h-[26px] md:gap-[6px] md:rounded-[6px] md:px-[7px]"}`}
       >
-        {swap ? <span data-testid="standin-glyph" className={`font-mono leading-none text-[color:var(--warning)] ${oneLine ? "text-[14px]" : "text-[16px] md:text-[14px]"}`}>⇄</span> : null}
+        {swap ? <StandInGlyph testId="standin-glyph" className={`text-[color:var(--warning)] ${oneLine ? "size-[14px]" : "size-[16px] md:size-[14px]"}`} /> : null}
         {spare ? (
           <MarkedSpareGlyph mark={mark} size={16} testId="spare-glyph" />
         ) : null}
@@ -538,5 +540,15 @@ export function SparesSheetBody({
       </section>
       {spares === null ? <SheetLoading heading={spareCopy.loadingHeading} /> : <FriendSpareSection spares={spares} card={card} first={first} />}
     </div>
+  );
+}
+
+/** 8.4: the stand-ins ⇄, drawn on a 16-unit box so it centres in its press and its key sample alike. */
+export function StandInGlyph({ className = "", testId }: { className?: string; testId?: string }) {
+  return (
+    <svg data-testid={testId} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={`block flex-none ${className}`}>
+      <path d="M2.5 5.5h10M10 3l2.5 2.5L10 8" />
+      <path d="M13.5 10.5h-10M6 8l-2.5 2.5L6 13" />
+    </svg>
   );
 }
