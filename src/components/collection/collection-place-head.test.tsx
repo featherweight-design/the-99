@@ -336,8 +336,10 @@ describe("CollectionPlaceHead \u00b7 Add cards (collection editing)", () => {
     expect(add).toHaveTextContent(collectionEditCopy.head.addShort);
     expect(add).toHaveAccessibleName(collectionEditCopy.head.add);
     expect(add.className).not.toContain("basis-0");
-    for (const tab of within(strip()).getAllByRole("link")) expect(tab.className).toContain("max-md:basis-0");
-    for (const tab of within(strip()).getAllByRole("link")) expect(tab.className).toContain("max-md:min-w-max");
+    // The Update door shares the strip but is not a tab: it sizes to its icon.
+    const tabs = within(strip()).getAllByRole("link").filter((l) => l.getAttribute("data-testid") !== "collection-update-phone");
+    for (const tab of tabs) expect(tab.className).toContain("max-md:basis-0");
+    for (const tab of tabs) expect(tab.className).toContain("max-md:min-w-max");
     expect(within(strip()).getByTestId("collection-tab-cards").className).toContain(wishlist ? "px-[7px]" : "px-[11px]");
   });
 
