@@ -20,7 +20,7 @@ import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery } from "../wishlist/lines";
-import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareRequests, spareShareAsks, userDataStamps } from "../../db/schema";
+import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareRequests, spareShareAsks, tradeCards, trades, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { resolveFriend, type Reader } from "./access";
 import { lockFriendshipQuery, shareAskPairLockQuery } from "./friendship-lock";
@@ -655,11 +655,47 @@ export function readerShare(held: { copies: number; toReader: number } | undefin
   return held ? Math.max(0, copies - (held.copies - held.toReader)) : 0;
 }
 
-/** `committedQuery` read, by card. */
-export async function loadCommittedCopies(viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, number>> {
-  const out: Record<string, number> = {};
-  for (const r of (await db.execute<{ oracle_id: string; copies: number }>(committedQuery(viewerId, holderId, exemptRequestId))).rows) out[r.oracle_id] = Number(r.copies);
+/**
+ * The copies `holderId` has committed to ACCEPTED trades (accepted asks leave the trade, and so do accepted trades): per
+ * card on the holder's side of every trade the holder is in with a current friend, status `accepted` only, so a trade that
+ * is rescinded, declined, withdrawn, traded or still open holds nothing. An accepted trade never expires (`tradeStatus`
+ * expires only `open`). Each card is one copy. Joins the viewer's friendship row to the holder and the holder's to the
+ * other party in the same statement, and returns counts only, never who the trade is with; `to_reader` is the part in a
+ * trade with the viewer themself. A trade is never counted against itself: every check that asks about an offer
+ * (`goneCards`) runs on an `open` trade, which this query does not read.
+ */
+export function committedByTradeQuery(viewerId: string, holderId: string) {
+  return sql`select ttc.oracle_id, count(*)::int as copies,
+      count(*) filter (where (case when ttr.proposer_user_id = ${holderId} then ttr.recipient_user_id else ttr.proposer_user_id end) = ${viewerId})::int as to_reader
+    from ${trades} ttr
+    join ${friendLinks} tvl on tvl.user_id = ${viewerId} and tvl.friend_user_id = ${holderId}
+    join ${friendLinks} tol on tol.user_id = ${holderId}
+      and tol.friend_user_id = (case when ttr.proposer_user_id = ${holderId} then ttr.recipient_user_id else ttr.proposer_user_id end)
+    join ${tradeCards} ttc on ttc.trade_id = ttr.id and ttc.round = ttr.round
+      and ttc.side = (case when ttr.proposer_user_id = ${holderId} then 'proposer' else 'recipient' end)
+    where ttr.status = 'accepted' and (ttr.proposer_user_id = ${holderId} or ttr.recipient_user_id = ${holderId})
+    group by ttc.oracle_id`;
+}
+
+type Held = { copies: number; toReader: number };
+
+/** Both reads of what the holder already committed (Yes rows and accepted trades), summed by card. */
+export async function readCommitted(q: Pick<typeof db, "execute">, viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, Held>> {
+  // One after the other: `q` can be a repeatable-read transaction, whose client runs one statement at a time.
+  const asks = await q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedQuery(viewerId, holderId, exemptRequestId));
+  const byTrade = await q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedByTradeQuery(viewerId, holderId));
+  const out: Record<string, Held> = {};
+  for (const r of [...asks.rows, ...byTrade.rows]) {
+    const h = (out[r.oracle_id] ??= { copies: 0, toReader: 0 });
+    h.copies += Number(r.copies);
+    h.toReader += Number(r.to_reader);
+  }
   return out;
+}
+
+/** `readCommitted`, the copies by card. */
+export async function loadCommittedCopies(viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, number>> {
+  return Object.fromEntries(Object.entries(await readCommitted(db, viewerId, holderId, exemptRequestId)).map(([id, h]) => [id, h.copies]));
 }
 
 /**
@@ -688,12 +724,7 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
       const spare = spareCount(a);
       if (isOffered(spare, settings.min, settings.kept.has(oracleId))) offered.push({ oracleId, spare });
     }
-    const committed: Record<string, { copies: number; toReader: number }> = {};
-    if (offered.length > 0) {
-      for (const r of (await tx.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedQuery(viewerId, friend))).rows) {
-        committed[r.oracle_id] = { copies: Number(r.copies), toReader: Number(r.to_reader) };
-      }
-    }
+    const committed = offered.length > 0 ? await readCommitted(tx, viewerId, friend) : {};
     return { grant, offered, committed };
   }, { isolationLevel: "repeatable read" });
   if (read === null) return null;

@@ -2739,6 +2739,14 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   scratch branch of local-dev migrated to 0180; it refuses staging, production and local-dev by id. First run
   2026-10-28: 18 checks passed.
 
+- `pnpm probe:trade-accepted-marks` proves an accepted trade commits its cards as a Yes does (`committedByTradeQuery`,
+  `readCommitted` and `loadOfferMarks` in `src/lib/social/`). Per-run accounts: a viewer, a holder friend of the viewer, and
+  a third friend of the holder's only. Checks the viewer's modal read (`loadCommittedCopies`), the Spares view
+  (`loadFriendSpareList`: `committed` and `committedToReader`) and the Wishlist mark (Accepted, no request id), for a trade to a
+  third friend (counted, never named in the payload), a trade to the viewer, and a trade from the viewer read as the friend;
+  and that `open`, `rescinded`, `declined`, `withdrawn`, `traded` and `expired` each release the card and an unfriended viewer
+  reads nothing. WRITES, so it needs `TRADE_ACCEPTED_PROBE_URL` and `TRADE_ACCEPTED_PROBE_BRANCH` of a scratch branch (staging,
+  production and local-dev are refused by id); its rows are purged in a finally. Red on main: 7 checks fail.
 - `pnpm probe:spare-requests` proves spare requests (G5, `src/lib/social/spare-requests.ts`) against a real schema and
   the real catalog: an ask is refused with the switch or friends off, for a stranger and for a card the friend holds no
   spare of, writing nothing; a landed ask is one open row and tells a holder whose kind is on (keyed on the request, naming

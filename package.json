@@ -202,6 +202,7 @@
     "probe:feed-writers": "tsx scripts/probe-feed-writers.mts",
     "probe:near-combos": "tsx scripts/probe-near-combos.mts",
     "probe:spare-requests": "tsx scripts/probe-spare-requests.mts",
+    "probe:trade-accepted-marks": "tsx scripts/probe-trade-accepted-marks.mts",
     "probe:card-search": "tsx scripts/probe-card-search.mts",
     "probe:card-search-ui": "node scripts/probe-card-search-ui.mjs",
     "probe:card-search-followups": "node scripts/probe-card-search-followups.mjs",

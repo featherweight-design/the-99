@@ -13,7 +13,7 @@ import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { handSide, ownerLinesQuery, ownerSyncedSide, unionLines } from "../wishlist/lines";
 import { loadDeckNeed } from "../decks/deck-need";
-import { cards, feedDismissals, friendLinks, socialProfiles, spareRequests } from "../../db/schema";
+import { cards, feedDismissals, friendLinks, socialProfiles, spareRequests, tradeCards, trades } from "../../db/schema";
 import { named } from "../person-name/mint";
 import { resolveFriend } from "./access";
 import { isUuid } from "./rules";
@@ -146,7 +146,7 @@ export async function answerOffer(wanterId: string, requestId: unknown, answer: 
 
 /** The state of the viewer's spare of a card on a friend's wishlist, as the tile's mark draws it (handoff states). */
 export type OfferMark = "asked" | "offered" | "accepted";
-export type OfferMarkRow = { mark: OfferMark; requestId: string; daysLeft: number; copies: number };
+export type OfferMarkRow = { mark: OfferMark; requestId: string | null; daysLeft: number | null; copies: number | null };
 
 /**
  * Per card, what stands between the viewer and one friend about the card: `asked` (the friend asked the viewer for it,
@@ -158,7 +158,7 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
   const ids = [...new Set(oracleIds.filter(isUuid))];
   const out = new Map<string, OfferMarkRow>();
   if (!isUuid(friendPublicId) || ids.length === 0) return out;
-  const rows = await db
+  const [rows, tradeCards_] = await Promise.all([db
     .select({
       id: spareRequests.id, oracleId: spareRequests.oracleId, status: spareRequests.status, createdAt: spareRequests.createdAt,
       initiatedBy: spareRequests.initiatedBy, copies: spareRequests.copies,
@@ -167,7 +167,9 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
     .innerJoin(socialProfiles, and(eq(socialProfiles.publicId, friendPublicId)))
     .innerJoin(friendLinks, and(eq(friendLinks.userId, viewerId), eq(friendLinks.friendUserId, socialProfiles.userId)))
     // The friend as asker, the viewer as holder: the friend's own ask of the viewer, or the viewer's offer to them.
-    .where(and(inArray(spareRequests.oracleId, ids), eq(spareRequests.askerUserId, socialProfiles.userId), eq(spareRequests.holderUserId, viewerId)));
+    .where(and(inArray(spareRequests.oracleId, ids), eq(spareRequests.askerUserId, socialProfiles.userId), eq(spareRequests.holderUserId, viewerId))),
+    loadAcceptedTradeCards(viewerId, friendPublicId, ids),
+  ]);
   for (const r of rows) {
     const state = requestState({ status: r.status as StoredStatus, createdAt: r.createdAt }, now);
     const mark: OfferMark | null = state === "open" ? (r.initiatedBy === "holder" ? "offered" : "asked") : state === "yes" ? "accepted" : null;
@@ -175,7 +177,32 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
     const had = out.get(r.oracleId);
     if (!had || (mark !== "accepted" && had.mark === "accepted")) out.set(r.oracleId, { mark, requestId: r.id, daysLeft: daysLeft(r.createdAt, now), copies: r.copies });
   }
+  // An accepted trade giving the friend the viewer's card: Accepted, with no request to answer (a trade is
+  // answered on the trade). Only `accepted` counts: a trade rescinded, declined, withdrawn, traded or still open draws nothing.
+  for (const oracleId of tradeCards_) {
+    if (!out.has(oracleId)) out.set(oracleId, { mark: "accepted", requestId: null, daysLeft: null, copies: null });
+  }
   return out;
+}
+
+/**
+ * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend (the viewer is the holder here, as in `loadOfferMarks`' own read). The friend is
+ * read through the viewer's own friendship row in the same statement; an accepted trade never expires.
+ */
+export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string, oracleIds: readonly string[]): SQL {
+  return sql`select distinct atc.oracle_id::text as oracle_id
+    from ${trades} atr
+    join ${socialProfiles} afp on afp.public_id = ${friendPublicId}::uuid
+    join ${friendLinks} afl on afl.user_id = ${viewerId} and afl.friend_user_id = afp.user_id
+    join ${tradeCards} atc on atc.trade_id = atr.id and atc.round = atr.round
+      and atc.side = (case when atr.proposer_user_id = ${viewerId} then 'proposer' else 'recipient' end)
+    where atr.status = 'accepted'
+      and ((atr.proposer_user_id = ${viewerId} and atr.recipient_user_id = afp.user_id) or (atr.recipient_user_id = ${viewerId} and atr.proposer_user_id = afp.user_id))
+      and atc.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})`;
+}
+
+async function loadAcceptedTradeCards(viewerId: string, friendPublicId: string, oracleIds: readonly string[]): Promise<string[]> {
+  return (await db.execute<{ oracle_id: string }>(acceptedTradeCardsQuery(viewerId, friendPublicId, oracleIds))).rows.map((r) => r.oracle_id);
 }
 
 /** What a friend's Wishlist tab draws of one card the viewer can spare (`HaveItCard.mark` null: nothing is open or agreed). */
