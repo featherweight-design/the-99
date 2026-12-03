@@ -90,9 +90,7 @@ async function run() {
   await plain("GoblinStorm_SLD", "Goblin Storm", false);
   await plain("WretchedRanks_FDC", "Wretched Ranks", true);
 
-  const ce = await start(USER, "LimitBreakCollectorSEditionFinalFantasyVii_FIC", "Probe Limit Break CE")
-    .catch(() => null);
-  if (!ce) throw new Error("Limit Break's Collector's Edition file name not found; look it up in precons.twin_of");
+  const ce = await start(USER, "LimitBreakCollectorSEditionFinalFantasyVii_FIC", "Probe Limit Break CE");
   const detail = await getDeckDetail(ce, USER, undefined);
   if (!detail) throw new Error("CE: deck page read nothing");
   const [boxFoil] = await rows<{ oracle_id: string }>(sql`

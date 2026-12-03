@@ -579,7 +579,10 @@ export async function getDeckDetail(
   const commander = asCommander(commanderRow);
   const partner = partnerRow ? asCommander(partnerRow) : null;
 
-  const detailCards: DeckDetailCard[] = cardRows.map((row) => ({
+  const detailCards: DeckDetailCard[] = cardRows.map((row) => {
+  const own = row.owned ? resolved.get(row.oracleId) : undefined;
+  const pin = row.owned ? undefined : pinFor(row.oracleId);
+  return {
     oracleId: row.oracleId,
     name: row.name,
     typeLine: row.typeLine,
@@ -598,18 +601,18 @@ export async function getDeckDetail(
     // image for a card they do not. `row.imageUri` alone captioned a renamed
     // card with its printed name over another printing's art — the one thing
     // the collection reader's standing invariant forbids.
-    imageUri: (row.owned ? resolved.get(row.oracleId)?.imageUri : pinFor(row.oracleId)?.imageUri) ?? row.imageUri,
-    // The `row.owned` guard is belt-and-braces — an unowned card has no
-    // collection row and so cannot be in the map — but it states locked
-    // decision 2 in the code rather than leaving it to the query's shape.
-    printedName: row.owned ? (resolved.get(row.oracleId)?.printedName ?? null) : (pinFor(row.oracleId)?.printedName ?? null),
-    printedSetCode: row.owned ? (resolved.get(row.oracleId)?.setCode ?? null) : (pinFor(row.oracleId)?.setCode ?? null),
+    imageUri: (own ?? pin)?.imageUri ?? row.imageUri,
+    // An unowned card draws its deck pin (the box's printing for a precon start) or the oracle
+    // art; an owned one draws the copy held. `own` is read only for an owned row.
+    printedName: (own ?? pin)?.printedName ?? null,
+    printedSetCode: (own ?? pin)?.setCode ?? null,
     printedCollectorNumber:
-      row.owned ? (resolved.get(row.oracleId)?.collectorNumber ?? null) : (pinFor(row.oracleId)?.collectorNumber ?? null),
+      (own ?? pin)?.collectorNumber ?? null,
     // Set only when there is a film, so a plain card carries nothing more than it did.
-    ...(row.owned && resolved.get(row.oracleId)?.foil ? { foil: resolved.get(row.oracleId)!.foil } : !row.owned && pinFor(row.oracleId)?.foil ? { foil: pinFor(row.oracleId)!.foil } : {}),
+    ...((own ?? pin)?.foil ? { foil: (own ?? pin)!.foil } : {}),
     layout: row.layout,
-  }));
+  };
+  });
 
   return {
     id: deck.id,
