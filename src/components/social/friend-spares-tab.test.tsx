@@ -58,13 +58,14 @@ const ask = (oracleId: string, holder: string, state: AskStateLine["state"]): As
 
 const fetchMock = vi.fn();
 let asks: AskStateLine[] = [];
+let tradeMarks: { oracleId: string; friendPublicId: string; tradeId: string; state: "open" | "accepted" }[] = [];
 let read: typeof READ = READ;
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) =>
     url.startsWith("/api/spare-requests")
-      ? { ok: true, json: async () => ({ asks }) }
+      ? { ok: true, json: async () => ({ asks, trades: tradeMarks }) }
       : { ok: true, json: async () => ({ spares: read }) });
   m.mirrorUrl.mockReset();
   m.ask.mockReset();
@@ -75,6 +76,7 @@ beforeEach(() => {
   m.openSheet.mockReturnValue(new Promise(() => {}));
   m.ask.mockResolvedValue({ ok: true, id: "req-new" });
   asks = [];
+  tradeMarks = [];
   read = READ;
   window.history.replaceState(null, "", "/friends/x");
 });
@@ -167,6 +169,20 @@ describe("the tab, spare requests on", () => {
     expect(dialog.queryByText(spareCopy.replacing)).toBeNull();
     // No price row: the bare tag, no figure.
     expect(dialog.queryByText(/\$\d/)).toBeNull();
+  });
+
+  it("draws ✓ Accepted on a tile whose card sits in a live accepted trade with THIS friend, and not for another friend's trade or an open one", async () => {
+    tradeMarks = [
+      { oracleId: SAI, friendPublicId: COLIN.publicId, tradeId: "t1", state: "accepted" },
+      { oracleId: GHALTA, friendPublicId: COLIN.publicId, tradeId: "t2", state: "open" },
+    ];
+    await mount(ON());
+    const accepted = screen.getAllByTestId("spare-ask");
+    expect(accepted.map((a) => [a.dataset.ask, a.textContent])).toEqual([["accepted", `✓${p.chipYours}`]]);
+    cleanup();
+    tradeMarks = [{ oracleId: SAI, friendPublicId: "p-ana", tradeId: "t3", state: "accepted" }];
+    await mount(ON());
+    expect(screen.queryByTestId("spare-ask")).toBeNull();
   });
 
   it("puts THIS friend's ask in the count chip's place: Asked, ✓ Accepted, and the count for another friend's ask", async () => {

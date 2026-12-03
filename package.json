@@ -87,6 +87,7 @@
     "probe:button-busy": "node scripts/probe-button-busy.mjs",
     "probe:friend-trades-promised": "node scripts/probe-friend-trades-promised.mjs",
     "probe:trade-agreed-asked": "node scripts/probe-trade-agreed-asked.mjs",
+    "probe:spares-tile-accepted": "node scripts/probe-spares-tile-accepted.mjs",
     "probe:friend-trades-wanted": "node scripts/probe-friend-trades-wanted.mjs",
     "probe:decks-row-search": "tsx scripts/probe-decks-row-search.mts",
     "probe:home-hero-title": "tsx scripts/probe-home-hero-title.mts",
