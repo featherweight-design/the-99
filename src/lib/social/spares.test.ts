@@ -4,7 +4,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { named } from "../person-name/mint";
-import { committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery, loadWhoSees } from "./spares";
+import { committedByTradeQuery, committedQuery, friendShareBoxQuery, listSharedPods, readerShare, sharedPodsQuery, spareCount, spareGrantDetailsQuery, spareGrantorsQuery, spareLineOrder, whoSeesQuery, loadWhoSees } from "./spares";
 
 const VIEWER = "user_viewer";
 
@@ -149,6 +149,30 @@ describe("committedQuery (accepted asks leave the trade)", () => {
     expect(ex.sql.replace(/\s+/g, " ")).toContain("and csr.asker_cleared_at is null and csr.id <> $4::uuid group by csr.oracle_id");
     expect(ex.params).toEqual([VIEWER, VIEWER, "user_holder", "4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b"]);
     expect(q).not.toContain("csr.id <>");
+  });
+});
+
+describe("committedByTradeQuery (an accepted trade commits its cards)", () => {
+  const { sql, params } = new PgDialect().sqlToQuery(committedByTradeQuery(VIEWER, "user_holder"));
+  const q = sql.replace(/\s+/g, " ");
+
+  it("reads only accepted trades, so rescinded, declined, withdrawn, traded, expired and open ones hold nothing", () => {
+    expect(q).toContain("where ttr.status = 'accepted'");
+    expect(q).not.toMatch(/'open'|'traded'|'rescinded'/);
+  });
+
+  it("joins the viewer's friendship to the holder and the holder's to the other party, in the same statement", () => {
+    expect(q).toContain(`join "friend_links" tvl on tvl.user_id = $`);
+    expect(q).toContain(`join "friend_links" tol on tol.user_id = $`);
+  });
+
+  it("counts the holder's giving side of the current round by card, and never names the other party", () => {
+    expect(q).toContain("ttc.round = ttr.round");
+    expect(q).toMatch(/^select ttc\.oracle_id, count\(\*\)::int as copies, count\(\*\) filter \(where .* = \$\d+\)::int as to_reader from/);
+    expect(q).toMatch(/group by ttc\.oracle_id$/);
+    expect(q).not.toMatch(/select [^;]*(proposer_user_id|recipient_user_id) as/);
+    expect(params).toContain(VIEWER);
+    expect(params).toContain("user_holder");
   });
 });
 
