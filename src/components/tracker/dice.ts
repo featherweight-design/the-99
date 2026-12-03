@@ -33,6 +33,7 @@ type Die = {
 type Box = {
   roll: (notation: string) => Promise<unknown>;
   clearDice: () => void;
+  rolling: boolean;
   diceList: Die[];
   camera: unknown;
   // The library's own throw: `startClickThrow` draws each die's start and velocity, `simulateThrow` runs the physics to
@@ -41,8 +42,6 @@ type Box = {
   simulateThrow: () => void;
   spawnDice: (vector: Vector, die: Die) => void;
   notationVectors: { vectors: Vector[] };
-  // The die factory: `baseScale` sets a die's size in px; its geometry and texture caches are made at that size.
-  DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
@@ -58,11 +57,6 @@ const TRIES_ATTR = "data-throw-tries";
 const RADIUS_ATTR = "data-die-radius";
 const POINTS_ATTR = "data-die-points";
 const MAX_TRIES = 60;
-/** A die's size in px (the library's `baseScale`) on a 390px-wide phone, and the shorter screen side that size is measured at. */
-const DIE_SCALE = 110;
-const PHONE_SHORT = 390;
-/** The share of its seat's shorter side a die may take once it scales up: a larger screen does not let it crowd its cell. */
-const CELL_SHARE = 0.6;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
@@ -113,7 +107,7 @@ function getScene(): Promise<Scene | null> {
           texture: "none",
           material: "plastic",
         },
-        baseScale: DIE_SCALE,
+        baseScale: 110,
         strength: 1.2,
       });
       await box.initialize();
@@ -145,15 +139,19 @@ function aimVectors(vectors: Vector[], el: HTMLElement) {
 }
 
 /**
+ * Every throw is simulated to rest before anything is drawn (`simulateThrow`), so the resting places are known up front:
+ * a throw where a die would rest with any of its edge off the screen is thrown again (the sim is a few ms), up to
+ * MAX_TRIES, and the best of them is kept. The result is chosen by the caller and is untouched.
+ *
  * Aimed throws. The library throws every die from a random corner and the dice pile up, so for a throw with aims
- * (`throwDice(.., aims)`) each die starts at its own aim and is thrown toward the point in front of it. The physics is
- * run to rest before anything is drawn (`simulateThrow`), so the resting places are known up front: a throw where two
- * dice would touch, or one would come to rest outside its cell, is thrown again with new jitter (the sim is
- * a few ms), up to MAX_TRIES, and the best of them is kept. The result is chosen by the caller and is untouched.
+ * (`throwDice(.., aims)`) each die starts at its own aim and is thrown toward the point in front of it; a throw where two
+ * dice would touch, or one would come to rest outside its cell, is thrown again with new jitter.
  */
 function installAimedThrow(box: Box, el: HTMLDivElement) {
   const startThrow = box.startClickThrow.bind(box);
+  let thrown = "";
   box.startClickThrow = (notation) => {
+    thrown = notation;
     const throwing = startThrow(notation);
     aimVectors(throwing.vectors, el);
     return throwing;
@@ -172,18 +170,31 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
     const r = el.getBoundingClientRect();
     return Math.abs(((edge.project(box.camera).x - d.position.clone().project(box.camera).x) / 2) * r.width);
   };
-  /** The margin by which the settled dice are apart and inside their cells: 0 or more fits. */
+  /** The margin by which the settled dice are whole on screen, apart and inside their cells: 0 or more fits. */
   const fit = (): number => {
     const dice = box.diceList;
     const pts = dice.map(place);
-    const gap = GAP_RADII * radius(dice[0]);
+    const rad = radius(dice[0]);
+    const gap = GAP_RADII * rad;
+    const screen = el.getBoundingClientRect();
     let margin = Infinity;
     pts.forEach((p, i) => {
+      margin = Math.min(margin, p.x - rad - screen.left, screen.right - (p.x + rad), p.y - rad - screen.top, screen.bottom - (p.y + rad));
+      if (!aims) return;
       for (let j = i + 1; j < pts.length; j++) margin = Math.min(margin, Math.hypot(p.x - pts[j].x, p.y - pts[j].y) - gap);
-      const a = aims?.[i];
+      const a = aims[i];
       if (a) margin = Math.min(margin, p.x - a.cell.l, a.cell.r - p.x, p.y - a.cell.t, a.cell.b - p.y);
     });
     return margin;
+  };
+  /** A fresh throw of the library's own: new starts and velocities, kept in place so the dice already spawned still point at them. */
+  const redraw = (vectors: Vector[]) => {
+    // The library clears the dice when it starts a throw while one is rolling; this one only wants its vectors.
+    const was = box.rolling;
+    box.rolling = false;
+    const fresh = startThrow(thrown).vectors;
+    box.rolling = was;
+    fresh.forEach((v, i) => Object.assign(vectors[i], v));
   };
   /** Moves each die's start by its miss, in world units (a die's world radius over its radius on screen gives the scale). */
   const correct = (vectors: Vector[]) =>
@@ -200,7 +211,6 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
     box.spawnDice(vectors[i], d);
   });
   box.simulateThrow = () => {
-    if (!aims) return simulate();
     const vectors = box.notationVectors.vectors;
     let best = { margin: -Infinity, vectors: structuredClone(vectors) };
     let tries = 0;
@@ -211,9 +221,10 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
       margin = fit();
       if (margin > best.margin) best = { margin, vectors: structuredClone(vectors) };
       if (margin >= 0 || tries >= MAX_TRIES) break;
-      // Most retries move each die's start by how far it missed (the throw is the same physics, so it rests about that much
+      // An unaimed throw is simply drawn again. An aimed one: most retries move each die's start by how far it missed (the throw is the same physics, so it rests about that much
       // closer); every sixth draws a fresh throw, so a die that cannot be walked to its aim is not stuck.
-      if (tries % 6 === 0) aimVectors(vectors, el);
+      if (!aims) redraw(vectors);
+      else if (tries % 6 === 0) aimVectors(vectors, el);
       else correct(vectors);
       restart(vectors);
     }
@@ -226,22 +237,6 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
     el.setAttribute(TRIES_ATTR, String(tries));
     el.setAttribute(RADIUS_ATTR, String(Math.round(radius(box.diceList[0]))));
   };
-}
-
-/**
- * The die size for a throw. Aimed dice (the turn-order roll) keep the share of the screen they take on a 390px phone, so
- * they grow with the shorter screen side, but never past `CELL_SHARE` of the smallest seat cell and never below the phone
- * size. Any other roll uses the phone size.
- */
-function dieScale(screen: { width: number; height: number }, aim?: readonly Aim[]): number {
-  if (!aim?.length) return DIE_SCALE;
-  const cell = Math.min(...aim.map((a) => Math.min(a.cell.r - a.cell.l, a.cell.b - a.cell.t)));
-  return Math.round(Math.max(DIE_SCALE, Math.min((DIE_SCALE * Math.min(screen.width, screen.height)) / PHONE_SHORT, CELL_SHARE * cell)));
-}
-
-/** How many times the phone-size die a throw's die is (1 on a phone): the settled ring, its number and its mark scale by the same share. */
-export function dieShare(aim: readonly Aim[]): number {
-  return dieScale({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }, aim) / DIE_SCALE;
 }
 
 /** Starts loading the scene ahead of the first roll (the dice menu opening), so the throw is not held up by the download. */
@@ -261,13 +256,6 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
     s.box.clearDice();
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
-    const size = dieScale(s.el.getBoundingClientRect(), aim);
-    const factory = s.box.DiceFactory;
-    if (factory.baseScale !== size) {
-      factory.baseScale = size;
-      factory.geometries = {};
-      factory.materials_cache = {};
-    }
     aims = aim ?? null;
     await s.box.roll(`${results.length}d${SIDES[kind]}@${results.join(",")}`);
     s.el.setAttribute(POINTS_ATTR, JSON.stringify(await diePoints()));

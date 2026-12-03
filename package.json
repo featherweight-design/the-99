@@ -154,6 +154,7 @@
     "probe:tracker-full-screen": "node scripts/probe-tracker-full-screen.mjs",
     "probe:tracker-seat-map": "node scripts/probe-tracker-seat-map.mjs",
     "probe:tracker-first-roll": "node scripts/probe-tracker-first-roll.mjs",
+    "probe:dice-bounds": "node scripts/probe-dice-bounds.mjs",
     "probe:tracker-dice-throw": "node scripts/probe-tracker-dice-throw.mjs",
     "probe:back-label": "node scripts/probe-back-label.mjs",
     "probe:combo-root": "node scripts/probe-combo-root.mjs",

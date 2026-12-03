@@ -5,6 +5,8 @@ declare module "@3d-dice/dice-box-threejs" {
     initialize(): Promise<void>;
     roll(notation: string): Promise<unknown>;
     clearDice(): void;
+    /** True while a throw is simulated or in flight; starting a throw then clears the dice. */
+    rolling: boolean;
     /** The thrown dice: three.js meshes, read for where each one came to rest. */
     diceList: {
       position: { clone(): { project(camera: unknown): { x: number; y: number }; x: number }; copy(v: { x: number; y: number; z: number }): unknown; x: number; y: number; z: number };
@@ -19,6 +21,5 @@ declare module "@3d-dice/dice-box-threejs" {
     simulateThrow(): void;
     spawnDice(vector: unknown, die: unknown): void;
     notationVectors: { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
-    DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
   }
 }

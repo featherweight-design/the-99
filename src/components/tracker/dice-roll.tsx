@@ -97,18 +97,13 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
 }
 
 /** The landed number in its ring (`.dres`): the ring draws itself in as the card arrives. */
-/** The settled number in its ring: 96px with a 40px number, times `scale` (the turn-order roll grows it with its die). */
-export function DiceResult({ value, scale = 1 }: { value: string; scale?: number }) {
+export function DiceResult({ value }: { value: string }) {
   return (
-    <span
-      className="relative grid place-items-center rounded-full bg-[color:var(--elevated)] font-display tabular-nums text-[color:var(--fg)]"
-      style={{ width: 96 * scale, height: 96 * scale, fontSize: (value.length > 2 ? 20 : 40) * scale }}
-      data-testid="dice-value"
-    >
+    <span className="relative grid size-[96px] place-items-center rounded-full bg-[color:var(--elevated)] font-display text-[40px] tabular-nums text-[color:var(--fg)]" data-testid="dice-value">
       <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90">
         <circle cx="50" cy="50" r="47" fill="none" stroke="var(--accent)" strokeWidth="3" pathLength={1} strokeDasharray="1" className="motion-safe:animate-[ring-trace_.5s_ease-out_both]" />
       </svg>
-      <span>{value}</span>
+      <span className={value.length > 2 ? "text-[20px]" : undefined}>{value}</span>
     </span>
   );
 }
