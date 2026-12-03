@@ -120,17 +120,16 @@ async function main() {
     check("... accepted again, it holds the card again", (await committedOn(V, H, X)) === 1);
     await setStatus(toThird, "traded");
 
-    // Direction 2: the holder gives a card to the VIEWER. Committed to the reader, and Accepted on the viewer's Wishlist.
+    // Direction 2: the holder gives a card to the VIEWER. Committed to the viewer on the Spares view; the Wishlist mark is the
+    // GIVER's (the viewer is the holder in `loadOfferMarks`), so the receiving viewer draws none.
     const toViewer = await makeTrade(H, V, Z, "accepted");
     const l2 = await listOf(V, h.publicId);
     check("accepted trade to the viewer: Spares view draws it committed to the viewer", cardOf(l2, Z)?.committed === 1 && cardOf(l2, Z)?.committedToReader === 1,
       JSON.stringify(cardOf(l2, Z)));
-    const marks = await loadOfferMarks(V, h.publicId, [Z]);
-    check("... and the Wishlist draws Accepted with no request to answer", marks.get(Z)?.mark === "accepted" && marks.get(Z)?.requestId === null, JSON.stringify(marks.get(Z)));
+    check("... the receiver's own Wishlist read draws no mark for it", !(await loadOfferMarks(V, h.publicId, [Z])).has(Z));
     for (const status of ["open", "rescinded", "declined", "withdrawn", "traded", "expired"]) {
       await setStatus(toViewer, status);
-      const m = await loadOfferMarks(V, h.publicId, [Z]);
-      check(`a ${status} trade to the viewer: no committed copy, no mark`, (await committedOn(V, H, Z)) === 0 && !m.has(Z));
+      check(`a ${status} trade to the viewer holds nothing`, (await committedOn(V, H, Z)) === 0);
     }
 
     // Direction 3: the viewer is the one giving. The friend's view of the viewer's spares counts it (the modal's other side).
@@ -138,13 +137,18 @@ async function main() {
     check("accepted trade from the viewer: the friend's read counts the viewer's card committed", (await committedOn(H, V, Y)) === 1);
     const l3 = await listOf(H, v.publicId);
     check("... and draws it committed to the friend", cardOf(l3, Y)?.committed === 1 && cardOf(l3, Y)?.committedToReader === 1, JSON.stringify(cardOf(l3, Y)));
-    await setStatus(fromViewer, "rescinded");
-    check("... rescinded, it is released", (await committedOn(H, V, Y)) === 0);
+    const gives = await loadOfferMarks(V, h.publicId, [Y]);
+    check("... and the giver's Wishlist read draws Accepted with no request to answer", gives.get(Y)?.mark === "accepted" && gives.get(Y)?.requestId === null, JSON.stringify(gives.get(Y)));
+    for (const status of ["open", "rescinded", "declined", "withdrawn", "traded", "expired"]) {
+      await setStatus(fromViewer, status);
+      const m = await loadOfferMarks(V, h.publicId, [Y]);
+      check(`a ${status} trade from the viewer: released, no mark`, (await committedOn(H, V, Y)) === 0 && !m.has(Y));
+    }
 
     // An unfriended pair holds nothing (the viewer's friendship to the holder gates the read).
     await db.execute(sql`delete from friend_links where user_id = ${V} and friend_user_id = ${H}`);
-    await setStatus(fromViewer, "accepted");
-    check("the viewer without a friendship to the holder reads nothing", (await committedOn(V, H, X)) === 0);
+    await setStatus(toThird, "accepted");
+    check("the viewer without a friendship to the holder reads nothing", (await committedOn(V, H, X)) === 0, `${await committedOn(V, H, X)}`);
   } finally {
     for (const u of [V, H, T]) {
       try {

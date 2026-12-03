@@ -158,7 +158,7 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
   const ids = [...new Set(oracleIds.filter(isUuid))];
   const out = new Map<string, OfferMarkRow>();
   if (!isUuid(friendPublicId) || ids.length === 0) return out;
-  const rows = await db
+  const [rows, tradeCards_] = await Promise.all([db
     .select({
       id: spareRequests.id, oracleId: spareRequests.oracleId, status: spareRequests.status, createdAt: spareRequests.createdAt,
       initiatedBy: spareRequests.initiatedBy, copies: spareRequests.copies,
@@ -167,7 +167,9 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
     .innerJoin(socialProfiles, and(eq(socialProfiles.publicId, friendPublicId)))
     .innerJoin(friendLinks, and(eq(friendLinks.userId, viewerId), eq(friendLinks.friendUserId, socialProfiles.userId)))
     // The friend as asker, the viewer as holder: the friend's own ask of the viewer, or the viewer's offer to them.
-    .where(and(inArray(spareRequests.oracleId, ids), eq(spareRequests.askerUserId, socialProfiles.userId), eq(spareRequests.holderUserId, viewerId)));
+    .where(and(inArray(spareRequests.oracleId, ids), eq(spareRequests.askerUserId, socialProfiles.userId), eq(spareRequests.holderUserId, viewerId))),
+    loadAcceptedTradeCards(viewerId, friendPublicId, ids),
+  ]);
   for (const r of rows) {
     const state = requestState({ status: r.status as StoredStatus, createdAt: r.createdAt }, now);
     const mark: OfferMark | null = state === "open" ? (r.initiatedBy === "holder" ? "offered" : "asked") : state === "yes" ? "accepted" : null;
@@ -175,16 +177,16 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
     const had = out.get(r.oracleId);
     if (!had || (mark !== "accepted" && had.mark === "accepted")) out.set(r.oracleId, { mark, requestId: r.id, daysLeft: daysLeft(r.createdAt, now), copies: r.copies });
   }
-  // An accepted trade with the friend giving the viewer the card: Accepted, with no request to answer (a trade is
+  // An accepted trade giving the friend the viewer's card: Accepted, with no request to answer (a trade is
   // answered on the trade). Only `accepted` counts: a trade rescinded, declined, withdrawn, traded or still open draws nothing.
-  for (const oracleId of await loadAcceptedTradeCards(viewerId, friendPublicId, ids)) {
+  for (const oracleId of tradeCards_) {
     if (!out.has(oracleId)) out.set(oracleId, { mark: "accepted", requestId: null, daysLeft: null, copies: null });
   }
   return out;
 }
 
 /**
- * The friend's cards, among `oracleIds`, on the friend's (giving) side of an accepted trade with the viewer. The friend is
+ * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend (the viewer is the holder here, as in `loadOfferMarks`' own read). The friend is
  * read through the viewer's own friendship row in the same statement; an accepted trade never expires.
  */
 export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string, oracleIds: readonly string[]): SQL {
@@ -193,7 +195,7 @@ export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string
     join ${socialProfiles} afp on afp.public_id = ${friendPublicId}::uuid
     join ${friendLinks} afl on afl.user_id = ${viewerId} and afl.friend_user_id = afp.user_id
     join ${tradeCards} atc on atc.trade_id = atr.id and atc.round = atr.round
-      and atc.side = (case when atr.proposer_user_id = ${viewerId} then 'recipient' else 'proposer' end)
+      and atc.side = (case when atr.proposer_user_id = ${viewerId} then 'proposer' else 'recipient' end)
     where atr.status = 'accepted'
       and ((atr.proposer_user_id = ${viewerId} and atr.recipient_user_id = afp.user_id) or (atr.recipient_user_id = ${viewerId} and atr.proposer_user_id = afp.user_id))
       and atc.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})`;

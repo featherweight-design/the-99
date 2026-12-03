@@ -681,10 +681,9 @@ type Held = { copies: number; toReader: number };
 
 /** Both reads of what the holder already committed (Yes rows and accepted trades), summed by card. */
 export async function readCommitted(q: Pick<typeof db, "execute">, viewerId: string, holderId: string, exemptRequestId: string | null = null): Promise<Record<string, Held>> {
-  const [asks, byTrade] = await Promise.all([
-    q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedQuery(viewerId, holderId, exemptRequestId)),
-    q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedByTradeQuery(viewerId, holderId)),
-  ]);
+  // One after the other: `q` can be a repeatable-read transaction, whose client runs one statement at a time.
+  const asks = await q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedQuery(viewerId, holderId, exemptRequestId));
+  const byTrade = await q.execute<{ oracle_id: string; copies: number; to_reader: number }>(committedByTradeQuery(viewerId, holderId));
   const out: Record<string, Held> = {};
   for (const r of [...asks.rows, ...byTrade.rows]) {
     const h = (out[r.oracle_id] ??= { copies: 0, toReader: 0 });
