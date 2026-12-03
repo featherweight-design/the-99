@@ -1,9 +1,10 @@
 // probe:dice-bounds: every roll keeps its dice on screen (Hugh's walkthrough: the d20 and d6 rolls, and the turn-choosing roll, sometimes
 // rolled off it) and the turn-choosing roll draws its die at the d20's size at every width.
-//   For each width (phone 390, tablet 820, desktop 1300) it seats two players on /play, lets the turn-choosing roll
-//   settle and measures its dice, then presses the strip's dice button for REPS d6 rolls and REPS d20 rolls. A die's box
-//   is its settled centre (`data-die-points`) plus and minus its radius; every box must sit inside the viewport.
-//   Size: a turn-choosing die's radius equals the d20's at the same width (`data-die-radius`).
+//   For each width (phone 390, tablet 820, desktop 1300) it seats two players on /play and lets the turn-choosing roll settle,
+//   then presses the strip's dice button for REPS d6 rolls and REPS d20 rolls. Every animation frame the dice layer is shown,
+//   the scene's canvas is read back and the frame fails if an opaque die pixel sits on the outermost row or column of the
+//   viewport: a die cut by an edge, in the air or at rest. Size: a turn-choosing die's radius equals the d20's at the
+//   same width (`data-die-radius`).
 // It seats guests by name on /play (the game lives in the browser), so it may run against local-dev. Production and staging are refused.
 //
 //   PROBE_BASE=http://localhost:3412 node scripts/probe-dice-bounds.mjs
@@ -58,6 +59,38 @@ async function signIn(page) {
 }
 
 
+/**
+ * Every frame the dice layer is shown, reads the scene's canvas back and counts the frames where a die's opaque pixels
+ * touch the outermost row or column of the viewport (a die cut off by an edge). It sees dice in the air as well as at rest.
+ */
+async function watchEdges(page) {
+  await page.addInitScript(() => {
+    window.__edge = { frames: 0, cut: 0, sides: [] };
+    const scratch = document.createElement("canvas");
+    const ctx = scratch.getContext("2d", { willReadFrequently: true });
+    const tick = () => {
+      const layer = document.getElementById("tracker-dice");
+      const canvas = layer?.querySelector("canvas");
+      if (canvas && layer.style.visibility === "visible" && canvas.width > 2 && canvas.height > 2) {
+        scratch.width = canvas.width;
+        scratch.height = canvas.height;
+        ctx.drawImage(canvas, 0, 0);
+        const w = canvas.width;
+        const h = canvas.height;
+        const opaque = (d) => { for (let i = 3; i < d.length; i += 4) if (d[i] > 200) return true; return false; };
+        const sides = [["top", ctx.getImageData(0, 0, w, 1)], ["bottom", ctx.getImageData(0, h - 1, w, 1)], ["left", ctx.getImageData(0, 0, 1, h)], ["right", ctx.getImageData(w - 1, 0, 1, h)]].filter(([, img]) => opaque(img.data)).map(([n]) => n);
+        window.__edge.frames += 1;
+        if (sides.length) {
+          window.__edge.cut += 1;
+          window.__edge.sides = [...new Set([...(window.__edge.sides ?? []), ...sides])];
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 async function startGame(page) {
   await page.evaluate(() => localStorage.clear());
   await page.goto(`${BASE}/play`, { waitUntil: "domcontentloaded", timeout: 180_000 });
@@ -94,18 +127,12 @@ async function settled(page) {
   });
 }
 
-/** The smallest gap between a die's box and the viewport edge; negative when the die pokes out. */
-function margin(points, radius, v) {
-  let m = Infinity;
-  for (const p of points) m = Math.min(m, p.x - radius, v.width - (p.x + radius), p.y - radius, v.height - (p.y + radius));
-  return Math.round(m);
-}
-
 async function walk(browser, width) {
   const context = await browser.newContext({ viewport: width.viewport });
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log(`  page error: ${String(e.message).split("\n")[0]}`));
   try {
+    await watchEdges(page);
     await signIn(page);
     await startGame(page);
     await page.locator("[data-testid=first-roll][data-done]").waitFor({ state: "attached", timeout: 60_000 });
@@ -114,13 +141,14 @@ async function walk(browser, width) {
     await page.evaluate(() => document.querySelector("[data-testid=first-roll] button[aria-label=Play]")?.click());
     await page.locator("[data-testid=first-roll]").waitFor({ state: "detached", timeout: 30_000 });
     const turnRadius = turn[turn.length - 1]?.radius ?? null;
-    const turnWorst = Math.min(...turn.map((t) => margin(t.points, t.radius ?? DEFAULT_RADIUS, width.viewport)));
-    report(`${width.label} · turn-choosing roll keeps its dice on screen`, turn.length > 0 && turnWorst >= 0, `${turn.length} throws, tightest edge gap ${turnWorst}px`);
+    report(`${width.label} · the turn-choosing roll settled`, turn.length > 0, `${turn.length} throws`);
     const sizes = {};
+    const edgeNow = () => page.evaluate(() => ({ ...window.__edge }));
+    const turnEdge = await edgeNow();
+    report(`${width.label} · turn-choosing roll never has a die cut by the viewport edge, in the air or at rest`, turnEdge.frames > 20 && turnEdge.cut === 0, `${turnEdge.cut} of ${turnEdge.frames} frames cut (${turnEdge.sides.join(",") || "none"})`);
     for (const kind of ["d6", "d20"]) {
-      let out = 0;
-      let worst = Infinity;
       let radius = null;
+      const before = await edgeNow();
       for (let rep = 0; rep < REPS; rep++) {
         await page.evaluate(() => document.getElementById("tracker-dice")?.removeAttribute("data-die-points"));
         if (rep === 0) {
@@ -131,14 +159,12 @@ async function walk(browser, width) {
         }
         const got = await settled(page);
         radius = got.radius ?? DEFAULT_RADIUS;
-        const m = margin(got.points, radius, width.viewport);
-        worst = Math.min(worst, m);
-        if (m < 0) out += 1;
         if (SHEETS && rep === REPS - 1) await page.screenshot({ path: `${SHEETS}/dice-bounds-${width.label}-${kind}.png` });
         await page.waitForTimeout(250);
       }
       sizes[kind] = radius;
-      report(`${width.label} · ${kind} keeps its dice on screen over ${REPS} rolls`, out === 0, `${out} rolled off, tightest edge gap ${worst}px`);
+      const after = await edgeNow();
+      report(`${width.label} · ${kind} never has a die cut by the viewport edge over ${REPS} rolls, in the air or at rest`, after.frames - before.frames > 20 && after.cut === before.cut, `${after.cut - before.cut} of ${after.frames - before.frames} frames cut (edges so far: ${after.sides.join(",") || "none"})`);
       await page.evaluate(() => document.querySelector("[data-testid=dice-roll] button")?.click());
       await page.waitForTimeout(300);
     }
