@@ -1191,7 +1191,10 @@ export const deckGames = pgTable("deck_games", {
   ruleZeroTableId: uuid("rule_zero_table_id").references(() => ruleZeroTables.id, { onDelete: "set null" }),
   /** Which tracked game at that table this log drew (`rule_zero_result_seats.started_at`); null for a log made before games were addressable, or one with no tracked result. */
   ruleZeroGameAt: timestamp("rule_zero_game_at", { withTimezone: true }),
+  /** The tracker game (no table) this log drew (game to log, 4.6 PR 1); null for any other log. `set null`: a game's expiry must never delete a log. */
+  trackerGameId: uuid("tracker_game_id").references(() => trackerGames.id, { onDelete: "set null" }),
 }, (t) => [
+  index("deck_games_tracker_game_idx").on(t.trackerGameId).where(sql`${t.trackerGameId} is not null`),
   check("deck_games_result_check", sql`${t.result} in ('win', 'loss', 'draw')`),
   check("deck_games_note_length_check", sql`${t.note} is null or char_length(${t.note}) <= 140`),
   check("deck_games_pod_size_check", sql`${t.podSize} between 2 and 8`),
@@ -4407,6 +4410,31 @@ export const ruleZeroLogHidden = pgTable("rule_zero_log_hidden", {
 }, (t) => [
   primaryKey({ columns: [t.userId, t.tableId, t.gameMs] }),
   index("rule_zero_log_hidden_table_idx").on(t.tableId),
+]);
+
+/**
+ * A finished tracker game that has no friends table (game start, 4.6 PR 1): the viewer's own record of it, one row per
+ * (player, game), so Game to log can list a game started with no friend picked or with guests only. It holds the
+ * viewer's seat count, place and deck, never a guest's name (guest names stay on the device). `started_at` is the
+ * game's id (the tracker's start time, whole milliseconds). The row is the player's alone: nobody else reads it, so it
+ * needs no grant. `hidden_at` is the Home card's ✕ for this game. A row is kept a week past `saved_at`, swept by the
+ * next save; Undo deletes it unless a log already drew it.
+ */
+export const trackerGames = pgTable("tracker_games", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The viewer's deck at Start. `set null`: a deck's delete must not delete the record, and a game with no deck draws no row. */
+  deckId: uuid("deck_id").references(() => decks.id, { onDelete: "set null" }),
+  seatCount: integer("seat_count").notNull(),
+  place: integer("place").notNull(),
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+}, (t) => [
+  check("tracker_games_seat_count_check", sql`${t.seatCount} between 2 and 8`),
+  check("tracker_games_place_check", sql`${t.place} between 1 and ${t.seatCount}`),
+  uniqueIndex("tracker_games_user_started_idx").on(t.userId, t.startedAt),
+  index("tracker_games_user_saved_idx").on(t.userId, t.savedAt.desc()),
 ]);
 
 /**
