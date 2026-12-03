@@ -29,7 +29,7 @@ import { FriendsSection, type FriendsSectionProps } from "./friends-section";
 import { HomeTableCard } from "../rule-zero/home-table-card";
 import { HomeTrackerCard } from "./home-tracker-card";
 import { HomeLogCard } from "../rule-zero/home-log-card";
-import type { HomeLogGame } from "../../lib/social/rule-zero-log-home";
+import type { HomeLogEntry } from "../../lib/social/rule-zero-log-home";
 import type { OpenTable } from "../../lib/social/rule-zero";
 import { Fragment } from "react";
 import type { HomeFeed } from "../../lib/feed/home";
@@ -82,7 +82,7 @@ export type DashboardProps = {
   /** Rule 0's open tables the reader sits at, read per request (plan decision 1); empty with a failed read. */
   tables?: OpenTable[];
   /** Games to log (log reminder 2b), read per request; drawn after every table card. Empty with a failed read. */
-  logGames?: HomeLogGame[];
+  logGames?: HomeLogEntry[];
   /** The account's one-way tracker marker (`playMarker`): the key of the game this device holds. Absent draws no tracker card. */
   trackerMarker?: string;
   shopping: ShoppingRollup;

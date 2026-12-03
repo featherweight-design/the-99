@@ -85,7 +85,7 @@ describe("a pod-less table's copy", () => {
     expect(plain(copy.expired.bodyClosedByUnknown(null, "11:40 pm"))).toBe("The table was closed at 11:40 pm. Games logged from it stay on each deck’s Games tab.");
   });
   it("drops the pod from Home's log row, the close title and the page meta", () => {
-    expect(plain(copy.homeLog.meta(null, "Thursday"))).toBe("Thursday");
+    expect(plain(copy.homeLog.meta(null, "Thursday", "9:31 pm"))).toBe("Thursday · 9:31 pm");
     expect(plain(copy.homeLog.rowLabel(null))).toBe("Log this game");
     expect(plain(copy.homeLog.dismiss(null))).toBe("Dismiss this game");
     expect(plain(copy.close.title(null))).toBe("Close the table?");

@@ -4425,7 +4425,7 @@ export const trackerGames = pgTable("tracker_games", {
   userId: text("user_id").notNull(),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
   savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
-  /** The viewer's deck at Start. `set null`: a deck's delete must not delete the record, and a game with no deck draws no row. */
+  /** The viewer's deck at Start. `set null`: a deck's delete must not delete the record. A game with no deck is kept and listed on Home with no Log link. */
   deckId: uuid("deck_id").references(() => decks.id, { onDelete: "set null" }),
   seatCount: integer("seat_count").notNull(),
   place: integer("place").notNull(),

@@ -257,8 +257,23 @@ export const ruleZeroCopy = {
     kickerMany: (gameCount: number) => `Games to log · ${gameCount}`,
     /** The one-game sentence; the deck is drawn bold between the halves. */
     body: (until: string) => ({ before: "Seats and result are filled in for ", after: ` until ${until}.` }),
-    /** The pod and the day, under the kicker (one game) or under the result (a row). */
-    meta: (pod: Said | null, day: string) => (pod === null ? personText`${day}` : personText`${pod} · ${day}`),
+    /** The pod, the day and the start time, under the kicker (one game) or under the result (a row): `Commander Club · Dec 2 · 9:31 pm`. */
+    meta: (pod: Said | null, day: string, time: string) => (pod === null ? personText`${day} · ${time}` : personText`${pod} · ${day} · ${time}`),
+    /** A tracker game's result line: its place, with the winner's name never kept (guest names stay on the device). */
+    placedYou: (place: string) => `You placed ${place}`,
+    /** A tracker game's who-played line: only the count is kept. */
+    players: (seatCount: number) => `${seatCount} players`,
+    /** A table game's who-played line: the other seats' names. */
+    withNames: (names: PersonParts): PersonParts => personText`With ${names}`,
+    /** The toast after hiding a tracker game (it has no table to stay on). */
+    hiddenTracked: "Game hidden.",
+    /** A tracker game's deck line when it has no deck. */
+    noDeck: "No deck",
+    /** The collapsed card's second line: the newest game's result, day and start time. */
+    newest: (result: Said, day: string, time: string) => personText`Newest: ${result} · ${day}, ${time}`,
+    /** The collapsed card's button name, for a screen reader: it opens the list. */
+    expand: (gameCount: number) => `Show ${gameCount} games to log`,
+    collapse: (gameCount: number) => `Hide ${gameCount} games to log`,
     /** A row's third line: the viewer's deck and where they placed. */
     placed: (deck: string, place: string) => `${deck}, ${place}`,
     log: "Log",

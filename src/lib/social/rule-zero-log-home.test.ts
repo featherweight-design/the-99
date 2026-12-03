@@ -3,7 +3,7 @@
 // unknown column at run time, and nothing else would catch it before staging.
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { candidateGamesQuery } from "./rule-zero-log-home";
+import { candidateGamesQuery, trackedGamesQuery } from "./rule-zero-log-home";
 
 const q = new PgDialect().sqlToQuery(candidateGamesQuery("user_viewer"));
 
@@ -31,3 +31,25 @@ describe("candidateGamesQuery", () => {
     expect(q.sql).toMatch(/order by rs\.started_at desc/);
   });
 });
+
+describe("trackedGamesQuery", () => {
+  const t = new PgDialect().sqlToQuery(trackedGamesQuery("user_viewer"));
+  const flat = t.sql.replace(/\s+/g, " ");
+
+  it("reads only the viewer's own saved, unhidden games inside their week, with no grant", () => {
+    expect(flat).toContain("tg.user_id = $1");
+    expect(flat).toContain("tg.hidden_at is null");
+    expect(flat).toContain("tg.saved_at > now() - make_interval(days => $2)");
+    expect(t.params).toEqual(["user_viewer", 7, 48]);
+    expect(flat).not.toContain("friend");
+  });
+
+  it("leaves out a logged game by its own row, qualified on both sides", () => {
+    expect(flat).toContain("dg.user_id = tg.user_id and dg.tracker_game_id = tg.id");
+  });
+
+  it("keeps a game whose deck is gone, and never joins another reader's deck", () => {
+    expect(flat).toContain("left join decks d on d.id = tg.deck_id and d.user_id = tg.user_id");
+  });
+});
+

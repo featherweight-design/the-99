@@ -2994,6 +2994,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   (`assertScratchBranch`), and without the variable those checks fail as not run. `PROBE_SHOTS=<dir>` keeps a
   photograph of each width.
   Game start PR 2: Start a new game on an ended game raises "Your last game is in Game to log on Home." as Who's playing opens and sets the device's game aside (the game's result was saved when it ended, so the walk now writes the player's own tracker game row).
+  Game start PR 3: the kept game then draws Home's Game to log card; Log carries the game's id (`tracked=`), the ✕ hides it with an Undo that survives a reload, and saving the log takes the card away. The walk writes the player's tracker row, its hide and its log, so run it on a scratch branch.
 - `pnpm probe:tracker-full-screen` proves the tracker's /play route draws full screen (T1b, orchestrator ruling
   2026-11-21) at phone (390x844) and desktop (1300x820) width, on the fixture's four-seat table S4. It first checks the
   control: the table page draws the shell's nav (the phone header and tab bar, or the desktop rail). Then on /play, no
