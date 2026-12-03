@@ -233,9 +233,15 @@ describe("POST /api/clerk-webhook", () => {
     });
 
     describe("every welcome skip is observable", () => {
+      // A verified primary address and a usable key, so the only warnings are the ones the skip reason itself raises.
+      const withMailbox = () => {
+        vi.stubEnv("SENTRY_USER_HASH_KEY", "k".repeat(40));
+        vi.stubEnv("ANON_KEY_SALT", "");
+        return created({}, { email_addresses: [{ id: "idn_1", email_address: "a@example.com", verification: { status: "verified" } }], primary_email_address_id: "idn_1" });
+      };
       it("logs the reason of every outcome and warns, with the reason as a tag and no value, on alias and expired only", async () => {
         const info = vi.spyOn(console, "info").mockImplementation(() => {});
-        verify.mockResolvedValue(created({}));
+        verify.mockResolvedValue(withMailbox());
         for (const reason of ["switch", "deleted", "already", "alias", "expired", "unclaimable"] as const) {
           grant.mockResolvedValueOnce({ granted: false, reason });
           expect((await POST(req())).status).toBe(200);
@@ -249,7 +255,7 @@ describe("POST /api/clerk-webhook", () => {
 
       it("logs a grant as granted and warns of nothing", async () => {
         const info = vi.spyOn(console, "info").mockImplementation(() => {});
-        verify.mockResolvedValue(created({}));
+        verify.mockResolvedValue(withMailbox());
         await POST(req());
         expect(info).toHaveBeenCalledWith("[clerk-webhook] user.created: welcome granted");
         expect(warn).not.toHaveBeenCalled();
