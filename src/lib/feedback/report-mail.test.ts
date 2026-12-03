@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportMailCopy } from "../copy/report";
-import { MAIL_WORDS_MAX, plainWords, reportMailBody, reportMailRecipient } from "./report-mail";
+import { MAIL_WORDS_MAX, defangHtml, mailProblemReport, plainWords, reportMailBody, reportMailRecipient } from "./report-mail";
 import type { ParsedReport } from "./report-rule";
 
 const report: ParsedReport = {
@@ -22,10 +22,48 @@ describe("reportMailRecipient", () => {
   });
 });
 
+const sent = vi.hoisted(() => ({ sendMail: vi.fn(), mailConfig: vi.fn(), warn: vi.fn(), error: vi.fn() }));
+vi.mock("../invites/mail", () => ({ sendMail: sent.sendMail, mailConfig: sent.mailConfig, mailEnv: () => ({}) }));
+vi.mock("../sentry/capture", () => ({ captureServerWarning: sent.warn, captureServerError: sent.error }));
+
 describe("plainWords", () => {
-  it("caps the length and splits a scheme so it does not autolink", () => {
+  it("caps the length", () => {
     expect(plainWords("x".repeat(MAIL_WORDS_MAX + 50)).length).toBe(MAIL_WORDS_MAX + 1);
-    expect(plainWords("https://evil.example")).not.toContain("://");
+  });
+});
+
+describe("defangHtml", () => {
+  it("leaves nothing a mail client would link: a scheme, www text, a domain or mailto", () => {
+    const out = defangHtml("https://a.example/x www.b.example c.example/p mailto:d@e.example");
+    expect(out).not.toMatch(/:\/\/|www\.b|c\.example|mailto:d|d@e/);
+    expect(out.replaceAll("\u200b", "")).toBe("https://a.example/x www.b.example c.example/p mailto:d@e.example");
+  });
+});
+
+describe("mailProblemReport", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetAllMocks();
+  });
+
+  it("sends nothing while the recipient variable is unset", async () => {
+    vi.stubEnv("PROBLEM_REPORT_EMAIL_TO", "");
+    await mailProblemReport(report, null, "about");
+    expect(sent.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("sends one mail to the recipient, and a refusal or a throw never escapes", async () => {
+    vi.stubEnv("PROBLEM_REPORT_EMAIL_TO", "owner@example.com");
+    sent.sendMail.mockResolvedValueOnce({ ok: false, reason: "limited", waitSec: 60 });
+    await expect(mailProblemReport(report, null, "about")).resolves.toBeUndefined();
+    expect(sent.sendMail).toHaveBeenCalledWith(undefined, expect.objectContaining({ to: "owner@example.com", template: "problem-report" }));
+    expect(sent.warn).not.toHaveBeenCalled();
+    sent.sendMail.mockResolvedValueOnce({ ok: false, reason: "failed" });
+    await mailProblemReport(report, null, "about");
+    expect(sent.warn).toHaveBeenCalledTimes(1);
+    sent.sendMail.mockRejectedValueOnce(new Error("down"));
+    await expect(mailProblemReport(report, null, "about")).resolves.toBeUndefined();
+    expect(sent.error).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -35,6 +73,7 @@ describe("reportMailBody", () => {
     expect(body.html).not.toContain("<img");
     expect(body.html).toContain("&#60;img");
     expect(body.html).not.toContain("://");
+    expect(body.text).toContain("https://evil.example/a");
     expect(body.text).toContain("/decks");
     expect(body.text).toContain("abc123");
     expect(body.text).toContain(`${reportMailCopy.labelDoing}: ${reportMailCopy.none}`);
