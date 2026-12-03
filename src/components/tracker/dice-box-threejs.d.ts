@@ -18,7 +18,11 @@ declare module "@3d-dice/dice-box-threejs" {
     startClickThrow(notation: string): { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
     simulateThrow(): void;
     spawnDice(vector: unknown, die: unknown): void;
+    /** The physics floor and its four walls; the library places the walls from its container size. */
+    makeWorldBox(): void;
+    getNotationVectors(notation: string, ...args: unknown[]): { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
+    box_body: Record<"topWall" | "bottomWall" | "leftWall" | "rightWall", { position: { x: number; y: number } }>;
+    display: { currentWidth: number; currentHeight: number; aspect: number };
     notationVectors: { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
-    DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
   }
 }

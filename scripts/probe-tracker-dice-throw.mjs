@@ -140,15 +140,6 @@ async function walk(browser, width) {
         report(L("one player is marked once it has settled"), f.doneActive === 1, `${f.doneActive} marked`);
         report(L("a die per seat rested and was read"), f.snapshots.length > 0 && f.snapshots.every((s, i) => JSON.parse(s).length >= 2 && (i > 0 || JSON.parse(s).length === n)), `${f.snapshots.length} throws, first has ${f.snapshots[0] ? JSON.parse(f.snapshots[0]).length : 0} dice`);
         const r = f.radius ?? 0;
-        // The die takes the same share of the screen it does on a 390px phone (110px across), grows with a larger one and stays
-        // inside 60% of its smallest seat cell (the cells read here are a few px inside the ones the throw measures).
-        const shortest = Math.min(...(f.panels ?? []).map((q) => Math.min(q.r - q.l, q.b - q.t)));
-        const expectPhone = width.label === 390;
-        report(L("die size follows the screen: phone unchanged, larger on desktop, within its cell"), expectPhone ? Math.abs(r - 55) <= 3 : r > 55 && 2 * r <= 0.6 * (shortest + 12) + 2, `die radius ${r}px, smallest cell ${Math.round(shortest)}px`);
-        // The settled ring scales with its die: 96px at the phone's 55px die radius, so r * 96 / 55 at any width, on every seat.
-        const rings = await page.locator("[data-first-roll-seat] [data-testid=dice-value]").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-        const want = (r * 96) / 55;
-        report(L("each settled ring is drawn at its die's share of the board"), rings.length >= n && rings.every((w) => Math.abs(w - want) <= 6), `ring widths ${rings.join(",")}px, want ${Math.round(want)}px`);
         let worst = Infinity;
         for (const s of f.snapshots) {
           const p = JSON.parse(s);

@@ -41,8 +41,12 @@ type Box = {
   simulateThrow: () => void;
   spawnDice: (vector: Vector, die: Die) => void;
   notationVectors: { vectors: Vector[] };
-  // The die factory: `baseScale` sets a die's size in px; its geometry and texture caches are made at that size.
-  DiceFactory: { baseScale: number; geometries: Record<string, unknown>; materials_cache: Record<string, unknown> };
+  // The physics box: a floor and four walls (cannon bodies). The library places the walls from its own container size, which
+  // does not account for the camera's perspective, so a die in the air or at an edge is drawn off the screen.
+  makeWorldBox: () => void;
+  getNotationVectors: (notation: string, ...args: unknown[]) => { vectors: Vector[] };
+  box_body: Record<"topWall" | "bottomWall" | "leftWall" | "rightWall", { position: { x: number; y: number } }>;
+  display: { currentWidth: number; currentHeight: number; aspect: number };
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
@@ -52,17 +56,17 @@ export type Aim = { from: Point; to: Point; cell: { l: number; t: number; r: num
 /** The aims of the throw in flight; null for the library's own random throw. */
 let aims: readonly Aim[] | null = null;
 
+/** Moves any start outside the walls to the wall (set once the scene exists, see `keepOnScreen`). */
+let clampStarts: (vectors: Vector[]) => void = () => {};
+
 /** How many throws were simulated before one fit, kept on the layer for a probe to read. */
 const TRIES_ATTR = "data-throw-tries";
 /** A die's radius on screen in px, and (once it settles) where each die rests: a probe reads both off the layer. */
 const RADIUS_ATTR = "data-die-radius";
 const POINTS_ATTR = "data-die-points";
 const MAX_TRIES = 60;
-/** A die's size in px (the library's `baseScale`) on a 390px-wide phone, and the shorter screen side that size is measured at. */
-const DIE_SCALE = 110;
-const PHONE_SHORT = 390;
-/** The share of its seat's shorter side a die may take once it scales up: a larger screen does not let it crowd its cell. */
-const CELL_SHARE = 0.6;
+/** A die's radius in world units (the library's `baseScale` is its diameter). */
+const DIE_RADIUS = 55;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
@@ -113,10 +117,11 @@ function getScene(): Promise<Scene | null> {
           texture: "none",
           material: "plastic",
         },
-        baseScale: DIE_SCALE,
+        baseScale: 110,
         strength: 1.2,
       });
       await box.initialize();
+      keepOnScreen(box);
       installAimedThrow(box, el);
       return { el, box } satisfies Scene;
     })
@@ -142,6 +147,55 @@ function aimVectors(vectors: Vector[], el: HTMLElement) {
     v.pos = { x: a.from.x - cx, y: -(a.from.y - cy), z: 250 };
     v.velocity = { x: (dx * Math.cos(angle) - dy * Math.sin(angle)) * speed, y: (dx * Math.sin(angle) + dy * Math.cos(angle)) * speed, z: -10 };
   });
+  clampStarts(vectors);
+}
+
+/** The camera's half field of view (the library's camera is 20 degrees) and how high above the floor a thrown die starts, in world units. */
+const HALF_FOV_TAN = Math.tan((10 * Math.PI) / 180);
+const THROW_HEIGHT = 400;
+
+/**
+ * Keeps every die on screen. The library already boxes the dice in with four walls, but places them at 93% of the floor's
+ * visible edge, and the camera looks at the floor in perspective: a die above the floor is drawn further out than the
+ * point beneath it, so a die at a wall is drawn past the screen edge. The walls are moved in to where a die at the highest
+ * height a throw starts from, its far edge included, is drawn at the edge of the screen, and a throw that would start
+ * outside them (the library throws from just inside the floor's corner) starts at the wall. A die that reaches a wall
+ * bounces back, so none is ever drawn off screen. The floor is unchanged, so a throw that never reaches a wall moves as it did.
+ */
+function keepOnScreen(box: Box) {
+  const make = box.makeWorldBox.bind(box);
+  /** How far from the middle of the floor a die may be, along x and along y. */
+  const reach = () => {
+    const { currentWidth, currentHeight, aspect } = box.display;
+    // The floor's visible half-height; the camera sits this far over tan(half fov) above it.
+    const halfH = currentHeight / aspect;
+    const inset = 1 - (THROW_HEIGHT * HALF_FOV_TAN) / halfH;
+    return { x: (currentWidth / aspect) * inset, y: halfH * inset };
+  };
+  box.makeWorldBox = () => {
+    make();
+    const r = reach();
+    box.box_body.leftWall.position.x = r.x;
+    box.box_body.rightWall.position.x = -r.x;
+    box.box_body.topWall.position.y = r.y;
+    box.box_body.bottomWall.position.y = -r.y;
+  };
+  box.makeWorldBox();
+  clampStarts = (vectors) => {
+    // A wall holds a die's surface, so a die's middle starts a radius inside it.
+    const r = reach();
+    const inner = DIE_RADIUS / box.display.aspect;
+    for (const v of vectors) {
+      v.pos.x = Math.max(inner - r.x, Math.min(r.x - inner, v.pos.x));
+      v.pos.y = Math.max(inner - r.y, Math.min(r.y - inner, v.pos.y));
+    }
+  };
+  const vectorsOf = box.getNotationVectors.bind(box);
+  box.getNotationVectors = (...args) => {
+    const throwing = vectorsOf(...args);
+    clampStarts(throwing.vectors);
+    return throwing;
+  };
 }
 
 /**
@@ -194,6 +248,7 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
       const k = (d.geometry.boundingSphere.radius * (d.scale?.x ?? 1)) / radius(d);
       vectors[i].pos.x += (a.to.x - p.x) * k;
       vectors[i].pos.y -= (a.to.y - p.y) * k;
+      clampStarts([vectors[i]]);
     });
   const restart = (vectors: Vector[]) => box.diceList.forEach((d, i) => {
     d.result = [];
@@ -228,22 +283,6 @@ function installAimedThrow(box: Box, el: HTMLDivElement) {
   };
 }
 
-/**
- * The die size for a throw. Aimed dice (the turn-order roll) keep the share of the screen they take on a 390px phone, so
- * they grow with the shorter screen side, but never past `CELL_SHARE` of the smallest seat cell and never below the phone
- * size. Any other roll uses the phone size.
- */
-function dieScale(screen: { width: number; height: number }, aim?: readonly Aim[]): number {
-  if (!aim?.length) return DIE_SCALE;
-  const cell = Math.min(...aim.map((a) => Math.min(a.cell.r - a.cell.l, a.cell.b - a.cell.t)));
-  return Math.round(Math.max(DIE_SCALE, Math.min((DIE_SCALE * Math.min(screen.width, screen.height)) / PHONE_SHORT, CELL_SHARE * cell)));
-}
-
-/** How many times the phone-size die a throw's die is (1 on a phone): the settled ring, its number and its mark scale by the same share. */
-export function dieShare(aim: readonly Aim[]): number {
-  return dieScale({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }, aim) / DIE_SCALE;
-}
-
 /** Starts loading the scene ahead of the first roll (the dice menu opening), so the throw is not held up by the download. */
 export function warmDice() {
   void getScene();
@@ -261,13 +300,6 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
     s.box.clearDice();
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
-    const size = dieScale(s.el.getBoundingClientRect(), aim);
-    const factory = s.box.DiceFactory;
-    if (factory.baseScale !== size) {
-      factory.baseScale = size;
-      factory.geometries = {};
-      factory.materials_cache = {};
-    }
     aims = aim ?? null;
     await s.box.roll(`${results.length}d${SIDES[kind]}@${results.join(",")}`);
     s.el.setAttribute(POINTS_ATTR, JSON.stringify(await diePoints()));
