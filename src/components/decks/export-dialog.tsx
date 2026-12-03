@@ -1,45 +1,27 @@
 "use client";
-// ExportDialog — §Export Dialog / Sheet: modal (desktop) / bottom sheet (mobile), two tabs: Decklist + Shopping list.
+// ExportDialog — §Export Dialog / Sheet: modal (desktop) / bottom sheet (mobile), the decklist, to copy or download.
 // Task 10. Reuses useDialogA11y for focus trap, Escape, focus-return.
 
-import { useCallback, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
-import { SegmentedSwitch } from "../ui/segmented-switch";
-import { HoverPreviewProvider } from "./hover-preview";
-import { DecklistRow } from "./decklist-row";
-import type { ExportShoppingCard } from "../../lib/decks/export-data";
 import { downloadTextFile } from "../../lib/decks/download";
 import {
   bodyLine,
   buildDecklistText,
   decklistGroups,
   commanderLines,
-  buildShoppingText,
   decklistFilename,
-  shoppingFilename,
   type DecklistCard,
 } from "../../lib/decks/export-helpers";
 import { ExportCopyButton } from "./export-copy-button";
 import { GhostButton } from "@/components/ui/button";
-import { ExternalLink } from "../ui/external-link";
 import { TOUCH_HIT } from "../ui/touch-hit";
-import { manapoolAddDeckUrl } from "../../lib/manapool/links";
-import { useStoreInfo } from "../stores/store-provider";
 import {
   exportDialogCopy,
-  exportLinkOutCopy,
-  exportShoppingCopy,
-  exportTabCopy,
   overCopy,
 } from "../../lib/copy/decks-builder";
-import { priceCopy } from "../../lib/copy/price";
 import { deckBodySize } from "../../lib/decks/deck-size";
-
-type Tab = "decklist" | "shopping";
-
-/** The row asks for a deck id to key its owned ring on; an export is of no deck's list, so one fixed key. */
-const EXPORT_DECK_ID = "export";
 
 interface ExportDialogProps {
   deckName: string;
@@ -53,9 +35,6 @@ interface ExportDialogProps {
   /** Body cards (both commanders excluded), each already named by the printing
       the player owns — see `printedNameOf` at the call site. */
   decklistCards: DecklistCard[];
-  /** What the Shopping filter shows: cards you do not own, plus cards you own
-      whose every copy is spoken for by another deck. Never a basic land. */
-  shoppingCards: ExportShoppingCard[];
   open: boolean;
   onClose: () => void;
   /**
@@ -66,13 +45,6 @@ interface ExportDialogProps {
    * Tab. See `useDialogA11y`'s `inert`.
    */
   inert?: boolean;
-  /**
-   * Which tab the dialog opens on. Defaults to the decklist, which is what
-   * every real opening wants. `/about` passes `shopping`: its entry's two key
-   * lines are about that tab, and the `Buy these at Mana Pool` link they
-   * describe renders there alone.
-   */
-  initialTab?: Tab;
   /** Where focus goes on close, when the opener knows better than the focus at mount (`useDialogA11y`). */
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -84,15 +56,12 @@ export function ExportDialog({
   commanderPrinting = null,
   partnerPrinting = null,
   decklistCards,
-  shoppingCards,
   open,
   onClose,
   inert = false,
-  initialTab = "decklist",
   returnFocusRef,
 }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const [tab, setTab] = useState<Tab>(initialTab);
   const [status, setStatus] = useState("");
 
   // Focus trap, Escape, focus-return, body scroll lock — all hooks must run
@@ -107,8 +76,6 @@ export function ExportDialog({
   const decklistText = buildDecklistText({
     commanderName, partnerName, commanderPrinting, partnerPrinting, cards: decklistCards,
   });
-  const shoppingText = buildShoppingText(shoppingCards);
-  const activeText = tab === "decklist" ? decklistText : shoppingText;
 
   // The preview draws the commanders accented above a separator and the body
   // beneath, so it composes its own lines rather than splitting the export text
@@ -154,9 +121,8 @@ export function ExportDialog({
           className="hidden md:flex md:flex-col pointer-events-auto"
           style={{
             width: 560,
-            // The drawing sized the modal to a short list. A 99-card decklist or
-            // a long shopping list would otherwise grow it past both edges of
-            // the viewport, since the centring wrapper does not clip its child.
+            // The drawing sized the modal to a short list. A 99-card decklist would
+            // otherwise grow it past both edges of the viewport, since the centring wrapper does not clip its child.
             maxHeight: "min(85dvh, 760px)",
             background: "var(--surface-rail)",
             border: "1px solid var(--border-strong)",
@@ -167,10 +133,7 @@ export function ExportDialog({
         >
           <DialogContent
             deckName={deckName}
-            tab={tab}
-            setTab={setTab}
-            activeText={activeText}
-            shoppingCards={shoppingCards}
+            activeText={decklistText}
             commanderLines={commanderPreviewLines}
             bodyLines={bodyLines}
             totalCards={totalCards}
@@ -195,10 +158,7 @@ export function ExportDialog({
         >
           <DialogContent
             deckName={deckName}
-            tab={tab}
-            setTab={setTab}
-            activeText={activeText}
-            shoppingCards={shoppingCards}
+            activeText={decklistText}
             commanderLines={commanderPreviewLines}
             bodyLines={bodyLines}
             totalCards={totalCards}
@@ -220,10 +180,7 @@ export function ExportDialog({
 
 interface DialogContentProps {
   deckName: string;
-  tab: Tab;
-  setTab: (t: Tab) => void;
   activeText: string;
-  shoppingCards: ExportShoppingCard[];
   commanderLines: string[];
   bodyLines: string[];
   totalCards: number;
@@ -239,10 +196,7 @@ interface DialogContentProps {
 
 function DialogContent({
   deckName,
-  tab,
-  setTab,
   activeText,
-  shoppingCards,
   commanderLines,
   bodyLines,
   totalCards,
@@ -252,13 +206,6 @@ function DialogContent({
   onClose,
   isMobile,
 }: DialogContentProps) {
-  // A whole-list link, so only for a store with a cart (store choice, call 6). The Shopping tab's list and its copy
-  // button stand in for any other store, as the paste row does on the strip.
-  const store = useStoreInfo();
-  // Both layouts mount, so the tab ids carry the layout's own id.
-  const tabIds = useId();
-  const shoppingUrl = store.cart ? manapoolAddDeckUrl(shoppingCards) : null;
-
   return (
     <>
       {/* Header: border-bottom mobile only */}
@@ -312,33 +259,15 @@ function DialogContent({
         )}
       </div>
 
-      <div className="flex flex-none" style={{ padding: isMobile ? "14px 18px 0" : "0 24px 16px" }}>
-        <SegmentedSwitch
-          kind="tabs"
-          ariaLabel={exportDialogCopy.title}
-          segments={[
-            { value: "decklist", label: exportTabCopy.decklist },
-            { value: "shopping", label: exportTabCopy.shopping },
-          ]}
-          value={tab}
-          onChange={setTab}
-          fill={isMobile}
-          ids={{ tab: (v) => `${tabIds}-tab-${v}`, panel: (v) => `${tabIds}-panel-${v}` }}
-        />
-      </div>
       {/* Body. min-h-0 is load-bearing: a flex item's default min-height is its
           content, so without it the body refuses to shrink and the modal's
           max-height has nothing to give. */}
       {/* `overscroll-contain` (Hugh, 2026-10-03): stops a scroll of this body at either
           end from chaining into the page behind the dialog. */}
       <div
-        role="tabpanel"
-        id={`${tabIds}-panel-${tab}`}
-        aria-labelledby={`${tabIds}-tab-${tab}`}
         className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
       >
-        {tab === "decklist" ? (
-          /* Decklist tab body */
+        {/* Decklist body */}
           <div style={{ margin: isMobile ? "14px 18px" : "0 24px" }}>
             {/* Over the body size: one line stating the arithmetic in the one
                 place the list leaves the app. Not a warning and not a blocker —
@@ -375,7 +304,7 @@ function DialogContent({
                 // and `overflow: auto` would not rescue it — a multi-column box
                 // with a constrained height overflows sideways into further
                 // columns, so it would scroll horizontally. Sizing to content
-                // puts the scroll on the body, where the shopping tab's is.
+                // puts the scroll on the body.
                 overflow: "hidden",
                 margin: 0,
                 whiteSpace: "pre-wrap",
@@ -415,35 +344,6 @@ function DialogContent({
               </span>
             </pre>
           </div>
-        ) : (
-          /* Shopping tab body */
-          <div>
-            {/* Count meta */}
-            <p
-              className="font-mono"
-              style={{
-                fontSize: 11,
-                color: "var(--fg-faint)",
-                padding: isMobile ? "0 20px" : "0 26px 8px",
-                margin: 0,
-              }}
-            >
-              {exportShoppingCopy.countMeta(
-                shoppingCards.reduce((sum, c) => sum + c.quantity, 0),
-              )}
-            </p>
-
-            {/* The pricing note: one plain line at both widths. */}
-            <p
-              className={`m-0 font-mono text-[color:var(--fg-locked)] ${isMobile ? "px-[20px] pb-[2px] text-[9.5px]" : "px-[26px] pb-[10px] text-[11px]"}`}
-            >
-              {priceCopy.export.pricingNote}
-            </p>
-
-            {/* The shipped decklist row, read only (the precon page's). */}
-            <ShoppingRows cards={shoppingCards} isMobile={isMobile} />
-          </div>
-        )}
       </div>
 
       {/* Footer — one hairline serves both rows; the link row adds no second
@@ -459,14 +359,10 @@ function DialogContent({
           onStatus={setStatus}
         />
 
-        {/* Download .txt — secondary (BOTH tabs, BOTH breakpoints) */}
+        {/* Download .txt — secondary (both breakpoints) */}
         <GhostButton
           onClick={() => {
-            const filename =
-              tab === "decklist"
-                ? decklistFilename(deckName)
-                : shoppingFilename(deckName);
-            downloadTextFile(filename, activeText);
+            downloadTextFile(decklistFilename(deckName), activeText);
           }}
           className={`text-[14px] ${isMobile ? "px-[16px] py-[12px]" : "px-[18px] py-[11px]"}`}
         >
@@ -477,39 +373,7 @@ function DialogContent({
 
       </div>
 
-      {/* Buy the shopping list at Mana Pool, the store with a cart. Absent, not disabled, on the
-          Decklist tab, when there is nothing left to buy, and for a store with no cart. */}
-      {shoppingUrl && tab === "shopping" && (
-        <div
-          className="flex items-center"
-          style={{
-            minHeight: isMobile ? 44 : undefined,
-            padding: isMobile ? "2px 18px 10px" : "13px 24px 18px",
-          }}
-        >
-          <ExternalLink href={shoppingUrl} label={exportLinkOutCopy.shopping} />
-        </div>
-      )}
       </div>
     </>
-  );
-}
-
-/**
- * The Shopping tab's rows: the shipped read-only `DecklistRow`, so a row here is the row the deck page draws. The row
- * needs a card-detail provider (the deck page has one, and the /decks tile menu mounts one around this dialog) and
- * the hover preview's own, which the rows borrow.
- */
-function ShoppingRows({ cards, isMobile }: { cards: ExportShoppingCard[]; isMobile: boolean }) {
-  return (
-    <HoverPreviewProvider>
-      <ul className={`m-0 flex list-none flex-col gap-[4px] ${isMobile ? "px-[14px] pb-[12px] pt-[8px]" : "px-[22px] pb-[12px] pt-[4px]"}`}>
-        {cards.map((card) => (
-          <li key={card.oracleId}>
-            <DecklistRow deckId={EXPORT_DECK_ID} readOnly card={card} newestAsOf={null} />
-          </li>
-        ))}
-      </ul>
-    </HoverPreviewProvider>
   );
 }

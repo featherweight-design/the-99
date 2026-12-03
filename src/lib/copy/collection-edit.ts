@@ -25,6 +25,8 @@ export const collectionEditCopy = {
   head: {
     /** The head's Replace slot, now that the file may be added instead of replacing (copy-review call). */
     upload: "Upload a file",
+    /** The head's door to the upload flow, one name on the phone (aria-label) and on desktop. */
+    update: "Update collection",
     historyTab: "History",
     add: "Add cards",
     /** The phone strip's trailing slot, where the longer label does not fit beside the tabs (Hugh, 2026-11-24). */

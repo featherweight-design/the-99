@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDecklistText,
   commanderExportName,
-  buildShoppingText,
   decklistFilename,
-  shoppingFilename,
 } from "./export-helpers";
 import { buildDeckImport, type ImportCatalogCard } from "./import";
 import { cardTypeGroup } from "./grouping";
@@ -261,33 +259,6 @@ describe("buildDecklistText", () => {
   });
 });
 
-describe("buildShoppingText", () => {
-  it("returns names only, one per line", () => {
-    expect(buildShoppingText([{ name: "Rhystic Study" }, { name: "Sol Ring" }]))
-      .toBe("Rhystic Study\nSol Ring");
-  });
-
-  it("returns empty string for empty input", () => {
-    expect(buildShoppingText([])).toBe("");
-  });
-
-  // #330: we recommend an oracle card and let the player pick the printing on
-  // Mana Pool's grid. Pinning `(SLD) 2208` here would quote the priciest
-  // printing of every card, so the decklist's format must not leak across.
-  it("names no printing, even when the card carries one", () => {
-    const cards = [
-      { name: "Cultivate", setCode: "M21", collectorNumber: "177" },
-      { name: "World at War", setCode: "SLD", collectorNumber: "2208" },
-    ];
-    expect(buildShoppingText(cards)).toBe("Cultivate\nWorld at War");
-  });
-
-  it("never includes prices or quantities", () => {
-    const out = buildShoppingText([{ name: "Bolas's Citadel" }]);
-    expect(out).not.toMatch(/\$|\d+ /);
-  });
-});
-
 describe("decklistFilename", () => {
   it("appends .txt", () => {
     expect(decklistFilename("My Deck")).toBe("My Deck.txt");
@@ -321,11 +292,5 @@ describe("decklistFilename", () => {
     expect(decklistFilename("Lpt9")).toBe("deck.txt");
     // Not reserved — contains more than the bare device name.
     expect(decklistFilename("CONTROL")).toBe("CONTROL.txt");
-  });
-});
-
-describe("shoppingFilename", () => {
-  it("appends em-dash shopping.txt", () => {
-    expect(shoppingFilename("My Deck")).toBe("My Deck — shopping.txt");
   });
 });

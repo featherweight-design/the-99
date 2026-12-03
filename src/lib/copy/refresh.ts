@@ -40,7 +40,6 @@ export const refreshCopy = {
     // Availability clause on a hero card. Absent when inUse === 0 — free says
     // nothing, per availability.ts.
     inUse: (cardCount: number) => `${cardCount} in use`,
-    startDeck: 'Start this deck',
     seePool: 'See the pool',
     // Threshold is the lowest score in the READY SET, never a rounder number —
     // the 28th commander's where 28 are ranked, and the last one's where

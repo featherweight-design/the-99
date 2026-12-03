@@ -1,5 +1,5 @@
 // Throwaway. Opens the Export dialog on a real deck and reports whether the
-// modal fits the viewport and whether its body actually scrolls, on both tabs,
+// modal fits the viewport and whether its body actually scrolls,
 // at desktop and phone widths.
 //
 // Run by hand: `node scripts/probe-export-dialog.mjs`. Needs a dev server and a
@@ -143,10 +143,6 @@ for (const { label, width, height } of VIEWPORTS) {
   await exportButton.first().click();
   await page.waitForTimeout(400);
   await measure(page, "decklist tab");
-
-  await page.getByRole("button", { name: "Shopping list" }).first().click();
-  await page.waitForTimeout(400);
-  await measure(page, "shopping tab");
 
   await context.close();
 }

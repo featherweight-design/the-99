@@ -617,18 +617,8 @@ export const exportDialogCopy = {
   previewHeader: (deckName: string, totalCards: number) => `// ${deckName} — ${totalCards} cards`,
 } as const;
 
-export const exportTabCopy = { decklist: "Decklist", shopping: "Shopping list" } as const;
-
 export const exportLinkOutCopy = {
   shopping: "Buy these at Mana Pool",
-} as const;
-
-/** The Shopping tab's count meta. It read `unowned` while that tab composed its
- *  own `!owned` list. The tab now renders the Shopping filter's list, which
- *  holds owned cards that are spoken for elsewhere, so `unowned` would be a
- *  claim about every row that is false for some of them. */
-export const exportShoppingCopy = {
-  countMeta: (cardCount: number) => `${cardCount} cards · to buy`,
 } as const;
 
 /** Deck rename. */

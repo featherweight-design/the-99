@@ -393,7 +393,7 @@ export function DeckCardOverflow({
       setMode("menu");
       setExporting({ read: { deckName: read.deckName, commanderName: read.commanderName, partnerName: read.partnerName,
         commanderPrinting: read.commanderPrinting, partnerPrinting: read.partnerPrinting,
-        decklistCards: read.decklistCards, shoppingCards: read.shoppingCards }, Dialog });
+        decklistCards: read.decklistCards }, Dialog });
     } catch (e) {
       captureClientError("deck.export", e);
       if (ticket === latestExport) setExportFailed(true);

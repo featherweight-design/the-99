@@ -426,26 +426,6 @@ try {
         subject.name,
       );
 
-      const shoppingTab = page.getByRole("button", { name: "Shopping list" });
-      if ((await shoppingTab.count()) === 0) {
-        console.log("  SKIP  export: no Shopping tab on this deck");
-      } else {
-        await shoppingTab.first().click();
-        await page.waitForTimeout(500);
-        const shopping = await page.evaluate(() => {
-          const dialog = document.querySelector('[role="dialog"][aria-label="Export deck"]');
-          const panel = dialog?.querySelector('[role="tabpanel"]') ?? dialog;
-          return panel?.innerText ?? "";
-        });
-        // A fully-owned fixture deck has nothing to buy; the claim is only
-        // meaningful when the list has rows in it.
-        const names = shopping.split("\n").filter((l) => /[A-Za-z]/.test(l));
-        if (names.length === 0) {
-          console.log("  SKIP  export: the shopping list is empty on this deck");
-        } else {
-          check("export: the shopping list names no printing", !/\([A-Za-z0-9]{2,6}\)/.test(shopping));
-        }
-      }
       await page.keyboard.press("Escape");
     }
 
