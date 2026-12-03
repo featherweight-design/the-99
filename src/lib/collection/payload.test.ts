@@ -89,7 +89,7 @@ describe("loadCollectionList", () => {
     await loadCollectionList("u");
     expect(ceilings).toEqual([86_400, 86_400]);
     expect(log).toHaveBeenCalledTimes(1);
-    expect(log.mock.calls[0][0]).toMatch(/^\[collection\] list rebuilt \d+ms$/);
+    expect(log.mock.calls[0][0]).toMatch(/^\[collection\] list rebuilt \d+ms source=visit pool=\S+>\S+/);
     log.mockRestore();
   });
 

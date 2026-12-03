@@ -18,6 +18,7 @@ import { cacheForUser } from "../cache/user-lists";
 import { type BrowseListCard } from "./browse";
 import { loadBrowseCards } from "./browse-read";
 import type { Store } from "../stores/rows";
+import { logRebuild, poolSnapshot, type Phases, type RebuildSource } from "./rebuild-timing";
 import { packCollection, unpackCollection } from "./packed-list";
 
 /**
@@ -57,18 +58,26 @@ const LIST_CEILING_SECONDS = 24 * 60 * 60;
  * it joins the key so a store switch never serves the other store's entry. Mana Pool keeps the key it had, so the
  * switch off rebuilds nothing.
  */
-export async function loadCollectionList(userId: string, store: Store = "manapool"): Promise<CollectionList> {
+export async function loadCollectionList(
+  userId: string,
+  store: Store = "manapool",
+  /** Who asked: a write's `after()` warm or a reader's visit. Only the rebuild's log line reads it. */
+  source: RebuildSource = "visit",
+): Promise<CollectionList> {
   try {
     // Set only when the loader ran, which is what a miss is: the data cache never calls it on a hit.
     let rebuilt: number | null = null;
+    const phases: Phases = {};
+    let poolStart = "none";
     const packed = await cacheForUser(
       userId,
       store === "manapool" ? ["browse-7"] : ["browse-7", store],
       async () => {
         const started = performance.now();
+        poolStart = poolSnapshot();
         // `attachBracketFacts` and `attachComboPartners` swallow a failed read and record it; nothing here heard it
         // before, so a flags outage cached a list with no tutor, extra-turn or land-denial bits for the day.
-        const { value, fellBack } = await watchSoftFailures(() => loadBrowseCards(userId, undefined, store));
+        const { value, fellBack } = await watchSoftFailures(() => loadBrowseCards(userId, undefined, store, phases));
         const { cards, pricesFailed, comboPairCount } = value;
         rebuilt = Math.round(performance.now() - started);
         if (pricesFailed || fellBack) throw new NotStored(cards, comboPairCount, pricesFailed);
@@ -81,7 +90,7 @@ export async function loadCollectionList(userId: string, store: Store = "manapoo
       { ceilingSeconds: LIST_CEILING_SECONDS },
     );
     // A miss is the only line, with no id or count in it; a visit with none was served from the cache.
-    if (rebuilt !== null) console.log(`[collection] list rebuilt ${rebuilt}ms`);
+    if (rebuilt !== null) logRebuild(rebuilt, source, phases, poolStart);
     return { cards: unpackCollection(packed.packed), pricesFailed: false, comboPairCount: packed.comboPairCount };
   } catch (error) {
     if (!(error instanceof NotStored)) throw error;
@@ -101,7 +110,7 @@ export async function loadCollectionList(userId: string, store: Store = "manapoo
  */
 export async function warmCollectionList(userId: string, store: Store): Promise<void> {
   try {
-    await loadCollectionList(userId, store);
+    await loadCollectionList(userId, store, "warm");
   } catch {
     // Swallow: the visit's own read is the correctness backstop.
   }

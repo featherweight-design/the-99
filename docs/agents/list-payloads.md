@@ -38,8 +38,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - **`/collection`'s cached list lives a day, not an hour** (`LIST_CEILING_SECONDS`, `cacheForUser`'s
   `ceilingSeconds`). The tag, the catalog generation and the deployment name every input, so the ceiling
   backstops a missed tag call and any write made outside a request (a seed or probe script, `pull:staging`; reseeding a fixture account serves its old list for up to a day); at an hour a reader who came back after lunch rebuilt the list
-  (~1.3s at 3,000 unique cards). A rebuild logs `[collection] list rebuilt <ms>ms` (no id, no count), the
-  only line: a hit logs nothing, because the fields route reads the list once per batch. Size is by UNIQUE
+  (~1.3s at 3,000 unique cards). A rebuild logs `[collection] list rebuilt <ms>ms source=<warm|visit> pool=<open/idle/waiting at start>><at end> rows=<ms> prices=<ms> bracket=<ms> combos=<ms> pricesWait=<ms>` (no id, no count; `rebuild-timing.ts`), and a rebuild over 10s also raises a Sentry warning (`collection-rebuild-slow`) with the same fields. It exists because one rebuild took 69s in production on 2026-12-03 (walkthrough 3.1) and nothing named the phase or the pool state. It is the only line: a hit logs nothing, because the fields route reads the list once per batch. Size is by UNIQUE
   cards, not quantity: 3,011 unique (4,663 owned) is ~1.2MB plain. The list is filed GZIPPED
   (`cache/packed.ts`, base64: 0.28 of plain at 2,926 cards), because the plain entry passed the data
   cache's 2MB limit near 5,400 unique cards and a 7,256-card reader rebuilt it on every visit; packed,
