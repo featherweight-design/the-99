@@ -2,7 +2,7 @@
 //  1. Own one: How it works (phone: the pair) opens ONLY the combo sheet, with no card under it first (3.4a).
 //  2. Own both: a card pressed inside that combo pages through just the pair ("1 of 2"), never the collection (3.4b).
 //  3. Edit copies: from a card pressed in the list, Edit copies > More > Save leaves no frame with neither the sheet nor the card on screen,
-//     so the details do not pause and reopen (3.12b). This one WRITES one copy: run it on a scratch branch, never local-dev.
+//     so the details do not pause and reopen (3.12b), and with every action held 2.5s the card is back inside 800ms of Save (3.12). This one WRITES one copy: run it on a scratch branch, never local-dev.
 //
 // `PROBE_BASE=<dev url> E2E_AUDIT_USER_EMAIL=<+clerk_test account> node scripts/probe-combo-presses.mjs`. `PROBE_SHOTS=<dir>` keeps frames.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -131,8 +131,24 @@ try {
       };
       requestAnimationFrame(frame);
     });
+    // Every Server Action answers 2.5s late from here, so a Save that waits for the write cannot get the card back inside 800ms (3.12).
+    const LATE_MS = 2500;
+    await page.route("**/*", async (route) => {
+      const r = route.request();
+      if (r.method() === "POST" && r.headers()["next-action"]) await new Promise((done) => setTimeout(done, LATE_MS));
+      await route.continue();
+    });
+    const pressed = Date.now();
     await save.click();
-    await page.waitForTimeout(3500);
+    const back = await page
+      .waitForFunction(
+        () => document.querySelector('[aria-labelledby="card-modal-title"]') && ![...document.querySelectorAll("button")].some((b) => /^(Save|Saving|Retry)/.test(b.textContent ?? "")),
+        undefined,
+        { timeout: LATE_MS },
+      )
+      .then(() => Date.now() - pressed, () => null);
+    check(back !== null && back < 800, `${vp.label}: Save returns to the card before the write answers (${back === null ? "not within 2.5s" : `${back}ms`})`);
+    await page.waitForTimeout(LATE_MS + 3500);
     const worst = await page.evaluate(() => Math.max(0, ...(window.__gaps ?? [0])));
     check(worst < GAP_MS, `${vp.label}: Save to the reopened card has no empty frame (worst ${Math.round(worst)}ms)`);
     check((await cardLayers(page)) === 1, `${vp.label}: the card details are back after the save`);
