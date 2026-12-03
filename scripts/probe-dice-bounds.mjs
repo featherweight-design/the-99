@@ -159,6 +159,12 @@ async function walk(browser, width) {
         }
         const got = await settled(page);
         radius = got.radius ?? DEFAULT_RADIUS;
+        // The result readout sits at the middle of the screen, not at one player's edge.
+        const readout = await page.evaluate(() => {
+          const r = document.querySelector("[data-testid=dice-value]")?.getBoundingClientRect();
+          return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: innerWidth, h: innerHeight } : null;
+        });
+        report(`${width.label} · ${kind} roll ${rep + 1}: the result readout is centred on the screen`, !!readout && Math.abs(readout.x - readout.w / 2) <= 2 && Math.abs(readout.y - readout.h / 2) <= readout.h * 0.08, readout ? `centre ${Math.round(readout.x)},${Math.round(readout.y)} of ${readout.w}x${readout.h}` : "no readout");
         if (SHEETS && rep === REPS - 1) await page.screenshot({ path: `${SHEETS}/dice-bounds-${width.label}-${kind}.png` });
         await page.waitForTimeout(250);
       }
@@ -168,6 +174,18 @@ async function walk(browser, width) {
       await page.evaluate(() => document.querySelector("[data-testid=dice-roll] button")?.click());
       await page.waitForTimeout(300);
     }
+    // The coin is thrown at 38% of the screen; its readout sits below it and below the ring that lands under it (one coin side below the coin's centre).
+    await page.getByTestId("strip-dice").click();
+    await page.getByRole("menuitem", { name: "Flip a coin" }).click();
+    await page.locator("[data-testid=dice-roll][data-landed]").waitFor({ state: "attached", timeout: 10_000 });
+    const coinBox = await page.evaluate(() => {
+      const c = document.querySelector("[data-testid=dice-coin]")?.getBoundingClientRect();
+      const v = document.querySelector("[data-testid=dice-value]")?.getBoundingClientRect();
+      return c && v ? { coinBottom: c.top + c.height / 2 + c.width, valueTop: v.top, valueBottom: v.bottom, h: innerHeight } : null;
+    });
+    report(`${width.label} · coin readout sits below the coin and its landing ring, on screen`, !!coinBox && coinBox.valueTop >= coinBox.coinBottom && coinBox.valueBottom <= coinBox.h, coinBox ? `ring reach ${Math.round(coinBox.coinBottom)}, readout ${Math.round(coinBox.valueTop)}-${Math.round(coinBox.valueBottom)} of ${coinBox.h}` : "no coin or readout");
+    if (SHEETS) await page.screenshot({ path: `${SHEETS}/dice-bounds-${width.label}-coin.png` });
+    await page.evaluate(() => document.querySelector("[data-testid=dice-roll] button")?.click());
     report(`${width.label} · the turn-choosing die is drawn at the d20's size`, turnRadius !== null && Math.abs(turnRadius - sizes.d20) <= 2, `turn-choosing radius ${turnRadius}px, d20 ${sizes.d20}px`);
   } finally {
     await context.close();
