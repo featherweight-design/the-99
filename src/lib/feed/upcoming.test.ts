@@ -16,7 +16,11 @@ describe("the upcoming drops read", () => {
     const { sql } = render();
     expect(sql).toContain("from \"wizards_announcements\" wa");
     expect(sql).toContain("wa.kind = 'secret-lair' and wa.baseline = false");
-    expect(sql).toContain("afd.key = 'post:' || wa.contentful_id");
+  });
+  it("hides a drop only under its own `drop:` key, never the news card's `post:` dismissal", () => {
+    const { sql } = render();
+    expect(sql).toContain("afd.key = 'drop:' || wa.contentful_id");
+    expect(sql).not.toContain("'post:'");
   });
   it("keeps a timed drop until an hour after its sale, and a day-only drop through its day in the store's zone", () => {
     const { sql, params } = render();

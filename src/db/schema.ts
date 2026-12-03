@@ -4613,7 +4613,7 @@ export const feedDismissals = pgTable("feed_dismissals", {
   dismissedAt: timestamp("dismissed_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   primaryKey({ columns: [t.userId, t.key] }),
-  check("feed_dismissals_key_check", sql`${t.key} ~ '^((item|ask):[0-9a-f-]{36}|set:.+|precon:.+|post:.+)$'`),
+  check("feed_dismissals_key_check", sql`${t.key} ~ '^((item|ask):[0-9a-f-]{36}|set:.+|precon:.+|post:.+|drop:.+)$'`),
 ]);
 
 /**

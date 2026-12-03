@@ -117,6 +117,16 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
       where id = ${id}`);
   };
 
+  // Records what the push service answered for one device on the rows the send covered (`payload.results`, device id to status
+  // code), so a drop that never reached a phone can be read back from the outbox row after the device row is gone.
+  const recordResult = async (rowIds: readonly string[], deviceId: string, status: number | null) => {
+    if (rowIds.length === 0) return;
+    await q.execute(sql`
+      update ${pushOutbox} set payload = payload || jsonb_build_object('results',
+        coalesce(payload->'results', '{}'::jsonb) || jsonb_build_object(${deviceId}::text, ${status}::int))
+      where id in (${sql.join(rowIds.map((id) => sql`${id}`), sql`, `)})`).catch(() => undefined);
+  };
+
   const settle = async (ids: string[], reason: string) => {
     if (ids.length === 0) return;
     await q.update(pushOutbox).set({ sentAt: now, payload: { dropped: reason } }).where(inArray(pushOutbox.id, ids));
@@ -165,6 +175,7 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
         let allOk = true;
         for (const s of plan.sends) {
           const result = await send({ endpoint: device.endpoint, p256dh: device.p256dh, auth: device.auth }, payloadFor(s.message), config);
+          await recordResult(s.rowIds, device.id, result.status);
           if (result.ok) {
             report.sent += 1;
             // Recorded in the database AT ONCE, before anything else can throw: a later send or a bookkeeping write failing must
@@ -177,6 +188,8 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
             await q.update(pushSubscriptions).set({ lastOkAt: now }).where(eq(pushSubscriptions.id, device.id)).catch(() => undefined);
           } else if (result.gone) {
             report.gone += 1;
+            // Never the endpoint (a capability URL): the device id and the status the push service gave.
+            console.warn(`[push-flush] device ${device.id} deleted: push service answered ${result.status}`);
             await q.delete(pushSubscriptions).where(eq(pushSubscriptions.id, device.id));
             removed.add(device.id);
             break;
