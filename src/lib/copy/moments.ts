@@ -18,11 +18,11 @@ export const momentsCopy = {
 
   topOff: (open: number): MomentCopy => ({
     tool: "Top off",
-    line: `ranks your own cards for the last ${open} slots. Nothing is added until you say so.`,
+    line: `ranks cards for the last ${open} slots and selects the ones you own. Nothing is added until you say so.`,
   }),
   suggestedChanges: {
     tool: "Suggested changes",
-    line: "is in Analysis now the deck is full. It reads your games and notes and offers up to five swaps.",
+    line: "is in Tuning now the deck is full. It reads your games and notes and offers swaps to choose from.",
   },
   proposedCuts: (over: number): MomentCopy => ({
     tool: "Proposed cuts",
@@ -50,18 +50,14 @@ export const momentsCopy = {
     tool: "Matchups",
     line: "splits your games by the commander, colors or friend across the table. Counts, never a rate.",
   },
-  friendsAfterGame: {
-    tool: "Playing with friends?",
-    line: "Add them under Friends in your account menu, then seat them when you log a game.",
-  },
-  // M11 once Friends is in the bar (the Commanders place, always on): the bubble sits on the slot itself, so it names no menu.
+  // M11: the bubble sits on the Friends slot in the bar itself, so it names no menu.
   friendsAfterGameBar: {
     tool: "Playing with friends?",
     line: "Add them here, then seat them when you log a game.",
   },
   helpMeChoose: {
     tool: "Not sure where to start?",
-    line: "Help me choose ranks any commander by what you want.",
+    line: "Help me choose ranks commanders by what you want, owned or not.",
   },
   lineup: {
     tool: "Stats",
