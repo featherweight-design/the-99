@@ -36,7 +36,7 @@ describe("payloadFor", () => {
 describe("sendWebPush", () => {
   it("signs with the VAPID key and keeps a day, with NO topic: the push service would drop all but one undelivered message per topic", async () => {
     m.send.mockResolvedValue({ statusCode: 201 });
-    expect(await sendWebPush(target, "{}", config)).toEqual({ ok: true });
+    expect(await sendWebPush(target, "{}", config)).toEqual({ ok: true, status: 201 });
     expect(m.send).toHaveBeenCalledWith(
       { endpoint: target.endpoint, keys: { p256dh: "p", auth: "a" } }, "{}",
       { vapidDetails: { subject: config.subject, publicKey: "pub", privateKey: "priv" }, TTL: TTL_SECONDS, urgency: "normal", timeout: SEND_TIMEOUT_MS },

@@ -39,6 +39,7 @@ import { HOME_HEADING_ID } from "./home-heading";
 import { HomeSectionHead } from "./home-section-head";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { PendingReporter } from "../shell/pending-reporter";
+import { dropKey } from "../../lib/feed/drop-key";
 import { KindBoxes, PickButton } from "./feed-offer";
 
 const c = feedCopy.home;
@@ -141,6 +142,9 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
   const members = new Map(
     (displaced.chosen ? [...displaced.items, ...(displaced.lead ? [displaced.lead] : [])] : []).flatMap((i) => (i.rollup ? [[i.key, i.rollup.keys] as const] : [])),
   );
+  // An Upcoming drops row stands for two stored keys: its news card (`post:`), so the card does not come back as news once the
+  // drop leaves the group, and the drop's own (`drop:`), the only one the group's read honours.
+  for (const d of displaced.chosen ? displaced.upcoming ?? [] : []) members.set(d.key, [d.key, dropKey(d.key)]);
   const onDismiss = (key: string, from: HTMLElement) => dismissed.dismiss(key, from, true, members.get(key));
   const leadKey = chosen && feed.lead && heldLead && heldLead.key === null ? feed.lead.key : null;
   const clearable = chosen ? [...(leadKey ? [leadKey] : []), ...feed.items.map((i) => i.key), ...(feed.upcoming ?? []).map((i) => i.key)] : [];

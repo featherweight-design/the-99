@@ -10,7 +10,7 @@ import type { PushConfig } from "./config";
 import type { PushMessage } from "./message";
 
 export type SendTarget = { endpoint: string; p256dh: string; auth: string };
-export type SendResult = { ok: true } | { ok: false; gone: boolean; status: number | null };
+export type SendResult = { ok: true; status: number | null } | { ok: false; gone: boolean; status: number | null };
 export type PushSender = (target: SendTarget, payload: string, config: PushConfig) => Promise<SendResult>;
 
 /** A message that waits a day is no longer news: the push service drops it after this. */
@@ -46,7 +46,7 @@ export const SEND_TIMEOUT_MS = 10_000;
 
 export const sendWebPush: PushSender = async (target, payload, config) => {
   try {
-    await webpush.sendNotification({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, payload, {
+    const res = await webpush.sendNotification({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, payload, {
       vapidDetails: { subject: config.subject, publicKey: config.publicKey, privateKey: config.privateKey },
       TTL: TTL_SECONDS,
       urgency: "normal",
@@ -56,7 +56,7 @@ export const sendWebPush: PushSender = async (target, payload, config) => {
       // No `topic`: the push service would keep ONE undelivered message per topic and drop the rest, and the flush has
       // already recorded each as sent. The device's own `tag` replaces a notification with its successor when it shows them.
     });
-    return { ok: true };
+    return { ok: true, status: typeof res?.statusCode === "number" ? res.statusCode : null };
   } catch (error) {
     const status = typeof (error as { statusCode?: unknown })?.statusCode === "number" ? (error as { statusCode: number }).statusCode : null;
     return { ok: false, gone: status === 404 || status === 410, status };

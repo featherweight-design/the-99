@@ -1,7 +1,7 @@
 /**
  * Upcoming drops (drop alerts): the Secret Lair posts whose sale has not started, soonest first, for Home's group and
  * Archive's lines. Its own read, not the feed window's: a drop announced three weeks ahead is still upcoming. Same gates as the
- * feed's Secret Lair branch (not the baseline, not dismissed, newer than the reader's stamp or default-on), so the reader's
+ * feed's Secret Lair branch (not the baseline, newer than the reader's stamp or default-on), so the reader's
  * In app tick decides it. A drop stays until an hour after its `on_sale_at`; a day-only drop until its day ends in the store's zone.
  */
 import { sql, type SQL } from "drizzle-orm";
@@ -9,6 +9,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { feedDismissals, userPrefs, wizardsAnnouncements } from "../../db/schema";
 import { STORE_ZONE } from "../time/clock";
+import { DROP_KEY_PREFIX } from "./drop-key";
 import { SALE_LINES_AFTER_MS } from "./drop-lines";
 import { kindEnabledAt } from "./kind-gate";
 import { toViews, type FeedView, type HomeFeed } from "./home";
@@ -47,7 +48,7 @@ export function upcomingQuery(viewerId: string, now: Date): SQL {
         (wa.on_sale_at is not null and wa.on_sale_at + ${sql.raw(String(SALE_LINES_AFTER_MS))} * interval '1 millisecond' > ${at})
         or (wa.on_sale_at is null and wa.on_sale_date is not null and wa.on_sale_date >= (${at} at time zone ${STORE_ZONE})::date)
       )
-      and not exists (select 1 from ${feedDismissals} afd where afd.user_id = ${viewerId} and afd.key = 'post:' || wa.contentful_id)
+      and not exists (select 1 from ${feedDismissals} afd where afd.user_id = ${viewerId} and afd.key = ${sql.raw(`'${DROP_KEY_PREFIX}'`)} || wa.contentful_id)
       and wa.first_seen_at > ${kindEnabledAt(sql`aup`, sql`'secret-lair'::text`)}
     order by coalesce(wa.on_sale_at, wa.on_sale_date::timestamp at time zone ${STORE_ZONE}), wa.contentful_id
     limit ${sql.raw(String(UPCOMING_LIMIT))}`;
