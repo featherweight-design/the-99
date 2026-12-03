@@ -88,7 +88,12 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
         ))
       ) : null}
       {done ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[12%] z-[70] flex flex-col items-center gap-3 px-4">
+        // Centred on the screen, whichever way the device lies: it never sits at one player's edge. Under the coin it sits
+        // just below it (the coin is thrown at 38%), so the two never overlap.
+        <div
+          className={`pointer-events-none fixed inset-x-0 z-[70] flex flex-col items-center gap-3 px-4 ${roll.kind === "coin" ? "" : "top-1/2 -translate-y-1/2"}`}
+          style={roll.kind === "coin" ? { top: `calc(38% + ${(tablet ? 60 : 36) + 16}px)` } : undefined}
+        >
           <div key={roll.k} className="pointer-events-auto flex flex-col items-center gap-3 motion-safe:animate-[sheet-in_.25s_ease-out]">{children}</div>
         </div>
       ) : null}
