@@ -519,14 +519,14 @@ async function entryWalk(browser, width) {
     const save = page.getByRole("button", { name: "Save this game" });
     await save.waitFor({ timeout: 60_000 });
     await save.click();
-    await page.getByTestId("log-from").waitFor({ state: "detached", timeout: 30_000 }).catch(() => {});
+    await page.getByTestId("log-from").waitFor({ state: "detached", timeout: 30_000 });
     await page.waitForTimeout(1500);
     await go("/");
     await page.waitForLoadState("domcontentloaded");
     await page.waitForTimeout(2500);
     if ((await expand.count()) > 0) await expand.click().catch(() => {});
     const still = await page.locator(`a[href*='tracked=${gameId}']`).count();
-    report(L("after the log is saved, that game is gone from Home"), still === 0, `${still} link(s) still carry ${gameId}`);
+    report(L("after the log is saved, that game is gone from Home"), gameId !== null && still === 0, `${still} link(s) still carry ${gameId}`);
 
     // #3567, with Log: kept until Log is pressed, then Home's Start is fresh.
     await page.evaluate(() => localStorage.clear());
