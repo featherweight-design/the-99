@@ -2513,6 +2513,12 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   It WRITES decks under a per-run account it purges, after the same branch guard as `probe:precon-add`.
   Mutation-checked: without the pins it fails d and e, without the commit it fails c, and with the commit's
   printing read on the shared pool rather than its transaction it fails c.
+- `pnpm probe:precon-unowned-pins` proves a precon started without "I own this precon" draws one printing on every surface,
+  against a real database (`PRECON_PINS_PROBE_URL` and `PRECON_PINS_PROBE_BRANCH`, a scratch branch: it writes decks under a
+  per-run user and purges them). Goblin Storm and Wretched Ranks: the deck page's commander art and printing equal the tile
+  reader's and the box's pin, every pinned list card draws its pinned printing, and the box's foil (Wretched Ranks'
+  commander, a Collector's Edition's cards) carries the film. Red on main (the page drew the oracle printing and no film).
+  The scratch fixture needs those precons' `scryfall_id` and `foil_quantity` rows, which `local-dev` lacks for newer sets.
 - `pnpm probe:precon-start-owned` proves "Start with this precon" with "I own this precon" selected, against a real
   database, through the real `startPreconOwned`, `loadDeckBuyRows` and `applyCollectionChange` (revert), on Hugh's own
   overlap: two older committed decks list Arcane Signet, Command Tower, Sol Ring and Swords to Plowshares and hold none,
