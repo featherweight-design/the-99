@@ -51,3 +51,55 @@ describe("WhoSheet · your seat needs a deck when a friend is seated", () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 });
+
+describe("WhoSheet · Play as a pod", () => {
+  const MEMBER = (n: number, you = false) => ({ publicId: you ? "you-id" : `m-${n}`, displayName: named(`Member ${n}`), isYou: you, art: null });
+  const pod = (id: string, size: number) => ({ id, name: named(`Pod ${id}`), members: Array.from({ length: size }, (_, i) => MEMBER(i, i === 0)) });
+  const friends: SheetFriend[] = [1, 2].map((n) => ({ publicId: `m-${n}`, displayName: named(`Member ${n}`), art: null, decks: [], start: null }));
+
+  function render_(pods: ReturnType<typeof pod>[], onPod = vi.fn(async () => "done" as const)) {
+    render(<WhoSheet decks={[]} start={null} friends={friends} pods={pods} onClose={() => {}} onDone={async () => "done"} onPod={onPod} />);
+    return onPod;
+  }
+
+  it("draws no row without pods", () => {
+    render_([]);
+    expect(screen.queryByTestId("who-pods")).toBeNull();
+  });
+
+  it("a pressed chip seats the pod's friends, names the pod in the note and sends Next to the table", async () => {
+    const onPod = render_([pod("a", 3)]);
+    const chip = screen.getByTestId("who-pod");
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("who-pod-note").textContent).toContain("Pod a");
+    expect(screen.getByTestId("who-pod-next").textContent).toBe(trackerCopy.entry.podNext);
+    expect(screen.queryByTestId("who-next")).toBeNull();
+    await act(async () => fireEvent.click(screen.getByTestId("who-pod-next")));
+    expect(onPod).toHaveBeenCalledWith("a");
+  });
+
+  it("a pod of seven stays tappable and goes straight to its table", async () => {
+    const onPod = render_([pod("big", 7)]);
+    fireEvent.click(screen.getByTestId("who-pod"));
+    await act(async () => fireEvent.click(screen.getByTestId("who-pod-next")));
+    expect(onPod).toHaveBeenCalledWith("big");
+  });
+
+  it("pressing the chip again, or toggling a tile, leaves the pod", () => {
+    render_([pod("a", 3)]);
+    const chip = screen.getByTestId("who-pod");
+    fireEvent.click(chip);
+    fireEvent.click(chip);
+    expect(screen.queryByTestId("who-pod-note")).toBeNull();
+    expect(screen.getByTestId("who-next")).toBeTruthy();
+  });
+
+  it("shows a refused table as the sheet's own failure", async () => {
+    render_([pod("a", 3)], vi.fn(async () => "occupied" as never));
+    fireEvent.click(screen.getByTestId("who-pod"));
+    await act(async () => fireEvent.click(screen.getByTestId("who-pod-next")));
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});

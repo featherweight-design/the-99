@@ -158,6 +158,7 @@
     "probe:tracker-undo-ui": "node scripts/probe-tracker-undo-ui.mjs",
     "probe:play-entry": "node scripts/probe-play-entry.mjs",
     "probe:kbd-inputs": "node scripts/probe-kbd-inputs.mjs",
+    "probe:play-pods": "node scripts/probe-play-pods.mjs",
     "probe:tracker-setup": "node scripts/probe-tracker-setup.mjs",
     "probe:tracker-full-screen": "node scripts/probe-tracker-full-screen.mjs",
     "probe:tracker-seat-map": "node scripts/probe-tracker-seat-map.mjs",
