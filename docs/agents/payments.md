@@ -163,10 +163,10 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   webhook warns in Sentry (`clerk-webhook:welcome-key`) on a missing key. The webhook still answers 200 and the player sees nothing
   different: no Welcome lot, the existing `none` state. The claim has no account column and is NOT purged, so deleting an account and
   signing up again on the same address gets nothing. Limits: a custom domain or catch-all cannot be folded; accounts purged
+  before the table hold no claim and cannot get one (their address is gone); rotating the key quietly resets every claim (it fails open).
   **Every skip is logged** as `user.created: welcome skipped reason=<switch|deleted|already|alias|expired|unclaimable>` (the reason only, no
   address, hash or id), and `alias` and `expired` also raise a Sentry warning (`clerk-webhook:welcome-alias`, `clerk-webhook:welcome-expired`, tag
   `reason`); `switch`, `already` and `deleted` are expected and log only. A missing address or key keeps its own warning.
-  before the table hold no claim and cannot get one (their address is gone); rotating the key quietly resets every claim (it fails open).
 - **The claim backfill** (`pnpm db:backfill:welcome-claims`, `scripts/backfill-welcome-claims.ts`, one-off, Hugh runs it on
   production): accounts welcomed before 0260 held a lot but no claim. For every account with a `welcome` lot it reads the verified
   primary address from Clerk and writes the claim `grantWelcome` would have (`primaryVerifiedEmail` + `welcomeEmailHash`, through
