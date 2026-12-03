@@ -33,7 +33,7 @@ import { FilterChipPill, type FilterChip } from "../ui/filter-chassis";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
 import { ACTION_SIZE, GhostButton } from "../ui/button";
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../ui/empty-state";
-import { manapoolAddDeckUrl } from "../../lib/manapool/links";
+import { manapoolCartUrls } from "../../lib/manapool/links";
 import { parseAsOf, type PriceFact } from "../../lib/decks/price";
 import {
   applyFilters, EMPTY_FILTERS, isQueryActive, nextSetSort, parseFilters, RARITIES,
@@ -432,22 +432,14 @@ export function SetGridView(props: SetGridViewProps) {
     missingShown.map((c) => ({ price: priceFor.get(c.scryfallId) ?? null })),
     newest,
   );
-  // The list rides in a query string, and the only size the builder is tested against is
-  // 99 cards under 4 KB. A full set is 276, which browsers and proxies can reject outright
-  // — a primary action that fails at the far end is worse than one that says what it is
-  // sending. Capped, and the copy states the cap when it bites.
-  const SEND_CAP = 99;
-  const sending = missingShown.slice(0, SEND_CAP);
-  const sendCapped = missingShown.length > SEND_CAP;
-  // Explicitly null for an empty list rather than relying on the builder to return it:
-  // the strip's contract is that a null href means "nothing to send", and keeping that
-  // decision here means a change in the builder cannot quietly produce a "Send 0" link.
-  // Only a store with a cart takes a whole list (store preference): with another store there is nothing to send to,
-  // so the strip draws its figure and no button.
-  const buyHref = sending.length === 0 || !store.cart
-    ? null
-    : manapoolAddDeckUrl(sending.map((c) => ({ name: c.name, quantity: 1 })));
-
+  // A send over 99 cards splits into carts of 99 (Hugh, 2026-12-02), one link per cart, so the
+  // whole missing list goes out instead of its first 99. Only a store with a cart takes a list
+  // (store preference): with another store there is nothing to send to, so the strip draws its
+  // figure and no button. An empty list gives no carts, which is the strip's "nothing to send".
+  const carts = !store.cart
+    ? []
+    : manapoolCartUrls(missingShown.map((c) => ({ name: c.name, quantity: 1 })));
+  const buyHref = carts[0]?.href ?? null;
 
   // Canonical WUBRG order, not click order. `serialiseFilters` writes the URL in WUBRG and
   // the pips draw in WUBRG, so a list kept in click order left the collapsed chip speaking
@@ -999,8 +991,8 @@ export function SetGridView(props: SetGridViewProps) {
           <CostStrip
             cost={cost}
             href={buyHref}
-            sendCount={sending.length}
-            sendCapped={sendCapped}
+            sendCount={missingShown.length}
+            carts={carts}
             scope={complete ? "extras" : "base"}
             staleAsOf={staleAsOf}
           />
