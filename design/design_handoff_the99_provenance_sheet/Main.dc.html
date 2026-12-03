@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How we make these decisions: README</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1200px; min-height: 1700px; box-sizing: border-box; padding: 56px 56px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: ui-monospace, monospace; font-size: 14px; letter-spacing: .12em; color: #e8a25c">8.5 · ANALYSIS · R1</span>
+<h1 style="margin: 0; font-size: 34px; font-weight: 700">How we make these decisions</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #cfc5b8; max-width: 1040px">The sheet now reads as an outline of the bracket's inputs instead of a wall of text. Every frame is the shipped Analysis tab and ModalChrome rendered from main, with only provenance-panel.tsx and five copy keys changed. Same chrome, 560px desktop, bottom sheet on phone, existing tokens only, local state.</p>
+</div>
+<section style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">Decisions the boards settle</h2>
+<sc-for list="{{decisions}}" as="d" hint-placeholder-count="9">
+<div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid #3a322a">
+<span style="font-family: ui-monospace, monospace; font-size: 15px; color: #e8a25c">{{d.n}}</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 16px">{{d.t}}</strong>
+<span style="font-size: 14.5px; line-height: 1.55; color: #cfc5b8">{{d.b}}</span>
+</div>
+</div>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">States (for READINESS)</h2>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="7">
+<div style="display: grid; grid-template-columns: 56px 260px minmax(0, 1fr); gap: 12px; font-size: 14.5px; line-height: 1.5; padding: 8px 0; border-top: 1px solid #3a322a">
+<span style="font-family: ui-monospace, monospace; color: #e8a25c">{{s.n}}</span>
+<strong>{{s.t}}</strong>
+<span style="color: #cfc5b8">{{s.b}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+decisions: [
+{ n: 'D1', t: 'The lead becomes the outline', b: '"Four things decide a bracket." is the sheet’s head (display face, 15px). Its next three sentences, unchanged, become the intros of three groups: the published list (Game changers), the three we work out (land denial, extra turns, combos), and tutors. The last sentence ("Here is where each answer comes from, and what it might miss.") is cut: the kickers in D3 now say it on every row.' },
+{ n: 'D2', t: 'Each input is a box with its finding mark', b: 'The same FindingMark the findings list draws (bolt, peak, turn again, lemniscate, drawn up), the label, and the method tags right-aligned on the head line. The sheet now looks like the thing it explains.' },
+{ n: 'D3', t: 'FROM and MIGHT MISS kickers', b: 'Mono 9.5px kickers over each sentence, the same as ModalChrome’s eyebrow. Two new two-word labels, owed to copy-review. No other new words.' },
+{ n: 'D4', t: 'The exact count looks different, not just reads different', b: 'Every worked-out row keeps its miss in a dashed, sunken well (--border-dashed on --surface-sunken). Game changers has no well: a stronger solid edge (--border-strong), and its foot is the dated check with the Wizards link. Four dashed wells beside one solid box show which count is exact before a word is read.' },
+{ n: 'D5', t: 'Figures are set in mono ink', b: '"22 of 24", "56 cards", "all 22 cards", "415 cards" and "exact" are set in Plex Mono at --fg inside their sentences. No word changes, and no color, check or warning mark: the figures are shown, never judged.' },
+{ n: 'D6', t: 'Both outside links stay and leave the app', b: 'Wizards of the Coast sits in Game changers’ foot beside the checked date. Commander Spellbook stays after the combos FROM sentence. Nothing else in the sheet opens anything.' },
+{ n: 'D7', t: 'The closing line becomes a footer band', b: 'The "If someone at the table disagrees…" line sits in a --surface-sunken band at the foot of the body. It scrolls with the body; it is not pinned (pinning would cost phone height).' },
+{ n: 'D8', t: 'The sheet is taller', b: 'Kickers and wells add height. Desktop at 1000px tall now scrolls inside the 85dvh cap (the shipped sheet fit). Phone body grows from about 850 to 1300px. Recommendation: accept it, since the boxes scan faster than the old paragraphs. The cut, if wanted, is dropping the FROM kicker (about 100px).' },
+{ n: 'D9', t: 'Unchanged', b: 'ModalChrome (title, close, no mark, no aside), 560px, the bottom sheet and its drag, the opener in both tones, local state that never reopens itself, the sentences of every row.' }
+],
+states: [
+{ n: 'S1', t: 'Desktop, at rest', b: 'Opened from the findings head row. Head, published list group and the first worked-out boxes in view.' },
+{ n: 'S2', t: 'Desktop, scrolled to the foot', b: 'Combos, tutors and the footer band; the sheet scrolls inside its 85dvh cap.' },
+{ n: 'S3', t: 'Phone, at rest', b: 'Bottom sheet from 52px, grabber, same order as desktop, method tags stay on the head line.' },
+{ n: 'S4', t: 'Phone, scrolled to the foot', b: 'Footer band ends the sheet above the home indicator space.' },
+{ n: 'S5', t: 'One row, FROM and MIGHT MISS', b: 'Mass land denial drawn on its own at both widths.' },
+{ n: 'S6', t: 'Opened from the empty state', b: 'The accent-tone opener opens the same sheet; nothing in the sheet depends on a reading. Not drawn: identical body.' },
+{ n: 'S7', t: 'Misses missing from copy', b: 'If a row’s misses string is null (the land-denial guard), the row draws no well, as today. Not drawn.' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

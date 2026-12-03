@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How we make these decisions: boards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#e8a25c}a:hover{color:#f3c08a}
+</style>
+</helmet>
+<div style="width: 1900px; min-height: 2300px; box-sizing: border-box; padding: 56px 48px; background: #16120f; color: #e9e2d8; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<span style="font-family: ui-monospace, monospace; font-size: 18px; color: #e8a25c">{{row.id}}</span>
+<h2 style="margin: 0; font-size: 26px; font-weight: 700">{{row.title}}</h2>
+</div>
+<p style="margin: 0; font-size: 15.5px; line-height: 1.55; color: #cfc5b8; max-width: 1500px">{{row.note}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+<sc-for list="{{row.slots}}" as="s" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; width: {{s.w}}px">
+<figcaption style="font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: {{s.ink}}">{{s.label}}</figcaption>
+<img src="{{s.src}}" alt="{{s.alt}}" style="width: {{s.w}}px; height: auto; display: block; border: 1px solid #3a322a; border-radius: 6px">
+</figure>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const slot = (label, src, w, alt) => ({ label, src, w, alt, ink: label.indexOf('AFTER') === 0 ? '#e8a25c' : '#9c8f80' });
+const B = '/_blob/';
+return { rows: [
+{ id: 'S1 · S3', title: 'At rest', note: 'Opened from the findings head row, over the shipped Analysis tab. The lead is now the head plus three group intros (D1); each input is a box with its finding mark and method tags (D2); Game changers is the solid box with no well (D4).',
+  slots: [
+    slot('BEFORE · desktop', B + '9db28881b2f7cceef7e2b1ed62ab4369', 560, 'Shipped sheet at rest, desktop'),
+    slot('AFTER · desktop', B + 'd7d5143431c217b1fecf12c40f8e646b', 560, 'Proposed sheet at rest, desktop'),
+    slot('BEFORE · phone', B + '49c4952f7b4416ab506dd512fa9878b6', 260, 'Shipped sheet at rest, phone'),
+    slot('AFTER · phone', B + 'fa8140c2f455feb065b7a1cb24050c38', 260, 'Proposed sheet at rest, phone')
+  ] },
+{ id: 'S2 · S4', title: 'Scrolled to the foot', note: 'Tutors gets its own group under the shipped tutors sentence; the closing line sits in a sunken footer band (D7). The shipped desktop sheet fits at 1000px tall, so its foot is the frame above; the proposal scrolls inside the 85dvh cap (D8).',
+  slots: [
+    slot('BEFORE · desktop (fits, = at rest)', B + '9db28881b2f7cceef7e2b1ed62ab4369', 560, 'Shipped sheet, desktop, whole sheet in view'),
+    slot('AFTER · desktop', B + '1a2d8c7241ceffe87d099644010aedab', 560, 'Proposed sheet scrolled to the foot, desktop'),
+    slot('BEFORE · phone', B + '0920da4d84e48dba28a866e126d9b69f', 260, 'Shipped sheet scrolled to the foot, phone'),
+    slot('AFTER · phone', B + 'fd445c50d7b69821123c26b844b620ed', 260, 'Proposed sheet scrolled to the foot, phone')
+  ] },
+{ id: 'S5', title: 'One row: from and misses', note: 'Mass land denial at true size. FROM and MIGHT MISS kickers (D3), the miss in a dashed sunken well (D4), "22 of 24" in mono ink with no other change to the sentence (D5).',
+  slots: [
+    slot('BEFORE · desktop', B + '1422ead9a96a9f2086149d7392e854ab', 522, 'Shipped land denial row, desktop'),
+    slot('AFTER · desktop', B + 'f24b32e6e01ef1441e770a5a37cd6058', 522, 'Proposed land denial row, desktop'),
+    slot('BEFORE · phone', B + '453a78f1891c714a3e44c337e527ee10', 358, 'Shipped land denial row, phone'),
+    slot('AFTER · phone', B + '6572b10d0bb2e7693825f05caaf0dbe9', 358, 'Proposed land denial row, phone')
+  ] }
+] };
+}
+}
+</script>
+</body>
+</html>
