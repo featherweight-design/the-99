@@ -1,14 +1,12 @@
 // probe:store-deck-links — store choice UI-3a (handoff design_handoff_the99_store_choice, call 6): a reader on a store
-// with no cart opens a deck's Export dialog and its Shopping tab draws no whole-list link. Pressed in Chromium at
+// with no cart opens a deck's Export dialog and it draws no whole-list link (the Shopping tab left the dialog in C1). Pressed in Chromium at
 // 390x844 and 1300x900, where the phone sheet and the desktop dialog are separate subtrees.
 //
 // What jsdom cannot prove, and this does: on the real deck page, the reader's store reaches the dialog through the
-// page's StoreProvider; the Shopping tab, PRESSED, lists cards to buy; and no `Buy these at Mana Pool` link paints
-// beside them, while the copy button still does.
+// page's StoreProvider; no `Buy these at Mana Pool` link paints in the dialog, while the copy button still does.
 // Then Mana Balance's Improve my mana, opened and a color picked: a staple's buy link is labelled for TCGplayer and,
 // PRESSED, opens TCGplayer's search for it (answered locally).
-// Fails on main: main draws `Buy these at Mana Pool` whenever the Shopping tab lists a card, whatever the store (the
-// probe first checks that it lists one), and every staple's link goes to Mana Pool.
+// Fails on main: every staple's link goes to Mana Pool.
 //
 // FIXTURE (read only): a scratch branch of local-dev, which the dev server reads, where the audit account has a user
 // STORE_PREFERENCE_ENABLED override 'on' and user_prefs.preferred_store = 'tcgplayer', and owns PROBE_DECK (default:
@@ -90,14 +88,6 @@ async function run(size) {
       if (attempt === 2) throw new Error("the Export dialog never opened");
     }
     const dialog = page.locator('[role="dialog"]').first();
-    await dialog.getByRole("button", { name: "Shopping list" }).filter({ visible: true }).first().click();
-    await page.waitForTimeout(500);
-
-    // The tab's count line, `N cards · to buy`: the probe means nothing over an empty list.
-    const counts = await dialog.getByText(/^\d+ cards · to buy$/).evaluateAll((nodes) =>
-      nodes.filter((n) => n.getBoundingClientRect().width > 0).map((n) => n.textContent));
-    const toBuy = counts.length === 1 ? Number.parseInt(counts[0], 10) : 0;
-    check(toBuy > 0, `${size.name} the Shopping tab lists cards to buy`, JSON.stringify(counts));
     const link = await visible(dialog.getByRole("link", { name: /Buy these at/ }));
     check(link === 0, `${size.name} no whole-list link for a store with no cart`, `${link} painted`);
     const mana = await visible(dialog.getByRole("link", { name: /Mana Pool/ }));
