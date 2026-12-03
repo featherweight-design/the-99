@@ -542,7 +542,7 @@ export async function getDeckDetail(
             return pick ? [{ deckId, oracleId, setCode: pick.setCode, collectorNumber: pick.collectorNumber }] : [];
           }));
         })
-        .catch((error) => { captureServerError("deck-unowned-pin-art", error); return new Map<string, UnownedPinArt>(); });
+        .catch((error) => { recordSoftFailure(); captureServerError("deck-unowned-pin-art", error); return new Map<string, UnownedPinArt>(); });
   const pinFor = (oracleId: string) => pinArt.get(unownedPinKey(deckId, oracleId));
 
   /** A commander drawn from the player's own copy where they have one. */

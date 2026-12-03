@@ -19,11 +19,10 @@
 //
 //   PRECON_PINS_PROBE_URL=<scratch branch URL> PRECON_PINS_PROBE_BRANCH=br-… pnpm probe:precon-unowned-pins
 import { sql } from "drizzle-orm";
+import { requireEnv } from "./lib/env.mjs";
 
 const PROTECTED = new Set(["br-polished-pond-a6e63y0b", "br-noisy-violet-a6vw4ess", "br-patient-hall-a6nbonvo"]);
-const BRANCH = process.env.PRECON_PINS_PROBE_BRANCH;
-const url = process.env.PRECON_PINS_PROBE_URL;
-if (!url || !BRANCH) throw new Error("probe:precon-unowned-pins: set PRECON_PINS_PROBE_URL and PRECON_PINS_PROBE_BRANCH");
+const { PRECON_PINS_PROBE_BRANCH: BRANCH, PRECON_PINS_PROBE_URL: url } = requireEnv(["PRECON_PINS_PROBE_BRANCH", "PRECON_PINS_PROBE_URL"]);
 if (PROTECTED.has(BRANCH)) throw new Error(`probe:precon-unowned-pins: ${BRANCH} is staging, production or local-dev; it writes`);
 process.env.DATABASE_URL = url;
 
