@@ -18,11 +18,11 @@ describe("timePhase", () => {
     expect(Object.keys(phases)).toEqual(["rows"]);
   });
 
-  it("times nothing when no recorder is given, and records nothing for a throw", async () => {
+  it("times nothing when no recorder is given, and still records a phase that threw", async () => {
     expect(await timePhase(undefined, "rows", async () => 1)).toBe(1);
     const phases: Record<string, number> = {};
     await expect(timePhase(phases, "rows", async () => { throw new Error("db down"); })).rejects.toThrow("db down");
-    expect(phases).toEqual({});
+    expect(Object.keys(phases)).toEqual(["rows"]);
   });
 });
 

@@ -65,21 +65,21 @@ export async function loadCollectionList(
   source: RebuildSource = "visit",
 ): Promise<CollectionList> {
   try {
-    // Set only when the loader ran, which is what a miss is: the data cache never calls it on a hit.
-    let rebuilt: number | null = null;
-    const phases: Phases = {};
-    let poolStart = "none";
     const packed = await cacheForUser(
       userId,
       store === "manapool" ? ["browse-7"] : ["browse-7", store],
       async () => {
         const started = performance.now();
-        poolStart = poolSnapshot();
+        // Per run of the loader, so a retry or a second rebuild never mixes phases.
+        const phases: Phases = {};
+        const poolStart = poolSnapshot();
         // `attachBracketFacts` and `attachComboPartners` swallow a failed read and record it; nothing here heard it
         // before, so a flags outage cached a list with no tutor, extra-turn or land-denial bits for the day.
         const { value, fellBack } = await watchSoftFailures(() => loadBrowseCards(userId, undefined, store, phases));
         const { cards, pricesFailed, comboPairCount } = value;
-        rebuilt = Math.round(performance.now() - started);
+        // Logged here, before the not-stored throw: a degraded rebuild is the one worth reading. The data cache never
+        // calls the loader on a hit, so a visit served from it logs nothing.
+        logRebuild(Math.round(performance.now() - started), source, phases, poolStart);
         if (pricesFailed || fellBack) throw new NotStored(cards, comboPairCount, pricesFailed);
         // PACKED: the data cache refuses an entry over 2 MB, which the plain list passes at about
         // 5,400 cards (a 7,256-card reader rebuilt it on every visit). As columns under brotli
@@ -89,8 +89,6 @@ export async function loadCollectionList(
       },
       { ceilingSeconds: LIST_CEILING_SECONDS },
     );
-    // A miss is the only line, with no id or count in it; a visit with none was served from the cache.
-    if (rebuilt !== null) logRebuild(rebuilt, source, phases, poolStart);
     return { cards: unpackCollection(packed.packed), pricesFailed: false, comboPairCount: packed.comboPairCount };
   } catch (error) {
     if (!(error instanceof NotStored)) throw error;

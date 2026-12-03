@@ -23,13 +23,15 @@ export function poolSnapshot(): string {
   return `${pool.totalCount ?? "?"}/${pool.idleCount ?? "?"}/${pool.waitingCount ?? "?"}`;
 }
 
-/** Runs `fn`, records its milliseconds under `label` when a recorder is given. A throw records nothing and rethrows. */
+/** Runs `fn`, records its milliseconds under `label` when a recorder is given, a throw included (then rethrown). */
 export async function timePhase<T>(phases: Phases | undefined, label: string, fn: () => Promise<T>): Promise<T> {
   if (!phases) return fn();
   const t = performance.now();
-  const out = await fn();
-  phases[label] = Math.round(performance.now() - t);
-  return out;
+  try {
+    return await fn();
+  } finally {
+    phases[label] = Math.round(performance.now() - t);
+  }
 }
 
 /** `rows=12 prices=40 ...`, in the order the phases finished. */
