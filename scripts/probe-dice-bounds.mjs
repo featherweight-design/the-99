@@ -6,7 +6,7 @@
 //   Size: a turn-choosing die's radius equals the d20's at the same width (`data-die-radius`).
 // It seats guests by name on /play (the game lives in the browser), so it may run against local-dev. Production and staging are refused.
 //
-//   PROBE_BASE=http://localhost:3412 node --env-file=.env scripts/probe-dice-bounds.mjs
+//   PROBE_BASE=http://localhost:3412 node scripts/probe-dice-bounds.mjs
 // Optional: DICE_REPS (rolls per kind per width, default 12), PROBE_SHEETS=<dir> to keep a photograph of each width's last roll.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
