@@ -313,7 +313,8 @@ async function run() {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-card-mode-${label}.png` });
       await done.click();
       const tileMark = await page.evaluate((name) => {
-        const remove = [...document.querySelectorAll("main button")].find((b) => b.getAttribute("aria-label") === `Remove ${name}` && b.getBoundingClientRect().width > 0);
+        // A locked tile has no ✕ (8.3): find its tile by its details button.
+        const remove = [...document.querySelectorAll("main button")].find((b) => (b.getAttribute("aria-label") ?? "").startsWith(`View details for ${name}`) && b.getBoundingClientRect().width > 0);
         let tile = remove?.parentElement ?? null;
         while (tile && !tile.querySelector('[data-testid="tile-lock-mark"]')) tile = tile.parentElement;
         const mark = tile?.querySelector('[data-testid="tile-lock-mark"]');
@@ -326,10 +327,10 @@ async function run() {
       // F8 on the crowded line: the lock inside its line, and every fact mark either WHOLE inside the
       // fact group or wholly outside it (dropped), never sliced.
       const crowd = await page.evaluate((name) => {
-        // The tile is the nearest ancestor holding this card's own remove button (one copy or more).
+        // The tile is the nearest ancestor holding this card's own details button (a locked tile has no ✕, 8.3).
         const holder = (el) => {
           for (let n = el; n; n = n.parentElement) {
-            if ([...n.querySelectorAll("button")].some((b) => ((l) => l.startsWith("Remove") && l.includes(name))(b.getAttribute("aria-label") ?? ""))) return n;
+            if ([...n.querySelectorAll("button")].some((b) => ((l) => l.startsWith("View details for") && l.includes(name))(b.getAttribute("aria-label") ?? ""))) return n;
           }
           return null;
         };
