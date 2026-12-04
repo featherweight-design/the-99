@@ -133,7 +133,7 @@ export type GotItUndoHost = {
 
 export function GotItReceipt({
   deckId, oracleId, cardName, written, body: bodyOverride, placement = "deck", host, failed = false, onExpire,
-  undoPlacement, art,
+  undoPlacement, art, home = "deck",
 }: {
   /**
    * The decks the undo leaves out of its deck check (call B): the deck the copy was bought for, or
@@ -151,6 +151,9 @@ export function GotItReceipt({
   placement?: "deck" | "cart" | "modal";
   /** `modal`: the card's art, drawn at card shape beside the answer. */
   art?: string | null;
+  /** `modal`: the page the modal was opened on. A failed or undone answer takes that page's toast slot, and focus
+   *  returns to that page's control once the answer settles. */
+  home?: "deck" | "cart";
   host: GotItUndoHost;
   /** Drawn straight in the failed form: an undo that failed after its toast was replaced. */
   failed?: boolean;
@@ -379,13 +382,13 @@ export function GotItReceipt({
     if (ref.current?.contains(document.activeElement) || document.activeElement === document.body) {
       // Where focus lands once the undo's control is gone: the deck's Shopping filter, or on the cart
       // its checkout (the empty cart's way back when the undo emptied nothing back yet).
-      (placement === "cart"
+      (placement === "cart" || (placement === "modal" && home === "cart")
         ? document.querySelector<HTMLElement>("[data-cart-checkout]") ?? document.querySelector<HTMLElement>("[data-cart-empty-back]")
         : document.querySelector<HTMLElement>("[data-shopping-filter]"))?.focus();
       // The control that had focus unmounted without a blur: the focus hold ends here, and only it.
       setFocus(false);
     }
-  }, [phase.k, placement]);
+  }, [phase.k, placement, home]);
 
   const hold = (kind: "hover" | "focus", on: boolean) => (kind === "hover" ? setHover : setFocus)(on);
 
@@ -413,8 +416,8 @@ export function GotItReceipt({
   const btn = "inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px]";
 
   // 8.14: only the receipt is drawn in the modal. A failed or undone answer has no board of its own, so it takes the deck
-  // toast, the nearest drawn pattern, rather than a modal that opens with a check on the card.
-  const framePlacement = modal ? "deck" : placement;
+  // toast of the page it was opened on, the nearest drawn pattern, rather than a modal that opens with a check on the card.
+  const framePlacement = modal ? home : placement;
   if (phase.k === "failed") {
     return (
       <ToastFrame

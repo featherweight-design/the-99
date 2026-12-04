@@ -74,8 +74,8 @@ export type CartGotIt = {
   /** The lines an undo is in flight for: their tags are disabled (A9). */
   undoing: ReadonlySet<string>;
   /**
-   * A receipt is on screen. It holds the cart's toast slot (the stack below 1224px, full width on a phone and 380 wide at right from md; its own
-   * fixed slot from 1224px), so the failed spares read's toast waits until it closes rather than drawing under it (cart v2 PR 7). The ask toasts mount at once, as shipped.
+   * A receipt is on screen. Its answer is a modal until Done, so the failed spares read's toast waits until it closes rather than drawing under
+   * the modal (cart v2 PR 7). The ask toasts mount at once, as shipped.
    */
   receiptOpen: boolean;
 };
@@ -236,7 +236,10 @@ export function CartGotItProvider({
             oracleId: receipt.line.oracleId, deckId: receipt.picked,
             ...(receipt.pickDisplaced ? { restore: receipt.pickDisplaced } : {}),
           } : undefined}
-          placement="cart"
+          // 8.14: the answer stays in the modal the press was made in, under the card, until Done (the deck page does the same).
+          placement="modal"
+          home="cart"
+          art={receipt.line.imageUri}
           failed={receipt.failed}
           host={hostFor(receipt)}
           onExpire={expire}

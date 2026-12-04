@@ -1,8 +1,8 @@
 "use client";
-// The all-decks cart's toast stack (small items 7, item 3, `Cart-Toasts`; widened to 1223px by small items 8, item 3). Below 1224px the cart's receipt (I got it,
-// with its Undo) and a failed ask (By friend's `spareCopy.request.failed`) can be up at once: they stand in one fixed
+// The all-decks cart's toast stack (small items 7, item 3, `Cart-Toasts`; widened to 1223px by small items 8, item 3). Below 1224px a receipt toast (with its Undo)
+// and a failed ask (By friend's `spareCopy.request.failed`) can be up at once: they stand in one fixed
 // column on the shipped floor, 10px above the tab bar, the receipt on the floor because it holds Undo and the one alert
-// 10px above it. Each keeps its own clock; when the receipt goes the alert drops to the floor in the same layout, and
+// 10px above it (the cart's own I got it answer is a modal now and does not stand here). Each keeps its own clock; when the receipt goes the alert drops to the floor in the same layout, and
 // when the alert goes the receipt has not moved. Nothing measures another toast and nothing is lifted.
 //
 // From md up to 1223px (Small items 8, item 3) the same column takes the receipt's fixed slot, 22px in from the bottom

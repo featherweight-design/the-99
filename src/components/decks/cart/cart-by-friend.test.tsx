@@ -633,6 +633,9 @@ describe("the spares read as a whole (B2)", () => {
 });
 
 // Copilot round 1 on #2349: a purchase while the read is out or after it failed, and a failure By friend's panels hide.
+// The purchase's answer is a modal that stays until Done, so the failure toast waits for that press, not a clock.
+const closeReceipt = () => act(async () => { fireEvent.click(screen.getByLabelText(gotItCopy.receipt.done)); });
+
 describe("a purchase, a partial failure and a retry (PR 7, round 1)", () => {
   const props = { provenance };
   async function buyJace() {
@@ -681,7 +684,7 @@ describe("a purchase, a partial failure and a retry (PR 7, round 1)", () => {
       await act(async () => { view.rerender(<CartView cart={withoutJace()} {...props} />); });
       served = { spares: [], asks: [] };
       // The failure waits under the purchase's receipt (round 2): let the receipt close first.
-      await act(async () => { vi.advanceTimersByTime(9_000); });
+      await closeReceipt();
       await act(async () => { fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: copy.failedRead.retry })); });
       fireEvent.click(screen.getByRole("radio", { name: copy.view.byFriend }));
       expect(screen.queryAllByTestId("friend-panel-skeleton")).toHaveLength(0);
@@ -772,10 +775,10 @@ describe("the failure toast beside a purchase (PR 7, round 2)", () => {
     expect(failure()).toBeTruthy();
     await buyJace();
     await act(async () => { view.rerender(<CartView cart={withoutJace()} {...props} />); });
-    const receipt = () => screen.queryAllByRole("status").find((el) => el.textContent?.includes("Jace, Multiverse Architect added")) ?? null;
+    const receipt = () => screen.queryByText(gotItCopy.receipt.inCollection("Jace, Multiverse Architect"));
     expect(receipt()).toBeTruthy();
     expect(failure()).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(9_000); });
+    await closeReceipt();
     expect(receipt()).toBeNull();
     expect(failure()).toBeTruthy();
   });
@@ -795,7 +798,7 @@ describe("the failure toast beside a purchase (PR 7, round 2)", () => {
     fireEvent.change(document.querySelector("input[type=search]")!, { target: { value: "zzzz" } });
     fireEvent.click(screen.getByRole("radio", { name: copy.view.byFriend }));
     fireEvent.click(screen.getByRole("radio", { name: copy.view.byCard }));
-    await act(async () => { vi.advanceTimersByTime(9_000); });
+    await closeReceipt();
     expect(failure()).toBeTruthy();
   });
 
@@ -813,7 +816,7 @@ describe("the failure toast beside a purchase (PR 7, round 2)", () => {
     await act(async () => { view.rerender(<CartView cart={withoutJace()} {...props} />); });
     expect(calls).toBe(2);
     expect(failure()).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(9_000); });
+    await closeReceipt();
     expect(failure()).toBeTruthy();
   });
 });

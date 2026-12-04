@@ -420,7 +420,7 @@ describe("CartView by deck (A5)", () => {
       const view = await buySolRing(render(<CartView cart={cart()} provenance={provenance} />));
       view.rerender(<CartView cart={cart({ decks: [], lines: [] })} provenance={provenance} />);
       expect(screen.getByText(copy.empty.title)).toBeTruthy();
-      expect(screen.getByText(gotItCopy.receipt.added("Sol Ring", 2))).toBeTruthy();
+      expect(screen.getByText(gotItCopy.receipt.inCollection("Sol Ring"))).toBeTruthy();
     });
 
     it("holds a search to the held slot too: one matching only the bought card still draws it, another drops it", async () => {
