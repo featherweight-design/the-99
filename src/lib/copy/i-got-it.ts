@@ -57,6 +57,10 @@ export const gotItCopy = {
   },
   receipt: {
     added: (card: string, copyCount: number) => `${card} added · ×${n(copyCount)}`,
+    /** (new, 8.14, for /copy-review) The confirm's own answer once Add lands: it stays in the modal, under the card. */
+    inCollection: (card: string) => `${card} is in your collection`,
+    /** (new, 8.14) The answer's detail line: the printing, the finish and how many, in one. */
+    addedDetail: (printing: string, finish: string, copyCount: number) => `${printing} · ${finish} · ×${n(copyCount)}`,
     detail: (printing: string, finish: string) => `${printing} · ${finish}`,
     claimed: (deck: string, need: number) =>
       `${deck} is older and was short too, so the copy went there. This deck still needs ${n(need)}.`,

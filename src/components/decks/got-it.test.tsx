@@ -49,8 +49,8 @@ describe("GotItProvider", () => {
       await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
       await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
     }
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getAllByRole("status")).toHaveLength(1);
+    // 8.14: the receipt is the modal the press was made in, one standing, the newest write's.
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByRole("link", { name: gotItCopy.receipt.history })).toHaveAttribute("href", "/collection/history?entry=e0000000-0000-4000-8000-000000000002");
     expect(screen.getByTestId("held").textContent).toBe(CARD.oracleId);
     loadPrintingChoices.mockResolvedValue([]);

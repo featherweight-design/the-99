@@ -133,7 +133,7 @@ export type GotItUndoHost = {
 
 export function GotItReceipt({
   deckId, oracleId, cardName, written, body: bodyOverride, placement = "deck", host, failed = false, onExpire,
-  undoPlacement,
+  undoPlacement, art,
 }: {
   /**
    * The decks the undo leaves out of its deck check (call B): the deck the copy was bought for, or
@@ -146,8 +146,11 @@ export function GotItReceipt({
   written: GotItWritten<unknown>;
   /** The receipt's body when the caller writes its own (the cart's); else read from a deck's facts. */
   body?: ReactNode;
-  /** Where the toast sits: a deck page's slot, or the cart's (bottom right; on the phone above the tab bar). */
-  placement?: "deck" | "cart";
+  /** Where the toast sits: a deck page's slot, or the cart's (bottom right; on the phone above the tab bar), or (8.14)
+   *  the modal the press was made in, where it stays until Done. */
+  placement?: "deck" | "cart" | "modal";
+  /** `modal`: the card's art, drawn at card shape beside the answer. */
+  art?: string | null;
   host: GotItUndoHost;
   /** Drawn straight in the failed form: an undo that failed after its toast was replaced. */
   failed?: boolean;
@@ -209,7 +212,8 @@ export function GotItReceipt({
   const held = busy || changing || unknown;
   // The toast's clock holds while the chooser is open, as it does for an undo (design table: open).
   const inFlight = held || phase.k === "warning" || choosing;
-  const { restart } = useToastClock(ref, !hover && !focus && !inFlight, onExpire);
+  // 8.14: the modal answer is never on the clock; it closes on Done.
+  const { restart } = useToastClock(ref, placement !== "modal" && !hover && !focus && !inFlight, onExpire);
 
   // A warning closes with its toast; a request out is still the host's, and ends when it settles.
   useEffect(() => {
@@ -400,19 +404,24 @@ export function GotItReceipt({
     );
   }
 
-  const added = c.added(cardName, written.quantity);
-  const detail = c.detail(`${written.setCode.toUpperCase()} #${written.collectorNumber}`, written.finish);
+  const modal = placement === "modal";
+  const added = modal ? c.inCollection(cardName) : c.added(cardName, written.quantity);
+  const printingLabel = `${written.setCode.toUpperCase()} #${written.collectorNumber}`;
+  const detail = modal ? c.addedDetail(printingLabel, gotItCopy.confirm.finishes[written.finish], written.quantity) : c.detail(printingLabel, written.finish);
   // History opens on this entry, expanded (C1).
   const history = `/collection/history?entry=${written.entryId}`;
   const btn = "inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px]";
 
+  // 8.14: only the receipt is drawn in the modal. A failed or undone answer has no board of its own, so it takes the deck
+  // toast, the nearest drawn pattern, rather than a modal that opens with a check on the card.
+  const framePlacement = modal ? "deck" : placement;
   if (phase.k === "failed") {
     return (
       <ToastFrame
         onDismiss={onExpire}
         frameRef={ref}
         role="alert"
-        placement={placement}
+        placement={framePlacement}
         kind="receipt"
         onHold={hold}
         title={c.undoFailed}
@@ -431,7 +440,7 @@ export function GotItReceipt({
       <ToastFrame
         onDismiss={onExpire}
         frameRef={ref}
-        placement={placement}
+        placement={framePlacement}
         kind="receipt"
         onHold={hold}
         title={c.undoneElsewhere(cardName, written.quantity)}
@@ -446,6 +455,8 @@ export function GotItReceipt({
       placement={placement}
       kind="receipt"
       onHold={hold}
+      art={art}
+      doneLabel={c.done}
       title={added}
       detail={detail}
       body={chooser && body && !busy ? (
