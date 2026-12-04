@@ -1,0 +1,88 @@
+{
+  "feature": "Analysis boxes, Overview and bracket modals (walkthrough 8.5, G-D)",
+  "note": "Needs a dev server and ANALYSIS_DECK set to a deck the signed-in account owns that holds a stored reading with a lean and an Overview.",
+  "rows": [
+    {
+      "id": "boxes",
+      "label": "/decks/[id] Analysis — Overview and bracket boxes share a top edge on desktop",
+      "view": "src/components/decks/analysis-panel.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${ANALYSIS_DECK}",
+          "wait": "[role=tablist]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "Analysis",
+          "settle": 600
+        },
+        {
+          "wait": "[data-testid='findings-block']",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "reasoning",
+      "label": "/decks/[id] Analysis — the reasoning's see-the-combo row, full width",
+      "view": "src/components/decks/lean-line.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${ANALYSIS_DECK}",
+          "wait": "[role=tablist]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "Analysis",
+          "settle": 600
+        },
+        {
+          "wait": "[data-testid='findings-block']",
+          "settle": 900
+        },
+        {
+          "clickRole": "button",
+          "name": "see the reasoning",
+          "settle": 400
+        },
+        {
+          "wait": "[data-testid='receipt-modal']",
+          "settle": 500
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "label": "/decks/[id] Analysis — the Overview modal: commander art band, ◆ section headings",
+      "view": "src/components/decks/synopsis-body.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${ANALYSIS_DECK}",
+          "wait": "[role=tablist]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "tab",
+          "name": "Analysis",
+          "settle": 600
+        },
+        {
+          "wait": "[data-testid='findings-block']",
+          "settle": 900
+        },
+        {
+          "clickRole": "button",
+          "name": "View full overview",
+          "settle": 400
+        },
+        {
+          "wait": "[role='dialog']",
+          "settle": 800
+        }
+      ]
+    }
+  ],
+  "out": "contact-sheets/analysis-boxes"
+}
