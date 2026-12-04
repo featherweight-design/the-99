@@ -40,6 +40,8 @@ export const historyCopy = {
   theirsExpired: "It ran out after 14 days without an answer.",
   older: "Show older requests",
   olderFailed: "Couldn’t load older requests. Try again.",
+  olderTrades: "Show older trades",
+  olderTradesFailed: "Couldn’t load older trades. Try again.",
   exFriends: "Requests and offers with people you’re no longer friends with don’t show here. Add them back and they return.",
   emptyAsked: { title: "Nothing from you yet", body: "Ask a friend from a card’s spares in Shopping or on their Spares tab, or offer one from their Wishlist tab." },
   emptyOfYou: { title: "Nothing to you yet", body: "When a friend asks for one of your spares, or offers you one, it waits on you on Friends." },

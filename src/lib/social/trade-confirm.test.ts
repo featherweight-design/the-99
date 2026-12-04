@@ -2,7 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { pickHolding, planConfirm, snapshotRoundQuery } from "./trade-confirm";
 import { confirmedBy, rowState, tradedAtOf, TRADE_FOLD_DAYS, type TradeFacts } from "./trade-rules";
-import { tradeHistoryQuery } from "./request-history";
+import { tradeRowsQuery } from "./trade-reads";
 
 const P = "user_p";
 const R = "user_r";
@@ -86,10 +86,17 @@ describe("SQL shapes", () => {
     expect(text).toContain("stc.side = sh.side and stc.oracle_id = sh.oracle_id");
   });
 
-  it("the Trades history joins the viewer's friendship, ignores the clear columns and qualifies its card subquery", () => {
-    const { sql: text } = dialect.sqlToQuery(tradeHistoryQuery("user_v", null));
-    expect(text).toMatch(/hfl\.user_id = \$\d+/);
-    expect(text).toContain("htc.trade_id = htr.id and htc.round = htr.round");
-    expect(text).not.toContain("cleared_at");
+  it("the Trades history joins the viewer's friendship, ignores the clear columns, pages by cursor and qualifies its card subquery", () => {
+    const now = new Date("2026-12-04T00:00:00Z");
+    const first = dialect.sqlToQuery(tradeRowsQuery("user_v", null, now, { cursor: null })).sql;
+    expect(first).toMatch(/lfl\.user_id = \$\d+/);
+    expect(first).toContain("ltc.trade_id = ltr.id and ltc.round = ltr.round");
+    expect(first).not.toContain("proposer_cleared_at");
+    expect(first).toContain("order by ltr.created_at desc, ltr.id desc");
+    expect(first).not.toContain("(ltr.created_at, ltr.id) <");
+    const cursor = { createdAt: "2026-11-01T00:00:00.000000Z", id: "11111111-1111-4111-8111-111111111111" };
+    expect(dialect.sqlToQuery(tradeRowsQuery("user_v", null, now, { cursor })).sql).toContain("(ltr.created_at, ltr.id) <");
+    // The Friends pages' read still hides what the reader cleared.
+    expect(dialect.sqlToQuery(tradeRowsQuery("user_v", null, now)).sql).toContain("proposer_cleared_at");
   });
 });

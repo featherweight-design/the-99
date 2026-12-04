@@ -15,6 +15,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, friendLinks, printings, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
+import { HISTORY_PAGE, validCursor, type HistoryCursor } from "./request-history";
 import { loadPrices, type PriceRead } from "../decks/price-query";
 import { priceOf, priceState, provenanceForm, type ProvenanceForm } from "../cards/price-fact";
 import { named } from "../person-name/mint";
@@ -268,9 +269,12 @@ export const TRADE_ROWS_READ = 200;
  * friend's public id, only the trades with that friend. Live trades (open and unexpired, or accepted) come first, then
  * newest move first, so the cap only ever drops ended rows ahead of a trade still waiting on someone.
  */
-export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, now: Date): SQL {
+export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, now: Date, history?: { cursor: HistoryCursor | null }): SQL {
+  const after = history?.cursor && validCursor(history.cursor)
+    ? sql` and (ltr.created_at, ltr.id) < (${history.cursor.createdAt}::timestamptz, ${history.cursor.id}::uuid)` : sql``;
   return sql`select ${tradeColumns("ltr")}, ltr.from_request_id,
       greatest(ltr.created_at, lrd.offered_at, ltr.answered_at, ltr.ended_at, ltr.proposer_marked_at, ltr.recipient_marked_at) as at,
+      to_char(ltr.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
       coalesce((select json_agg(json_build_object('side', ltc.side, 'oracle_id', ltc.oracle_id, 'name', lc.name, 'image_uri', lc.image_uri) order by lc.name, ltc.oracle_id)
         from ${tradeCards} ltc join ${cards} lc on lc.oracle_id = ltc.oracle_id
         where ltc.trade_id = ltr.id and ltc.round = ltr.round), '[]'::json) as cards,
@@ -278,19 +282,26 @@ export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, 
     from ${trades} ltr
     join ${tradeRounds} lrd on lrd.trade_id = ltr.id and lrd.round = ltr.round
     ${friendJoin("ltr", "lfl", "lfp", "lfc", "lfcp", viewerId)}
-    where ${isParty("ltr", viewerId)} and ${notCleared("ltr", viewerId)}
+    where ${isParty("ltr", viewerId)} ${history ? sql`` : sql`and ${notCleared("ltr", viewerId)}`}${after}
       ${friendPublicId === null ? sql`` : sql`and lfp.public_id = ${friendPublicId}::uuid`}
-    order by (ltr.status = 'accepted' or (ltr.status = 'open' and ltr.created_at > ${tradeOpenFloor(now).toISOString()}::timestamptz)) desc,
+    ${history
+      ? sql`order by ltr.created_at desc, ltr.id desc limit ${HISTORY_PAGE + 1}`
+      : sql`order by (ltr.status = 'accepted' or (ltr.status = 'open' and ltr.created_at > ${tradeOpenFloor(now).toISOString()}::timestamptz)) desc,
       at desc, ltr.id
-    limit ${TRADE_ROWS_READ}`;
+    limit ${TRADE_ROWS_READ}`}`;
 }
 
-type ListCols = TradeRowCols & FriendCols & { at: string | Date; cards: ListCard[] | string; from_request_id: string | null };
+type ListCols = TradeRowCols & FriendCols & { at: string | Date; cursor_at: string; cards: ListCard[] | string; from_request_id: string | null };
 type ListCard = { side: TradeRole; oracle_id: string; name: string; image_uri: string | null };
 
 /** The rows, sorted (`compareRows`), with Needs a look read for every open trade. */
 async function listRows(viewerId: string, friendPublicId: string | null, now: Date): Promise<{ row: TradeListRow; facts: TradeFacts }[]> {
   const rows = (await db.execute<ListCols>(tradeRowsQuery(viewerId, friendPublicId, now))).rows;
+  return (await buildRows(rows, viewerId, now)).sort((x, y) => compareRows(x.row, y.row));
+}
+
+/** The rows as drawn, in the order given: `listRows` sorts them, the history keeps its newest-first read. */
+async function buildRows(rows: ListCols[], viewerId: string, now: Date): Promise<{ row: TradeListRow; facts: TradeFacts }[]> {
   if (rows.length === 0) return [];
   const parsed = rows.map((r) => ({ r, facts: factsOf(r), cards: (typeof r.cards === "string" ? JSON.parse(r.cards) : r.cards) as ListCard[] }));
   const open = parsed.filter((p) => tradeStatus(p.facts, now) === "open");
@@ -328,7 +339,7 @@ async function listRows(viewerId: string, friendPublicId: string | null, now: Da
     };
     return { row, facts };
   });
-  return out.sort((x, y) => compareRows(x.row, y.row));
+  return out;
 }
 
 /** The Trades with X box on a friend's Spares tab: its rows, the cap (Q10), and whether a trade waits on the reader. */
@@ -350,6 +361,20 @@ export async function loadTradeRows(
   const limit = opts.limit ?? all.length;
   const rest = all.slice(limit);
   return { rows: all.slice(0, limit), rest: rest.length, restWaiting: rest.filter((r) => r.row.waitsOnYou).length };
+}
+
+/**
+ * Request history › Trades (trade confirm C11): every trade the reader was part of with a current friend, for all time,
+ * cleared (✕) or folded on the Friends pages or not, 30 a page and newest first. The same rows as the Friends pages draw.
+ */
+export async function loadTradeHistory(
+  viewerId: string, cursor: HistoryCursor | null = null, now = new Date(),
+): Promise<{ rows: TradeListRow[]; next: HistoryCursor | null }> {
+  const read = (await db.execute<ListCols>(tradeRowsQuery(viewerId, null, now, { cursor }))).rows;
+  const page = read.slice(0, HISTORY_PAGE);
+  const rows = (await buildRows(page, viewerId, now)).map((l) => l.row);
+  const last = page[page.length - 1];
+  return { rows, next: read.length > HISTORY_PAGE && last ? { createdAt: last.cursor_at, id: last.id } : null };
 }
 
 /** One live offer a card of the reader's sits in (Q9): the friend, the trade, its days left. */

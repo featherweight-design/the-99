@@ -64,4 +64,11 @@ describe("TradeRows", () => {
     render(<TradeRows rows={[traded(true, 4)]} now={NOW} onOpen={() => {}} />);
     expect(screen.getByTestId("trade-row").hasAttribute("data-folded")).toBe(false);
   });
+
+  it("a record (Request history Trades tab) draws no ✕ on a confirmed row, where the Friends list does (C11)", () => {
+    const { rerender } = render(<TradeRows rows={[traded(true, 4)]} now={NOW} onOpen={() => {}} />);
+    expect(screen.getAllByRole("button", { name: new RegExp(t.row.clearAria, "i") }).length).toBe(1);
+    rerender(<TradeRows rows={[traded(true, 4)]} now={NOW} onOpen={() => {}} record />);
+    expect(screen.queryByRole("button", { name: new RegExp(t.row.clearAria, "i") })).toBeNull();
+  });
 });

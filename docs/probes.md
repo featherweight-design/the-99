@@ -593,6 +593,13 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   ✕; a Traded row three days on folds to a 44px line (cards on desktop only) and keeps Update collection ›; both presses open
   the confirm; a confirmed row says the collection is updated and carries ✕, folded or not. Mutation: edit the `TRADE_FOLD_DAYS` constant
   to 30 (the fold checks fail) or drop the update press from `rowText`'s traded case (the Update checks fail).
+- `pnpm probe:trade-history` proves Request history's Trades tab (plan `2026-12-04-trade-confirm`, PR 4; handoff `addendum-trade-confirm`
+  C11) on `/friends/requests`, one width per run (`PROBE_WIDTH=phone|desktop`). Same SCRATCH fixture and env as `probe:trade-rows`
+  (`assertScratchBranch`); it also copies `TRADE_A` into thirty extra trade rows for the paging leg and deletes them in a `finally`.
+  Checks: the tab lists a cleared, older Traded trade the Friends page hides; no row folds or carries ✕; an unconfirmed Traded row
+  keeps Update collection and its press opens the confirm; 31 trades draw 30 and Show older trades appends the last. Mutation: put
+  `notCleared` back into the history branch of `tradeRowsQuery` (the cleared-row check fails) or drop `record` from the history's
+  `TradeRows` (the no-✕ check fails).
 - `pnpm db:backfill:added-at [--dry-run]` dates the holdings the column found already there, ONCE per
   database after its migration (0127). It names its target by branch and fails closed (the `pull:staging`
   rule): `BACKFILL_TARGET_URL` and `BACKFILL_TARGET_BRANCH` are never defaulted, and a database that reports a
