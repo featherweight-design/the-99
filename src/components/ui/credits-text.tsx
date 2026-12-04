@@ -102,6 +102,8 @@ function Phrases({ text }: { text: string }) {
   // 11.12: the phrase opens the landing's `With credits` list in a sheet, in place, rather than leaving for the About entry.
   const loadUses = useCreditUsesLoader();
   const [uses, setUses] = useState<CreditUses | null>(null);
+  // A press whose load is running ignores a second press; one that rejects says so instead of doing nothing.
+  const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   const parts = text.split(creditsCopy.link);
   if (parts.length === 1) return <Expiring text={text} />;
   return (
@@ -113,12 +115,18 @@ function Phrases({ text }: { text: string }) {
             <button
               type="button"
               aria-haspopup="dialog"
-              onClick={() => { loadUses().then(setUses, () => {}); }}
+              aria-busy={state === "pending" || undefined}
+              onClick={() => {
+                if (state === "pending") return;
+                setState("pending");
+                loadUses().then((u) => { setState("idle"); setUses(u); }, () => setState("failed"));
+              }}
               className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
             >
               {creditsCopy.link}
             </button>
           )) : null}
+          {i < parts.length - 1 && state === "failed" ? <span role="status" data-testid="credit-uses-failed"> {creditsCopy.usesFailed}</span> : null}
         </Fragment>
       ))}
       {/* Portaled: the line sits in a <p> or a pressable row, and a sheet of blocks belongs to neither (its presses stop here too). */}

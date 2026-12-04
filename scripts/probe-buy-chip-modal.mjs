@@ -4,7 +4,8 @@
 // art and a Done press, and it is STILL THERE after the toast clock (five seconds) would have ended it. Only a press
 // and a wait show that.
 //
-// IT WRITES: one copy added to the account's collection through the chip's own Add, which the probe then Undoes.
+// IT WRITES: one copy added to the account's collection through the chip's own Add; the probe reads the collection
+// before and puts it back after (a dismissed answer offers no Undo).
 // Point it at `local-dev`, never production.
 //
 //   PROBE_BASE=http://localhost:3472 node scripts/probe-buy-chip-modal.mjs
@@ -133,10 +134,44 @@ async function press(page, href, label, width) {
   report(`${label}px · the answer has a Done press`, (await done.count()) > 0, `${await done.count()} Done`);
   // SHOTS=<dir> keeps the answer as seen, for the contact sheet.
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/answer-${label}.png` });
-  const undo = answer.getByRole("button", { name: /^Undo/ });
-  if ((await undo.count()) > 0) { await undo.first().click(); await page.waitForTimeout(2500); }
-  const still = await page.locator('[data-toast="modal"]').count();
-  if (still > 0) await page.locator('[data-toast="modal"]').getByRole("button", { name: "Done" }).last().click();
+  // Close-out D3: the answer is a real modal. Focus is inside it and Tab never leaves it, the page behind is out of the
+  // accessibility tree, and the body does not scroll under it.
+  const inside = () => answer.evaluate((el) => el.contains(document.activeElement));
+  let stayed = await inside();
+  for (let i = 0; i < 12 && stayed; i++) { await page.keyboard.press("Tab"); stayed = await inside(); }
+  report(`${label}px · Tab stays inside the answer`, stayed, stayed ? "12 Tabs, focus never left" : "focus left the dialog");
+  await page.keyboard.press("Shift+Tab");
+  report(`${label}px · Shift+Tab stays inside the answer`, await inside(), "wraps");
+  // Held the way every aria-modal surface is (inert-page.ts marks the siblings on the path up to <body>): a link in the
+  // page behind is inert and the dialog is not. The sibling confirm (got-it-confirm) does not lock page scroll either.
+  const behind = await page.evaluate(() => {
+    const dlg = document.querySelector('[data-toast="modal"]');
+    const link = [...document.querySelectorAll("a[href]")].find((a) => !dlg?.contains(a));
+    return { linkInert: !!link?.closest("[inert]"), dialogInert: !!dlg?.closest("[inert]") };
+  });
+  report(`${label}px · the page behind is held`, behind.linkInert && !behind.dialogInert, JSON.stringify(behind));
+  // Close-out D14: Escape closes it, and on the phone its grabber drags it away like the sibling sheets.
+  if (label === 390) {
+    const handle = page.locator('[data-toast="modal"] div[aria-hidden="true"].touch-none:has(> span)');
+    report(`${label}px · the answer draws a grabber`, (await handle.count()) === 1, `${await handle.count()} grabber(s)`);
+    const hb = await handle.first().boundingBox();
+    if (hb) {
+      const cx = hb.x + hb.width / 2, cy = hb.y + hb.height / 2;
+      await page.mouse.move(cx, cy); await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(cx, cy + i * 30, { steps: 2 });
+      await page.mouse.up();
+      await page.waitForTimeout(900);
+    }
+    report(`${label}px · dragging the grabber dismisses the answer`, (await page.locator('[data-toast="modal"]').count()) === 0, "gone after the drag");
+  } else {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(600);
+    report(`${label}px · Escape closes the answer`, (await page.locator('[data-toast="modal"]').count()) === 0, "gone after Escape");
+  }
+  // The copy the chip added stays unless something offers its Undo after the dismiss: press it wherever it stands.
+  const after = page.getByRole("button", { name: /^Undo/ });
+  console.log(`  note  ${label}px · Undo button(s) after dismiss: ${await after.count()}`);
+  if ((await after.count()) > 0) { await after.first().click(); await page.waitForTimeout(2500); }
   return true;
 }
 
@@ -149,8 +184,24 @@ async function run() {
       const p = await ctx.newPage();
       await signIn(p);
       let ran = false;
-      for (const href of (await deckHrefs(p)).slice(0, 12)) {
-        if ((await press(p, href, label, viewport.width)) !== null) { ran = true; break; }
+      // The dismiss checks leave the chip's added copy standing (a dismissed answer offers no Undo), so the account's
+      // collection is read before and put back after: the probe leaves the fixture as it found it.
+      const uid = await p.evaluate(() => window.Clerk.user.id);
+      const db = neon(DATABASE_URL);
+      const before = await db`select oracle_id, set_code, collector_number, finish, quantity from collection_items where user_id = ${uid}`;
+      try {
+        for (const href of (await deckHrefs(p)).slice(0, 12)) {
+          if ((await press(p, href, label, viewport.width)) !== null) { ran = true; break; }
+        }
+      } finally {
+        const was = new Map(before.map((r) => [`${r.oracle_id}|${r.set_code}|${r.collector_number}|${r.finish}`, r.quantity]));
+        const now = await db`select oracle_id, set_code, collector_number, finish, quantity from collection_items where user_id = ${uid}`;
+        for (const r of now) {
+          const q = was.get(`${r.oracle_id}|${r.set_code}|${r.collector_number}|${r.finish}`);
+          if (q === r.quantity) continue;
+          if (q === undefined) await db`delete from collection_items where user_id = ${uid} and oracle_id = ${r.oracle_id} and set_code = ${r.set_code} and collector_number = ${r.collector_number} and finish = ${r.finish}`;
+          else await db`update collection_items set quantity = ${q} where user_id = ${uid} and oracle_id = ${r.oracle_id} and set_code = ${r.set_code} and collector_number = ${r.collector_number} and finish = ${r.finish}`;
+        }
       }
       report(`${label}px · a deck with a buy chip`, ran, ran ? "pressed" : "none of the first 12 decks has one");
       await ctx.close();

@@ -259,10 +259,10 @@ export function GroupToggle({
               else onFilterChange(v);
             }}
             segments={[
-              { value: "all", label: "All", count: <span className="font-mono text-[11.5px]">{allCount}</span> },
+              { value: "all", label: deckStatsCopy.segment.all, count: <span className="font-mono text-[11.5px]">{allCount}</span> },
               {
                 value: "shopping",
-                label: "Shopping",
+                label: deckStatsCopy.segment.shopping,
                 count: <span className="font-mono text-[11.5px]">{shoppingCount}</span>,
                 ink: "var(--warning)",
                 data: { "data-shopping-filter": "" },

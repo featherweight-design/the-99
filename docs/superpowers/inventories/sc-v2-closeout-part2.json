@@ -604,11 +604,11 @@
           "settle": 1500
         },
         {
-          "wait": "[data-sc-bar-done]",
+          "wait": "[data-testid=\"sc-done\"]",
           "settle": 1200
         },
         {
-          "scrollTo": "[data-sc-bar]",
+          "scrollTo": "[data-testid=\"sc-done\"]",
           "settle": 500
         }
       ]

@@ -211,7 +211,7 @@ export function CutsView({
             {/* 8.6 R2: the line reached from a named list is closed where the last Cut was pressed, at the list's foot,
                 not only in the head above a list that can run several screens (Hugh, 2026-12-02). */}
             {resultShown && !running && (pick.phase === "enough" || pick.phase === "past") ? (
-              <div className="mt-[14px]"><ToolDone testId="cuts-done-foot" head={panel.total >= DECK_TOTAL ? copy.done.head(panel.bodySize, madeCuts) : null} body={copy.done.body} /></div>
+              <ToolDone testId="cuts-done-foot" head={panel.total >= DECK_TOTAL ? copy.done.head(panel.bodySize, madeCuts) : null} body={copy.done.body} />
             ) : null}
           </>
         )}

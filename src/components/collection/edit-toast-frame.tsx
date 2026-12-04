@@ -16,7 +16,10 @@ import { useMomentHold } from "../../lib/moments/hold";
 import { isUuid } from "../../lib/uuid";
 import { ArtLayer } from "../ui/art-layer";
 import { PRIMARY } from "../ui/button";
-import { SheetGrabber } from "../ui/sheet-grabber";
+import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { useSheetDrag } from "../ui/sheet-drag";
+import { useDialogA11y } from "../../lib/a11y/dialog";
+import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 
 /** The toast lasts this long, unless a revert is being decided or the reader holds it. R2 §D set eight seconds; #3570 cut it to
  *  five (the Undo stays reachable: hover and focus still stop the clock, and the close button ends it early). */
@@ -248,47 +251,7 @@ export function ToastFrame({
   if (placement === "modal") {
     // 8.14: the confirm's own chrome (got-it-confirm.tsx), so Add turns the modal into its answer in place rather than
     // closing it on a toast in the page's corner that leaves on its own. Done (or the bare ✕, or the scrim) closes it.
-    return (
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_70%,transparent)] md:items-center md:bg-[color-mix(in_oklab,var(--bg)_74%,transparent)]" role="presentation" onClick={onDismiss}>
-        <div
-          ref={frameRef}
-          role={role === "alert" ? "alertdialog" : "dialog"}
-          aria-modal="true"
-          {...holds}
-          data-toast="modal"
-          data-toast-kind={kind}
-          onClick={(e) => e.stopPropagation()}
-          className="anim-sheet-in-phone relative flex w-full flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]"
-        >
-          <SheetGrabber className="pt-0" />
-          <button
-            type="button"
-            aria-label={doneLabel}
-            onClick={onDismiss}
-            className="absolute right-[18px] top-[18px] hidden h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[13px] text-[color:var(--fg-muted)] md:flex"
-          >
-            ✕
-          </button>
-          <div className="flex items-start gap-[16px] md:pr-[44px]">
-            <span aria-hidden className="relative aspect-[63/88] w-[84px] flex-none overflow-hidden rounded-[6px] shadow-[0_10px_24px_-10px_rgba(0,0,0,.7)] [border:1px_solid_var(--border-strong)] md:w-[104px]">
-              {art ? <ArtLayer src={art} /> : null}
-              <span className="absolute -bottom-px -right-px flex h-[26px] w-[26px] items-center justify-center rounded-[8px_0_6px_0] text-[13px] font-bold text-[color:var(--bg)]" style={{ background: "var(--success)" }}>✓</span>
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-[6px] pt-[2px]">
-              <span className="m-0 font-display text-[19px] font-bold leading-[1.25] text-[color:var(--fg)] md:text-[21px]">{title}</span>
-              {detail ? <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{detail}</span> : null}
-              {body ? <span className="mt-[4px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{body}</span> : null}
-            </span>
-          </div>
-          <div className="flex items-center gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[14px]">
-            {actions}
-            <button type="button" onClick={onDismiss} className={`ml-auto h-[46px] cursor-pointer rounded-[10px] px-[26px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}>
-              {doneLabel}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return <ModalFrame frameRef={frameRef} role={role} kind={kind} holds={holds} art={art} doneLabel={doneLabel} title={title} detail={detail} body={body} actions={actions} onDismiss={onDismiss} />;
   }
   if (placement === "center") {
     return (
@@ -344,4 +307,72 @@ export function ToastFrame({
   // A deck toast only ever mounts from a press, in the browser.
   if (placement === "cart" && cartStacked) return createPortal(frame, cartToastStack());
   return placement === "deck" ? createPortal(frame, deckToastStack()) : frame;
+}
+
+/**
+ * 8.14's modal answer, a dialog like the confirm it replaces (got-it-confirm.tsx): Escape and Back close it, Tab stays in
+ * it, the page behind is inert and holds its scroll, and the phone sheet drags down by its handle. Its own component, so
+ * the toast placements never run the dialog hooks.
+ */
+function ModalFrame({
+  frameRef, role, kind, holds, art, doneLabel, title, detail, body, actions, onDismiss,
+}: {
+  frameRef: RefObject<HTMLDivElement | null>;
+  role: "status" | "alert";
+  kind?: string;
+  holds: React.HTMLAttributes<HTMLDivElement>;
+  art?: string | null;
+  doneLabel?: string;
+  title: ReactNode;
+  detail?: ReactNode;
+  body?: ReactNode;
+  actions?: ReactNode;
+  onDismiss: () => void;
+}) {
+  useDialogA11y(frameRef, onDismiss);
+  const inertRef = useInertWhileOpen(true);
+  const drag = useSheetDrag(true, onDismiss);
+  return (
+    <div ref={inertRef} className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_70%,transparent)] md:items-center md:bg-[color-mix(in_oklab,var(--bg)_74%,transparent)]" role="presentation" onClick={onDismiss}>
+      <div
+        ref={frameRef}
+        role={role === "alert" ? "alertdialog" : "dialog"}
+        aria-modal="true"
+        tabIndex={-1}
+        style={drag.style}
+        {...holds}
+        data-toast="modal"
+        data-toast-kind={kind}
+        onClick={(e) => e.stopPropagation()}
+        className="anim-sheet-in-phone relative flex w-full flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]"
+      >
+        <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
+        <button
+          type="button"
+          aria-label={doneLabel}
+          onClick={onDismiss}
+          className="absolute right-[18px] top-[18px] hidden h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[13px] text-[color:var(--fg-muted)] md:flex"
+        >
+          ✕
+        </button>
+        <div className="flex items-start gap-[16px] md:pr-[44px]">
+          <span aria-hidden className="relative aspect-[63/88] w-[84px] flex-none overflow-hidden rounded-[6px] shadow-[0_10px_24px_-10px_rgba(0,0,0,.7)] [border:1px_solid_var(--border-strong)] md:w-[104px]">
+            {art ? <ArtLayer src={art} /> : null}
+            <span className="absolute -bottom-px -right-px flex h-[26px] w-[26px] items-center justify-center rounded-[8px_0_6px_0] text-[13px] font-bold text-[color:var(--bg)]" style={{ background: "var(--success)" }}>✓</span>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-[6px] pt-[2px]">
+            <span className="m-0 font-display text-[19px] font-bold leading-[1.25] text-[color:var(--fg)] md:text-[21px]">{title}</span>
+            {detail ? <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{detail}</span> : null}
+            {body ? <span className="mt-[4px] text-[13.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{body}</span> : null}
+          </span>
+        </div>
+        <div className="flex items-center gap-[6px] border-0 border-t border-solid border-[color:var(--border)] pt-[14px]">
+          {actions}
+          <button type="button" onClick={onDismiss} className={`ml-auto h-[46px] cursor-pointer rounded-[10px] px-[26px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}>
+            {doneLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

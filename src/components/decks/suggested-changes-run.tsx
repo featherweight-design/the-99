@@ -39,6 +39,7 @@ import { historyDay } from "./tuning-history-day";
 import { DeckRefusalToast } from "./token-refusal-toast";
 import type { RunFigures } from "../../lib/decks/builder-figures";
 import { SteadyLabel } from "../ui/steady-label";
+import { ToolDone } from "./tool-done";
 
 const sc = suggestedChangesV2Copy;
 
@@ -706,7 +707,7 @@ export function SuggestedChangesRun({
       </div>
       {pickError ? <MutationError message={pickError} /> : null}
       {drift && !readOnly ? <DriftLine at={drift.at} over={drift.over} onTopOff={drift.onTopOff} onProposedCuts={drift.onProposedCuts} /> : null}
-      {readOnly ? null : (
+      {readOnly || (appliedBar && !demo && appliedSet !== null) ? null : (
         <div
           data-sc-bar=""
           data-sc-bar-done={appliedBar || undefined}
@@ -781,6 +782,23 @@ export function SuggestedChangesRun({
           )}
         </div>
       )}
+      {!readOnly && appliedBar && !demo && appliedSet !== null ? (
+        <ToolDone
+          testId="sc-done"
+          head={sc.bar.applied}
+          body={sc.bar.appliedLine}
+          action={(
+            <button
+              type="button"
+              onClick={() => void undo()}
+              aria-disabled={busy !== null || undefined}
+              className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center rounded-[8px] bg-transparent px-[14px] text-[13px] font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[34px] md:flex-none"
+            >
+              <SteadyLabel hold={[sc.undoing, sc.bar.undo(appliedSet.length)]}>{busy === "undo" ? sc.undoing : sc.bar.undo(appliedSet.length)}</SteadyLabel>
+            </button>
+          )}
+        />
+      ) : null}
       {undoError ? <MutationError message={undoError} /> : null}
       {confirming ? (
         <SuggestedChangesConfirm
