@@ -10,10 +10,12 @@ import { cutsAsk, LEGACY_MAX_CUTS_PER_RUN, MAX_CUTS_PER_RUN } from "../../lib/tu
 import { cutChips, type Chip } from "../../lib/tuning/cuts-count";
 import { cutStands, type CutItem, type CutsPanel } from "../../lib/tuning/cuts-state";
 import { pickState, type PickState } from "../../lib/tuning/pick-n";
+import { FanShuffle } from "./fan-shuffle";
 import type { MixRole } from "../../lib/decks/mix";
 import { FailMark } from "../ui/credit-button";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
+import { ToolDone } from "./tool-done";
 import { CutsBand, CutsFrame, CutsFreeCount, CutsOffer, cutsBlocked, cutsFootStanding, cutsStanding } from "./cuts-free-count";
 import { MutationError } from "./mutation-error";
 import { PickList } from "./pick-list";
@@ -47,12 +49,29 @@ export function CutsFailedView({ headingRef }: { headingRef?: Ref<HTMLHeadingEle
 }
 
 /** The counting frame, drawn only after a short delay by the caller so a fast read never flashes it. */
+/** 8.6: counting has its own picture: Suggested changes' shuffling fan beside the line, over the count's rows as they will
+ *  stand, breathing until the count lands in their place (same box, same rows, so nothing moves when it does). */
 export function CutsCountingView() {
   return (
     <section aria-label={copy.heading} aria-busy className="mt-[18px] rounded-[11px] px-[14px] py-[16px] md:px-[20px] md:py-[18px]"
       style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}>
       <h2 className="font-display text-[17px] font-semibold md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
-      <p className="mt-[8px] font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>{copy.counting}</p>
+      <div className="mt-[14px] flex items-center gap-[14px] rounded-[10px] px-[14px] py-[14px] md:gap-[18px] md:px-[16px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+        <span className="md:hidden"><FanShuffle size="phone" /></span>
+        <span className="hidden md:inline-flex"><FanShuffle size="desktop" /></span>
+        <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
+          <p role="status" className="m-0 text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{copy.counting}</p>
+          <ul aria-hidden className="m-0 flex list-none flex-col p-0" style={{ borderTop: "1px solid var(--border)" }}>
+            {[62, 48, 70].map((w, i) => (
+              <li key={i} className="flex items-center gap-[12px] py-[9px]" style={{ borderBottom: "1px solid var(--border)" }}>
+                <span className="anim-skeleton block h-[9px] w-[38px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
+                <span className="anim-skeleton block h-[11px] rounded-[3px]" style={{ width: `${w}%`, background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
+                <span className="anim-skeleton ml-auto block h-[11px] w-[22px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }
@@ -82,7 +101,8 @@ export type CutsViewProps = {
   onSeeRoleCards?: (role: MixRole) => void;
   headingRef?: Ref<HTMLHeadingElement>;
   /** One named cut's row: the caller's, so the card press and the verdict presses stay with it. */
-  renderRow: (item: CutItem, items: CutItem[]) => ReactNode;
+  /** 8.6: `atLimit` once the cuts made reach what the deck needs: the remaining rows' Cut holds until one is undone. */
+  renderRow: (item: CutItem, items: CutItem[], atLimit?: boolean) => ReactNode;
   /** Draw the credits line after the result's foot. Off for a surface that has no credits to stand for (the landing demo's
    *  read-only result); the signed-in panel leaves it on. */
   showStanding?: boolean;
@@ -183,6 +203,11 @@ export function CutsView({
             {resultShown && !running ? (
               <ResultBlock panel={panel} pick={pick} words={words} standing={showStanding ? cutsFootStanding(panel) : ""} renderRow={renderRow} />
             ) : null}
+            {/* 8.6 R2: the line reached from a named list is closed where the last Cut was pressed, at the list's foot,
+                not only in the head above a list that can run several screens (Hugh, 2026-12-02). */}
+            {resultShown && !running && (pick.phase === "enough" || pick.phase === "past") ? (
+              <div className="mt-[14px]"><ToolDone testId="cuts-done-foot" head={copy.done.head(panel.bodySize, madeCuts)} body={copy.done.body} /></div>
+            ) : null}
           </>
         )}
         divider={resultShown && !running ? (answered > 0 ? copy.facts.dividerPart : copy.facts.dividerResult) : null}
@@ -215,7 +240,7 @@ function ResultBlock({ panel, pick, words, standing, renderRow }: {
       ) : null}
     >
       <ArrivalOrder>{items.map((item) => (
-        <li key={item.id}>{renderRow(item, items)}</li>
+        <li key={item.id}>{renderRow(item, items, pick.phase === "enough" || pick.phase === "past")}</li>
       ))}</ArrivalOrder>
       {slots.map((n) => (
         <li key={`short-${n}`} data-testid="short-slot"
@@ -239,6 +264,8 @@ export type CutRowViewProps = {
   chipSet: CutsPanel["chips"];
   /** A press is in flight: every control is disabled until the follow-up read lands. */
   busy: boolean;
+  /** 8.6: the deck is back at its size, so Cut is held (aria-disabled) until an Undo frees one; Keep still answers. */
+  atLimit?: boolean;
   onAnswer: (kind: "cut" | "undo" | "keep" | "restore") => void;
   /** The card's name or thumbnail pressed. */
   onOpen: (event: MouseEvent<HTMLElement>) => void;
@@ -249,7 +276,7 @@ export type CutRowViewProps = {
 };
 
 /** One named cut, drawn from props: offered (Cut / Keep), answered (Cut or Kept, with its undo) or no longer applying. */
-export function CutRowView({ item, verdict, reviewing, chipSet, busy, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
+export function CutRowView({ item, verdict, reviewing, chipSet, busy, atLimit = false, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
   if (verdict !== "pending") {
     const done = verdict === "accepted";
     return (
@@ -313,8 +340,8 @@ export function CutRowView({ item, verdict, reviewing, chipSet, busy, onAnswer, 
           </button>
         </span>
         <span className="flex gap-[8px] md:flex-none md:gap-[7px]">
-          <button type="button" disabled={busy} onClick={() => onAnswer("cut")}
-            className="h-[44px] flex-1 rounded-[8px] text-[13px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] md:h-auto md:flex-none md:rounded-[7px] md:px-[13px] md:py-[6px] md:text-[12.5px] transition-colors">
+          <button type="button" disabled={busy} aria-disabled={atLimit || undefined} onClick={atLimit ? undefined : () => onAnswer("cut")}
+            className={`h-[44px] flex-1 rounded-[8px] text-[13px] font-semibold md:h-auto md:flex-none md:rounded-[7px] md:px-[13px] md:py-[6px] md:text-[12.5px] transition-colors ${atLimit ? "cursor-default text-[color:var(--fg-disabled)] [border:1px_solid_var(--border)]" : "text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)]"}`}>
             {copy.cut}
           </button>
           <button type="button" disabled={busy} onClick={() => onAnswer("keep")}

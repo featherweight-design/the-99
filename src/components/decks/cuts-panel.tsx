@@ -286,14 +286,14 @@ export function CutsPanelView({
         onPress={() => void press()}
         onSeeRoleCards={onSeeRoleCards}
         headingRef={headRef}
-        renderRow={(item, rows) => <CutRow item={item} panel={panel} deps={deps} items={rows} onSettled={verdictSettled} />}
+        renderRow={(item, rows, atLimit) => <CutRow item={item} panel={panel} deps={deps} items={rows} atLimit={atLimit} onSettled={verdictSettled} />}
       />
     </VerdictOverridesProvider>
   );
 }
 
-function CutRow({ item, panel, deps, items, onSettled }: {
-  item: CutItem; panel: CutsPanel; deps: CutsDeps; items: CutItem[]; onSettled: (announce: string, refusal?: string) => Promise<boolean>;
+function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
+  item: CutItem; panel: CutsPanel; deps: CutsDeps; items: CutItem[]; atLimit?: boolean; onSettled: (announce: string, refusal?: string) => Promise<boolean>;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const { open } = useCardDetail();
@@ -344,6 +344,7 @@ function CutRow({ item, panel, deps, items, onSettled }: {
       reviewing={!!panel.review}
       chipSet={panel.chips}
       busy={busy !== null}
+      atLimit={atLimit}
       onAnswer={(kind) => void answer(kind)}
       onOpen={openCard}
       previewHandlers={previewHandlers}

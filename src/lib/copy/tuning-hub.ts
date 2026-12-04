@@ -41,7 +41,8 @@ export const tuningHubCopy = {
       costV2: suggestedChangesV2Cost,
       /** Engineering (plan 2026-10-11): Suggested changes reads the deck's reading, and a deck
        *  over 100 has none, so its tile is inert there and says why. */
-      needsReading: "Works from the deck’s analysis, and analysis needs a full deck.",
+      // 8.6 (new copy, owed to /copy-review): the line points at where the reading is made.
+      needsReading: "Works from the deck’s analysis. Cut the deck to 99, then press Analyze on the Analysis tab.",
     },
     mana: {
       name: "Mana Balance",
