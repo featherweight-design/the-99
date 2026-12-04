@@ -91,8 +91,13 @@ async function signIn(page: Page) {
 
 const panel = (page: Page) => page.locator('main section[aria-labelledby="cuts-heading"]');
 
-async function openTuning(page: Page, deckId: string) {
-  await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "domcontentloaded" });
+async function openTuning(page: Page, deckId: string, leaveFirst = false) {
+  if (leaveFirst) {
+    // A visit keeps its baseline across tab switches: a result stored AFTER the visit began shows on the way back.
+    await page.locator("main").getByRole("tab", { name: /^(?!tuning)/i }).first().click();
+  } else {
+    await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "domcontentloaded" });
+  }
   // Proposed cuts lives on the Tuning tab (tool discovery B2): press the tab, then its tile when the hub draws one.
   const tab = page.locator("main").getByRole("tab", { name: /^tuning/i }).first();
   await tab.waitFor({ timeout: 30_000 }).catch(async (error) => {
@@ -176,8 +181,8 @@ try {
     await persistCutsRun(run, picks.map((c, i) => ({ oracleId: c.oracleId, name: c.name, reason: `${c.name} is the least-played of the cards the list holds.`, cites: [{ kind: "offList" as const }], position: i })),
       { askedCount: inputs.facts.over, survivedCount: 3, keptCount: 3, over: inputs.facts.over, drops: [] });
     await q(`update model_calls set status = 'refunded' where id = $1`, [run.callId]);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await openTuning(page, deckId);
+    // Not a reload: a result already stored when the visit begins is a prior visit's and stays hidden (visit.ts).
+    await openTuning(page, deckId, true);
     g = await geometry(page);
     report(`${w.label} C3 one line per cut with the Suggestion tag`, g.articles === 3 && g.tags === 3, { articles: g.articles, tags: g.tags });
     report(`${w.label} C3 Cut and Keep${w.desktop ? "" : " 44 tall"}`, w.desktop ? g.cutH !== null && g.keepH !== null : g.cutH === 44 && g.keepH === 44, { cut: g.cutH, keep: g.keepH });

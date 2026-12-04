@@ -151,8 +151,14 @@ async function buildDeck(userId, name, made) {
   await sql`update deck_cards set quantity = 2 where deck_id = ${id} and oracle_id = ${short.oracle_id}`;
   await sql`update deck_cards set auto = true where deck_id = ${id} and oracle_id = any(${autos}::uuid[])`;
   await sql`delete from deck_cards where deck_id = ${id} and oracle_id = ${picks[12].oracle_id}`;
+  // The commanders' names: a commander's Shopping row draws no stand-ins door (H28), so the door
+  // check must pick its unlocked row from the body rows alone.
+  const commanders = (await sql`
+    select c.name from cards c where c.oracle_id = any(${[t.commander_oracle_id, t.partner_oracle_id].filter(Boolean)}::uuid[])`)
+    .map((r) => r.name);
   return {
     deckId: id,
+    commanders,
     autoLocked: { oracleId: picks[0].oracle_id, name: picks[0].name },
     autos,
     plain: { oracleId: plain.oracle_id, name: plain.name },
@@ -272,7 +278,9 @@ async function run() {
         // Shopping-only thing), so an empty box there is a reserved lock slot come back.
         const leaks = rows.filter((b) => {
           const prev = b.previousElementSibling;
-          const empty = prev && !prev.textContent.trim() && prev.getBoundingClientRect().width > 0;
+          // Not the All list's fixed pip track: a costless card (a land) keeps it empty and `order-1` so its price
+          // sits where a costed row's does (L6). It is a column, not a slot reserved for the lock.
+          const empty = prev && !prev.textContent.trim() && prev.getBoundingClientRect().width > 0 && !prev.classList.contains("order-1");
           return b.parentElement.querySelector('[data-testid^="row-lock"]') || empty;
         });
         return { rows: rows.length, leaks: leaks.length };
@@ -389,15 +397,16 @@ async function run() {
         };
         const lockedNames = new Set([fx.plain.name, fx.tile.name, fx.crowded.name, fx.autoLocked.name]);
         // Both chosen off the Shopping rows actually drawn, so each is a card this list holds.
-        const [lockedLabel, unlockedLabel] = await page.evaluate((locked) => {
+        const [lockedLabel, unlockedLabel] = await page.evaluate(([locked, commanders]) => {
           const labels = [...document.querySelectorAll("main button")]
             .filter((b) => b.getBoundingClientRect().width > 0)
             .map((b) => b.getAttribute("aria-label") ?? "")
             .filter((l) => l.startsWith("View details for "));
           // A label names a card when it is that name exactly or runs on past it with a comma.
+          const isCommander = (l) => commanders.some((n) => l === `View details for ${n}` || l.startsWith(`View details for ${n},`));
           const isLocked = (l) => locked.some((n) => l === `View details for ${n}` || l.startsWith(`View details for ${n},`));
-          return [labels.find(isLocked) ?? null, labels.find((l) => !isLocked(l)) ?? null];
-        }, [...lockedNames]);
+          return [labels.find(isLocked) ?? null, labels.find((l) => !isLocked(l) && !isCommander(l)) ?? null];
+        }, [[...lockedNames], fx.commanders]);
         // Both rows are required: without an unlocked row beside it, the locked row's missing door
         // would pass on a page that never draws a door at all. Absent, this fails and says why.
         if (!lockedLabel || !unlockedLabel) {
