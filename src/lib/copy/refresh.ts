@@ -258,8 +258,11 @@ export const refreshCopy = {
     step1BodyShort: 'Drop a CSV export from Moxfield, Archidekt, Deckbox or ManaBox.',
     // While the embedded review is open, on the phone (first-run redesign D11, 5a). Drawn in mono
     // uppercase; the count is pinned to en-US like every figure here.
-    step1Reviewing: (file: string, rows: number) =>
-      `Reviewing · ${file} · ${rows === 1 ? '1 row' : `${rows.toLocaleString('en-US')} rows`}`,
+    // `rows` is null while the file is still being read: the line names the file alone until the count lands.
+    step1Reviewing: (file: string, rows: number | null) =>
+      rows === null
+        ? `Reviewing · ${file}`
+        : `Reviewing · ${file} · ${rows === 1 ? '1 row' : `${rows.toLocaleString('en-US')} rows`}`,
     uploadCsv: 'Upload a CSV',
     pasteList: 'Paste a list',
     /** Public landing PR 7b: under the upload buttons, the line that opens the export guides (the link is `howTo`). */

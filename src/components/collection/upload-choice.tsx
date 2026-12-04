@@ -18,6 +18,7 @@ import type { BuiltLeaving } from "../../lib/collection/built-leaving";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { ArrowLabel } from "../ui/chevron";
 import { FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+import { Bar, failTitle, ProgressEdge, ReadFailedBox, type ReadingState } from "./upload-reading";
 
 export type ReplaceFacts = {
   editsSinceUpload: number;
@@ -110,7 +111,7 @@ function Card({
   tabbable: boolean;
   title: string;
   body: string;
-  figure: string;
+  figure: React.ReactNode;
   /**
    * Why the card cannot be picked. It stays drawn, dimmed and focusable (`aria-disabled`), and the
    * reason takes the figure's place in a dashed box that describes the radio (C3).
@@ -309,9 +310,11 @@ export function UploadChoice({
   onContinue,
   onCancel,
   framed = true,
+  reading,
 }: {
   filename: string;
-  rows: number;
+  /** Null while the file is still being read: the step line then names the file alone. */
+  rows: number | null;
   /** The collection's copies as each preview read them: the two reads are separate transactions, so each card quotes its own. */
   replaceBefore: number;
   addBefore: number;
@@ -334,8 +337,17 @@ export function UploadChoice({
   onCancel: () => void;
   /** The step's own frame: a phone-sized box whose body scrolls above the foot. False draws it at its natural height, as About's specimen does, since an inert figure cannot be scrolled. */
   framed?: boolean;
+  /**
+   * The step drawn before its figures exist: the file was just picked (`reading`), or its comparison is still being
+   * read (`comparing`), or the file could not be read (a failure, which fails in place on this step). The cards stay
+   * drawn and pickable with their figures as bars; Continue is held. Absent, the step is the finished choice.
+   */
+  reading?: ReadingState;
 }) {
   const c = collectionEditCopy.upload;
+  const failed = reading && "failure" in reading ? reading : null;
+  const waiting = reading && "stage" in reading ? reading : null;
+  const bar = <Bar w={110} h={11} />;
   const headingId = useId();
   const pct = overlap.of > 0 ? Math.round((overlap.held / overlap.of) * 100) : 0;
   const showOverlap = overlap.of > 0 && overlap.held / overlap.of >= ADD_OVERLAP_NOTE_AT;
@@ -365,20 +377,25 @@ export function UploadChoice({
   // The mode the foot names: the pick, or Sync before one when it is the only card that can be picked.
   const lead: UploadMode | null = picked ?? (noCards && sync && !syncOff ? "sync" : null);
   const syncNoteLine = sync && !syncOff && sync.note ? syncNoteText(sync.note, since) : null;
-  const syncFigure =
-    sync?.figure === "failed" ? c.prepareFailed : sync?.figure ? c.after(sync.figure.before, sync.figure.after) : c.preparing;
+  const syncFigure = waiting
+    ? bar
+    : sync?.figure === "failed" ? c.prepareFailed : sync?.figure ? c.after(sync.figure.before, sync.figure.after) : c.preparing;
 
   return (
     <section className={framed ? STEP_FRAME : "flex flex-col md:flex-1"}>
       <div
         {...(framed ? STEP_BODY_ARIA : {})}
-        className={`flex-1 p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
+        className={`relative flex-1 p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
       >
+        {waiting ? <ProgressEdge /> : null}
         <p className="m-0 font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">
-          {c.step(2, 4)} · {filename} · {importReviewCopy.review.rowsFigure(rows)}
+          {c.step(2, 4)} · {filename}
+          {rows === null ? null : ` · ${importReviewCopy.review.rowsFigure(rows)}`}
         </p>
         <h1 id={headingId} className={`mt-[10px]! mb-[6px]! ${FLOW_TITLE}`}>
-          {sync ? (
+          {failed ? (
+            failTitle(failed.failure)
+          ) : sync ? (
             // G10: with Sync drawn, one title at both widths.
             c.choiceTitleSync
           ) : (
@@ -388,9 +405,21 @@ export function UploadChoice({
             </>
           )}
         </h1>
-        <p className={`m-0 text-[14px] text-[color:var(--fg-muted)] ${staleShown ? "mb-[18px]" : "mb-[24px]"}`}>{c.choiceLede}</p>
-        {staleShown && sync?.stale && since ? <StaleBanner stale={sync.stale} since={since} /> : null}
-        <div
+        {failed ? null : (
+          <p
+            role={waiting ? "status" : undefined}
+            className={`m-0 text-[14px] text-[color:var(--fg-muted)] ${staleShown ? "mb-[18px]" : "mb-[24px]"}`}
+          >
+            {waiting ? (waiting.stage === "reading" ? importReviewCopy.review.reading : c.preparing) : c.choiceLede}
+          </p>
+        )}
+        {failed ? (
+          <div className="mt-[18px] md:max-w-[640px]">
+            <ReadFailedBox {...failed} />
+          </div>
+        ) : null}
+        {failed ? null : staleShown && sync?.stale && since ? <StaleBanner stale={sync.stale} since={since} /> : null}
+        {failed ? null : <div
           role="radiogroup"
           aria-labelledby={headingId}
           onKeyDown={move}
@@ -402,11 +431,11 @@ export function UploadChoice({
             tabbable={picked === "replace" || picked === null}
             title={c.replaceTitle}
             body={c.replaceBody}
-            figure={c.after(replaceBefore, replaceAfter)}
+            figure={waiting ? bar : c.after(replaceBefore, replaceAfter)}
             unavailable={cardsOff}
             onPick={() => onPick("replace")}
           >
-            {cardsOff ? null : <Warning facts={facts} />}
+            {cardsOff || waiting ? null : <Warning facts={facts} />}
           </Card>
           <Card
             mode="add"
@@ -414,11 +443,11 @@ export function UploadChoice({
             tabbable={picked === "add"}
             title={c.addTitle}
             body={c.addBody}
-            figure={c.after(addBefore, addAfter)}
+            figure={waiting ? bar : c.after(addBefore, addAfter)}
             unavailable={cardsOff}
             onPick={() => onPick("add")}
           >
-            {showOverlap && !cardsOff ? <Note text={c.overlapNote(pct)} /> : null}
+            {showOverlap && !cardsOff && !waiting ? <Note text={c.overlapNote(pct)} /> : null}
           </Card>
           {sync ? (
             <Card
@@ -432,10 +461,10 @@ export function UploadChoice({
               onPick={() => onPick("sync")}
               moment
             >
-              {syncNoteLine ? <Note text={syncNoteLine} /> : null}
+              {syncNoteLine && !waiting ? <Note text={syncNoteLine} /> : null}
             </Card>
           ) : null}
-        </div>
+        </div>}
         {picked === "sync" && sync?.figure === "failed" && sync.onRetry ? (
           // The shipped retry control and its copy. Outside the card: a radio's children are presentational.
           <button
@@ -452,7 +481,7 @@ export function UploadChoice({
         next={lead === "add" ? c.nextAdd : lead === "sync" && sync ? syncNextText(sync.next) : c.nextReplace}
         continueLabel={lead === "add" ? c.continueAdd : lead === "sync" ? c.continueSync : c.continueReplace}
         // A picked Sync continues once the pick's own dry run is in: its review is drawn from that read.
-        continueDisabled={picked === null || (picked === "sync" && (sync?.figure == null || sync.figure === "failed"))}
+        continueDisabled={reading !== undefined || picked === null || (picked === "sync" && (sync?.figure == null || sync.figure === "failed"))}
         onContinue={onContinue}
         onCancel={onCancel}
         framed={framed}

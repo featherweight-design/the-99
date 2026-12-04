@@ -29,7 +29,7 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
   const [adding, setAdding] = useState<"hand" | "scan" | null>(null);
   const saved = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
-  const [reviewing, setReviewing] = useState<{ file: string; rows: number } | null>(null);
+  const [reviewing, setReviewing] = useState<{ file: string; rows: number | null } | null>(null);
   // The tour's step 1 lights this card from md, and below md a box over its controls from Upload a CSV to the ways
   // group's first row, Precons I own (`PhoneLitBox`), with the fan above the fold (discovery r4, call 1).
   const tourTarget = useTarget("tour:step-one");

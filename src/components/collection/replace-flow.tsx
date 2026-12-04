@@ -29,10 +29,38 @@ import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import type { ShortDeck } from "../../lib/collection/write";
 import { usePendingPush } from "../shell/pending-push";
-import { LoadingScreen } from "../shell/loading-screen";
+import { useSkewHold } from "../../lib/skew/use-skew-hold";
+import { readUpload } from "./upload-read";
+import { useSeq } from "./use-seq";
+import { FirstReviewReading, type ReadFailure } from "./upload-reading";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { importSizeBucket } from "../../lib/analytics/engagement-events";
 import { captureEngagement } from "../../lib/analytics/posthog";
+
+/** A hidden file picker, pressed each time `tick` rises: Choose another file, on a failed read. */
+function ChoosePicker({ tick, onFile }: { tick: number; onFile: (file: File) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (tick > 0) ref.current?.click();
+  }, [tick]);
+  return (
+    <input
+      ref={ref}
+      type="file"
+      accept=".csv,text/csv"
+      className="hidden"
+      aria-label={importReviewCopy.entry.uploadAria}
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        e.target.value = "";
+        if (f) onFile(f);
+      }}
+    />
+  );
+}
+
+/** The Sync card while the choice is still being read: drawn, with every figure a bar and nothing under it. */
+const READING_SYNC: SyncChoice = { unavailable: null, anchorAt: null, figure: null, note: null, next: { kind: "sync" }, stale: null, followUp: null };
 
 /** A sync dry run: the whole preview, with its Sync extras. */
 type SyncRead = UploadChangePreview & { sync: UploadSyncPreview };
@@ -95,10 +123,10 @@ export function ReplaceFlow({
   currentCardCount: number;
   embedded?: boolean;
   /**
-   * Told when a review opens and closes, with the file and its row count. First run's step-1
+   * Told when a review opens and closes, with the file and its row count (null while the file is still being read). First run's step-1
    * card reads it to hide its fan and name what is under review (D11, 5a); nothing else needs it.
    */
-  onReviewing?: (reviewing: { file: string; rows: number } | null) => void;
+  onReviewing?: (reviewing: { file: string; rows: number | null } | null) => void;
   // Pass-through to step 1. Held here rather than letting a caller render
   // UploadEntry itself, because steps 2 and 3 are this component's to own and a
   // caller reaching past it for step 1 would have to re-implement them.
@@ -116,6 +144,15 @@ export function ReplaceFlow({
 }) {
   const nav = usePendingPush();
   const [preview, setPreview] = useState<UploadPreview | null>(null);
+  // The file the reader just picked, from the pick until the server's preview lands (or the read fails): the step that
+  // follows draws from its name at once. `failure` is set when it could not be read, and the step fails in place.
+  const [picking, setPicking] = useState<{ file: File; failure: ReadFailure | null } | null>(null);
+  const pickSeq = useSeq();
+  const { hold: holdSkew, release: releaseSkew } = useSkewHold();
+  // Choose another file, on a failed read: bumps the tick, and the picker presses its hidden input.
+  const [chooseTick, setChooseTick] = useState(0);
+  // Which half the upload step opens on: Paste a list, from a failed read, comes back with the paste panel open.
+  const [entryMode, setEntryMode] = useState<"dropzone" | "paste">("dropzone");
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -133,13 +170,16 @@ export function ReplaceFlow({
   // corrected count (#1097), and that is the same review still open.
   const reviewId = preview?.uploadId ?? null;
   const reviewFile = preview?.filename;
-  const reviewRows = preview?.rowCount;
+  const reviewRows = preview?.rowCount ?? null;
+  const pickedName = picking?.file.name;
   // A LAYOUT effect: the parent's card changes shape with the review (the fan steps aside, the
   // padding goes), so its state has to land before the frame paints, or the review opens once
   // in the rest-state card and closes once in the reviewing one.
   useLayoutEffect(() => {
-    onReviewing?.(reviewId && reviewFile !== undefined && reviewRows !== undefined ? { file: reviewFile, rows: reviewRows } : null);
-  }, [onReviewing, reviewId, reviewFile, reviewRows]);
+    onReviewing?.(
+      reviewId && reviewFile !== undefined ? { file: reviewFile, rows: reviewRows } : pickedName !== undefined ? { file: pickedName, rows: null } : null,
+    );
+  }, [onReviewing, reviewId, reviewFile, reviewRows, pickedName]);
 
   // A FIRST import goes straight through: with no collection there is nothing to replace,
   // so the Replace modal would only ask the player to confirm losing nothing (prod walk
@@ -528,8 +568,82 @@ export function ReplaceFlow({
     }
   }
 
+  // A picked file: the step that follows draws at once, and the read runs behind it. The client's header peek only
+  // makes the failure screen fast (`readUpload`); the server's own validation of the file is still the trust boundary.
+  function onFile(file: File) {
+    const seq = pickSeq.next();
+    resetChoice();
+    setEntryMode("dropzone");
+    setPicking({ file, failure: null });
+    holdSkew();
+    void readUpload(file).then((r) => {
+      if (!pickSeq.isCurrent(seq)) return;
+      releaseSkew();
+      if (!r.ok) {
+        setPicking({ file, failure: r.failure });
+        return;
+      }
+      setConfirmError(null);
+      setConfirming(false);
+      setPreview(r.preview);
+      setKnownCount(r.preview.currentCollectionCount);
+      setPicking(null);
+    });
+  }
+  // Cancel, Choose another file and Paste a list all leave the read: a late answer from it is dropped.
+  function leaveRead(mode: "dropzone" | "paste" = "dropzone") {
+    pickSeq.cancel();
+    releaseSkew();
+    setEntryMode(mode);
+    setPicking(null);
+  }
+
   // With editing on the page takes a file to replace or add, so "Replace collection" would misname it.
   const pageTitle = deckCheck && knownCount > 0 ? collectionEditCopy.head.upload : replaceCopy.pageTitle(knownCount);
+
+  // The step the pick opened, from the file's name alone. A first upload's review, or a repeat upload's choice; a repeat
+  // upload with no choice (editing off) keeps the entry, which shows the read on its own button, until a failure.
+  if (!preview && picking) {
+    const first = isFirstImport(knownCount, sync && syncAnchored);
+    const failure = picking.failure;
+    const failed = failure
+      ? { failure, onChoose: () => setChooseTick((n) => n + 1), onPaste: () => leaveRead("paste"), onRetry: failure.kind === "upload" ? () => onFile(picking.file) : undefined }
+      : null;
+    const state = failed ?? { stage: "reading" as const };
+    const chooseInput = <ChoosePicker tick={chooseTick} onFile={onFile} />;
+    if (first || !deckCheck) {
+      if (first || failed) {
+        return (
+          <>
+            {chooseInput}
+            <FirstReviewReading filename={picking.file.name} state={state} embedded={embedded} onCancel={() => leaveRead()} />
+          </>
+        );
+      }
+    } else {
+      return (
+        <>
+          {chooseInput}
+          <UploadChoice
+            filename={picking.file.name}
+            rows={null}
+            replaceBefore={0}
+            replaceAfter={0}
+            addBefore={0}
+            addAfter={0}
+            facts={{ editsSinceUpload: 0, lastUploadAt: null, historyReaches: false }}
+            overlap={{ held: 0, of: 0 }}
+            sync={sync ? READING_SYNC : undefined}
+            picked={picked}
+            onPick={setPicked}
+            onContinue={() => {}}
+            onCancel={() => leaveRead()}
+            reading={state}
+          />
+        </>
+      );
+    }
+  }
 
   if (!preview) {
     return (
@@ -558,6 +672,9 @@ export function ReplaceFlow({
             when embedded, where the first-run card around it already pads. */}
         <div className={embedded ? undefined : "px-[16px] pt-[16px] pb-[24px] md:p-0"}>
           <UploadEntry
+            onFile={onFile}
+            busy={picking !== null && picking.failure === null}
+            initialMode={entryMode}
             currentCardCount={knownCount}
             choice={deckCheck}
             entry={entry}
@@ -583,18 +700,31 @@ export function ReplaceFlow({
       setConfirming(false);
       setPreview(null);
     };
+    if (!datas && !prepareError) {
+      // The comparison is still being read: the choice itself, its figures as bars, and the status in its lede.
+      return (
+        <UploadChoice
+          filename={preview.filename}
+          rows={preview.rowCount}
+          replaceBefore={0}
+          replaceAfter={0}
+          addBefore={0}
+          addAfter={0}
+          facts={{ editsSinceUpload: 0, lastUploadAt: null, historyReaches: false }}
+          overlap={{ held: 0, of: 0 }}
+          sync={sync ? READING_SYNC : undefined}
+          picked={picked}
+          onPick={setPicked}
+          onContinue={() => {}}
+          onCancel={cancel}
+          reading={{ stage: "comparing" }}
+        />
+      );
+    }
     if (!datas) {
       return (
         <section className={STEP_FRAME}>
           <div className={`flex flex-1 flex-col gap-[14px] ${prepareError ? "p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px]" : ""} ${STEP_BODY}`}>
-            {prepareError ? null : (
-              // The comparison is still being read: the app's own loading screen (the crown, a heading, one status
-              // line), carrying the step and the file in its status, filling the step. Not a navigation, so it reports no stall.
-              <LoadingScreen
-                copy={{ heading: collectionEditCopy.upload.preparing, status: `${collectionEditCopy.upload.step(2, 4)} · ${preview.filename}` }}
-                watch={false}
-              />
-            )}
             {prepareError ? (
               <p className="m-0 font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">
                 {collectionEditCopy.upload.step(2, 4)} · {preview.filename}

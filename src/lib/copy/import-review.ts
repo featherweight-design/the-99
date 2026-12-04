@@ -10,6 +10,14 @@ export const importReviewCopy = {
   review: {
     titlePhone: "Review import",
     titleDesktop: "Review before you replace",
+    /** A first upload has nothing to replace: the title echoes the page's own `Add your collection`. */
+    titleFirst: "Review your collection",
+    /** A first upload's step line: the upload, then this review, which confirms itself. */
+    stepFirst: "STEP 2 OF 2",
+    /** A first upload's figure, beside the count: what the file starts. */
+    firstFigure: (cardCount: number) => (cardCount === 1 ? "card to start your collection" : "cards to start your collection"),
+    /** The status line while the server reads the file, from the pick. Then the shipped `Comparing with your collection…`. */
+    reading: "Reading your file…",
     cardWord: (cardCount: number) => (cardCount === 1 ? "card" : "cards"),
     readyPhone: (cardCount: number) => `${cardCount === 1 ? "card" : "cards"} matched & ready`,
     readyDesktop: "matched to the Oracle database: ready to import",
@@ -74,7 +82,18 @@ export const importReviewCopy = {
      * Name/Quantity column"). The link opens the export guides; the paste is the other way in.
      */
     /** A UTF-16 file (a BOM, or NULs through its header): re-exporting with the same settings will not help. */
-    notUtf8: "This file isn’t a UTF-8 CSV. Export it as CSV (UTF-8), or paste the list instead.",
+    notUtf8Title: "This file isn’t a UTF-8 CSV",
+    notUtf8Body: "Export it again as CSV (UTF-8).",
+    /** A file with no card row at all: empty, or every line unreadable. */
+    noCards: {
+      title: "No cards in this file",
+      body: "Every row was empty or unreadable. Export your collection again.",
+    },
+    /** The upload itself failed (network, timeout): the step's title, over a body that says nothing was written. */
+    uploadFailedHead: "We couldn’t upload that file",
+    uploadFailedBody: "Nothing in your collection changed. Check your connection and try again.",
+    /** The failed step's way back to the picker. */
+    chooseAnother: "Choose another file",
     noColumn: {
       title: (column: "Name" | "Quantity") => `This file has no ${column} column`,
       before: "The 99 needs a Name and a Quantity column in the first row. Most apps’ CSV exports have both. ",

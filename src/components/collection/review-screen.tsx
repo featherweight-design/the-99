@@ -30,7 +30,7 @@ export function ReviewScreen({
   comparing = false,
   onRetry,
   mode = "replace",
-  step = "STEP 2 OF 3",
+  step,
   onSwitchToReplace,
   sync,
 }: {
@@ -87,6 +87,9 @@ export function ReviewScreen({
   // confirm-modal branching landed in #48 — "replace" language is wrong when
   // there's no existing collection to replace).
   const isInitialImport = preview.currentCollectionCount === 0;
+  // A first upload has nothing to replace and no choice before it: its review is step 2 of 2, titled for what it starts.
+  const first = isInitialImport && mode === "replace" && !change;
+  const stepLine = step ?? (first ? importReviewCopy.review.stepFirst : "STEP 2 OF 3");
   // An Add's banner states what the add does, in copies; the matched count is a Replace's figure.
   const addDetail = change && mode === "add" ? change.data.detail : null;
   // A Sync's review: its figures and its bar, from the server's last read for the answers on screen.
@@ -124,10 +127,10 @@ export function ReviewScreen({
           className="hidden md:block font-mono text-[11px] tracking-[0.06em]"
           style={{ color: "var(--fg-faint)" }}
         >
-          {step} · {preview.filename} · {rows(preview.rowCount)}
+          {stepLine} · {preview.filename} · {rows(preview.rowCount)}
         </p>
         <h1 className={`hidden md:block mt-[10px]! ${FLOW_TITLE}`}>
-          {mode === "add" ? e.reviewAdd : syncData ? sr.title : importReviewCopy.review.titleDesktop}
+          {mode === "add" ? e.reviewAdd : syncData ? sr.title : first ? importReviewCopy.review.titleFirst : importReviewCopy.review.titleDesktop}
         </h1>
 
         {failed ? (
@@ -159,6 +162,8 @@ export function ReviewScreen({
             rowCount={preview.rowCount}
             skippedTotal={skippedTotal}
           />
+        ) : first ? (
+          <FirstSummary matched={importCount} rowCount={preview.rowCount} skippedTotal={skippedTotal} />
         ) : (
           <>
         {/* Summary section — flex row on desktop */}
@@ -578,6 +583,25 @@ function ReplaceSummary({ before, after, d, matched, rowCount, skippedTotal }: {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** A first upload's one summary, the shape the reading step stands in for: what the file starts, then what it gave. */
+function FirstSummary({ matched, rowCount, skippedTotal }: { matched: number; rowCount: number; skippedTotal: number }) {
+  const r = importReviewCopy.review;
+  return (
+    <section aria-label={r.titleFirst} className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
+      <div className="p-[14px_14px_12px] md:flex md:items-baseline md:gap-[18px] md:p-[18px_20px_16px]">
+        <p className="m-0 flex items-baseline gap-[10px] font-mono leading-[1.15] text-[color:var(--fg)]">
+          <span className="text-[22px] font-semibold md:text-[28px]">{matched.toLocaleString("en-US")}</span>
+          <span className="font-sans text-[13px] text-[color:var(--fg-muted)] md:text-[14px]">{r.firstFigure(matched)}</span>
+        </p>
+        <p className="m-0 mt-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)] md:mt-0 md:text-[12px]">
+          {rowCount.toLocaleString("en-US")} {r.rowsRead(rowCount)}
+          {skippedTotal > 0 ? <><span className="hidden md:inline"> · </span><span className="block text-[color:var(--warning)] md:inline">{r.willBeSkipped(skippedTotal)}</span></> : null}
+        </p>
+      </div>
     </section>
   );
 }

@@ -6,11 +6,9 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { collectionChassisCopy } from "../../lib/copy/collection";
 import { useMemo, useRef, useState, useTransition } from "react";
-import { previewUpload, previewPaste, type UploadPreview } from "../../app/collection/actions";
+import { previewPaste, type UploadPreview } from "../../app/collection/actions";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { parsePasteList } from "../../lib/manabox/paste";
-import { detectSource, missingRequiredColumn, type SourceId } from "../../lib/manabox/parse";
-import { allGuideApps } from "../../lib/copy/collection-sources";
 import { ExportGuides } from "./export-guides";
 import { COLLECTION_FILE_MAX_BYTES, COLLECTION_FILE_MAX_LABEL, PASTE_MAX_BYTES } from "../../lib/upload-limits";
 import { importReviewCopy } from "../../lib/copy/import-review";
@@ -25,9 +23,6 @@ import { ARROW_CLASS } from "../ui/chevron";
 
 type Mode = "dropzone" | "paste";
 
-/** How much of a file is read to check its header before it is sent: far past any header row. */
-const HEADER_PEEK_BYTES = 64 * 1024;
-
 /**
  * How the un-started state is offered. `dropzone` is the page at
  * `/collection/replace`, where the screen is about files and a drop target is
@@ -41,10 +36,22 @@ type Entry = "dropzone" | "buttons";
 export function UploadEntry({
   currentCardCount,
   onPreview,
+  onFile,
+  busy = false,
+  initialMode = "dropzone",
   entry = "dropzone",
   ways,
   choice = false,
 }: {
+  /**
+   * A picked file, size-checked here and handed on: the flow reads it, since the step that follows the pick draws at
+   * once from its name and fails in place (`upload-reading.tsx`), which a screen this component owns cannot do.
+   */
+  onFile: (file: File) => void;
+  /** The flow is reading a file while this entry is the screen drawn: the pick's buttons show it. */
+  busy?: boolean;
+  /** Which half opens: a failed read's Paste a list comes back with the paste panel open. */
+  initialMode?: Mode;
   /** Collection editing is on: the file may be added instead, so the note stops saying it replaces. */
   choice?: boolean;
   currentCardCount: number;
@@ -56,15 +63,12 @@ export function UploadEntry({
    */
   ways?: (pending: boolean) => React.ReactNode;
 }) {
-  const [mode, setMode] = useState<Mode>("dropzone");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [dragOver, setDragOver] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  // The file's first row names no Name or no Quantity column (landing PR 7b): its own error, with the guides one press away.
-  const [noColumn, setNoColumn] = useState<"Name" | "Quantity" | null>(null);
-  // The app a failed file's header names, so its guide is one press away (`detectSource`).
-  const [source, setSource] = useState<SourceId | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pasting, startTransition] = useTransition();
+  const pending = pasting || busy;
   const fileInputRef = useRef<HTMLInputElement>(null);
   // The page's drop zone is Collection Sync's target (G14): Try it lands on `/collection/replace` and haloes it. Only
   // the drop zone carries it, so the buttons entry (first run's step-1 card) registers nothing.
@@ -79,8 +83,6 @@ export function UploadEntry({
   function handleFile(file: File) {
     if (pending) return;
     setError(null);
-    setNoColumn(null);
-    setSource(null);
     // Checked here as well as on the server: an oversized body never reaches the
     // action's own check, and the reader would see a minified React error instead.
     if (file.size > COLLECTION_FILE_MAX_BYTES) {
@@ -88,47 +90,14 @@ export function UploadEntry({
       release();
       return;
     }
-    const fd = new FormData();
-    fd.set("file", file);
-    startTransition(async () => {
-      let named: SourceId | null = null;
-      try {
-        // The header is read here, by the parser's own rule, so a file with no Name or Quantity column gets its own error
-        // and no preview row is written. A header the peek cut short is left to the server.
-        const peeked = await file.slice(0, HEADER_PEEK_BYTES).text();
-        // A peek that cut the file short drops its last, possibly partial, line, so a header cut in half is never judged.
-        const cut = file.size > HEADER_PEEK_BYTES;
-        const head = cut ? peeked.slice(0, Math.max(peeked.lastIndexOf("\n"), 0)) : peeked;
-        // UTF-16 (a BOM, or a NUL between every letter once read as UTF-8) has a header the parser cannot read, and
-        // exporting again will not add a column: say what the file is, not that it lacks one.
-        if (/\u0000|^\uFFFD\uFFFD/.test(peeked.slice(0, 256))) {
-          setError(importReviewCopy.errors.notUtf8);
-          return;
-        }
-        named = detectSource(head);
-        const missing = missingRequiredColumn(head);
-        if (missing) {
-          setSource(named);
-          setNoColumn(missing);
-          return;
-        }
-        const p = await previewUpload(fd);
-        onPreview(p);
-      } catch (e) {
-        captureClientError("import.upload-preview", e);
-        setSource(named);
-        setError(e instanceof Error ? e.message : importReviewCopy.errors.uploadFailed);
-      } finally {
-        release();
-      }
-    });
+    onFile(file);
+    // The flow takes its own skew hold for the read; this entry's hold covered only the size check.
+    release();
   }
 
   function handlePasteSubmit() {
     if (pending) return;
     setError(null);
-    setSource(null);
-    setNoColumn(null);
     startTransition(async () => {
       try {
         const p = await previewPaste(pasteText);
@@ -221,46 +190,13 @@ export function UploadEntry({
     />
   );
 
-  const linkClass = `${TOUCH_HIT_INLINE} inline cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline underline-offset-[3px]`;
-  const sourceName = source ? allGuideApps.find((a) => a.id === source)?.name : undefined;
-  const fromApp = source && sourceName && (
-    <p data-from-app={source} className="m-0 w-full text-left text-[13px] leading-[1.55] text-[color:var(--fg-body)]">
-      {importReviewCopy.errors.fromApp.lead(sourceName)}{" "}
-      <ExportGuides openApp={source} className={linkClass}>
-        {importReviewCopy.errors.fromApp.link(sourceName)}
-      </ExportGuides>
-    </p>
-  );
-
-  const errorBlock = (
-    <>
-      {error && (
-        <div role="alert" className="flex w-full flex-col gap-[6px] text-left">
-          <p className="m-0 text-[13px]" style={{ color: "var(--danger)" }}>
-            {error}
-          </p>
-          {fromApp}
-        </div>
-      )}
-      {noColumn && (
-        <div
-          role="alert"
-          data-no-column={noColumn}
-          className="flex w-full flex-col gap-[6px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--danger)_60%,transparent)] bg-[color:color-mix(in_oklab,var(--danger)_8%,transparent)] px-[14px] py-[12px] text-left"
-        >
-          <b className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{importReviewCopy.errors.noColumn.title(noColumn)}</b>
-          {fromApp}
-          <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)]">
-            {importReviewCopy.errors.noColumn.before}
-            <ExportGuides className={`${TOUCH_HIT_INLINE} inline cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline underline-offset-[3px]`}>
-              {importReviewCopy.errors.noColumn.link}
-            </ExportGuides>
-            {importReviewCopy.errors.noColumn.after}
-          </p>
-        </div>
-      )}
-    </>
-  );
+  const errorBlock = error ? (
+    <div role="alert" className="flex w-full flex-col gap-[6px] text-left">
+      <p className="m-0 text-[13px]" style={{ color: "var(--danger)" }}>
+        {error}
+      </p>
+    </div>
+  ) : null;
 
   if (entry === "buttons") {
     return (
@@ -294,9 +230,8 @@ export function UploadEntry({
           pastePanel
         )}
         {errorBlock}
-        {mode === "dropzone" && !noColumn ? (
-          // Landing PR 7b: under the buttons and any error, the line that opens the export guides. The no-column error
-          // carries its own link, so the line gives way to it.
+        {mode === "dropzone" ? (
+          // Landing PR 7b: under the buttons and any error, the line that opens the export guides.
           <p className="m-0 mt-[12px] w-full text-left text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
             {refreshCopy.firstRun.howToLead}{" "}
             <ExportGuides className={`${TOUCH_HIT_INLINE} inline cursor-pointer whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)]`}>
@@ -417,7 +352,7 @@ export function UploadEntry({
         </button>
       )}
 
-      {error || noColumn ? <div className="mt-[12px] flex flex-col gap-[8px]">{errorBlock}</div> : null}
+      {error ? <div className="mt-[12px] flex flex-col gap-[8px]">{errorBlock}</div> : null}
     </div>
   );
 }
