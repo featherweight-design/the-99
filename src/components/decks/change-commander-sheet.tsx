@@ -525,7 +525,7 @@ export function CandidateRow({
             data-matched-scroll=""
             tabIndex={0}
             aria-label={copy.sheet.expandCaption(candidate.fit.n, name)}
-            className="m-0 grid max-h-[318px] list-none grid-cols-4 gap-x-[8px] gap-y-[10px] overflow-y-auto overscroll-contain p-0 pb-[18px] pr-[4px] md:max-h-[356px] md:grid-cols-6 md:gap-x-[10px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]"
+            className="m-0 grid max-h-[344px] list-none grid-cols-4 gap-x-[8px] gap-y-[10px] overflow-y-auto overscroll-contain p-0 pb-[44px] pr-[4px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--accent)] md:max-h-[382px] md:grid-cols-6 md:gap-x-[10px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]"
           >
             {candidate.matched.map((m) => (
               <li key={m.oracleId} className="min-w-0">

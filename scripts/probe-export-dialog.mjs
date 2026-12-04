@@ -2,6 +2,7 @@
 // modal fits the viewport and whether its body actually scrolls,
 // at desktop and phone widths.
 //
+// Signs in by the test code, so E2E_AUDIT_USER_EMAIL must be a `+clerk_test` address.
 // Run by hand: `node scripts/probe-export-dialog.mjs`. Needs a dev server and a
 // signed-in session, so it is not part of `pnpm test`.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -80,7 +81,7 @@ async function measure(page, label) {
           }
         : null,
       // 8.10: the preview's body lines read in one column at both widths.
-      oneColumn: !panel.querySelector("pre span[style*='column']"),
+      oneColumn: [...panel.querySelectorAll("pre span")].every((n) => getComputedStyle(n).columnCount === "auto"),
       viewportHeight: window.innerHeight,
     };
   });
