@@ -53,11 +53,10 @@
       "steps": [
         {
           "goto": "/collection",
-          "wait": "main",
-          "settle": 1500
+          "settle": 5000
         },
         {
-          "click": "[data-testid='collection-add']:visible"
+          "click": "[data-testid^='collection-add']:visible"
         },
         {
           "waitDialog": "Add cards"
@@ -80,11 +79,10 @@
       "steps": [
         {
           "goto": "/collection",
-          "wait": "main",
-          "settle": 1500
+          "settle": 5000
         },
         {
-          "click": "[data-testid='collection-add']:visible"
+          "click": "[data-testid^='collection-add']:visible"
         },
         {
           "waitDialog": "Add cards"
