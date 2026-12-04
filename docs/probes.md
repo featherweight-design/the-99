@@ -364,7 +364,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   deck of the signed-in account (deleted in a `finally`): the cell is 44px tall on a phone and 36px at md up; pressing it
   writes one `deck_maybe_cards` row with source `search`, no `deck_cards` row, keeps the results open and shows the deck
   receipt; the pressed cell reads as on the Maybeboard; pressing it again takes the card off; Add still adds and leaves no
-  box row. Needs a server on `PROBE_BASE` on local-dev or a scratch branch with migrations 0291 and 0292; refuses staging
+  box row. Needs a server on `PROBE_BASE` on local-dev or a scratch branch with migration 0291; refuses staging
   and production by branch id.
 - `pnpm probe:tokens-group` proves the deck's Tokens group (2026-10-14) at 1300x900 and 390x844: open by default as rows in
   List view; the heading folds it and writes ONE preference (`the99:deck-tokens-fold`) that folds the group on another

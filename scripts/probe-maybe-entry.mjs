@@ -8,7 +8,7 @@
 //  - ADD STILL ADDS: a row's Add writes `deck_cards` and leaves no box row.
 //
 // The fixture is one deck row owned by the account (cascade-deleted in a `finally`). Needs a server on local-dev or a
-// scratch branch that has migrations 0291 and 0292. Refuses staging and production by `neon.branch_id`.
+// scratch branch that has migration 0291. Refuses staging and production by `neon.branch_id`.
 //
 //   pnpm dev -p 3611      PROBE_BASE=http://localhost:3611 pnpm probe:maybe-entry
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
