@@ -87,12 +87,24 @@ describe("WhoSheet · Play as a pod", () => {
     expect(onPod).toHaveBeenCalledWith("big");
   });
 
-  it("pressing the chip again, or toggling a tile, leaves the pod", () => {
+  it("pressing the chip again leaves the pod", () => {
     render_([pod("a", 3)]);
     const chip = screen.getByTestId("who-pod");
     fireEvent.click(chip);
     fireEvent.click(chip);
     expect(screen.queryByTestId("who-pod-note")).toBeNull();
+    expect(screen.getByTestId("who-next")).toBeTruthy();
+  });
+
+  it("toggling a friend's tile leaves the pod, so the table is set for the edited seats", () => {
+    render_([pod("a", 3)]);
+    const chip = screen.getByTestId("who-pod");
+    fireEvent.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Member 1/ }));
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("who-pod-note")).toBeNull();
+    expect(screen.queryByTestId("who-pod-next")).toBeNull();
     expect(screen.getByTestId("who-next")).toBeTruthy();
   });
 
