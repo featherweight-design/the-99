@@ -131,7 +131,7 @@ export function pausedLine(error: unknown): string | null {
   const locked = error.errors.find((e) => e.code === "user_locked");
   if (error.status !== 429 && !locked) return null;
   const meta = (locked?.meta ?? {}) as { lockoutExpiresInSeconds?: unknown; lockout_expires_in_seconds?: unknown };
-  const seconds = error.retryAfter ?? meta.lockoutExpiresInSeconds ?? meta.lockout_expires_in_seconds;
+  const seconds = meta.lockoutExpiresInSeconds ?? meta.lockout_expires_in_seconds ?? error.retryAfter;
   return typeof seconds === "number" && seconds > 0 ? signInCopy.paused(waitPhrase(seconds * 1000)) : signInCopy.pausedNoWait;
 }
 
