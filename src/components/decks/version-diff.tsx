@@ -179,7 +179,8 @@ function tileCard(card: VersionDiffCard, side: "in" | "out"): DeckDetailCard {
 /**
  * One direction's list. Hidden below `md` when the phone's segmented pair has the
  * other one shown — one mounting either way, never a phone copy beside a desktop
- * one, so no card name is in the DOM twice.
+ * one, so no card name is in the DOM twice. (The "today" note beside the toggle is the
+ * one piece drawn at both widths, as a sentence, not a card.)
  *
  * An empty column is never drawn at all: the caller filters it out, and a
  * direction header over nothing reads as a list that failed to load.

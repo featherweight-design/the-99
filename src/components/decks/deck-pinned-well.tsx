@@ -15,7 +15,8 @@ export const DECK_TABS_BAR_ATTR = "data-deck-tabs-bar";
 
 /**
  * True once the in-page toolbar well (`[data-toolbar-group]`) has scrolled up under the pinned bar. Read per frame from the
- * well's own rect: the well mounts and unmounts with the deck panel, so no observer is held on it.
+ * well's own rect (no observer is held on it), on scroll, on resize and when `active` flips, which is when the deck panel
+ * and its well mount or leave.
  */
 export function useToolbarScrolledUnderBar(active: boolean): boolean {
   const [under, setUnder] = useState(false);
@@ -34,7 +35,9 @@ export function useToolbarScrolledUnderBar(active: boolean): boolean {
       // back the moment it drew. The top of the viewport while the bar has slid away.
       const row = bar.querySelector('[role="tablist"]') ?? bar;
       const barBottom = Math.max(0, row.getBoundingClientRect().bottom);
-      setUnder(well.getBoundingClientRect().bottom <= barBottom);
+      const wellRect = well.getBoundingClientRect();
+      // A well with no box (not laid out, or hidden) is not scrolled under anything.
+      setUnder(wellRect.height > 0 && wellRect.bottom <= barBottom);
     };
     const schedule = () => {
       if (frame === null) frame = requestAnimationFrame(measure);

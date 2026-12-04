@@ -16,6 +16,7 @@ import { chromium } from "playwright";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { requireEnv } from "./lib/env.mjs";
+import { PRODUCTION_BRANCH, STAGING_BRANCH } from "./lib/scratch-branch.mjs";
 
 neonConfig.webSocketConstructor = ws;
 const { E2E_AUDIT_USER_EMAIL: EMAIL, E2E_AUDIT_USER_PASSWORD: PASSWORD, DATABASE_URL } = requireEnv([
@@ -74,6 +75,11 @@ async function signIn(page) {
 
 /** A 99-card deck for the account and two versions: v2 drops two cards v1 had and takes two new ones. */
 async function buildDeck(userId) {
+  // It writes only rows of its own (a deck it deletes in `finally`), so local-dev is fine; production and staging never are.
+  const branch = (await pool.query(`select current_setting('neon.branch_id', true) as branch`)).rows[0]?.branch;
+  if (!branch || branch === PRODUCTION_BRANCH || branch === STAGING_BRANCH) {
+    throw new Error(`refusing to write a fixture deck: DATABASE_URL names ${branch ?? "an unknown branch"}. Use local-dev or a scratch branch.`);
+  }
   const t = (await pool.query(`select commander_oracle_id, partner_oracle_id from decks where id = $1`, [TEMPLATE])).rows[0];
   if (!t) throw new Error(`No template deck ${TEMPLATE}.`);
   const { rows } = await pool.query(
