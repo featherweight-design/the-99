@@ -56,7 +56,7 @@ export function MaybeBox() {
   const siblings: SiblingCard[] = cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri }));
   return (
     <DeckBox aria-labelledby={HEADING} className="!mt-[18px] md:!mt-[24px]" data-maybe-box="">
-      <h3 id={HEADING} tabIndex={-1} aria-label={name} className="m-0 font-normal">
+      <h3 id={HEADING} tabIndex={-1} className="m-0 font-normal">
         <button
           type="button"
           aria-label={name}

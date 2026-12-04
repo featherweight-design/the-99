@@ -861,7 +861,7 @@ async function DeckBuilderBody({
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
         <ZoneProvider zone={await resolveZone()}>
           {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
-          {deckMaybe ? <DeckMaybeProvider deckId={id} cards={deckMaybe}>{landed}</DeckMaybeProvider> : landed}
+          {deckMaybe ? <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>{landed}</DeckMaybeProvider> : landed}
         </ZoneProvider>
       </StoreProvider>
     </DeckTokensProvider>
