@@ -263,6 +263,13 @@ async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: stri
     const k = faceKey(r);
     if (wanted.has(k)) out.set(k, { setName: r.setName ?? r.setCode.toUpperCase(), art: r.art ?? r.cardArt });
   }
+  // A holding from a name-only import has no set or number, so no printing matches: it still draws the card's own art.
+  const unmatched = [...new Set(lines.filter((l) => !out.has(faceKey(l))).map((l) => l.oracleId))];
+  if (unmatched.length > 0) {
+    const own = await db.select({ id: cards.oracleId, art: cards.artCropUri }).from(cards).where(inArray(cards.oracleId, unmatched));
+    const artOf = new Map(own.map((r) => [r.id, r.art]));
+    for (const l of lines) if (!out.has(faceKey(l))) out.set(faceKey(l), { setName: l.setCode.toUpperCase(), art: artOf.get(l.oracleId) ?? null });
+  }
   return out;
 }
 

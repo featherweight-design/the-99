@@ -284,6 +284,7 @@ export const tradeCopy = {
     count: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
     /** The mono line under a name: the set, the collector number and the finish. */
     printing: (set: string, number: string, finish: string) => `${set} · #${number} · ${finish}`,
+    printingNoNumber: (set: string, finish: string) => `${set} · ${finish}`,
     finish: { nonfoil: "Nonfoil", foil: "Foil", etched: "Etched" },
     plus: "+1",
     minus: "−1",

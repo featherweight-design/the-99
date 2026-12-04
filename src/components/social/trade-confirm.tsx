@@ -185,7 +185,7 @@ function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLin
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
               <span className="truncate text-[13.5px] text-[color:var(--fg)]">{l.name}</span>
-              <span className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">{t.printing(l.setName, l.collectorNumber, t.finish[l.finish])}</span>
+              <span className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">{l.setName === "" ? t.finish[l.finish] : l.collectorNumber === "" ? t.printingNoNumber(l.setName, t.finish[l.finish]) : t.printing(l.setName, l.collectorNumber, t.finish[l.finish])}</span>
             </span>
             <span aria-label={sign === "plus" ? t.plusAria : t.minusAria} className={`flex-none font-mono text-[12px] font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>
               {sign === "plus" ? t.plus : t.minus}
