@@ -1123,7 +1123,8 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 /* The pulse starts at its peak rather than its trough (escalation correction 6). */
 .anim-pending-pip { animation: dots 1.2s ease-in-out -320ms infinite; }
 .anim-pending-sweep { animation: pending-sweep 900ms linear -260ms infinite; }
-:root { --busy-ink: color-mix(in oklab, currentColor 70%, transparent); }
+/* On html, not :root: the theme contract parses every :root block as a theme. Unregistered, so currentColor resolves where it is used. */
+html { --busy-ink: color-mix(in oklab, currentColor 70%, transparent); }
 .pending-track { height: 1.5px; }
 /* A 1.5px strip has no whole device pixel to land on at 1x and smears there, so it is drawn at
    2px up to 1.5dppx (escalation correction 8). At 2x it is exactly 3 device pixels; at other
