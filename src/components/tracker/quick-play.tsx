@@ -12,7 +12,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
+import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, setTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
+import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import type { PlayPod } from "../../lib/social/play-pods";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
 import { trackerCopy } from "../../lib/copy/tracker";
@@ -33,6 +35,9 @@ import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFr
 /** No friends to offer: an account with none, or a caller that passes none. */
 export const NO_FRIENDS: readonly SheetFriend[] = [];
 
+/** No pods to offer: an account in none, or a caller that passes none. */
+export const NO_PODS: readonly PlayPod[] = [];
+
 /** The friends table a /play game is seated at: where its result saves, and the roster that seals it. */
 export type Server = { table: string; roster: string };
 
@@ -43,6 +48,7 @@ export function QuickPlay({
   ownArt = null,
   closeHref = "/",
   friends = NO_FRIENDS,
+  pods = NO_PODS,
   undoNow = false,
   from = "direct",
 }: {
@@ -56,6 +62,8 @@ export function QuickPlay({
   /** Where closing Who's playing before a game starts goes: the deck a Track a game came from, else Home (#3565). */
   closeHref?: string;
   friends?: readonly SheetFriend[];
+  /** The viewer's pods, one "Play as a pod" chip each on Who's playing. */
+  pods?: readonly PlayPod[];
   undoNow?: boolean;
   /** Where the reader came from, from /play's `?from=`: only the engagement registry's closed values reach an event. */
   from?: (typeof TRACKER_START_FROM)[number];
@@ -114,8 +122,16 @@ export function QuickPlay({
       start={start}
       ownArt={ownArt}
       friends={friends}
+      pods={pods}
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
       onClose={() => (opened.seats ? setAsking(false) : router.push(closeHref))}
+      onPod={async (podId): Promise<DoneOutcome> => {
+        const out = await seatPod(podId, pods);
+        if (out.kind !== "done") return out.kind;
+        leaveDialogsForNavigation();
+        router.push(`/friends/table/${out.tableId}`);
+        return "done";
+      }}
       onDone={async (next): Promise<DoneOutcome> => {
         const seated = await seatTable(next, opened.server);
         if (seated.kind !== "done") return seated.kind;
@@ -198,6 +214,19 @@ export async function seatTable(picks: readonly SeatPick[], server: Server | nul
   // table this game does not know about.
   await closeQuietly(out.tableId);
   return { kind: "failed" };
+}
+
+/**
+ * Set a pod's Rule 0 table from its chip (game start handoff, PR 4): every member seated, the viewer among them, with no
+ * deck on any seat, since the pod picks decks at the table. A pod the viewer no longer sees, or a table the pod already
+ * holds for others, comes back as the sheet's own refusals.
+ */
+export async function seatPod(podId: string, pods: readonly PlayPod[]): Promise<{ kind: "done"; tableId: string } | { kind: "occupied" | "failed" }> {
+  const pod = pods.find((p) => p.id === podId);
+  if (!pod) return { kind: "failed" };
+  const out = await setTableAction(pod.id, pod.members.map((m) => ({ member: m.publicId, deck: null })), zone());
+  if (out.ok) return { kind: "done", tableId: out.tableId };
+  return { kind: out.reason === "occupied" ? "occupied" : "failed" };
 }
 
 /**

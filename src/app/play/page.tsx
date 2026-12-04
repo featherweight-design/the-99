@@ -12,13 +12,14 @@ import { ownHeaderFace } from "../../lib/social/friends";
 import { requestFlags } from "../../lib/flags/request";
 import { friendLinksEnabled } from "../../lib/friend-links/flag";
 import { friendsSetup } from "../../lib/social/rule-zero";
+import { playPods } from "../../lib/social/play-pods";
 import { QuickPlay } from "../../components/tracker/quick-play";
 
 export default async function QuickPlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
   // The signature card rides the friend links switch, as the shell's header face does: off, the seat draws initials.
   const face = requestFlags(userId).then((flags) => (friendLinksEnabled(flags) ? ownHeaderFace(userId) : null));
-  const [{ decks }, friends, ownFace, query] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), face, searchParams]);
+  const [{ decks }, friends, pods, ownFace, query] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), playPods(userId), face, searchParams]);
   // `?from=` is a closed set: a value outside it (or none) is a direct open.
   const from = TRACKER_START_FROM.find((f) => f === query.from) ?? "direct";
   // A deck only when one was chosen (Track a game on a deck); else the seat draws the viewer's signature card (#3564).
@@ -29,6 +30,7 @@ export default async function QuickPlayPage({ searchParams }: { searchParams: Pr
         marker={playMarker(userId)}
         decks={decks}
         friends={friends}
+        pods={pods}
         start={start}
         ownArt={ownFace?.art ?? null}
         closeHref={closeHref(start)}

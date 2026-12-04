@@ -18,6 +18,7 @@ import { socialCopy } from "../../lib/copy/social";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { NO_CAPTURE, PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { MAX_SEATS } from "../../lib/tracker/engine";
+import type { PlayPod } from "../../lib/social/play-pods";
 import { SocialModal } from "../social/social-modal";
 import { SeatArt } from "../social/seat-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
@@ -55,8 +56,10 @@ export function WhoSheet({
   ownArt = null,
   friends,
   initial,
+  pods: podList = [],
   onClose,
   onDone,
+  onPod,
 }: {
   /** The viewer's own decks, newest first. */
   decks: readonly SheetDeck[];
@@ -65,10 +68,14 @@ export function WhoSheet({
   /** The viewer's signature card art, drawn on their tile; null draws initials. */
   ownArt?: string | null;
   friends: readonly SheetFriend[];
+  /** The viewer's pods, one "Play as a pod" chip each (`playPods`). Absent or empty draws no row. */
+  pods?: readonly PlayPod[];
   /** The seats the sheet last left, when the setup's Change reopens it. */
   initial?: readonly SeatPick[];
   onClose: () => void;
   onDone: (seats: SeatPick[]) => Promise<DoneOutcome>;
+  /** Next: the table, with a pod picked: sets that pod's Rule 0 table and leaves for it. Its refusal shows as Done's does. */
+  onPod?: (podId: string) => Promise<DoneOutcome>;
 }) {
   // Seats by key: "you", a friend's public id, or a guest's own key. The viewer is always seated, first.
   const [seated, setSeated] = useState<string[]>(() => (initial ? initial.map(keyOf) : ["you"]));
@@ -84,6 +91,9 @@ export function WhoSheet({
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
   const [busy, setBusy] = useState(false);
+  // The pod picked, if any: its members are the seats, and Next goes to its table instead of the decks step.
+  const [podId, setPodId] = useState<string | null>(null);
+  const pod = podList.find((p) => p.id === podId) ?? null;
   const busyRef = useRef(false);
   const [name, setName] = useState("");
   const field = useRef<HTMLInputElement>(null);
@@ -99,18 +109,53 @@ export function WhoSheet({
   const full = seated.length >= MAX_SEATS;
   const typed = name.trim();
 
+  // A pod's chip seats you and the members who are your friends (the tiles that exist), when they fit the tracker's six. A
+  // pod of seven or eight cannot be drawn as tiles: its chip still goes straight to its table, which seats up to eight.
+  function pickPod(p: PlayPod) {
+    setFailed(null);
+    setAdding(false);
+    setGuests([]);
+    if (podId === p.id) {
+      setPodId(null);
+      setSeated(["you"]);
+      return;
+    }
+    setPodId(p.id);
+    setSeated(p.members.length > MAX_SEATS ? ["you"] : ["you", ...p.members.filter((m) => !m.isYou && byFriend.has(m.publicId)).map((m) => m.publicId)]);
+  }
+
+  async function podGo() {
+    if (busyRef.current || !pod || !onPod) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailed(null);
+    try {
+      const out = await onPod(pod.id);
+      if (out !== "done") setFailed(out);
+    } catch (e) {
+      setFailed("failed");
+      captureClientError("tracker.who-pod", e);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
   function toggleFriend(publicId: string) {
+    setPodId(null);
     setSeated((s) => (s.includes(publicId) ? s.filter((k) => k !== publicId) : s.length >= MAX_SEATS ? s : [...s, publicId]));
   }
 
   // Unseating a guest forgets them: a guest exists only as a seat.
   function dropGuest(key: string) {
+    setPodId(null);
     setSeated((s) => s.filter((k) => k !== key));
     setGuests((g) => g.filter((x) => x.key !== key));
   }
 
   function seatGuest() {
     if (!typed || full) return;
+    setPodId(null);
     const key = `guest-${++nextKey.current}`;
     setGuests((g) => [...g, { key, name: typed.slice(0, GUEST_NAME_MAX) }]);
     setSeated((s) => [...s, key]);
@@ -256,14 +301,35 @@ export function WhoSheet({
       width={640}
       footer={
         <>
-          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(seated.length)}</span>
-          <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
-            {copy.next}
-          </button>
+          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(pod ? pod.members.length : seated.length)}</span>
+          {pod ? (
+            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void podGo()} data-testid="who-pod-next">
+              {entry.podNext}
+            </button>
+          ) : (
+            <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
+              {copy.next}
+            </button>
+          )}
         </>
       }
     >
       <div className="flex flex-col gap-[12px]">
+        {podList.length > 0 ? (
+          <div className="flex flex-col gap-[8px]" data-testid="who-pods">
+            <span className="font-mono text-[10px] uppercase tracking-[.12em] text-[color:var(--fg-faint)]">{entry.podLabel}</span>
+            <div role="group" aria-label={entry.podLabel} className="flex flex-wrap gap-[8px]">
+              {podList.map((p) => (
+                <PodChip key={p.id} pod={p} on={p.id === podId} onPress={() => pickPod(p)} />
+              ))}
+            </div>
+            {pod ? (
+              <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-muted)]" data-testid="who-pod-note">
+                <PersonText text={entry.podNote(pod.name)} />
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5" data-testid="who-tiles">
           <Tile name={pods.you} art={ownArt} on locked sub={copy.decks(decks.length)} />
           {friends.map((f) => {
@@ -333,13 +399,43 @@ export function WhoSheet({
             </span>
           </button>
         )}
-        {tooFew ? (
+        {tooFew && !pod ? (
           <p role="status" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]">
             {copy.tooFew}
           </p>
         ) : null}
+        {failed && pod ? (
+          <p role="alert" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]" data-testid="who-failed">
+            {failed === "occupied" ? copy.occupied : copy.failed}
+          </p>
+        ) : null}
       </div>
     </SocialModal>
+  );
+}
+
+/** One pod as a chip: up to three member faces, then the pod's name. Pressed, it is the pod the game plays as. */
+function PodChip({ pod, on, onPress }: { pod: PlayPod; on: boolean; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onPress}
+      className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-[8px] rounded-full border-0 bg-[color:var(--elevated)] py-[6px] pl-[8px] pr-[14px] font-sans text-[13px] font-medium text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border)] aria-pressed:text-[color:var(--accent-text)] aria-pressed:shadow-[inset_0_0_0_1.5px_var(--accent)]"
+      data-testid="who-pod"
+    >
+      <span aria-hidden className="flex flex-none">
+        {pod.members.slice(0, 3).map((m, i) => (
+          <span
+            key={m.publicId}
+            className={`flex h-[24px] w-[24px] items-center justify-center overflow-hidden rounded-full font-display text-[9px] font-bold text-[color:var(--fg-muted)] shadow-[0_0_0_2px_var(--elevated)] ${INITIALS} ${i > 0 ? "-ml-[8px]" : ""}`}
+          >
+            {m.art ? <FadingImg src={m.art} alt="" className="block h-full w-full object-cover" /> : <PersonInitials n={m.displayName} />}
+          </span>
+        ))}
+      </span>
+      <span className="min-w-0 truncate"><PersonName n={pod.name} /></span>
+    </button>
   );
 }
 

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../app/friends/table/setup-actions", () => ({ closeTableAction: vi.fn(), loadFriendsTableAction: vi.fn(), setFriendsTableAction: vi.fn() }));
+vi.mock("../../app/friends/table/setup-actions", () => ({ closeTableAction: vi.fn(), loadFriendsTableAction: vi.fn(), setFriendsTableAction: vi.fn(), setTableAction: vi.fn() }));
 vi.mock("../../app/friends/table/result-actions", () => ({ saveTableResultAction: vi.fn(), undoTableResultAction: vi.fn(), gameLoggedAction: vi.fn() }));
 vi.mock("../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn() }));
 
-import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
-import { seatTable, seatsFrom, startsFresh } from "./quick-play";
+import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, setTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
+import { seatPod, seatTable, seatsFrom, startsFresh } from "./quick-play";
+import type { PlayPod } from "../../lib/social/play-pods";
 import type { Game } from "../../lib/tracker/engine";
 import type { PlaySeat } from "../../lib/tracker/seat";
 import type { SeatPick, SheetFriend } from "./who-sheet";
@@ -144,5 +145,35 @@ describe("startsFresh (#3567)", () => {
     expect(startsFresh({ ...running, loggedAt: 2 }, "home")).toBe(false);
     expect(startsFresh({ ...running, config: config() }, "home")).toBe(false);
     expect(startsFresh({ ...ended, loggedAt: 2 }, "resume")).toBe(false);
+  });
+});
+
+describe("seatPod", () => {
+  const pod = (n: number): PlayPod => ({
+    id: "pod-1",
+    name: "Sunday" as unknown as PlayPod["name"],
+    members: Array.from({ length: n }, (_, i) => ({ publicId: `m-${i}`, displayName: `M${i}` as unknown as ThirdPartyName, isYou: i === 0, art: null })),
+  });
+
+  it("seats every member with no deck, so the pod picks decks at its table, and hands back the table id", async () => {
+    vi.mocked(setTableAction).mockResolvedValueOnce({ ok: true, tableId: "t-9" });
+    expect(await seatPod("pod-1", [pod(8)])).toEqual({ kind: "done", tableId: "t-9" });
+    const [podId, seats] = vi.mocked(setTableAction).mock.calls.at(-1) as unknown as [string, { member: string; deck: string | null }[]];
+    expect(podId).toBe("pod-1");
+    expect(seats).toHaveLength(8);
+    expect(seats.every((s) => s.deck === null)).toBe(true);
+  });
+
+  it("maps an occupied refusal to occupied and any other refusal to failed", async () => {
+    vi.mocked(setTableAction).mockResolvedValueOnce({ ok: false, reason: "occupied" });
+    expect(await seatPod("pod-1", [pod(3)])).toEqual({ kind: "occupied" });
+    vi.mocked(setTableAction).mockResolvedValueOnce({ ok: false, reason: "refused" });
+    expect(await seatPod("pod-1", [pod(3)])).toEqual({ kind: "failed" });
+  });
+
+  it("fails for a pod the page did not load, without asking the server", async () => {
+    vi.mocked(setTableAction).mockClear();
+    expect(await seatPod("nope", [pod(3)])).toEqual({ kind: "failed" });
+    expect(setTableAction).not.toHaveBeenCalled();
   });
 });
