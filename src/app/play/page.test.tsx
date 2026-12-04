@@ -9,6 +9,7 @@ const ownHeaderFace = vi.hoisted(() => vi.fn(async () => ({ name: "Hugh", art: "
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({ FRIEND_LINKS_ENABLED: flags.on ? "true" : undefined }) }));
 vi.mock("../../lib/social/friends", () => ({ ownHeaderFace }));
+vi.mock("../../lib/social/play-pods", () => ({ playPods: async () => [] }));
 vi.mock("../../lib/social/rule-zero", () => ({ friendsSetup: async () => [] }));
 vi.mock("../../lib/tracker/play-setup", async (orig) => {
   const real = await orig<typeof import("../../lib/tracker/play-setup")>();

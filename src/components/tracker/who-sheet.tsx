@@ -404,6 +404,11 @@ export function WhoSheet({
             {copy.tooFew}
           </p>
         ) : null}
+        {failed && pod ? (
+          <p role="alert" className="m-0 text-[13px] leading-[1.55] text-[color:var(--warning)]" data-testid="who-failed">
+            {failed === "occupied" ? copy.occupied : copy.failed}
+          </p>
+        ) : null}
       </div>
     </SocialModal>
   );
