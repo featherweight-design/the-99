@@ -105,7 +105,7 @@ describe("the overwrite anchor (collection sync, G7)", () => {
   });
 
   it("counts hand entries only: no upload of any kind is an edit", () => {
-    expect(text).toContain("e.kind in ('add', 'edit', 'revert')");
+    expect(text).toContain("e.kind in ('add', 'edit', 'revert', 'trade')");
   });
 });
 

@@ -17,6 +17,8 @@ export const TRADE_SIDE_MAX = 30;
 export const TRADE_ROUND_MAX = 20;
 
 const DAY_MS = 86_400_000;
+/** Days after reaching Traded that an unconfirmed trade keeps waiting on the reader (trade confirm C7). */
+export const TRADE_FOLD_DAYS = 3;
 
 export const TRADE_STATUSES = ["open", "accepted", "traded", "declined", "withdrawn", "rescinded", "expired"] as const;
 export type TradeStatus = (typeof TRADE_STATUSES)[number];
@@ -31,7 +33,18 @@ export type TradeFacts = {
   endedByUserId: string | null;
   proposerMarkedAt: Date | null;
   recipientMarkedAt: Date | null;
+  /** Each side's own collection update from the trade (trade confirm); absent where a caller never reads it. */
+  proposerConfirmedAt?: Date | null;
+  recipientConfirmedAt?: Date | null;
 };
+
+/** Whether the viewer has confirmed their side of the trade. */
+export const confirmedBy = (t: Pick<TradeFacts, "proposerUserId" | "proposerConfirmedAt" | "recipientConfirmedAt">, viewerId: string): boolean =>
+  (t.proposerUserId === viewerId ? t.proposerConfirmedAt : t.recipientConfirmedAt) != null;
+
+/** When the trade reached Traded: the second mark, the same for both sides. Null until both have marked. */
+export const tradedAtOf = (t: Pick<TradeFacts, "proposerMarkedAt" | "recipientMarkedAt">): Date | null =>
+  t.proposerMarkedAt && t.recipientMarkedAt ? new Date(Math.max(t.proposerMarkedAt.getTime(), t.recipientMarkedAt.getTime())) : null;
 
 export type TradeRole = "proposer" | "recipient";
 
@@ -133,8 +146,12 @@ export function rowState(t: TradeFacts, viewerId: string, now: Date, gone: boole
       if (m.theirs) return { state: "themMarked", waitsOnYou: true, byYou: false };
       return { state: "accepted", waitsOnYou: true, byYou };
     }
-    case "traded":
-      return { state: "traded", waitsOnYou: false, byYou: false };
+    case "traded": {
+      // Unconfirmed Traded waits on the reader until the fold: 3 days after the trade reached Traded, the same for both.
+      const at = tradedAtOf(t);
+      const open = !confirmedBy(t, viewerId) && at !== null && now.getTime() < at.getTime() + TRADE_FOLD_DAYS * DAY_MS;
+      return { state: "traded", waitsOnYou: open, byYou: false };
+    }
     case "declined":
       return { state: "declined", waitsOnYou: false, byYou: t.endedByUserId === viewerId };
     case "withdrawn":
@@ -148,7 +165,7 @@ export function rowState(t: TradeFacts, viewerId: string, now: Date, gone: boole
 }
 
 /** Waiting on you first, in this order; the rest after, newest first (`STATES.md`, Trades rows). */
-const WAITING_ORDER: readonly RowState[] = ["offer", "countered", "look", "accepted", "themMarked"];
+const WAITING_ORDER: readonly RowState[] = ["offer", "countered", "look", "accepted", "themMarked", "traded"];
 
 export function compareRows(a: { row: TradeRow; at: Date }, b: { row: TradeRow; at: Date }): number {
   const rank = (r: TradeRow) => (r.waitsOnYou ? WAITING_ORDER.indexOf(r.state) : WAITING_ORDER.length);

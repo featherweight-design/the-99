@@ -30,7 +30,7 @@ import { addableCopies } from "./spare-rules";
 import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
 import { loadDeckNeed } from "../decks/deck-need";
 import {
-  canAct, compareRows, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
+  canAct, compareRows, confirmedBy, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus, tradedAtOf,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
 } from "./trade-rules";
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
@@ -97,13 +97,18 @@ export type TradeListRow = {
   goneName: string | null;
   daysLeft: number;
   createdAt: Date;
+  /** The reader has written their side of a Traded trade into their collection (trade confirm). */
+  confirmed: boolean;
+  /** When the trade reached Traded; null before. The 3-day fold counts from it. */
+  tradedAt: Date | null;
   /** The latest move on the trade: the rows' newest-first order. */
   at: Date;
 };
 
 // A trade row's own columns, as every statement here selects them (the trade aliased `t`).
 const tradeColumns = (t: string) => sql.raw(`${t}.id, ${t}.status, ${t}.round, ${t}.proposer_user_id, ${t}.recipient_user_id,
-  ${t}.created_at, ${t}.ended_by_user_id, ${t}.proposer_marked_at, ${t}.recipient_marked_at`);
+  ${t}.created_at, ${t}.ended_by_user_id, ${t}.proposer_marked_at, ${t}.recipient_marked_at,
+  ${t}.proposer_confirmed_at, ${t}.recipient_confirmed_at`);
 
 // The friend (`social_profiles` aliased `p`, on the friendship `fl`) and their face, as `OtherSide` reads it.
 const friendJoin = (t: string, fl: string, p: string, c: string, cp: string, viewerId: string) => sql`
@@ -123,6 +128,7 @@ const notCleared = (t: string, viewerId: string) =>
 type TradeRowCols = {
   id: string; status: TradeStatus; round: number; proposer_user_id: string; recipient_user_id: string; created_at: string | Date;
   ended_by_user_id: string | null; proposer_marked_at: string | Date | null; recipient_marked_at: string | Date | null;
+  proposer_confirmed_at: string | Date | null; recipient_confirmed_at: string | Date | null;
 };
 type FriendCols = {
   friend_user_id: string; public_id: string; display_name: string;
@@ -136,6 +142,7 @@ function factsOf(r: TradeRowCols): TradeFacts {
     status: r.status, proposerUserId: r.proposer_user_id, recipientUserId: r.recipient_user_id, round: Number(r.round),
     createdAt: new Date(r.created_at), endedByUserId: r.ended_by_user_id,
     proposerMarkedAt: toDate(r.proposer_marked_at), recipientMarkedAt: toDate(r.recipient_marked_at),
+    proposerConfirmedAt: toDate(r.proposer_confirmed_at), recipientConfirmedAt: toDate(r.recipient_confirmed_at),
   };
 }
 
@@ -312,6 +319,8 @@ async function listRows(viewerId: string, friendPublicId: string | null, now: Da
       goneName: goneCard?.name ?? null,
       daysLeft: tradeDaysLeft(facts.createdAt, now),
       createdAt: facts.createdAt,
+      confirmed: confirmedBy(facts, viewerId),
+      tradedAt: tradedAtOf(facts),
       at: new Date(r.at),
     };
     return { row, facts };

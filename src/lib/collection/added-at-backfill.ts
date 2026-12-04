@@ -33,7 +33,7 @@ with from_upload as (
   select h.user_id, r->>'oracleId' as oracle_id, r->>'setCode' as set_code, r->>'collectorNumber' as collector_number,
          r->>'finish' as finish,
          max(h.created_at) filter (
-           where h.kind in ('add', 'edit', 'revert')
+           where h.kind in ('add', 'edit', 'revert', 'trade')
              and (r->'before' is null or jsonb_typeof(r->'before') = 'null')
              and r->'after' is not null and jsonb_typeof(r->'after') <> 'null'
          ) as raised_at,

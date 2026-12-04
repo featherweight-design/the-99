@@ -1,0 +1,95 @@
+import { PgDialect } from "drizzle-orm/pg-core";
+import { describe, expect, it } from "vitest";
+import { pickHolding, planConfirm, snapshotRoundQuery } from "./trade-confirm";
+import { confirmedBy, rowState, tradedAtOf, TRADE_FOLD_DAYS, type TradeFacts } from "./trade-rules";
+import { tradeHistoryQuery } from "./request-history";
+
+const P = "user_p";
+const R = "user_r";
+const NOW = new Date("2026-12-04T12:00:00Z");
+const held = (oracleId: string, setCode: string, quantity: number, addedAt: Date | null = null, finish: "nonfoil" | "foil" = "nonfoil") =>
+  ({ oracleId, setCode, collectorNumber: "1", finish, quantity, addedAt });
+const defaults = new Map([["o-new", { setCode: "dmu", collectorNumber: "9", scryfallId: "sf-default" }]]);
+const names = new Map([["o-a", "Sol Ring"], ["o-b", "Arcane Signet"], ["o-new", "Cultivate"]]);
+
+describe("planConfirm", () => {
+  it("adds what the friend gives at the snapshot's printing and finish, removes the reader's snapshot holding", () => {
+    const snaps = [
+      { side: "recipient" as const, oracleId: "o-a", setCode: "cmm", collectorNumber: "5", finish: "foil" as const, scryfallId: "sf-a" },
+      { side: "proposer" as const, oracleId: "o-b", setCode: "mh2", collectorNumber: "1", finish: "nonfoil" as const, scryfallId: "sf-b" },
+    ];
+    const out = planConfirm("proposer", snaps, [held("o-b", "mh2", 2), held("o-b", "c21", 5)], defaults, names, new Set());
+    expect(out.added).toBe(1);
+    expect(out.removed).toBe(1);
+    expect(out.fallback).toBe(0);
+    expect(out.rows).toContainEqual(expect.objectContaining({ oracleId: "o-a", setCode: "cmm", finish: "foil", quantity: 1, expected: 0, scryfallId: "sf-a" }));
+    // the named holding (mh2, qty 2) goes, never the bigger c21 stack
+    expect(out.rows).toContainEqual(expect.objectContaining({ oracleId: "o-b", setCode: "mh2", quantity: 1, expected: 2 }));
+    expect(out.rows.find((r) => r.setCode === "c21")).toBeUndefined();
+  });
+
+  it("falls back to the highest-quantity, oldest holding when the named one is gone, and counts it", () => {
+    const snaps = [{ side: "proposer" as const, oracleId: "o-b", setCode: "mh2", collectorNumber: "1", finish: "nonfoil" as const, scryfallId: "sf-b" }];
+    const out = planConfirm("proposer", snaps, [held("o-b", "c21", 3, new Date("2026-01-01")), held("o-b", "c20", 3, new Date("2025-01-01"))], defaults, names, new Set());
+    expect(out.fallback).toBe(1);
+    expect(out.rows).toEqual([expect.objectContaining({ setCode: "c20", quantity: 2, expected: 3 })]);
+  });
+
+  it("skips and names a given card the reader no longer owns, and one a deck refused", () => {
+    const snaps = [
+      { side: "proposer" as const, oracleId: "o-a", setCode: null, collectorNumber: null, finish: null, scryfallId: null },
+      { side: "proposer" as const, oracleId: "o-b", setCode: null, collectorNumber: null, finish: null, scryfallId: null },
+    ];
+    const out = planConfirm("proposer", snaps, [held("o-b", "mh2", 1)], defaults, names, new Set(["o-b"]));
+    expect(out.rows).toEqual([]);
+    expect(out.skipped.map((s) => s.name).sort()).toEqual(["Arcane Signet", "Sol Ring"]);
+  });
+
+  it("adds a legacy card (no snapshot) at its default printing, nonfoil", () => {
+    const snaps = [{ side: "recipient" as const, oracleId: "o-new", setCode: null, collectorNumber: null, finish: null, scryfallId: null }];
+    const out = planConfirm("proposer", snaps, [], defaults, names, new Set());
+    expect(out.rows).toEqual([expect.objectContaining({ oracleId: "o-new", setCode: "dmu", collectorNumber: "9", finish: "nonfoil", quantity: 1, scryfallId: "sf-default" })]);
+  });
+
+  it("pickHolding: quantity, then oldest, unknown date last", () => {
+    expect(pickHolding([held("o", "a", 1), held("o", "b", 2, new Date("2026-02-01")), held("o", "c", 2, null), held("o", "d", 2, new Date("2026-01-01"))])?.setCode).toBe("d");
+  });
+});
+
+describe("the trade confirm reads", () => {
+  const facts = (o: Partial<TradeFacts> = {}): TradeFacts => ({
+    status: "traded", proposerUserId: P, recipientUserId: R, round: 1, createdAt: new Date("2026-11-20T00:00:00Z"), endedByUserId: null,
+    proposerMarkedAt: new Date("2026-12-03T00:00:00Z"), recipientMarkedAt: new Date("2026-12-03T06:00:00Z"), ...o,
+  });
+
+  it("Traded reached at the second mark; unconfirmed waits on the reader until the fold, then stops", () => {
+    expect(tradedAtOf(facts())?.toISOString()).toBe("2026-12-03T06:00:00.000Z");
+    expect(rowState(facts(), P, NOW, false).waitsOnYou).toBe(true);
+    const late = new Date(Date.parse("2026-12-03T06:00:00Z") + TRADE_FOLD_DAYS * 86_400_000 + 1);
+    expect(rowState(facts(), P, late, false).waitsOnYou).toBe(false);
+  });
+
+  it("a confirmed side stops waiting; the other still does", () => {
+    const t = facts({ proposerConfirmedAt: NOW });
+    expect(confirmedBy(t, P)).toBe(true);
+    expect(rowState(t, P, NOW, false).waitsOnYou).toBe(false);
+    expect(rowState(t, R, NOW, false).waitsOnYou).toBe(true);
+  });
+});
+
+describe("SQL shapes", () => {
+  const dialect = new PgDialect();
+  it("the snapshot reads the giver's own holdings by the card's side, with qualified aliases", () => {
+    const { sql: text } = dialect.sqlToQuery(snapshotRoundQuery("t1", 2));
+    expect(text).toContain("case when sc.side = 'proposer' then str.proposer_user_id else str.recipient_user_id end");
+    expect(text).toContain("order by sc.side, sc.oracle_id, ci.quantity desc, ci.added_at asc nulls last");
+    expect(text).toContain("stc.side = sh.side and stc.oracle_id = sh.oracle_id");
+  });
+
+  it("the Trades history joins the viewer's friendship, ignores the clear columns and qualifies its card subquery", () => {
+    const { sql: text } = dialect.sqlToQuery(tradeHistoryQuery("user_v", null));
+    expect(text).toMatch(/hfl\.user_id = \$\d+/);
+    expect(text).toContain("htc.trade_id = htr.id and htc.round = htr.round");
+    expect(text).not.toContain("cleared_at");
+  });
+});

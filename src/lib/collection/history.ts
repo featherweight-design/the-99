@@ -33,7 +33,7 @@ export const handEntriesSince = (userId: string) => sql`
       select e.seq as seq, case when e.created_at > now() - make_interval(days => ${HISTORY_RETENTION_DAYS}) then e.rows end as rows
       from collection_history e, anchor a
       where e.user_id = ${userId}
-        and e.kind in ('add', 'edit', 'revert')
+        and e.kind in ('add', 'edit', 'revert', 'trade')
         and case
           when a.seq is not null then e.seq > a.seq
           when a.at is not null then e.created_at > a.at
@@ -132,7 +132,7 @@ export async function readBuiltEntries(userId: string): Promise<BuiltEntry[]> {
   const [entries, reverts] = await Promise.all([
     db.execute<BuiltEntry & { id: string; revertedBy: string | null }>(sql`
       select id, source, rows, reverted_by as "revertedBy" from collection_history
-      where user_id = ${userId} and kind in ('add', 'edit')
+      where user_id = ${userId} and kind in ('add', 'edit', 'trade')
       order by seq`),
     // Only a revert that was itself reverted can flip anything: one nobody reverted stands, as absent.
     db.execute<{ id: string; revertedBy: string | null }>(sql`
@@ -150,7 +150,7 @@ export type HistoryListEntry = {
   id: string;
   seq: number;
   createdAt: Date;
-  kind: "upload_replace" | "upload_add" | "upload_sync" | "add" | "edit" | "revert";
+  kind: "upload_replace" | "upload_add" | "upload_sync" | "add" | "edit" | "revert" | "trade";
   source: string | null;
   raised: number;
   lowered: number;

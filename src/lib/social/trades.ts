@@ -26,6 +26,7 @@ import { constraintName, isUniqueViolation } from "../db-error";
 import { resolveFriend } from "./access";
 import { recordFeedItem } from "./feed-write";
 import { isUuid } from "./rules";
+import { snapshotRoundQuery } from "./trade-confirm";
 import { lockFriendshipQuery } from "./friendship-lock";
 import type { Tx } from "./spare-requests";
 import { loadCommittedCopies, loadFriendSpares } from "./spares";
@@ -35,6 +36,7 @@ import {
 
 export type ProposeOutcome = { ok: true; id: string } | { ok: false; reason: "not-friend" | "not-spare" | "held" | "used" | "gone" };
 export type TradeOutcome = { ok: true } | { ok: false; reason: "not-friend" | "not-spare" | "gone" };
+export type MarkOutcome = { ok: true; completed: boolean } | { ok: false; reason: "not-friend" | "gone" };
 export type CounterOutcome = { ok: true; round: number } | { ok: false; reason: "not-friend" | "not-spare" | "unchanged" | "gone" };
 
 export type Party = { userId: string; publicId: string };
@@ -436,6 +438,8 @@ export async function answerTrade(
       answerTradeQuery(viewerId, tradeId, seenRound, seenAt, answer, now),
     )).rows;
     if (!row) return { ok: false, reason: "gone" };
+    // The Yes records the giver's holding behind every card, so Confirm adds that printing and removes that holding.
+    if (answer === "yes") await tx.execute(snapshotRoundQuery(tradeId, Number(row.round)));
     await tellOther(tx, row.offered_by_user_id, viewerId, tradeId, Number(row.round), answer === "yes" ? "accept" : "decline", now);
     return { ok: true };
   });
@@ -517,8 +521,16 @@ export function rescindTrade(viewerId: string, tradeId: unknown, now = new Date(
 }
 
 /** Either side marks an accepted trade as traded; the second mark makes it `traded`. No push. */
-export function markTraded(viewerId: string, tradeId: unknown, now = new Date()): Promise<TradeOutcome> {
-  return simpleWrite(viewerId, tradeId, (id) => markTradedQuery(viewerId, id, now));
+export async function markTraded(viewerId: string, tradeId: unknown, now = new Date()): Promise<MarkOutcome> {
+  if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
+  const head = await loadHead(viewerId, tradeId);
+  if (!head) return { ok: false, reason: "gone" };
+  const friendId = partiesOf(head, viewerId).friend.userId;
+  return inTradeTransaction(viewerId, friendId, async (tx): Promise<MarkOutcome> => {
+    const [row] = (await tx.execute<{ status: string }>(markTradedQuery(viewerId, tradeId, now))).rows;
+    // `completed`: this press was the second mark, so the trade is Traded and the reader's confirm opens at once.
+    return row ? { ok: true, completed: row.status === "traded" } : { ok: false, reason: "gone" };
+  });
 }
 
 /** Either side clears an ended trade from their own list. */

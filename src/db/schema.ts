@@ -598,8 +598,8 @@ export const collectionHistory = pgTable("collection_history", {
   seq: bigserial("seq", { mode: "number" }).notNull().unique(),
   userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-  kind: text("kind", { enum: ["upload_replace", "upload_add", "upload_sync", "add", "edit", "revert"] }).notNull(),
-  // 'csv_uploads:<id>' | 'shopping:<deck id>' | null
+  kind: text("kind", { enum: ["upload_replace", "upload_add", "upload_sync", "add", "edit", "revert", "trade"] }).notNull(),
+  // 'csv_uploads:<id>' | 'shopping:<deck id>' | 'trade:<trade id>' | null
   source: text("source"),
   // Null while the entry is being written inside its own transaction, and once pruned.
   rows: jsonb("rows").$type<HistoryRow[]>(),
@@ -617,7 +617,7 @@ export const collectionHistory = pgTable("collection_history", {
   index("collection_history_user_created_idx").on(t.userId, t.createdAt.desc()),
   check(
     "collection_history_kind_check",
-    sql`${t.kind} in ('upload_replace', 'upload_add', 'upload_sync', 'add', 'edit', 'revert')`,
+    sql`${t.kind} in ('upload_replace', 'upload_add', 'upload_sync', 'add', 'edit', 'revert', 'trade')`,
   ),
 ]);
 
@@ -4722,6 +4722,12 @@ export const trades = pgTable("trades", {
   endedByUserId: text("ended_by_user_id"),
   proposerMarkedAt: timestamp("proposer_marked_at", { withTimezone: true }),
   recipientMarkedAt: timestamp("recipient_marked_at", { withTimezone: true }),
+  // Trade confirm (plan `2026-12-04-trade-confirm`): each side's own collection update from this trade. `*_confirm_history_id`
+  // is the `trade` entry that wrote it, so Undo (a revert of that entry) finds it; no foreign key, the entry ages out.
+  proposerConfirmedAt: timestamp("proposer_confirmed_at", { withTimezone: true }),
+  recipientConfirmedAt: timestamp("recipient_confirmed_at", { withTimezone: true }),
+  proposerConfirmHistoryId: uuid("proposer_confirm_history_id"),
+  recipientConfirmHistoryId: uuid("recipient_confirm_history_id"),
   /** Each side's ✕ on an ended trade: it leaves that side's lists. Never a delete. */
   proposerClearedAt: timestamp("proposer_cleared_at", { withTimezone: true }),
   recipientClearedAt: timestamp("recipient_cleared_at", { withTimezone: true }),
@@ -4739,6 +4745,7 @@ export const trades = pgTable("trades", {
   check("trades_ended_by_check", sql`${t.endedByUserId} is null or ${t.endedByUserId} in (${t.proposerUserId}, ${t.recipientUserId})`),
   check("trades_ended_check", sql`(${t.status} in ('declined', 'withdrawn', 'rescinded')) = (${t.endedAt} is not null) and (${t.endedAt} is null) = (${t.endedByUserId} is null)`),
   check("trades_traded_check", sql`(${t.status} = 'traded') = (${t.proposerMarkedAt} is not null and ${t.recipientMarkedAt} is not null)`),
+  check("trades_confirmed_check", sql`(${t.proposerConfirmedAt} is null and ${t.recipientConfirmedAt} is null) or ${t.status} = 'traded'`),
   check("trades_answered_check", sql`${t.status} not in ('accepted', 'traded', 'declined') or ${t.answeredAt} is not null`),
   // A mark is a promise kept: only an accepted trade takes one, and a rescinded one keeps whichever was set.
   check("trades_marks_check", sql`(${t.proposerMarkedAt} is null and ${t.recipientMarkedAt} is null) or ${t.status} in ('accepted', 'traded', 'rescinded')`),
@@ -4774,6 +4781,13 @@ export const tradeCards = pgTable("trade_cards", {
   round: integer("round").notNull(),
   side: text("side").notNull(),
   oracleId: uuid("oracle_id").notNull().references(() => cards.oracleId),
+  // The giver's spare holding this card came from, read at the Yes (trade confirm): the printing and finish the other side
+  // adds. Null on a trade answered before it existed, and on a card the giver held nowhere; the confirm then adds the
+  // default printing.
+  setCode: text("set_code"),
+  collectorNumber: text("collector_number"),
+  finish: text("finish", { enum: FINISHES }),
+  scryfallId: uuid("scryfall_id"),
 }, (t) => [
   primaryKey({ columns: [t.tradeId, t.round, t.side, t.oracleId] }),
   foreignKey({ name: "trade_cards_round_fk", columns: [t.tradeId, t.round], foreignColumns: [tradeRounds.tradeId, tradeRounds.round] }).onDelete("cascade"),
