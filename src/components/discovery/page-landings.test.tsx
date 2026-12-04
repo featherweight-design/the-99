@@ -111,7 +111,7 @@ const PAGES: {
   {
     tool: "collection-sync",
     path: "/collection/replace",
-    page: () => <UploadEntry currentCardCount={12} onPreview={() => {}} choice />,
+    page: () => <UploadEntry onFile={() => {}} currentCardCount={12} onPreview={() => {}} choice />,
     control: () => screen.getByLabelText(importReviewCopy.entry.uploadAria).closest("label") as HTMLElement,
     quiet: true,
   },
@@ -234,7 +234,7 @@ describe("Help me choose with the intro folded", () => {
 describe("the page targets' own registration", () => {
   it("first run's buttons entry is no Sync page, so it registers no target", async () => {
     window.history.replaceState(null, "", "/?tool=collection-sync");
-    mount("collection-sync", () => <UploadEntry currentCardCount={0} onPreview={() => {}} entry="buttons" />, true);
+    mount("collection-sync", () => <UploadEntry onFile={() => {}} currentCardCount={0} onPreview={() => {}} entry="buttons" />, true);
     await flush();
     act(() => vi.advanceTimersByTime(10_000));
     await flush();

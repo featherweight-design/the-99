@@ -416,7 +416,7 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("says it is comparing while the file is read, and draws no choice until both reads land", async () => {
+  it("draws the choice at once while the comparison is read, its status in the lede, Continue held", async () => {
     previewChange.mockReturnValue(new Promise(() => {}));
     previewPaste.mockResolvedValueOnce(preview(10));
     render(<ReplaceFlow currentCardCount={10} deckCheck />);
@@ -425,17 +425,13 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Preview/ }));
     const status = await screen.findByRole("status");
     expect(status.textContent).toMatch(/Comparing with your collection/);
-    // The app's loading screen, not a bare line: it carries the step and the file, and reports no stall (this
-    // is a read in a flow, not a navigation), and Cancel stays.
-    expect(status.hasAttribute("data-loading-screen")).toBe(false);
-    expect(status.querySelector("svg")).not.toBeNull();
-    expect(status.textContent).toMatch(/STEP 2 OF 4/);
+    // The choice itself is drawn, with its cards pickable and its figures as bars; Cancel stays.
+    expect(screen.getByRole("radiogroup")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
-    // Cancel sits in the choice's own foot, beside a held Continue, so the foot does not move when the choice lands.
+    // Cancel sits in the choice's own foot, beside a held Continue, so the foot does not move when the figures land.
     const foot = screen.getByRole("button", { name: "Cancel" }).closest("div[class*='border-t']") as HTMLElement;
     expect(foot).not.toBeNull();
     expect(within(foot).getByRole("button", { name: /^Review the/ }).hasAttribute("disabled")).toBe(true);
-    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
