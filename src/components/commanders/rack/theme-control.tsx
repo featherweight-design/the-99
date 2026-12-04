@@ -78,7 +78,8 @@ function MatchControl({
       role="radiogroup"
       aria-label={copy.match.legend}
       aria-disabled={live ? undefined : true}
-      className={wide ? "flex items-center gap-[2px] shrink-0" : "flex gap-[8px]"}
+      className={wide ? "flex items-center gap-[2px] shrink-0" : "grid grid-cols-2 gap-[8px]"}
+      data-chip-row={wide ? undefined : "theme-match"}
     >
       {segments.map((s) => {
         const on = s.mode === match;
@@ -209,7 +210,7 @@ export function ThemeControl({
       {/* A fixed two-column grid, each pill filling its cell with the count pinned to the right edge
           (SetListSheet's H8 rule): a count changing under another control never resizes a pill or
           reflows the row. */}
-      <div className="grid grid-cols-2 gap-[8px]">
+      <div data-chip-row="themes" className="grid grid-cols-2 gap-[8px]">
         {inline.map((o) => {
           const on = selected.includes(o.code);
           return (

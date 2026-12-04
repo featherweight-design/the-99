@@ -23,7 +23,7 @@ import { OrderMenu } from "../decks/deck-sort-menu";
 import { CHASSIS_WIDE_MIN_PX, FilterChassis, type FilterChip } from "../ui/filter-chassis";
 import { FilterPanel } from "../ui/filter-panel";
 import { Sheet } from "../ui/sheet";
-import { SheetChip } from "../ui/set-list-sheet";
+import { CHIP_GRID, SheetChip } from "../ui/set-list-sheet";
 import { useMinWidth } from "../ui/use-min-width";
 
 const CHIP_TERM_MAX = 24;
@@ -204,7 +204,7 @@ function SparesFilterSheet({ onDismiss, shown, total, filters, onFilters, typeOp
         </div>
         <section className="shrink-0">
           <h3 className={HEADING}>{copy.sheet.wantedHeading}</h3>
-          <div className="grid grid-cols-1 gap-[8px] min-[360px]:grid-cols-2">
+          <div data-chip-row="spares-wanted" className={CHIP_GRID}>
             {wantedOptions.map((o) => (
               <SheetChip
                 fill key={o.code} label={o.label} count={o.count} on={filters.wanted.includes(o.code as SpareWanted)} disabled={o.disabled}
@@ -228,7 +228,7 @@ function SparesFilterSheet({ onDismiss, shown, total, filters, onFilters, typeOp
         </section>
         <section className="shrink-0">
           <h3 className={HEADING}>{copy.sheet.typeHeading}</h3>
-          <div data-type-grid className="grid grid-cols-1 gap-[8px] min-[360px]:grid-cols-2">
+          <div data-type-grid data-chip-row="spares-type" className={CHIP_GRID}>
             {typeOptions.map((o) => (
               <SheetChip
                 fill key={o.code} label={o.label} count={o.count} on={filters.types.includes(o.code)} disabled={o.disabled}

@@ -32,7 +32,7 @@ import type { SetOption } from "../../lib/collection/set-filter";
 import type { TypeOption } from "../../lib/collection/type-filter";
 import { AvailabilityGlyph } from "../ui/availability-marker";
 import { ColourControl } from "../commanders/rack/colour-control";
-import { SetListSheet, SheetChip, type SetListSheetCopy } from "../ui/set-list-sheet";
+import { CHIP_GRID, SetListSheet, SheetChip, type SetListSheetCopy } from "../ui/set-list-sheet";
 import type { FilterChangeIntent } from "./filter-bar";
 
 const copy = collectionChassisCopy.sheet;
@@ -231,12 +231,9 @@ function SheetBody({
         <Group heading={copy.typeHeading}>
           {/* A FIXED two-column grid (H8, d9's ruling 2026-10-02): wrapped, each chip was
               as wide as its count, so a filter that zeroed counts took the group from three
-              rows to two and the sheet shrank. Seven types are always four rows from 360px, and seven below it.
-              Interim-consistent: Design's Collection round may redraw this sheet.
-              ONE column below 360px: measured, two columns stop fitting Enchantment beside a
-              five-digit count under ~346px, and 320 is the narrowest phone this app supports.
-              A single column is still a fixed grid, so the rows still never reflow. */}
-          <div data-type-grid className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-[8px]">
+              rows to two and the sheet shrank. Seven types are always four rows. Two columns at every phone width
+              (equal-width chips, EW1): the label truncates before the count does. */}
+          <div data-type-grid data-chip-row="col-type" className={CHIP_GRID}>
             {typeOptions.map((option) => (
               <SheetChip
                 fill
@@ -264,7 +261,8 @@ function SheetBody({
               reader who cannot see the dimming would otherwise be told less
               than a reader who can. */}
           <div
-            className={`flex flex-wrap gap-[8px] ${availabilityOk ? "" : "opacity-[0.42]"}`}
+            data-chip-row="col-avail"
+            className={`${CHIP_GRID} ${availabilityOk ? "" : "opacity-[0.42]"}`}
             role="group"
             aria-label={
               availabilityOk
@@ -274,6 +272,7 @@ function SheetBody({
           >
             {availabilityOptions.map((option) => (
               <SheetChip
+                fill
                 key={option.code}
                 label={option.label}
                 count={option.count}

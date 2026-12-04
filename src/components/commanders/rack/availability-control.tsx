@@ -59,14 +59,14 @@ export function AvailabilityControl({
         // its own (segmented-switch plan, PR 2).
         onKeyDown={(e) => onSegmentKeys(e, modes, idOf, (m) => m !== value && onChange(m))}
         className={[
-          "flex",
+          wide ? "flex" : "",
           // One capsule with the segments butted inside it, so the pair reads as
           // a single control with two positions rather than two buttons that
           // happen to sit together. The sheet has no wrapper at all: its pills
           // are 44px apart and each carries its own border.
           wide
             ? "h-[32px] overflow-hidden rounded-lg border border-solid bg-[color:var(--surface-sunken)]"
-            : "gap-[8px] bg-transparent",
+            : "grid grid-cols-2 gap-[8px] bg-transparent",
           // The border is the state on the rack; in the sheet the selected pill
           // carries it and there is no wrapper to light.
           wide && off

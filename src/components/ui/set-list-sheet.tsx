@@ -22,6 +22,13 @@ import { useVisualViewportFrame, VV_FRAME_COMPACT } from "./visual-viewport";
 const CHIP =
   "flex h-[44px] shrink-0 cursor-pointer items-center gap-[7px] rounded-full border border-solid px-[13px] font-sans text-[13px]";
 
+/**
+ * Equal-width chips (EW1): every chip group in a sheet or panel is two equal columns at every phone width, and each
+ * chip fills its cell. A chip's width comes from the row, never from its label or its count, so a count that changes
+ * as other filters narrow never moves a chip. The Set page's 3.6 grid and Collection's Type grid (H8), made the rule.
+ */
+export const CHIP_GRID = "grid grid-cols-2 gap-[8px]";
+
 export type SetListOption = {
   code: string;
   label: string;
@@ -213,6 +220,8 @@ export function SetListSheet({
             sets.map((option) => (
               <SheetChip
                 key={option.code}
+                // EW1: the list is one column, every row the column's width.
+                fill
                 label={option.label}
                 hint={option.hint}
                 count={option.count}
@@ -310,9 +319,11 @@ export function SheetChip({
       ].join(" ")}
     >
       {glyph}
-      <span>{label}</span>
-      {hint && <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{hint}</span>}
-      <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">
+      {/* EW3: the label gives way first. It truncates with an ellipsis; the count and the glyph never do. */}
+      <span className={fill ? "min-w-0 flex-1 truncate text-left" : ""}>{label}</span>
+      {hint && <span className="shrink-0 font-mono text-[11px] text-[color:var(--fg-faint)]">{hint}</span>}
+      {/* EW2: the count is pinned to the chip's right edge in tabular figures, and one step brighter when the chip is on. */}
+      <span className={["shrink-0 font-mono text-[11px] tabular-nums", on ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"].join(" ")}>
         {count.toLocaleString("en-US")}
       </span>
     </button>
