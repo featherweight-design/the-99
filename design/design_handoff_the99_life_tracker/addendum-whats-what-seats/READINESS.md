@@ -1,6 +1,6 @@
 # Readiness Review: Life tracker addendum, What's what at every seat count
 
-**Verdict:** 🟢 Green for a build once Hugh approves R1 (not yet approved)
+**Verdict:** 🟢 Green (R1 approved by Hugh 2026-12-04)
 **Audited:** 2026-12-04, against origin/main d46763b. Every frame was rendered from that commit with `scratch-gen/proposal.diff` applied.
 **Related:** `../addendum-whats-what/` (approved; this round replaces its call 6 and its header card)
 **Plan PR target:** one tracker PR: `whats-what.tsx`, `guide-place.ts` and their tests. Phone and tablet are in the same PR.

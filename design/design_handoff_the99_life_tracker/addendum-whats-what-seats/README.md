@@ -1,7 +1,7 @@
 # Life tracker addendum: What's what at every seat count (account 1, 2026-12-04)
 
 Canvas (Design type): https://claude.ai/artifact/Sm7fUPAs1uu3wSZ2HvBnK8 (Main, Seats-2, Seats-3, Seats-4, Seats-5, Seats-6, Edges).
-Status: **R1, for Hugh's review.** Builds on `../addendum-whats-what/` (approved 2026-11-22) and replaces its call 6.
+Status: **APPROVED by Hugh 2026-12-04 (R1).** Builds on `../addendum-whats-what/` (approved 2026-11-22) and replaces its call 6.
 
 ## The problem
 
