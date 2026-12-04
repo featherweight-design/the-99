@@ -1,0 +1,82 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T23:55:00Z"
+ },
+ "title": "One-sided trade confirm",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1800,
+   "h": 1500,
+   "title": "Main · one-sided confirm · D7 R1"
+  },
+  "A1-First-Mark-Phone.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 1868,
+   "h": 1100,
+   "title": "A1 · Phone: the first mark opens the confirm"
+  },
+  "A2-First-Mark-Desktop.dc.html": {
+   "x": 0,
+   "y": 2840,
+   "w": 2788,
+   "h": 1900,
+   "title": "A2 · Desktop: the first mark opens the confirm"
+  },
+  "B1-Sheet-Foot.dc.html": {
+   "x": 0,
+   "y": 4860,
+   "w": 3688,
+   "h": 820,
+   "title": "B1 · The trade sheet while waiting on Colin"
+  },
+  "C1-Other-Player-Phone.dc.html": {
+   "x": 0,
+   "y": 5800,
+   "w": 1868,
+   "h": 1100,
+   "title": "C1 · Phone: the other player"
+  },
+  "C2-Other-Player-Desktop.dc.html": {
+   "x": 0,
+   "y": 7020,
+   "w": 2788,
+   "h": 1900,
+   "title": "C2 · Desktop: the other player"
+  },
+  "U1-Undo.dc.html": {
+   "x": 0,
+   "y": 9040,
+   "w": 3688,
+   "h": 820,
+   "title": "U1 · Undo after the other player has marked"
+  },
+  "F1-Fold-History.dc.html": {
+   "x": 0,
+   "y": 9980,
+   "w": 1878,
+   "h": 920,
+   "title": "F1 · The fold and Request history"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A1-First-Mark-Phone.dc.html",
+  "A2-First-Mark-Desktop.dc.html",
+  "B1-Sheet-Foot.dc.html",
+  "C1-Other-Player-Phone.dc.html",
+  "C2-Other-Player-Desktop.dc.html",
+  "U1-Undo.dc.html",
+  "F1-Fold-History.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

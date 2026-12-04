@@ -94,6 +94,8 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
 - `addendum-trade-confirm/` (approved 2026-12-04): once a trade is Traded, each player confirms it into their own collection (a sheet
   that adds what they received and removes what they gave, a toast Undo); Traded rows fold after 3 days on the Friends pages; Request
   history's Trades tab keeps every trade, cleared or not.
+- `addendum-one-sided-confirm/` (approved 2026-12-04, D7): either player's Mark traded opens their own confirm, so the first to
+  mark can update their collection without waiting; Rescind leaves once either side has marked.
 
 ## Files the plan touches (from `proposal.diff`)
 
