@@ -77,7 +77,7 @@
         },
         {
           "clickRole": "tab",
-          "name": "^Stats",
+          "name": "^Show the deck as stats",
           "settle": 700
         }
       ]
