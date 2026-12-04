@@ -332,6 +332,7 @@ async function walk(page, width, fixture) {
   report(`matched grid columns ${tag}`, g?.cols === (width.label === 1300 ? 6 : 4), JSON.stringify(g));
   report(`matched grid takes focus, holds its scroll ${tag}`, g?.focused === true && g.overscroll === "contain", JSON.stringify(g));
   report(`matched cards drawn at card shape ${tag}`, g?.ratio !== null && g !== null && Math.abs(g.ratio - 63 / 88) < 0.03, JSON.stringify(g));
+  if (process.env.PROBE_SHOT) await page.screenshot({ path: `${process.env.PROBE_SHOT}/change-commander-grid-${width.label}.png` });
 
   // A name opens the card, which stacks ABOVE the sheet: what paints at the card's centre is the
   // card, not the sheet. Same z-index, so only document order decides it.

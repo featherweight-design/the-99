@@ -85,6 +85,7 @@ async function measure(page, label) {
     };
   });
   console.log(`  ${label}: ${JSON.stringify(shot)}`);
+  if (process.env.PROBE_SHOT) await page.screenshot({ path: `${process.env.PROBE_SHOT}/export-${page.viewportSize().width}x${page.viewportSize().height}.png` });
   if (shot.oneColumn === false) {
     console.log(`  FAIL ${label}: the preview body draws in columns (8.10 wants one)`);
     process.exitCode = 1;
