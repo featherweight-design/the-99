@@ -91,6 +91,9 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
   card ("For Thopter Works") and gives every friend's row the deck page's Trade, not only that friend's.
 - `addendum-shopping-marks/` (approved 2026-12-01): Shopping rows mark a card in a pending trade (accent dot) or an accepted one
   (tick) on the shipped glyph, the key's dot reads "trade/request pending", and the spares sheet gives that friend Open the trade ›.
+- `addendum-trade-confirm/` (approved 2026-12-04): once a trade is Traded, each player confirms it into their own collection (a sheet
+  that adds what they received and removes what they gave, a toast Undo); Traded rows fold after 3 days on the Friends pages; Request
+  history's Trades tab keeps every trade, cleared or not.
 
 ## Files the plan touches (from `proposal.diff`)
 
