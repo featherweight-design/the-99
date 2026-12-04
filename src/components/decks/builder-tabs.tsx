@@ -12,7 +12,9 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
+import { useEffect, useState } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
+import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
 import { TargetBox } from "../discovery/targets-provider";
 
@@ -35,6 +37,9 @@ interface BuilderTabsProps {
   anchor?: { view: BuilderView; ref: (el: HTMLElement | null) => void; describedBy?: string };
   /** A tour's target on a tab (the deck tour's four tab stops), drawn over the tab's own box. */
   targets?: Partial<Record<BuilderView, TargetId>>;
+  /** 8.1: the deck panel's All · Shopping · Stats · Notes well, drawn in the pinned bar once the in-page toolbar has
+   *  scrolled under it. Desktop: the right end of the tab row. Phone: its own full-width row. */
+  pinned?: React.ReactNode;
 }
 
 function Tab({
@@ -99,23 +104,55 @@ function Tab({
   );
 }
 
-export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets }: BuilderTabsProps) {
+/** Scroll travel, in px, that counts as a direction: a resting thumb's jitter is not. */
+const HIDE_SLACK_PX = 6;
+/** Within this many px of the top the phone bar is always shown. */
+const ALWAYS_SHOWN_PX = 120;
+
+/**
+ * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
+ * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
+ */
+function useHiddenOnScrollDown(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < ALWAYS_SHOWN_PX) setHidden(false);
+      else if (y > last + HIDE_SLACK_PX) setHidden(true);
+      else if (y < last - HIDE_SLACK_PX) setHidden(false);
+      else return;
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
+export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {
+  const hidden = useHiddenOnScrollDown();
   return (
     <div
-      className="px-[16px] pt-[10px] md:px-[30px] md:pt-[12px]"
-      style={{ borderBottom: "1px solid var(--border)" }}
+      // Pinned at both widths on the page's own ground. On a phone it rides under the returned header (`--header-offset`,
+      // the quick-return header's room) the way every sticky page head does.
+      {...{ [DECK_TABS_BAR_ATTR]: "" }}
+      data-scrolled-away={hidden ? "" : undefined}
+      className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] transition-transform duration-200 motion-reduce:transition-none md:top-0 md:translate-y-0 md:px-[30px] md:pt-[12px] ${hidden ? "-translate-y-full" : "translate-y-0"}`}
+      style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
     >
       {/* The row, of which the tablist is one part: the version link and the
           toolbar are peers of it rather than children, because a tablist owns
           exactly the tabs that control this document's panels. */}
-      <div className="flex items-baseline md:gap-[22px]">
+      <div className="flex flex-wrap items-baseline md:flex-nowrap md:gap-[22px]">
         {/* ONE LINE, ALWAYS: a label never breaks. Under `md` the tabs share the row's width equally and
             never scroll at a phone's width (Hugh, 2026-11-15): only "Your deck" carries a count, so five labels fit
             390. The scroll box and its 4px pad stay as the safety for a narrower window (320), where five labels
             cannot fit and the row, not the page, scrolls; the pad also keeps the focus ring whole. From `md` they
             keep their own width beside the toolbar. */}
         <div
-          className="-m-[4px] flex min-w-0 flex-1 items-baseline overflow-x-auto p-[4px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:m-0 md:flex-none md:gap-[22px] md:overflow-visible md:p-0"
+          className="-m-[4px] flex min-w-0 items-baseline max-md:flex-[1_1_100%] overflow-x-auto p-[4px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:m-0 md:flex-none md:gap-[22px] md:overflow-visible md:p-0"
           role="tablist"
           // Selection follows focus, which is the pattern's default for panels
           // that are all cheap to render.
@@ -163,6 +200,8 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
         {/* Desktop only: the toolbar shares the tab row, pushed right. At phone
             width it draws as its own row inside the panel body instead. */}
         {children && <div className="hidden md:flex ml-auto items-center gap-[12px] pb-[8px]">{children}</div>}
+        {/* One mounting: its own full-width row on the phone (the tab row wraps it under), the right end of the tab row from `md`. */}
+        {pinned && <div className="max-md:flex-[1_1_100%] max-md:pb-[10px] max-md:pt-[2px] md:ml-auto md:flex md:items-center md:self-center md:pb-[6px]">{pinned}</div>}
       </div>
     </div>
   );

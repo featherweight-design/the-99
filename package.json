@@ -587,6 +587,7 @@
     "probe:you-have-it-r2c": "tsx scripts/probe-you-have-it-r2c.mts",
     "prepare": "husky || true",
     "probe:collection-refresh-p2": "node scripts/probe-collection-refresh-p2.mjs",
+    "probe:deck-tabs-versions": "node scripts/probe-deck-tabs-versions.mjs",
     "probe:not-found-fan": "node scripts/probe-not-found-fan.mjs"
   },
   "dependencies": {

@@ -1,0 +1,45 @@
+{
+  "feature": "Sticky deck tabs and Versions tiles (walkthrough follow-ups 8.1, 8.9)",
+  "clearAbout": true,
+  "note": "Needs GA_DECK: a deck of the signed-in account with two committed versions (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id).",
+  "rows": [
+    {
+      "id": "deck-rest",
+      "label": "Deck at rest: the tab bar in its page position, no mirrored well",
+      "view": "src/components/decks/builder-tabs.tsx",
+      "steps": [{ "goto": "/decks/${GA_DECK}", "wait": "[data-deck-tabs-bar]", "settle": 1500 }]
+    },
+    {
+      "id": "deck-pinned",
+      "label": "Deck scrolled past the toolbar: the bar pinned with All, Shopping, Stats, Notes mirrored",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-deck-tabs-bar]", "settle": 1500 },
+        { "scroll": 1500, "settle": 800 },
+        { "scroll": 1300, "settle": 800 }
+      ]
+    },
+    {
+      "id": "versions-list",
+      "label": "Versions: an opened version in List view",
+      "view": "src/components/decks/version-diff.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}?tab=versions", "wait": "#panel-versions", "settle": 1500 },
+        { "clickRole": "button", "name": "^v2" },
+        { "wait": "#panel-versions [data-version-diff-row]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "versions-card",
+      "label": "Versions: the same version in Card view, In and Out boxes",
+      "view": "src/components/decks/version-diff.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}?tab=versions", "wait": "#panel-versions", "settle": 1500 },
+        { "clickRole": "button", "name": "^v2" },
+        { "wait": "#panel-versions [data-version-diff-row]", "settle": 500 },
+        { "clickRole": "button", "name": "^Card view$" },
+        { "wait": "#panel-versions [data-testid^=read-only-]", "settle": 1200 }
+      ]
+    }
+  ]
+}

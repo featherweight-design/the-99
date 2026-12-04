@@ -24,7 +24,7 @@ import { printedFaceName } from "../../lib/collection/browse";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { deckVersioningCopy, historyOriginCopy } from "../../lib/copy/deck-versioning";
 import { printsPair } from "../../lib/decks/draft-shape";
-import { cardTypeGroup, groupByCardType } from "../../lib/decks/grouping";
+import { cardTypeGroup, groupByCardType, type DeckDetailCard } from "../../lib/decks/grouping";
 import { formatDeckDate } from "../../lib/decks/format";
 // Type only: `versions.ts` reaches `src/db`, which throws at module init in a
 // browser. See `src/lib/client-bundle-safety.test.ts`.
@@ -32,11 +32,15 @@ import type { VersionDiffCard, VersionDiffPayload, VersionSummary } from "../../
 import type { DeckOrigin } from "../../lib/precons/origin";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { CostTrack } from "../ui/cost-pips";
+import { useStoredView } from "../ui/use-stored-view";
+import { ViewToggle } from "../ui/view-toggle";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { useMinWidth } from "../ui/use-min-width";
 import { BuyTag } from "./buy-tag";
+import { DECK_VIEW_KEY, DECK_VIEWS, isDeckView, type DeckView } from "./group-toggle";
 import { DecklistGroupHeader } from "./decklist-group-header";
+import { ReadOnlyCardTile } from "./read-only-card-tile";
 import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
 import { VersionOverviewLink } from "./synopsis-version";
 import { ROW_PLATE_HOVER, useRowOpen } from "./update-diff-row";
@@ -150,10 +154,33 @@ function DiffCardRow({
   );
 }
 
+/** A diff row as the read-only tile reads it. An Out card was in the deck and is not asked for now, so it draws owned;
+ *  an In card draws owned unless today's figure would buy a copy. No printing: the tile names none for a version. */
+function tileCard(card: VersionDiffCard, side: "in" | "out"): DeckDetailCard {
+  return {
+    oracleId: card.oracleId,
+    name: card.name,
+    typeLine: card.typeLine,
+    cardTypeGroup: cardTypeGroup(card.typeLine),
+    role: "other",
+    cmc: 0,
+    owned: side === "out" || card.buy === 0,
+    quantity: card.to || card.from,
+    auto: false,
+    manaCost: card.manaCost,
+    imageUri: card.imageUri,
+    layout: card.layout,
+    printedName: card.printedName,
+    printedSetCode: null,
+    printedCollectorNumber: null,
+  };
+}
+
 /**
  * One direction's list. Hidden below `md` when the phone's segmented pair has the
  * other one shown — one mounting either way, never a phone copy beside a desktop
- * one, so no card name is in the DOM twice.
+ * one, so no card name is in the DOM twice. (The "today" note beside the toggle is the
+ * one piece drawn at both widths, as a sentence, not a card.)
  *
  * An empty column is never drawn at all: the caller filters it out, and a
  * direction header over nothing reads as a list that failed to load.
@@ -168,7 +195,9 @@ function Column({
   wide,
   hiddenOnPhone,
   headingOnPhone,
+  view,
 }: {
+  view: DeckView;
   heading: string;
   /** `--success` coming in, `--warning` going out. The direction is the one fact
    *  the header carries that the rows below it do not. */
@@ -186,32 +215,44 @@ function Column({
   headingOnPhone: boolean;
 }) {
   return (
+    // 8.9: each direction is a bordered box with a tinted ◆ head, the deck's own box language.
     <section
-      className={`flex-1 min-w-0 flex-col ${hiddenOnPhone ? "hidden md:flex" : "flex"}`}
+      className={`flex-1 min-w-0 flex-col overflow-hidden rounded-[12px] [border:1px_solid_var(--border)] bg-[color:var(--surface)] ${hiddenOnPhone ? "hidden md:flex" : "flex"}`}
     >
       <h3
-        className={`${headingOnPhone ? "block" : "hidden"} md:block font-mono text-[10px] uppercase tracking-[0.14em] m-0 pb-[8px] mb-[11px] [border-bottom:1px_solid_var(--elevated)]`}
-        style={{ color: headingTone }}
+        className={`${headingOnPhone ? "flex" : "hidden"} md:flex items-center gap-[8px] font-mono text-[10px] uppercase tracking-[0.14em] m-0 px-[14px] py-[10px] [border-bottom:1px_solid_var(--border)]`}
+        style={{ color: headingTone, background: `color-mix(in oklab, ${headingTone} 10%, var(--surface))` }}
       >
+        <span aria-hidden className="text-[9px]">◆</span>
         {heading}
       </h3>
-      {groupByCardType(grouped(cards)).map(([group, groupCards]) => (
-        <div key={group} className="mb-[13px] last:mb-[16px] md:last:mb-0">
-          <DecklistGroupHeader label={group} count={groupCards.length} />
-          <div className="flex flex-col gap-[4px]">
-            {groupCards.map((card) => (
-              <DiffCardRow
-                key={card.oracleId}
-                card={card}
-                side={side}
-                siblings={siblings}
-                newestAsOf={newestAsOf}
-                wide={wide}
-              />
-            ))}
+      <div className="px-[14px] pt-[12px]">
+        {groupByCardType(grouped(cards)).map(([group, groupCards]) => (
+          <div key={group} className="mb-[13px]">
+            <DecklistGroupHeader label={group} count={groupCards.length} />
+            {view === "card" ? (
+              <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] md:gap-[16px]">
+                {groupCards.map((card) => (
+                  <ReadOnlyCardTile key={card.oracleId} card={tileCard(card, side)} siblings={siblings} />
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-col gap-[4px]">
+                {groupCards.map((card) => (
+                  <DiffCardRow
+                    key={card.oracleId}
+                    card={card}
+                    side={side}
+                    siblings={siblings}
+                    newestAsOf={newestAsOf}
+                    wide={wide}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </section>
   );
 }
@@ -377,6 +418,9 @@ export function VersionDiff({
   // directions to choose between. One column keeps its own heading instead.
   const segmented = inCount > 0 && outCount > 0;
   const wide = useMinWidth("(min-width: 1024px)");
+  // 8.9: the same List / Card choice the deck page keeps, one key for every deck.
+  const [storedView, chooseView] = useStoredView(DECK_VIEW_KEY, isDeckView);
+  const view: DeckView = storedView ?? "list";
   const siblings = payload === null ? [] : [...displayOrder(payload.in), ...displayOrder(payload.out)];
 
   // Drawn only on an actual change, and only when both sides resolved to a name.
@@ -543,17 +587,27 @@ export function VersionDiff({
               />
             </div>
           )}
+          {(inCount > 0 || outCount > 0) && (
+            <div className="mb-[12px] flex items-center gap-[12px]">
+              {inCount > 0 && (
+                // Beside the toggle from `md:`; the phone's copy sits under it. On the phone it describes the In
+                // list, so it goes while the Out segment is pressed.
+                <p className="m-0 hidden font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">
+                  {copy.todayNote(version.number)}
+                </p>
+              )}
+              <ViewToggle options={DECK_VIEWS} value={view} onChange={chooseView} className="ml-auto flex-none" />
+            </div>
+          )}
           {inCount > 0 && (
-            // Above the columns at both widths. On the phone it describes the In list, so it
-            // goes while the Out segment is pressed.
             <p
-              className={`${segmented && shown === "out" ? "hidden md:block" : "block"} m-0 mb-[12px] font-mono text-[10.5px] text-[color:var(--fg-faint)]`}
+              className={`${segmented && shown === "out" ? "hidden" : "block"} m-0 mb-[12px] font-mono text-[10.5px] text-[color:var(--fg-faint)] md:hidden`}
             >
               {copy.todayNote(version.number)}
             </p>
           )}
           <HoverPreviewProvider>
-          <div className="flex flex-col md:flex-row md:items-start gap-[22px]">
+          <div className={`flex flex-col gap-[22px] ${view === "list" ? "md:flex-row md:items-start" : ""}`}>
             {inCount > 0 && (
               <Column
                 heading={copy.diffIn(inCount)}
@@ -565,6 +619,7 @@ export function VersionDiff({
                 wide={wide}
                 hiddenOnPhone={segmented && shown !== "in"}
                 headingOnPhone={!segmented}
+                view={view}
               />
             )}
             {outCount > 0 && (
@@ -578,6 +633,7 @@ export function VersionDiff({
                 wide={wide}
                 hiddenOnPhone={segmented && shown !== "out"}
                 headingOnPhone={!segmented}
+                view={view}
               />
             )}
           </div>
