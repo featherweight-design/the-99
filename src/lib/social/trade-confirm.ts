@@ -8,7 +8,7 @@
  *   adds the card's default printing, nonfoil) and removes what the reader gives: the snapshot's holding while the
  *   reader still owns it, else their highest-quantity, oldest holding of that card, and a card the reader no longer
  *   owns (or whose removal would short a deck) is skipped and named. ONE `applyCollectionChange` edit, ledger kind
- *   `trade`, source `trade:<id>`: one History entry, "Trade with <name>", drawn at read time.
+ *   `trade`, source `trade:<id>`: one History entry (PR 2 titles it "Trade with <name>" at read time).
  * - The claim: the first statement stamps `<role>_confirm_history_id` (kept while unconfirmed), so a double press or a
  *   retry after a crash reuses one entry id and the ledger's own idempotency answers `alreadyApplied`.
  * - Undo is a revert of that entry (`revert`), then clears both columns, so the row returns to Update collection.
@@ -20,7 +20,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionItems, printings, tradeCards, trades } from "../../db/schema";
+import { cards, collectionHistory, collectionItems, printings, tradeCards, trades } from "../../db/schema";
 import { applyCollectionChange, type EditRow } from "../collection/write";
 import { isUuid } from "./rules";
 import type { TradeRole } from "./trade-rules";
@@ -84,7 +84,7 @@ export function planConfirm(
     if (s.side !== role) {
       const def = defaults.get(s.oracleId);
       const at = s.setCode !== null && s.finish !== null
-        ? { setCode: s.setCode, collectorNumber: s.collectorNumber ?? "", finish: s.finish, scryfallId: s.scryfallId }
+        ? { setCode: s.setCode, collectorNumber: s.collectorNumber ?? "", finish: s.finish, scryfallId: s.scryfallId ?? (def && def.setCode === s.setCode && def.collectorNumber === s.collectorNumber ? def.scryfallId : null) }
         : def ? { setCode: def.setCode, collectorNumber: def.collectorNumber, finish: "nonfoil" as const, scryfallId: def.scryfallId } : null;
       if (!at) { skipped.push({ oracleId: s.oracleId, name: names.get(s.oracleId) ?? "" }); continue; }
       const id = { oracleId: s.oracleId, setCode: at.setCode, collectorNumber: at.collectorNumber, finish: at.finish };
@@ -170,14 +170,19 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
     }).from(tradeCards).where(and(eq(tradeCards.tradeId, tradeId), eq(tradeCards.round, facts.round)));
     const snaps: Snap[] = rows.map((r) => ({ ...r, side: r.side as TradeRole }));
     const oracleIds = [...new Set(snaps.map((s) => s.oracleId))];
-    const [names, defaults] = await Promise.all([loadNames(oracleIds), loadDefaults(snaps.filter((s) => s.side !== facts.role && s.setCode === null).map((s) => s.oracleId))]);
+    const [names, defaults] = await Promise.all([loadNames(oracleIds), loadDefaults(snaps.filter((s) => s.side !== facts.role && (s.setCode === null || s.scryfallId === null)).map((s) => s.oracleId))]);
     const refused = new Set<string>();
-    for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt++) {
+    // A wouldShort refusal narrows the plan and does not spend a stale-retry attempt; each refuses at least one card, so it ends.
+    let stale = 0;
+    for (let guard = 0; guard <= oracleIds.length + CONFIRM_ATTEMPTS && stale < CONFIRM_ATTEMPTS; guard++) {
       const held = await db.select().from(collectionItems)
         .where(and(eq(collectionItems.userId, viewerId), inArray(collectionItems.oracleId, oracleIds)));
       const plan = planConfirm(facts.role, snaps, held, defaults, names, refused);
       if (plan.rows.length === 0) {
-        await db.execute(settleQuery(viewerId, tradeId, now, false));
+        // A retry after the entry committed but before the settle replans against holdings that already moved: the ledger
+        // entry, not the empty plan, says whether the claim stays so Undo can find it.
+        const [entry] = (await db.execute<{ id: string }>(sql`select ch.id from ${collectionHistory} ch where ch.id = ${claimed.id} and ch.user_id = ${viewerId}`)).rows;
+        await db.execute(settleQuery(viewerId, tradeId, now, Boolean(entry)));
         return { ok: true, added: 0, removed: 0, skipped: plan.skipped, fallback: 0 };
       }
       const out = await applyCollectionChange(viewerId, { kind: "edit", rows: plan.rows }, { id: claimed.id, source: `trade:${tradeId}`, trade: true });
@@ -191,6 +196,7 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
         continue;
       }
       if (out.status !== "stale") break;
+      stale++;
     }
     await db.execute(releaseQuery(viewerId, tradeId));
     return { ok: false, reason: "failed" };

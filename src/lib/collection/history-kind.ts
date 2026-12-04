@@ -2,8 +2,8 @@ import type { HistoryListEntry } from "./history";
 import { DECK_SOURCE_PREFIX } from "./deck-source";
 
 /**
- * What the history list calls an entry, from what the ledger stores. The ledger keeps six kinds
- * (`upload_replace | upload_add | upload_sync | add | edit | revert | trade`); the list draws a kind for each use below (eleven in all), because a removal is
+ * What the history list calls an entry, from what the ledger stores. The ledger keeps seven kinds
+ * (`upload_replace | upload_add | upload_sync | add | edit | revert | trade`); the list draws a kind for each use below (twelve in all), because a removal is
  * an `edit` whose every row ends at no copies (write-path plan, Decision 2) and reads as its own
  * thing, and a finish or set correction is an `edit` of two marked rows (`HistoryRow.moved`) that reads as one line. A Shopping purchase is an `edit` too (I got it adds no ledger kind, audit finding 4), told
  * apart by its `shopping:<deck id>` source, and an import's own-these-cards add is an `add` told apart by

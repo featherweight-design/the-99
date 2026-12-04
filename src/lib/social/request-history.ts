@@ -179,7 +179,7 @@ export async function loadOfferAnswer(userId: string, key: string, now = new Dat
   return entry && (entry.state === "yes" || entry.state === "no") ? entry : null;
 }
 
-// ---- Trades tab (trade confirm C11): every trade the viewer was part of, cleared, folded or not -----------------------
+// ---- Trades tab (trade confirm C11): every trade between the viewer and a current friend, cleared, folded or not -----------------------
 
 export type TradeHistoryEntry = {
   id: string;
