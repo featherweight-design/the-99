@@ -22,8 +22,9 @@
 //     name stretched to 124 characters (see `sideways`). Two mutations fail it: the grid back on
 //     bare `1fr` tracks (1300 reads 1481 and 1744), and the 22px slot restored (96 rows leak).
 //   - Toolbar width (R1): by the toolbar's own width, one line with the draft note from 1320, one line with the note
-//     out from 1180 (T1, at 1300), two lines below (T1b, at 1280, 1024 and 768: tabs and reading cluster on line 1,
-//     the act cluster with the note on line 2). The 1440 band is printed. The pinned bar fits at 1024 and 1300, Keep
+//     out from 1180 (T1, at 1300), two lines from 880 to 1179 (T1b, at 1280 and 1024: tabs and reading cluster on line 1,
+//     the act cluster with the note on line 2). Below 880 (768) the handoff's layout cannot fit (a gap): it keeps main's
+//     wrap, printed and held to no worse than main. The 1440 band is printed. The pinned bar fits at 1024 and 1300, Keep
 //     all asking stays on one line, and the phone is untouched (390).
 //
 // Fixture, built per width under the signed-in account and deleted in a `finally` (cards, versions

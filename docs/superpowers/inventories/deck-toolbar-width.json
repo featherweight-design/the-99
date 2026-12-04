@@ -1,0 +1,28 @@
+{
+  "feature": "Deck toolbar fits by its own width (R1)",
+  "clearAbout": true,
+  "note": "Needs GA_DECK: a deck of the signed-in account (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id). The draft note and Keep all states are proved by scripts/probe-deck-locks.mjs, whose fixture carries a draft diff.",
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "tablet", "width": 1024, "height": 900 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "deck-toolbar",
+      "label": "Deck toolbar at rest: one line at 1300, two lines at 1024, phone rows at 390",
+      "view": "src/components/decks/group-toggle.tsx",
+      "steps": [{ "goto": "/decks/${GA_DECK}", "wait": "[data-deck-tabs-bar]", "settle": 1500 }]
+    },
+    {
+      "id": "deck-toolbar-pinned",
+      "label": "Scrolled past the toolbar: the pinned bar (tabs + mirrored well)",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-deck-tabs-bar]", "settle": 1500 },
+        { "scroll": 1500, "settle": 800 },
+        { "scroll": 1300, "settle": 800 }
+      ]
+    }
+  ]
+}
