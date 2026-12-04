@@ -1,0 +1,1 @@
+cd "$(dirname "$0")/.." && DATABASE_URL=postgres://x:y@localhost/z node_modules/.bin/tsx --tsconfig tsconfig.render.json dz/fo.tsx 2>&1 | grep -i fail; node dz/css.mjs >/dev/null && TAG=$1 node dz/shoot.cjs F 2>&1 | tail -5

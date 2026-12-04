@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2 · Analysis loading after Analyze</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2240px;min-height:2720px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">2 · Analysis loading after Analyze</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">What the tab draws while a deck's first analysis computes. Loaded is the same frame as board 1's. A re-analysis over a reading you already have keeps today's banner with its busy button (unchanged, not drawn).</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Desktop · 1300</h2>
+<div style="display:flex;gap:28px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:400px;flex:none">
+<img src="art/b-AE-desk.jpg" alt="Idle · unchanged" style="width:400px;height:419px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Idle · unchanged</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Never analyzed: the empty state with Analyze. Drawn at once, no loader.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:400px;flex:none">
+<img src="art/b-AL-desk.jpg" alt="Shipped · pressed" style="width:400px;height:419px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">Shipped</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped · pressed</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The empty state's explainer swaps for a ring and <i>Working out your bracket…</i>, then the whole tab is replaced by the reading.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:400px;flex:none">
+<img src="art/p-AL-desk.jpg" alt="This round · reading" style="width:400px;height:419px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · reading</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The tab moves first: the press swaps the empty state for the loaded tab's boxes at once (never-wait 3.12). The press's own heading and line sit under the ring in the bracket box.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:400px;flex:none">
+<img src="art/p-AW-desk.jpg" alt="This round · writing" style="width:400px;height:419px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · writing</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">A first press that also writes the overview: the Overview box is drawn from the start, and the heading steps to <i>Writing the overview…</i> (shipped copy). The hold rule is unchanged.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:400px;flex:none">
+<img src="art/p-AF-desk.jpg" alt="Failed · unchanged" style="width:400px;height:419px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Failed · unchanged</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"><i>We couldn’t finish reading this deck.</i> with Try again. The skeleton gives way to the empty state, since there is no reading to show.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Phone · 390</h2>
+<div style="display:flex;gap:28px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:330px;flex:none">
+<img src="art/b-AE-phone.jpg" alt="Idle · unchanged" style="width:330px;height:1819px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Idle · unchanged</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:330px;flex:none">
+<img src="art/b-AL-phone.jpg" alt="Shipped · pressed" style="width:330px;height:1819px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">Shipped</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped · pressed</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:330px;flex:none">
+<img src="art/p-AL-phone.jpg" alt="This round · reading" style="width:330px;height:1819px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · reading</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:330px;flex:none">
+<img src="art/p-AW-phone.jpg" alt="This round · writing" style="width:330px;height:1819px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · writing</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:330px;flex:none">
+<img src="art/p-AF-phone.jpg" alt="Failed · unchanged" style="width:330px;height:1819px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Failed · unchanged</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2240,"height":2720}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
