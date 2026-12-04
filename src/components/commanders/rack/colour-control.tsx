@@ -161,7 +161,8 @@ export function ColourControl({
         // both sides, and 6px more on this side alone put 16px to the right of
         // `Exactly` against 10px to the left of the first pip — the box read as
         // lopsided at every width. Reported 2026-09-13.
-        className={wide ? "flex items-center gap-[2px]" : "flex gap-[8px]"}
+        className={wide ? "flex items-center gap-[2px]" : "grid grid-cols-2 gap-[8px]"}
+        data-chip-row={wide ? undefined : "colour-match"}
         {...narrowMark}
       >
         {segments.map((s, i) => {

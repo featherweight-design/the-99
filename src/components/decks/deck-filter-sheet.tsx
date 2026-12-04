@@ -13,6 +13,7 @@
 // has nowhere to put it (plan ruling 6). Everything else is the column's
 // vocabulary re-drawn as chips at the 44px touch floor.
 
+import { CHIP_GRID } from "../ui/set-list-sheet";
 import { useEffect, useRef, useState } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { deckStateMarksCopy } from "../../lib/copy/deck-state-marks";
@@ -53,7 +54,7 @@ type DeckFilterSheetProps = {
 // 44px, not 36: this sheet is the phone's only filter surface, so each chip is
 // the sole route to its filter and cannot sit under the target floor. R3 §2.
 const CHIP =
-  "flex h-[44px] cursor-pointer items-center rounded-full border border-solid px-[12px] font-sans text-[13px]";
+  "flex h-[44px] w-full min-w-0 cursor-pointer items-center rounded-full border border-solid px-[13px] font-sans text-[13px]";
 
 const HEADING =
   "mx-0 mt-0 mb-[9px] p-0 font-mono text-[10px] tracking-[0.14em] uppercase text-[color:var(--fg-faint)]";
@@ -103,7 +104,8 @@ function Chip({
           : "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]"
       }`}
     >
-      {label}
+      {/* EW3: the label truncates inside the cell. */}
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
     </button>
   );
 }
@@ -233,7 +235,7 @@ function SheetBody({
         </Group>
 
         <Group heading={c.statusHeading}>
-          <div className="flex flex-wrap gap-[8px]">
+          <div data-chip-row="deck-status" className={CHIP_GRID}>
             {STATUS_ORDER.map((status) => (
               <Chip
                 key={status}
@@ -256,7 +258,8 @@ function SheetBody({
             the same reason. Two rows, OR within the heading: they are mutually
             exclusive, so ticking both returns every deck that is not settled. */}
         <Group heading={deckStateMarksCopy.filter.heading}>
-          <div className="flex flex-wrap gap-[8px]">
+          {/* EW1: a group of one spans the row. */}
+          <div data-chip-row="deck-state" className={`${CHIP_GRID} [&>*:only-child]:col-span-2`}>
             {STATE_ORDER.map((code) => (
               <Chip
                 key={code}
@@ -274,7 +277,7 @@ function SheetBody({
         </Group>
 
         <Group heading={c.lastPlayedHeading}>
-          <div className="flex flex-wrap gap-[8px]">
+          <div data-chip-row="deck-played" className={CHIP_GRID}>
             {(["thisMonth", "never"] as const).map((window: PlayedWindow) => (
               <Chip
                 key={window}

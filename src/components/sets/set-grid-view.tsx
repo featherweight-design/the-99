@@ -27,7 +27,7 @@ import { useCardDetail, type Sibling } from "../cards/card-detail-provider";
 import { useSearchParams } from "next/navigation";
 import { ColourControl } from "../commanders/rack/colour-control";
 import { FilterPanel } from "../ui/filter-panel";
-import { SheetChip } from "../ui/set-list-sheet";
+import { CHIP_GRID, SheetChip } from "../ui/set-list-sheet";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
 import { FilterChipPill, type FilterChip } from "../ui/filter-chassis";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
@@ -1432,13 +1432,16 @@ export function SetGridView(props: SetGridViewProps) {
             <div
               role="group"
               aria-label={setFilterCopy.rarity.label}
-              className="mb-[16px] flex flex-wrap gap-[8px]"
+              data-chip-row="set-rarity"
+              // EW1 (3.6): two equal columns of `fill` chips, as /collection's sheet.
+              className={`mb-[16px] ${CHIP_GRID}`}
             >
               {rarityOptions.map(({ code: r, count, disabled }) => (
                 <SheetChip
                   key={r}
                   label={setFilterCopy.rarity.options[r]}
                   count={count}
+                  fill
                   on={filters.rarities.includes(r)}
                   disabled={disabled}
                   unavailableAria={setFilterCopy.rarityPanel.optionAriaUnavailable(
@@ -1460,13 +1463,15 @@ export function SetGridView(props: SetGridViewProps) {
             <div
               role="group"
               aria-label={setFilterCopy.ownership.heading}
-              className="mb-[16px] flex flex-wrap gap-[8px]"
+              data-chip-row="set-own"
+              className={`mb-[16px] ${CHIP_GRID}`}
             >
               {ownOptions.map((o) => (
                 <SheetChip
                   key={o.own}
                   label={setFilterCopy.ownership[o.own].short}
                   count={o.count}
+                  fill
                   on={filters.own === o.own}
                   disabled={o.disabled}
                   unavailableAria={setFilterCopy.ownership.unavailable(
