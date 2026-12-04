@@ -22,6 +22,7 @@ import { PICTURE_FOCUS, phoneDock, stepsFor, tourPictureSrc, type Box, type Step
 import { overPageCount, subscribeOverPage } from "../../lib/moments/hold";
 import { takeVisit, withVisitLock } from "../../lib/moments/visit";
 import { DEFAULT_THEME } from "../../lib/theme/themes";
+import { useTourPreload } from "../../lib/tour/preload";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { NoteDialog } from "../about/reference/creator-note";
 import { ARRIVE_MS } from "../moments/moments-provider";
@@ -217,6 +218,8 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
   // run opens, so never from md up. Its ask (which sheet, or Android's prompt) is held for the run.
   const [ask] = useState(() => (targets?.targetRect("tour:install") ? installAsk() : null));
   const STEPS = stepsFor(mode, run !== null, ask !== null);
+  // Every capture the run can show, and the display face, fetched before the first stop opens.
+  useTourPreload(themeInForce(DEFAULT_THEME), STEPS.flatMap((s) => (s.picture ? [s.picture] : [])));
   const desktop = useIsDesktop();
   // Esc skips.
   const tour = useTourRun({ stops: STEPS, desktop, dock, onEscape: () => onEnd(false) });

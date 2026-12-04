@@ -38,6 +38,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { reveal } from "../../lib/ui/reveal";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { themeInForce } from "../shell/theme-picker";
+import { useTourPreload } from "../../lib/tour/preload";
 import { useNavLocked, useTargets } from "../discovery/targets-provider";
 import { ARRIVE_MS } from "../moments/moments-provider";
 import { TourCard, useTourRun, type TourStop } from "./tour-card";
@@ -135,6 +136,8 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
   const claimed = useRef(false);
   const [armed, setArmed] = useState(0);
   const first = waitFor ?? stops[0].target;
+  // Every capture this run can show, and the display face, fetched before the first stop opens.
+  useTourPreload(themeInForce(DEFAULT_THEME), stops.flatMap((s) => (s.picture ? [s.picture] : [])));
 
   useEffect(() => {
     if (phase !== "waiting") return;
