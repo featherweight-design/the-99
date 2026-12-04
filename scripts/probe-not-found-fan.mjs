@@ -3,7 +3,7 @@
 // laid-out geometry, measured at the phone and desktop widths:
 //   - three fan cards are drawn, each with its card art as a background;
 //   - the fan's feet sit under the numeral: the fan's bottom edge falls inside the numeral's box;
-//   - the numeral is the top layer at its own centre (the fan never covers it);
+//   - the numeral is the top layer where the fan's feet meet it (the fan never covers it);
 //   - the fan and the page stay inside the viewport (no sideways scroll).
 // The app's own 404 sits behind sign-in, so the probe signs in as the audit account (the +clerk_test pattern).
 // It WRITES only the account's About row. Point it at local-dev, NEVER production.
@@ -90,7 +90,10 @@ try {
           });
         }),
       );
-      const top = document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2);
+      // The fan is pointer-events-none, which elementFromPoint skips: let it be hit for the measurement, so a fan raised
+      // above the numeral would be found there.
+      fan.style.pointerEvents = "auto";
+      const top = document.elementFromPoint(n.left + n.width / 2, f.bottom - 4);
       const cardRects = cards.map((c) => c.getBoundingClientRect());
       return {
         cards: cards.length,
@@ -112,7 +115,7 @@ try {
     }
     report(`${width}px · three fan cards carry art that loads`, m.cards === 3 && m.art === 3, `${m.cards} card(s), ${m.art} with art that loaded`);
     report(`${width}px · the fan's feet sit under the numeral`, m.fanBottom > m.numTop && m.fanBottom < m.numBottom, `fan bottom ${m.fanBottom}, numeral ${m.numTop}-${m.numBottom}`);
-    report(`${width}px · the numeral is the top layer`, m.numeralOnTop, String(m.numeralOnTop));
+    report(`${width}px · the numeral is the top layer over the fan's feet`, m.numeralOnTop, String(m.numeralOnTop));
     report(`${width}px · the fan stays inside the viewport`, m.minLeft >= 0 && m.maxRight <= m.clientW, `${m.minLeft}..${m.maxRight} of ${m.clientW}`);
     report(`${width}px · the page does not scroll sideways`, m.scrollW <= m.clientW, `${m.scrollW}/${m.clientW}`);
     await page.waitForTimeout(800);
