@@ -114,13 +114,18 @@ export async function unparkFor(userId: string, deckId: string, oracleId: string
 
 /** Add to deck: the same add every other door runs (validation, the 99 cap), then the box row goes. */
 export async function promoteFor(userId: string, deckId: string, oracleId: string): Promise<MaybeResult> {
+  // Read the box row BEFORE the add: the insert trigger deletes it the moment the card enters the 99, and the Undo
+  // needs its source and date. The owner check is `addCardToDeckFor`'s; a row of another deck's id reads as nothing.
+  const [before] = await db.select({ source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt }).from(deckMaybeCards)
+    .where(and(eq(deckMaybeCards.deckId, deckId), eq(deckMaybeCards.oracleId, oracleId)));
   const outcome = await addCardToDeckFor(userId, deckId, oracleId, { relock: false });
   if (outcome.wrote === "refused") return refused(outcome.result.ok ? maybeCopy.error.fallback : outcome.result.message);
-  // The insert trigger already cleared a singleton; this covers a basic stacked by an update, and a card that was
-  // never on the box. It also hands back what the Undo must put back.
-  const [row] = await db.delete(deckMaybeCards)
+  // The trigger already cleared a singleton; this covers a basic stacked by an update, and a card that was never on
+  // the box.
+  const [after] = await db.delete(deckMaybeCards)
     .where(and(eq(deckMaybeCards.deckId, deckId), eq(deckMaybeCards.oracleId, oracleId)))
     .returning({ source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt });
+  const row = after ?? before;
   // `held`: the deck already had it, so nothing was added and there is nothing to reverse.
   if (outcome.wrote === "held") return { ...NOTHING, changed: row !== undefined };
   // A card that was not on the box has nothing to return to: an Undo would park a card the reader never parked.
