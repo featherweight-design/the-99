@@ -4,7 +4,8 @@ import { StrictMode, useEffect, useState } from "react";
 import { HALO_ATTR, HALO_MS, TargetsProvider, useTarget, useTargets } from "./targets-provider";
 import { LANDING_WAIT_MS, useToolLanding } from "./use-tool-landing";
 import { ToolLandingMount } from "./tool-landing-mount";
-import { ARRIVE_MS, MomentsProvider, SPENT_AFTER_MS, useMomentAnchor } from "../moments/moments-provider";
+import { DWELL_MS } from "../../lib/moments/dwell";
+import { ARRIVE_MS, MomentsProvider, useMomentAnchor } from "../moments/moments-provider";
 import { toolLanding } from "../../lib/discovery/tools";
 import type { MomentId } from "../../lib/moments/registry";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -145,7 +146,7 @@ describe("useToolLanding", () => {
     expect(screen.getByRole("button", { name: "Choose the last" }).hasAttribute(HALO_ATTR)).toBe(true);
     expect(screen.queryByRole("note", { name: "Split, a tip" })).toBeNull();
     await act(async () => {
-      vi.advanceTimersByTime(SPENT_AFTER_MS * 2);
+      vi.advanceTimersByTime(DWELL_MS * 2);
     });
     expect(spendMomentAction).not.toHaveBeenCalledWith("matchups");
     expect(spendMomentAction).toHaveBeenCalledWith("top-off");
@@ -272,7 +273,7 @@ describe("useToolLanding", () => {
       await act(async () => opens.slice(1).forEach((o) => o()));
       await flush();
       await act(async () => {
-        vi.advanceTimersByTime(SPENT_AFTER_MS * 2);
+        vi.advanceTimersByTime(DWELL_MS * 2);
       });
       expect(screen.queryByRole("note", { name: "Split, a tip" })).toBeNull();
       expect(spendMomentAction).not.toHaveBeenCalledWith("matchups");

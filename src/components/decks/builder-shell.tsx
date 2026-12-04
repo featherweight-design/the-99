@@ -80,6 +80,8 @@ import { saveDeckDescription } from "../../app/decks/tuning-actions";
 import { Decklist } from "./decklist";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
+import { useMomentHold } from "../../lib/moments/hold";
+import { revealTabPanel } from "./reveal-tab";
 import { BuilderTabs, type BuilderView } from "./builder-tabs";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
@@ -823,6 +825,9 @@ export function BuilderShell({
     if (holds) setStaged({ deckId: deck.id, writing: false });
     setQuietReady(holds);
     profile.request();
+    // A first press swaps the empty state for the skeleton: bring the tab row back to the top when the reader had scrolled
+    // past it. A re-analysis keeps its painted reading where it is (A5).
+    if (reading === null) revealTabPanel("panel-analysis");
   }, [analyzeNote?.writes, profile, reading, deck.id]);
   const writeSynopsisNow = synopsis.write;
   useEffect(() => {
@@ -852,6 +857,9 @@ export function BuilderShell({
   const hold: "reading" | "writing" | null = staged?.deckId !== deck.id
     ? null
     : profile.state.kind === "loading" ? "reading" : staged.writing ? "writing" : null;
+  // A moment never arrives over the Analysis tab's skeleton (loading-states R1, M6): it waits for the reading to land, as it
+  // waits out a toast, and a bubble already showing stays.
+  useMomentHold(view === "analysis" && (opening !== "off" || hold !== null), "toast");
   const counts = deckCounts(cards, unresolvedCount);
 
   // THE HEADER'S BRACKET, held across an edit and retired by a change of deck; see `useHeaderBracket`.
@@ -2079,7 +2087,7 @@ export function BuilderShell({
             />
 
             {view === "analysis" ? (
-              <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" aria-busy={opening !== "off" || undefined}>
+              <div id="panel-analysis" role="tabpanel" tabIndex={-1} aria-labelledby="tab-analysis" className="outline-none" aria-busy={opening !== "off" || undefined}>
                 {/* ONE hover preview for the whole tab: the suggestion cards and the overview's
                     card names both borrow it rather than mount a second. */}
                 <HoverPreviewProvider>
