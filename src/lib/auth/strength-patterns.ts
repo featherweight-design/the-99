@@ -45,12 +45,19 @@ function isDayMonthYear(ints: readonly number[]): boolean {
   return splits.some(([, rest]) => dayMonth(rest));
 }
 
-/** zxcvbn's date matcher: a day, month and year with no separator (`1205`, `120594`) or with one repeated (`12/05/1994`). */
+/**
+ * zxcvbn's date matcher: a day, month and year with no separator (`1205`, `120594`) or with one repeated (`12/05/1994`).
+ * A bare run of 4 or 5 digits fits a day and month in almost any order, so on its own it would hold the guide open on any
+ * password with four digits in it, `Kx4729!mRtQw` included (walkthrough 1.5). Such a run counts only when it makes up at
+ * least half the password, the share the common-password rule uses; a run of 6 or more digits, or one with separators, still
+ * counts wherever it sits.
+ */
 export function hasDate(pw: string): boolean {
   for (let i = 0; i < pw.length; i++) {
     for (let j = i + 3; j <= i + 7 && j < pw.length; j++) {
       const token = pw.slice(i, j + 1);
       if (!/^\d{4,8}$/.test(token)) continue;
+      if (token.length < 6 && token.length * 2 < pw.length) continue;
       for (const [k, l] of DATE_SPLITS[token.length]) {
         if (isDayMonthYear([+token.slice(0, k), +token.slice(k, l), +token.slice(l)])) return true;
       }
