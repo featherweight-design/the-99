@@ -3169,7 +3169,12 @@ export const intakeReads = pgTable("intake_reads", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   wordsHash: text("words_hash").notNull(),
   model: text("model").notNull(),
-  modelCallId: uuid("model_call_id").notNull().references(() => modelCalls.id),
+  /**
+   * The model call this read reserved. Null for a free-list run (History): a wordless press that
+   * made no call, no reservation and no charge, kept only so History can list it (`recordFreeRun`).
+   * Every row a model read wrote has one.
+   */
+  modelCallId: uuid("model_call_id").references(() => modelCalls.id),
   status: text("status").notNull().default("pending"),
   errorClass: text("error_class"),
   chips: jsonb("chips"),

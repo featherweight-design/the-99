@@ -1,5 +1,6 @@
 import { plainText } from "../decks/notes-body";
 import { parseChooseParams } from "./params";
+import { answerChips, type Labels } from "./present";
 import { pastRunHref } from "./submit";
 import type { TheReadResult } from "./the-read";
 
@@ -23,8 +24,10 @@ export type ChooseHistoryRow = {
   at: string;
   /** `reading` is the player's one run in flight; `nothing` found no pick and used no credit. */
   state: "ok" | "nothing" | "reading";
-  /** The words the player wrote, tagged cards as their names, line breaks collapsed. */
+  /** The words the player wrote, tagged cards as their names, line breaks collapsed. A free run has none: this is its answers, named. */
   words: string;
+  /** A wordless run: the free list for the answers chosen, no model read, no credit. It has no picks to draw. */
+  free: boolean;
   /** The first picks' oracle ids, in the run's order. */
   thumbs: string[];
   /** Each thumb's art crop (or the card's image), by position; null where the catalog has none. Filled by the read. */
@@ -32,7 +35,7 @@ export type ChooseHistoryRow = {
   picks: number;
   /** The commanders the player's pool held when it ran (a run that found nothing says it). */
   pool: number | null;
-  /** The results page for this run: its ask, its id, and the past-run mark. */
+  /** The results page for this run: its ask, its id, and the past-run mark. A free run has no read, so it opens as the live free list: its ask alone. */
   href: string;
 };
 
@@ -56,13 +59,17 @@ export type RawRun = {
  * commanders: a hidden pick is neither drawn as a thumb nor counted (READINESS Y1), so the row reads as
  * if the run had never picked it.
  */
-export function shapeRun(raw: RawRun, path: string, hidden: ReadonlySet<string> = new Set()): ChooseHistoryRow | null {
+export function shapeRun(raw: RawRun, path: string, hidden: ReadonlySet<string> = new Set(), labels: Labels = { theme: (s) => s, card: null }): ChooseHistoryRow | null {
   const state = raw.status === "pending" ? "reading" : raw.status === "ok" ? "ok" : raw.errorClass === "nothing_valid" ? "nothing" : null;
   if (state === null) return null;
   const p = parseChooseParams(new URLSearchParams(raw.ask));
   const words = plainText(p.words).replace(/\s+/g, " ").trim();
-  // A run is made from words (an empty box starts no read), so an ask without any is not one of ours.
-  if (!words) return null;
+  if (!words) {
+    // A wordless run is a free list kept by its answers; one with no answer to name is not a run.
+    const title = answerChips(p, labels).map((c) => c.value).join(" · ");
+    if (!title || state !== "ok") return null;
+    return { id: raw.id, at: raw.createdAt.toISOString(), state, words: title, free: true, thumbs: [], thumbArt: [], picks: 0, pool: null, href: `${path}?${raw.ask}` };
+  }
   const result = (raw.result ?? null) as Partial<TheReadResult> | null;
   // A stored pick is old JSON, so one without a string id (null, or a shape an older read wrote) is dropped here
   // rather than thrown on: it names no commander to draw, count or test against the hidden set.
@@ -74,6 +81,7 @@ export function shapeRun(raw: RawRun, path: string, hidden: ReadonlySet<string> 
     at: raw.createdAt.toISOString(),
     state,
     words,
+    free: false,
     thumbs: state === "ok" ? picks.slice(0, HISTORY_THUMBS).map((x) => x.oracleId) : [],
     thumbArt: [],
     picks: state === "ok" ? picks.length : 0,

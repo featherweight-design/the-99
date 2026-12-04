@@ -12,7 +12,7 @@ vi.mock("../../app/decks/new/choose/history-actions", () => ({ chooseHistoryPage
 const { ChooseHistory } = await import("./choose-history");
 
 const row = (id: string, at: string, over: Partial<ChooseHistoryRow> = {}): ChooseHistoryRow => ({
-  id, at, state: "ok", words: `words ${id}`, thumbs: ["o1", "o2", "o3"], thumbArt: ["https://x/1.jpg", null, "https://x/3.jpg"],
+  id, at, state: "ok", words: `words ${id}`, free: false, thumbs: ["o1", "o2", "o3"], thumbArt: ["https://x/1.jpg", null, "https://x/3.jpg"],
   picks: 9, pool: 164, href: `/decks/new/choose?w=${id}&v=results&r=${id}&h=1`, ...over,
 });
 const A = row("a", "2026-10-13T21:40:00.000Z");

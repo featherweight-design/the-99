@@ -10,13 +10,14 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
-import { answersOf, parseLiveParams } from "../../../../lib/intake/params";
+import { answersOf, hasAnswers, parseLiveParams } from "../../../../lib/intake/params";
 import { askOf, resultsTarget } from "../../../../lib/intake/submit";
 import { choosePath } from "../../../../lib/commanders/place-paths";
 import { beginTheRead } from "../../../../lib/intake/the-read-run";
 import { loadIntakeThemes } from "../../../../lib/intake/search";
 import { loadCommanderPrintings } from "../../../../lib/sets/printed-in-read";
-import { loadTheRead, type TheReadState } from "../../../../lib/intake/run-store";
+import { captureServerError } from "../../../../lib/sentry/capture";
+import { loadTheRead, recordFreeRun, type TheReadState } from "../../../../lib/intake/run-store";
 import { markChooseIntroSeen } from "../../../../lib/intake/intro-seen";
 
 /**
@@ -57,7 +58,12 @@ export async function submitChoose(query: string, from: "form" | "results" = "fo
   // The catalog's name can be longer than the one the address carried: measure again, on the text the prompt gets.
   if (wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { kind: "refused" };
   after(() => markChooseIntroSeen(userId).catch(() => false));
-  if (!words) redirect(resultsTarget(path, p, null));
+  if (!words) {
+    // The form's press with answers is a run History keeps (a free list, no credit); the results' own presses are not,
+    // or every filter tweak would be a run. A failed write never stops the redirect.
+    if (from === "form" && hasAnswers(p)) after(() => recordFreeRun(userId, askOf(p)).catch((e) => captureServerError("intake.free-run", e)));
+    redirect(resultsTarget(path, p, null));
+  }
   // Themes and sets reach both prompts as filter lines, outside the player-text boundary. The parser
   // checks their shape only, so a value either picker would not offer refuses the read: the free
   // results, nothing reserved. A failed vocabulary read refuses it the same way.

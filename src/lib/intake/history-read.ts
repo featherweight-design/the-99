@@ -7,6 +7,10 @@ import {
   type ChooseHistoryPage, type ChooseHistoryRow, type HistoryKey,
 } from "./history";
 import { loadHiddenIds } from "../commanders/hidden";
+import { loadCommanderPrintings } from "../sets/printed-in-read";
+import { loadIntakeThemes } from "./search";
+import { parseChooseParams } from "./params";
+import type { Labels } from "./present";
 import { loadTheRead, reapAbandonedReads, type TheReadState } from "./run-store";
 
 /**
@@ -63,8 +67,9 @@ export async function loadChooseHistory(
   // Read once per page, not per row, and only when some row has picks to filter: a hidden pick is neither drawn
   // nor counted in any row.
   const hidden = new Set(page.some(hasPicks) ? await loadHiddenIds(userId) : []);
+  const labels = await freeRunLabels(page);
   const rows = page.flatMap((r) => {
-    const row = r.ask === null ? null : shapeRun({ ...r, ask: r.ask }, path, hidden);
+    const row = r.ask === null ? null : shapeRun({ ...r, ask: r.ask }, path, hidden, labels);
     return row ? [row] : [];
   });
   const last = page[page.length - 1];
@@ -72,6 +77,22 @@ export async function loadChooseHistory(
     rows: await withArt(rows),
     nextCursor: more && last ? encodeKey({ at: last.createdAt.toISOString(), id: last.id }) : null,
   };
+}
+
+/**
+ * The names a free run's title draws its themes and sets by: read only when a free run on the page
+ * has some, and a decoration, so a failed read names them by their slugs and codes.
+ */
+async function freeRunLabels(page: readonly { ask: string | null }[]): Promise<Labels> {
+  const asks = page.flatMap((r) => (r.ask !== null ? [parseChooseParams(new URLSearchParams(r.ask))] : []))
+    .filter((p) => !p.words.trim());
+  const [themes, sets] = await Promise.all([
+    asks.some((p) => p.themes.length > 0) ? loadIntakeThemes().catch(() => []) : [],
+    asks.some((p) => p.sets.length > 0) ? loadCommanderPrintings().then((x) => x.sets).catch(() => []) : [],
+  ]);
+  const theme = new Map(themes.map((t) => [t.slug, t.label]));
+  const set = new Map(sets.map((s) => [s.code, s.name]));
+  return { theme: (slug) => theme.get(slug) ?? slug, card: null, set: (code) => set.get(code) ?? code.toUpperCase() };
 }
 
 /** Whether a run carries any stored pick the hidden set could filter: only a finished run draws or counts them. */

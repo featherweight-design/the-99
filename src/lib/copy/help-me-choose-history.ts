@@ -56,10 +56,13 @@ export const helpMeChooseHistoryCopy = {
     picks: (pickCount: number) => `${pickCount} ${pickCount === 1 ? "pick" : "picks"}`,
     nothing: "found nothing · no credit used",
     reading: "reading",
+    /** A wordless run: the free list for the answers named above. */
+    free: "free list",
     now: "now",
     /** The row link's accessible name. `tail` is `9 picks` or `found nothing, no credit used`. */
     aria: (question: string, date: string, tail: string) => `${question}. ${date}, ${tail}.`,
     ariaPicks: (pickCount: number) => `${pickCount} ${pickCount === 1 ? "pick" : "picks"}`,
+    ariaFree: "free list, no credit used",
     ariaNothing: "found nothing, no credit used",
     readingAria: (question: string) => `Running: ${question}. Opens the run’s waiting panel.`,
   },

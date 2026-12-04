@@ -148,6 +148,11 @@ export function notUsedList(raw: readonly string[]): string[] {
   return out;
 }
 
+/** Whether the press chose any answer (a color, theme, set, own pool, budget or bracket): the words are not one. */
+export function hasAnswers(p: ChooseParams): boolean {
+  return p.colors.length > 0 || p.themes.length > 0 || p.sets.length > 0 || p.pool === "own" || p.budgetDollars !== null || p.bracket !== null;
+}
+
 /** The search's input. Colors go upper-case here: `filterByColors` compares card identities. */
 export function answersOf(p: ChooseParams): Answers {
   return {

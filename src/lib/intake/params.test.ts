@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { answersOf, emptyParams, parseChooseParams, resolveWords, serializeChooseParams, type ChooseParams } from "./params";
+import { answersOf, emptyParams, hasAnswers, parseChooseParams, resolveWords, serializeChooseParams, type ChooseParams } from "./params";
 
 const CARD = "0000aaaa-0000-4000-8000-000000000001";
 const parse = (qs: string) => parseChooseParams(new URLSearchParams(qs));
@@ -109,5 +109,17 @@ describe("pool", () => {
     expect(resolveWords([{ kind: "pool" }], base).pool).toBe("own");
     expect(resolveWords([], { ...base, pool: "own" }).pool).toBe("own");
     expect(resolveWords([], base).pool).toBe("any");
+  });
+});
+
+describe("hasAnswers", () => {
+  it("is false for the empty form and true for each answer the box does not carry", () => {
+    expect(hasAnswers(emptyParams())).toBe(false);
+    expect(hasAnswers({ ...emptyParams(), colors: ["b"] })).toBe(true);
+    expect(hasAnswers({ ...emptyParams(), themes: ["zombies"] })).toBe(true);
+    expect(hasAnswers({ ...emptyParams(), sets: ["mh3"] })).toBe(true);
+    expect(hasAnswers({ ...emptyParams(), pool: "own" })).toBe(true);
+    expect(hasAnswers({ ...emptyParams(), budgetDollars: 50 })).toBe(true);
+    expect(hasAnswers({ ...emptyParams(), bracket: 3 })).toBe(true);
   });
 });

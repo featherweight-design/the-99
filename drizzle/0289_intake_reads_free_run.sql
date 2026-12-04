@@ -1,0 +1,1 @@
+ALTER TABLE "intake_reads" ALTER COLUMN "model_call_id" DROP NOT NULL;
