@@ -408,7 +408,7 @@ describe("AddCardsSheet (add): the precon row", () => {
   const precon = () => screen.queryByRole("link", { name: `${copy.preconLead} ${copy.preconPress}` });
   const upload = () => screen.getByRole("link", { name: collectionEditCopy.head.update });
 
-  it("is absent unless the host turns it on, and the empty state is as shipped", () => {
+  it("is absent unless the host turns it on, and the empty state keeps its upload row", () => {
     mount();
     expect(precon()).toBeNull();
     expect(upload()).toBeInTheDocument();

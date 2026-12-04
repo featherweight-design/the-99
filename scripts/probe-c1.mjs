@@ -82,7 +82,7 @@ try {
       const m = await strip.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       check(m.scroll <= m.client, `${vp.label}: the strip does not scroll sideways (${JSON.stringify(m)})`);
       const widths = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-      if (widths.length >= 5) check(Math.max(...widths) - Math.min(...widths) <= 2, `${vp.label}: the five tabs are equal (${widths.join(",")})`);
+      check(widths.length === 5 && Math.max(...widths) - Math.min(...widths) <= 2, `${vp.label}: the five tabs are equal (${widths.join(",")})`);
       const add = page.locator('[data-testid="collection-add-phone"]:visible').first();
       const ab = await add.boundingBox();
       check(!!ab && ab.x >= 0 && ab.x + ab.width <= vp.width + 0.5 && ab.height >= 44, `${vp.label}: Add + sits inside the viewport at 44px (${JSON.stringify(ab)})`);
