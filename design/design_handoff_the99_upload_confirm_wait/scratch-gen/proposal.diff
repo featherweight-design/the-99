@@ -1,0 +1,549 @@
+diff --git a/src/app/collection/replace/summary/[uploadId]/page.tsx b/src/app/collection/replace/summary/[uploadId]/page.tsx
+index 715c0db..25c0c8c 100644
+--- a/src/app/collection/replace/summary/[uploadId]/page.tsx
++++ b/src/app/collection/replace/summary/[uploadId]/page.tsx
+@@ -16,7 +16,7 @@ import { isUuid } from "../../../../../lib/uuid";
+ import { resolveZone } from "../../../../../lib/zone/server";
+ import { formatDeckDate } from "../../../../../lib/decks/format";
+ import { Suspense } from "react";
+-import { CommandersLine } from "../../../../../components/collection/commanders-line";
++import { CommandersLine, CommandersLineView } from "../../../../../components/collection/commanders-line";
+ 
+ export default async function ImportSummaryPage({
+   params,
+@@ -44,7 +44,8 @@ export default async function ImportSummaryPage({
+   return (
+     <section>
+       <ArrivalsSummary
+-        commandersLine={firstImport ? <Suspense fallback={null}><CommandersLine userId={userId} /></Suspense> : null}
++        first={firstImport}
++        commandersLine={firstImport ? <Suspense fallback={<CommandersLineView count="counting" />}><CommandersLine userId={userId} /></Suspense> : null}
+         summary={view.summary}
+         contested={view.contested}
+         addedCopy
+diff --git a/src/components/collection/arrivals-summary.tsx b/src/components/collection/arrivals-summary.tsx
+index 0cc0e2d..20cd198 100644
+--- a/src/components/collection/arrivals-summary.tsx
++++ b/src/components/collection/arrivals-summary.tsx
+@@ -168,6 +168,7 @@ export function ArrivalsSummary({
+   sync = null,
+   mode = "replace",
+   commandersLine = null,
++  first = false,
+ }: {
+   /** Null when the receipt did not survive its write — renders the nothing-to-report state. */
+   summary: ArrivalsSummary | null;
+@@ -192,6 +193,8 @@ export function ArrivalsSummary({
+   mode?: "replace" | "add";
+   /** Landing PR 7b: the first import's commanders line (`CommandersLine`, in a Suspense), drawn under the stamp. */
+   commandersLine?: React.ReactNode;
++  /** Upload confirmation R1b: a first import (into an empty collection). Its step line and lede stop describing a replace. */
++  first?: boolean;
+ }) {
+   const add = mode === "add" && !sync;
+   const [showAllCleared, setShowAllCleared] = useState(false);
+@@ -234,7 +237,7 @@ export function ArrivalsSummary({
+     <div className="mx-auto w-full p-[20px_16px_28px] md:p-[28px_34px] max-w-[760px]">
+       {/* The flow's step line, which this page ends: mono 11px at 0.06em (was 0.16em, the old eyebrow). */}
+       <p className="font-mono text-[11px] uppercase tracking-[0.06em] m-0" style={{ color: "var(--fg-faint)" }}>
+-        {sync ? copy.summary.eyebrowSync : add ? copy.summary.eyebrowAdd : copy.summary.eyebrow}
++        {sync ? copy.summary.eyebrowSync : first ? copy.summary.eyebrowFirst : add ? copy.summary.eyebrowAdd : copy.summary.eyebrow}
+       </p>
+       {/* The page title at the swept scale (Settings' title): 22px, 28px from `md` (was 24 and 30). */}
+       <h1 className="font-display font-bold text-[22px] leading-[1.2] md:text-[28px] mt-[8px] mb-[8px]" style={{ color: "var(--fg)" }}>
+@@ -255,7 +258,9 @@ export function ArrivalsSummary({
+             false whenever anything is still owed — including a single deck short by two copies,
+             which is deliberately not a contested row because there is nobody to choose between.
+             That case takes the neutral sentence. */}
+-        {nothingToReport
++        {first && nothingToReport
++          ? copy.summary.ledeFirst
++          : nothingToReport
+           ? tokensOnly && sync ? copy.summary.ledeTokensOnly(sync.tokens)
+             // A LOST SYNC RECEIPT STATES NO DECK OUTCOME. Its empty sections are absence, not a
+             // record that nothing cleared or went back on the buy list: a Sync can commit and
+@@ -284,7 +289,7 @@ export function ArrivalsSummary({
+             and after, where a kept card did not move. What a Sync drops is a ZERO delta: a tokens-only
+             Sync already says its cards are as you left them, and one that moved only a printing, a
+             finish or a condition changed rows a copy count cannot see, so `0 cards differ` is not its. */}
+-        {nothingToReport && summary && (!sync || summary.arrived + summary.left > 0)
++        {!first && nothingToReport && summary && (!sync || summary.arrived + summary.left > 0)
+           ? ` · ${copy.summary.fileDelta(summary.arrived + summary.left)}` : ""}
+       </p>
+ 
+diff --git a/src/components/collection/commanders-line.tsx b/src/components/collection/commanders-line.tsx
+index e5e3b86..7260067 100644
+--- a/src/components/collection/commanders-line.tsx
++++ b/src/components/collection/commanders-line.tsx
+@@ -9,11 +9,32 @@ import { buildableCount } from "../../lib/recs/buildable";
+ import { getRankedList } from "../../lib/recs/ranked-list";
+ import { GhostButton } from "../ui/button";
+ 
+-export function CommandersLineView({ count }: { count: number }) {
++/**
++ * Upload confirmation R1b: the line draws at once, with its button. `counting` is the Suspense fallback: the same box at the
++ * same height, the status in the count's place and the 2px sweep along its foot, so the count lands in place. `null` (the read failed, or
++ * counted none) keeps the box and the button with a line that says where the button goes, so the receipt never shrinks.
++ */
++export function CommandersLineView({ count }: { count: number | "counting" | null }) {
++  const counting = count === "counting";
+   return (
+     <div data-commanders-line="" className="mt-[16px] flex flex-col gap-[12px] sm:flex-row sm:items-center">
+-      <p className="m-0 flex items-center gap-[10px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[12px] py-[10px] text-[13.5px] text-[color:var(--fg)]">
+-        {copy.summary.buildable(count)}
++      <p
++        role={counting ? "status" : undefined}
++        className={`relative m-0 flex min-h-[41px] items-center overflow-hidden sm:min-w-[330px] gap-[10px] rounded-[10px] border border-solid px-[12px] py-[10px] text-[13.5px] ${
++          typeof count === "number"
++            ? "border-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] text-[color:var(--fg)]"
++            : counting
++              ? "border-[color:color-mix(in_oklab,var(--accent)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_6%,transparent)] text-[color:var(--fg-muted)]"
++              : "border-[color:var(--border)] bg-[color:var(--surface)] text-[color:var(--fg-body)]"
++        }`}
++      >
++        {typeof count === "number" ? copy.summary.buildable(count) : counting ? copy.summary.counting : copy.summary.buildableUnknown}
++        {/* The card search's 2px sweep along the box's foot, as the credits return band runs it. */}
++        {counting ? (
++          <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[color:var(--border)]">
++            <i className="anim-search-progress block h-full w-[38%] translate-x-[70%] bg-[color:var(--accent)]" />
++          </span>
++        ) : null}
+       </p>
+       <GhostButton href="/commanders" className="min-h-[44px] self-start px-[18px] py-[9px] text-[13.5px]">{copy.summary.seeCommanders}</GhostButton>
+     </div>
+@@ -27,5 +48,5 @@ export async function CommandersLine({ userId }: { userId: string }) {
+   } catch {
+     count = null;
+   }
+-  return count !== null && count > 0 ? <CommandersLineView count={count} /> : null;
++  return <CommandersLineView count={count !== null && count > 0 ? count : null} />;
+ }
+diff --git a/src/components/collection/review-screen.tsx b/src/components/collection/review-screen.tsx
+index 7256c30..dc68439 100644
+--- a/src/components/collection/review-screen.tsx
++++ b/src/components/collection/review-screen.tsx
+@@ -124,10 +124,10 @@ export function ReviewScreen({
+           className="hidden md:block font-mono text-[11px] tracking-[0.06em]"
+           style={{ color: "var(--fg-faint)" }}
+         >
+-          {step} · {preview.filename} · {rows(preview.rowCount)}
++          {isInitialImport && !change ? importReviewCopy.review.stepFirst : step} · {preview.filename} · {rows(preview.rowCount)}
+         </p>
+         <h1 className={`hidden md:block mt-[10px]! ${FLOW_TITLE}`}>
+-          {mode === "add" ? e.reviewAdd : syncData ? sr.title : importReviewCopy.review.titleDesktop}
++          {mode === "add" ? e.reviewAdd : syncData ? sr.title : isInitialImport && !change ? importReviewCopy.review.titleFirst : importReviewCopy.review.titleDesktop}
+         </h1>
+ 
+         {failed ? (
+@@ -150,7 +150,11 @@ export function ReviewScreen({
+         {/* Collection refresh R2: a Replace with its comparison leads with ONE summary (what the collection becomes,
+             the four figures, what the file gave), not a banner, three mini stats and four tiles. Every other review
+             keeps the shipped summary. */}
+-        {change && mode === "replace" && !syncData ? (
++        {isInitialImport && !change ? (
++          // Upload confirmation R1: a first upload has nothing to compare, so the Replace summary's top half alone:
++          // the cards it starts the collection with, then what the file gave. No before → after, no four cells.
++          <FirstSummary matched={importCount} rowCount={preview.rowCount} skippedTotal={skippedTotal} />
++        ) : change && mode === "replace" && !syncData ? (
+           <ReplaceSummary
+             before={change.data.detail.copiesBefore}
+             after={change.data.detail.copiesAfter}
+@@ -582,6 +586,24 @@ function ReplaceSummary({ before, after, d, matched, rowCount, skippedTotal }: {
+   );
+ }
+ 
++/** Upload confirmation R1: a first upload's summary. The Replace summary's panel and its file line; the figure is the cards it starts with. */
++function FirstSummary({ matched, rowCount, skippedTotal }: { matched: number; rowCount: number; skippedTotal: number }) {
++  return (
++    <section aria-label={importReviewCopy.review.titleFirst} className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
++      <div className="p-[14px_14px_12px] md:flex md:items-baseline md:gap-[18px] md:p-[18px_20px_16px]">
++        <p className="m-0 flex items-baseline gap-[10px] leading-[1.15]">
++          <span className="font-mono text-[22px] font-semibold text-[color:var(--fg)] md:text-[28px]">{matched.toLocaleString("en-US")}</span>
++          <span className="text-[13.5px] text-[color:var(--fg-body)] md:text-[15px]">{importReviewCopy.review.firstFigure(matched)}</span>
++        </p>
++        <p className="m-0 mt-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)] md:mt-0 md:text-[12px]">
++          {rowCount.toLocaleString("en-US")} {importReviewCopy.review.rowsRead(rowCount)}
++          {skippedTotal > 0 ? <> · <span className="text-[color:var(--warning)]">{importReviewCopy.review.willBeSkipped(skippedTotal)}</span></> : null}
++        </p>
++      </div>
++    </section>
++  );
++}
++
+ function IssuesFoot({ skipped, onOpen }: { skipped: number; onOpen: () => void }) {
+   return (
+     <DeckBoxFoot className="flex-col items-stretch! gap-[10px]! md:flex-row md:items-center!">
+diff --git a/src/components/collection/upload-choice.tsx b/src/components/collection/upload-choice.tsx
+index 5e274bb..8059c6b 100644
+--- a/src/components/collection/upload-choice.tsx
++++ b/src/components/collection/upload-choice.tsx
+@@ -17,6 +17,7 @@ import type { SyncNext, SyncNote } from "./sync-choice-view";
+ import type { BuiltLeaving } from "../../lib/collection/built-leaving";
+ import { GhostButton, PrimaryButton } from "../ui/button";
+ import { ArrowLabel } from "../ui/chevron";
++import { Bar, failTitle, ProgressEdge, ReadFailedBox, type ReadFailure } from "./upload-reading";
+ import { FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+ 
+ export type ReplaceFacts = {
+@@ -110,7 +111,7 @@ function Card({
+   tabbable: boolean;
+   title: string;
+   body: string;
+-  figure: string;
++  figure: React.ReactNode;
+   /**
+    * Why the card cannot be picked. It stays drawn, dimmed and focusable (`aria-disabled`), and the
+    * reason takes the figure's place in a dashed box that describes the radio (C3).
+@@ -182,7 +183,7 @@ function Card({
+             {unavailable}
+           </span>
+         ) : (
+-          <span className="font-mono text-[13px] text-[color:var(--fg-muted)]">{figure}</span>
++          <span className="flex min-h-[19.5px] items-center font-mono text-[13px] text-[color:var(--fg-muted)]">{figure}</span>
+         )}
+         {children}
+       </div>
+@@ -309,6 +310,7 @@ export function UploadChoice({
+   onContinue,
+   onCancel,
+   framed = true,
++  reading,
+ }: {
+   filename: string;
+   rows: number;
+@@ -334,8 +336,17 @@ export function UploadChoice({
+   onCancel: () => void;
+   /** The step's own frame: a phone-sized box whose body scrolls above the foot. False draws it at its natural height, as About's specimen does, since an inert figure cannot be scrolled. */
+   framed?: boolean;
++  /**
++   * Upload confirmation R1: the step draws from the pick, before the server has read the file. `reading` (the file is
++   * being read: no row count yet) and `comparing` (rows read, the dry runs in flight) draw every figure as a bar and the
++   * status line under the lede; the cards can be picked, Continue is held. `failure` is a file the server could not read.
++   */
++  reading?: { stage: "reading" | "comparing" } | { failure: ReadFailure };
+ }) {
+   const c = collectionEditCopy.upload;
++  const stage = reading && "stage" in reading ? reading.stage : null;
++  const failure = reading && "failure" in reading ? reading.failure : null;
++  const bar = <Bar w={132} h={11} />;
+   const headingId = useId();
+   const pct = overlap.of > 0 ? Math.round((overlap.held / overlap.of) * 100) : 0;
+   const showOverlap = overlap.of > 0 && overlap.held / overlap.of >= ADD_OVERLAP_NOTE_AT;
+@@ -372,13 +383,16 @@ export function UploadChoice({
+     <section className={framed ? STEP_FRAME : "flex flex-col md:flex-1"}>
+       <div
+         {...(framed ? STEP_BODY_ARIA : {})}
+-        className={`flex-1 p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
++        className={`relative flex-1 p-[20px_16px] md:max-w-[1280px] md:p-[36px_56px_20px] ${framed ? `${STEP_BODY} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]` : ""}`}
+       >
++        {stage ? <ProgressEdge /> : null}
+         <p className="m-0 font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">
+-          {c.step(2, 4)} · {filename} · {importReviewCopy.review.rowsFigure(rows)}
++          {c.step(2, 4)} · {filename}{failure ? null : <> · {stage === "reading" ? <Bar w={64} h={9} /> : importReviewCopy.review.rowsFigure(rows)}</>}
+         </p>
+         <h1 id={headingId} className={`mt-[10px]! mb-[6px]! ${FLOW_TITLE}`}>
+-          {sync ? (
++          {failure ? (
++            failTitle(failure)
++          ) : sync ? (
+             // G10: with Sync drawn, one title at both widths.
+             c.choiceTitleSync
+           ) : (
+@@ -388,7 +402,15 @@ export function UploadChoice({
+             </>
+           )}
+         </h1>
+-        <p className={`m-0 text-[14px] text-[color:var(--fg-muted)] ${staleShown ? "mb-[18px]" : "mb-[24px]"}`}>{c.choiceLede}</p>
++        {failure ? (
++          <div className="mt-[16px] md:mt-[24px] md:max-w-[640px]">
++            <ReadFailedBox failure={failure} onChoose={() => {}} onPaste={() => {}} onRetry={() => {}} />
++          </div>
++        ) : <>
++        {/* While the server reads and compares, the status takes the lede's line, so nothing moves when it lands. */}
++        <p role={stage ? "status" : undefined} className={`m-0 text-[14px] text-[color:var(--fg-muted)] ${staleShown ? "mb-[18px]" : "mb-[24px]"}`}>
++          {stage === "reading" ? importReviewCopy.review.reading : stage === "comparing" ? c.preparing : c.choiceLede}
++        </p>
+         {staleShown && sync?.stale && since ? <StaleBanner stale={sync.stale} since={since} /> : null}
+         <div
+           role="radiogroup"
+@@ -402,11 +424,11 @@ export function UploadChoice({
+             tabbable={picked === "replace" || picked === null}
+             title={c.replaceTitle}
+             body={c.replaceBody}
+-            figure={c.after(replaceBefore, replaceAfter)}
++            figure={stage ? bar : c.after(replaceBefore, replaceAfter)}
+             unavailable={cardsOff}
+             onPick={() => onPick("replace")}
+           >
+-            {cardsOff ? null : <Warning facts={facts} />}
++            {cardsOff || stage ? null : <Warning facts={facts} />}
+           </Card>
+           <Card
+             mode="add"
+@@ -414,11 +436,11 @@ export function UploadChoice({
+             tabbable={picked === "add"}
+             title={c.addTitle}
+             body={c.addBody}
+-            figure={c.after(addBefore, addAfter)}
++            figure={stage ? bar : c.after(addBefore, addAfter)}
+             unavailable={cardsOff}
+             onPick={() => onPick("add")}
+           >
+-            {showOverlap && !cardsOff ? <Note text={c.overlapNote(pct)} /> : null}
++            {showOverlap && !cardsOff && !stage ? <Note text={c.overlapNote(pct)} /> : null}
+           </Card>
+           {sync ? (
+             <Card
+@@ -427,7 +449,7 @@ export function UploadChoice({
+               tabbable={picked === "sync"}
+               title={c.syncTitle}
+               body={c.syncBody}
+-              figure={syncFigure}
++              figure={stage ? bar : syncFigure}
+               unavailable={syncOff}
+               onPick={() => onPick("sync")}
+               moment
+@@ -447,12 +469,13 @@ export function UploadChoice({
+           </button>
+         ) : null}
+         {picked === "sync" && sync?.followUp && !syncOff ? <FollowUp followUp={sync.followUp} /> : null}
++        </>}
+       </div>
+       <ChoiceFoot
+         next={lead === "add" ? c.nextAdd : lead === "sync" && sync ? syncNextText(sync.next) : c.nextReplace}
+         continueLabel={lead === "add" ? c.continueAdd : lead === "sync" ? c.continueSync : c.continueReplace}
+         // A picked Sync continues once the pick's own dry run is in: its review is drawn from that read.
+-        continueDisabled={picked === null || (picked === "sync" && (sync?.figure == null || sync.figure === "failed"))}
++        continueDisabled={reading !== undefined || picked === null || (picked === "sync" && (sync?.figure == null || sync.figure === "failed"))}
+         onContinue={onContinue}
+         onCancel={onCancel}
+         framed={framed}
+diff --git a/src/components/collection/upload-reading.tsx b/src/components/collection/upload-reading.tsx
+new file mode 100644
+index 0000000..6438966
+--- /dev/null
++++ b/src/components/collection/upload-reading.tsx
+@@ -0,0 +1,162 @@
++"use client";
++// Upload confirmation R1 (2026-12-04): the step after the pick draws AT ONCE (never-wait, 3.12), from the one fact the
++// client has, the file's name, while the server reads the file and counts it. Its figures stand as skeleton bars
++// (`BAR`, breathing with `anim-skeleton`) and a status line runs the card search's 2px progress bar under it. The shapes
++// are the screen that lands, so nothing moves when the figures arrive. A file the server cannot read fails in place:
++// the step's title says so and one alert box gives the reason and the two ways on.
++
++import type { ReactNode } from "react";
++import { importReviewCopy } from "../../lib/copy/import-review";
++import { replaceCopy } from "../../lib/copy/replace";
++import { collectionEditCopy } from "../../lib/copy/collection-edit";
++import { refreshCopy } from "../../lib/copy/refresh";
++import { BAR } from "../ui/tile-skeleton";
++import { GhostButton, PrimaryButton } from "../ui/button";
++import { ArrowLabel } from "../ui/chevron";
++import { DeckBox, DeckBoxBand } from "../decks/deck-box";
++import { FLOW_HEAD, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
++
++/** Why the server could not read the file. `noColumn` and `notUtf8` are the shipped upload errors; `noCards` and `upload` are new. */
++export type ReadFailure =
++  | { kind: "noColumn"; column: "Name" | "Quantity"; app?: string }
++  | { kind: "notUtf8" }
++  | { kind: "noCards" }
++  | { kind: "upload" };
++
++/**
++ * The card search's 2px progress bar (S3), run along the top edge of the step body (its parent is `relative`), so it takes
++ * no room and nothing below it moves when the figures land. Still under reduced motion (the bar's own rule).
++ */
++export function ProgressEdge() {
++  return (
++    <div aria-hidden className="absolute inset-x-0 top-0 z-[1] h-[2px] overflow-hidden bg-[color:var(--border)]">
++      <div className="anim-search-progress h-full w-[38%] translate-x-[70%] bg-[color:var(--accent)]" />
++    </div>
++  );
++}
++
++/** The step's title on a failure: the upload's own, or the shipped `unreadable` for a file that arrived and could not be read. */
++export const failTitle = (f: ReadFailure) => (f.kind === "upload" ? importReviewCopy.errors.uploadFailedHead : importReviewCopy.errors.unreadable.replace(/\.$/, ""));
++
++/** One breathing bar. */
++export function Bar({ w, h = 12, className = "" }: { w: number | string; h?: number; className?: string }) {
++  return <span aria-hidden className={`anim-skeleton inline-block align-middle ${BAR} ${className}`} style={{ width: typeof w === "number" ? `${w}px` : w, height: h }} />;
++}
++
++const link = "inline cursor-pointer border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] underline underline-offset-[3px]";
++
++/** The failure's box: the shipped no-column alert (danger wash, bold line, body), with its two ways on under it. */
++export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure: ReadFailure; onChoose: () => void; onPaste: () => void; onRetry?: () => void }) {
++  const e = importReviewCopy.errors;
++  let title: string;
++  let body: ReactNode;
++  if (failure.kind === "noColumn") {
++    title = e.noColumn.title(failure.column);
++    body = <>{e.noColumn.before}<button type="button" className={link}>{e.noColumn.link}</button>{e.noColumn.after}</>;
++  } else if (failure.kind === "notUtf8") {
++    title = e.notUtf8Title;
++    body = e.notUtf8Body;
++  } else if (failure.kind === "noCards") {
++    title = e.noCards.title;
++    body = e.noCards.body;
++  } else {
++    title = e.uploadFailedTitle;
++    body = e.uploadFailedBody;
++  }
++  return (
++    <div
++      role="alert"
++      data-read-failed={failure.kind}
++      className="flex w-full flex-col gap-[6px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--danger)_60%,transparent)] bg-[color:color-mix(in_oklab,var(--danger)_8%,transparent)] p-[12px_14px_14px] md:p-[16px_18px_18px]"
++    >
++      <b className="font-sans text-[14px] font-semibold text-[color:var(--fg)] md:text-[15px]">{title}</b>
++      {failure.kind === "noColumn" && failure.app ? (
++        <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)]">
++          {e.fromApp.lead(failure.app)} <button type="button" className={link}>{e.fromApp.link(failure.app)}</button>
++        </p>
++      ) : null}
++      <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{body}</p>
++      <div className="mt-[8px] flex flex-col gap-[8px] sm:flex-row">
++        {failure.kind === "upload" && onRetry ? (
++          <PrimaryButton type="button" onClick={onRetry} className="h-[44px] px-[20px] text-[14px] sm:h-[38px]">{collectionEditCopy.upload.retry}</PrimaryButton>
++        ) : (
++          <PrimaryButton type="button" onClick={onChoose} className="h-[44px] px-[20px] text-[14px] sm:h-[38px]">{e.chooseAnother}</PrimaryButton>
++        )}
++        <GhostButton type="button" onClick={onPaste} className="h-[44px] px-[18px] text-[14px] font-normal sm:h-[38px]">{refreshCopy.firstRun.pasteList}</GhostButton>
++      </div>
++    </div>
++  );
++}
++
++/**
++ * A FIRST upload's review while the server reads the file, and its failure. The shipped review's frame: the phone's
++ * `Review import` header with the file, the desktop's step line and title, the first-upload summary panel with its
++ * figure and file line as bars, one issue box of skeleton rows, and the confirm bar with Continue held.
++ */
++export function FirstReviewReading({ filename, failure, onCancel }: { filename: string; failure?: ReadFailure; onCancel: () => void }) {
++  const r = importReviewCopy.review;
++  return (
++    <section className={STEP_FRAME}>
++      <div className={FLOW_HEAD}>
++        <span className={FLOW_HEAD_TITLE}>{r.titlePhone}</span>
++        <span className={FLOW_HEAD_ASIDE}>{filename}</span>
++      </div>
++      <div {...STEP_BODY_ARIA} className={`relative flex-1 p-[16px] md:mx-auto md:w-full md:max-w-[1280px] md:p-[36px_56px_20px] ${STEP_BODY}`}>
++        <p className="hidden md:block m-0 font-mono text-[11px] tracking-[0.06em] text-[color:var(--fg-faint)]">
++          {r.stepFirst} · {filename}
++        </p>
++        <h1 className={`hidden md:block mt-[10px]! ${FLOW_TITLE}`}>{failure ? failTitle(failure) : r.titleFirst}</h1>
++        {failure ? null : <ProgressEdge />}
++        {failure ? (
++          <div className="mt-[4px] md:mt-[24px] md:max-w-[640px]">
++            <ReadFailedBox failure={failure} onChoose={() => {}} onPaste={() => {}} onRetry={() => {}} />
++          </div>
++        ) : (
++          <>
++            {/* The first-upload summary panel: the figure as a bar, and the status in the file line's own slot, where the
++                rows read and skipped land. */}
++            <section className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
++              <div className="p-[14px_14px_12px] md:flex md:items-baseline md:gap-[18px] md:p-[18px_20px_16px]">
++                <p aria-hidden className="m-0 flex h-[25px] items-center gap-[10px] md:h-[32px]">
++                  <Bar w={64} h={20} className="md:h-[26px]! md:w-[84px]!" />
++                  <Bar w={170} h={12} className="md:w-[200px]!" />
++                </p>
++                <p role="status" className="m-0 mt-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)] md:mt-0 md:text-[12px]">{r.reading}</p>
++              </div>
++            </section>
++            {/* The two issue boxes, side by side from md as the review draws them, two rows each. */}
++            <div aria-hidden className="mt-[16px] grid grid-cols-1 gap-[22px] md:mt-[24px] md:grid-cols-2">
++              {[[150, [70, 52]], [120, [58, 66]]].map(([band, rowsW], b) => (
++                <DeckBox key={b} className="mt-0! w-full min-w-0 self-start md:mt-0!">
++                  <DeckBoxBand title={<Bar w={band as number} h={12} />} />
++                  <ul className="m-0 flex list-none flex-col p-0">
++                    {(rowsW as number[]).map((w, i) => (
++                      <li key={i} className="flex min-h-[58px] items-center gap-[12px] px-[14px] py-[8px] [border-top:1px_solid_var(--border)] first:[border-top:0] md:px-[16px]">
++                        <span className="flex min-w-0 flex-1 flex-col gap-[8px]"><Bar w={`${w}%`} h={11} /><Bar w={90} h={9} /></span>
++                        <Bar w={22} h={10} />
++                      </li>
++                    ))}
++                  </ul>
++                </DeckBox>
++              ))}
++            </div>
++          </>
++        )}
++      </div>
++      <div
++        className={`${STEP_FOOT} z-10 p-[12px_16px_14px] md:flex md:items-center md:gap-[20px] md:p-[16px_56px]`}
++        style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)" }}
++      >
++        <div className="mb-[10px] flex justify-center md:mb-0 md:justify-start">{failure ? <span className="h-[14px]" /> : <Bar w={200} h={11} />}</div>
++        <div className="flex gap-[10px] md:ml-auto md:flex-none md:gap-[12px]">
++          <GhostButton type="button" onClick={onCancel} className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal">
++            {replaceCopy.review.cancel}
++          </GhostButton>
++          <PrimaryButton type="button" disabled className="flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] disabled:opacity-60">
++            <ArrowLabel>{r.continueImport}</ArrowLabel>
++          </PrimaryButton>
++        </div>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/lib/copy/card-assignments.ts b/src/lib/copy/card-assignments.ts
+index 8212304..ca1f81d 100644
+--- a/src/lib/copy/card-assignments.ts
++++ b/src/lib/copy/card-assignments.ts
+@@ -244,6 +244,14 @@ export const cardAssignmentsCopy = {
+      */
+     buildable: (commanderCount: number) => `${commanderCount.toLocaleString("en-US")} ${commanderCount === 1 ? "commander" : "commanders"} you can build from your cards`,
+     seeCommanders: "See your commanders",
++    /** (new, for /copy-review) Upload confirmation R1b: the commanders line while the ranked list is read, in the count's own box. */
++    counting: "Counting the commanders you can build…",
++    /** (new, for /copy-review) The same box when the count fails or is zero: the button still goes, so the line says where. */
++    buildableUnknown: "See which commanders your cards can build",
++    /** (new, for /copy-review) A first import's step line: nothing was replaced. */
++    eyebrowFirst: "Collection added",
++    /** (new, for /copy-review) A first import's lede: no "Was 0", no old list, nothing your decks were waiting on. */
++    ledeFirst: "Your collection is in. Here’s what it can build.",
+   },
+ 
+   contested: {
+diff --git a/src/lib/copy/import-review.ts b/src/lib/copy/import-review.ts
+index 3876bea..91e27ac 100644
+--- a/src/lib/copy/import-review.ts
++++ b/src/lib/copy/import-review.ts
+@@ -10,6 +10,14 @@ export const importReviewCopy = {
+   review: {
+     titlePhone: "Review import",
+     titleDesktop: "Review before you replace",
++    /** (new, for /copy-review) A first upload has nothing to replace: the title echoes the page's own `Add your collection`. */
++    titleFirst: "Review your collection",
++    /** (new, for /copy-review) A first upload's step line: the upload, then this review, which confirms itself. */
++    stepFirst: "STEP 2 OF 2",
++    /** (new, for /copy-review) A first upload's figure, under the count: what the file starts. */
++    firstFigure: (cardCount: number) => (cardCount === 1 ? "card to start your collection" : "cards to start your collection"),
++    /** (new, for /copy-review) The status line while the server reads the file, from the pick. Then the shipped `Comparing with your collection…`. */
++    reading: "Reading your file…",
+     cardWord: (cardCount: number) => (cardCount === 1 ? "card" : "cards"),
+     readyPhone: (cardCount: number) => `${cardCount === 1 ? "card" : "cards"} matched & ready`,
+     readyDesktop: "matched to the Oracle database: ready to import",
+@@ -92,5 +100,22 @@ export const importReviewCopy = {
+     pasteUnreadable: "We couldn’t read that list.",
+     pasteUnreadableWhy: (reason: string) => `We couldn’t read that list: ${reason}`,
+     confirmFailed: "That didn’t go through. Try again.",
++    /** (new, for /copy-review) The not-UTF-8 failure's bold line, over the shipped `notUtf8` sentence. */
++    notUtf8Title: "This file isn’t a UTF-8 CSV",
++    /** (new, for /copy-review) The shipped `notUtf8` sentence's second half, under its first as the bold line. */
++    notUtf8Body: "Export it as CSV (UTF-8), or paste the list instead.",
++    /** (new, for /copy-review) A file that parsed to no card row at all: empty, or every line unreadable. */
++    noCards: {
++      title: "No cards in this file",
++      body: "Every row was empty or unreadable. Export your collection again, or paste the list instead.",
++    },
++    /** (new, for /copy-review) The upload itself failed (network, timeout): the shipped `uploadFailed` sentence under it. */
++    uploadFailedTitle: "That upload didn’t finish",
++    /** (new, for /copy-review) Under it: the write never started. */
++    uploadFailedBody: "Nothing in your collection changed. Check your connection and try again.",
++    /** (new, for /copy-review) The step's title when the upload itself failed (the parse failures take the shipped `unreadable`). */
++    uploadFailedHead: "We couldn’t upload that file",
++    /** (new here; ships on deck import) The failed step's way back to the picker. */
++    chooseAnother: "Choose another file",
+   },
+ } as const;
