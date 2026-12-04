@@ -1,5 +1,5 @@
 // Proves Who's playing offers the viewer's pods as "Play as a pod" chips (game start handoff, PR 4, board W1). On /play at
-// 390 (touch) and 1300 it checks: the fixture's Sunday league pod ("Rule 0 check") draws a chip inside the pod row; pressing
+// 390 (touch) and 1300 it checks: the fixture's "Sunday league" pod draws a chip inside the pod row; pressing
 // it sets aria-pressed, shows the note naming the pod, swaps the footer's Next to "Next: the table" and seats the pod's
 // friends on the tiles; pressing it again clears all three. It stops before Next, so it writes nothing and reruns on the
 // same seed. Fails on main, where the sheet draws no pod row.
@@ -14,7 +14,7 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLE
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(BASE)) throw new Error("PROBE_BASE must be a local dev server");
 const SHOTS = process.env.PROBE_SHOTS;
-const POD = "Rule 0 check";
+const POD = "Sunday league";
 const WIDTHS = [
   { label: "phone", width: 390, height: 844, touch: true },
   { label: "desktop", width: 1300, height: 900, touch: false },
