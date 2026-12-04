@@ -16,6 +16,7 @@ import { useMomentHold } from "../../lib/moments/hold";
 import { isUuid } from "../../lib/uuid";
 import { ArtLayer } from "../ui/art-layer";
 import { PRIMARY } from "../ui/button";
+import { SheetGrabber } from "../ui/sheet-grabber";
 
 /** The toast lasts this long, unless a revert is being decided or the reader holds it. R2 §D set eight seconds; #3570 cut it to
  *  five (the Undo stays reachable: hover and focus still stop the clock, and the close button ends it early). */
@@ -259,7 +260,7 @@ export function ToastFrame({
           onClick={(e) => e.stopPropagation()}
           className="anim-sheet-in-phone relative flex w-full flex-col gap-[18px] rounded-[16px_16px_0_0] bg-[color:var(--surface)] px-[18px] pb-[18px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:w-[520px] md:rounded-[14px] md:px-[24px] md:pb-[20px] md:pt-[24px] md:[border:1px_solid_var(--border-strong)] md:[box-shadow:var(--modal-shadow)]"
         >
-          <span aria-hidden className="mb-[2px] h-[4px] w-[36px] flex-none self-center rounded-[2px] bg-[color:var(--border-dashed)] md:hidden" />
+          <SheetGrabber className="pt-0" />
           <button
             type="button"
             aria-label={doneLabel}
