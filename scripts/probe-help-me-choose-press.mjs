@@ -1,15 +1,14 @@
-// probe:help-me-choose-press: pressing a Help me choose link from another page (Home, Friends) shows Help me
-// choose's loading screen AT the press, never leaving the old page up until the route is ready and then jumping (#3656).
+// probe:help-me-choose-press: pressing the Help me choose door from a page outside the Commanders place (/decks/new)
+// draws a loading screen before Help me choose arrives, within 1000ms of the press, never leaving the old page up until
+// the route is ready and then jumping (#3656). The route response is held 1500ms so the wait is long enough to see.
 //
-// In the page, from the press's pointerdown: the first frame where the loading screen is drawn, and the first
-// frame where the address is /commanders/choose. The loading screen must be drawn no later than the address
-// changes, and must be drawn at all. Needs a signed-in account (read-only: no write happens).
+// Dev has no loading-boundary prefetch, so this proves the overlay path (400ms) from outside the place, not the
+// at-press paint a production prefetch gives. Needs a signed-in account (read-only: no write happens).
 //
 //   PROBE_BASE=http://localhost:3000 node scripts/probe-help-me-choose-press.mjs
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
-import { PAGE } from "./lib/surface.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
