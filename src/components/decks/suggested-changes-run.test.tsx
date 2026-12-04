@@ -91,6 +91,7 @@ function setup(over: Partial<Props> = {}) {
 
 const pick = (name: string) => screen.getByRole("button", { name: `${sc.results.pick} Card ${name}` });
 const pickedBtn = (name: string) => screen.getByRole("button", { name: `${sc.results.picked} Card ${name}` });
+const done = () => document.querySelector('[data-testid="sc-done"]') as HTMLElement;
 const bar = () => document.querySelector("[data-sc-bar]") as HTMLElement;
 const apply = () => document.querySelector("[data-sc-apply]") as HTMLElement;
 const press = async (el: HTMLElement) => act(async () => { fireEvent.click(el); });
@@ -432,8 +433,8 @@ describe("the results", () => {
     const applied = (i: number) => (i < 3 ? { verdict: "accepted" as const, applySet: SET, picked: true } : {});
     const t = setup({ lines: [...adds(5, applied), ...cuts(5, applied)] });
     expect(document.querySelector("[data-sc-lead]")!.textContent).toBe(sc.run.appliedLead(3, 4));
-    expect(bar().textContent).toContain(sc.bar.applied);
-    expect(bar().textContent).toContain(sc.bar.appliedLine);
+    expect(done().textContent).toContain(sc.bar.applied);
+    expect(done().textContent).toContain(sc.bar.appliedLine);
     expect(screen.getByRole("article", { name: "Card a0" }).textContent).toContain(sc.results.added);
     expect(screen.getByRole("article", { name: "Card c0" }).textContent).toContain(sc.results.cut);
     expect(pick("a3").getAttribute("aria-disabled")).toBeNull();
@@ -759,7 +760,7 @@ describe("History: a run reopened from History", () => {
     expect(document.querySelectorAll("[data-sc-lead]")).toHaveLength(1);
     // No version known: one line at every width.
     expect(document.querySelector("[data-sc-lead-wide]")).toBeNull();
-    expect(bar().textContent).toContain(sc.bar.undo(6));
+    expect(done().textContent).toContain(sc.bar.undo(6));
     expect(pick("a3")).toBeTruthy();
     expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.applied(3));
     // The figure and its word are one inline box inside the chip's inline-flex, so the space between them stays.
