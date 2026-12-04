@@ -132,11 +132,13 @@ describe("CostStrip — the phone's collapsed row", () => {
     expect(row?.textContent).toMatch(/to finish · 193 of 214/);
   });
 
-  it("expands in place on tap, and the row it replaces is gone", () => {
-    render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
-    fireEvent.click(opener() as HTMLElement);
+  it("unfolds under the row on tap, and the row stays as the head (3.6)", () => {
+    const { container } = render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
+    const head = opener() as HTMLElement;
+    fireEvent.click(head);
     expect(opener()).toBeUndefined();
-    expect(closer()).toBeDefined();
+    expect(closer()).toBe(head);
+    expect(container.querySelector("[data-cost-fold]")?.className).toMatch(/grid-rows-\[1fr\]/);
     expect(screen.getByRole("link", { name: /Mana Pool Mass Entry/ })).toBeInTheDocument();
   });
 
@@ -213,37 +215,39 @@ describe("CostStrip — the phone's collapsed row", () => {
   it("leaves the desktop form open and uncloseable", () => {
     const { container } = render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
     for (const b of toggles()) expect(b.className).toMatch(/md:hidden/);
-    const full = container.querySelector("[data-set-cost] > div") as HTMLElement;
-    expect(full.className).toMatch(/md:flex/);
+    const fold = container.querySelector("[data-cost-fold]") as HTMLElement;
+    expect(fold.className).toMatch(/md:grid-rows-\[1fr\]/);
+    expect(fold.className).toMatch(/md:visible/);
   });
 });
 
-// Each toggle unmounts the other, so a reader who is not using a mouse has to be handed
-// to the control that now represents the same disclosure — in BOTH directions. Focus was
-// falling to the body on the way back.
-describe("CostStrip — focus survives the swap", () => {
-  const toggles = () => screen.getAllByRole("button")
-    .filter((b) => b.hasAttribute("data-set-cost-toggle"));
-  const opener = () => toggles().find((b) => b.getAttribute("aria-expanded") === "false");
-  const closer = () => toggles().find((b) => b.getAttribute("aria-expanded") === "true");
+// 3.6: one toggle for both directions, so a keyboard reader keeps their place: the control that
+// opened the fold is the control that closes it, and nothing takes focus on mount.
+describe("CostStrip: the one toggle", () => {
+  const toggle = () => screen.getAllByRole("button").find((b) => b.hasAttribute("data-set-cost-toggle")) as HTMLElement;
 
-  it("lands on the collapse control after expanding", () => {
+  it("is the same element open and closed, and names the way back when open", () => {
     render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
-    fireEvent.click(opener() as HTMLElement);
-    expect(document.activeElement).toBe(closer());
+    const head = toggle();
+    fireEvent.click(head);
+    expect(toggle()).toBe(head);
+    expect(head.getAttribute("aria-label")).toBe(setPageCopy.cost.collapseAria);
+    fireEvent.click(head);
+    expect(toggle()).toBe(head);
+    expect(head.getAttribute("aria-label")).toMatch(/Show the full cost/);
   });
 
-  it("and back on the expand control after collapsing", () => {
-    render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
-    fireEvent.click(opener() as HTMLElement);
-    fireEvent.click(closer() as HTMLElement);
-    expect(document.activeElement).toBe(opener());
-  });
-
-  // The first render must not steal focus from wherever the reader actually is.
   it("takes no focus on mount", () => {
     render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("keeps the folded content out of the tab order until it opens", () => {
+    const { container } = render(<CostStrip cost={cost()} href="https://manapool.com/x" />);
+    const fold = container.querySelector("[data-cost-fold]") as HTMLElement;
+    expect(fold.className).toMatch(/(^|\s)invisible(\s|$)/);
+    fireEvent.click(toggle());
+    expect(fold.className).not.toMatch(/(^|\s)invisible(\s|$)/);
   });
 });
 
@@ -301,19 +305,6 @@ describe("CostStrip — the accessible name with no send link", () => {
     );
     expect(container.textContent).toContain(setPageCopy.cost.send(99));
     expect(container.textContent).not.toContain(setPageCopy.cost.cart(1, 1));
-  });
-
-  it("keeps the phone's close control where the open control was (H15)", () => {
-    const { container } = render(<CostStrip cost={cost()} href="https://manapool.com/add-deck?x=1" />);
-    fireEvent.click(container.querySelector("[data-set-cost-toggle]")!);
-    const close = container.querySelector("[data-set-cost-toggle]") as HTMLElement;
-    expect(close.getAttribute("aria-expanded")).toBe("true");
-    // Pinned to the strip's top right, not wrapped to a full-width row at its foot.
-    expect(close.className).toMatch(/absolute right-0 top-0/);
-    expect(close.className).not.toMatch(/w-full/);
-    // The open chevron ends at the same 12px inset the closed one does.
-    expect(close.className).toMatch(/justify-end pr-\[12px\]/);
-    expect((container.querySelector("[data-set-cost]") as HTMLElement).className).toMatch(/\brelative\b/);
   });
 
   // What H15 removed is the PUSH: `ml-auto` drove the button to the right edge, alone on its

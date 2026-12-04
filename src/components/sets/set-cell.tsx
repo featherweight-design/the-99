@@ -132,7 +132,7 @@ export function SetCell({
             className="art-lift h-full w-full object-cover"
             style={cell.owned
               ? { opacity: 1 }
-              : { opacity: 0.28, "--art-base": "saturate(.55)" } as CSSProperties}
+              : { opacity: 0.5, "--art-base": "saturate(.7)" } as CSSProperties /* 3.6: from .28 / .55, so a missing card reads as the card it is */}
           />
         ) : null}
 

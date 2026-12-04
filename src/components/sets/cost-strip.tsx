@@ -10,7 +10,7 @@
 // ONE COUNT. The result line, this button's label and this sentence's denominator are
 // three readings of the same filtered-cell computation, passed in rather than recomputed.
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { formatCents } from "../../lib/decks/price";
 import { setPageCopy } from "../../lib/copy/set-collections";
 import type { CostToComplete } from "../../lib/sets/cost";
@@ -62,22 +62,6 @@ export function CostStrip({
   const history = store.id === "manapool";
   const absent = history ? cost.absentCount : 0;
   const noFigure = history ? cost.inconclusiveCount : cost.absentCount + cost.inconclusiveCount;
-  /**
-   * Which toggle to focus after the swap. Each of the two unmounts the other, so without
-   * this a keyboard reader who opens the strip — or closes it again — is left on the body
-   * rather than on the control that now represents the same disclosure.
-   *
-   * A ref rather than an effect on `expanded`: the very first render must not steal focus
-   * from wherever the reader actually is.
-   */
-  const focusToggle = useRef(false);
-  const takeFocus = (node: HTMLButtonElement | null) => {
-    if (node !== null && focusToggle.current) {
-      focusToggle.current = false;
-      node.focus();
-    }
-  };
-
   // Three cases, and only the middle one is "no price". Nothing missing is a real zero.
   // Missing cards that cannot be costed is unavailable pricing, and $0.00 there would read
   // as a set that costs nothing to finish.
@@ -101,26 +85,26 @@ export function CostStrip({
       className="relative rounded-[10px]"
       style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}
     >
-      {/* The phone's collapsed row. `md:hidden` and unmounted above it rather than styled
+      {/* The phone's disclosure head. `md:hidden` and unmounted above it rather than styled
           away, because it is a BUTTON: left in the tree at desktop it would be a second
-          control with the same job, reachable by keyboard and invisible. */}
-      {!expanded ? (
-        <button
-          type="button"
-          ref={takeFocus}
-          data-set-cost-toggle
-          onClick={() => {
-            focusToggle.current = true;
-            setExpanded(true);
-          }}
-          aria-expanded={false}
-          aria-label={setPageCopy.cost.expandAria(
-            `${total} ${(scope === "extras"
-              ? setPageCopy.cost.collapsedTailExtras
-              : setPageCopy.cost.collapsedTail)(cost.pricedCount, cost.missingCount)}`,
-            caveats,
-            href !== null,
-          )}
+          control with the same job, reachable by keyboard and invisible.
+          3.6: the row stays as the head and the full form unfolds under it (grid rows 0fr to 1fr, 220ms ease-out, the
+          chevron turning with it), rather than the row being swapped out in one frame. One button for both
+          directions, so a keyboard reader never loses their place. */}
+      <button
+        type="button"
+        data-set-cost-toggle
+        onClick={() => setExpanded((e) => !e)}
+        aria-expanded={expanded}
+        aria-label={expanded
+          ? setPageCopy.cost.collapseAria
+          : setPageCopy.cost.expandAria(
+              `${total} ${(scope === "extras"
+                ? setPageCopy.cost.collapsedTailExtras
+                : setPageCopy.cost.collapsedTail)(cost.pricedCount, cost.missingCount)}`,
+              caveats,
+              href !== null,
+            )}
           className="flex h-[44px] w-full items-center gap-[8px] px-[12px] text-left md:hidden"
         >
           <span className="flex min-w-0 flex-1 items-baseline gap-[6px] font-mono text-[12px]">
@@ -140,21 +124,23 @@ export function CostStrip({
           ) : null}
           {/* The app's chevron size (H15 raised it from 11px, where it read as punctuation; bug
               batch 2026-10-12 set every chevron to one size, 13px). */}
-          <Chevron kind="disclosure" className="shrink-0" style={{ color: "var(--fg-muted)" }} />
+          <Chevron kind="disclosure" open={expanded} className="shrink-0 motion-safe:transition-transform motion-safe:duration-[220ms]" style={{ color: "var(--fg-muted)" }} />
         </button>
-      ) : null}
 
-      {/* The full form. Always mounted at desktop; on the phone it replaces the row above
-          on tap, in place. */}
+      {/* The full form. Always open at desktop; on the phone it unfolds under the row above. Collapsed it is
+          `invisible` (after the fold finishes), so its link and buttons leave the tab order. */}
+      <div data-cost-fold className={`grid motion-safe:transition-[grid-template-rows,opacity,visibility] motion-safe:duration-[220ms] motion-safe:ease-out ${expanded ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"} md:visible md:grid-rows-[1fr] md:opacity-100`}>
+      <div className="min-h-0 overflow-hidden">
       <div
-        className={`${expanded ? "flex" : "hidden"} md:flex flex-wrap items-center
-                    gap-x-[14px] gap-y-[8px] py-[10px] pl-[12px] pr-[44px] md:pr-[12px]`}
+        className={`flex flex-wrap items-center
+                    gap-x-[14px] gap-y-[8px] py-[10px] pl-[12px] pr-[12px] max-md:[border-top:1px_solid_var(--border)]`}
       >
       <span className="flex min-w-0 flex-col">
-        <span className="font-mono text-[10px] tracking-[0.08em]" style={{ color: "var(--fg-faint)" }}>
+        {/* 3.6: on the phone the head row already says the figure and its gap, so the fold holds only what it adds. */}
+        <span className="font-mono text-[10px] tracking-[0.08em] max-md:hidden" style={{ color: "var(--fg-faint)" }}>
           {scope === "extras" ? setPageCopy.cost.labelExtras : setPageCopy.cost.label}
         </span>
-        <span className="flex flex-wrap items-baseline gap-[8px]">
+        <span className="flex flex-wrap items-baseline gap-[8px] max-md:hidden">
           <span className="font-mono text-[19px]" style={{ color: "var(--accent-text)" }}>
             {total}
           </span>
@@ -214,31 +200,8 @@ export function CostStrip({
         {setPageCopy.cost.send(sending)}
       </a>
       ) : null}
-
-      {/* The way back, phone only — the desktop form has never been closable and does not
-          become so. Rendered inside the expanded block so it leaves with it. */}
-      {expanded ? (
-        <button
-          type="button"
-          ref={takeFocus}
-          data-set-cost-toggle
-          onClick={() => {
-            focusToggle.current = true;
-            setExpanded(false);
-          }}
-          aria-expanded
-          aria-label={setPageCopy.cost.collapseAria}
-          // Pinned where the collapsed row's chevron was (H15): it used to wrap to a full-width
-          // row at the strip's foot, so the control that opened the strip moved the moment
-          // it was pressed. The block above reserves its 44px.
-          // The glyph sits at the chevron's own x, not centred in the 44px target: it ends at the
-          // collapsed row's 12px padding, so the open chevron ends there too.
-          className="absolute right-0 top-0 flex h-[44px] w-[44px] items-center justify-end pr-[12px]
-                     font-mono text-[color:var(--fg-muted)] md:hidden"
-        >
-          <Chevron kind="disclosure" open />
-        </button>
-      ) : null}
+      </div>
+      </div>
       </div>
     </div>
   );
