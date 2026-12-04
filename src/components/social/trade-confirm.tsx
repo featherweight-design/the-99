@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { PendingReporter } from "../shell/pending-reporter";
 import { SteadyLabel } from "../ui/steady-label";
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from "../../app/friends/trade-actions";
@@ -219,7 +220,7 @@ function ReceiptToast({ receipt, onUndo, onDone }: { receipt: Receipt; onUndo: (
         receipt.phase === "saved" || receipt.phase === "undoing" ? (
           <button type="button" data-testid="trade-confirm-undo" disabled={receipt.phase === "undoing"} onClick={onUndo} className={btn}>{t.undo}</button>
         ) : failed ? (
-          <Link href="/collection/history" data-testid="trade-confirm-history" className={`${btn} inline-flex items-center`}>{t.history}</Link>
+          <Link href="/collection/history" data-testid="trade-confirm-history" className={`${btn} inline-flex items-center`}>{t.history}<PendingReporter href="/collection/history" /></Link>
         ) : null
       }
     />

@@ -292,7 +292,10 @@ export const tradeCopy = {
     failedBody: "Nothing changed. Try again.",
     /** The receipt toast. A part drops at zero. */
     saved: (added: number, removed: number) =>
-      `Saved. ${[added > 0 ? `${added} added` : "", removed > 0 ? `${removed} removed` : ""].filter(Boolean).join(", ") || "Nothing to change"}.`,
+      added > 0 && removed > 0 ? `Saved. ${added} added, ${removed} removed.`
+        : added > 0 ? `Saved. ${added} added.`
+        : removed > 0 ? `Saved. ${removed} removed.`
+        : "Saved. Nothing to change.",
     which: (f: Name) => personText`Trade with ${f}`,
     skipped: (names: readonly string[]) => (names.length === 1 ? `${names[0]} skipped: it’s not in your collection.` : `${names.length} cards skipped: they’re not in your collection.`),
     /** A removal that fell back to another copy of the card, since the one the friend saw is gone. */
