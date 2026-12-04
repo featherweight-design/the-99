@@ -8,11 +8,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 
-const { E2E_AUDIT_USER_EMAIL: EMAIL, E2E_AUDIT_USER_PASSWORD: PASSWORD } = requireEnv([
-  "E2E_AUDIT_USER_EMAIL",
-  "E2E_AUDIT_USER_PASSWORD",
-  "CLERK_SECRET_KEY",
-]);
+const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3002";
 
 const VIEWPORTS = [
@@ -32,10 +28,10 @@ async function signIn(page) {
   await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30_000 });
 
   const failure = await page.evaluate(
-    async ([email, password]) => {
+    async ([email]) => {
       try {
         const signIn = window.Clerk.client.signIn;
-        let attempt = await signIn.create({ identifier: email, password });
+        let attempt = await signIn.create({ identifier: email });
         if (attempt.status === "needs_first_factor" || attempt.status === "needs_client_trust") {
           const factor = attempt.supportedFirstFactors?.find((f) => f.strategy === "email_code");
           await signIn.prepareFirstFactor({
@@ -51,7 +47,7 @@ async function signIn(page) {
         return error?.errors?.[0]?.longMessage ?? String(error);
       }
     },
-    [EMAIL, PASSWORD],
+    [EMAIL],
   );
   if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
 }
