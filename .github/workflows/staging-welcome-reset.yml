@@ -27,10 +27,12 @@ jobs:
   reset:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Dispatch from main only: a branch dispatch would run that branch's code with the staging secrets.
+    if: github.ref == 'refs/heads/main'
     environment: catalog-staging
     defaults:
       run:
-        shell: bash
+        shell: bash -eo pipefail {0}
     env:
       DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
       CLERK_SECRET_KEY: ${{ secrets.STAGING_CLERK_SECRET_KEY }}

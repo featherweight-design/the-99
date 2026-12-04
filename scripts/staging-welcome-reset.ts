@@ -8,7 +8,8 @@
 //   runs 30 days from this reset (an account older than 30 days would otherwise get `expired`), and with the welcome switches
 //   read as on: this is a deliberate staging write, not a sign-up.
 // - An account that already holds a welcome lot refuses before anything is deleted (one lot per account ever): nothing changes.
-//   If the grant does not go through after the claim was cleared, the claim is put back.
+//   If no claim row matches the account's address under the supplied key it refuses too (a wrong key must not report success).
+//   If the grant does not go through, or throws, after the claim was cleared, the claim is put back.
 // - Refuses any database whose own `neon.branch_id` is not staging, before any Clerk read or write. Prints counts and
 //   reasons only: never an id, an address or a hash.
 //
@@ -21,6 +22,7 @@ import { db } from "../src/db";
 import { creditGrants, socialProfiles, welcomeEmailClaims } from "../src/db/schema";
 import { hashKey } from "../src/lib/analytics/funnel-events";
 import { primaryVerifiedEmail, welcomeEmailHash } from "../src/lib/payments/canonical-email";
+import { lockSenderIn } from "../src/lib/invites/send";
 import { grantWelcome } from "../src/lib/payments/welcome";
 import { clerkPage } from "./lib/welcome-claims-backfill.mjs";
 import { parsePublicId, stagingOnly } from "./lib/staging-welcome-reset.mjs";
@@ -56,19 +58,32 @@ async function main() {
   const emailHash = email ? welcomeEmailHash(email, keys) : null;
   if (!emailHash) refuse("the account has no verified primary address to key a claim on");
 
+  // Under the account's own lock (the one `grantWelcome` takes), so a webhook grant cannot slip in between the held check
+  // and the delete.
   const cleared = await db.transaction(async (tx) => {
+    await lockSenderIn(tx, userId);
     const [held] = await tx.select({ id: creditGrants.id }).from(creditGrants)
       .where(and(eq(creditGrants.userId, userId), eq(creditGrants.source, "welcome")));
-    if (held) return null;
+    if (held) return "held" as const;
     return (await tx.delete(welcomeEmailClaims).where(eq(welcomeEmailClaims.emailHash, emailHash)).returning({ h: welcomeEmailClaims.emailHash })).length;
   });
-  if (cleared === null) refuse("the account already holds its welcome lot (one per account ever): nothing was changed");
+  if (cleared === "held") refuse("the account already holds its welcome lot (one per account ever): nothing was changed");
+  // A normal account has its claim, so none matching means the claim key is not staging's (or the account was never claimed):
+  // granting on a hash nothing else uses would leave the real claim in place and report success.
+  if (cleared === 0) refuse("no claim row matched this account's address under the supplied key: check STAGING_CLAIM_KEY. Nothing was changed");
   console.log(`claim rows cleared          ${cleared}`);
 
-  const result = await grantWelcome(userId, new Date(), SWITCHES_ON, emailHash);
+  const putBack = () => db.insert(welcomeEmailClaims).values({ emailHash }).onConflictDoNothing();
+  let result: Awaited<ReturnType<typeof grantWelcome>>;
+  try {
+    result = await grantWelcome(userId, new Date(), SWITCHES_ON, emailHash);
+  } catch (e) {
+    await putBack();
+    throw e;
+  }
   if (!result.granted) {
-    if (cleared > 0) await db.insert(welcomeEmailClaims).values({ emailHash }).onConflictDoNothing();
-    console.log(`welcome lot granted         no (${result.reason}); the claim was put back`);
+    await putBack();
+    console.log(`welcome lot granted         no (${result.reason}); the claim row was put back`);
     process.exit(1);
   }
   console.log("welcome lot granted         yes (30 days from now)");
