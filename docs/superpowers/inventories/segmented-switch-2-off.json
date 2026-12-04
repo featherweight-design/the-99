@@ -23,7 +23,7 @@
           "settle": 400
         },
         {
-          "scrollTo": "[role=tablist][data-toolbar-group]",
+          "scrollTo": "[role=tablist][data-pinned-toolbar-group]",
           "settle": 500
         }
       ]

@@ -15,10 +15,8 @@ const provenance: ProvenanceForm = { behind: false, when: "Monday" };
 const summary: PriceSummary = { totalCents: 1240, pricedCopies: 6, totalCopies: 8 };
 
 const props = {
-  allCount: 42,
   shoppingCount: 8,
   grouping: "type" as const,
-  onFilterChange: () => {},
   onGroupingChange: () => {},
   view: "list" as const,
   onViewChange: () => {},
@@ -220,13 +218,12 @@ describe("LockModeButton", () => {
 // R4 D1: the All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`), so the toolbar draws no
 // tablist of its own and only the open panel's provenance line.
 describe("GroupToggle without the switch", () => {
-  it("draws no tablist and no data-toolbar-group, whatever the panels", () => {
-    const { container } = render(
+  it("draws no tablist, whatever the panels", () => {
+    render(
       <GroupToggle {...props} filter="all" stats={{ open: false, onChange: vi.fn() }} notes={{ open: false, count: 2, onChange: vi.fn() }} />,
     );
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
-    expect(container.querySelector("[data-toolbar-group]")).toBeNull();
   });
 });
 

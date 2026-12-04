@@ -2119,7 +2119,7 @@ export function BuilderShell({
               onViewChange={changeView}
               anchor={{ view: "tuning", ref: tuningTabRef, describedBy: tuningTabDescribedBy }}
               targets={DECK_TOUR_TARGETS}
-              // 8.1: the toolbar's well mirrors into the pinned bar once the toolbar itself has scrolled under it.
+              // 8.1: the deck panel's switch lives in the tab bar, always drawn on the deck tab (R4 D1).
               pinned={pinnedWell}
             />
 

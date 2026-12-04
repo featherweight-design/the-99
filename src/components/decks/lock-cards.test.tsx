@@ -126,10 +126,8 @@ describe("LockMark", () => {
 // ── The toolbar ────────────────────────────────────────────────────────────────
 
 const toolbar = {
-  allCount: 42,
   shoppingCount: 8,
   grouping: "type" as const,
-  onFilterChange: () => {},
   onGroupingChange: () => {},
   view: "list" as const,
   onViewChange: () => {},

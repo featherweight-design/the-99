@@ -11,7 +11,7 @@
         {
           "goto": "/decks/${STATS_DECK}",
           "wait": "[role=tablist]",
-          "scrollTo": "[data-toolbar-group]",
+          "scrollTo": "[data-pinned-toolbar-group]",
           "settle": 1500
         }
       ]

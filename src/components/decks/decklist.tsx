@@ -733,11 +733,9 @@ export function Decklist({
       <div className="flex flex-col">
         <GroupToggle
           key="deck-bar"
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -762,11 +760,9 @@ export function Decklist({
       <div className="flex flex-col">
         <GroupToggle
           key="deck-bar"
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -996,11 +992,9 @@ export function Decklist({
         <div className="flex flex-col">
           <GroupToggle
             key="deck-bar"
-            allCount={built}
             shoppingCount={shoppingCount}
             filter={filter}
             grouping={grouping}
-            onFilterChange={onFilterChange}
             onGroupingChange={onGroupingChange}
             view={view}
             onViewChange={chooseView}
@@ -1094,11 +1088,9 @@ export function Decklist({
         {commanderBox}
         <GroupToggle
           key="deck-bar"
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -1253,11 +1245,9 @@ export function Decklist({
       {/* Toggle bar */}
       <GroupToggle
         key="deck-bar"
-        allCount={built}
         shoppingCount={shoppingCount}
         filter={filter}
         grouping={grouping}
-        onFilterChange={onFilterChange}
         onGroupingChange={onGroupingChange}
         view={view}
         onViewChange={chooseView}

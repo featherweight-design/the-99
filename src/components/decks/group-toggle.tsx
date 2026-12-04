@@ -1,7 +1,7 @@
 "use client";
 
-// Group Toggle — the deck toolbar: the panel switch (All · Shopping, and Stats · Notes when the caller passes them) and the
-// By type / By role grouping switch, both `SegmentedSwitch`.
+// Group Toggle — the deck toolbar: the By type / By role grouping switch, sort, the view well and the act cluster, plus the
+// open panel's provenance line. The All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`, R4 D1).
 // §Decklist Group Toggle (design table).
 
 import { useState, type ReactNode } from "react";
@@ -73,13 +73,11 @@ export const DECK_VIEWS: readonly [ViewToggleOption<DeckView>, ViewToggleOption<
 export type AutoControls = { onClear: () => void; onKeepAll: () => void };
 
 type GroupToggleProps = {
-  allCount: number;
   shoppingCount: number;
   filter: "all" | "shopping";
   grouping: "type" | "role";
-  onFilterChange: (f: "all" | "shopping") => void;
   onGroupingChange: (g: "type" | "role") => void;
-  /** Both required, not optional: the well is part of the bar from here on, and
+  /** Both required, not optional: the well is part of the toolbar from here on, and
    *  an optional pair would let a caller drop the control with no signal. */
   view: DeckView;
   onViewChange: (v: DeckView) => void;
@@ -199,8 +197,8 @@ export function GroupToggle({
   // list of things to buy, and there is nothing on it to lock from here. A locked row keeps its
   // mark there; setting or clearing a lock happens only in the mode, in the All view.
   const lockAvailable = onLockModeChange !== undefined && filter === "all";
-  // Cluster 2 and the hairline share this gate (addendum F3, delta 1). Lock cards alone is reason
-  // enough for both; with the switch off it reduces to the gate they had before.
+  // The act cluster's gate (addendum F3, delta 1): Lock cards alone is reason enough to draw it; with the switch off it
+  // reduces to the gate it had before.
   // With a Stats or Notes segment, the phone toolbar is three explicit rows (All/Shopping/Stats; Lock
   // cards + view well; grouping + sort), built with `order` and full-width breaks instead of
   // relying on incidental wrapping. Cluster 3 turns into `contents` so its parts can be ordered
@@ -240,16 +238,7 @@ export function GroupToggle({
         {!panelOpen && (
         <>
 
-        {/* Spacer: pushes the group pills right — from `md:` only. Below it the
-            CLUSTER grows instead (see its own note), and two growing children
-            split the free space between them: at 700px that left the sort 40px
-            short of the right edge with a hole beside it, rather than the well
-            sitting flush. Only one of the two may grow at a time.
-
-            HIDDEN below `md:`, not merely un-grown: a zero-width span is still
-            a flex item, so the row's `gap-[7px]` would reserve 7px on each side
-            of it — a 14px hole between the pills and the cluster, and one more
-            item for the wrap to reason about. */}
+        {/* The phone's row break between the act row and the reading rows: hidden from `md:`, where one flex line holds both. */}
         {phoneRows && <span className="order-1 h-0 basis-full md:hidden" aria-hidden />}
 
         {/* The auto-lifecycle cluster — Keep all, Clear all auto.
@@ -270,7 +259,7 @@ export function GroupToggle({
                passes that object whether or not there is anything to act on, so
                testing it kept an empty wrapper (and the row's gap) in the
                toolbar at every count of zero. The same predicate as the
-               hairline, for the same reason.
+               act cluster's gate, for the same reason.
                The wrapper also takes its CONTENTS' breakpoint, exactly as
                `clear-auto.tsx` makes its own. Below `md:`
                the draft note is hidden and a zero-count auto cluster renders
@@ -314,17 +303,8 @@ export function GroupToggle({
             child for the same reason cluster 2 is one: three loose children got
             away with it at seven controls and do not at eight, and the failure
             is the view well alone on a fourth line at 390px. */}
-        {/* The hairline divides ACTING ON the cards from READING them, and sort
-            is on the reading side — so it sits in front of this cluster rather
-            than past it, which is the opposite of the chassis' hairline (that
-            one says "not a filter").
-            A SEPARATOR, NOT A CHILD, which is a rule about what it may never
-            do: with nothing on its left it renders nothing. Its own condition
-            rather than cluster 2's, because that cluster is drawn whenever a
-            note or the controls exist while `ClearAutoButton` can still return
-            an empty wrapper at zero — a rule dividing nothing from something is
-            just a stray mark and a 10px gap. And nothing at phone either, where
-            there is no room for it. */}
+        {/* From `md:` the spacer takes the free width between the act cluster and the reading cluster (R4 D2): the only separator,
+            so there is no hairline and no width band. Hidden below `md:`, where a zero-width item would still cost a row gap. */}
         <span className="hidden md:block md:flex-1" aria-hidden />
         {/* A `div`, not a `span`: this cluster holds `FilterPanel`, whose root
             is a block element, and `<span><div/></span>` is invalid markup that
