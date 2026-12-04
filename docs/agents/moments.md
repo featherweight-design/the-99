@@ -17,8 +17,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   counter and `useMomentHold` (the desktop account popover, every `ToastFrame`), and the DOM, where any drawn
   `aria-modal`, `role="dialog"` or `role="menu"` counts, since many surfaces lock nothing; a covered control is looked
   at again each second. A toast hold (`useMomentHold(active, "toast")`, counted as `toasts`) only stops a moment ARRIVING: a bubble already showing stays through it
-  (walkthrough 12.10). Any other hold (a popover, a tooltip, a menu) still closes a showing bubble. A press dismisses; on touch only the tap does, never the pointerdown that starts a scroll. A bubble the reader closes
-  is spent at once, one the page tears down only after a second on screen, through `spendMomentAction`, which re-checks
+  (walkthrough 12.10). Any other hold (a popover, a tooltip, a menu) still closes a showing bubble. A bubble stays up for `DWELL_MS` (`lib/moments/dwell.ts`, 6 s, loading-states R1): inside it only its own ✕, Esc or a press of its own control closes it, and a stray press elsewhere does not; past it a press elsewhere dismisses (on touch only the tap does, never the pointerdown that starts a scroll). A partial scroll keeps it: the observer arrives at 60% visible and tears down only when the control is wholly off screen. No bubble arrives while the Analysis skeleton or a first press shows (`useMomentHold(…, "toast")` in `builder-shell.tsx`). A bubble the reader closes
+  is spent at once, one the page tears down only after `DWELL_MS` on screen, through `spendMomentAction`, which re-checks
   the id is live for the reader. Every moment is spoken once through the provider's one polite live region. A control can be a FALLBACK
   for its moment (`useMomentAnchor`'s `fallback`), which counts only while no other control of that moment is registered:
   the Analysis tab stands in for `Proposed cuts →` and `balance mana →` when they are not drawn. M11's condition (a game

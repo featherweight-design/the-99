@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { usePathname } from "next/navigation";
 import { spendMomentAction } from "../../app/moments-actions";
 import { overPageCount, subscribeOverPage } from "../../lib/moments/hold";
+import { DWELL_MS } from "../../lib/moments/dwell";
 import { pickMoment, type MomentId } from "../../lib/moments/registry";
 import { claimVisit, peekVisit, releaseClaim, takeVisit, touchVisit, withVisitLock, VISIT_KEY } from "../../lib/moments/visit";
 import { MomentBubble } from "./moment-bubble";
@@ -22,16 +23,16 @@ export { useMomentAnchor, useSuppressMoment, useYieldMoment } from "./moments-co
  * arrives while anything is open over the page (`lib/moments/hold.ts`), except a control inside the topmost open modal
  * (M8, M9 in card details).
  *
- * Spent (G5): a bubble the reader closes (✕, Esc, a press of the control or elsewhere) is spent at once; one torn down
- * by the page (the control scrolled out, a surface opened over it, the page left) is spent only once it has been on
- * screen for `SPENT_AFTER_MS`. Spending takes the visit in every tab (`lib/moments/visit.ts`) and writes the id to the
+ * Spent (G5, loading-states R1 dwell): a bubble the reader closes (✕, Esc, a press of its control) is spent at once. A
+ * press elsewhere closes it only once it has been on screen `DWELL_MS`, which is time to read four lines. One torn down
+ * by the page (the control scrolled fully out, a surface opened over it, the page left) is spent only once it has been
+ * on screen for `DWELL_MS`; before that it is owed again, on this visit if its control comes back. Spending takes the visit in every tab (`lib/moments/visit.ts`) and writes the id to the
  * account through `spendMomentAction`.
  */
 /** The channel every tab hears a spend on. */
 const SPENT_CHANNEL = "the99.moments.spent";
 
 export const ARRIVE_MS = 600;
-export const SPENT_AFTER_MS = 1000;
 /** How long a failed spend waits before it is written again. */
 const PERSIST_RETRY_MS = 15_000;
 /** `--motion-exit-quick`. */
@@ -166,14 +167,14 @@ export function MomentsProvider({
     persist(id);
   }, [persist, broadcast]);
 
-  /** Closes the bubble. `byReader` spends it at once; a teardown spends it only past `SPENT_AFTER_MS`. */
+  /** Closes the bubble. `byReader` spends it at once; a teardown spends it only past `DWELL_MS`. */
   const close = useCallback(
     (byReader: boolean) => {
       const s = showingRef.current;
       if (s === null) return;
       if (spendTimer.current !== null) window.clearTimeout(spendTimer.current);
       spendTimer.current = null;
-      if (byReader || Date.now() - s.since >= SPENT_AFTER_MS) spend(s.id);
+      if (byReader || Date.now() - s.since >= DWELL_MS) spend(s.id);
       // Torn down unspent: give the visit back to every tab.
       else void withVisitLock(() => releaseClaim(TAB_ID));
       showingRef.current = null;
@@ -198,7 +199,7 @@ export function MomentsProvider({
       spendTimer.current = window.setTimeout(() => {
         spendTimer.current = null;
         spend(id);
-      }, SPENT_AFTER_MS);
+      }, DWELL_MS);
     },
     [spend],
   );
@@ -324,14 +325,16 @@ export function MomentsProvider({
       (entries) => {
         for (const e of entries) {
           for (const reg of byEl.current.get(e.target) ?? []) {
-            if (e.isIntersecting) visible.current.add(reg);
+            // Arriving still needs 60% on screen (the zero threshold also reports a sliver, which only a teardown reads).
+            if (e.isIntersecting && !(e.intersectionRatio < 0.6)) visible.current.add(reg);
             else visible.current.delete(reg);
           }
+          // Leaving: only a control wholly off screen tears its bubble down (a partial scroll keeps it, riding along).
           if (!e.isIntersecting && showingRef.current?.el === e.target) close(false);
         }
         arm();
       },
-      { threshold: 0.6 },
+      { threshold: [0, 0.6] },
     );
     for (const el of byEl.current.keys()) observer.current.observe(el);
     return () => {
@@ -421,7 +424,7 @@ export function MomentsProvider({
         broadcast(id);
         persist(id);
       }
-      // Closed as a teardown, not as the reader's close: under `SPENT_AFTER_MS` the claim goes back (the id is already
+      // Closed as a teardown, not as the reader's close: under `DWELL_MS` the claim goes back (the id is already
       // spent, so the moment never returns); past it the timer has already spent the id and taken the visit, which
       // stays taken.
       const closed = showingRef.current?.id === id;
@@ -467,6 +470,7 @@ export function MomentsProvider({
           anchor={showing.el}
           copy={showing.copy}
           place={showing.place}
+          since={showing.since}
           onDismiss={() => close(true)}
         />
       )}

@@ -48,7 +48,7 @@ export function BusyEdge({ busy }: { busy: boolean }) {
       className="anim-pending-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
     >
       <span className="pending-track absolute inset-x-0 bottom-0 overflow-hidden">
-        <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--fg-muted)]" />
+        <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--busy-ink)]" />
       </span>
     </span>
   );

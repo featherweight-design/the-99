@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useState } from "react";
-import { ARRIVE_MS, MomentsProvider, SPENT_AFTER_MS, useMomentAnchor, useSuppressMoment } from "./moments-provider";
+import { DWELL_MS } from "../../lib/moments/dwell";
+import { ARRIVE_MS, MomentsProvider, useMomentAnchor, useSuppressMoment } from "./moments-provider";
 import { HALO_ATTR, TargetsProvider, useTargets, type Targets } from "../discovery/targets-provider";
 import { useMomentHold } from "../../lib/moments/hold";
 import { claimVisit, takeVisit, VISIT_KEY } from "../../lib/moments/visit";
@@ -36,9 +37,9 @@ async function advance(ms: number) {
   });
 }
 
-function onScreen(name: string, isIntersecting = true) {
+function onScreen(name: string, isIntersecting = true, intersectionRatio = isIntersecting ? 1 : 0) {
   const el = screen.getByRole("button", { name });
-  act(() => notify!([{ target: el, isIntersecting }]));
+  act(() => notify!([{ target: el, isIntersecting, intersectionRatio } as never]));
 }
 
 function Control({
@@ -151,7 +152,7 @@ describe("MomentsProvider", () => {
     expect(document.querySelector("[aria-live=polite]")!.textContent).toBe("Stats opens Stats.");
   });
 
-  it("is spent after a second on screen, which takes the visit in every tab", async () => {
+  it("is spent after its dwell on screen, which takes the visit in every tab", async () => {
     render(
       <MomentsProvider live={LIVE} spent={[]}>
         <Control id="lineup" name="Stats" />
@@ -159,7 +160,7 @@ describe("MomentsProvider", () => {
     );
     onScreen("Stats");
     await advance(ARRIVE_MS);
-    await advance(SPENT_AFTER_MS);
+    await advance(DWELL_MS);
     expect(spendMomentAction).toHaveBeenCalledWith("lineup");
     expect(JSON.parse(window.localStorage.getItem(VISIT_KEY)!).taken).toBe(true);
   });
@@ -190,6 +191,51 @@ describe("MomentsProvider", () => {
     expect(spendMomentAction).toHaveBeenCalledWith("lineup");
     expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
     expect(screen.getByRole("button", { name: "Stats" }).hasAttribute("data-moment-halo")).toBe(false);
+  });
+
+  it("ignores a stray press elsewhere inside its dwell, and closes on one past it", async () => {
+    render(
+      <MomentsProvider live={LIVE} spent={[]}>
+        <Control id="lineup" name="Stats" />
+      </MomentsProvider>,
+    );
+    onScreen("Stats");
+    await advance(ARRIVE_MS);
+    await advance(DWELL_MS - 1000);
+    fireEvent.pointerDown(window);
+    fireEvent.click(document.body);
+    expect(screen.getByRole("note", { name: "Stats, a tip" })).toBeTruthy();
+    await advance(1000);
+    fireEvent.pointerDown(window);
+    fireEvent.click(document.body);
+    expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
+    expect(spendMomentAction).toHaveBeenCalledWith("lineup");
+  });
+
+  it("closes on its own X inside its dwell", async () => {
+    render(
+      <MomentsProvider live={LIVE} spent={[]}>
+        <Control id="lineup" name="Stats" />
+      </MomentsProvider>,
+    );
+    onScreen("Stats");
+    await advance(ARRIVE_MS);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
+  });
+
+  it("keeps the bubble through a partial scroll and drops it once its control is wholly off screen", async () => {
+    render(
+      <MomentsProvider live={LIVE} spent={[]}>
+        <Control id="lineup" name="Stats" />
+      </MomentsProvider>,
+    );
+    onScreen("Stats");
+    await advance(ARRIVE_MS);
+    onScreen("Stats", true, 0.3);
+    expect(screen.getByRole("note", { name: "Stats, a tip" })).toBeTruthy();
+    onScreen("Stats", false);
+    expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
   });
 
   it("closes on Esc", async () => {
@@ -264,20 +310,20 @@ describe("MomentsProvider", () => {
     }
   });
 
-  it("is not spent when the page tears it down inside a second, and the visit stays free", async () => {
+  it("is not spent when the page tears it down inside its dwell, and the visit stays free", async () => {
     const { rerender } = render(
       <MomentsProvider live={LIVE} spent={[]}>
         <Control id="lineup" name="Stats" />
       </MomentsProvider>,
     );
     onScreen("Stats");
-    await advance(ARRIVE_MS + SPENT_AFTER_MS / 2);
+    await advance(ARRIVE_MS + DWELL_MS / 2);
     rerender(
       <MomentsProvider live={LIVE} spent={[]}>
         <Control id="lineup" name="Stats" eligible={false} />
       </MomentsProvider>,
     );
-    await advance(SPENT_AFTER_MS);
+    await advance(DWELL_MS);
     expect(spendMomentAction).not.toHaveBeenCalled();
     expect(JSON.parse(window.localStorage.getItem(VISIT_KEY)!).taken).toBe(false);
   });
@@ -443,7 +489,7 @@ describe("MomentsProvider", () => {
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    await advance(SPENT_AFTER_MS);
+    await advance(DWELL_MS);
     expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
     expect(spendMomentAction).not.toHaveBeenCalled();
     hidden.mockRestore();
@@ -606,7 +652,7 @@ describe("suppressMoment (the landing, discovery R2 E11)", () => {
     );
     onScreen("Stats");
     await advance(ARRIVE_MS);
-    await advance(SPENT_AFTER_MS);
+    await advance(DWELL_MS);
     expect(spendMomentAction).toHaveBeenCalledTimes(1);
     expect(visitTaken()).toBe(true);
     act(() => suppressNow!("lineup"));

@@ -1123,6 +1123,7 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 /* The pulse starts at its peak rather than its trough (escalation correction 6). */
 .anim-pending-pip { animation: dots 1.2s ease-in-out -320ms infinite; }
 .anim-pending-sweep { animation: pending-sweep 900ms linear -260ms infinite; }
+:root { --busy-ink: color-mix(in oklab, currentColor 70%, transparent); }
 .pending-track { height: 1.5px; }
 /* A 1.5px strip has no whole device pixel to land on at 1x and smears there, so it is drawn at
    2px up to 1.5dppx (escalation correction 8). At 2x it is exactly 3 device pixels; at other
@@ -1139,7 +1140,9 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
    button that draws `BusyEdge` itself is skipped, so no button draws two. */
 button[aria-busy="true"]:not(:has([data-busy-edge])),
 [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
-  background-image: linear-gradient(var(--fg-muted), var(--fg-muted));
+  /* The strip's ink is the button's own label ink, mixed down (loading-states R1, S1): --fg-muted on a dark button as
+     before, and a dark strip a primary's cream face can show (the flat --fg-muted all but vanished there, 1.6:1). */
+  background-image: linear-gradient(var(--busy-ink), var(--busy-ink));
   background-repeat: no-repeat;
   --busy-edge-h: 1.5px;
   background-size: 40% var(--busy-edge-h);

@@ -30,7 +30,7 @@ export const MomentsContext = createContext<Ctx | null>(null);
 
 /**
  * Closes whatever bubble is showing without spending it, so its moment returns on a later visit (d9 as Hugh's proxy,
- * 2026-10-17: a landing's halo is the one guide on screen). A bubble past its `SPENT_AFTER_MS` was already spent by
+ * 2026-10-17: a landing's halo is the one guide on screen). A bubble past its `DWELL_MS` was already spent by
  * R1's own rule, as seen. Outside the provider it does nothing.
  */
 export function useYieldMoment(): () => () => void {

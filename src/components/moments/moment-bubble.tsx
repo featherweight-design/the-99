@@ -6,6 +6,7 @@ import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 import { momentsCopy, type MomentCopy } from "../../lib/copy/moments";
 import { visibleFocusables } from "../../lib/a11y/dialog";
 import { TOUCH_HIT } from "../ui/touch-hit";
+import { DWELL_MS } from "../../lib/moments/dwell";
 
 /**
  * A moment's bubble (handoff Q1; property table `design-tables/discovery.md`, "Moment bubble"). A labelled, non-modal
@@ -84,6 +85,7 @@ export function MomentBubble({
   copy,
   place = "below",
   leaving = false,
+  since = 0,
   onDismiss,
 }: {
   id: string;
@@ -91,6 +93,8 @@ export function MomentBubble({
   copy: MomentCopy;
   place?: MomentPlace;
   leaving?: boolean;
+  /** When it arrived: a press elsewhere closes it only past `DWELL_MS` (loading-states R1). */
+  since?: number;
   onDismiss: () => void;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -211,7 +215,10 @@ export function MomentBubble({
     // the bubble rides along under a scrolling finger (it is re-placed on every scroll) instead of vanishing at once.
     const onPress = (e: Event) => {
       if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
-      if (ref.current && !ref.current.contains(e.target as Node)) onDismiss();
+      if (!ref.current || ref.current.contains(e.target as Node)) return;
+      // Its own control always closes it (the reader is using the tool); anywhere else only past the dwell, so a stray
+      // tap or the press that ends a scroll never takes it before it can be read (walkthrough 12.10).
+      if (anchor.contains(e.target as Node) || Date.now() - since >= DWELL_MS) onDismiss();
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onPress, true);
@@ -221,7 +228,7 @@ export function MomentBubble({
       window.removeEventListener("pointerdown", onPress, true);
       window.removeEventListener("click", onPress, true);
     };
-  }, [anchor, backToControl, container, leaving, onDismiss]);
+  }, [anchor, backToControl, container, leaving, onDismiss, since]);
 
   const shown = entered && !leaving && spot !== null;
   const nib =
@@ -270,7 +277,7 @@ export function MomentBubble({
           />
         )}
         <span aria-hidden="true" className="mt-[7px] inline-block h-[6px] w-[6px] shrink-0 rotate-45 bg-[color:var(--accent)]" />
-        <p className="m-0 line-clamp-3 min-w-0 flex-1 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:text-[13px]">
+        <p className="m-0 line-clamp-4 min-w-0 flex-1 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:text-[13px]">
           <span className="font-semibold text-[color:var(--fg)]">{copy.tool}</span> {copy.line}
         </p>
         <button
@@ -285,7 +292,7 @@ export function MomentBubble({
             onDismiss();
             if (keyboard) backToControl();
           }}
-          className={`${TOUCH_HIT} -mt-[4px] flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[14px] leading-none text-[color:var(--fg-faint)] md:text-[13px] hover:text-[color:var(--fg)]`}
+          className={`${TOUCH_HIT} -mt-[4px] flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[14px] leading-none text-[color:var(--fg-muted)] md:text-[13px] hover:text-[color:var(--fg)]`}
         >
           ✕
         </button>

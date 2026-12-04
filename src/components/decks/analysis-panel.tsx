@@ -8,7 +8,6 @@ import { synopsisCopy } from "../../lib/copy/synopsis";
 import { shownReading, type ProfileState } from "./deck-profile-state";
 import { AnalysisBanner } from "./analysis-banner";
 import { AnalysisEmpty } from "./analysis-empty";
-import { AnalysisRing } from "./analysis-ring";
 import { BracketClimb } from "./bracket-climb";
 import type { DeclarationControl } from "./declaration";
 import { FindingsBlock } from "./findings-block";
@@ -20,6 +19,7 @@ import type { FindingArt } from "./receipt-modal";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import type { DeckProfile } from "../../lib/profile/types";
 import { VerdictBlock } from "./verdict-block";
+import { AnalysisSkeleton } from "./analysis-skeleton";
 
 /**
  * The Analysis tab's body (Analysis tab handoff §2): before a first reading, one empty state; with
@@ -147,11 +147,15 @@ export function AnalysisPanel({
   // staging walk, 2026-09-25: nothing may pop in once the tab has painted). One tree in both
   // phases, so revealing it keeps every read that already landed rather than remounting.
   const gated = opening !== "off";
+  // An overview paints with this reading: the skeleton leads its left column with the overview's box.
+  const overviewExpected = Boolean(overview) || overviewReady || hold === "writing" || Boolean(pressNote?.analyze);
   return (
     <>
     {gated ? (
       <div className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
-        <OpeningLoader drawn={opening === "loader"} />
+        {/* The opening (loading-states R1): the loaded tab's own boxes at their loaded sizes, so nothing moves when the
+            reading lands. Under 150ms (`wait`) the same boxes draw with nothing in the ring's place. */}
+        <AnalysisSkeleton overview={overviewExpected} opening={opening} status={opening === "loader" ? deckAnalysisCopy.panel.opening : ""} />
       </div>
     ) : null}
     <div hidden={gated} className="flex flex-col gap-[22px] px-[16px] pt-[18px] pb-[32px] md:gap-[28px] md:px-[30px] md:pt-6 md:pb-10">
@@ -190,9 +194,18 @@ export function AnalysisPanel({
           />
         </div>
       ) : null}
-      {!held || behind ? (hold || state.kind === "idle" || state.kind === "loading" || state.kind === "failed" || state.kind === "illegal" ? (
+      {/* A FIRST PRESS (loading-states R1): the tab moves first, to the shape it will land at, rather than holding the empty
+          state's explainer under a ring. The press's own headings step in the bracket box: reading, then writing. */}
+      {(!held || behind) && (hold || state.kind === "loading") ? (
+        <AnalysisSkeleton
+          overview={overviewExpected}
+          status={hold === "writing" ? deckAnalysisCopy.panel.writing.heading : deckAnalysisCopy.panel.loading.heading}
+          body={hold === "writing" ? deckAnalysisCopy.panel.writing.body : deckAnalysisCopy.panel.loading.body}
+        />
+      ) : null}
+      {!held || behind ? (hold || state.kind === "loading" ? null : state.kind === "idle" || state.kind === "failed" || state.kind === "illegal" ? (
         <AnalysisEmpty
-          phase={hold || state.kind === "loading" ? "loading" : state.kind === "failed" ? "failed" : "idle"}
+          phase={state.kind === "failed" ? "failed" : "idle"}
           stage={hold === "writing" ? "writing" : "reading"}
           onRequest={onRequest}
           blocked={blocked}
@@ -304,27 +317,3 @@ function Verdict({
 
 const EMPTY_ART: FindingArt = new Map();
 
-/**
- * The opening loader (§8, 8a): the same ring the empty state draws while it reads, waving, and
- * `Loading…` under it (Hugh, 2026-10-11: one loading picture across the tab, not a second row of
- * marks). It holds a 320 / 420px block from the first frame, so the tab does not jump, and is
- * empty until drawn.
- */
-function OpeningLoader({ drawn }: { drawn: boolean }) {
-  return (
-    <div
-      role="status"
-      data-opening-loader={drawn ? "drawn" : "waiting"}
-      className="flex min-h-[320px] flex-col items-center justify-center gap-[12px] md:min-h-[420px] md:gap-[14px]"
-    >
-      {drawn ? (
-        <>
-          <AnalysisRing busy testId="opening-ring" />
-          <span className="font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)] md:text-[11px]">
-            {deckAnalysisCopy.panel.opening}
-          </span>
-        </>
-      ) : null}
-    </div>
-  );
-}

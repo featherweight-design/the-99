@@ -1256,6 +1256,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   deck's reading before each width and restores it in a `finally` (`profile-hold.mjs`). Point it at
   `local-dev`, **never production**.
 
+- `pnpm probe:loading-states` presses the first Analyze on a never-analyzed whole deck at 390x844 (motion
+  on and reduced) and 1300x900 (loading-states handoff A4 and F1-F4). A per-frame sampler installed before
+  the press records the page's scroll, the tab row's top, whether `analysis-skeleton` or `analysis-empty` is
+  drawn and whether the tab panel holds focus. It asserts the skeleton is drawn at once and never beside the
+  empty state, that a phone press with the tab row scrolled off brings the row back to 8px clear of the top and
+  only upward, that focus lands on the panel, that reduced motion lands in one jump, and that a press with the row
+  already on screen moves nothing. `assertModelStandIn` refuses a live model; the reading the press writes is deleted
+  after each walk. `local-dev` or a scratch branch, **never staging or production**.
+
 - `pnpm probe:analysis-load-order` reads the Analysis tab's FIRST PAINT at 1300x900 and 390x844,
   on a deck with versions, a stored analysis and a written overview (Hugh's staging walk,
   2026-09-25). A sampler installed before the tab is pressed reads every part in one

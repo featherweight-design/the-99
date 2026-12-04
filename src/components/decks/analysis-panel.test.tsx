@@ -28,6 +28,8 @@ const panel = (state: ProfileState, extra: Extra = {}) => (
   </CardDetailProvider>
 );
 const draw = (state: ProfileState, extra: Extra = {}) => render(panel(state, extra));
+/** The panel's own live region: the skeleton's status line is its own (the press's heading), not the settle announcement. */
+const announcer = () => screen.getAllByRole("status").find((el) => !el.closest("[data-testid='analysis-skeleton']"))!;
 const reading = (over: Partial<{ fresh: boolean; versionNumber: number | null }> = {}) =>
   ({ profile: deckProfile(), analyzedAt: AT, fresh: true, versionNumber: null, ...over });
 const ready = (over: Partial<{ fresh: boolean; versionNumber: number | null }> = {}): ProfileState =>
@@ -64,17 +66,15 @@ describe("AnalysisPanel", () => {
     expect(empty.textContent).not.toMatch(/two seconds/);
   });
 
-  // 2b: the ring lights 1 to 5 in turn, the heading is the live region, and Analyze holds still.
-  it("reads with the ring animating and Analyze disabled in place", () => {
+  // 2b (loading-states R1): a first press moves to the skeleton at once. The ring lights 1 to 5 in turn in the bracket
+  // box, the press's heading is its live line, and the empty state's explainer and Analyze are gone.
+  it("reads in the skeleton, the ring animating, with the empty state gone", () => {
     draw({ kind: "loading", held: null });
-    const empty = screen.getByTestId("analysis-empty");
-    expect(within(empty).getByRole("heading", { name: copy.loading.heading }).getAttribute("aria-live")).toBe("polite");
-    const waves = [...empty.querySelectorAll<HTMLElement>(".anim-at-wave")];
+    const skeleton = screen.getByTestId("analysis-skeleton");
+    expect(screen.queryByTestId("analysis-empty")).toBeNull();
+    expect(within(skeleton).getByRole("status").textContent).toContain(copy.loading.heading);
+    const waves = [...within(skeleton).getByTestId("skeleton-ring").querySelectorAll<HTMLElement>(".anim-at-wave")];
     expect(waves.map((w) => w.style.animationDelay)).toEqual(["0s", "0.16s", "0.32s", "0.48s", "0.64s"]);
-    const button = within(empty).getByRole("button", { name: copy.idle.cta });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(button);
-    expect(onRequest).not.toHaveBeenCalled();
     // NO COUNT: `loadProfileHead` reads whatever the draft holds.
     expect(copy.loading.heading).not.toMatch(/\d/);
   });
@@ -131,15 +131,15 @@ describe("AnalysisPanel", () => {
   // §E: said once when a press settles, and never for a stored reading painted on open.
   it("announces a reading when a press settles, and not when one is shown on open", () => {
     const { rerender } = draw({ kind: "loading", held: null });
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(announcer().textContent).toBe("");
     rerender(panel(ready()));
-    expect(screen.getByRole("status").textContent).toBe(copy.settled("Exhibition or Core"));
+    expect(announcer().textContent).toBe(copy.settled("Exhibition or Core"));
   });
 
   it("does not announce a reading already there when the tab opens", () => {
     const { rerender } = draw({ kind: "idle" });
     rerender(panel(ready()));
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(announcer().textContent).toBe("");
   });
 
   // ─── The lifecycle (2i, 2d, ruling 1) ─────────────────────────────────────────────────────────
@@ -181,9 +181,9 @@ describe("AnalysisPanel", () => {
   // write, its heading naming the stage, and paints the verdict only when the shell lets go.
   it("holds a first press's loader through the write, naming the stage", () => {
     const { rerender } = draw({ kind: "loading", held: null }, { hold: "reading" });
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(copy.loading.heading);
+    expect(within(screen.getByTestId("analysis-skeleton")).getByRole("status").textContent).toContain(copy.loading.heading);
     rerender(panel(ready(), { hold: "writing" }));
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(copy.writing.heading);
+    expect(within(screen.getByTestId("analysis-skeleton")).getByRole("status").textContent).toContain(copy.writing.heading);
     expect(screen.queryByRole("region", { name: deckAnalysisCopy.verdict.heading })).toBeNull();
     rerender(panel(ready(), { hold: null, overviewReady: true }));
     expect(screen.getByRole("region", { name: deckAnalysisCopy.verdict.heading })).toBeInTheDocument();
@@ -299,19 +299,20 @@ describe("AnalysisPanel", () => {
       const { container } = opening("wait");
       const loader = container.querySelector("[data-opening-loader]")!;
       expect(loader).toHaveAttribute("data-opening-loader", "waiting");
-      expect(loader.textContent).toBe("");
+      // The boxes hold their sizes with no ring and no line.
+      expect(within(loader as HTMLElement).queryByTestId("opening-ring")).toBeNull();
+      expect(within(loader as HTMLElement).getByRole("status").textContent).toBe("");
       // Mounted behind the loader so its reads can run, and drawn nowhere.
       expect(screen.getByTestId("analysis-empty")).not.toBeVisible();
     });
 
-    it("draws the reading ring and the word, and nothing else", () => {
+    it("draws the reading ring and the word in the bracket box", () => {
       const { container } = opening("loader");
       const loader = container.querySelector("[data-opening-loader]")!;
-      expect(loader).toHaveAttribute("role", "status");
+      expect(within(loader as HTMLElement).getByRole("status")).toHaveTextContent(copy.opening);
       // The same ring the empty state waves while it reads: five marks, each on the wave.
       const ring = within(loader as HTMLElement).getByTestId("opening-ring");
       expect(ring.querySelectorAll(".anim-at-wave")).toHaveLength(5);
-      expect(loader).toHaveTextContent(copy.opening);
       expect(screen.getByTestId("analysis-empty")).not.toBeVisible();
       expect(screen.getByTestId("analysis-ring")).not.toBeVisible();
     });
