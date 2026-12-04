@@ -251,6 +251,21 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
     expect(input(signInCopy.passwordLabel).getAttribute("aria-describedby")).toBe(`${LINE_ID} ${STRENGTH_ID}`);
   });
 
+  it("Q2: a password holding the invited email is refused before Clerk is asked, with the common guide failed", async () => {
+    await makeWith("Sam", "Sam@Example.com-1");
+    expect(alert()).toBe(signInCopy.hasEmail);
+    expect(s.create).not.toHaveBeenCalled();
+    expect(input(signInCopy.passwordLabel).getAttribute("aria-invalid")).toBe("true");
+    expect(document.querySelector("[data-guide=common] [data-mark]")?.getAttribute("data-mark")).toBe("fail");
+  });
+
+  it("Q4: Clerk's too-long refusal reads its own line and keeps the fields", async () => {
+    s.create.mockResolvedValue({ error: refusal(["form_password_length_too_long"]) });
+    await makeWith("Sam", "a long password");
+    await waitFor(() => expect(alert()).toBe(signInCopy.tooLong));
+    expect(input(signInCopy.passwordLabel).value).toBe("a long password");
+  });
+
   it.each([
     [["form_password_not_strong_enough"], signInCopy.tooWeak],
     [["form_password_pwned"], signInCopy.breached],

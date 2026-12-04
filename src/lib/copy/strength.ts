@@ -17,6 +17,10 @@ export const strengthCopy = {
   /** Screen readers: read after each guide, since the round mark is drawn and not read. */
   guideDone: ", done",
   guideNotYet: ", not yet",
+  /** Screen readers: the third guide while the estimator loads. */
+  guideChecking: ", checking",
+  /** Screen readers: the guide a refusal names, after the press. */
+  guideFailed: ", not met",
   /** Screen readers: one polite line when the word or the count changes, once typing pauses. */
   announce: (word: string, met: number) => `${word}. ${met} of 3 done.`,
   /** The same line under 8 characters, where the meter has no word. */

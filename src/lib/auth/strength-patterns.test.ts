@@ -12,6 +12,14 @@ describe("hasRecentYear", () => {
 describe("hasDate", () => {
   it.each([["x12/05/1994"], ["4/7/12"], ["a1205b"], ["120594"], ["1994-12-05"], ["4712"]])("finds %s", (pw) => expect(hasDate(pw)).toBe(true));
   it.each([["Kq#7mzpa"], ["#47x"], ["0000"], ["123"], ["99/99/99"]])("not %s", (pw) => expect(hasDate(pw)).toBe(false));
+  // 1.5: four digits inside a longer random password are not a date the guide is about.
+  it.each([["Kx4729!mRtQw"], ["mJ7$4829vKp"], ["Gh6&2931xYn"], ["random-9473-pass"]])("a bare four-digit run does not hold %s", (pw) => expect(hasDate(pw)).toBe(false));
+  // The half-the-password boundary: a bare 4-digit run at exactly half still holds, one digit more of the rest does not.
+  it("a bare run holds at exactly half the password and not below it", () => {
+    expect(hasDate("ab4712cd")).toBe(true);
+    expect(hasDate("ab4712cde")).toBe(false);
+  });
+  it.each([["Kx120594mRtQw"], ["Kx4/7/12mRtQw"]])("a longer or separated date still holds %s", (pw) => expect(hasDate(pw)).toBe(true));
 });
 
 describe("hasPlayerWord", () => {

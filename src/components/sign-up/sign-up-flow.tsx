@@ -29,7 +29,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { LegalLinks } from "../legal/legal-links";
 import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { field, press, quietPress } from "../join/join-parts";
-import { Field, GOOGLE, GoogleMark, HINT, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_INVITE, SignLine, codesOf, isPasswordRefusal, passwordLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
+import { Field, GOOGLE, GoogleMark, HINT, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_INVITE, SignLine, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
 import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
 import { usePasswordStrength } from "../sign-in/use-password-strength";
 import { passwordLength } from "../../lib/auth/password";
@@ -194,6 +194,11 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
       setLine(signInCopy.tooShort);
       return;
     }
+    // Q3's has-your-email, before Clerk is asked: Clerk takes such a password.
+    if (asks.password && holdsEmail(password, email)) {
+      setLine(signInCopy.hasEmail);
+      return;
+    }
     const firstName = name.trim();
     void (async () => {
       setBusy(true);
@@ -339,11 +344,11 @@ export function SignUpFlow({ ticket, googleMissing = false }: {
           <>
             <Field
               label={signInCopy.passwordLabel} line={passwordRefused} locked={locked} look={look(password.length > 0, passwordRefused)} top={asks.name ? "mt-[14px]" : ""}
-              type="password" autoComplete="new-password" value={password} describedBy={showStrength ? STRENGTH_ID : undefined} onFocus={strength.prime}
+              type="password" autoComplete="new-password" value={password} describedBy={showStrength ? STRENGTH_ID : undefined} onFocus={(e) => { strength.prime(); liftOnPhone(e); }}
               onChange={(e) => { setPassword(e.target.value); setLine(null); }}
             />
             {/* Live strength (R1c): Q2 to Q4 take the slot under its meter; Q5 hides it with the hint it replaced (call 9). */}
-            {showStrength && <StrengthPanel reading={strength.reading} line={passwordRefused ? line : null} live={strength.live} />}
+            {showStrength && <StrengthPanel reading={strength.reading} line={passwordRefused ? line : null} live={strength.live} checking={strength.checking} failed={passwordRefused ? failedGuide(line) : null} />}
           </>
         )}
         <button type="submit" disabled={locked || !ready} className={press(making ? "busy" : "ready")}>

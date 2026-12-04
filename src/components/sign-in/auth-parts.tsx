@@ -7,16 +7,18 @@ import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { HOME } from "../../lib/auth/return-to";
 import { taskPath } from "../../lib/auth/session-tasks";
 import { signInCopy } from "../../lib/copy/join";
+import { waitPhrase } from "../../lib/copy/wait-phrase";
+import { noteAppScroll } from "../../lib/ui/reveal";
 import { field, quietPress } from "../join/join-parts";
 
-export { MIN_PASSWORD } from "../../lib/auth/password";
+export { MAX_PASSWORD, MIN_PASSWORD, holdsEmail } from "../../lib/auth/password";
 export { SSO_CALLBACK, SSO_CALLBACK_INVITE, SSO_FROM_INVITE } from "./sso-paths";
 
 /** K1's Google press: the outline press (`.gbtn`) with Google's mark. */
 export const GOOGLE = `${quietPress("mt-[22px]")} gap-[10px]`;
 /** The rule between Google and the email (`.or9`). */
 export const OR = "mt-[18px] flex w-full items-center gap-[12px] font-mono text-[11px] text-[color:var(--fg-faint)] before:h-px before:flex-1 before:bg-[color:var(--border)] before:content-[''] after:h-px after:flex-1 after:bg-[color:var(--border)] after:content-['']";
-const LABEL = "flex flex-col text-left font-sans text-[13px] font-semibold text-[color:var(--fg)]";
+const LABEL = "scroll-mt-[12px] flex flex-col text-left font-sans text-[13px] font-semibold text-[color:var(--fg)]";
 /** K5's hint under the new password (`.s7hint`). */
 export const HINT = "m-0 mt-[6px] text-left text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)]";
 export const LINE_ID = "sign-in-line";
@@ -77,7 +79,30 @@ export function SignLine({ line, className = SIGN_ERR }: { line: string; classNa
 
 /** A line that is Clerk's verdict on a new password (Q2 to Q4), not a failure to reach it: the strength meter empties under it. */
 export const isPasswordRefusal = (line: string | null): boolean =>
-  line === signInCopy.tooShort || line === signInCopy.tooWeak || line === signInCopy.breached;
+  line === signInCopy.tooShort || line === signInCopy.tooWeak || line === signInCopy.breached || line === signInCopy.hasEmail || line === signInCopy.tooLong;
+
+/** The guide a refusal in the strength panel's slot names (its mark turns to the failed look), or `null` when it names none. */
+export function failedGuide(line: string | null): "length" | "common" | null {
+  if (line === signInCopy.tooShort) return "length";
+  if (line === signInCopy.tooWeak || line === signInCopy.hasEmail) return "common";
+  return null;
+}
+
+/**
+ * Phones: on the password field's focus, bring its label 12px under the top of the visible area (`scroll-mt` on the label)
+ * once the keyboard has opened, so the field, meter, slot and guides clear it. Desktop (no coarse pointer) does not move.
+ */
+export function liftOnPhone(e: { currentTarget: HTMLElement }) {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+  const label = e.currentTarget.closest("label");
+  if (!label) return;
+  window.setTimeout(() => {
+    noteAppScroll();
+    label.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, KEYBOARD_MS);
+}
+/** About how long a phone's keyboard takes to open, so the lift reads the area it leaves. */
+const KEYBOARD_MS = 300;
 
 /** Clerk's codes for a refusal: none for a 429 (the failed line, never a refusal) and anything that is not Clerk's answer. */
 export function codesOf(error: unknown): string[] {
@@ -96,7 +121,21 @@ export function passwordLine(error: unknown): string | null {
   if (codes.includes("form_password_pwned")) return signInCopy.breached;
   if (codes.includes("form_password_not_strong_enough")) return signInCopy.tooWeak;
   if (codes.includes("form_password_length_too_short")) return signInCopy.tooShort;
+  if (codes.includes("form_password_length_too_long") || codes.includes("form_password_size_in_bytes_exceeded")) return signInCopy.tooLong;
   return null;
+}
+
+/**
+ * K2: the line for a pause, a 429 or a locked account, or `null` for any other answer. Both read the same, so the line never
+ * says an account exists. The wait is Clerk's own (`retryAfter`, or the lock's `lockout_expires_in_seconds`); with none it is
+ * "a few minutes". A press during the pause asks Clerk again and so reads the wait it gives then; nothing here counts down.
+ */
+export function pausedLine(error: unknown): string | null {
+  if (!isClerkAPIResponseError(error)) return null;
+  // Clerk's error parse keeps only a few `meta` keys, so a lock's own expiry never reaches us: the wait is the response's Retry-After, when it sends one.
+  if (error.status !== 429 && !error.errors.some((e) => e.code === "user_locked")) return null;
+  const seconds = error.retryAfter;
+  return typeof seconds === "number" && seconds > 0 ? signInCopy.paused(waitPhrase(seconds * 1000)) : signInCopy.pausedNoWait;
 }
 
 const fullLoad = (url: string) => {

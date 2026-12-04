@@ -148,9 +148,15 @@ export const signInCopy = {
   newPasswordLabel: "New password",
   save: "Save and sign in",
   saving: "Saving…",
-  tooShort: "Use at least 8 characters.",
-  tooWeak: "That password is too easy to guess. Try a longer one, or a few words together.",
-  breached: "That password has appeared in a data breach, so it can’t be used. Choose a different one.",
+  tooShort: "That password is too short. Use 8 or more characters.",
+  tooWeak: "That password is too common, so it’s easy to guess. Try three or four words together.",
+  breached: "That password was in a data breach, so it isn’t safe. Choose one you don’t use anywhere else.",
+  hasEmail: "That password has your email in it. Choose one without it.",
+  tooLong: "That password is too long. Use 72 characters or fewer.",
+  /** A 429 or a locked account on Sign in: the same words either way, so it never says an account exists. `wait` is `waitPhrase()`. */
+  paused: (wait: string) => `Too many tries. Try again in ${wait}.`,
+  /** The same, when Clerk gives no wait. */
+  pausedNoWait: "Too many tries. Try again in a few minutes.",
   /** N1: a password Clerk refuses at sign-in (breached, compromised, or one it asks to be replaced). */
   cantUse: "This password can’t be used. Reset it to sign in.",
   resetPassword: "Reset password",

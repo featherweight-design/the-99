@@ -60,6 +60,8 @@ type State = {
   guides: Guides | null;
   press?: string;
   stillWeak?: boolean;
+  /** The guide (index into length, number or symbol, common) a refusal marks failed; `null` for a refusal that marks none. */
+  fail?: number | null;
 };
 const W = strengthCopy.word;
 const STATES: State[] = [
@@ -71,10 +73,10 @@ const STATES: State[] = [
   { key: "W-all", pw: "Rummage#4", lit: 1, word: W.weak, guides: [true, true, true], stillWeak: true },
   { key: "G", pw: "tidal-rummage", lit: 2, word: W.good, guides: [true, true, true] },
   { key: "S", pw: "copper fox casts ninety", lit: 3, word: W.strong, guides: [true, false, true] },
-  { key: "Q2", pw: "colin9", lit: 0, word: "", guides: [false, true, false], press: signInCopy.tooShort },
-  { key: "Q3", pw: "sunflower", lit: 0, word: "", guides: [true, false, false], press: signInCopy.tooWeak },
+  { key: "Q2", pw: "colin9", lit: 0, word: "", guides: [false, true, false], press: signInCopy.tooShort, fail: 0 },
+  { key: "Q3", pw: "sunflower", lit: 0, word: "", guides: [true, false, false], press: signInCopy.tooWeak, fail: 2 },
   // No breached sample ticks all three guides: `Strawberry!123` holds the third open (sample-state note).
-  { key: "Q4", pw: "Strawberry!123", lit: 0, word: "", guides: [true, true, false], press: signInCopy.breached },
+  { key: "Q4", pw: "Strawberry!123", lit: 0, word: "", guides: [true, true, false], press: signInCopy.breached, fail: null },
 ];
 for (const s of STATES) {
   if (s.press && s.pw.length >= 8 && clerkSays(s.pw) === "accepted") throw new Error(`Refusing to press ${s.key}: Clerk accepts it.`);
@@ -122,6 +124,7 @@ const READ_PANEL = `(label) => {
     wordFits: meter?.nextElementSibling ? meter.nextElementSibling.scrollWidth <= meter.nextElementSibling.clientWidth : true,
     wordWidth: meter?.nextElementSibling?.getBoundingClientRect().width ?? 0,
     guides: [...main.querySelectorAll("#password-strength li")].map((li) => li.hasAttribute("data-met")),
+    marks: [...main.querySelectorAll("#password-strength li [data-mark]")].map((m) => m.getAttribute("data-mark")),
     describedBy: input?.getAttribute("aria-describedby") ?? null,
     live: main.querySelector("[data-strength-live]")?.textContent ?? null,
     alert: main.querySelector("[role=alert]")?.textContent ?? null,
@@ -130,7 +133,7 @@ const READ_PANEL = `(label) => {
 }`;
 type Panel = {
   present: boolean; lit: number; litInk: string[]; fgMuted: string; accent: string; word: string | null; wordFits: boolean; wordWidth: number;
-  guides: boolean[]; describedBy: string | null; live: string | null; alert: string | null; text: string;
+  guides: boolean[]; marks: string[]; describedBy: string | null; live: string | null; alert: string | null; text: string;
 };
 
 /** The panel as drawn: meter, word, guides, the field's description, the polite line, the alert, and the lit ink. */
@@ -205,6 +208,9 @@ async function runSurface(surface: Surface, width: (typeof WIDTHS)[number], brow
         check(`${name}: the word fits its box (min 44px)`, p.wordFits && p.wordWidth >= 44, { width: p.wordWidth, fits: p.wordFits });
         if (s.guides) check(`${name}: guides`, JSON.stringify(p.guides) === JSON.stringify(s.guides), p.guides);
         else check(`${name}: three guides`, p.guides.length === 3, p.guides);
+        // The failed mark comes from the refusal, on exactly the guide it names; nothing else is ever drawn failed.
+        const wantMarks = p.guides.map((met, i) => (s.press && s.fail === i ? "fail" : met ? "met" : "open"));
+        check(`${name}: guide marks`, JSON.stringify(p.marks) === JSON.stringify(wantMarks), { got: p.marks, want: wantMarks });
         if (s.press) {
           check(`${name}: Clerk's line in the slot`, p.alert === s.press, p.alert);
           check(`${name}: describedby names the line and the guides`, p.describedBy === "sign-in-line password-strength", p.describedBy);
@@ -258,10 +264,66 @@ async function blockedFrame(surface: Surface, browser: import("playwright").Brow
     check(`${name}: the estimator's request was blocked`, blocked > 0, blocked);
     check(`${name}: meter 0, no word`, p.lit === 0 && p.word === "", p);
     check(`${name}: third guide open`, JSON.stringify(p.guides) === "[true,false,false]", p.guides);
+    check(`${name}: the third guide reads checking until the retry`, p.marks[2] === "checking", p.marks);
     check(`${name}: the press still works`, await page.locator("main").getByRole("button", { name: surface.press }).isEnabled());
     const file = `${surface.key}-phone-amonkhet-blocked.png`;
     await page.screenshot({ path: join(OUT, "cells", file), clip: await panelClip(page, surface.label, surface.press) });
     return file;
+  } finally {
+    await ctx.close();
+  }
+}
+
+/**
+ * Password failure reasons, the parts a dead state cannot show: the has-your-email refusal before Clerk is asked (Q1), and the
+ * phone keyboard lift (C8): on a touch screen the Password label comes to 12px under the top of the visible area, on a desktop
+ * pointer the page does not move.
+ */
+async function reasonsAndLift(surface: Surface, browser: import("playwright").Browser, email: string) {
+  const labelTop = (page: Page) =>
+    page.evaluate(
+      `[...document.querySelectorAll("main label")].find((l) => l.querySelector("span")?.textContent === ${JSON.stringify(surface.label)}).getBoundingClientRect().top`,
+    ) as Promise<number>;
+  const scrollRoom = (page: Page) =>
+    page.evaluate(`document.documentElement.scrollHeight - innerHeight - scrollY`) as Promise<number>;
+
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const tp = await touch.newPage();
+  await setupClerkTestingToken({ page: tp });
+  try {
+    await surface.open(tp);
+    // The keyboard takes the lower half of the screen: a shorter viewport is what the page sees (a page shorter than that has
+    // nothing to scroll, and the label then stays where the page's end allows).
+    await tp.setViewportSize({ width: 390, height: 430 });
+    await tp.locator("main").getByLabel(surface.label, { exact: true }).focus();
+    await tp.waitForTimeout(1500);
+    const top = await labelTop(tp);
+    const room = await scrollRoom(tp);
+    // Short pages cannot scroll any further: the label then sits where the page's end allows.
+    check(`${surface.key} phone: the Password label lifts to 12px under the top on focus`, Math.abs(top - 12) <= 2 || room <= 1, { top, room });
+  } finally {
+    await touch.close();
+  }
+
+  const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 } });
+  const page = await ctx.newPage();
+  await setupClerkTestingToken({ page });
+  try {
+    await surface.open(page);
+    const before = await labelTop(page);
+    await page.locator("main").getByLabel(surface.label, { exact: true }).focus();
+    await page.waitForTimeout(1500);
+    check(`${surface.key} desktop: focusing the field does not move the page`, Math.abs((await labelTop(page)) - before) <= 1, before);
+    if (surface.key === "q1") {
+      const local = email.split("@")[0];
+      await page.locator("main").getByLabel(surface.label, { exact: true }).fill(`${local}-Aa1`);
+      await page.locator("main").getByRole("button", { name: surface.press }).click();
+      await page.locator("main").getByRole("alert").waitFor({ timeout: 15_000 });
+      const p = await readPanel(page, surface.label);
+      check("q1 has-email: the line names the email", p.alert === signInCopy.hasEmail, p.alert);
+      check("q1 has-email: the common guide is the one marked failed", JSON.stringify(p.marks.map((m) => m === "fail")) === "[false,false,true]", p.marks);
+      await page.screenshot({ path: join(OUT, "cells", "q1-desktop-has-email.png"), clip: await panelClip(page, surface.label, surface.press) });
+    }
   } finally {
     await ctx.close();
   }
@@ -332,15 +394,22 @@ try {
   const sheets: string[] = [];
   // `PROBE_SURFACES=k5` re-runs one surface.
   const only = process.env.PROBE_SURFACES?.split(",");
-  for (const surface of [q1, k5].filter((x) => !only || only.includes(x.key))) {
+  // `PROBE_ONLY_REASONS=1` runs just the has-your-email and keyboard-lift checks.
+  for (const surface of process.env.PROBE_ONLY_REASONS ? [] : [q1, k5].filter((x) => !only || only.includes(x.key))) {
     for (const width of WIDTHS) {
       const cells = await runSurface(surface, width, browser);
-      const extra = width.name === "phone" ? await blockedFrame(surface, browser) : undefined;
+      // On `pnpm dev` the estimator chunk is part of the first load, so blocking it can stop the page rendering (it does on main
+      // too): the blocked frame is then a recorded failure instead of the end of the run.
+      const extra = width.name === "phone" ? await blockedFrame(surface, browser).catch((e: Error) => {
+        check(`${surface.key} blocked chunk: the page still draws`, false, e.message.split("\n")[0]);
+        return undefined;
+      }) : undefined;
       const file = `sheet-${surface.key}-${width.name}.html`;
       writeFileSync(join(OUT, file), sheet(`${surface.key.toUpperCase()} at ${width.width}`, cells, extra));
       sheets.push(file);
     }
   }
+  for (const surface of [q1, k5].filter((x) => !only || only.includes(x.key))) await reasonsAndLift(surface, browser, inviteEmail);
   // Each sheet photographed whole, so the contact sheet is one image per surface and width.
   const ctx = await browser.newContext({ viewport: { width: 2600, height: 1200 } });
   const page = await ctx.newPage();

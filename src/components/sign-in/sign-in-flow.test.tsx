@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinCopy, signInCopy, type Parts } from "../../lib/copy/join";
+import { waitPhrase } from "../../lib/copy/wait-phrase";
 
 // Clerk's signal sign-in, as a mutable double: each test sets what a call answers and the status it leaves behind.
 const m = vi.hoisted(() => ({
@@ -247,28 +248,40 @@ describe("SignInFlow: never says whether an email has an account (ruling 2)", ()
     return { html, nav };
   }
 
-  it("P3: a wrong password, an unknown email, protection's merged code and a locked account draw the same page", async () => {
+  it("P3: a wrong password, an unknown email and protection's merged code draw the same page", async () => {
     const wrong = await drawnFor(refusal("form_password_incorrect"));
     expect(wrong.html).toContain(signInCopy.wrong);
     expect(wrong.nav).toEqual([0, 0, 0]);
-    for (const code of ["form_identifier_not_found", "form_password_or_identifier_incorrect", "user_locked", "strategy_for_user_invalid"]) {
-      const other = await drawnFor(refusal(code, code === "user_locked" ? 403 : 422));
+    for (const code of ["form_identifier_not_found", "form_password_or_identifier_incorrect", "strategy_for_user_invalid"]) {
+      const other = await drawnFor(refusal(code));
       expect(other, code).toEqual(wrong);
     }
   });
 
-  it("user_locked renders P3's line, on the password screen", async () => {
-    s.password.mockResolvedValue({ error: refusal("user_locked", 403) } as never);
+  it("T1: a locked account and a 429 read the same pause, with Clerk's wait, on the password screen", async () => {
+    const locked = new ClerkAPIResponseError("user_locked", { data: [{ code: "user_locked", message: "locked" }], status: 403, retryAfter: 840 });
+    s.password.mockResolvedValue({ error: locked } as never);
     await signInWith();
-    expect(alert()).toBe(signInCopy.wrong);
+    expect(alert()).toBe(signInCopy.paused(waitPhrase(840_000)));
     expect(screen.getByRole("heading", { name: signInCopy.passwordTitle })).toBeTruthy();
     expect(screen.getByRole("button", { name: signInCopy.signIn })).toBeTruthy();
+    cleanup();
+    s = fresh();
+    const limited = new ClerkAPIResponseError("too_many_requests", { data: [{ code: "too_many_requests", message: "slow" }], status: 429, retryAfter: 840 });
+    s.password.mockResolvedValue({ error: limited } as never);
+    await signInWith();
+    expect(alert()).toBe(signInCopy.paused(waitPhrase(840_000)));
   });
 
-  it("a 429 is the failed line, never P3", async () => {
+  it("T2: a pause with no wait from Clerk says a few minutes, still the same for a lock and a 429", async () => {
+    s.password.mockResolvedValue({ error: refusal("user_locked", 403) } as never);
+    await signInWith();
+    expect(alert()).toBe(signInCopy.pausedNoWait);
+    cleanup();
+    s = fresh();
     s.password.mockResolvedValue({ error: refusal("too_many_requests", 429) } as never);
     await signInWith();
-    expect(alert()).toBe(joinCopy.failed);
+    expect(alert()).toBe(signInCopy.pausedNoWait);
   });
 
   it("an unmapped refusal and a throw are the failed line", async () => {
@@ -489,6 +502,28 @@ describe("SignInFlow: N1, N2 and K5", () => {
     press(signInCopy.save);
     await settle();
   };
+
+  const failedMark = (guide: string) => document.querySelector(`[data-guide="${guide}"] [data-mark]`)?.getAttribute("data-mark");
+
+  it("K5: a password under 8 fails the length guide, one holding the email fails the common guide, and neither asks Clerk", async () => {
+    await toK5();
+    await save("short");
+    expect(alert()).toBe(signInCopy.tooShort);
+    expect(failedMark("length")).toBe("fail");
+    await save("Sam@Example.com-1");
+    expect(alert()).toBe(signInCopy.hasEmail);
+    expect(failedMark("common")).toBe("fail");
+    expect(meter()).toBe("short");
+    expect(s.resetPasswordEmailCode.submitPassword).not.toHaveBeenCalled();
+  });
+
+  it("K5: a password Clerk calls too long is the too-long line and meter empties", async () => {
+    s.resetPasswordEmailCode.submitPassword = fails("form_password_length_too_long") as never;
+    await toK5();
+    await save("a-long-enough-password-1");
+    expect(alert()).toBe(signInCopy.tooLong);
+    expect(meter()).toBe("short");
+  });
 
   it("P6: a refused reset code stays on P6 with the wrong-code line", async () => {
     s.resetPasswordEmailCode.verifyCode = fails("form_code_incorrect") as never;

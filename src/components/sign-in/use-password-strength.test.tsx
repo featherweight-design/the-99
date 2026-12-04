@@ -96,6 +96,27 @@ describe("usePasswordStrength: the lazy estimator", () => {
     expect(h.result.current.reading.strength).toBe("good");
   });
 
+  it("checking holds while the estimator loads, survives one failed load, and drops after a second or once loaded", async () => {
+    mockEstimator(true);
+    const h = hook("longenough1");
+    expect(h.result.current.checking).toBe(true);
+    act(() => h.result.current.prime());
+    await flush();
+    expect(h.result.current.checking).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_MS));
+    h.rerender({ pw: "longenough12", quiet: false });
+    await flush();
+    expect(h.result.current.checking).toBe(false);
+    // An empty field is never checking, and a loaded estimator ends it.
+    vi.resetModules();
+    mockEstimator(false);
+    const ok = hook("longenough1");
+    act(() => ok.result.current.prime());
+    await flush();
+    expect(ok.result.current.checking).toBe(false);
+    expect(hook("").result.current.checking).toBe(false);
+  });
+
   it("passes the player's inputs to the estimator", async () => {
     const h = hook("colin1994x");
     act(() => h.result.current.prime());

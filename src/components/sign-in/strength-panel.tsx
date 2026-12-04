@@ -23,25 +23,43 @@ const INK: Record<Strength, string> = {
 const KEYS = ["length", "numberOrSymbol", "common"] as const;
 const WORDS = { length: strengthCopy.guides.length, numberOrSymbol: strengthCopy.guides.mix, common: strengthCopy.guides.common };
 
-/** A 14px round mark: a ring in `--fg-faint` until met, then `--accent` with the checkbox's `✓` in `--bg`. Round, so it never reads as a box to press. */
-function Mark({ met }: { met: boolean }) {
+/** A guide row's state: open, checking (the estimator is still loading), met, or failed (a refusal names this guide). */
+type Mark = "open" | "checking" | "met" | "fail";
+
+const MARK_LOOK: Record<Mark, string> = {
+  open: "[border:1.5px_solid_var(--fg-faint)]",
+  checking: "[border:1.5px_dashed_var(--fg-muted)] motion-safe:animate-[spin_2.4s_linear_infinite]",
+  met: "bg-[color:var(--accent)]",
+  fail: "bg-[color:var(--danger)]",
+};
+const MARK_SR = { open: strengthCopy.guideNotYet, checking: strengthCopy.guideChecking, met: strengthCopy.guideDone, fail: strengthCopy.guideFailed };
+
+/**
+ * A 14px round mark, so it never reads as a box to press. Open: a ring in `--fg-faint`. Checking: the ring dashed and turning
+ * slowly under `motion-safe`. Met: `--accent` with the checkbox's `✓` in `--bg`. Fail: `--danger` with `✕` in `--bg`.
+ */
+function MarkDot({ mark }: { mark: Mark }) {
   return (
     <span
       aria-hidden
-      data-mark={met ? "met" : "open"}
-      className={`flex h-[14px] w-[14px] flex-none items-center justify-center rounded-full text-[9px] font-bold leading-none text-[color:var(--bg)] ${met ? "bg-[color:var(--accent)]" : "[border:1.5px_solid_var(--fg-faint)]"}`}
+      data-mark={mark}
+      className={`flex h-[14px] w-[14px] flex-none items-center justify-center rounded-full text-[9px] font-bold leading-none text-[color:var(--bg)] ${MARK_LOOK[mark]}`}
     >
-      {met ? "✓" : ""}
+      {mark === "met" ? "✓" : mark === "fail" ? "✕" : ""}
     </span>
   );
 }
 
-export function StrengthPanel({ reading, line, live }: {
+export function StrengthPanel({ reading, line, live, checking = false, failed = null }: {
   reading: StrengthReading;
   /** The line in the hint's slot: Clerk's refusal (Q2 to Q4), or on K5 the failed line. */
   line: string | null;
   /** The polite screen-reader line (`usePasswordStrength`). */
   live: string;
+  /** The estimator has not arrived and the field holds something: the third guide shows Checking (`usePasswordStrength`). */
+  checking?: boolean;
+  /** The guide the refusal in the slot names (`failedGuide`): the flow knows what it refused, the reading does not. */
+  failed?: (typeof KEYS)[number] | null;
 }) {
   // Clerk's verdict on the password empties the meter; K5's failed line is no verdict, so the meter keeps its reading.
   const strength: Strength = isPasswordRefusal(line) ? "short" : reading.strength;
@@ -66,18 +84,21 @@ export function StrengthPanel({ reading, line, live }: {
       {line && <SignLine line={line} />}
       {/* `role="list"`: Safari drops a list's semantics once its bullets are styled away. */}
       <ul id={STRENGTH_ID} role="list" className="m-0 mt-[8px] flex list-none flex-col gap-[6px] p-0">
-        {KEYS.map((k) => (
-          <li
-            key={k}
-            data-guide={k}
-            data-met={reading.guides[k] || undefined}
-            className={`flex items-center gap-[8px] text-left text-[12.5px] leading-[1.45] ${reading.guides[k] ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg-muted)]"}`}
-          >
-            <Mark met={reading.guides[k]} />
-            {WORDS[k]}
-            <span className="sr-only">{reading.guides[k] ? strengthCopy.guideDone : strengthCopy.guideNotYet}</span>
-          </li>
-        ))}
+        {KEYS.map((k) => {
+          const mark: Mark = failed === k ? "fail" : reading.guides[k] ? "met" : checking && k === "common" ? "checking" : "open";
+          return (
+            <li
+              key={k}
+              data-guide={k}
+              data-met={reading.guides[k] || undefined}
+              className={`flex items-center gap-[8px] text-left text-[12.5px] leading-[1.45] ${mark === "met" || mark === "fail" ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg-muted)]"}`}
+            >
+              <MarkDot mark={mark} />
+              {WORDS[k]}
+              <span className="sr-only">{MARK_SR[mark]}</span>
+            </li>
+          );
+        })}
       </ul>
       {/* Call 5: all ticked and still weak, the one case the guides cannot explain. */}
       {!line && allMet && reading.strength === "weak" && <p className={HINT}>{strengthCopy.stillWeak}</p>}
