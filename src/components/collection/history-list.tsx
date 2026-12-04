@@ -50,6 +50,7 @@ const TAG_INK: Record<HistoryKind, string> = {
   shopping: "var(--success)",
   remove: "var(--danger)",
   revert: "var(--fg-muted)",
+  trade: "var(--accent-text)",
 };
 
 /** Where the copy is NOW when that differs from the record (Move a copy, #2980). The record is not touched. */

@@ -237,6 +237,11 @@ export type ChangeOptions = {
    */
   source?: string;
   /**
+   * A trade confirm (plan `2026-12-04-trade-confirm`): an `edit` whose entry is written with the ledger kind `trade`, its
+   * `source` `trade:<trade id>`. Honoured for `edit` only.
+   */
+  trade?: true;
+  /**
    * I got it's receipt: one card's availability after the write, and before it as the same claims
    * snapshot less this write's copies. `before` and `after` are unexcluded (who holds each copy, by
    * seniority, the source deck in the queue); `afterFromDecks` is each of `deckIds`' own vantage,
@@ -759,7 +764,8 @@ class Refused extends Error {
   }
 }
 
-const entryKind = (change: CollectionChange): EntryKind => {
+const entryKind = (change: CollectionChange, opts?: Pick<ChangeOptions, "trade">): EntryKind => {
+  if (opts?.trade && change.kind === "edit") return "trade";
   switch (change.kind) {
     case "replace": return "upload_replace";
     case "add": return change.uploadId ? "upload_add" : "add";
@@ -835,7 +841,7 @@ export async function applyCollectionChange(
         .values({
           id: opts.id,
           userId,
-          kind: entryKind(change),
+          kind: entryKind(change, opts),
           source: uploadId ? `csv_uploads:${uploadId}` : opts.source ?? null,
           raised: 0,
           lowered: 0,
@@ -853,7 +859,7 @@ export async function applyCollectionChange(
         // revert the same target. Any other match is an id reused for a different action (a
         // client bug, or a revert sent with its target's own id), and reporting the earlier
         // entry as this one's success would claim a write that never happened.
-        const sameAction = twin?.userId === userId && twin.kind === entryKind(change)
+        const sameAction = twin?.userId === userId && twin.kind === entryKind(change, opts)
           && (change.kind !== "revert" || twin.revertsId === change.entryId);
         if (sameAction) {
           throw new Refused({
@@ -1269,7 +1275,7 @@ export async function applyCollectionChange(
 
       return {
         status: "applied" as const,
-        entry: { id: opts.id, seq: Number(claimed.seq), kind: entryKind(change), rows, ...moves },
+        entry: { id: opts.id, seq: Number(claimed.seq), kind: entryKind(change, opts), rows, ...moves },
         short,
         ...(ownedBefore ? { owned: { before: ownedBefore, after: await readOwnedCounts(tx, userId) } } : {}),
         ...(opts.receipt ? { receipt: await receiptSnapshots(opts.receipt.oracleId) } : {}),

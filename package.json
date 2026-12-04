@@ -345,6 +345,7 @@
     "probe:arrivals": "tsx scripts/probe-arrivals.ts",
     "probe:collection-sync": "tsx scripts/probe-collection-sync.ts",
     "probe:added-at": "tsx scripts/probe-added-at.ts",
+    "probe:trade-confirm": "tsx scripts/probe-trade-confirm.ts",
     "probe:collection-sync-ui": "node scripts/probe-collection-sync-ui.mjs",
     "probe:tool-landing": "node scripts/probe-tool-landing.mjs",
     "capture:about": "node scripts/capture-about.mjs",

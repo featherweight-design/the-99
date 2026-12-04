@@ -394,6 +394,7 @@ export const collectionEditCopy = {
       edit: "Edited in details",
       /** A finish or set correction: the card keeps its date and its copies, and only the printing moved. */
       finishChanged: "Finish changed",
+      trade: "Trade",
       setChanged: "Set changed",
       /** A card marked bought from a deck's Shopping list (I got it); its deck line is in i-got-it.ts. */
       shopping: "From Shopping",

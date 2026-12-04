@@ -563,6 +563,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   whose current ownership began with a hand entry takes that entry's time, exact; the first confirmed upload
   holding any other is its date, inexact always; a holding added and then removed is not dated to its first
   life; a holding in none stays null; and a second run changes nothing.
+- `pnpm probe:trade-confirm` proves the trade confirm backend (plan `2026-12-04-trade-confirm`, PR 1) against a real
+  Postgres on a SCRATCH branch only (`assertScratchBranch`; it needs migration 0290's columns). It writes under per-run
+  user ids and deletes them in a `finally`. The Yes's snapshot records the giver's biggest holding; the second mark
+  reports `completed`; a confirm adds the friend's card at the snapshot printing and finish, removes the NAMED holding
+  (not a bigger stack), writes one `trade` History entry with source `trade:<id>`, and a second press is refused; the
+  other side is untouched until it confirms; Undo restores both sides and clears the stamp; a given card the player no
+  longer owns is skipped and named while the add still lands; a Traded trade with no snapshot adds the default printing,
+  nonfoil; the Trades history read serves both parties and no stranger. Mutation: flip the snapshot's `ci.quantity desc`
+  to `asc` and the snapshot and named-holding checks fail.
 - `pnpm db:backfill:added-at [--dry-run]` dates the holdings the column found already there, ONCE per
   database after its migration (0127). It names its target by branch and fails closed (the `pull:staging`
   rule): `BACKFILL_TARGET_URL` and `BACKFILL_TARGET_BRANCH` are never defaulted, and a database that reports a

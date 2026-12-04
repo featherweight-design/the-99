@@ -23,8 +23,9 @@ import { loadTrade, loadTradePresses, loadTradeSheet, type TradePressFacts, type
 import { cleanSides, isRound, isSeenAt } from "../../lib/social/trade-rules";
 import {
   answerTrade, clearTrade, counterTrade, markTraded, proposeTrade, rescindTrade, reviseTrade, withdrawTrade,
-  type CounterOutcome, type ProposeOutcome, type TradeOutcome,
+  type CounterOutcome, type MarkOutcome, type ProposeOutcome, type TradeOutcome,
 } from "../../lib/social/trades";
+import { confirmTrade, undoTradeConfirm, type ConfirmOutcome, type UndoOutcome } from "../../lib/social/trade-confirm";
 import { readerStoreForPage } from "../../lib/stores/preference";
 
 type Limited = { ok: false; reason: "limited" };
@@ -84,10 +85,29 @@ export async function rescindTradeAction(tradeId: unknown): Promise<TradeOutcome
   return revalidateIfLanded(await rescindTrade(userId, tradeId));
 }
 
-export async function markTradedAction(tradeId: unknown): Promise<TradeOutcome> {
+/** Mark traded; `completed` is true when this press made the trade Traded, so the reader's confirm opens at once. */
+export async function markTradedAction(tradeId: unknown): Promise<MarkOutcome> {
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
   return revalidateIfLanded(await markTraded(userId, tradeId));
+}
+
+/** Confirm the reader's side of a Traded trade: their collection is written once, at once, never waiting on the friend. */
+export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutcome> {
+  const userId = await requireUserId();
+  if (!isUuid(tradeId)) return GONE;
+  const out = await confirmTrade(userId, tradeId);
+  if (out.ok) after(() => { revalidatePath("/friends"); revalidatePath("/collection"); });
+  return out;
+}
+
+/** Undo from the toast: reverses the whole confirm and returns the row to Update collection. */
+export async function undoTradeConfirmAction(tradeId: unknown): Promise<UndoOutcome> {
+  const userId = await requireUserId();
+  if (!isUuid(tradeId)) return GONE;
+  const out = await undoTradeConfirm(userId, tradeId);
+  if (out.ok) after(() => { revalidatePath("/friends"); revalidatePath("/collection"); });
+  return out;
 }
 
 /** ✕ on an ended trade: it leaves the reader's lists. */
