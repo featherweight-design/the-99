@@ -50,15 +50,15 @@ const syncData = (copiesAfter: number, more: Parameters<typeof detail>[1], over:
   },
 });
 
-async function reachChoice(sync: boolean) {
+async function reachChoice(sync: boolean, settled = true) {
   previewPaste.mockResolvedValueOnce(preview);
   render(<ReplaceFlow currentCardCount={10} deckCheck sync={sync} />);
   fireEvent.click(screen.getAllByRole("button", { name: /Paste a list instead/ })[0]);
   fireEvent.change(screen.getByRole("textbox", { name: importReviewCopy.entry.pasteAria }), { target: { value: "3 Sol Ring" } });
   fireEvent.click(screen.getByRole("button", { name: /^Preview/ }));
   const group = await screen.findByRole("radiogroup");
-  // The choice draws while the comparison is still in flight (figures as bars): its figures and notes land after.
-  await waitFor(() => expect(screen.queryByText(collectionEditCopy.upload.preparing)).toBeNull());
+  // The choice draws while the comparison is still in flight (figures as bars): its figures and notes land after, unless a test holds a pick's read open (`settled` false).
+  if (settled) await waitFor(() => expect(screen.queryByText(collectionEditCopy.upload.preparing)).toBeNull());
   return group;
 }
 
@@ -170,7 +170,7 @@ describe("ReplaceFlow · the Sync choice", () => {
       if (opts?.pick === "tokens") return syncData(4616, {}, { stale: "older", kept: 121, changed: 38 }, "d-tokens");
       return syncData(4580, { up: 3, leaving: 16, down: 2 }, { stale: "older", kept: 121, taken: 21, changed: 44, missing: 12 }, "d-all");
     });
-    await reachChoice(true);
+    await reachChoice(true, false);
     fireEvent.click(screen.getByRole("radio", { name: /Sync my collection/ }));
     await screen.findByRole("group", { name: collectionEditCopy.upload.staleQuestion });
     await act(async () => release(undefined));
@@ -246,7 +246,7 @@ describe("ReplaceFlow · the Sync choice", () => {
         }
         return Promise.resolve(older(mode));
       });
-      await reachChoice(true);
+      await reachChoice(true, false);
       fireEvent.click(screen.getByRole("radio", { name: /Sync my collection/ }));
       const group = await screen.findByRole("group", { name: collectionEditCopy.upload.staleQuestion });
       await waitFor(() => expect(held.map((h) => h.pick).sort()).toEqual(["additions", "tokens"]));
