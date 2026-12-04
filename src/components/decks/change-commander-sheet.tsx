@@ -519,9 +519,8 @@ export function CandidateRow({
           <p className="font-mono text-[10px] tracking-[0.12em] uppercase" style={{ color: "var(--fg-faint)" }}>
             {copy.sheet.expandCaption(candidate.fit.n, name)}
           </p>
-          {/* 8.11: the shared cards as cards, at card shape with their names. The grid holds two rows and a peek of the
-              third and scrolls inside itself, so 48 cards never push the other candidates far below the fold; the fade
-              says there is more. Keyboard-focusable so the scroll is reachable without a pointer. */}
+          {/* 8.11: the shared cards as cards, at card shape with their names. The grid holds about two rows and scrolls
+              inside itself, so 48 cards never push the other candidates far below the fold; the fade says there is more. Keyboard-focusable so the scroll is reachable without a pointer. */}
           <ul
             data-matched-scroll=""
             tabIndex={0}
