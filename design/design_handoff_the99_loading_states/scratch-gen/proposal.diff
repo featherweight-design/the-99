@@ -1,0 +1,435 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 8aa3b5f..edce0ab 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -1123,6 +1123,7 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
+ /* The pulse starts at its peak rather than its trough (escalation correction 6). */
+ .anim-pending-pip { animation: dots 1.2s ease-in-out -320ms infinite; }
+ .anim-pending-sweep { animation: pending-sweep 900ms linear -260ms infinite; }
++:root { --busy-ink: color-mix(in oklab, currentColor 70%, transparent); }
+ .pending-track { height: 1.5px; }
+ /* A 1.5px strip has no whole device pixel to land on at 1x and smears there, so it is drawn at
+    2px up to 1.5dppx (escalation correction 8). At 2x it is exactly 3 device pixels; at other
+@@ -1139,7 +1140,9 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
+    button that draws `BusyEdge` itself is skipped, so no button draws two. */
+ button[aria-busy="true"]:not(:has([data-busy-edge])),
+ [role="button"][aria-busy="true"]:not(:has([data-busy-edge])) {
+-  background-image: linear-gradient(var(--fg-muted), var(--fg-muted));
++  /* The strip's ink is the button's own label ink, mixed down (loading-states R1, S1): --fg-muted on a dark button as
++     before, and a dark strip a primary's cream face can show (the flat --fg-muted all but vanished there, 1.6:1). */
++  background-image: linear-gradient(var(--busy-ink), var(--busy-ink));
+   background-repeat: no-repeat;
+   --busy-edge-h: 1.5px;
+   background-size: 40% var(--busy-edge-h);
+diff --git a/src/components/decks/analysis-panel.tsx b/src/components/decks/analysis-panel.tsx
+index c66d964..dd296f0 100644
+--- a/src/components/decks/analysis-panel.tsx
++++ b/src/components/decks/analysis-panel.tsx
+@@ -8,7 +8,6 @@ import { synopsisCopy } from "../../lib/copy/synopsis";
+ import { shownReading, type ProfileState } from "./deck-profile-state";
+ import { AnalysisBanner } from "./analysis-banner";
+ import { AnalysisEmpty } from "./analysis-empty";
+-import { AnalysisRing } from "./analysis-ring";
+ import { BracketClimb } from "./bracket-climb";
+ import type { DeclarationControl } from "./declaration";
+ import { FindingsBlock } from "./findings-block";
+@@ -20,6 +19,7 @@ import type { FindingArt } from "./receipt-modal";
+ import type { DeckMutationResult } from "../../lib/decks/mutation-result";
+ import type { DeckProfile } from "../../lib/profile/types";
+ import { VerdictBlock } from "./verdict-block";
++import { AnalysisSkeleton } from "./analysis-skeleton";
+ 
+ /**
+  * The Analysis tab's body (Analysis tab handoff §2): before a first reading, one empty state; with
+@@ -147,11 +147,15 @@ export function AnalysisPanel({
+   // staging walk, 2026-09-25: nothing may pop in once the tab has painted). One tree in both
+   // phases, so revealing it keeps every read that already landed rather than remounting.
+   const gated = opening !== "off";
++  // An overview paints with this reading: the skeleton leads its left column with the overview's box.
++  const overviewExpected = Boolean(overview) || overviewReady || hold === "writing" || Boolean(pressNote?.analyze);
+   return (
+     <>
+     {gated ? (
+       <div className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
+-        <OpeningLoader drawn={opening === "loader"} />
++        {/* The opening (loading-states R1): the loaded tab's own boxes at their loaded sizes, so nothing moves when the
++            reading lands. Under 150ms (`wait`) the same boxes draw with nothing in the ring's place. */}
++        <AnalysisSkeleton overview={overviewExpected} status={opening === "loader" ? deckAnalysisCopy.panel.opening : ""} />
+       </div>
+     ) : null}
+     <div hidden={gated} className="flex flex-col gap-[22px] px-[16px] pt-[18px] pb-[32px] md:gap-[28px] md:px-[30px] md:pt-6 md:pb-10">
+@@ -190,9 +194,18 @@ export function AnalysisPanel({
+           />
+         </div>
+       ) : null}
+-      {!held || behind ? (hold || state.kind === "idle" || state.kind === "loading" || state.kind === "failed" || state.kind === "illegal" ? (
++      {/* A FIRST PRESS (loading-states R1): the tab moves first, to the shape it will land at, rather than holding the empty
++          state's explainer under a ring. The press's own headings step in the bracket box: reading, then writing. */}
++      {(!held || behind) && (hold || state.kind === "loading") ? (
++        <AnalysisSkeleton
++          overview={overviewExpected}
++          status={hold === "writing" ? deckAnalysisCopy.panel.writing.heading : deckAnalysisCopy.panel.loading.heading}
++          body={hold === "writing" ? deckAnalysisCopy.panel.writing.body : deckAnalysisCopy.panel.loading.body}
++        />
++      ) : null}
++      {!held || behind ? (hold || state.kind === "loading" ? null : state.kind === "idle" || state.kind === "loading" || state.kind === "failed" || state.kind === "illegal" ? (
+         <AnalysisEmpty
+-          phase={hold || state.kind === "loading" ? "loading" : state.kind === "failed" ? "failed" : "idle"}
++          phase={state.kind === "failed" ? "failed" : "idle"}
+           stage={hold === "writing" ? "writing" : "reading"}
+           onRequest={onRequest}
+           blocked={blocked}
+@@ -304,27 +317,3 @@ function Verdict({
+ 
+ const EMPTY_ART: FindingArt = new Map();
+ 
+-/**
+- * The opening loader (§8, 8a): the same ring the empty state draws while it reads, waving, and
+- * `Loading…` under it (Hugh, 2026-10-11: one loading picture across the tab, not a second row of
+- * marks). It holds a 320 / 420px block from the first frame, so the tab does not jump, and is
+- * empty until drawn.
+- */
+-function OpeningLoader({ drawn }: { drawn: boolean }) {
+-  return (
+-    <div
+-      role="status"
+-      data-opening-loader={drawn ? "drawn" : "waiting"}
+-      className="flex min-h-[320px] flex-col items-center justify-center gap-[12px] md:min-h-[420px] md:gap-[14px]"
+-    >
+-      {drawn ? (
+-        <>
+-          <AnalysisRing busy testId="opening-ring" />
+-          <span className="font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)] md:text-[11px]">
+-            {deckAnalysisCopy.panel.opening}
+-          </span>
+-        </>
+-      ) : null}
+-    </div>
+-  );
+-}
+diff --git a/src/components/decks/analysis-skeleton.tsx b/src/components/decks/analysis-skeleton.tsx
+new file mode 100644
+index 0000000..f86e97f
+--- /dev/null
++++ b/src/components/decks/analysis-skeleton.tsx
+@@ -0,0 +1,109 @@
++"use client";
++
++// The Analysis tab while its reading is on the way (loading-states R1): the loaded tab's own boxes, at their loaded
++// sizes, with real band titles and shapes for bodies, breathing (`anim-skeleton`, the deck page's own loading pattern).
++// The ring, the tab's one loading picture (Hugh, 2026-10-11), sits in the bracket box, where the bracket lands.
++// Used two ways: the opening loader (a stored reading is fetched: `Loading…`) and a first Analyze (the press's own
++// heading steps, reading then writing). Nothing in it is read but the status line.
++
++import { DeckBox, DeckBoxBand } from "./deck-box";
++import { AnalysisRing } from "./analysis-ring";
++import { BAR } from "../ui/tile-skeleton";
++import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
++import { deckBenchmarksCopy } from "../../lib/copy/deck-benchmarks";
++
++const copy = deckAnalysisCopy.panel;
++const SUNK = "rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)]";
++const W = [92, 78, 64];
++
++function Lines({ n, h = 11, gap = 9 }: { n: number; h?: number; gap?: number }) {
++  return (
++    <span className="flex flex-col" style={{ gap }}>
++      {Array.from({ length: n }, (_, i) => <span key={i} className={`${BAR} block`} style={{ height: h, width: `${W[i % W.length]}%` }} />)}
++    </span>
++  );
++}
++
++export function AnalysisSkeleton({ overview, status, body }: {
++  /** An overview will paint with the reading: the left column leads with its box, as the loaded tab does. */
++  overview: boolean;
++  /** The status line under the ring: `Loading…`, or the press's heading. */
++  status: string;
++  /** The press's second line (reading, writing); none for the opening. */
++  body?: string | null;
++}) {
++  return (
++    <div className="flex flex-col gap-[22px] md:gap-[28px]">
++      <div className={`flex flex-col gap-[22px] md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start ${overview ? "md:grid-rows-[auto_1fr] md:gap-x-[30px] md:gap-y-[26px]" : "md:gap-[30px]"}`}>
++        {overview ? (
++          <DeckBox aria-hidden className="md:!mt-0 md:col-start-1 md:row-start-1">
++            <DeckBoxBand as="span" title={copy.overview} />
++            <div className="anim-skeleton flex h-[136px] flex-col justify-between px-[16px] pb-[14px] pt-[16px] md:h-[118px]">
++              <Lines n={3} h={12} gap={11} />
++              <span className={`${BAR} block h-[9px] w-[132px] bg-[color:var(--surface-raised)]`} />
++            </div>
++          </DeckBox>
++        ) : null}
++        {/* The bracket box: the verdict's own card, the ring where its marks and name will be, and the one live line. */}
++        <div className={`min-w-0 md:col-start-2 md:row-start-1 ${overview ? "md:row-span-2" : ""}`}>
++          <div className="flex h-[358px] min-w-0 flex-col items-center justify-center gap-[14px] rounded-[11px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] px-[15px] md:h-[375px] md:rounded-xl md:px-[20px]">
++            <AnalysisRing busy testId="skeleton-ring" />
++            <span role="status" className="flex flex-col items-center gap-[6px] text-center">
++              <span className={body ? "font-display text-[17px] text-[color:var(--fg)]" : "font-mono text-[10.5px] tracking-[0.06em] text-[color:var(--fg-faint)] md:text-[11px]"}>{status}</span>
++              {body ? <span className="max-w-[260px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{body}</span> : null}
++            </span>
++          </div>
++        </div>
++        <DeckBox aria-hidden className={`md:col-start-1 ${overview ? "md:row-start-2" : "md:row-start-1"}`}>
++          <DeckBoxBand as="span" title={deckAnalysisCopy.climb.heading} />
++          <div className="anim-skeleton flex h-[209px] flex-col gap-[10px] px-[14px] pt-[14px] md:h-[205px]">
++            {[0, 1].map((i) => (
++              <span key={i} className={`${SUNK} flex h-[60px] items-center gap-[12px] px-[16px]`}>
++                <span className="h-[22px] w-[22px] flex-none rotate-45 rounded-[3px] bg-[color:var(--surface-raised)]" />
++                <span className="flex flex-1 flex-col gap-[7px]"><span className={`${BAR} h-[11px] w-[30%]`} /><span className={`${BAR} h-[8px] w-[22%] bg-[color:var(--surface-raised)]`} /></span>
++              </span>
++            ))}
++            <span className={`${BAR} ml-auto mt-[14px] block h-[9px] w-[120px] bg-[color:var(--surface-raised)]`} />
++          </div>
++        </DeckBox>
++      </div>
++      <DeckBox aria-hidden>
++        <DeckBoxBand as="span" title={deckAnalysisCopy.findings.heading} />
++        <div className="anim-skeleton flex h-[277px] flex-col px-[14px] pt-[6px] md:h-[165px] md:pt-[14px]">
++          {/* Phone: the findings' five rows on hairlines. From md: the five tiles. */}
++          <ul className="m-0 flex list-none flex-col p-0 md:hidden">
++            {Array.from({ length: 5 }, (_, i) => (
++              <li key={i} className="flex h-[39px] items-center gap-[10px] border-x-0 border-t-0 border-b-[1px] border-solid border-b-[color:var(--border)]">
++                <span className="h-[12px] w-[12px] rounded-[3px] bg-[color:var(--surface-raised)]" /><span className={`${BAR} h-[10px]`} style={{ width: `${[34, 40, 28, 44, 24][i]}%` }} />
++              </li>
++            ))}
++          </ul>
++          <div className="hidden grid-cols-5 gap-[10px] md:grid">
++            {Array.from({ length: 5 }, (_, i) => (
++              <span key={i} className={`${SUNK} flex h-[92px] flex-col justify-center gap-[8px] px-[14px]`}>
++                <span className={`${BAR} h-[12px] w-[30px]`} /><span className={`${BAR} h-[10px] w-[70%]`} />
++              </span>
++            ))}
++          </div>
++          <span className={`${BAR} mt-[22px] block h-[9px] w-[150px] bg-[color:var(--surface-raised)] md:mt-[26px]`} />
++        </div>
++      </DeckBox>
++      <DeckBox aria-hidden>
++        <DeckBoxBand as="span" title={deckBenchmarksCopy.heading} />
++        <div className="anim-skeleton flex h-[678px] flex-col gap-[10px] px-[14px] pt-[6px] md:h-[316px] md:pt-[14px]">
++          {/* Phone: three grades on hairlines, then the win speed card. From md: four tiles in a row. */}
++          <div className="flex flex-col md:grid md:grid-cols-4 md:gap-[10px]">
++            {Array.from({ length: 4 }, (_, i) => (
++              <span key={i} className={`flex flex-col gap-[10px] ${i === 3 ? `${SUNK} mt-[14px] h-[92px] border-dashed p-[12px] md:mt-0` : "h-[109px] border-x-0 border-t-0 border-b-[1px] border-solid border-b-[color:var(--border)] py-[12px]"} md:h-[130px] md:rounded-[10px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-sunken)] md:p-[14px]`}>
++                <span className="flex justify-between"><span className={`${BAR} h-[10px] w-[34%]`} /><span className={`${BAR} h-[14px] w-[22%]`} /></span>
++                {i === 3 ? null : <span className="flex gap-[4px]">{Array.from({ length: 5 }, (_, j) => <span key={j} className={`${BAR} h-[5px] flex-1 bg-[color:var(--surface-raised)]`} />)}</span>}
++                <span className={`${BAR} h-[9px] w-[62%] bg-[color:var(--surface-raised)]`} />
++              </span>
++            ))}
++          </div>
++          <span className={`${SUNK} mt-[18px] block h-[170px] md:mt-0 md:h-[130px]`} />
++        </div>
++      </DeckBox>
++    </div>
++  );
++}
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index 4e1b280..dfedd2e 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -80,6 +80,8 @@ import { saveDeckDescription } from "../../app/decks/tuning-actions";
+ import { Decklist } from "./decklist";
+ import { TokensGroup } from "./tokens-group";
+ import { firstCommitReady } from "../../lib/decks/first-commit";
++import { useMomentHold } from "../../lib/moments/hold";
++import { revealTabPanel } from "./reveal-tab";
+ import { BuilderTabs, type BuilderView } from "./builder-tabs";
+ import type { TargetId } from "../../lib/discovery/targets";
+ import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
+@@ -823,6 +825,8 @@ export function BuilderShell({
+     if (holds) setStaged({ deckId: deck.id, writing: false });
+     setQuietReady(holds);
+     profile.request();
++    // The press swaps the empty state for the skeleton: bring the tab row back to the top when the reader had scrolled past it.
++    revealTabPanel("panel-analysis");
+   }, [analyzeNote?.writes, profile, reading, deck.id]);
+   const writeSynopsisNow = synopsis.write;
+   useEffect(() => {
+@@ -852,6 +856,9 @@ export function BuilderShell({
+   const hold: "reading" | "writing" | null = staged?.deckId !== deck.id
+     ? null
+     : profile.state.kind === "loading" ? "reading" : staged.writing ? "writing" : null;
++  // A moment never arrives over the Analysis tab's skeleton (loading-states R1, M6): it waits for the reading to land, as it
++  // waits out a toast, and a bubble already showing stays.
++  useMomentHold(view === "analysis" && (opening !== "off" || hold !== null), "toast");
+   const counts = deckCounts(cards, unresolvedCount);
+ 
+   // THE HEADER'S BRACKET, held across an edit and retired by a change of deck; see `useHeaderBracket`.
+@@ -2070,7 +2077,7 @@ export function BuilderShell({
+             />
+ 
+             {view === "analysis" ? (
+-              <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" aria-busy={opening !== "off" || undefined}>
++              <div id="panel-analysis" role="tabpanel" tabIndex={-1} aria-labelledby="tab-analysis" className="outline-none" aria-busy={opening !== "off" || undefined}>
+                 {/* ONE hover preview for the whole tab: the suggestion cards and the overview's
+                     card names both borrow it rather than mount a second. */}
+                 <HoverPreviewProvider>
+diff --git a/src/components/decks/reveal-tab.ts b/src/components/decks/reveal-tab.ts
+new file mode 100644
+index 0000000..1b40e26
+--- /dev/null
++++ b/src/components/decks/reveal-tab.ts
+@@ -0,0 +1,25 @@
++/**
++ * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
++ * the empty state for the tab's skeleton) can leave the reader looking at the middle of the new state, or, when the page
++ * gets shorter, at whatever the browser clamps to. So after the swap the tab row is brought to the top of the screen, 8px
++ * clear, with the loading state under it:
++ *
++ * - F1 Only when the tab row is above the top of the screen (the reader scrolled past it to press). On screen already: nothing
++ *   moves, which is every desktop press at 1000px.
++ * - F2 Only ever up, never down past what the reader chose to look at.
++ * - F3 Smooth (the browser's own), and instant under reduced motion.
++ * - F4 Focus goes to the tab panel (it takes `tabIndex={-1}`) without a second scroll, since the pressed button is gone and
++ *   focus would otherwise fall to the page; its status line is already the live region.
++ */
++export function revealTabPanel(panelId: string) {
++  requestAnimationFrame(() => {
++    const panel = document.getElementById(panelId);
++    const row = panel?.parentElement?.querySelector<HTMLElement>('[role="tablist"]') ?? document.querySelector<HTMLElement>('[role="tablist"]');
++    if (!panel || !row) return;
++    const top = row.getBoundingClientRect().top;
++    if (top >= 0) return;
++    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
++    window.scrollBy({ top: top - 8, behavior: reduce ? "auto" : "smooth" });
++    panel.focus({ preventScroll: true });
++  });
++}
+diff --git a/src/components/moments/moment-bubble.tsx b/src/components/moments/moment-bubble.tsx
+index 92d4743..2f7f65a 100644
+--- a/src/components/moments/moment-bubble.tsx
++++ b/src/components/moments/moment-bubble.tsx
+@@ -7,6 +7,9 @@ import { momentsCopy, type MomentCopy } from "../../lib/copy/moments";
+ import { visibleFocusables } from "../../lib/a11y/dialog";
+ import { TOUCH_HIT } from "../ui/touch-hit";
+ 
++/** Mirrors `moments-provider`'s `DWELL_MS` (a cycle otherwise). */
++const DWELL_MS = 6000;
++
+ /**
+  * A moment's bubble (handoff Q1; property table `design-tables/discovery.md`, "Moment bubble"). A labelled, non-modal
+  * note beside its control, which keeps the halo while it shows. Nothing moves: it is portalled out of the flow, under
+@@ -84,6 +87,7 @@ export function MomentBubble({
+   copy,
+   place = "below",
+   leaving = false,
++  since = 0,
+   onDismiss,
+ }: {
+   id: string;
+@@ -91,6 +95,8 @@ export function MomentBubble({
+   copy: MomentCopy;
+   place?: MomentPlace;
+   leaving?: boolean;
++  /** When it arrived: a press elsewhere closes it only past `DWELL_MS` (loading-states R1). */
++  since?: number;
+   onDismiss: () => void;
+ }) {
+   const ref = useRef<HTMLDivElement | null>(null);
+@@ -211,7 +217,10 @@ export function MomentBubble({
+     // the bubble rides along under a scrolling finger (it is re-placed on every scroll) instead of vanishing at once.
+     const onPress = (e: Event) => {
+       if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
+-      if (ref.current && !ref.current.contains(e.target as Node)) onDismiss();
++      if (!ref.current || ref.current.contains(e.target as Node)) return;
++      // Its own control always closes it (the reader is using the tool); anywhere else only past the dwell, so a stray
++      // tap or the press that ends a scroll never takes it before it can be read (walkthrough 12.10).
++      if (anchor.contains(e.target as Node) || Date.now() - since >= DWELL_MS) onDismiss();
+     };
+     window.addEventListener("keydown", onKey, true);
+     window.addEventListener("pointerdown", onPress, true);
+@@ -221,7 +230,7 @@ export function MomentBubble({
+       window.removeEventListener("pointerdown", onPress, true);
+       window.removeEventListener("click", onPress, true);
+     };
+-  }, [anchor, backToControl, container, leaving, onDismiss]);
++  }, [anchor, backToControl, container, leaving, onDismiss, since]);
+ 
+   const shown = entered && !leaving && spot !== null;
+   const nib =
+@@ -270,7 +279,7 @@ export function MomentBubble({
+           />
+         )}
+         <span aria-hidden="true" className="mt-[7px] inline-block h-[6px] w-[6px] shrink-0 rotate-45 bg-[color:var(--accent)]" />
+-        <p className="m-0 line-clamp-3 min-w-0 flex-1 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:text-[13px]">
++        <p className="m-0 line-clamp-4 min-w-0 flex-1 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] md:text-[13px]">
+           <span className="font-semibold text-[color:var(--fg)]">{copy.tool}</span> {copy.line}
+         </p>
+         <button
+@@ -285,7 +294,7 @@ export function MomentBubble({
+             onDismiss();
+             if (keyboard) backToControl();
+           }}
+-          className={`${TOUCH_HIT} -mt-[4px] flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[14px] leading-none text-[color:var(--fg-faint)] md:text-[13px] hover:text-[color:var(--fg)]`}
++          className={`${TOUCH_HIT} -mt-[4px] flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[14px] leading-none text-[color:var(--fg-muted)] md:text-[13px] hover:text-[color:var(--fg)]`}
+         >
+           ✕
+         </button>
+diff --git a/src/components/moments/moments-provider.tsx b/src/components/moments/moments-provider.tsx
+index 7016f4e..55d60a9 100644
+--- a/src/components/moments/moments-provider.tsx
++++ b/src/components/moments/moments-provider.tsx
+@@ -22,16 +22,20 @@ export { useMomentAnchor, useSuppressMoment, useYieldMoment } from "./moments-co
+  * arrives while anything is open over the page (`lib/moments/hold.ts`), except a control inside the topmost open modal
+  * (M8, M9 in card details).
+  *
+- * Spent (G5): a bubble the reader closes (✕, Esc, a press of the control or elsewhere) is spent at once; one torn down
+- * by the page (the control scrolled out, a surface opened over it, the page left) is spent only once it has been on
+- * screen for `SPENT_AFTER_MS`. Spending takes the visit in every tab (`lib/moments/visit.ts`) and writes the id to the
++ * Spent (G5, loading-states R1 dwell): a bubble the reader closes (✕, Esc, a press of its control) is spent at once. A
++ * press elsewhere closes it only once it has been on screen `DWELL_MS`, which is time to read three lines. One torn down
++ * by the page (the control scrolled fully out, a surface opened over it, the page left) is spent only once it has been
++ * on screen for `DWELL_MS`; before that it is owed again, on this visit if its control comes back. Spending takes the visit in every tab (`lib/moments/visit.ts`) and writes the id to the
+  * account through `spendMomentAction`.
+  */
+ /** The channel every tab hears a spend on. */
+ const SPENT_CHANNEL = "the99.moments.spent";
+ 
+ export const ARRIVE_MS = 600;
+-export const SPENT_AFTER_MS = 1000;
++/** A bubble's dwell (Hugh, walkthrough 12.10: moments vanished before they could be read): 6s, three lines at a slow read. */
++export const DWELL_MS = 6000;
++/** Kept for callers: a teardown spends only past the dwell. */
++export const SPENT_AFTER_MS = DWELL_MS;
+ /** How long a failed spend waits before it is written again. */
+ const PERSIST_RETRY_MS = 15_000;
+ /** `--motion-exit-quick`. */
+@@ -324,14 +328,16 @@ export function MomentsProvider({
+       (entries) => {
+         for (const e of entries) {
+           for (const reg of byEl.current.get(e.target) ?? []) {
+-            if (e.isIntersecting) visible.current.add(reg);
++            // Arriving still needs 60% on screen.
++            if (e.intersectionRatio >= 0.6) visible.current.add(reg);
+             else visible.current.delete(reg);
+           }
++          // Leaving: only a control wholly off screen tears its bubble down (a partial scroll keeps it, riding along).
+           if (!e.isIntersecting && showingRef.current?.el === e.target) close(false);
+         }
+         arm();
+       },
+-      { threshold: 0.6 },
++      { threshold: [0, 0.6] },
+     );
+     for (const el of byEl.current.keys()) observer.current.observe(el);
+     return () => {
+@@ -467,6 +473,7 @@ export function MomentsProvider({
+           anchor={showing.el}
+           copy={showing.copy}
+           place={showing.place}
++          since={showing.since}
+           onDismiss={() => close(true)}
+         />
+       )}
+diff --git a/src/components/ui/pending-mark.tsx b/src/components/ui/pending-mark.tsx
+index 48aae76..f050d65 100644
+--- a/src/components/ui/pending-mark.tsx
++++ b/src/components/ui/pending-mark.tsx
+@@ -48,7 +48,7 @@ export function BusyEdge({ busy }: { busy: boolean }) {
+       className="anim-pending-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+     >
+       <span className="pending-track absolute inset-x-0 bottom-0 overflow-hidden">
+-        <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--fg-muted)]" />
++        <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--busy-ink)]" />
+       </span>
+     </span>
+   );

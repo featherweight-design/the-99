@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>4 · Start the deck busy edge (#3610)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1520px;min-height:2640px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">4 · Start the deck busy edge (#3610)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">The busy edge shipped in #3538 and spread to every waiting button in #3610 matches the intent: the label holds its width, the strip runs along the foot, nothing moves. One fix: on a primary button the strip is drawn in --fg-muted, which is close to the cream face and hard to see.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Desktop · 1300</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<img src="art/p-SI-desk.jpg" alt="Idle" style="width:640px;height:423px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Idle</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Start a deck from Jump Scare!: name, I own this precon, the facts, Start the deck.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<img src="art/p-SB-desk.jpg" alt="Busy" style="width:640px;height:423px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Busy</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"><i>Starting…</i> in a steady-width label (SteadyLabel), Cancel and ✕ disabled, the busy edge along the button's foot.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">The busy edge, 2×</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:420px;flex:none">
+<img src="art/b-SB-zoom.jpg" alt="Shipped · reduced motion" style="width:420px;height:222px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">Shipped</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped · reduced motion</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">--fg-muted on the cream primary face: about 1.6:1, so the strip all but vanishes on every primary button.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:420px;flex:none">
+<img src="art/p-SB-zoom.jpg" alt="This round · reduced motion" style="width:420px;height:222px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · reduced motion</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The strip takes the button's own label ink mixed to 70%: dark on a primary, unchanged in tone on a dark button.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:420px;flex:none">
+<img src="art/p-SM-zoom.jpg" alt="This round · moving" style="width:420px;height:222px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · moving</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The 40% segment mid-sweep (900 ms, 120 ms beat).</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em"></h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<img src="art/p-SF-desk.jpg" alt="Failed" style="width:640px;height:423px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Failed</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"><i>We couldn’t confirm that deck was started. Check your decks before you try again.</i> under the facts; the name is kept (shipped).</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<img src="art/p-SL-desk.jpg" alt="Loaded" style="width:640px;height:423px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Loaded</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The dialog closes onto the new deck, with <i>Started from the Jump Scare! precon</i> under the header (shipped).</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Phone · 390</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/p-SB-phone.jpg" alt="Busy" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Busy</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Bottom sheet, same button.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/p-SF-phone.jpg" alt="Failed" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Failed</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/p-SL-phone.jpg" alt="Loaded" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Loaded</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1520,"height":2640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

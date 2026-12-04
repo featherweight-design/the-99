@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2b · Bringing the loading state into view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2300px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">2b · Bringing the loading state into view</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Hugh, R1 review: on a phone, pressing Analyze shrinks the page from the bottom and leaves the reader to scroll back up. This round slides the reader up to the section's head so the whole loading state is on screen.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Phone · 390 × 844, pressed from the foot of the empty state</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/b-FA-phone.jpg" alt="Before the press" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Before the press</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The reader has scrolled down to Analyze, past the tab row.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/b-FB-phone.jpg" alt="Shipped · after the press" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">Shipped</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped · after the press</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The page gets shorter, so the browser clamps the scroll: everything slides down under the finger and the loading state sits mid-screen with the disabled button.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/p-FB-phone.jpg" alt="This round · the swap alone" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · the swap alone</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Without a reveal the reader would be looking at the middle of the skeleton, the ring cut off at the top.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/p-FC-phone.jpg" alt="This round · after the press" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · after the press</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The tab row slides to the top, 8 px clear, with the ring and its status line under it. Smooth; instant under reduced motion.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Desktop · 1300</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:620px;flex:none">
+<img src="art/b-FA-desk.jpg" alt="Before the press" style="width:620px;height:477px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Before the press</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The tab row is on screen.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:620px;flex:none">
+<img src="art/p-FC-desk.jpg" alt="After the press" style="width:620px;height:477px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">After the press</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Nothing scrolls (F1): the tab row never left the screen.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:12px;padding:22px 26px;border:1px solid #262A35;border-radius:14px;background:#0F1116"><h2 style="margin:0;font:700 20px 'Chakra Petch',sans-serif;color:#E6E8F0">The rule</h2><table style="border-collapse:collapse;font-size:14px;width:100%"><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">F1</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">When</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">After a press swaps the content around it, if the tab row (the section's own head) is above the top of the screen, bring it back to the top, 8 px clear. On screen already: nothing moves.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">F2</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Only up</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">Never scroll down past what the reader chose to look at, and never for content arriving later on its own (a reading landing, a refetch).</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">F3</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Motion</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">The browser's smooth scroll; instant under reduced motion.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">F4</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Focus</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">Focus moves to the panel without a second scroll, since the pressed button is gone; the status line is already the live region.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">F5</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Where else</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">The same rule for any press that replaces its own section: Try again on a failed reading, Analyze from Notices, Top off. Not for sheets or dialogs, which open over the page.</td></tr></table></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
