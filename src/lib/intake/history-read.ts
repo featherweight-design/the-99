@@ -83,8 +83,8 @@ export async function loadChooseHistory(
  * The names a free run's title draws its themes and sets by: read only when a free run on the page
  * has some, and a decoration, so a failed read names them by their slugs and codes.
  */
-async function freeRunLabels(page: readonly { ask: string | null; result: unknown }[]): Promise<Labels> {
-  const asks = page.flatMap((r) => (r.ask !== null && !r.result ? [parseChooseParams(new URLSearchParams(r.ask))] : []))
+async function freeRunLabels(page: readonly { ask: string | null }[]): Promise<Labels> {
+  const asks = page.flatMap((r) => (r.ask !== null ? [parseChooseParams(new URLSearchParams(r.ask))] : []))
     .filter((p) => !p.words.trim());
   const [themes, sets] = await Promise.all([
     asks.some((p) => p.themes.length > 0) ? loadIntakeThemes().catch(() => []) : [],

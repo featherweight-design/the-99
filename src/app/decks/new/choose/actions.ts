@@ -59,8 +59,9 @@ export async function submitChoose(query: string, from: "form" | "results" = "fo
   if (wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { kind: "refused" };
   after(() => markChooseIntroSeen(userId).catch(() => false));
   if (!words) {
-    // A press with answers is a run History keeps (a free list, no credit); a failed write never stops the redirect.
-    if (hasAnswers(p)) after(() => recordFreeRun(userId, askOf(p)).catch((e) => captureServerError("intake.free-run", e)));
+    // The form's press with answers is a run History keeps (a free list, no credit); the results' own presses are not,
+    // or every filter tweak would be a run. A failed write never stops the redirect.
+    if (from === "form" && hasAnswers(p)) after(() => recordFreeRun(userId, askOf(p)).catch((e) => captureServerError("intake.free-run", e)));
     redirect(resultsTarget(path, p, null));
   }
   // Themes and sets reach both prompts as filter lines, outside the player-text boundary. The parser

@@ -61,7 +61,7 @@ describe("shapeRun", () => {
     const row = shapeRun({ ...base, ask: "c=b&t=zombies&v=results", result: null }, AT, new Set(), { theme: () => "Zombies", card: null })!;
     expect(row).toMatchObject({ free: true, state: "ok", thumbs: [], picks: 0 });
     expect(row.words).toBe("Black · Zombies");
-    expect(row.href).toBe(pastRunHref(AT, "c=b&t=zombies&v=results", base.id));
+    expect(row.href).toBe(`${AT}?c=b&t=zombies&v=results`);
   });
 
   it("does not list a wordless ask with no answer, nor a wordless one that is not settled ok", () => {

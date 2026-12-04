@@ -35,7 +35,7 @@ export type ChooseHistoryRow = {
   picks: number;
   /** The commanders the player's pool held when it ran (a run that found nothing says it). */
   pool: number | null;
-  /** The results page for this run: its ask, its id, and the past-run mark. */
+  /** The results page for this run: its ask, its id, and the past-run mark. A free run has no read, so it opens as the live free list: its ask alone. */
   href: string;
 };
 
@@ -68,7 +68,7 @@ export function shapeRun(raw: RawRun, path: string, hidden: ReadonlySet<string> 
     // A wordless run is a free list kept by its answers; one with no answer to name is not a run.
     const title = answerChips(p, labels).map((c) => c.value).join(" · ");
     if (!title || state !== "ok") return null;
-    return { id: raw.id, at: raw.createdAt.toISOString(), state, words: title, free: true, thumbs: [], thumbArt: [], picks: 0, pool: null, href: pastRunHref(path, raw.ask, raw.id) };
+    return { id: raw.id, at: raw.createdAt.toISOString(), state, words: title, free: true, thumbs: [], thumbArt: [], picks: 0, pool: null, href: `${path}?${raw.ask}` };
   }
   const result = (raw.result ?? null) as Partial<TheReadResult> | null;
   // A stored pick is old JSON, so one without a string id (null, or a shape an older read wrote) is dropped here
