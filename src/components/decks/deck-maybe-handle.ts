@@ -16,7 +16,7 @@ export type DeckMaybeValue = {
   /** The row's ✕: the card leaves the box. */
   remove: (card: { oracleId: string; name: string }) => void;
   /** Send a card that is not in the deck to the box (the quick-add row's cell), with the deck receipt. */
-  park: (card: { oracleId: string; name: string }, source: "search") => void;
+  park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. One receipt. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
   /** Whether the box already holds this card. */

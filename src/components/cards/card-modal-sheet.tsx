@@ -94,6 +94,7 @@ export type CardModalSheetProps = {
   printingRegion: (id: string) => ReactNode;
   wishlistBox: ReactNode;
   proxyBox: ReactNode;
+  maybeBox: ReactNode;
   tokenDeckBox: ReactNode;
   openCombo: boolean | undefined;
   onOpenCombo: ((combo: CardCombo, card: BrowseCard) => void) | null | undefined;
@@ -124,7 +125,7 @@ export type CardModalSheetProps = {
 export function CardModalSheet({
   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
   deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
-  onSheetPointerDown, setSnap, priceTag, fromLine, doorStrip, strip, printingsButton, printingsPanel, footer, figured, printingRegion, wishlistBox, proxyBox, tokenDeckBox,
+  onSheetPointerDown, setSnap, priceTag, fromLine, doorStrip, strip, printingsButton, printingsPanel, footer, figured, printingRegion, wishlistBox, proxyBox, maybeBox, tokenDeckBox,
   openCombo, onOpenCombo, onSelectCard, expanded, triggerAria, onToggleExpanded, fitsDoor,
   onEditCopies, receiptLink, commanderBox, onPrev, onNext, sheetRef, gripRef, doorRef, sheetBodyRef, mobileTriggerRef, desktopTriggerRef,
   prevButtonRef, nextButtonRef, registerCloseRef, registerBackRef, onClose,
@@ -429,6 +430,9 @@ export function CardModalSheet({
         {/* Deck-scoped, and absent without a deck: opened from `/collection`
             there is nothing for it to be about. */}
         {proxyBox}
+
+        {/* The Maybeboard press: a card the deck does not hold, on the reader's own deck. */}
+        {maybeBox}
 
         {/* A token's own deck box: its hand mark, the cards that make it and its printing line. */}
         {tokenDeckBox}
