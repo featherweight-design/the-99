@@ -300,11 +300,8 @@ function DialogContent({
                 border: "1px solid var(--border)",
                 borderRadius: 10,
                 padding: isMobile ? "14px 16px" : "16px 18px",
-                // No fixed height. The drawing's 250px clipped a real decklist,
-                // and `overflow: auto` would not rescue it — a multi-column box
-                // with a constrained height overflows sideways into further
-                // columns, so it would scroll horizontally. Sizing to content
-                // puts the scroll on the body.
+                // No fixed height. The drawing's 250px clipped a real decklist.
+                // Sizing to content puts the scroll on the body.
                 overflow: "hidden",
                 margin: 0,
                 whiteSpace: "pre-wrap",
@@ -327,14 +324,8 @@ function DialogContent({
                 {isMobile ? "—" : "————————————"}
                 {"\n"}
               </span>
-              {/* Body lines (desktop: two columns) */}
-              <span
-                style={
-                  !isMobile
-                    ? { columns: 2, columnGap: 36, display: "block" }
-                    : {}
-                }
-              >
+              {/* Body lines. 8.10: one column at both widths, so the list reads top to bottom as it pastes. */}
+              <span>
                 {bodyLines.map((line, i) => (
                   <span key={line} style={{ color: "var(--fg-body)" }}>
                     {line}

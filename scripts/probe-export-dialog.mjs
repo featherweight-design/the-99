@@ -2,17 +2,14 @@
 // modal fits the viewport and whether its body actually scrolls,
 // at desktop and phone widths.
 //
+// Signs in by the test code, so E2E_AUDIT_USER_EMAIL must be a `+clerk_test` address.
 // Run by hand: `node scripts/probe-export-dialog.mjs`. Needs a dev server and a
 // signed-in session, so it is not part of `pnpm test`.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 
-const { E2E_AUDIT_USER_EMAIL: EMAIL, E2E_AUDIT_USER_PASSWORD: PASSWORD } = requireEnv([
-  "E2E_AUDIT_USER_EMAIL",
-  "E2E_AUDIT_USER_PASSWORD",
-  "CLERK_SECRET_KEY",
-]);
+const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3002";
 
 const VIEWPORTS = [
@@ -32,10 +29,10 @@ async function signIn(page) {
   await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30_000 });
 
   const failure = await page.evaluate(
-    async ([email, password]) => {
+    async ([email]) => {
       try {
         const signIn = window.Clerk.client.signIn;
-        let attempt = await signIn.create({ identifier: email, password });
+        let attempt = await signIn.create({ identifier: email });
         if (attempt.status === "needs_first_factor" || attempt.status === "needs_client_trust") {
           const factor = attempt.supportedFirstFactors?.find((f) => f.strategy === "email_code");
           await signIn.prepareFirstFactor({
@@ -51,7 +48,7 @@ async function signIn(page) {
         return error?.errors?.[0]?.longMessage ?? String(error);
       }
     },
-    [EMAIL, PASSWORD],
+    [EMAIL],
   );
   if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
 }
@@ -83,10 +80,17 @@ async function measure(page, label) {
             scrollable: body.scrollHeight > body.clientHeight + 1,
           }
         : null,
+      // 8.10: the preview's body lines read in one column at both widths.
+      oneColumn: [...panel.querySelectorAll("pre span")].every((n) => getComputedStyle(n).columnCount === "auto"),
       viewportHeight: window.innerHeight,
     };
   });
   console.log(`  ${label}: ${JSON.stringify(shot)}`);
+  if (process.env.PROBE_SHOT) await page.screenshot({ path: `${process.env.PROBE_SHOT}/export-${page.viewportSize().width}x${page.viewportSize().height}.png` });
+  if (shot.oneColumn === false) {
+    console.log(`  FAIL ${label}: the preview body draws in columns (8.10 wants one)`);
+    process.exitCode = 1;
+  }
 }
 
 await clerkSetup();
