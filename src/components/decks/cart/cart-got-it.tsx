@@ -238,6 +238,7 @@ export function CartGotItProvider({
           } : undefined}
           // 8.14: the answer stays in the modal the press was made in, under the card, until Done (the deck page does the same).
           placement="modal"
+          home="cart"
           art={receipt.line.imageUri}
           failed={receipt.failed}
           host={hostFor(receipt)}
