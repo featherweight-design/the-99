@@ -43,7 +43,7 @@ export const historyCopy = {
   exFriends: "Requests and offers with people you’re no longer friends with don’t show here. Add them back and they return.",
   emptyAsked: { title: "Nothing from you yet", body: "Ask a friend from a card’s spares in Shopping or on their Spares tab, or offer one from their Wishlist tab." },
   emptyOfYou: { title: "Nothing to you yet", body: "When a friend asks for one of your spares, or offers you one, it waits on you on Friends." },
-  /** The Friends page's one Requests box (R1d): its tabs, the foot link and a tab's empty state. DRAFT for /copy-review. */
+  /** The Friends page's one Requests box (R1d): its tabs, the foot link and a tab's empty state. */
   box: {
     label: "Requests",
     waiting: "Waiting on you",
@@ -51,7 +51,7 @@ export const historyCopy = {
     history: "Request history ›",
     waitingEmpty: { title: "Nothing waiting on you", body: "Friend requests, and friends asking for your spares, show up here." },
     mineEmpty: { title: "No requests right now", body: "Ask a friend for a spare from Shopping or their Spares tab." },
-    /** Withdrawn notices (9.12): one quiet line each, drawn once above the tabs when the other side took something back. DRAFT for /copy-review. */
+    /** Withdrawn notices (9.12): one quiet line each, drawn once above the tabs when the other side took something back. */
     withdrawn: {
       ask: (friendName: ThirdPartyName, cardName: string) => personText`${friendName} withdrew their request for ${cardName}.`,
       offer: (friendName: ThirdPartyName, cardName: string) => personText`${friendName} took back their offer of ${cardName}.`,

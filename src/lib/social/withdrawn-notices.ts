@@ -11,7 +11,8 @@
  *   other paths advance), and inside `NOTICE_WINDOW_DAYS`, so a reader back after weeks, or one with no cursor yet, is
  *   not handed a backlog. At most `NOTICE_LIMIT` lines, newest first.
  * - CLEARED: the visit that draws them moves the cursor in `after()` (`markWithdrawnSeen`), so the next visit shows none.
- *   The read happens before that write, as Your requests' unseen answers do.
+ *   The read happens before that write, as Your requests' unseen answers do. The cursor moves to now, so a visit with more
+ *   than `NOTICE_LIMIT` unseen withdrawals tells the newest few and drops the older ones: a quiet line, not a backlog.
  * - PRIVACY: both statements join the live friendship (`friend_links`, viewer to the other party) in the same statement,
  *   so a notice from someone no longer a friend is simply out of reach. The friend is a public id and a `named()` name,
  *   never a Clerk id.
