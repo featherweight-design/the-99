@@ -1,7 +1,7 @@
 // 12.7 404 fan (walkthrough follow-ups, handoff #3603).
 // The not-found page draws Maze of Ith, Totally Lost and Lost in the Woods fanned behind the numeral. Each is a fact about
 // laid-out geometry, measured at the phone and desktop widths:
-//   - three fan cards are drawn, each with its card art as a background;
+//   - three fan cards are drawn, each an <img> of a card file served from our own origin (no Scryfall hotlink);
 //   - the fan's feet sit under the numeral: the fan's bottom edge falls inside the numeral's box;
 //   - the numeral is the top layer where the fan's feet meet it (the fan never covers it);
 //   - the fan and the page stay inside the viewport (no sideways scroll).
@@ -77,17 +77,12 @@ try {
       const cards = [...fan.querySelectorAll("[data-fan-card]")];
       const f = fan.getBoundingClientRect();
       const n = numeral.getBoundingClientRect();
-      // The art must have landed, not just be named: load each background's URL as an image.
+      // The art must have landed, not just be named: each card is an <img> of our own file, decoded.
       const loaded = await Promise.all(
-        cards.map((c) => {
-          const url = /url\("?([^")]+)"?\)/.exec(getComputedStyle(c).backgroundImage)?.[1];
-          return new Promise((res) => {
-            if (!url) return res(false);
-            const img = new Image();
-            img.onload = () => res(img.naturalWidth > 0);
-            img.onerror = () => res(false);
-            img.src = url;
-          });
+        cards.map(async (c) => {
+          if (!(c instanceof HTMLImageElement)) return false;
+          await c.decode().catch(() => {});
+          return c.complete && c.naturalWidth > 0 && new URL(c.currentSrc).origin === location.origin;
         }),
       );
       // The fan is pointer-events-none, which elementFromPoint skips: let it be hit for the measurement, so a fan raised
