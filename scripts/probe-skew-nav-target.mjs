@@ -1,4 +1,4 @@
-// probe:skew-nav-target — a skew reload mid-navigation lands on the page the reader pressed for (issue #3657).
+// probe:skew-nav-target: a skew reload mid-navigation lands on the page the reader pressed for (issue #3657).
 //
 // After a deploy, a tab left open on Friends whose next lazy chunk fails (Next reports `Loading chunk N failed`) used
 // to reload ITS OWN address, so pressing Home drew the pending state and then Friends again. The guard now reloads onto
