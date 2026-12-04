@@ -13,6 +13,7 @@ import type { SpareBrowseLine } from "../../lib/social/spare-browse";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import type { OfferedTo, PromisedTo, TradeListRow, TradePrices, TradeView } from "../../lib/social/trade-reads";
 import { TradesHead } from "./trades-head";
+import { TradeConfirmHost } from "./trade-confirm";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { TradePressContext, type AskPress } from "./friend-spares";
 import { usePageSpares } from "./spare-markers";
@@ -71,6 +72,7 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
     if (trades.landing) setOpen({ kind: "trade", id: trades.landing.id, view: trades.landing });
   }, [trades.landing]);
   return (
+    <TradeConfirmHost>
     <OpenTrade.Provider value={setOpen}>
       <NoteAsk.Provider value={noteAsk}>
       <TradesHead friend={friend.displayName} rows={trades.rows} held={trades.held} now={trades.now} timeZone={timeZone}
@@ -84,6 +86,7 @@ export function TradesOnTab({ friend, theirSpares, trades, children }: {
       ) : null}
       </NoteAsk.Provider>
     </OpenTrade.Provider>
+    </TradeConfirmHost>
   );
 }
 

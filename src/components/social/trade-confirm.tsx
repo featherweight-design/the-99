@@ -10,6 +10,7 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from "../../app/friends/trade-actions";
 import { tradeCopy } from "../../lib/copy/trades";
 import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
@@ -47,12 +48,16 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const serial = useRef(0);
   const working = useRef(false);
+  // A page read behind a closing sheet waits for the sheet's history entry to come off: a refresh in flight while the
+  // dialog pops its entry makes Next fall back to a full page load, which drops the receipt.
+  const [reread, setReread] = useState(0);
+  useEffect(() => (reread > 0 ? afterDialogsReleased(() => router.refresh()) : undefined), [reread, router]);
 
   const open = useCallback((target: ConfirmTarget) => {
     setSheet({ target, preview: null, phase: "ready" });
     previewConfirmAction(target.tradeId).then((out) => {
       if (out.ok) setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, preview: { add: out.add, remove: out.remove } } : s));
-      else { setSheet(null); router.refresh(); }
+      else { setSheet(null); setReread((n) => n + 1); }
     }).catch((e) => {
       captureClientError("trades.confirmPreview", e);
       setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, phase: "failed" } : s));
@@ -74,13 +79,13 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
           text: t.saved(out.added, out.removed), detail: skipped.length > 0 ? t.skipped(skipped) : t.which(target.friend),
         });
         announceCollectionSaved();
-        router.refresh();
+        setReread((n) => n + 1);
       } else if (out.reason === "failed") {
         setSheet({ ...sheet, phase: "failed" });
       } else {
         // The trade moved under the reader (already confirmed, or gone): the sheet closes and the page reads it again.
         setSheet(null);
-        router.refresh();
+        setReread((n) => n + 1);
       }
     } catch (e) {
       captureClientError("trades.confirm", e);
