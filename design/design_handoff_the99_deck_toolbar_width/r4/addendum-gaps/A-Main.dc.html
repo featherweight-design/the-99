@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R4 addendum · two undrawn states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:1100px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">R4 addendum · two undrawn states</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Hugh’s gaps in PR #3684: the toolbar row with Stats or Notes open, where the draft note shows outside All, and one stale frame.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;padding:22px 26px;border:1px solid #262A35;border-radius:14px;background:#0F1116"><h2 style="margin:0;font:700 20px 'Chakra Petch',sans-serif;color:#E6E8F0">The calls</h2><table style="border-collapse:collapse;font-size:14px;width:100%"><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">G1</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Stats or Notes open: the row keeps the provenance line</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">With the switch in the tab bar, the toolbar row holds only the panel’s provenance line (<code>deckStatsCopy.segment.provenance</code>, <code>deckNotesCopy.head.provenance</code>). It stays, left-aligned at every width (<code>md:ml-auto</code> comes off), at its shipped size. With no line to show (Notes with no open notes) <code>GroupToggle</code> returns nothing, so there is no empty strip. Boards 16–17.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">G2</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">The draft note</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">All: R4’s caption line, unchanged. Shopping: on Shopping’s caption line, right-aligned, counting the changed rows on Shopping (<code>toolbarNote(markedOnScreen, pendingVersion)</code>); with none on it, no caption and no note. Stats and Notes: no note, as today (it stepped aside with the list tools). Phone wraps it under the caption. Board 18.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">G3</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">768 stacked switch: left-aligned</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">Your build is right. <code>r4-768-down.jpg</code> predates the fix; replaced by <code>g-768-down.jpg</code>.</td></tr></table></div><div style="display:flex;flex-direction:column;gap:12px;padding:22px 26px;border:1px solid #262A35;border-radius:14px;background:#0F1116"><h2 style="margin:0;font:700 20px 'Chakra Petch',sans-serif;color:#E6E8F0">Copy</h2><p style="margin:0;color:#B1B6C7;line-height:1.6;font-size:14px">No new strings: existing provenance keys and <code>pending.toolbarNote</code> / <code>changeListCaption</code>.</p></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
