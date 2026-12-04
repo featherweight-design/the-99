@@ -28,6 +28,10 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
     count: 1,
     reason: "the public commander page's phone wash, as the card page's: ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
   },
+  "shell/not-found-view.tsx": {
+    count: 1,
+    reason: "the 404's fan of three cards: decorative art drawn static, because the public pages' not-found shares this view and ArtLayer reaches lib/collection, which `check:public-reads` keeps off a public page",
+  },
 };
 
 const ROOT = join(process.cwd(), "src/components");
