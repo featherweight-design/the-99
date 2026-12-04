@@ -250,7 +250,7 @@ const PROXY_VIEW_KEY = "the99:proxy-view";
 /**
  * 3.7 R2: the row's decks as chips, one per deck, so a card proxied in several reads as several (Hugh, 2026-12-02: names
  * run together as plain text). The commander plate (ruling 3) leads them. Past `DECK_CHIPS` the rest fold into `+N`,
- * which names them on hover and press.
+ * which names them on hover (a native title; nothing opens on touch).
  */
 const DECK_CHIPS = 2;
 function Decks({ row }: { row: ProxyRow }) {

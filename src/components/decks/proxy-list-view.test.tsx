@@ -278,10 +278,12 @@ describe("lines or tiles (3.7)", () => {
   const lineButton = () => screen.getByRole("button", { name: viewToggleCopy.deck.list });
 
   it("draws lines until the reader picks tiles, and tiles carry the same card, decks and figure", () => {
-    render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
+    const { container } = render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
     expect(lineButton().getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("ul.grid")).toBeNull();
     fireEvent.click(tileButton());
     expect(tileButton().getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("ul.grid")).not.toBeNull();
     expect(screen.getByRole("button", { name: proxyCopy.row.cardAria("The Ozolith") })).toBeTruthy();
     expect(screen.getByRole("link", { name: proxyCopy.row.deckAria("HD Gods") }).getAttribute("href")).toBe("/decks/d1");
     expect(screen.getAllByText("$42.00").length).toBeGreaterThanOrEqual(2);
