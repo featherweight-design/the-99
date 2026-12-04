@@ -175,9 +175,11 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   unless `--target` names it (checked by `neon.branch_id`); `--apply` refuses when none of the run's claims match one already in the table
   (a wrong key, or an empty table that cannot confirm it; `--no-key-check` skips that alone), and on a short Clerk page or a user without raw JSON. It claims the address that is primary TODAY, which may differ from the one at sign-up.
 - **The staging reset** (`Staging welcome reset` workflow, dispatch only, `scripts/staging-welcome-reset.ts`, `pnpm db:staging-welcome-reset`): so a
-  tester can walk Welcome again, it clears ONE staging account's claim (named by its `social_profiles.public_id`; the claim is its Clerk primary
-  address through `welcomeEmailHash`) and calls `grantWelcome` with the creation time set to now, so the lot runs 30 days from the reset. An
-  account that already holds its lot refuses before anything is deleted; a grant that fails after the delete puts the claim back. It refuses any
+  tester can walk Welcome again, it removes ONE staging account's welcome lot (named by its `social_profiles.public_id`; found by the account,
+  not by hash, because staging's claim key was rotated and the old claim row cannot be matched), with the `model_calls` rows that name the lot,
+  clears any claim row matching its Clerk primary address under the current key, and calls `grantWelcome` with the creation time set to now, so
+  the lot runs 30 days from the reset. Exactly one lot must go or the transaction changes nothing; a grant that fails after the removal puts a
+  cleared claim back (the old lot stays removed: dispatch again). It refuses any
   database whose `neon.branch_id` is not staging's before reading Clerk or writing, and prints counts and reasons only. Secrets, in the
   `catalog-staging` environment: `CATALOG_DATABASE_URL`, `STAGING_CLERK_SECRET_KEY`, `STAGING_CLAIM_KEY` (staging's claim key).
 - Proof: `pnpm probe:payments-ledger` section `m` (order, expiry, the index, the check, the purge).

@@ -1,6 +1,6 @@
 name: Staging welcome reset
 
-# Dispatch only (Hugh, 2026-12-04): clear one staging account's welcome mailbox claim and give it a fresh welcome lot, so
+# Dispatch only (Hugh, 2026-12-04): remove one staging account's welcome lot (found by the account) and give it a fresh one, so
 # the Welcome flow can be walked again. STAGING ONLY: the script refuses any database whose own `neon.branch_id` is not
 # staging's, before it reads Clerk or writes. The input is the account's public id (`social_profiles.public_id`); the run
 # prints counts and reasons only, never an id, an address or a hash.
