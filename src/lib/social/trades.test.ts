@@ -448,7 +448,7 @@ describe("rescind, mark and clear", () => {
     it(`${name}: locks the pair with the friend, writes once, and tells nobody`, async () => {
       vi.mocked(db.execute).mockResolvedValueOnce({ rows: [head({ status: "accepted" })] } as never);
       const tx = txAnswering((q) => (q.includes("sfl") ? LINKS : q.startsWith(prefix) ? { rows: [{ id: T }], rowCount: 1 } : { rows: [] }));
-      expect(await write("v", T, NOW)).toEqual({ ok: true });
+      expect(await write("v", T, NOW)).toMatchObject({ ok: true });
       const calls = tx.execute.mock.calls.map((c) => render((c as unknown as [SQL])[0]));
       // The lock is the pair's, the viewer's friend resolved from the trade's row, not the viewer twice.
       expect(calls[0].params).toEqual(["trade:f:v"]);

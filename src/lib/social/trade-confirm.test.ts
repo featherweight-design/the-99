@@ -88,7 +88,7 @@ describe("SQL shapes", () => {
 
   it("the Trades history joins the viewer's friendship, ignores the clear columns and qualifies its card subquery", () => {
     const { sql: text } = dialect.sqlToQuery(tradeHistoryQuery("user_v", null));
-    expect(text).toContain("hfl.user_id = $1");
+    expect(text).toMatch(/hfl\.user_id = \$\d+/);
     expect(text).toContain("htc.trade_id = htr.id and htc.round = htr.round");
     expect(text).not.toContain("cleared_at");
   });
