@@ -76,7 +76,8 @@ export const deckCutsCopy = {
   reasonMaxLength: 200,
   panel: {
     heading: "Proposed cuts",
-    sub: "free count · name the cuts 1 credit",
+    /** 8.6: the chip on the count box; the credit price sits on the offer. */
+    chip: "free count",
     counting: "Counting your cards.",
     /** Over-99 lead's bold half comes from `overCopy`; these are the sentences after it. */
     lead: "Below is what we counted. Name the cuts to see which cards.",

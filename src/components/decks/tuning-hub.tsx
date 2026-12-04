@@ -13,6 +13,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import { readTuningHub } from "../../app/decks/tuning-hub-actions";
 import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
+import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { reveal } from "../../lib/ui/reveal";
 import { visitBaseline } from "../../lib/decks/visit";
 import type { HubTileRun, HubTiles } from "../../lib/tuning/hub-tiles";
@@ -43,6 +44,8 @@ export type HubToolSpec =
     /** Suggested changes v2 on (plan 2026-10-27, UI PR 5a): the deck's count on the tool's 99 scale, how far it is from its
      *  body size (over positive, under negative), and the way to Top off on Your deck. Off, the tile is as shipped. */
     v2?: { at: number; over: number; onTopOff?: () => void } | null;
+    /** 8.6 R2: the way to the Analysis tab, drawn under the tile's needs-a-reading line. */
+    onAnalysis?: () => void;
   }
   /** Free and read on every open: no run in flight, never inert. */
   | { tool: "mana"; panel: ReactNode }
@@ -92,7 +95,7 @@ type TileView = {
   offer: boolean;
   inert: boolean;
   /** An inert tile's one control (Suggested changes v2 off 99, Not-At-99 A and B): the tool that fixes it. */
-  link?: { label: string; go: "topOff" | "cuts" } | null;
+  link?: { label: string; go: "topOff" | "cuts" | "analysis" } | null;
 };
 
 function runStatus(run: HubTileRun | null, words: string, outcome: (run: Extract<HubTileRun, { kind: "ok" }>) => string, now: number) {
@@ -139,7 +142,9 @@ function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts 
       return { tool: "suggested", purpose: v2 ? suggestedChangesV2Copy.tile.purpose : t.purpose, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true };
     }
     if (spec.panel === null) {
-      return { tool: "suggested", purpose: t.needsReading, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true };
+      // 8.6 R2: the line says where the reading comes from, and the tile links straight there (Hugh, 2026-12-02).
+      return { tool: "suggested", purpose: t.needsReading, cost: "", status: "", statusPhone: "", running: false, offer: false, inert: true,
+        link: spec.onAnalysis ? { label: addPanelCopy.tabs.analysis, go: "analysis" as const } : null };
     }
     const last = tiles?.suggested_changes ?? null;
     // A v2 run says which list it is on (Wait A: `choosing cuts · 0:41`); v10's reads the deck as shipped.
@@ -510,8 +515,9 @@ export function TuningHub({
   // An inert tile's link: Top off is the shell's (Your deck), Proposed cuts opens here in place, as its own tile would.
   const suggestedSpec = tools.find((t): t is Extract<HubToolSpec, { tool: "suggested" }> => t.tool === "suggested");
   const onTopOff = suggestedSpec?.v2?.onTopOff;
-  const followLink = (go: "topOff" | "cuts") => {
+  const followLink = (go: "topOff" | "cuts" | "analysis") => {
     if (go === "topOff") onTopOff?.();
+    else if (go === "analysis") suggestedSpec?.onAnalysis?.();
     else open("cuts", { focus: true, scroll: true });
   };
   // History's chips: the run-making tools this hub draws.
@@ -704,7 +710,7 @@ const TILE_TARGETS: Partial<Record<TuningTool, TargetId>> = {
   suggested: "suggested-changes", mana: "mana-balance", cuts: "proposed-cuts",
 };
 
-function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts") => void; narrow?: boolean }) {
+function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; narrow?: boolean }) {
   const name = NAMES[view.tool];
   const targetRef = useTarget(TILE_TARGETS[view.tool] ?? null);
   const markInk = view.running ? "var(--accent-text)" : view.inert ? "var(--fg-locked)" : "var(--fg-body)";

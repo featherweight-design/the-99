@@ -5,7 +5,7 @@
 //    filled button and 44px tall on a phone, the count rows draw their figures, no card is named,
 //    and nothing is wider than the viewport.
 //  - a stored result (C3): one line per cut with the Suggestion tag, the sentence and its chips,
-//    `Cut` and `Keep` 44px on a phone, and the count below under its divider.
+//    `Cut` and `Keep` 44px on a phone, and the count drawn above them under its divider.
 //  - a Cut pressed from the result writes the list and the result STAYS (the re-offer rule): the
 //    row collapses to its answered form and the offer does not come back.
 // (An edit that is not one of the result's cuts retires it, and Undo, locks and the commander are
@@ -152,6 +152,17 @@ try {
     report(`${w.label} C1 Look deeper drawn${w.desktop ? "" : ", 44 tall"}`, w.desktop ? g.lookDeeperH !== null : g.lookDeeperH === 44, g.lookDeeperH);
     report(`${w.label} C1 count rows drawn, no card named, no result`, g.countRows > 0 && g.tags === 0 && g.articles === 0, { rows: g.countRows });
     report(`${w.label} C1 never-cut foot`, /Never named:/.test(g.text), null);
+    // 8.6: the free count is its own box, drawn before the credit offer's box, and carries the `free count` chip.
+    const split = await page.evaluate(() => {
+      const root = document.querySelector('main section[aria-labelledby="cuts-heading"]')!;
+      const box = (el: Element | undefined | null) => el?.closest('[class*="rounded-[10px]"]') ?? null;
+      const count = box([...root.querySelectorAll("h3")].find((h) => /What we counted/i.test(h.textContent ?? "")));
+      const offer = box([...root.querySelectorAll("button")].find((b) => /^Name the cuts/.test(b.textContent ?? "")));
+      const chip = [...root.querySelectorAll("h3 span")].some((s) => /^free count$/i.test(s.textContent ?? ""));
+      return { distinct: !!count && !!offer && count !== offer, above: !!count && !!offer && count.getBoundingClientRect().bottom <= offer.getBoundingClientRect().top + 1, chip };
+    });
+    report(`${w.label} 8.6 the count and the offer are two boxes, count first`, split.distinct && split.above, split);
+    report(`${w.label} 8.6 the count carries the free count chip`, split.chip, split.chip);
     await shot("c1-count");
 
     // C3: a stored result for the deck as it stands now.
@@ -170,7 +181,7 @@ try {
     g = await geometry(page);
     report(`${w.label} C3 one line per cut with the Suggestion tag`, g.articles === 3 && g.tags === 3, { articles: g.articles, tags: g.tags });
     report(`${w.label} C3 Cut and Keep${w.desktop ? "" : " 44 tall"}`, w.desktop ? g.cutH !== null && g.keepH !== null : g.cutH === 44 && g.keepH === 44, { cut: g.cutH, keep: g.keepH });
-    report(`${w.label} C3 the count sits below the result, no overflow`, /THE COUNT|The count/i.test(g.text) && !g.overflow, null);
+    report(`${w.label} C3 the count is drawn with the result, no overflow`, /THE COUNT|The count/i.test(g.text) && !g.overflow, null);
     report(`${w.label} C3 the offer is gone while a result stands`, g.lookDeeperH === null, g.lookDeeperH);
     await shot("c3-result");
 

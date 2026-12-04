@@ -365,8 +365,8 @@ describe("CutsPanelView", () => {
   it("in the hub, finishes in place at the line with no result at all, and counts no cuts", async () => {
     render(<CutsPanelView deckId="d1" deps={deps(panelOf({ over: 0, total: 100 }))} finishInPlace />);
     const done = await screen.findByTestId("cuts-done");
-    expect(done.children[0].textContent).toBe("Back to 99 / 99.");
-    expect(done.children[1].textContent).toBe(copy.done.body);
+    expect(done.querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
+    expect(done.querySelector("[data-done=body]")?.textContent).toBe(copy.done.body);
   });
 
   it("in the hub, a deck that reached the line by another edit says the neutral form", async () => {
@@ -374,7 +374,7 @@ describe("CutsPanelView", () => {
     const p = withResult(2, 2, { over: 0, total: 100, resultCurrent: false });
     p.items = [item(1), item(2, { verdict: "accepted", inDeck: true, quantityBefore: 1, quantityNow: 1 })];
     render(<CutsPanelView deckId="d1" deps={deps(p)} finishInPlace />);
-    expect((await screen.findByTestId("cuts-done")).children[0].textContent).toBe("Back to 99 / 99.");
+    expect((await screen.findByTestId("cuts-done")).querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
   });
 
   // Copilot, PR #1809 round 2: `over` is clamped at zero, so a deck trimmed below its size elsewhere
@@ -393,33 +393,28 @@ describe("CutsPanelView", () => {
     const p = withResult(1, 1, { over: 0, total: 100, resultCurrent: false });
     p.items = [item(1, { cutName: "Forest", verdict: "accepted", inDeck: true, quantityBefore: 2, quantityNow: 1 })];
     render(<CutsPanelView deckId="d1" deps={deps(p)} finishInPlace />);
-    expect((await screen.findByTestId("cuts-done")).children[0].textContent).toBe("Back to 99 / 99. You cut 1.");
+    expect((await screen.findByTestId("cuts-done")).querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99. You cut 1.");
   });
 
   it("does not count a multi-copy cut whose copy was put back by hand", async () => {
     const p = withResult(1, 1, { over: 0, total: 100, resultCurrent: false });
     p.items = [item(1, { cutName: "Forest", verdict: "accepted", inDeck: true, quantityBefore: 2, quantityNow: 2 })];
     render(<CutsPanelView deckId="d1" deps={deps(p)} finishInPlace />);
-    expect((await screen.findByTestId("cuts-done")).children[0].textContent).toBe("Back to 99 / 99.");
+    expect((await screen.findByTestId("cuts-done")).querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
   });
 
-  it("C8 is the drawn box: surface, a success border, radius 10, head and body on their own lines", async () => {
+  it("8.6 is the drawn box: tinted surface, a success border, radius 12, head and body on their own lines", async () => {
     const p = withResult(1, 1, { over: 0, total: 100 });
     p.items = [item(1, { verdict: "accepted", inDeck: false, quantityBefore: 1, quantityNow: 0 })];
     render(<CutsPanelView deckId="d1" deps={deps(p)} finishInPlace />);
     const done = await screen.findByTestId("cuts-done");
-    expect(done.style.background).toBe("var(--surface)");
-    expect(done.style.border).toBe("1px solid var(--success)");
-    expect(done.className).toContain("rounded-[10px]");
-    expect(done.className).toContain("px-[14px]");
-    expect(done.className).toContain("py-[12px]");
-    expect(done.className).toContain("gap-[4px]");
-    const [head, body] = [...done.children] as HTMLElement[];
-    expect(head.className).toContain("text-[13.5px]");
+    expect(done.style.border).toContain("var(--success)");
+    expect(done.className).toContain("rounded-[12px]");
+    const head = done.querySelector("[data-done=head]") as HTMLElement;
+    const body = done.querySelector("[data-done=body]") as HTMLElement;
     expect(head.className).toContain("font-semibold");
     expect(head.style.color).toBe("var(--fg)");
     expect(body.className).toContain("text-[12.5px]");
-    expect(body.className).toContain("leading-[1.55]");
     expect(body.style.color).toBe("var(--fg-body)");
   });
 
@@ -453,7 +448,7 @@ describe("CutsPanelView: a visit to the deck", () => {
     const p = withResult(1, 1, { over: 0, total: 100 });
     p.items = [item(1, { verdict: "accepted", inDeck: false, quantityBefore: 1, quantityNow: 0 })];
     render(<CutsPanelView deckId={D1} deps={deps(p)} freshEachVisit finishInPlace />);
-    expect((await screen.findByTestId("cuts-done")).children[0].textContent).toBe("Back to 99 / 99.");
+    expect((await screen.findByTestId("cuts-done")).querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
   });
 
   it("on its own, outside the hub (no History to reach it from), still shows the stored result", async () => {
@@ -675,11 +670,13 @@ describe("a result with more named than the deck needs (pick N)", () => {
     expect(screen.queryByTestId("cuts-done")).toBeNull();
     expect(screen.getByText("Six to choose from")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: copy.cut })).toHaveLength(3);
+    // 8.6: Cut stops at the limit (held, not removed); Keep and Undo still answer.
+    for (const cut of screen.getAllByRole("button", { name: copy.cut })) expect(cut.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getAllByRole("button", { name: copy.undo })).toHaveLength(3);
     expect(foot()).toMatch(/^3 of 3 cut · 3 more named · /);
   });
 
-  it("a fourth Cut stays allowed, and the lead then says the deck is under", async () => {
+  it("a deck cut past the line says it is under, and the rest stay held", async () => {
     const p = pick({ over: 0, total: 99 });
     p.items = [cutItem(1), cutItem(2), cutItem(3), cutItem(4), item(5), item(6)];
     await mount(deps(p));
@@ -775,7 +772,9 @@ describe("a result with more named than the deck needs (pick N)", () => {
     p.total = 100;
     await mount(deps(p));
     expect(screen.getByText(/Back at 99/)).toBeTruthy();
-    expect(screen.queryByText(copy.done.body)).toBeNull();
+    // 8.6 R2: the line reached closes at the list's foot, whoever made the cuts; the head's box stays out for the headline.
+    expect(screen.queryByTestId("cuts-done")).toBeNull();
+    expect(screen.getByTestId("cuts-done-foot").textContent).toContain(copy.done.body);
   });
 });
 

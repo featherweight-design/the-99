@@ -15,6 +15,7 @@ import { DECK_TOTAL } from "../../lib/decks/deck-size";
 import { CreditButton } from "../ui/credit-button";
 import { CreditsText } from "../ui/credits-text";
 import { useAiSweepRef } from "../ui/use-ai-sweep";
+import { ToolDone } from "./tool-done";
 
 /**
  * Proposed cuts' free count (Tuning hub R2, canvas C1): the heading, the lead, the Look deeper offer
@@ -23,7 +24,7 @@ import { useAiSweepRef } from "../ui/use-ai-sweep";
  * entry can never describe a count the panel stopped drawing (STATES-about-r3.md §G3).
  *
  * The panel's other states slot in rather than fork it: `band` replaces the offer (a run in
- * flight, a failure, a refusal; `null` draws none), and `after` sits between it and the count (a
+ * flight, a failure, a refusal; `null` draws none), and `after` sits after the count and the offer (a
  * refusal message, the named cuts). With neither, it is the count before any spend.
  */
 
@@ -93,24 +94,16 @@ export function CutsFreeCount({
         <h2 id="cuts-heading" ref={headingRef} tabIndex={-1} className="font-display text-[17px] font-semibold outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>
           {copy.heading}
         </h2>
-        <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{copy.sub}</span>
+        {/* 8.6: the kicker's two costs now sit on the two parts they price (the count's chip, the offer's credit). */}
       </div>
       {over === 0 && headlineOverride === null ? (
-        // C8 / C8b, as drawn (R2 canvas C, the `done` box, lines 212-217): the same box at both widths.
-        <div
-          data-testid="cuts-done"
-          className="mt-[14px] flex flex-col gap-[4px] rounded-[10px] px-[14px] py-[12px]"
-          style={{ background: "var(--surface)", border: "1px solid var(--success)" }}
-        >
-          {/* `over` is clamped at zero, so a deck trimmed BELOW its size elsewhere while the tool was
-              open also lands here (Copilot, PR #1809 round 2). The head claims the line, `Back to
-              99 / 99.`, so it is drawn only for a deck exactly at it; under it, the body line alone,
-              which is true of either. */}
-          {panel.total >= DECK_TOTAL ? (
-            <span className="text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>{copy.done.head(panel.bodySize, cutCount)}</span>
-          ) : null}
-          <span className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>{copy.done.body}</span>
-        </div>
+        // 8.6: the Done state (`ToolDone`). The head claims the line, so it is drawn only for a deck
+        // exactly at it (Copilot, PR #1809 round 2); under it, the body line alone, which is true of either.
+        <ToolDone
+          testId="cuts-done"
+          head={panel.total >= DECK_TOTAL ? copy.done.head(panel.bodySize, cutCount) : null}
+          body={copy.done.body}
+        />
       ) : (
         <p className="mt-[8px] text-[13px] leading-[1.5]" style={{ color: "var(--fg-body)" }}>
           <b className="font-semibold" style={{ color: "var(--fg)" }}>{headline}</b>{" "}
@@ -118,13 +111,14 @@ export function CutsFreeCount({
         </p>
       )}
 
+      {/* 8.6: the free count comes first, in its own box, and the credit offer after it, the order the lead reads them in. */}
+      {over === 0 ? null : <Count panel={panel} divider={divider} onSeeRoleCards={onSeeRoleCards} />}
       {over === 0 ? null : band !== undefined ? band : (
         <CutsBand>
           <CutsOffer panel={panel} variant="offer" blocked={cutsBlocked(panel)} standing={standing} onPress={onPress} />
         </CutsBand>
       )}
       {after}
-      {over === 0 ? null : <Count panel={panel} divider={divider} onSeeRoleCards={onSeeRoleCards} />}
     </>
   );
 }
@@ -170,7 +164,7 @@ export function CutsOffer({ panel, variant, blocked, standing, onPress }: {
 function Count({ panel, divider, onSeeRoleCards }: { panel: CutsPanel; divider: string | null; onSeeRoleCards?: (role: MixRole) => void }) {
   const f = copy.facts;
   return (
-    <div className="mt-[18px]">
+    <div className="mt-[14px] rounded-[10px] px-[14px] py-[14px] md:px-[16px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
       {divider ? (
         <div className="mb-[10px] flex items-center gap-[10px]">
           <span className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{divider}</span>
@@ -178,7 +172,11 @@ function Count({ panel, divider, onSeeRoleCards }: { panel: CutsPanel; divider: 
         </div>
       ) : null}
       <div className="flex flex-col gap-[3px] md:flex-row md:items-baseline md:gap-[10px]">
-        <h3 className="text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>{f.head}</h3>
+        <h3 className="flex items-center gap-[8px] text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>
+          {f.head}
+          {/* 8.6: the count's price, in the Tools tiles' cost chip: `free count` from the old kicker. */}
+          <span className="inline-flex h-[20px] items-center rounded-[5px] px-[7px] font-mono text-[10px] font-medium" style={{ color: "var(--fg-muted)", border: "1px solid var(--border-strong)" }}>{copy.chip}</span>
+        </h3>
         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
           {f.read(panel.total, panel.commander, panel.edhrecDecks, panel.declaredBracket)}
         </span>

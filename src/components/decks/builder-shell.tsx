@@ -2216,6 +2216,8 @@ export function BuilderShell({
                         pending: tuningPermits === null && isOpening({ shown: true, kind: profile.state.kind, storedPermits, peekSettled: profile.peekSettled, storedUnknown: storedPermitsUnknown }),
                         // The hub reads `at`, `over` and `onTopOff` off the run's own figures.
                         v2: suggestedV2,
+                        // 8.6: the needs-a-reading line links to the tab where the reading is made.
+                        onAnalysis: () => setView("analysis"),
                       },
                       { tool: "mana" as const, panel: manaPanel },
                       { tool: "cuts" as const, panel: cutsPanel, over: Math.max(0, built - bodySize), total: built + (deck.partner !== null ? 2 : 1) },

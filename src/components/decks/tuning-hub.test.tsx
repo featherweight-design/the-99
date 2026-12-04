@@ -102,6 +102,13 @@ describe("TuningHub landing", () => {
     expect(tile("suggested").textContent).toContain(copy.tools.suggested.needsReading);
   });
 
+  it("8.6: the needs-a-reading tile links to the Analysis tab", () => {
+    const onAnalysis = vi.fn();
+    render(<TuningHub deckId="d" drawn tools={[{ tool: "suggested", panel: null, onAnalysis }, cuts(4)]} />);
+    fireEvent.click(tile("suggested").querySelector("[data-tile-link=analysis]")!);
+    expect(onAnalysis).toHaveBeenCalledTimes(1);
+  });
+
   it("draws Suggested changes waiting on its purpose, not \"needs a reading\", while the stored reading's peek is pending", () => {
     render(<TuningHub deckId="d" drawn tools={[{ tool: "suggested", panel: null, pending: true }, cuts(4)]} />);
     expect(tile("suggested").hasAttribute("data-inert")).toBe(true);
@@ -966,8 +973,8 @@ describe("the tab row and its panel", () => {
     expect(panelText()).not.toBe("");
     // Nothing was cut from a result here: the neutral head, exactly, then the body.
     const done = screen.getByTestId("cuts-done");
-    expect(done.children[0].textContent).toBe("Back to 99 / 99.");
-    expect(done.children[1].textContent).toBe(deckCutsCopy.panel.done.body);
+    expect(done.querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
+    expect(done.querySelector("[data-done=body]")?.textContent).toBe(deckCutsCopy.panel.done.body);
   });
 
   it("never draws the tab row over an empty panel, for every tool, once its read has landed", async () => {
@@ -978,7 +985,7 @@ describe("the tab row and its panel", () => {
       );
       await waitFor(() => expect(document.querySelector("#tuning-tool-panel")).not.toBeNull());
       await waitFor(() => expect(panelText()).not.toBe(""));
-      if (tool === "cuts") expect(screen.getByTestId("cuts-done").children[0].textContent).toBe("Back to 99 / 99.");
+      if (tool === "cuts") expect(screen.getByTestId("cuts-done").querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99.");
       unmount();
     }
   });
