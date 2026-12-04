@@ -163,7 +163,7 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
  * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
  *  - ≥ 1320: one line, draft note included (as shipped).
  *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
- *  - 880–1180: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
+ *  - 880–1179: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
  *  - < 880 (the md floor, 768 window): main's own wrap. The tab well and reading cluster need about 690px for one
  *    line, so the two-line layout cannot hold there and is not applied; the floor keeps 768 no worse than before.
  * Every class is `md:`-scoped: the phone keeps its own rows.

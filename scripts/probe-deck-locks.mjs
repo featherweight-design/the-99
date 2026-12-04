@@ -332,7 +332,7 @@ async function run() {
           await keep.click();
           await page.waitForTimeout(250);
           const q = await measureBar(page);
-          // While asking, the reading cluster is replaced by the question; the question and the tab well share a line.
+          // While asking, the question replaces the bulk pair; the question and the tab well share a line.
           const askTops = q ? q.kids.map((k) => k.match(/^(\w+):(\d+)-(\d+)@(\d+)$/)).filter((m) => m && m[2] !== m[3]).map((m) => Number(m[4])) : [];
           const askRight = q ? Math.max(q.maxRight, ...q.kids.map((k) => Number(k.split(":")[1].split("@")[0].split("-")[1]))) : 0;
           const lineOk = q !== null && askTops.length > 0 && Math.max(...askTops, q.tops.tabs) - Math.min(...askTops, q.tops.tabs) <= 12;
