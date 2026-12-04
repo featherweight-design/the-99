@@ -1,0 +1,366 @@
+{
+  "feature": "Life tracker What's what at every seat count (addendum whats-what-seats)",
+  "note": "Needs only the audit account signed in; solo /play with guests writes no rows. Each row seats the guests and presses Start; the first-player roll is skipped with its own button and the guide opens by itself after it. The default seat layout per player count; the probe (probe-tracker-whats-what.mjs) walks every layout the fixture table offers.",
+  "rows": [
+    {
+      "id": "whats-what-2p",
+      "label": "What's what guide, 2 players: numbered pins, the list card, the callouts that fit",
+      "view": "src/components/tracker/whats-what.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "waitPlay": "[data-testid='whats-what']",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "whats-what-3p",
+      "label": "What's what guide, 3 players: numbered pins, the list card, the callouts that fit",
+      "view": "src/components/tracker/whats-what.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "waitPlay": "[data-testid='whats-what']",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "whats-what-4p",
+      "label": "What's what guide, 4 players: numbered pins, the list card, the callouts that fit",
+      "view": "src/components/tracker/whats-what.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Cy Young"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "waitPlay": "[data-testid='whats-what']",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "whats-what-5p",
+      "label": "What's what guide, 5 players: numbered pins, the list card, the callouts that fit",
+      "view": "src/components/tracker/whats-what.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Cy Young"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Di Prince"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "waitPlay": "[data-testid='whats-what']",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "whats-what-6p",
+      "label": "What's what guide, 6 players: numbered pins, the list card, the callouts that fit",
+      "view": "src/components/tracker/whats-what.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Bo Peep"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Cy Young"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Di Prince"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "settle": 100
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ed Wood"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-players']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "waitPlay": "[data-testid='whats-what']",
+          "settle": 700
+        }
+      ]
+    }
+  ]
+}

@@ -311,6 +311,14 @@ async function run(page, steps) {
       await page.locator('header button[aria-label="Search all cards"]').first().click({ timeout: 15_000 });
       await searchSheet.waitFor({ state: "visible", timeout: 15_000 });
     }
+    // The play surface (/play once a game has started) is not inside `main`: the board, the first-player roll and the
+    // What's what guide all sit over the whole screen. `waitPlay` and `clickPlay` reach them by the page's own selector.
+    if (step.clickPlay !== undefined) {
+      await page.locator(step.clickPlay).first().click({ timeout: 15_000 });
+    }
+    if (step.waitPlay !== undefined) {
+      await page.locator(step.waitPlay).first().waitFor({ state: "visible", timeout: 15_000 });
+    }
     // The desktop's rail slot is a button in the shell's rail, reached by its own name inside the rail; the search it
     // opens is then the same dialog as above, and every later step goes through it.
     if (step.clickRail !== undefined) {
