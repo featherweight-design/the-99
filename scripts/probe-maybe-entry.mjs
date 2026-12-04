@@ -5,6 +5,7 @@
 //    `deck_cards` row, keeps the results open and shows the deck receipt.
 //  - LIT: the pressed cell reads as on the Maybeboard (its label), and the cell is 44px tall on a phone, 36px at md up.
 //  - UNPRESS: pressing the lit cell takes the card off the box again.
+//  - DETAILS (Q1): the card details' Maybeboard press is the same height, writes a `details` row, lights, and unpresses.
 //  - ADD STILL ADDS: a row's Add writes `deck_cards` and leaves no box row.
 //
 // The fixture is one deck row owned by the account (cascade-deleted in a `finally`). Needs a server on local-dev or a
@@ -116,6 +117,34 @@ async function leg(browser, size) {
     await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).click();
     await page.waitForTimeout(1200);
     report(`${tag}: pressing the lit cell takes the card off the box`, (await boxRows()).length === 0, `box ${(await boxRows()).length}`);
+
+    // CARD DETAILS (Q1): the name opens the details; its Maybeboard press sends with source `details`, lights, and takes off.
+    const nameCell = page.locator(ROW).first().getByRole("gridcell", { name: /^(?!Send |Add)(?!.*is on the Maybeboard$)/ }).first();
+    await nameCell.click();
+    // On a phone the sheet opens at its teaser: "All details" expands it to the box rows.
+    if (size.width < 768) await page.getByRole("button", { name: /^all details/i }).first().click({ timeout: 10_000 }).catch(() => {});
+    const detail = page.locator("[data-maybe-detail]:visible").first();
+    await detail.waitFor({ timeout: 15_000 }).catch(async () => {
+      if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/maybe-entry-details-missing-${size.width}.png` });
+    });
+    const detailBox = (await detail.count()) > 0 ? await detail.boundingBox() : null;
+    report(`${tag}: card details draw the Maybeboard press ${wantH}px tall`, !!detailBox && Math.round(detailBox.height) === wantH, `height ${detailBox ? Math.round(detailBox.height) : "none"}`);
+    if (detailBox) {
+      await detail.click();
+      await detail.and(page.locator('[aria-label$="is on the Maybeboard"]')).waitFor({ timeout: 15_000 }).catch(() => {});
+      const sentBox = await boxRows();
+      report(`${tag}: the details press parks the card with source details`, sentBox.length === 1 && sentBox[0].oracle_id === target.oracle_id && sentBox[0].source === "details" && (await deckRows()).length === 0, `box ${sentBox.length} ${sentBox[0]?.source ?? ""}`);
+      report(`${tag}: the details press reads as on the Maybeboard`, ((await detail.getAttribute("aria-label")) ?? "").endsWith("is on the Maybeboard"), `label ${await detail.getAttribute("aria-label")}`);
+      if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/maybe-entry-details-${size.width}.png` });
+      await detail.click();
+      await page.waitForTimeout(1500);
+      report(`${tag}: pressing it again takes the card off the box`, (await boxRows()).length === 0, `box ${(await boxRows()).length}`);
+    }
+    // Close the details so the row's Add is reachable again (a phone's first Escape only collapses the expanded sheet).
+    for (let i = 0; i < 3 && (await page.getByRole("dialog").count()) > 0; i += 1) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(700);
+    }
 
     await page.locator(ROW).first().getByRole("gridcell", { name: /^Add/ }).click();
     await page.waitForTimeout(1500);

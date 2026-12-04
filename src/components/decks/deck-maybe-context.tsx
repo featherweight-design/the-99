@@ -59,7 +59,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     [run, deckId],
   );
   const park = useCallback(
-    (card: { oracleId: string; name: string }, source: "search") =>
+    (card: { oracleId: string; name: string }, source: "search" | "details") =>
       void run(card, () => parkCard(deckId, card.oracleId, source), { title: c.toast.parked(card.name), detail: c.toast.parkedDetail }),
     [run, deckId],
   );

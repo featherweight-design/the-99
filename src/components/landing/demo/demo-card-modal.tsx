@@ -277,7 +277,7 @@ export function DemoCardModal({
           onSheetPointerDown={narrow ? gestures.onSheetPointerDown : undefined} setSnap={setSnap}
           priceTag={priceTag} fromLine={fromLine} doorStrip={null} footer={null} figured={figured}
           printingRegion={noRegion}
-          wishlistBox={null} proxyBox={null} tokenDeckBox={null}
+          wishlistBox={null} proxyBox={null} maybeBox={null} tokenDeckBox={null}
           openCombo={false} onOpenCombo={null} onSelectCard={undefined}
           expanded={false} triggerAria={triggerAria} onToggleExpanded={noop}
           fitsDoor={(layout) => <DemoFitsDoor cardName={card.name} layout={layout} />}

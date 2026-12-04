@@ -21,7 +21,7 @@ function props(over: Partial<CardModalSheetProps> = {}): CardModalSheetProps {
     min: false, full: true, zoomed: false, viewOpen: false, cramped: false, gentle: false, sheetFull: true,
     teaserHeight: 280, closeReserve: 0, back: null, onSheetPointerDown: undefined, setSnap: () => {},
     priceTag: null, fromLine: () => null, doorStrip: null, footer: null, figured: false,
-    printingRegion: () => null, wishlistBox: null, proxyBox: null, tokenDeckBox: null,
+    printingRegion: () => null, wishlistBox: null, proxyBox: null, maybeBox: null, tokenDeckBox: null,
     openCombo: undefined, onOpenCombo: null, onSelectCard: () => {},
     expanded: false, triggerAria: "", onToggleExpanded: () => {}, fitsDoor: null,
     onEditCopies: null, receiptLink: null, commanderBox: null, onPrev: null, onNext: null,

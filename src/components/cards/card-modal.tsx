@@ -38,6 +38,7 @@ import { useCardSheetGestures, type SheetSnap } from "./card-sheet-gesture";
 import type { SheetFooterLayout, SiblingCard, ViewFinish } from "./card-detail-provider";
 import { useMinWidth } from "../ui/use-min-width";
 import { ProxyControl } from "../decks/proxy-control";
+import { CardModalMaybe } from "./card-modal-maybe";
 import { CardWishlist } from "../wishlist/card-wishlist";
 import { TokenCardLine } from "../decks/token-card-line";
 import { TokenDeckBox } from "../decks/token-deck-box";
@@ -1441,6 +1442,7 @@ export function CardModal({
               footer={<TokenCardLine oracleId={card.oracleId} onShowTokens={onShowTokens} />}
             />
           ) : null}
+          maybeBox={deckId && !deckHolds && !isToken ? <CardModalMaybe oracleId={card.oracleId} name={card.name} /> : null}
           tokenDeckBox={deckId && isToken ? <TokenDeckBox oracleId={card.oracleId} onSelectCard={onSelectCard} /> : null}
           openCombo={openCombo} onOpenCombo={onOpenCombo} onSelectCard={onSelectCard}
           expanded={expanded} triggerAria={triggerAria} onToggleExpanded={toggleExpanded}
