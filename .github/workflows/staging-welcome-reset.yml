@@ -1,0 +1,55 @@
+name: Staging welcome reset
+
+# Dispatch only (Hugh, 2026-12-04): clear one staging account's welcome mailbox claim and give it a fresh welcome lot, so
+# the Welcome flow can be walked again. STAGING ONLY: the script refuses any database whose own `neon.branch_id` is not
+# staging's, before it reads Clerk or writes. The input is the account's public id (`social_profiles.public_id`); the run
+# prints counts and reasons only, never an id, an address or a hash.
+#
+# Secrets, all in the `catalog-staging` environment: `CATALOG_DATABASE_URL` (staging's write URL, as every staging leg),
+# `STAGING_CLERK_SECRET_KEY` (staging's Clerk instance) and `STAGING_CLAIM_KEY` (staging's SENTRY_USER_HASH_KEY, or its
+# ANON_KEY_SALT when that is unset, so the claim hash matches the one staging's webhook wrote).
+on:
+  workflow_dispatch:
+    inputs:
+      public_id:
+        description: The staging account's public id (social_profiles.public_id)
+        type: string
+        required: true
+
+concurrency:
+  group: staging-welcome-reset
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: catalog-staging
+    defaults:
+      run:
+        shell: bash
+    env:
+      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      CLERK_SECRET_KEY: ${{ secrets.STAGING_CLERK_SECRET_KEY }}
+      SENTRY_USER_HASH_KEY: ${{ secrets.STAGING_CLAIM_KEY }}
+      # Through the environment, never spliced into the command line.
+      WELCOME_RESET_PUBLIC_ID: ${{ github.event.inputs.public_id }}
+    steps:
+      # The dispatched ref (main): the script touches only the welcome tables, unchanged since migration 0260, so it does
+      # not need the commit staging has deployed.
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Reset the welcome claim and lot on staging
+        run: |
+          echo "### Staging welcome reset" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:staging-welcome-reset 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
