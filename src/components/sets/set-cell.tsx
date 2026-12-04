@@ -8,7 +8,7 @@
 // does. It is absent, not inert.
 //
 // Missing is carried by three signals in three channels, because a state carried by one
-// fails somebody: tone (the art at .28), structure (a dashed edge) and content (a price
+// fails somebody: tone (the art at .5), structure (a dashed edge) and content (a price
 // tag an owned cell does not have).
 //
 // The dashed edge takes --fg-locked and NOT --border-dashed. Measured against
