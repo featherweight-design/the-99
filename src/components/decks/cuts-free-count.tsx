@@ -24,7 +24,7 @@ import { ToolDone } from "./tool-done";
  * entry can never describe a count the panel stopped drawing (STATES-about-r3.md §G3).
  *
  * The panel's other states slot in rather than fork it: `band` replaces the offer (a run in
- * flight, a failure, a refusal; `null` draws none), and `after` sits between it and the count (a
+ * flight, a failure, a refusal; `null` draws none), and `after` sits after the count and the offer (a
  * refusal message, the named cuts). With neither, it is the count before any spend.
  */
 
@@ -175,7 +175,7 @@ function Count({ panel, divider, onSeeRoleCards }: { panel: CutsPanel; divider: 
         <h3 className="flex items-center gap-[8px] text-[13.5px] font-semibold" style={{ color: "var(--fg)" }}>
           {f.head}
           {/* 8.6: the count's price, in the Tools tiles' cost chip: `free count` from the old kicker. */}
-          <span className="inline-flex h-[20px] items-center rounded-[5px] px-[7px] font-mono text-[10px] font-medium" style={{ color: "var(--fg-muted)", border: "1px solid var(--border-strong)" }}>{copy.sub.split(" · ")[0]}</span>
+          <span className="inline-flex h-[20px] items-center rounded-[5px] px-[7px] font-mono text-[10px] font-medium" style={{ color: "var(--fg-muted)", border: "1px solid var(--border-strong)" }}>{copy.chip}</span>
         </h3>
         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
           {f.read(panel.total, panel.commander, panel.edhrecDecks, panel.declaredBracket)}

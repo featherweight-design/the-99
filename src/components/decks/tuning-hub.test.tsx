@@ -102,6 +102,13 @@ describe("TuningHub landing", () => {
     expect(tile("suggested").textContent).toContain(copy.tools.suggested.needsReading);
   });
 
+  it("8.6: the needs-a-reading tile links to the Analysis tab", () => {
+    const onAnalysis = vi.fn();
+    render(<TuningHub deckId="d" drawn tools={[{ tool: "suggested", panel: null, onAnalysis }, cuts(4)]} />);
+    fireEvent.click(tile("suggested").querySelector("[data-tile-link=analysis]")!);
+    expect(onAnalysis).toHaveBeenCalledTimes(1);
+  });
+
   it("draws Suggested changes waiting on its purpose, not \"needs a reading\", while the stored reading's peek is pending", () => {
     render(<TuningHub deckId="d" drawn tools={[{ tool: "suggested", panel: null, pending: true }, cuts(4)]} />);
     expect(tile("suggested").hasAttribute("data-inert")).toBe(true);

@@ -5,7 +5,7 @@
 //    filled button and 44px tall on a phone, the count rows draw their figures, no card is named,
 //    and nothing is wider than the viewport.
 //  - a stored result (C3): one line per cut with the Suggestion tag, the sentence and its chips,
-//    `Cut` and `Keep` 44px on a phone, and the count below under its divider.
+//    `Cut` and `Keep` 44px on a phone, and the count drawn above them under its divider.
 //  - a Cut pressed from the result writes the list and the result STAYS (the re-offer rule): the
 //    row collapses to its answered form and the offer does not come back.
 // (An edit that is not one of the result's cuts retires it, and Undo, locks and the commander are
@@ -181,7 +181,7 @@ try {
     g = await geometry(page);
     report(`${w.label} C3 one line per cut with the Suggestion tag`, g.articles === 3 && g.tags === 3, { articles: g.articles, tags: g.tags });
     report(`${w.label} C3 Cut and Keep${w.desktop ? "" : " 44 tall"}`, w.desktop ? g.cutH !== null && g.keepH !== null : g.cutH === 44 && g.keepH === 44, { cut: g.cutH, keep: g.keepH });
-    report(`${w.label} C3 the count sits below the result, no overflow`, /THE COUNT|The count/i.test(g.text) && !g.overflow, null);
+    report(`${w.label} C3 the count is drawn with the result, no overflow`, /THE COUNT|The count/i.test(g.text) && !g.overflow, null);
     report(`${w.label} C3 the offer is gone while a result stands`, g.lookDeeperH === null, g.lookDeeperH);
     await shot("c3-result");
 

@@ -670,11 +670,13 @@ describe("a result with more named than the deck needs (pick N)", () => {
     expect(screen.queryByTestId("cuts-done")).toBeNull();
     expect(screen.getByText("Six to choose from")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: copy.cut })).toHaveLength(3);
+    // 8.6: Cut stops at the limit (held, not removed); Keep and Undo still answer.
+    for (const cut of screen.getAllByRole("button", { name: copy.cut })) expect(cut.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getAllByRole("button", { name: copy.undo })).toHaveLength(3);
     expect(foot()).toMatch(/^3 of 3 cut · 3 more named · /);
   });
 
-  it("a fourth Cut stays allowed, and the lead then says the deck is under", async () => {
+  it("a deck cut past the line says it is under, and the rest stay held", async () => {
     const p = pick({ over: 0, total: 99 });
     p.items = [cutItem(1), cutItem(2), cutItem(3), cutItem(4), item(5), item(6)];
     await mount(deps(p));

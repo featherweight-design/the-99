@@ -72,7 +72,7 @@ describe("CutsFreeCount", () => {
   it("draws the free count from HD - Zombies, every string from the copy", () => {
     render(<CutsFreeCount panel={panel} />);
     expect(screen.getByRole("heading", { name: copy.heading })).toBeTruthy();
-    expect(screen.getByText(copy.sub.split(" · ")[0])).toBeTruthy();
+    expect(screen.getByText(copy.chip)).toBeTruthy();
     expect(screen.getByText(copy.overLead("Ten", 99))).toBeTruthy();
     expect(screen.getByText(copy.lead)).toBeTruthy();
     expect(screen.getByRole("heading", { name: copy.deeper.offerTitle(cutsAsk(panel.over)) })).toBeTruthy();

@@ -12,6 +12,7 @@ import { cutStands, type CutItem, type CutsPanel } from "../../lib/tuning/cuts-s
 import { pickState, type PickState } from "../../lib/tuning/pick-n";
 import { FanShuffle } from "./fan-shuffle";
 import type { MixRole } from "../../lib/decks/mix";
+import { DECK_TOTAL } from "../../lib/decks/deck-size";
 import { FailMark } from "../ui/credit-button";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -205,7 +206,7 @@ export function CutsView({
             {/* 8.6 R2: the line reached from a named list is closed where the last Cut was pressed, at the list's foot,
                 not only in the head above a list that can run several screens (Hugh, 2026-12-02). */}
             {resultShown && !running && (pick.phase === "enough" || pick.phase === "past") ? (
-              <div className="mt-[14px]"><ToolDone testId="cuts-done-foot" head={copy.done.head(panel.bodySize, madeCuts)} body={copy.done.body} /></div>
+              <div className="mt-[14px]"><ToolDone testId="cuts-done-foot" head={panel.total >= DECK_TOTAL ? copy.done.head(panel.bodySize, madeCuts) : null} body={copy.done.body} /></div>
             ) : null}
           </>
         )}
