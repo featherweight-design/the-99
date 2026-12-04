@@ -262,8 +262,8 @@ export type DeckDetail = {
    */
   noteCounts: NoteCounts;
   /**
-   * Deck printings: the deck's own picks the player still holds, by oracle id, in the card
-   * modal's display form. Absent (a fixture built before the field) keeps the modal's picker
+   * Deck printings: the deck's own picks the player still holds, plus its pins on cards the
+   * player does not, by oracle id, in the card modal's display form. Absent (a fixture built before the field) keeps the modal's picker
    * collection-scoped.
    */
   printingPicks?: Record<string, PreferredPrinting> | null;
@@ -633,10 +633,16 @@ export async function getDeckDetail(
       otherDecks: deck.tuningOtherDecks ?? false,
     },
     noteCounts: countNoteKinds(cardRows, commanderRows, bracketFlags),
-    printingPicks: Object.fromEntries(
-      [...resolved].filter(([, p]) => p.source === "deck")
-        .map(([id, p]) => [id, { setCode: p.setCode, collectorNumber: p.collectorNumber }]),
-    ),
+    // The deck's picks for the cards it holds, and its pins for the cards the player does not (a precon started
+    // without "I own this precon"): the rows draw the pin through `pinFor`, so card details open on that same
+    // printing, not the default one. An owned card's pick wins; `resolved` holds only owned ids.
+    printingPicks: {
+      ...Object.fromEntries(unownedIds.flatMap((id) => { const a = pinFor(id); return a ? [[id, { setCode: a.setCode, collectorNumber: a.collectorNumber }]] : []; })),
+      ...Object.fromEntries(
+        [...resolved].filter(([, p]) => p.source === "deck")
+          .map(([id, p]) => [id, { setCode: p.setCode, collectorNumber: p.collectorNumber }]),
+      ),
+    },
     ...deckCounts(detailCards, unresolvedCardCount(unresolvedRows)),
   };
 }

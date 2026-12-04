@@ -970,6 +970,14 @@ export function BuilderShell({
   // is complete by construction and the profile never has to carry a printing.
   // The deck's locked cards, for the climb's sheet (Locked, D5): read off the rows this page holds,
   // so the sheet agrees with whatever the list shows, and the stored profile never sees a lock.
+  // A card the player does not hold, pinned in a box's all-foil printing, opens its details in that foil: the tile's
+  // film rule (`foil` on an unowned row IS the pin's finish). Finish only, so the deck's pin (`printingPicks`) names the printing.
+  const pinnedFoil = useMemo(
+    () => Object.fromEntries(
+      [deck.commander, ...(deck.partner ? [deck.partner] : []), ...cards].filter((c) => !c.owned && c.foil).map((c) => [c.oracleId, { finish: c.foil! }]),
+    ),
+    [deck.commander, deck.partner, cards],
+  );
   const lockedIds = useMemo(() => new Set(cards.filter((c) => c.locked).map((c) => c.oracleId)), [cards]);
   // What the benchmark ledger's rows draw for each card's copies: the decklist row's own facts, and
   // the commanders' (a commander's absent `owned` means owned, as everywhere else).
@@ -1751,6 +1759,7 @@ export function BuilderShell({
       comboDeckOracleIds={comboScope}
       comboCommanderOracleIds={comboCommanders}
       deckPrintingPicks={deck.printingPicks ?? null}
+      viewPrintings={pinnedFoil}
       onArtChange={onArtChange}
     >
       <DeckSiblingsProvider>
