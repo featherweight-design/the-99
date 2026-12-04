@@ -22,6 +22,8 @@ import { SPARE_MIN_HIGH, SPARE_MIN_LOW } from "../../lib/social/spare-rules";
 import type { SpareSearchHit } from "../../lib/social/spare-settings";
 import { keepCardAction, releaseCardAction, searchSpareCardsAction, setSpareMinAction } from "../../app/settings/actions";
 import { collectionRowSpoken } from "../collection/rows-view";
+import { CardFactMark } from "../cards/card-fact-mark";
+import { FactTooltip } from "../cards/fact-tooltip";
 import { ArtLayer } from "../ui/art-layer";
 import { CostPips } from "../ui/cost-pips";
 import { CollectionMarkKey } from "../collection/collection-mark-key";
@@ -378,6 +380,12 @@ function KeptRow({ card, onRelease }: { card: BrowseListCard; onRelease: () => v
       </span>
       <span className="w-[26px] flex-none font-mono text-[12px] text-[color:var(--accent-text)]">{"×"}{card.quantity}</span>
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[color:var(--fg)]">{printedNameOf(card)}</span>
+      {/* The standing facts, silent: the spoken row text below carries them once. */}
+      {(card.facts ?? []).map((fact) => (
+        <FactTooltip key={fact} fact={fact}>
+          <CardFactMark fact={fact} silent />
+        </FactTooltip>
+      ))}
       {card.manaCost ? <CostPips cost={card.manaCost} /> : null}
       <span className="hidden w-[40px] flex-none text-right font-mono text-[10.5px] uppercase text-[color:var(--fg-faint)] md:inline">{card.primarySetCode}</span>
       <button

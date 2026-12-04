@@ -191,6 +191,8 @@ describe("kept back", () => {
   it("draws the collection's mark key only when a kept row carries a mark (11.2)", () => {
     const { unmount } = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card({ facts: ["gameChanger"] })]} />);
     expect(screen.getByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeTruthy();
+    // The key decodes a mark the row actually draws.
+    expect(screen.getByTestId("card-fact-gameChanger")).toBeTruthy();
     unmount();
     const plain = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
     expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();
