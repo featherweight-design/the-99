@@ -8,7 +8,7 @@ const reload = vi.fn();
 
 beforeEach(() => {
   window.sessionStorage.clear();
-  vi.stubGlobal("location", { origin: "http://localhost", assign, reload });
+  vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/friends", assign, reload });
 });
 
 afterEach(() => {
