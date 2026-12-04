@@ -57,7 +57,7 @@ export const helpMeChooseHistoryCopy = {
     nothing: "found nothing · no credit used",
     reading: "reading",
     /** A wordless run: the free list for the answers named above. */
-    free: "Free list",
+    free: "free list",
     now: "now",
     /** The row link's accessible name. `tail` is `9 picks` or `found nothing, no credit used`. */
     aria: (question: string, date: string, tail: string) => `${question}. ${date}, ${tail}.`,
