@@ -1,14 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { CreditUsesContext } from "../credits/credit-uses-context";
 import { creditsCopy } from "../../lib/copy/credits";
 import { creditLine } from "./credit-line-matcher";
 import { CreditsText } from "./credits-text";
 
-vi.mock("../../app/credit-uses-action", () => ({
-  getCreditUses: vi.fn(async () => ({ suggestedTwo: true, upgradeUnits: 2 })),
-}));
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
+
+/** The signed-in shell supplies the loader; every test but the last draws under it. */
+function render(ui: ReactElement) {
+  return rtlRender(<CreditUsesContext.Provider value={loadUses}>{ui}</CreditUsesContext.Provider>);
+}
 
 describe("CreditsText", () => {
   it("draws the link phrase as a button that opens the credits sheet, and the rest as text", async () => {
@@ -18,6 +23,12 @@ describe("CreditsText", () => {
     expect(screen.getByText(creditLine(`Ready · ${line}`))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: creditsCopy.link }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("draws the phrase as plain text where no loader is supplied (the public landing)", () => {
+    rtlRender(<p><CreditsText text={creditsCopy.spent(5, null)} /></p>);
+    expect(screen.queryByRole("button", { name: creditsCopy.link })).toBeNull();
+    expect(screen.getByText(creditLine(creditsCopy.spent(5, null)))).toBeInTheDocument();
   });
 
   it("draws a line without the phrase as it is, with no link", () => {

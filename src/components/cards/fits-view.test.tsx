@@ -3,6 +3,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
+import { CreditUsesContext } from "../credits/credit-uses-context";
 import { creditsCopy } from "../../lib/copy/credits";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsRead } from "../../lib/swaps/fits";
@@ -90,7 +91,7 @@ const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise
 async function draw(p: FitsReadPanel, l: FitsRead = list()) {
   actions.loadFitsAction.mockResolvedValue(l);
   readActions.readFitsReadAction.mockResolvedValue(p);
-  render(<Harness />);
+  render(<CreditUsesContext.Provider value={async () => ({ suggestedTwo: false, upgradeUnits: null })}><Harness /></CreditUsesContext.Provider>);
   await settle();
 }
 
