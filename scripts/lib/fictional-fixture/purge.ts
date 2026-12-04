@@ -111,7 +111,7 @@ export const KEPT: Readonly<Record<string, string>> = {
 
 /** Tables with no user column that hold per-user data through a foreign key to a user table (child rows). */
 export const FK_CHILDREN: readonly string[] = [
-  "deck_cards", "deck_cut_items", "deck_game_axes", "deck_locks", "deck_printings", "deck_proxies",
+  "deck_cards", "deck_cut_items", "deck_game_axes", "deck_locks", "deck_maybe_cards", "deck_printings", "deck_proxies",
   "deck_suggestion_items", "deck_unresolved_rows", "deck_version_cards", "deck_version_synopses", "deck_versions",
   "fill_pass_cards", "fill_passes", "model_call_parts", "rule_zero_tables",
   "trade_cards", "trade_rounds",

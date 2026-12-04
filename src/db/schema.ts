@@ -995,6 +995,30 @@ export const deckLocks = pgTable("deck_locks", {
 ]);
 
 /**
+ * The Maybeboard: cards a deck's owner is considering and has not put in the 99. One row per card per deck.
+ *
+ * It sits OUTSIDE `deck_versions` on purpose (like `deck_proxies`): a commit snapshots the 99 and a restore
+ * rewrites it, and neither one is a statement about what the owner is weighing, so neither touches this table.
+ * Nothing in it moves a count, the analysis, the bracket, Shopping or the buy list.
+ *
+ * "Never in the list if in the 99" is held by the database, not by each writer: an `after insert` trigger on
+ * `deck_cards` (migration `maybeboard`) deletes the matching row, so an add, a restore, an import and a fill all
+ * clear it without knowing it exists. A basic land that is already in the 99 takes a quantity update, not an
+ * insert, and so fires nothing: the reads in `src/lib/decks/maybe.ts` also leave out any card the deck holds.
+ * `source` is where the card was sent from (`search`, `details`, `cuts`, `suggested`); it only decides which
+ * receipt the move prints and what its Undo puts back.
+ */
+export const deckMaybeCards = pgTable("deck_maybe_cards", {
+  deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
+  oracleId: uuid("oracle_id").notNull().references(() => cards.oracleId),
+  addedAt: timestamp("added_at").notNull().defaultNow(),
+  source: text("source").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.deckId, t.oracleId] }),
+  check("deck_maybe_cards_source_check", sql`${t.source} in ('search', 'details', 'cuts', 'suggested')`),
+]);
+
+/**
  * One committed state of a deck: what was sleeved, when, and why.
  *
  * A version stores the FULL list rather than a diff from its predecessor.
