@@ -16,6 +16,7 @@ import { deckNoticesCopy } from "../../lib/copy/notices";
 import { synopsisCopy as copy } from "../../lib/copy/synopsis";
 import type { SynopsisState } from "../../lib/synopsis/read";
 import { creditLine } from "../ui/credit-line-matcher";
+import { CreditUsesContext } from "../credits/credit-uses-context";
 
 const onWrite = vi.fn();
 const onRetry = vi.fn();
@@ -24,6 +25,7 @@ const onSeeWhich = vi.fn();
 const inert = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true";
 type Over = Partial<{ readingFresh: boolean; busy: boolean; pressed: boolean; announceReady: boolean; settled: boolean; reanalyzeBlocked: boolean }>;
 const tree = (state: SynopsisState, over: Over = {}) => (
+  <CreditUsesContext.Provider value={loadUses}>
     <CardDetailProvider fetchCard={async () => null}>
       <SynopsisOverview
         state={state}
@@ -40,7 +42,9 @@ const tree = (state: SynopsisState, over: Over = {}) => (
         reanalyze={{ onPress: onReanalyze, disabled: over.reanalyzeBlocked ?? false, note: null }}
       />
     </CardDetailProvider>
+  </CreditUsesContext.Provider>
 );
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
 const draw = (state: SynopsisState, over: Over = {}) => render(tree(state, over));
 
 beforeEach(() => {
@@ -99,7 +103,7 @@ describe("SynopsisOverview", () => {
   it("names no feature in the spent line, and links to what uses credits", () => {
     draw(synopsisState({ synopsis: null, wouldSpend: false, allowance: { used: 3, limit: 3, reopensAt: null, nextAt: null } }));
     expect(screen.getByText(creditLine("0 of 3 left · What uses credits?"))).toBeTruthy();
-    expect(screen.getByRole("link", { name: "What uses credits?" }).getAttribute("href")).toBe("/about/decks#tuning");
+    expect(screen.getByRole("button", { name: "What uses credits?" })).toBeTruthy();
   });
 
   it("names when a credit truly comes back once every one is out, not the earliest expiry", () => {

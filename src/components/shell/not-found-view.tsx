@@ -14,8 +14,8 @@ export function NotFoundView({ children }: { children: ReactNode }) {
     >
       <span
         aria-hidden="true"
-        className="font-display leading-none text-[48px] md:text-[64px] mb-[2px]"
-        style={{ fontWeight: 900, color: "var(--elevated)", letterSpacing: "0.04em" }}
+        className="relative z-[3] font-display leading-none text-[64px] md:text-[96px] mb-[6px]"
+        style={{ fontWeight: 900, color: "var(--fg)", letterSpacing: "0.04em", textShadow: "0 4px 24px var(--bg), 0 0 2px var(--bg)" }}
       >
         {shellCopy.notFound.numeral}
       </span>

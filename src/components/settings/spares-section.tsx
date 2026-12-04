@@ -21,14 +21,16 @@ import { Face } from "../social/face";
 import { SPARE_MIN_HIGH, SPARE_MIN_LOW } from "../../lib/social/spare-rules";
 import type { SpareSearchHit } from "../../lib/social/spare-settings";
 import { keepCardAction, releaseCardAction, searchSpareCardsAction, setSpareMinAction } from "../../app/settings/actions";
-import { CollectionRowCells, collectionRowSpoken } from "../collection/rows-view";
+import { collectionRowSpoken } from "../collection/rows-view";
+import { CardFactMark } from "../cards/card-fact-mark";
+import { FactTooltip } from "../cards/fact-tooltip";
+import { ArtLayer } from "../ui/art-layer";
+import { CostPips } from "../ui/cost-pips";
 import { CollectionMarkKey } from "../collection/collection-mark-key";
 import { SECTION_HEAD } from "../social/friends-list";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { SearchField } from "../ui/text-field";
-import { ROW_SHELL_GRID } from "../ui/row-shell";
 import { PendingReporter } from "../shell/pending-reporter";
-import { TOUCH_HIT } from "../ui/touch-hit";
 
 const c = settingsCopy.spares;
 const w = friendShareCopy.whoSees;
@@ -123,12 +125,13 @@ export function SparesSection({ spareMin, whoSees, kept }: { spareMin: number; w
       <KeepSearch keptKey={keptKey} onFail={fail} />
       {shown.length > 0 && (
         <>
-        {/* The kept rows draw /collection's wordless fact marks, so the key that decodes them travels with them
-            (collection-mark-key.tsx's surface-local rule). */}
-        <CollectionMarkKey className="mt-[10px]" boxed={false} />
-        <ul className="m-0 mt-[10px] flex list-none flex-col gap-[6px] p-0">
+        {/* 11.2: the key travels with the marks it decodes, so it is drawn only when a kept row carries one; rows that
+            carry none (the usual case: a spare is rarely a game changer) get no key of eleven entries above them. */}
+        {shown.some((k) => (k.facts?.length ?? 0) > 0) ? <CollectionMarkKey className="mt-[10px]" boxed={false} /> : null}
+        {/* 11.2: one box of hairline rows, as Who sees them above, in place of four full collection rows. */}
+        <ul className="m-0 mt-[10px] flex list-none flex-col overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)] p-0">
           {shown.map((card) => (
-            <li key={card.oracleId}>
+            <li key={card.oracleId} className="[&+li]:[border-top:1px_solid_var(--border)]">
               <KeptRow card={card} onRelease={() => release(card.oracleId)} />
             </li>
           ))}
@@ -365,24 +368,32 @@ function KeepSearch({ keptKey, onFail }: { keptKey: string; onFail: () => void }
 }
 
 /**
- * A kept card (`.crow`): the shipped collection row's cells, with the ✕ in the column `/collection` gives its chevron
- * (26px here, per the board), at both widths.
+ * A kept card, 11.2: the one-line row (card at card shape, count, name, cost, set) at 44px, with the ✕ to let it go.
+ * The full collection row's type and rarity columns said nothing a kept-back list needs, and drew each card 52px tall.
  */
 function KeptRow({ card, onRelease }: { card: BrowseListCard; onRelease: () => void }) {
-  // The cells draw cost, rarity and bracket marks silently and leave the speaking to their host; this row is a div,
-  // so the ✕ carries the same spoken row `/collection` gives its button, as its description.
   const describedBy = useId();
   return (
-    <div
-      className={`${ROW_SHELL_GRID} gap-[10px] bg-[color:var(--surface)] [--row-bg:var(--surface)] [border:1px_solid_var(--border)] py-[10px] pl-[12px] pr-0 [grid-template-columns:38px_1fr_76px_auto_26px] md:gap-[16px] md:py-[12px] md:pl-[18px] md:[grid-template-columns:52px_1fr_90px_150px_92px_26px]`}
-    >
-      <CollectionRowCells card={card} />
+    <div className="flex min-h-[52px] items-center gap-[12px] pl-[12px] pr-[2px] md:min-h-[44px]">
+      <span aria-hidden className="relative h-[34px] w-[24px] flex-none overflow-hidden rounded-[3px] [border:1px_solid_var(--border-strong)]" style={{ background: "var(--surface-raised)" }}>
+        {card.imageUri ? <ArtLayer src={card.imageUri} /> : null}
+      </span>
+      <span className="w-[26px] flex-none font-mono text-[12px] text-[color:var(--accent-text)]">{"×"}{card.quantity}</span>
+      <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[color:var(--fg)]">{printedNameOf(card)}</span>
+      {/* The standing facts, silent: the spoken row text below carries them once. */}
+      {(card.facts ?? []).map((fact) => (
+        <FactTooltip key={fact} fact={fact}>
+          <CardFactMark fact={fact} silent />
+        </FactTooltip>
+      ))}
+      {card.manaCost ? <CostPips cost={card.manaCost} /> : null}
+      <span className="hidden w-[40px] flex-none text-right font-mono text-[10.5px] uppercase text-[color:var(--fg-faint)] md:inline">{card.primarySetCode}</span>
       <button
         type="button"
         aria-label={c.releaseAria(printedNameOf(card))}
         aria-describedby={describedBy}
         onClick={onRelease}
-        className={`${TOUCH_HIT} flex h-full cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)]`}
+        className="flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
       >
         ✕
       </button>

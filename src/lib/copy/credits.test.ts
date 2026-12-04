@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clockTime, CREDITS_HREF, creditsCopy } from "./credits";
+import { clockTime, creditsCopy } from "./credits";
 
 // Pinned by LITERAL, never by key: a key would pass any later edit of the string it names.
 // LINK, NEVER LIST (Hugh, 2026-10-12): no line names the features that share the credits, so no
@@ -16,9 +16,8 @@ describe("the lines that once named what shares the credits", () => {
     }
   });
 
-  it("links to the About entry that lists them", () => {
+  it("names the phrase that opens the credits sheet", () => {
     expect(creditsCopy.link).toBe("What uses credits?");
-    expect(CREDITS_HREF).toBe("/about/decks#tuning");
   });
 });
 

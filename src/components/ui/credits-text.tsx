@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type MouseEvent } from "react";
+import { Fragment, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 
-import { CREDITS_HREF, creditsCopy } from "../../lib/copy/credits";
+import { creditsCopy } from "../../lib/copy/credits";
+import { useCreditUsesLoader, type CreditUses } from "../credits/credit-uses-context";
+import { WhatUsesCreditsSheet } from "../credits/what-uses-credits-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useHydrated } from "./hydrated-art";
 import { ARROW_CLASS } from "./chevron";
@@ -96,6 +99,9 @@ function PlanExpiring({ text }: { text: string }) {
 }
 
 function Phrases({ text }: { text: string }) {
+  // 11.12: the phrase opens the landing's `With credits` list in a sheet, in place, rather than leaving for the About entry.
+  const loadUses = useCreditUsesLoader();
+  const [uses, setUses] = useState<CreditUses | null>(null);
   const parts = text.split(creditsCopy.link);
   if (parts.length === 1) return <Expiring text={text} />;
   return (
@@ -103,17 +109,27 @@ function Phrases({ text }: { text: string }) {
       {parts.map((part, i) => (
         <Fragment key={i}>
           <Expiring text={part} />
-          {i < parts.length - 1 ? (
-            <Link
-              href={CREDITS_HREF}
-              className="text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
+          {i < parts.length - 1 ? (!loadUses ? creditsCopy.link : (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => { loadUses().then(setUses, () => {}); }}
+              className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
             >
               {creditsCopy.link}
-              <PendingReporter href={CREDITS_HREF} />
-            </Link>
-          ) : null}
+            </button>
+          )) : null}
         </Fragment>
       ))}
+      {/* Portaled: the line sits in a <p> or a pressable row, and a sheet of blocks belongs to neither (its presses stop here too). */}
+      {uses
+        ? createPortal(
+            <div onClick={(e) => e.stopPropagation()}>
+              <WhatUsesCreditsSheet onClose={() => setUses(null)} suggestedTwo={uses.suggestedTwo} upgradeUnits={uses.upgradeUnits} />
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

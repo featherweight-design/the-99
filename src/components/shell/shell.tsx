@@ -41,6 +41,7 @@ import { MomentsProvider } from "../moments/moments-provider";
 import { TargetsProvider } from "../discovery/targets-provider";
 import { CardSearchRoot } from "../card-search/card-search";
 import { AddCardsHost } from "../collection/add-cards-host";
+import { CreditUsesProvider } from "../credits/credit-uses-provider";
 import { HelpRoot } from "../help/help-root";
 import { unseenCount } from "../../lib/feed/read";
 import { pushEnabled } from "../../lib/push/flag";
@@ -182,6 +183,7 @@ export default async function Shell({
     <PlacePathsProvider place>
     {/* Whether Report a problem is on for this reader: the error screen, a client boundary, draws its link from it. */}
     <FeedbackProvider on={feedbackEnabled(env)}>
+    <CreditUsesProvider>
     <NavigationPendingProvider stall={stall}>
       {/* The halo targets (discovery R2), on whatever the switches say: every moment's control registers here. */}
       {/* `navLocked`: the shell's own lock, which the tour taken again (R3·2) reads for its captions. */}
@@ -248,6 +250,7 @@ export default async function Shell({
       </MomentsProvider>
       </TargetsProvider>
     </NavigationPendingProvider>
+    </CreditUsesProvider>
     </FeedbackProvider>
     </PlacePathsProvider>
     </div>

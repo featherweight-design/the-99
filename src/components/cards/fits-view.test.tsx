@@ -3,6 +3,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
+import { CreditUsesContext } from "../credits/credit-uses-context";
 import { creditsCopy } from "../../lib/copy/credits";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsRead } from "../../lib/swaps/fits";
@@ -90,7 +91,7 @@ const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise
 async function draw(p: FitsReadPanel, l: FitsRead = list()) {
   actions.loadFitsAction.mockResolvedValue(l);
   readActions.readFitsReadAction.mockResolvedValue(p);
-  render(<Harness />);
+  render(<CreditUsesContext.Provider value={async () => ({ suggestedTwo: false, upgradeUnits: null })}><Harness /></CreditUsesContext.Provider>);
   await settle();
 }
 
@@ -120,7 +121,7 @@ describe("FitsView (Find a deck read, R2)", () => {
     await draw(panel({ allowance: { ...allowance, used: 5 } as FitsReadPanel["allowance"] }));
     expect(screen.getByRole("button", { name: r.pressAriaSpent })).toBeDisabled();
     expect(screen.getByText(creditLine(creditsCopy.spent(5, null)))).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: creditsCopy.link })).toHaveAttribute("href", "/about/decks#tuning");
+    expect(screen.getByRole("button", { name: creditsCopy.link })).toBeInTheDocument();
   });
 
   it("runs with breathing skeleton rows and the list live, then draws the read's rows and folds the list (P2, P3)", async () => {

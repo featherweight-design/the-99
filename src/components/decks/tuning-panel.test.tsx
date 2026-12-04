@@ -12,6 +12,7 @@ import { manifestRows, readSteps, runReads, runSteps, TuningPanel, type TuningDe
 import { ReviewRunProvider } from "./review-run";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { creditLine } from "../ui/credit-line-matcher";
+import { CreditUsesContext } from "../credits/credit-uses-context";
 
 vi.mock("../../app/decks/tuning-actions", () => ({
   applySuggestion: vi.fn(), dismissSuggestion: vi.fn(),
@@ -97,8 +98,9 @@ import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 
 // The notes box's `[[` lookup comes through the deck wiring, as the builder shell mounts it: only that member is real here.
 const wiring = { searchTuningNotesCards: (query: string) => searchTagCards("tuning", query) } as unknown as DeckRowWiring;
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
 const render = (ui: React.ReactElement, options?: Omit<RenderOptions, "wrapper">) =>
-  rtlRender(ui, { wrapper: ({ children }) => <DeckRowWiringProvider value={wiring}>{children}</DeckRowWiringProvider>, ...options });
+  rtlRender(ui, { wrapper: ({ children }) => <CreditUsesContext.Provider value={loadUses}><DeckRowWiringProvider value={wiring}>{children}</DeckRowWiringProvider></CreditUsesContext.Provider>, ...options });
 
 describe("TuningPanel", () => {
   // The tab's opening holds its loader until this read settles, so Suggested changes and its
@@ -369,7 +371,7 @@ describe("TuningPanel", () => {
     const out = { used: 5, limit: 5, reopensAt: null, nextAt: null };
     await draw(deps([{ ...results, stale: true, allowance: out }]));
     expect(screen.getByText(creditLine("0 of 5 left · What uses credits?"))).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "What uses credits?" })).toHaveAttribute("href", "/about/decks#tuning");
+    expect(screen.getByRole("button", { name: "What uses credits?" })).toBeInTheDocument();
   });
 
   it("names the owner's share over spent credits", async () => {
