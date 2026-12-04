@@ -92,19 +92,20 @@ async function run() {
       for (const start of STARTS) {
         const label = `${start} at ${width}`;
         await page.goto(`${BASE}${start}`, { waitUntil: "domcontentloaded" });
-        const link = page.locator("a[href='/commanders/choose']:visible").first();
+        const link = page.locator("a[href='/commanders/choose']:visible, a[href='/decks/new/choose']:visible").first();
         await link.waitFor({ state: "visible", timeout: 90_000 });
-        const dest = "/commanders/choose";
+        const dest = new URL(await link.evaluate((a) => a.href)).pathname;
         await page.evaluate(ARM, [SCREEN, dest]);
         // Slow only the Help me choose request the press makes, never the page that is already open.
-        await page.route((u) => u.pathname === dest, async (route) => {
+        const held = (u) => u.pathname === dest;
+        await page.route(held, async (route) => {
           await new Promise((r) => setTimeout(r, SLOW_MS));
           await route.continue();
         });
         await link.click();
         await page.waitForFunction(() => window.__press?.arrived != null, null, { timeout: 90_000 });
         const s = await page.evaluate(() => window.__press);
-        await page.unroute((u) => u.pathname === dest);
+        await page.unroute(held);
         const waited = s.arrived - s.at;
         report(
           `${label}: a loading screen draws before Help me choose arrives`,

@@ -36,7 +36,9 @@ import { newNavigation, pressSettled, pressStarted, StallContext, watchFetches, 
  * pending and where it goes; the clock starts at the first report of a run and the words follow the
  * last press. A run ends when no reporter is pending any more, which `useLinkStatus` says happens
  * when history updates: the new page has committed. A link to the page already open never starts a
- * run, and neither does a link into a kept route, whose own `loading.tsx` commits at press.
+ * run. A link into a kept route does run, but draws no screen when the reader is already inside
+ * its place: its own `loading.tsx` commits at press. Leaving for Help me choose from outside the
+ * Commanders place is the exception (`pendingRouteFor`'s `from`).
  */
 export const OVERLAY_AFTER_MS = 400;
 
@@ -132,7 +134,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     }
     running.current = true;
     // A new run owes nothing to the last one's screen, even one still fading out: it waits its
-    // own 400ms, and a run into a kept route never shows one at all.
+    // own 400ms, and a run into a kept route shows none (bar Help me choose from outside its place).
     setShown(null);
     setOverlayBox(null);
     setLeaving(false);
