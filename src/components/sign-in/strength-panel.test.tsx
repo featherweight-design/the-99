@@ -140,4 +140,18 @@ describe("StrengthPanel", () => {
     expect(live?.textContent).toBe("Weak. 1 of 3 done.");
     expect(live?.className).toContain("sr-only");
   });
+
+  it("C6: the guide a refusal names turns to the failed mark and is read as not met; the rest keep their own", () => {
+    render(<StrengthPanel reading={unscored("colin9")} line={signInCopy.tooShort} live="" failed="length" />);
+    const marks = [...document.querySelectorAll(`#${STRENGTH_ID} li [data-mark]`)].map((m) => m.getAttribute("data-mark"));
+    expect(marks).toEqual(["fail", "met", "open"]);
+    expect(document.querySelector('[data-guide="length"]')?.textContent).toContain(strengthCopy.guideFailed);
+  });
+
+  it("C6: while the estimator loads, the third guide is checking and is read as checking; no other guide is", () => {
+    render(<StrengthPanel reading={unscored("colin9")} line={null} live="" checking />);
+    const marks = [...document.querySelectorAll(`#${STRENGTH_ID} li [data-mark]`)].map((m) => m.getAttribute("data-mark"));
+    expect(marks).toEqual(["open", "met", "checking"]);
+    expect(document.querySelector('[data-guide="common"]')?.textContent).toContain(strengthCopy.guideChecking);
+  });
 });

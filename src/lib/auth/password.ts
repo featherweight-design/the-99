@@ -4,6 +4,24 @@
 
 /** Clerk's minimum length. The length guide's words and every length check read this one constant. */
 export const MIN_PASSWORD = 8;
+/** Clerk's maximum length (it counts bytes at 72, bcrypt's limit). The too-long line names this one constant. */
+export const MAX_PASSWORD = 72;
+
+/** The shortest local part of an email that counts as "in the password": a 3-letter name would match too many words. */
+const EMAIL_NAME_MIN = 4;
+
+/**
+ * Whether the password holds the email: the whole address, or its name (the part before the `@`) of 4 or more characters,
+ * any case. Our own check before Clerk is asked, since Clerk takes such a password.
+ */
+export function holdsEmail(pw: string, email: string): boolean {
+  const mail = email.trim().toLowerCase();
+  if (!mail) return false;
+  const word = pw.toLowerCase();
+  if (word.includes(mail)) return true;
+  const name = mail.split("@")[0] ?? "";
+  return name.length >= EMAIL_NAME_MIN && word.includes(name);
+}
 
 /** The meter's reading: `short` draws no word (under 8, or not scored yet); the rest draw Weak, Good or Strong. */
 export type Strength = "short" | "weak" | "good" | "strong";

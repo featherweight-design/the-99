@@ -39,6 +39,9 @@ export function usePasswordStrength(password: string, inputs: readonly string[],
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const loading = useRef(false);
   const failedAt = useRef<number | null>(null);
+  // How many loads have failed. One failure keeps the third guide on Checking until the retry; a second gives up, and the
+  // guide falls back to open (the press still works, Clerk judges it).
+  const [failures, setFailures] = useState(0);
   const prime = useCallback(() => {
     if (loading.current) return;
     if (failedAt.current !== null && Date.now() - failedAt.current < RETRY_MS) return;
@@ -50,6 +53,7 @@ export function usePasswordStrength(password: string, inputs: readonly string[],
       () => {
         failedAt.current = Date.now();
         loading.current = false;
+        setFailures((n) => n + 1);
       },
     );
   }, []);
@@ -86,5 +90,6 @@ export function usePasswordStrength(password: string, inputs: readonly string[],
     // `password` restarts the pause on every keystroke, even one that leaves the line the same.
   }, [text, quiet, password]);
 
-  return { reading, live: password ? live.text : "", prime };
+  const checking = !!password && !estimate && failures < 2;
+  return { reading, live: password ? live.text : "", prime, checking };
 }

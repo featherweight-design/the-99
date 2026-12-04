@@ -27,7 +27,7 @@ import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, mmss, press, useTicking } fr
 import { passwordLength } from "../../lib/auth/password";
 import { HOME, hashReturn, withReturn } from "../../lib/auth/return-to";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { CODE_ERR, Field, GOOGLE, GoogleMark, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK, SignLine, codeOf, passwordLine, toLanding, useCacheRestore, useLeaveDeadline } from "./auth-parts";
+import { CODE_ERR, Field, GOOGLE, GoogleMark, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK, SignLine, codeOf, failedGuide, holdsEmail, liftOnPhone, passwordLine, pausedLine, toLanding, useCacheRestore, useLeaveDeadline } from "./auth-parts";
 import { STRENGTH_ID, StrengthPanel } from "./strength-panel";
 import { usePasswordStrength } from "./use-password-strength";
 import { SteadyLabel } from "../ui/steady-label";
@@ -38,9 +38,9 @@ export const FLOOR_MS = 900;
  * second, so the gap a floor must cover is about twice P4's. */
 export const RESET_FLOOR_MS = 1500;
 
-// P3's codes. `user_locked` and `strategy_for_user_invalid` only ever answer an email that has an account, so they read
-// exactly as an unknown one does.
-const WRONG = new Set(["form_password_incorrect", "form_password_or_identifier_incorrect", "form_identifier_not_found", "user_locked", "strategy_for_user_invalid"]);
+// P3's codes. `strategy_for_user_invalid` only ever answers an email that has an account, so it reads exactly as an unknown
+// one does. `user_locked` is the pause (`pausedLine`): it reads as a 429 does, the same words for any email.
+const WRONG = new Set(["form_password_incorrect", "form_password_or_identifier_incorrect", "form_identifier_not_found", "strategy_for_user_invalid"]);
 // N1's: a correct password Clerk will not take. The `__sign_in` forms are the sign-in variants @clerk/shared names.
 const REFUSED = new Set([
   "form_password_pwned", "form_password_pwned__sign_in",
@@ -228,7 +228,9 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
       await held(since);
       if (!error) return next();
       const code = codeOf(error);
-      if (code && WRONG.has(code)) setLine(copy.wrong);
+      const paused = pausedLine(error);
+      if (paused) setLine(paused);
+      else if (code && WRONG.has(code)) setLine(copy.wrong);
       else if (code && REFUSED.has(code)) {
         setCantUse(true);
         setLine(copy.cantUse);
@@ -299,6 +301,10 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
     e?.preventDefault();
     if (passwordLength(password) < MIN_PASSWORD) {
       setLine(copy.tooShort);
+      return;
+    }
+    if (holdsEmail(password, address)) {
+      setLine(copy.hasEmail);
       return;
     }
     void run(async () => {
@@ -459,12 +465,12 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
       <form onSubmit={savePassword} noValidate className={FORM}>
         <Field
           label={copy.newPasswordLabel} line={!!line} locked={locked} danger={!!line}
-          type="password" autoComplete="new-password" value={password} describedBy={STRENGTH_ID} onFocus={strength.prime}
+          type="password" autoComplete="new-password" value={password} describedBy={STRENGTH_ID} onFocus={(e) => { strength.prime(); liftOnPhone(e); }}
           onChange={(e) => { setPassword(e.target.value); setLine(null); }}
         />
         {/* Live strength (R1c): any line takes the slot under its meter. Only Clerk's verdict empties the meter; the failed
             line is no verdict on strength (READINESS clarification 3). */}
-        <StrengthPanel reading={strength.reading} line={line} live={strength.live} />
+        <StrengthPanel reading={strength.reading} line={line} live={strength.live} checking={strength.checking} failed={failedGuide(line)} />
         <button type="submit" disabled={locked} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.saving, copy.save]}>{busy || leaving ? copy.saving : copy.save}</SteadyLabel></button>
       </form>
     );
