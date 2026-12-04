@@ -23,7 +23,7 @@ import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny } from "../cards
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { MaybeMark } from "./maybe-mark";
-import { useDeckMaybe } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { colorLabel } from "../../lib/decks/format";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { SearchField } from "../ui/text-field";

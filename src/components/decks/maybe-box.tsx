@@ -24,7 +24,7 @@ import { ROW_SHELL } from "../ui/row-shell";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { MaybeMark } from "./maybe-mark";
 import { useStoredView } from "../ui/use-stored-view";
-import { useDeckMaybe } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
 import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
 import { HoverPreviewProvider } from "./hover-preview";

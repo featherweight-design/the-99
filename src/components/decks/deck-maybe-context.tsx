@@ -4,7 +4,7 @@
 // nothing, and the box draws nothing. The server actions revalidate the deck, so the cards arrive again as props: no
 // copy of the list is kept here, only the row whose press is in flight and the receipt the move left.
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -12,32 +12,10 @@ import { parkCard, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, typ
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
 import { SteadyLabel } from "../ui/steady-label";
 import { DeckRefusalToast } from "./token-refusal-toast";
+import { DeckMaybeCtx } from "./deck-maybe-handle";
 
 type Move = Extract<MaybeActionResult, { ok: true }>;
 type Receipt = { key: number; title: string; detail: string; name: string; undo: NonNullable<Move["undo"]> };
-
-type Value = {
-  deckId: string;
-  cards: readonly MaybeCard[];
-  /** The oracle id whose press is in flight. */
-  pressing: string | null;
-  /** Add to deck: the card moves into the 99. */
-  add: (card: { oracleId: string; name: string }) => void;
-  /** The row's ✕: the card leaves the box. */
-  remove: (card: { oracleId: string; name: string }) => void;
-  /** Send a card that is not in the deck to the box (the quick-add row's cell), with the deck receipt. */
-  park: (card: { oracleId: string; name: string }, source: "search") => void;
-  /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. One receipt. */
-  send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
-  /** Whether the box already holds this card. */
-  holds: (oracleId: string) => boolean;
-} | null;
-
-const Ctx = createContext<Value>(null);
-
-export function useDeckMaybe(): Value {
-  return useContext(Ctx);
-}
 
 const c = maybeCopy;
 
@@ -96,11 +74,11 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   const holds = useCallback((oracleId: string) => held.has(oracleId), [held]);
   const value = useMemo(() => ({ deckId, cards, pressing, add, remove, park, send, holds }), [deckId, cards, pressing, add, remove, park, send, holds]);
   return (
-    <Ctx.Provider value={value}>
+    <DeckMaybeCtx.Provider value={value}>
       {children}
       {receipt ? <MaybeReceipt key={receipt.key} deckId={deckId} receipt={receipt} onDone={() => setReceipt(null)} onRefused={(message) => { setReceipt(null); setRefusal({ key: Date.now(), message }); }} /> : null}
       {refusal ? <DeckRefusalToast key={refusal.key} kind="maybe-refused" title={refusal.message} onDone={() => setRefusal(null)} /> : null}
-    </Ctx.Provider>
+    </DeckMaybeCtx.Provider>
   );
 }
 

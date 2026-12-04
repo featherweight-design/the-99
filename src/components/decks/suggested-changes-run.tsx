@@ -34,7 +34,7 @@ import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";
 import { SuggestedChangesPickLine } from "./suggested-changes-pick-line";
-import { useDeckMaybe } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { historyDay } from "./tuning-history-day";
 import { DeckRefusalToast } from "./token-refusal-toast";
 import type { RunFigures } from "../../lib/decks/builder-figures";

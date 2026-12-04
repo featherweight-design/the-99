@@ -165,8 +165,8 @@ describe("CutRowView: the Maybeboard press (C7)", () => {
   it("counts sends apart from cuts in the lead", () => {
     const state = { phase: "exact", chosen: 2, answered: 3, named: 3, open: 0 } as Parameters<typeof cutsPickWords>[0];
     const words = cutsPickWords(state, { bodySize: 99, asked: 3, sent: 1 });
-    expect(words.lead).toContain(copy.leadPart(1, 1, 3, 0, 1));
-    expect(copy.leadPart(1, 1, 3, 0, 1)).toContain("one sent");
+    expect(words.lead).toContain(copy.leadPart(1, 1, 3, 0, copy.leadSent(1)));
+    expect(copy.leadPart(1, 1, 3, 0, copy.leadSent(1))).toContain("one sent");
     expect(copy.leadPart(1, 1, 3, 0)).not.toContain("sent");
   });
 });

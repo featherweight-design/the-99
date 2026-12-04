@@ -27,7 +27,7 @@ import { cutsBlocked } from "./cuts-free-count";
 import { CutRowView, CutsCountingView, CutsFailedView, CutsView } from "./cuts-view";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useTarget } from "../discovery/targets-provider";
-import { useDeckMaybe } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 
 /**
  * Proposed cuts (Tuning hub R2, canvas C): the free pass COUNTS and names no card, and Look deeper

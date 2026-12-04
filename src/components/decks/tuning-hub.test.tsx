@@ -19,7 +19,7 @@ import { TargetsProvider, useTargets, type Targets } from "../discovery/targets-
 vi.mock("../../app/decks/tuning-hub-actions", () => ({ readTuningHub: vi.fn(), readTuningHistory: vi.fn(), readTuningPastRun: vi.fn() }));
 // The real Proposed cuts panel is mounted below with injected reads; its server actions never load.
 vi.mock("../../app/decks/cuts-actions", () => ({
-  cutProposed: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
+  cutProposed: vi.fn(), sendProposedCut: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
   restoreProposedCut: vi.fn(), runProposedCuts: vi.fn(), undoProposedCut: vi.fn(),
 }));
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: vi.fn() }), useCardIntent: () => ({}) }));

@@ -85,9 +85,10 @@ export const deckCutsCopy = {
     overLead: (overCountWord: string, bodySize: number) => `${overCountWord} over the ${bodyWords(bodySize)}.`,
     leadBare: "Below is what we counted.",
     leadNamed: (cutCount: number) => `${cap(numberWord(cutCount))} ${cutCount === 1 ? "card" : "cards"} named. Cut writes to the list straight away.`,
-    /** `sent`: the cards that went to the Maybeboard, which the lead counts apart from the cuts. */
-    leadPart: (cut: number, kept: number, named: number, open: number, sent = 0) =>
-      `${cap(numberWord(cut))} cut, ${numberWord(kept)} kept${sent > 0 ? `, ${numberWord(sent)} sent` : ""}. ${cap(numberWord(named))} ${named === 1 ? "was" : "were"} named, so ${numberWord(open)} ${open === 1 ? "is" : "are"} left open.`,
+    /** The lead's clause for the cards that went to the Maybeboard, counted apart from the cuts; empty when none did. */
+    leadSent: (sent: number) => (sent > 0 ? `, ${numberWord(sent)} sent` : ""),
+    leadPart: (cut: number, kept: number, named: number, open: number, sentClause = "") =>
+      `${cap(numberWord(cut))} cut, ${numberWord(kept)} kept${sentClause}. ${cap(numberWord(named))} ${named === 1 ? "was" : "were"} named, so ${numberWord(open)} ${open === 1 ? "is" : "are"} left open.`,
     facts: {
       head: "What we counted",
       read: (cardCount: number, commander: string, decks: number | null, bracket: number | null) =>
@@ -192,7 +193,7 @@ export function cutsPickWords(s: PickState, ctx: { bodySize: number; asked: numb
   const p = deckCutsCopy.panel;
   const d = p.deeper;
   const sent = ctx.sent ?? 0;
-  const part = () => p.leadPart(s.chosen - sent, s.answered - s.chosen, s.named, s.open, sent);
+  const part = () => p.leadPart(s.chosen - sent, s.answered - s.chosen, s.named, s.open, p.leadSent(sent));
   switch (s.phase) {
     case "exact":
       return { head: d.resultHead(s.named), headline: null, lead: s.answered > 0 ? part() : p.leadNamed(s.named), foot: d.resultFoot(s.named, ctx.asked) };
