@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { named } from "../../lib/person-name/mint";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import type { RowState } from "../../lib/social/trade-rules";
+import { tradeCopy as t } from "../../lib/copy/trades";
 import { TradeRows } from "./trade-rows";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -30,5 +31,35 @@ describe("TradeRows", () => {
     render(<TradeRows rows={STATES.map(([s, w]) => row(s, w))} now={NOW} onOpen={() => {}} />);
     const marked = screen.getAllByTestId("trade-row").filter((li) => li.querySelector(".rotate-45")).map((li) => li.dataset.rowState);
     expect(marked).toEqual(["offer", "countered"]);
+  });
+
+  const traded = (confirmed: boolean, daysAgo: number): TradeListRow =>
+    ({ ...row("traded", !confirmed && daysAgo < 3), confirmed, tradedAt: new Date(NOW.getTime() - daysAgo * 86_400_000) });
+
+  it("a Traded row waits on the reader until they confirm: Update collection, no ✕ (C7)", () => {
+    render(<TradeRows rows={[traded(false, 1)]} now={NOW} onOpen={() => {}} fold />);
+    expect(screen.getByRole("button", { name: t.confirm.update })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: new RegExp(t.row.clearAria, "i") })).toBeNull();
+    expect(screen.getByText(t.row.updateLine)).toBeTruthy();
+  });
+
+  it("after the reader confirms, the line says so and ✕ clears it (C8)", () => {
+    render(<TradeRows rows={[traded(true, 1)]} now={NOW} onOpen={() => {}} fold />);
+    expect(screen.queryByRole("button", { name: t.confirm.update })).toBeNull();
+    expect(screen.getByText(/Your collection is updated\./)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: new RegExp(t.row.clearAria, "i") }).length).toBe(1);
+  });
+
+  it("three days on, a Friends row folds; confirmed keeps ✕, unconfirmed keeps Update collection (C9)", () => {
+    render(<TradeRows rows={[traded(true, 4), traded(false, 4)]} now={NOW} onOpen={() => {}} fold />);
+    const rows = screen.getAllByTestId("trade-row");
+    expect(rows.map((li) => li.hasAttribute("data-folded"))).toEqual([true, true]);
+    expect(rows[0].querySelector("button")?.getAttribute("aria-label") ?? "").toMatch(new RegExp(t.row.clearAria, "i"));
+    expect(rows[1].textContent).toContain(t.row.updateFolded);
+  });
+
+  it("Request history never folds: the same trade stays a full row", () => {
+    render(<TradeRows rows={[traded(true, 4)]} now={NOW} onOpen={() => {}} />);
+    expect(screen.getByTestId("trade-row").hasAttribute("data-folded")).toBe(false);
   });
 });

@@ -581,6 +581,13 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   History entry and draws the receipt with Undo; Undo reverts in place; the foot offers Update collection again. Needs a
   real engine for the history pop and `router.refresh()` interplay. Mutation: make the host's refresh run at once instead
   of after `afterDialogsReleased` and Next falls back to a full page load that drops the receipt (the Confirm check fails).
+- `pnpm probe:trade-rows` proves the Traded trade row (plan `2026-12-04-trade-confirm`, PR 3; handoff `addendum-trade-confirm`
+  C7 to C9) on the friend page's Trades box, one width per run (`PROBE_WIDTH=phone|desktop`). It needs the trade-sheet fixture
+  on a SCRATCH branch (`assertScratchBranch`) and rewrites the mark and confirm stamps of two Traded trades (`TRADE_A`,
+  `TRADE_B`) itself, so no reseed between widths. Checks: an unconfirmed Traded row is full with Update collection and no
+  ✕; a Traded row three days on folds to a 44px line (cards on desktop only) and keeps Update collection ›; both presses open
+  the confirm; a confirmed row says the collection is updated and carries ✕, folded or not. Mutation: set `TRADE_FOLD_DAYS`
+  to 30 (the fold checks fail) or drop the update press from `rowText`'s traded case (the Update checks fail).
 - `pnpm db:backfill:added-at [--dry-run]` dates the holdings the column found already there, ONCE per
   database after its migration (0127). It names its target by branch and fails closed (the `pull:staging`
   rule): `BACKFILL_TARGET_URL` and `BACKFILL_TARGET_BRANCH` are never defaulted, and a database that reports a

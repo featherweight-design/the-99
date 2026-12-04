@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   TRADE_ROUND_MAX, TRADE_SIDE_MAX, authorOf, canAct, cleanSides, compareRows, offerHeld, roleOf, roundDiff, rowState,
-  sheetState, tradeDaysLeft, tradeStatus, type TradeFacts,
+  sheetState, tradeDaysLeft, tradeFolded, tradeStatus, type TradeFacts,
 } from "./trade-rules";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -197,5 +197,13 @@ describe("a counter against the round it replaces", () => {
   it("names what it added and took out", () => {
     expect(roundDiff(["a", "c", "d"], ["a", "b"])).toEqual({ added: ["c", "d"], removed: ["b"] });
     expect(roundDiff(["a"], ["a"])).toEqual({ added: [], removed: [] });
+  });
+});
+
+describe("the fold (C9)", () => {
+  it("folds exactly three days after the trade reached Traded, and never before it did", () => {
+    expect(tradeFolded(null, NOW)).toBe(false);
+    expect(tradeFolded(daysAgo(2.9), NOW)).toBe(false);
+    expect(tradeFolded(daysAgo(3), NOW)).toBe(true);
   });
 });

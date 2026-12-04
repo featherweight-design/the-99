@@ -81,6 +81,7 @@
     "probe:spares-wishlist": "node scripts/probe-spares-wishlist.mjs",
     "probe:friend-trades-sheet": "node scripts/probe-friend-trades-sheet.mjs",
     "probe:trade-confirm-sheet": "node scripts/probe-trade-confirm-sheet.mjs",
+    "probe:trade-rows": "node scripts/probe-trade-rows.mjs",
     "probe:friend-trades-picker": "node scripts/probe-friend-trades-picker.mjs",
     "probe:trade-many-cards": "node scripts/probe-trade-many-cards.mjs",
     "probe:trade-cards": "node scripts/probe-trade-cards.mjs",
