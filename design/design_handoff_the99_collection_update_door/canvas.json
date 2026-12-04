@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T22:50:00Z"
+ },
+ "title": "Phone Update collection door",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 3000,
+   "title": "Main \u00b7 recommendation, candidates, desktop"
+  },
+  "Phone-390.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1500,
+   "h": 2300,
+   "title": "Phone 390"
+  },
+  "Phone-360.dc.html": {
+   "x": 3260,
+   "y": 0,
+   "w": 1500,
+   "h": 2300,
+   "title": "Phone 360"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phone-390.dc.html",
+  "Phone-360.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
