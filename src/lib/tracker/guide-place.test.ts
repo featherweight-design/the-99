@@ -83,7 +83,7 @@ describe("freeRun", () => {
 });
 
 // G1: nothing overlaps. One board (390x844 phone, panels as cutouts), one case per card form the guide tries in turn.
-describe("G1 per card form", () => {
+describe("G1 for callout placement at card-sized blocks (the card itself is proved by the browser probe)", () => {
   const phone: Box = { x: 0, y: 0, w: 390, h: 844 };
   const panels: Box[] = [
     { x: 0, y: 0, w: 390, h: 280 },

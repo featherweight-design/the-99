@@ -1,7 +1,7 @@
 // Drives the What's what guide (addendum What's what) on the real tracker: for every layout the fixture table offers, at
 // phone 390x844, desktop 1300x900 and iPad 1180x820 and 820x1180, it starts a game on a fresh device and asserts that the
-// guide opens by itself once the first-player roll is done, labels every control drawn with no label over another label,
-// the header or a control, holds the board inert, closes by Esc, the close button and a tap anywhere without a life
+// guide opens by itself once the first-player roll is done, names every control drawn with no card or callout over another,
+// a pin or a control, holds the board inert, closes by Esc, the close button and a tap anywhere without a life
 // change behind it, is spent for the device (a key outside the `the99.tracker.` prefix the game sweep owns), is not shown
 // again on reload, and that the Menu's first row opens it and returns focus to the Menu.
 // It only reads and taps: the game lives on the device (localStorage), so it writes nothing to the database. The audit
@@ -73,7 +73,7 @@ const through = (s, r) => {
 
 const overlap = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
-// Every label, the header and every drawn control, as boxes, read from the page.
+// Every callout, the list card, the pins and every drawn control, as boxes, read from the page.
 const read = (page) =>
   page.evaluate(() => {
     const box = (el) => {

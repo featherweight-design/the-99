@@ -95,7 +95,7 @@ function measure(root: HTMLElement, canvas: HTMLElement, tablet: boolean): Plan 
   // G3 · Your panel's controls take a callout each, in this order, while one fits inside your panel clear of every
   // cutout, the strip's zone, the callouts already placed and their leaders. A control whose callout does not fit is pinned.
   const q = (id: string) => root.querySelector<HTMLElement>(`[data-ww="${id}"]`);
-  const tagged = [...targets.map((t) => ({ id: t.id as string, box: grow(t.box, RING + CLEAR) })), { id: "strip", box: stripZone }];
+  const tagged = [...targets.map((t) => ({ t, box: grow(t.box, RING + CLEAR) })), { t: null, box: stripZone }];
   const callAvoid = tagged.map((a) => a.box);
   const labels = new Map<Id, Box>();
   const leaders: Plan["leaders"] = [];
@@ -136,7 +136,7 @@ function measure(root: HTMLElement, canvas: HTMLElement, tablet: boolean): Plan 
     const ok =
       [...callAvoid, ...taken].every((a) => !overlaps(lb, a)) &&
       legs.every(([a, b]) => !crosses(a, b, lb)) &&
-      tagged.every((a) => a.id === id || !crosses(leg.from, leg.to, a.box)) &&
+      tagged.every((a) => a.t === t || !crosses(leg.from, leg.to, a.box)) &&
       taken.every((b) => !crosses(leg.from, leg.to, b));
     if (ok) {
       labels.set(id, lb);
@@ -276,7 +276,7 @@ function measure(root: HTMLElement, canvas: HTMLElement, tablet: boolean): Plan 
       } else {
         const [x0, x1] = freeRun(EDGE, bounds.w - EDGE, blocks.filter((b) => b.y < side.hi && b.y + b.h > side.lo).map((b): [number, number] => [b.x, b.x + b.w]));
         const w = Math.min(x1 - x0, K.maxW * 3);
-        if (!best || span > best.box.h) best = { box: { x: x0, y: side.sd === -1 ? side.lo : side.lo, w, h: span }, rows: rowIds, title: true, intro: false, cols: w >= 3 * 220 ? 3 : w >= 440 ? 2 : 1, dense: true, scroll: true };
+        if (!best || span > best.box.h) best = { box: { x: x0, y: side.lo, w, h: span }, rows: rowIds, title: true, intro: false, cols: w >= 3 * 220 ? 3 : w >= 440 ? 2 : 1, dense: true, scroll: true };
       }
     }
     return best ? [best] : [];
@@ -391,8 +391,8 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
   const pinCls = (tablet ? "size-[26px] text-[14px]" : "size-[22px] text-[12px]") + " grid shrink-0 place-items-center rounded-full bg-[color:var(--accent)] font-mono font-semibold text-[color:var(--bg)] shadow-[0_0_0_2px_var(--elevated)]";
 
   const K = card(tablet);
-  const titleRow = (live: boolean) => (
-    <div className="relative flex min-h-11 items-center pr-6">
+  const titleRow = (live: boolean, pinned = false) => (
+    <div className={"relative flex min-h-11 items-center pr-6" + (pinned ? " sticky top-0 z-10 bg-inherit" : "")}>
       <span className={"font-semibold text-[color:var(--fg)] " + (tablet ? "text-[18px]" : "text-[16px]")}>{copy.title}</span>
       <button
         ref={live ? closeButton : undefined}
@@ -503,7 +503,7 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
           style={{ left: c.box.x, top: c.box.y, width: c.box.w, minHeight: c.scroll ? undefined : c.box.h, height: c.scroll ? c.box.h : undefined, overflowY: c.scroll ? "auto" : undefined, overscrollBehavior: "contain", paddingLeft: K.padX, paddingRight: K.padX, paddingTop: c.title ? K.padTop : K.padTop + 8, paddingBottom: K.padBottom }}
           data-testid={`whats-what-card-${i}`}
         >
-          {c.title ? titleRow(true) : null}
+          {c.title ? titleRow(true, !!c.scroll) : null}
           <ol
             start={plan!.pins.find((p) => p.id === c.rows[0])?.n}
             className="m-0 grid list-none p-0"
