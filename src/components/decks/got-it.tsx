@@ -122,6 +122,9 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
           cardName={receipt.name}
           written={receipt.written}
           failed={receipt.failed}
+          // 8.14: the answer stays in the modal the press was made in, under the card, until Done.
+          placement="modal"
+          art={receipt.card.imageUri}
           host={hostFor(receipt)}
           onExpire={expire}
         />
