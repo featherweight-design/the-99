@@ -16,7 +16,7 @@ import { OVER_LIMIT_RING } from "./buy-tag";
 import { useGotIt } from "./got-it-context";
 import { useSpareKeyEntries } from "../social/spare-key-item";
 import { MarkKey, type MarkKeyEntry } from "./mark-key";
-import { StandInGlyph } from "../social/spare-markers";
+import { StandInGlyph } from "./stand-in-glyph";
 
 /** `⇄ cheaper stand-ins`, the swap tools' item. */
 export function swapEntry(): MarkKeyEntry {
