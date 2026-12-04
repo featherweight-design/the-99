@@ -11,6 +11,7 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { SteadyLabel } from "../ui/steady-label";
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from "../../app/friends/trade-actions";
 import { tradeCopy } from "../../lib/copy/trades";
@@ -44,7 +45,6 @@ type Receipt = {
 };
 
 export function TradeConfirmHost({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const serial = useRef(0);
@@ -52,7 +52,6 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
   // A page read behind a closing sheet waits for the sheet's history entry to come off: a refresh in flight while the
   // dialog pops its entry makes Next fall back to a full page load, which drops the receipt.
   const [rereads, setReread] = useState(0);
-  useEffect(() => (rereads > 0 ? afterDialogsReleased(() => router.refresh()) : undefined), [rereads, router]);
 
   const reread = useCallback(() => setReread((n) => n + 1), []);
   const open = useCallback((target: ConfirmTarget) => {
@@ -64,7 +63,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
       captureClientError("trades.confirmPreview", e);
       setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, phase: "failed" } : s));
     });
-  }, [router]);
+  }, []);
 
   async function confirm() {
     if (!sheet || working.current) return;
@@ -107,7 +106,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     try {
       const out = await undoTradeConfirmAction(tradeId);
       settle(out.ok ? { phase: "undone", text: t.undone, detail: "" } : { phase: "failed", text: t.undoFailed, detail: t.undoFailedBody });
-      if (out.ok) { announceCollectionSaved(); router.refresh(); }
+      if (out.ok) { announceCollectionSaved(); setReread((n) => n + 1); }
     } catch (e) {
       captureClientError("trades.undoConfirm", e);
       settle({ phase: "failed", text: t.undoFailed, detail: t.undoFailedBody });
@@ -118,10 +117,21 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={ctx}>
       {children}
+      {rereads > 0 ? <Reread n={rereads} /> : null}
       {sheet ? <ConfirmSheet sheet={sheet} onClose={() => { if (sheet.phase !== "busy") setSheet(null); }} onConfirm={() => void confirm()} /> : null}
       {receipt ? <ReceiptToast key={receipt.id} receipt={receipt} onUndo={() => void undo()} onDone={() => setReceipt(null)} /> : null}
     </ConfirmContext.Provider>
   );
+}
+
+/**
+ * Reads the page again once the dialogs have released their history entries. It reads the router itself, so a host with
+ * nothing to read (every deck page, and the tests that render one) needs no app router mounted.
+ */
+function Reread({ n }: { n: number }) {
+  const router = useRouter();
+  useEffect(() => afterDialogsReleased(() => router.refresh()), [n, router]);
+  return null;
 }
 
 function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: () => void; onConfirm: () => void }) {
@@ -137,7 +147,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
       <div className="flex items-center justify-end gap-[8px]">
         <GhostButton data-testid="trade-confirm-not-now" disabled={busy} onClick={onClose} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
         <PrimaryButton data-testid="trade-confirm-go" disabled={busy || (preview === null && phase !== "failed")} aria-busy={busy || undefined} onClick={onConfirm} className={`${ACTION_SIZE} font-medium`}>
-          {busy ? t.busy : phase === "failed" ? t.retry : t.confirm}
+          <SteadyLabel hold={[t.busy, t.retry, t.confirm]}>{busy ? t.busy : phase === "failed" ? t.retry : t.confirm}</SteadyLabel>
         </PrimaryButton>
       </div>
     </div>
