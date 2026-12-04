@@ -12,7 +12,7 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -113,7 +113,7 @@ const ALWAYS_SHOWN_PX = 120;
  * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
  * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
  */
-function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
+export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
@@ -130,7 +130,8 @@ function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, ()
     return () => window.removeEventListener("scroll", onScroll);
   }, [bar]);
   // Keyboard focus entering a bar that has slid away brings it back: a focused control must never sit off screen.
-  return [hidden, () => setHidden(false)];
+  const reveal = useCallback(() => setHidden(false), []);
+  return [hidden, reveal];
 }
 
 export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {

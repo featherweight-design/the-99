@@ -90,10 +90,16 @@ export function useDeckFootClearance(el: HTMLElement | null) {
     write();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(write);
     observer?.observe(el);
+    // A bar that slides away or back (a transform) resizes nothing and scrolls nothing: measure again when it lands.
+    const landed = (e: Event) => {
+      if (e.target === el) write();
+    };
+    el.addEventListener("transitionend", landed);
     window.addEventListener("resize", write);
     window.addEventListener("scroll", write, { capture: true, passive: true });
     return () => {
       observer?.disconnect();
+      el.removeEventListener("transitionend", landed);
       window.removeEventListener("resize", write);
       window.removeEventListener("scroll", write, { capture: true });
       feet.delete(key);
