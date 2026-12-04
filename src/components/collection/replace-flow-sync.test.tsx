@@ -56,7 +56,10 @@ async function reachChoice(sync: boolean) {
   fireEvent.click(screen.getAllByRole("button", { name: /Paste a list instead/ })[0]);
   fireEvent.change(screen.getByRole("textbox", { name: importReviewCopy.entry.pasteAria }), { target: { value: "3 Sol Ring" } });
   fireEvent.click(screen.getByRole("button", { name: /^Preview/ }));
-  return screen.findByRole("radiogroup");
+  const group = await screen.findByRole("radiogroup");
+  // The choice draws while the comparison is still in flight (figures as bars): its figures and notes land after.
+  await waitFor(() => expect(screen.queryByText(collectionEditCopy.upload.preparing)).toBeNull());
+  return group;
 }
 
 describe("ReplaceFlow · the Sync choice", () => {
