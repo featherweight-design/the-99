@@ -117,31 +117,18 @@ export function edgePoint(box: Box, to: Pt): Pt {
 
 export const centre = (b: Box): Pt => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
-/** Space between neighbours in a labelled row. */
-export const ROW_GAP = 6;
-
-/** The widest each of `n` labels in one row can be: all fit across the field, so none has to stack on another. */
-export const rowLabelWidth = (bounds: Box, n: number, wanted: number): number => Math.min(wanted, Math.floor((bounds.w - EDGE * 2 - ROW_GAP * (n - 1)) / Math.max(1, n)));
-
 /**
- * One row of labels, one per button, in the buttons' order (addendum What's what, T1): each sits over (side -1) or under
- * (side 1) its own button, spread only as far as neighbours need, all on one edge `lead` from the buttons. Because the
- * order matches and the edge is shared, a leader from a label's near edge to its button never crosses another label or
- * another leader. `widths` are equal and already fit by `rowLabelWidth`. Null when the row would leave the bounds.
+ * The longest stretch of [lo, hi] that none of `blocks` (each an interval on the same axis) covers. The What's what list
+ * card takes it on the side of the strip it goes to, so it never covers a cutout (addendum What's what at every seat count, G2).
  */
-export function placeRow(bounds: Box, buttons: readonly Box[], sizes: readonly { w: number; h: number }[], side: -1 | 1, lead: number): Box[] | null {
-  const n = buttons.length;
-  if (n === 0) return [];
-  const left = bounds.x + EDGE;
-  const right = bounds.x + bounds.w - EDGE;
-  const xs = buttons.map((b, i) => Math.min(Math.max(b.x + b.w / 2 - sizes[i].w / 2, left), right - sizes[i].w));
-  for (let i = 1; i < n; i++) xs[i] = Math.max(xs[i], xs[i - 1] + sizes[i - 1].w + ROW_GAP);
-  xs[n - 1] = Math.min(xs[n - 1], right - sizes[n - 1].w);
-  for (let i = n - 2; i >= 0; i--) xs[i] = Math.min(xs[i], xs[i + 1] - sizes[i].w - ROW_GAP);
-  if (xs[0] < left - 0.5 || xs[n - 1] + sizes[n - 1].w > right + 0.5) return null;
-  const near = side === -1 ? Math.min(...buttons.map((b) => b.y)) - lead : Math.max(...buttons.map((b) => b.y + b.h)) + lead;
-  const boxes = buttons.map((_, i) => ({ x: xs[i], y: side === -1 ? near - sizes[i].h : near, w: sizes[i].w, h: sizes[i].h }));
-  const top = Math.min(...boxes.map((b) => b.y));
-  const bottom = Math.max(...boxes.map((b) => b.y + b.h));
-  return top < bounds.y + EDGE || bottom > bounds.y + bounds.h - EDGE ? null : boxes;
+export function freeRun(lo: number, hi: number, blocks: readonly [number, number][]): [number, number] {
+  const cuts = [...blocks].filter(([a, b]) => b > lo && a < hi).sort((p, q) => p[0] - q[0]);
+  let best: [number, number] = [lo, lo];
+  let at = lo;
+  for (const [a, b] of cuts) {
+    if (a - at > best[1] - best[0]) best = [at, a];
+    at = Math.max(at, b);
+  }
+  if (hi - at > best[1] - best[0]) best = [at, hi];
+  return best;
 }
