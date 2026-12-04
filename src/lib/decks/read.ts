@@ -635,7 +635,7 @@ export async function getDeckDetail(
     noteCounts: countNoteKinds(cardRows, commanderRows, bracketFlags),
     // The deck's picks for the cards it holds, and its pins for the cards the player does not (a precon started
     // without "I own this precon"): the rows draw the pin through `pinFor`, so card details open on that same
-    // printing, not the default one. An owned card's pick wins; `resolved` holds only owned ids.
+    // printing, not the default one. A card the player holds has its own copy's pick (`resolved`), which wins; the pins cover the rest.
     printingPicks: {
       ...Object.fromEntries(unownedIds.flatMap((id) => { const a = pinFor(id); return a ? [[id, { setCode: a.setCode, collectorNumber: a.collectorNumber }]] : []; })),
       ...Object.fromEntries(

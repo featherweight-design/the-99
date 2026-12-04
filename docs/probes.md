@@ -2517,8 +2517,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   against a real database (`PRECON_PINS_PROBE_URL` and `PRECON_PINS_PROBE_BRANCH`, a scratch branch: it writes decks under a
   per-run user and purges them). Goblin Storm and Wretched Ranks: the deck page's commander art and printing equal the tile
   reader's and the box's pin, every pinned list card draws its pinned printing, and the box's foil (Wretched Ranks'
-  commander, a Collector's Edition's cards) carries the film, and card details open on the pin for every pinned card
-  (`printingPicks`, check e; red on main: 79 of 79 missing for Goblin Storm). Red on main (the page drew the oracle printing and no film).
+  commander, a Collector's Edition's cards) carries the film, and the `printingPicks` payload card details open on names the pin for every pinned card
+  (check e; red on main in a scratch-branch run: 79 of 79 missing for Goblin Storm; the UI path is not probed). Red on main (the page drew the oracle printing and no film).
   The scratch fixture needs those precons' `scryfall_id` and `foil_quantity` rows, which `local-dev` lacks for newer sets.
 - `pnpm probe:precon-start-owned` proves "Start with this precon" with "I own this precon" selected, against a real
   database, through the real `startPreconOwned`, `loadDeckBuyRows` and `applyCollectionChange` (revert), on Hugh's own

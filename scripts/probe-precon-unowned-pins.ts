@@ -12,7 +12,7 @@
 // And for Limit Break's Collector's Edition (every copy foil in the box), started unowned:
 //   d  (Limit Break's Collector's Edition, every copy foil in the box) a card the box prints foil carries the film on the deck page
 //
-//   e  card details open on the pin: `printingPicks` names the pinned printing for the commander and every pinned
+//   e  `printingPicks`, the payload card details open on, names the pinned printing for the commander and every pinned
 //      list card (it held only owned cards' picks, so card details reverted to the default printing and foil)
 //
 // Red on main: a and b fail (the page draws the oracle printing), c fails (no film), e fails (no pick).
@@ -81,7 +81,7 @@ async function plain(file: string, label: string, boxFoil: boolean) {
     const pick = detail.printingPicks?.[p.oracle_id];
     return !pick || pick.setCode.toLowerCase() !== p.set_code.toLowerCase() || pick.collectorNumber !== p.collector_number;
   }).length;
-  check(`e · ${label}: card details open on the pin for all ${pins.length} pinned cards`, missed, 0);
+  check(`e · ${label}: printingPicks (what card details open on) names the pin for all ${pins.length} pinned cards`, missed, 0);
 }
 
 async function run() {
