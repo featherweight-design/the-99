@@ -1,0 +1,107 @@
+{
+  "feature": "Walkthrough 3.6 and 3.10: the set page's cost fold and unowned art, and the Add cards review bin with Undo (plan G-H)",
+  "note": "Signed-in routes; point at a local dev server on local-dev. Writes nothing: the add review is opened and a card is searched, never saved.",
+  "out": "contact-sheets/set-fold-add-undo",
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "set-closed",
+      "label": "Set page: the $X to finish fold at rest (closed on the phone, open on desktop), unowned cells at .5",
+      "view": "src/components/sets/cost-strip.tsx",
+      "steps": [
+        {
+          "goto": "/collection/sets/cmm",
+          "wait": "[data-set-cost]",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "set-open",
+      "label": "Set page, phone: the fold opened by its toggle",
+      "view": "src/components/sets/cost-strip.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection/sets/cmm",
+          "wait": "[data-set-cost]",
+          "settle": 2000
+        },
+        {
+          "click": "[data-set-cost-toggle]:visible",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "add-review-bin",
+      "label": "Add cards: a card in the review with the bin remove press",
+      "view": "src/components/collection/add-cards-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "settle": 5000
+        },
+        {
+          "click": "[data-testid^='collection-add']:visible"
+        },
+        {
+          "waitDialog": "Add cards"
+        },
+        {
+          "fill": "[role=dialog] [role=combobox]",
+          "text": "Sol Ring",
+          "settle": 1500
+        },
+        {
+          "clickDialog": "[role=option]",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "add-review-undo",
+      "label": "Add cards: the removed card's Undo row in its place",
+      "view": "src/components/collection/add-cards-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "settle": 5000
+        },
+        {
+          "click": "[data-testid^='collection-add']:visible"
+        },
+        {
+          "waitDialog": "Add cards"
+        },
+        {
+          "fill": "[role=dialog] [role=combobox]",
+          "text": "Sol Ring",
+          "settle": 1500
+        },
+        {
+          "clickDialog": "[role=option]",
+          "settle": 800
+        },
+        {
+          "clickRole": "button",
+          "name": "^Take .* off the list$",
+          "settle": 600
+        }
+      ]
+    }
+  ]
+}

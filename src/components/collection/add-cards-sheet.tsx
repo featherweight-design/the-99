@@ -162,6 +162,8 @@ function AddMode({
   const [saved, setSaved] = useState<{ copies: number; cards: number; entryId: string; went: WentInputs | null } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [pickerChosen, setPickerFor] = useState<string | null>(null);
+  // 3.10: the line last taken off, and where it stood, so its place on the list offers it back until the next add or Save.
+  const [removed, setRemoved] = useState<{ line: AddLineState; at: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; kind: "combined" | "error" } | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -321,6 +323,7 @@ function AddMode({
   async function addCard(card: InitialAddCard) {
     // A search pick is a new line of its own: an open fix closes rather than coming back once the pick is done.
     setFixing(null);
+    setRemoved(null);
     setLoadingCard(card.name);
     setNotice(null);
     let choices: PrintingChoice[] = [];
@@ -395,6 +398,7 @@ function AddMode({
       if (choices.length === 0 && !scanningRef.current) setNotice({ text: copy.printingsFailed, kind: "error" });
       return false;
     }
+    setRemoved(null);
     const id = crypto.randomUUID();
     // As a search pick does, a scanned card clears the query: its results would cover the printing step it may open.
     setQuery("");
@@ -409,6 +413,7 @@ function AddMode({
 
   /** Auto's optimistic add: the line now, its printing when the printings land, or the line off again. */
   function addPending(guess: ScanGuess, scan: ScanCapture): Promise<boolean> {
+    setRemoved(null);
     const id = crypto.randomUUID();
     setQuery("");
     setResults([]);
@@ -514,6 +519,13 @@ function AddMode({
   }
 
   const saveHeld = !canSave(lines) || saving || scanPending > 0 || swapping;
+  function undoRemove() {
+    if (removed === null) return;
+    const { line, at } = removed;
+    setRemoved(null);
+    writeLines((ls) => [...ls.slice(0, at), line, ...ls.slice(at)]);
+  }
+
   async function save() {
     if (saveHeld) return;
     phaseRef.current = "saving";
@@ -527,6 +539,7 @@ function AddMode({
     try {
       const out = await addToCollection(attempt.current.id, payload);
       if ("applied" in out) {
+        setRemoved(null);
         const s = summarize(lines);
         // Where each copy went, when the save said (collection edit on): absent, nothing is drawn.
         const placed = out.applied.placed;
@@ -697,7 +710,7 @@ function AddMode({
               </ul>
               </ArrivalOrder>
             )
-          ) : lines.length === 0 ? (
+          ) : lines.length === 0 && removed === null ? (
             <div className="flex flex-col gap-[10px] py-[8px]">
               <p className="m-0 hidden text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:block">{copy.emptyBody}</p>
               <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:hidden">{copy.emptyBodyPhone}</p>
@@ -741,7 +754,8 @@ function AddMode({
               </div>
               <ul className={`m-0 flex list-none flex-col gap-[8px] p-0 ${frozen}`}>
                 <ArrivalOrder>
-                {lines.map((l) => (
+                {lines.flatMap((l, i) => [
+                  removed?.at === i ? <RemovedLine key={`removed-${removed.line.id}`} line={removed.line} onUndo={undoRemove} /> : null,
                   <AddLine
                     key={l.id}
                     line={l}
@@ -769,12 +783,14 @@ function AddMode({
                     }}
                     onQuantity={(q) => writeLines((ls) => setQuantity(ls, l.id, q))}
                     onRemove={() => {
+                      setRemoved({ line: l, at: linesRef.current.findIndex((x) => x.id === l.id) });
                       writeLines((ls) => removeLine(ls, l.id));
                       if (pickerFor === l.id) setPickerFor(null);
                       if (fixing === l.id) setFixing(null);
                     }}
-                  />
-                ))}
+                  />,
+                ])}
+                {removed !== null && removed.at >= lines.length ? <RemovedLine key={`removed-${removed.line.id}`} line={removed.line} onUndo={undoRemove} /> : null}
                 </ArrivalOrder>
               </ul>
             </>
@@ -836,6 +852,30 @@ function AddMode({
   );
 
   return host ? createPortal(dialog, host) : null;
+}
+
+/** 3.10: a line just taken off, held in its place: its thumb and name struck through, and Undo. */
+function RemovedLine({ line, onUndo }: { line: AddLineState; onUndo: () => void }) {
+  const uri = line.printing?.imageUri ?? line.imageUri;
+  // The bin press unmounts the button that had focus: the Undo row takes it, so a keyboard reader keeps their place.
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => undoRef.current?.focus(), []);
+  return (
+    <li className="flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] px-[12px] py-[6px] md:min-h-[44px]">
+      <span aria-hidden className="relative h-[30px] w-[22px] shrink-0 overflow-hidden rounded-[3px] opacity-40 grayscale">
+        {uri ? <ArtLayer src={uri} /> : null}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[13.5px] text-[color:var(--fg-faint)] line-through">{line.name}</span>
+      <button
+        ref={undoRef}
+        type="button"
+        onClick={onUndo}
+        className="flex h-[44px] cursor-pointer items-center rounded-[7px] px-[12px] text-[13px] font-semibold text-[color:var(--accent-text)] md:h-[30px] md:px-[10px]"
+      >
+        {collectionEditCopy.copies.undo}
+      </button>
+    </li>
+  );
 }
 
 function ResultRow({

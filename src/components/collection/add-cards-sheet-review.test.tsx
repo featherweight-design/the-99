@@ -274,3 +274,26 @@ describe("AddCardsSheet: the scan review (card-scan PR 4)", () => {
   });
 });
 
+describe("AddCardsSheet: remove and Undo (walkthrough 3.10)", () => {
+  it("leaves an Undo row where the line was, gives it focus, and Undo puts the card back", async () => {
+    await scanned();
+    await screen.findByRole("button", { name: "Sol Ring", expanded: false });
+    fireEvent.click(screen.getByRole("button", { name: copy.removeLineAria("Sol Ring") }));
+    expect(screen.queryByRole("button", { name: copy.removeLineAria("Sol Ring") })).toBeNull();
+    const undo = screen.getByRole("button", { name: collectionEditCopy.copies.undo });
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+    fireEvent.click(undo);
+    expect(screen.queryByRole("button", { name: collectionEditCopy.copies.undo })).toBeNull();
+    expect(screen.getByRole("button", { name: copy.removeLineAria("Sol Ring") })).toBeTruthy();
+  });
+
+  it("clears the Undo row when a scanned card is added", async () => {
+    await scanned();
+    await screen.findByRole("button", { name: "Sol Ring", expanded: false });
+    fireEvent.click(screen.getByRole("button", { name: copy.removeLineAria("Sol Ring") }));
+    expect(screen.getByRole("button", { name: collectionEditCopy.copies.undo })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    fireEvent.click(screen.getByRole("button", { name: "fast add" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: collectionEditCopy.copies.undo })).toBeNull());
+  });
+});

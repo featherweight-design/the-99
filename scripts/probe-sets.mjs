@@ -4,7 +4,7 @@
 // but never what the browser computed from it. Three of this feature's rulings are only
 // answerable in a real engine:
 //
-//   1. The dim. `opacity: .28` and `saturate(.55)` on the art, and NOT on the type.
+//   1. The dim. `opacity: .5` and `saturate(.7)` on the art, and NOT on the type.
 //   2. The dashed edge resolves to the theme's --fg-locked and not --border-dashed —
 //      the token swap that took the edge from 1.46:1 to 3.16:1 against the plate.
 //   3. Owned and missing cells occupy IDENTICAL boxes, so no filter flip reflows the grid.
@@ -341,8 +341,8 @@ async function run() {
       const m = missing[0];
       failures += !report(
         "missing art is dimmed",
-        m.artOpacity === 0.28,
-        `opacity ${m.artOpacity} (want 0.28)`,
+        m.artOpacity === 0.5,
+        `opacity ${m.artOpacity} (want 0.5)`,
       );
       failures += !report(
         "missing art is desaturated",
@@ -516,7 +516,7 @@ async function run() {
     if (phoneMissing) {
       failures += !report(
         "the dim survives at 390px",
-        phoneMissing.artOpacity === 0.28 && phoneMissing.borderStyle === "dashed",
+        phoneMissing.artOpacity === 0.5 && phoneMissing.borderStyle === "dashed",
         `opacity ${phoneMissing.artOpacity}, border ${phoneMissing.borderStyle}`,
       );
     }

@@ -26,6 +26,15 @@ function Thumb({ uri }: { uri: string | null }) {
   );
 }
 
+/** 3.10: the remove press's mark, drawn in the system's 1.5 line, at the size the ✕ was. */
+function TrashGlyph() {
+  return (
+    <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.7 9.3a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4M6.8 6.8v4.6M9.2 6.8v4.6" />
+    </svg>
+  );
+}
+
 /** A holding with no catalog printing behind it (edit mode only) names no set to draw. */
 const printingLabel = (p: PrintingChoice) =>
   p.setCode === "" && p.collectorNumber === "" ? collectionEditCopy.copies.noPrinting : labelOf(p);
@@ -153,7 +162,9 @@ export function AddLine(props: AddLineProps) {
           onClick={props.onRemove}
           className="-mr-[8px] -mt-[8px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-[13px] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] disabled:cursor-default md:mr-0 md:mt-0 md:h-[28px] md:w-[28px] transition-colors"
         >
-          {"✕"}
+          {/* 3.10: a bin, not a ✕. Over an open printing picker a ✕ read as the picker's own close and took the card
+              off instead; the bin says what it does, and the sheet keeps the line to put back (Undo). */}
+          <TrashGlyph />
         </button>
       </div>
 
