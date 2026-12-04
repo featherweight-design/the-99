@@ -18,7 +18,7 @@
  * runs inside the Yes, where the live friendship is already locked and joined.
  */
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionHistory, collectionItems, printings, sets, tradeCards, trades } from "../../db/schema";
 import { applyCollectionChange, type EditRow } from "../collection/write";
@@ -249,15 +249,14 @@ const faceKey = (l: Pick<PlanLine, "oracleId" | "setCode" | "collectorNumber">) 
 
 /** The set's name and the printing's art for each line; the card's own art when the printing has none. */
 async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: string; art: string | null }>> {
-  const ids = [...new Set(lines.map((l) => l.oracleId))];
-  if (ids.length === 0) return new Map();
+  if (lines.length === 0) return new Map();
   const rows = await db.select({
     oracleId: printings.oracleId, setCode: printings.setCode, collectorNumber: printings.collectorNumber,
     setName: sets.name, art: printings.artCropUri, cardArt: cards.artCropUri,
   }).from(printings)
     .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
     .leftJoin(sets, eq(sets.code, printings.setCode))
-    .where(inArray(printings.oracleId, ids));
+    .where(or(...lines.map((l) => and(eq(printings.oracleId, l.oracleId), eq(printings.setCode, l.setCode), eq(printings.collectorNumber, l.collectorNumber)))));
   const wanted = new Set(lines.map(faceKey));
   const out = new Map<string, { setName: string; art: string | null }>();
   for (const r of rows) {

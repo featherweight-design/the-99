@@ -576,7 +576,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   handoff `addendum-trade-confirm` C1 to C6, C10) in a real browser, one width per run (`PROBE_WIDTH=phone|desktop`, 390
   touch or 1300). It writes, so it needs the trade-sheet fixture (`scripts/seed-trade-sheet-fixture.mts`) on a SCRATCH
   branch (`assertScratchBranch`); reseed between runs. Checks: the Mark traded press that completes the trade opens the
-  confirm with +1 and -1 lines; nothing overflows the page; Not now, Escape and the close write nothing; the Traded
+  confirm with +1 and -1 lines; nothing overflows the page; Not now and Escape write nothing; the Traded
   sheet's foot draws Update collection, which closes the trade sheet and opens the confirm; Confirm writes one `trade`
   History entry and draws the receipt with Undo; Undo reverts in place; the foot offers Update collection again. Needs a
   real engine for the history pop and `router.refresh()` interplay. Mutation: make the host's refresh run at once instead

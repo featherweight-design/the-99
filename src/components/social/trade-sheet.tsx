@@ -157,13 +157,13 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   }
   /** One press at a time: run it, and on ok reload the trade and refresh the page; a refusal toasts and reloads, since a
    *  refusal means the trade moved under the reader (answered, withdrawn, a card gone). */
-  async function press(which: Exclude<BoxBusy, null>, act: () => Promise<{ ok: boolean; reason?: string }>, done?: (out: { ok: true } & Record<string, unknown>) => void) {
+  async function press(which: Exclude<BoxBusy, null>, act: () => Promise<{ ok: boolean; reason?: string }>, done?: (out: { ok: true } & Record<string, unknown>) => boolean | void) {
     if (busy) return;
     setBusy(which);
     try {
       const out = await act();
       if (out.ok) {
-        done?.(out as { ok: true });
+        if (done?.(out as { ok: true }) === true) return;
         if (tradeId) await reload(tradeId);
         router.refresh();
       } else {
@@ -269,7 +269,13 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               confirmed={view?.confirmed}
               onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
               onMark={() => view && void press("mark", () => markTradedAction(view.id), (out) => {
-                if (out.completed === true && confirm) confirm.open({ tradeId: view.id, friend: name, day: tradeDay(new Date(), timeZone) });
+                if (out.completed !== true || !confirm) return;
+                // The trade is Traded: this sheet gives way to the confirm, as the foot's Update collection does.
+                const day = tradeDay(new Date(), timeZone);
+                onClose();
+                confirm.open({ tradeId: view.id, friend: name, day });
+                confirm.reread();
+                return true;
               })}
               onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
             {compose ? (

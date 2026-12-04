@@ -290,7 +290,6 @@ export const tradeCopy = {
     notNow: "Not now",
     failedTitle: "We couldn’t update your collection.",
     failedBody: "Nothing changed. Try again.",
-    gone: "This trade has moved on.",
     /** The receipt toast. A part drops at zero. */
     saved: (added: number, removed: number) =>
       `Saved. ${[added > 0 ? `${added} added` : "", removed > 0 ? `${removed} removed` : ""].filter(Boolean).join(", ") || "Nothing to change"}.`,
@@ -304,8 +303,6 @@ export const tradeCopy = {
     undoFailed: "We couldn’t undo that.",
     undoFailedBody: "Check History before you try again.",
     history: "History",
-    /** History's title for the entry. */
-    historyTitle: (f: Name) => personText`Trade with ${f}`,
     /** The press on a row and on the Traded foot. */
     update: "Update collection",
   },

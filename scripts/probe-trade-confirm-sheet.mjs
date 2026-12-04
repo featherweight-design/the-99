@@ -4,9 +4,9 @@
 // WHAT IT PROVES, each press a real tap or click at the control's centre, one width per run (it writes; reseed between):
 //  - C1: the Mark traded press that makes the trade Traded opens the confirm sheet at once (phone: the trade sheet's press;
 //    desktop: the trade row's press), listing +1 and −1 cards.
-//  - C4: Not now writes nothing; Escape and the ✕ write nothing (no ledger entry, no confirmed mark).
+//  - C4: Not now writes nothing; Escape writes nothing (no ledger entry, no confirmed mark).
 //  - C10: the Traded trade sheet's foot draws an Update collection press; it closes the trade sheet and opens the confirm.
-//  - C4/C6: Confirm writes the entry, closes the sheet and draws the receipt toast with Undo; the foot then reads updated.
+//  - C4/C6: Confirm writes the entry, closes the sheet and draws the receipt toast with Undo.
 //  - C6: Undo reverts the entry in place (Undone toast, no action), and the foot offers Update collection again.
 //  - nothing wider than the page with the sheet open.
 // On main none of this exists (no confirm sheet, no Update press), so every leg fails there.
@@ -123,6 +123,8 @@ const lines = (page, sign) => page.locator(`${CONFIRM} [data-testid="trade-confi
 
 async function run(page, touch, tag) {
   const base = await written("TRADE_THEM_MARKED");
+  // A run starts from a fresh seed: an unconfirmed trade. A leftover from a failed run would fail on the Mark press, not on its cause.
+  report(`${tag}: starts from a fresh seed`, !base.confirmed && base.entries >= 0, `confirmed ${base.confirmed}`);
 
   // C1: the press that completes the trade opens the confirm.
   if (touch) {

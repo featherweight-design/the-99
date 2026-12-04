@@ -1,14 +1,15 @@
 "use client";
 // The trade confirm (handoff `design_handoff_the99_friend_trades/addendum-trade-confirm`, C1 to C6, C10): the sheet that
 // writes the reader's side of a Traded trade into their collection, and the receipt toast that follows. One host mounts
-// under `TradeSheetHost`; a press anywhere under it (a row's Update collection, the Traded sheet's foot, the Mark
+// under `TradeSheetHost`; a press anywhere under it (the Traded sheet's foot, the Mark
 // traded press that just made the trade Traded) opens it with `useTradeConfirm().open`.
 //
-// The sheet lists what Confirm would write (`previewConfirmAction`: the same plan the write builds). Escape, the ✕, Not
+// The sheet lists what Confirm would write (`previewConfirmAction`: the plan the write starts from; a card the write
+// later refuses, as a deck would be left short, is named on the receipt). Escape, the ✕, Not
 // now and a press outside write nothing. A failure draws an alert in the sheet and Confirm reads Try again; a confirm
 // that lands closes the sheet and draws the receipt, whose Undo reverts the whole entry in place.
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from "../../app/friends/trade-actions";
@@ -26,7 +27,7 @@ const t = tradeCopy.confirm;
 /** What the confirm is for: the trade, the friend (a name the host never reveals) and the trade's day, already formatted. */
 export type ConfirmTarget = { tradeId: string; friend: ThirdPartyName; day: string };
 
-type Confirm = { open: (target: ConfirmTarget) => void };
+type Confirm = { open: (target: ConfirmTarget) => void; reread: () => void };
 const ConfirmContext = createContext<Confirm | null>(null);
 
 /** Opens the confirm sheet; null with no host above, and the caller draws no press. */
@@ -50,14 +51,15 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
   const working = useRef(false);
   // A page read behind a closing sheet waits for the sheet's history entry to come off: a refresh in flight while the
   // dialog pops its entry makes Next fall back to a full page load, which drops the receipt.
-  const [reread, setReread] = useState(0);
-  useEffect(() => (reread > 0 ? afterDialogsReleased(() => router.refresh()) : undefined), [reread, router]);
+  const [rereads, setReread] = useState(0);
+  useEffect(() => (rereads > 0 ? afterDialogsReleased(() => router.refresh()) : undefined), [rereads, router]);
 
+  const reread = useCallback(() => setReread((n) => n + 1), []);
   const open = useCallback((target: ConfirmTarget) => {
     setSheet({ target, preview: null, phase: "ready" });
     previewConfirmAction(target.tradeId).then((out) => {
       if (out.ok) setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, preview: { add: out.add, remove: out.remove } } : s));
-      else { setSheet(null); setReread((n) => n + 1); }
+      else { setSheet((s) => (s && s.target.tradeId === target.tradeId ? null : s)); setReread((n) => n + 1); }
     }).catch((e) => {
       captureClientError("trades.confirmPreview", e);
       setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, phase: "failed" } : s));
@@ -78,7 +80,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
         const skipped = out.skipped.map((s) => s.name);
         setReceipt({
           id: ++serial.current, tradeId: target.tradeId, friend: target.friend, phase: "saved",
-          text: t.saved(out.added, out.removed), detail: skipped.length > 0 ? t.skipped(skipped) : t.which(target.friend),
+          text: t.saved(out.added, out.removed), detail: skipped.length > 0 ? t.skipped(skipped) : out.fallback > 0 ? t.fellBack(out.fallback) : t.which(target.friend),
         });
         announceCollectionSaved();
         setReread((n) => n + 1);
@@ -112,8 +114,9 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     }
   }
 
+  const ctx = useMemo(() => ({ open, reread }), [open, reread]);
   return (
-    <ConfirmContext.Provider value={{ open }}>
+    <ConfirmContext.Provider value={ctx}>
       {children}
       {sheet ? <ConfirmSheet sheet={sheet} onClose={() => { if (sheet.phase !== "busy") setSheet(null); }} onConfirm={() => void confirm()} /> : null}
       {receipt ? <ReceiptToast key={receipt.id} receipt={receipt} onUndo={() => void undo()} onDone={() => setReceipt(null)} /> : null}
