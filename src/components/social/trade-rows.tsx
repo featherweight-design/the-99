@@ -10,6 +10,7 @@ import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../..
 import { cardList, tradeCopy as t } from "../../lib/copy/trades";
 import { feedAge } from "../../lib/feed/age";
 import { tradeDay } from "../../lib/social/when";
+import { useTradeConfirm } from "./trade-confirm";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import { clearTradeAction, markTradedAction } from "../../app/friends/trade-actions";
@@ -103,11 +104,18 @@ export function TradeRows({ rows, now, timeZone, onOpen }: {
   const router = useRouter();
   const toast = useSpareToast();
   const [busy, setBusy] = useState<string | null>(null);
-  async function write(id: string, act: (id: string) => Promise<{ ok: boolean }>) {
+  const confirm = useTradeConfirm();
+  async function write(id: string, act: (id: string) => Promise<{ ok: boolean; completed?: boolean }>) {
     if (busy) return;
     setBusy(id);
     try {
-      if ((await act(id)).ok) router.refresh();
+      const out = await act(id);
+      if (out.ok) {
+        router.refresh();
+        // The second mark made it Traded: the marker's confirm opens at once (C1).
+        const row = rows.find((x) => x.id === id);
+        if (out.completed === true && confirm && row) confirm.open({ tradeId: id, friend: row.friend.displayName, day: tradeDay(new Date(), timeZone) });
+      }
       else toast.fail();
     } catch (e) {
       captureClientError("trades.row", e);

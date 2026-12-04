@@ -26,6 +26,7 @@ import { SpareGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { TradePicture } from "./trade-rows";
+import { useTradeConfirm } from "./trade-confirm";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -106,6 +107,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
 }) {
   const router = useRouter();
   const toast = useSpareToast();
+  const confirm = useTradeConfirm();
   const hydrated = useHydrated();
   const timeZone = hydrated ? undefined : "UTC";
   const name = friend.displayName;
@@ -264,7 +266,11 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}
-              onMark={() => view && void press("mark", () => markTradedAction(view.id))}
+              confirmed={view?.confirmed}
+              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
+              onMark={() => view && void press("mark", () => markTradedAction(view.id), (out) => {
+                if (out.completed === true && confirm) confirm.open({ tradeId: view.id, friend: name, day: tradeDay(new Date(), timeZone) });
+              })}
               onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
             {compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares} prices={boxPrices}

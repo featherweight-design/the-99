@@ -13,6 +13,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import type { FeedView } from "../../lib/feed/home";
 import type { TradeSheetData, YesCard } from "../../lib/social/trade-reads";
 import { useSpareToast } from "./spare-answer";
+import { TradeConfirmHost } from "./trade-confirm";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
@@ -73,9 +74,10 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
   }
   return (
     <HostContext.Provider value={{ open: (f, o, k, from) => void open(f, o, k, from), pending }}>
-      {children}
+      <TradeConfirmHost>{children}
       {sheet ? <HostSheet sheet={sheet} onSheet={setSheet} refresh={refresh} /> : null}
       {toast.node}
+      </TradeConfirmHost>
     </HostContext.Provider>
   );
 }

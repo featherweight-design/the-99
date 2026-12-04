@@ -112,7 +112,8 @@ export const tradeCopy = {
   acceptedFoot: "Hand them over when you meet, then mark it traded.",
   themMarked: (f: Name) => personText`${f} marked it traded. Mark it once you have yours.`,
   youMarked: (f: Name) => personText`You marked it traded. Waiting on ${f}.`,
-  tradedFoot: (day: string) => `Traded ${day}. Your collection stays as it is until you change it.`,
+  /** Traded foot (addendum-trade-confirm C10): the day, and whether the reader's collection has been updated yet. */
+  tradedFoot: (day: string, updated: boolean) => (updated ? `Traded ${day}. Your collection is updated.` : `Traded ${day}. Your collection hasn’t changed yet.`),
   lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so Yes waits until the trade changes.`,
   lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
   /** The picker. */
@@ -267,6 +268,46 @@ export const tradeCopy = {
     /** The list's cap: five rows, then one line for the rest, naming the ones that wait on you. */
     moreWaiting: (waiting: number, rest: number) => (rest > waiting ? `${waiting} more waiting on you · ${rest} in all` : `${waiting} more waiting on you`),
     more: (n: number) => (n === 1 ? "1 more trade" : `${n} more trades`),
+  },
+  /** The confirm sheet and its receipt (addendum-trade-confirm C2 to C6). */
+  confirm: {
+    eyebrow: (f: Name, day: string) => personText`Trade with ${f} · ${day}`,
+    title: "Update your collection",
+    close: "Close",
+    addHead: "Add to your collection",
+    removeHead: "Remove from your collection",
+    count: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
+    /** The mono line under a name: the set, the collector number and the finish. */
+    printing: (set: string, number: string, finish: string) => `${set} · #${number} · ${finish}`,
+    finish: { nonfoil: "Nonfoil", foil: "Foil", etched: "Etched" },
+    plus: "+1",
+    minus: "−1",
+    plusAria: "Add one copy",
+    minusAria: "Remove one copy",
+    confirm: "Confirm",
+    busy: "Updating…",
+    retry: "Try again",
+    notNow: "Not now",
+    failedTitle: "We couldn’t update your collection.",
+    failedBody: "Nothing changed. Try again.",
+    gone: "This trade has moved on.",
+    /** The receipt toast. A part drops at zero. */
+    saved: (added: number, removed: number) =>
+      `Saved. ${[added > 0 ? `${added} added` : "", removed > 0 ? `${removed} removed` : ""].filter(Boolean).join(", ") || "Nothing to change"}.`,
+    which: (f: Name) => personText`Trade with ${f}`,
+    skipped: (names: readonly string[]) => (names.length === 1 ? `${names[0]} skipped: it’s not in your collection.` : `${names.length} cards skipped: they’re not in your collection.`),
+    /** A removal that fell back to another copy of the card, since the one the friend saw is gone. */
+    fellBack: (n: number) => (n === 1 ? "1 removed copy was another printing." : `${n} removed copies were other printings.`),
+    undo: "Undo",
+    undoing: "Undoing…",
+    undone: "Undone. Your collection is as it was.",
+    undoFailed: "We couldn’t undo that.",
+    undoFailedBody: "Check History before you try again.",
+    history: "History",
+    /** History's title for the entry. */
+    historyTitle: (f: Name) => personText`Trade with ${f}`,
+    /** The press on a row and on the Traded foot. */
+    update: "Update collection",
   },
   /** Empty states. */
   empty: {

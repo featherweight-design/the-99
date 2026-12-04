@@ -61,6 +61,8 @@ export type TradeView = {
   previousAt: Date | null;
   /** Both marks are in: the later one, the trade's day. */
   tradedAt: Date | null;
+  /** The reader has written their side of a Traded trade into their collection (trade confirm). */
+  confirmed: boolean;
   /** The first offer, the trade's whole clock (D6). */
   createdAt: Date;
   daysLeft: number;
@@ -247,6 +249,7 @@ export async function loadTrade(
     tradedAt: status === "traded" && facts.proposerMarkedAt && facts.recipientMarkedAt
       ? new Date(Math.max(facts.proposerMarkedAt.getTime(), facts.recipientMarkedAt.getTime()))
       : null,
+    confirmed: confirmedBy(facts, viewerId),
     createdAt: facts.createdAt,
     daysLeft: tradeDaysLeft(facts.createdAt, now),
     cards: { theirs: current.theirs, yours: current.yours, previous },

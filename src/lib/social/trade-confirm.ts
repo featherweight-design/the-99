@@ -20,7 +20,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionHistory, collectionItems, printings, tradeCards, trades } from "../../db/schema";
+import { cards, collectionHistory, collectionItems, printings, sets, tradeCards, trades } from "../../db/schema";
 import { applyCollectionChange, type EditRow } from "../collection/write";
 import { isUuid } from "./rules";
 import type { TradeRole } from "./trade-rules";
@@ -64,7 +64,9 @@ export function pickHolding(rows: Held[]): Held | undefined {
     || (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0))[0];
 }
 
-type EditPlan = { rows: EditRow[]; added: number; removed: number; fallback: number; skipped: ConfirmSkipped[] };
+/** One card the confirm adds or removes, at the exact printing and finish it would touch. */
+export type PlanLine = { sign: "add" | "remove"; oracleId: string; setCode: string; collectorNumber: string; finish: Held["finish"] };
+type EditPlan = { rows: EditRow[]; lines: PlanLine[]; added: number; removed: number; fallback: number; skipped: ConfirmSkipped[] };
 
 /**
  * The edit rows one side's confirm writes, from the stored cards and the reader's holdings now. Pure: `held` is the
@@ -79,6 +81,7 @@ export function planConfirm(
   const have = new Map(held.map((h) => [keyOf(h), h]));
   const count = (k: string) => next.get(k)?.quantity ?? have.get(k)?.quantity ?? 0;
   const skipped: ConfirmSkipped[] = [];
+  const lines: PlanLine[] = [];
   let added = 0, removed = 0, fallback = 0;
   for (const s of snaps) {
     if (s.side !== role) {
@@ -91,6 +94,7 @@ export function planConfirm(
       const k = keyOf(id), cur = have.get(k)?.quantity ?? 0;
       next.set(k, { ...id, quantity: count(k) + 1, expected: cur, ...(cur === 0 ? { scryfallId: at.scryfallId } : {}) });
       added++;
+      lines.push({ sign: "add", ...id });
       continue;
     }
     const mine = held.filter((h) => h.oracleId === s.oracleId);
@@ -104,8 +108,9 @@ export function planConfirm(
     const k = keyOf(target);
     next.set(k, { oracleId: target.oracleId, setCode: target.setCode, collectorNumber: target.collectorNumber, finish: target.finish, quantity: count(k) - 1, expected: have.get(k)!.quantity });
     removed++;
+    lines.push({ sign: "remove", oracleId: target.oracleId, setCode: target.setCode, collectorNumber: target.collectorNumber, finish: target.finish });
   }
-  return { rows: [...next.values()], added, removed, fallback, skipped };
+  return { rows: [...next.values()], lines, added, removed, fallback, skipped };
 }
 
 type TradeFacts = { status: string; role: TradeRole; round: number; confirmedAt: Date | null; claim: string | null };
@@ -164,13 +169,7 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
   const [claimed] = (await db.execute<{ id: string }>(claimQuery(viewerId, tradeId, randomUUID()))).rows;
   if (!claimed) return { ok: false, reason: "gone" };
   try {
-    const rows = await db.select({
-      side: tradeCards.side, oracleId: tradeCards.oracleId, setCode: tradeCards.setCode, collectorNumber: tradeCards.collectorNumber,
-      finish: tradeCards.finish, scryfallId: tradeCards.scryfallId,
-    }).from(tradeCards).where(and(eq(tradeCards.tradeId, tradeId), eq(tradeCards.round, facts.round)));
-    const snaps: Snap[] = rows.map((r) => ({ ...r, side: r.side as TradeRole }));
-    const oracleIds = [...new Set(snaps.map((s) => s.oracleId))];
-    const [names, defaults] = await Promise.all([loadNames(oracleIds), loadDefaults(snaps.filter((s) => s.side !== facts.role && (s.setCode === null || s.scryfallId === null)).map((s) => s.oracleId))]);
+    const { snaps, oracleIds, names, defaults } = await loadPlanInputs(tradeId, facts);
     const refused = new Set<string>();
     // A wouldShort refusal narrows the plan and does not spend a stale-retry attempt; each refuses at least one card, so it ends.
     let stale = 0;
@@ -204,6 +203,68 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
     await db.execute(releaseQuery(viewerId, tradeId)).catch(() => undefined);
     throw e;
   }
+}
+
+type PlanInputs = { snaps: Snap[]; oracleIds: string[]; names: Map<string, string>; defaults: Map<string, { setCode: string; collectorNumber: string; scryfallId: string }> };
+
+/** The stored cards of the answered round and what the plan needs to name and default them: shared by the preview and the write. */
+async function loadPlanInputs(tradeId: string, facts: TradeFacts): Promise<PlanInputs> {
+  const rows = await db.select({
+    side: tradeCards.side, oracleId: tradeCards.oracleId, setCode: tradeCards.setCode, collectorNumber: tradeCards.collectorNumber,
+    finish: tradeCards.finish, scryfallId: tradeCards.scryfallId,
+  }).from(tradeCards).where(and(eq(tradeCards.tradeId, tradeId), eq(tradeCards.round, facts.round)));
+  const snaps: Snap[] = rows.map((r) => ({ ...r, side: r.side as TradeRole }));
+  const oracleIds = [...new Set(snaps.map((s) => s.oracleId))];
+  const [names, defaults] = await Promise.all([loadNames(oracleIds), loadDefaults(snaps.filter((s) => s.side !== facts.role && (s.setCode === null || s.scryfallId === null)).map((s) => s.oracleId))]);
+  return { snaps, oracleIds, names, defaults };
+}
+
+export type PreviewLine = PlanLine & { name: string; setName: string; art: string | null };
+export type ConfirmPreview =
+  | { ok: true; add: PreviewLine[]; remove: PreviewLine[]; skipped: ConfirmSkipped[] }
+  | { ok: false; reason: "gone" | "already" };
+
+/**
+ * What a confirm would write, for the sheet (C2): the same plan the write builds, against the reader's holdings now,
+ * with each card's name, set name and art. Reads the reader's own collection and the trade's stored cards only.
+ */
+export async function previewConfirm(viewerId: string, tradeId: unknown): Promise<ConfirmPreview> {
+  if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
+  const facts = await readFacts(viewerId, tradeId);
+  if (!facts || facts.status !== "traded") return { ok: false, reason: "gone" };
+  if (facts.confirmedAt) return { ok: false, reason: "already" };
+  const { snaps, oracleIds, names, defaults } = await loadPlanInputs(tradeId, facts);
+  const held = oracleIds.length === 0 ? [] : await db.select().from(collectionItems)
+    .where(and(eq(collectionItems.userId, viewerId), inArray(collectionItems.oracleId, oracleIds)));
+  const plan = planConfirm(facts.role, snaps, held, defaults, names, new Set());
+  const faces = await loadFaces(plan.lines);
+  const draw = (l: PlanLine): PreviewLine => {
+    const f = faces.get(faceKey(l));
+    return { ...l, name: names.get(l.oracleId) ?? "", setName: f?.setName ?? l.setCode.toUpperCase(), art: f?.art ?? null };
+  };
+  return { ok: true, add: plan.lines.filter((l) => l.sign === "add").map(draw), remove: plan.lines.filter((l) => l.sign === "remove").map(draw), skipped: plan.skipped };
+}
+
+const faceKey = (l: Pick<PlanLine, "oracleId" | "setCode" | "collectorNumber">) => `${l.oracleId}|${l.setCode}|${l.collectorNumber}`;
+
+/** The set's name and the printing's art for each line; the card's own art when the printing has none. */
+async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: string; art: string | null }>> {
+  const ids = [...new Set(lines.map((l) => l.oracleId))];
+  if (ids.length === 0) return new Map();
+  const rows = await db.select({
+    oracleId: printings.oracleId, setCode: printings.setCode, collectorNumber: printings.collectorNumber,
+    setName: sets.name, art: printings.artCropUri, cardArt: cards.artCropUri,
+  }).from(printings)
+    .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
+    .leftJoin(sets, eq(sets.code, printings.setCode))
+    .where(inArray(printings.oracleId, ids));
+  const wanted = new Set(lines.map(faceKey));
+  const out = new Map<string, { setName: string; art: string | null }>();
+  for (const r of rows) {
+    const k = faceKey(r);
+    if (wanted.has(k)) out.set(k, { setName: r.setName ?? r.setCode.toUpperCase(), art: r.art ?? r.cardArt });
+  }
+  return out;
 }
 
 /** Undo the reader's confirm in place: the whole entry is reverted and the trade is unconfirmed again. */
