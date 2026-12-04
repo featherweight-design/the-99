@@ -1,0 +1,53 @@
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -1156,10 +1156,19 @@
+                   )}
+           </p>
+ 
++          {/* Addendum G2: on Shopping the draft note rides this caption line, right-aligned, counting only the
++              changed rows Shopping shows; on a phone it wraps under the caption. No marked rows, no line. */}
+           {markedOnScreen > 0 && (
+-            <p className="m-0 mb-[14px] font-mono text-[10px] text-[color:var(--fg-faint)]">
+-              {deckVersioningCopy.pending.changeListCaption(markedOnScreen)}
+-            </p>
++            <div className="mb-[14px] flex flex-wrap items-baseline justify-between gap-x-[16px] gap-y-[4px]">
++              <p className="m-0 font-mono text-[10px] text-[color:var(--fg-faint)]">
++                {deckVersioningCopy.pending.changeListCaption(markedOnScreen)}
++              </p>
++              {pendingVersion !== null && (
++                <span className="font-mono text-[11.5px] text-fg-locked">
++                  {deckVersioningCopy.pending.toolbarNote(markedOnScreen, pendingVersion)}
++                </span>
++              )}
++            </div>
+           )}
+ 
+           {/* The list's sections — role groups under `By role`, card types under
+--- a/src/components/decks/group-toggle.tsx
++++ b/src/components/decks/group-toggle.tsx
+@@ -224,6 +224,10 @@
+   const phoneRows = Boolean(stats || notes);
+   const phoneRow2 = autoCount > 0 || lockAvailable || filter === "all";
+   const actCluster = lockAvailable || autoCount > 0;
++  // Addendum G1: with Stats or Notes open the toolbar row holds only the panel's provenance line (the switch lives in
++  // the tab bar), left-aligned at every width. With no line to show (Notes with no open notes) the row is not drawn
++  // at all, rather than an empty bordered strip under the tab bar.
++  if (panelOpen && !statsOpen && !(notesOpen && notes && notes.count > 0)) return null;
+   return (
+     /* Toggle bar container: mobile p=9px 16px | desktop p=14px 26px 10px.
+        The strip sits INSIDE this container, above the bottom border, so the
+@@ -244,12 +248,12 @@
+           {/* R4: the All · Shopping · Stats · Notes switch lives in the tab bar (`DeckSwitch` in BuilderTabs), not here. */}
+ 
+         {statsOpen && (
+-          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto md:ml-auto">
++          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto">
+             {deckStatsCopy.segment.provenance}
+           </span>
+         )}
+         {notesOpen && notes && notes.count > 0 && (
+-          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto md:ml-auto">
++          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto">
+             {deckNotesCopy.head.provenance(String(notes.count))}
+           </span>
+         )}
