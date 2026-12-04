@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,8 +66,8 @@ describe("readMaybe", () => {
 });
 
 describe("migration 0291", () => {
-  const sqlText = readFileSync(new URL("../../../drizzle/0291_maybeboard.sql", import.meta.url), "utf8");
-  const journal = JSON.parse(readFileSync(new URL("../../../drizzle/meta/_journal.json", import.meta.url), "utf8"));
+  const sqlText = readFileSync(join(process.cwd(), "drizzle/0291_maybeboard.sql"), "utf8");
+  const journal = JSON.parse(readFileSync(join(process.cwd(), "drizzle/meta/_journal.json"), "utf8"));
 
   it("is journaled at idx 291", () => {
     const entry = journal.entries.find((e: { idx: number }) => e.idx === 291);
