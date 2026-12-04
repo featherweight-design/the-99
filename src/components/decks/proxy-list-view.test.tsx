@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ProxyListView } from "./proxy-list-view";
 import { proxyCopy } from "../../lib/copy/proxies";
 import type { ProxyRow } from "../../lib/decks/proxy-list";
 import { STORE_INFO } from "../../lib/stores/info";
+import { viewToggleCopy } from "../../lib/copy/card-surfaces";
 
 /** One run, shared by every row: `priceState` compares each row's own `asOf`
  *  against this to tell a live figure from a frozen one. */
@@ -265,5 +266,47 @@ describe("the proxy list at another store (store preference)", () => {
     );
     expect(screen.queryByText(proxyCopy.cost.unpriced(1))).toBeNull();
     expect(screen.getByText(proxyCopy.cost.noFigure(1, "TCGplayer"))).toBeTruthy();
+  });
+});
+
+describe("lines or tiles (3.7)", () => {
+  beforeEach(() => {
+    try { window.localStorage.clear(); } catch { /* storage may be blocked */ }
+  });
+
+  const tileButton = () => screen.getByRole("button", { name: viewToggleCopy.deck.card });
+  const lineButton = () => screen.getByRole("button", { name: viewToggleCopy.deck.list });
+
+  it("draws lines until the reader picks tiles, and tiles carry the same card, decks and figure", () => {
+    const { container } = render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
+    expect(lineButton().getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("ul.grid")).toBeNull();
+    fireEvent.click(tileButton());
+    expect(tileButton().getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("ul.grid")).not.toBeNull();
+    expect(screen.getByRole("button", { name: proxyCopy.row.cardAria("The Ozolith") })).toBeTruthy();
+    expect(screen.getByRole("link", { name: proxyCopy.row.deckAria("HD Gods") }).getAttribute("href")).toBe("/decks/d1");
+    expect(screen.getAllByText("$42.00").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("remembers the choice on this page's own key, apart from the deck page's", () => {
+    const { unmount } = render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
+    fireEvent.click(tileButton());
+    unmount();
+    render(<ProxyListView newestAsOf={NEWEST} rows={[row()]} hasDecks hasCollection />);
+    expect(tileButton().getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("offers no toggle when there is nothing to show", () => {
+    render(<ProxyListView newestAsOf={NEWEST} rows={[]} hasDecks hasCollection />);
+    expect(screen.queryByRole("button", { name: viewToggleCopy.deck.card })).toBeNull();
+  });
+
+  it("folds decks past two into a +N chip that names them", () => {
+    const decks = [1, 2, 3, 4].map((n) => ({ id: `d${n}`, name: `Deck ${n}` }));
+    render(<ProxyListView newestAsOf={NEWEST} rows={[row({ decks })]} hasDecks hasCollection />);
+    expect(screen.getByRole("link", { name: proxyCopy.row.deckAria("Deck 2") })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: proxyCopy.row.deckAria("Deck 3") })).toBeNull();
+    expect(screen.getByText("+2").getAttribute("title")).toBe("Deck 3, Deck 4");
   });
 });
