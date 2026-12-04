@@ -255,7 +255,8 @@ export const proxyCopy = {
     cardAria: (name: string) => `${name}, card details`,
     deckAria: (deck: string) => `Open the ${deck} deck`,
     /** The `+N` chip's name: it folds the decks past the first two, so a screen reader hears which. */
-    moreDecksAria: (count: number, names: string) => `${count} more ${count === 1 ? "deck" : "decks"}: ${names}`,
+    moreDeckAria: (names: string) => `1 more deck: ${names}`,
+    moreDecksAria: (count: number, names: string) => `${count} more decks: ${names}`,
     deckCount: (deckCount: number) => (deckCount === 1 ? "1 deck" : `${deckCount} decks`),
     // Ruling 3's case is invisible in this list otherwise — a legend looks like any other
     // card here. Neutral hairline skin, never a colour.

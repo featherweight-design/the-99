@@ -279,7 +279,7 @@ function Decks({ row }: { row: ProxyRow }) {
         </Link>
       ))}
       {rest.length > 0 && (
-        <span role="img" aria-label={proxyCopy.row.moreDecksAria(rest.length, rest.map((d) => d.name).join(", "))} title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
+        <span role="img" aria-label={rest.length === 1 ? proxyCopy.row.moreDeckAria(rest[0].name) : proxyCopy.row.moreDecksAria(rest.length, rest.map((d) => d.name).join(", "))} title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
           +{rest.length}
         </span>
       )}
