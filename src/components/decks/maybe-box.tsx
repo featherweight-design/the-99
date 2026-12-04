@@ -19,6 +19,7 @@ import { Chevron } from "../ui/chevron";
 import { CostPips, COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK } from "../ui/cost-pips";
 import { FadingImg } from "../ui/hydrated-art";
 import { OwnershipDot } from "../ui/ownership-dot";
+import { PreviewButton } from "../ui/preview-button";
 import { ROW_SHELL } from "../ui/row-shell";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { useStoredView } from "../ui/use-stored-view";
@@ -127,8 +128,7 @@ type PartProps = {
 export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
-  const nameRef = useRef<HTMLButtonElement>(null);
-  const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: nameRef.current ?? e.currentTarget });
+  const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: e.currentTarget });
   return (
     <li className="list-none @container">
       <div
@@ -138,15 +138,15 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
       >
         <OwnershipDot owned={card.owned} className="h-[8px] w-[8px]" />
         <span className="flex min-w-0 flex-auto items-center">
-          <button
-            ref={nameRef}
+          <PreviewButton
+            imageUri={card.imageUri}
             type="button"
             {...intent}
             onClick={open}
             className="min-w-0 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--fg)]"
           >
             {card.name}
-          </button>
+          </PreviewButton>
         </span>
         {card.manaCost ? (
           <span className="flex flex-none items-center">

@@ -44,7 +44,7 @@ describe("MaybeBox presence and states", () => {
 
   it("names the box with its count and says once it is not the deck", () => {
     draw([card(1), card(2)]);
-    expect(screen.getByRole("heading", { name: `${maybeCopy.box.label} · 2` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${maybeCopy.box.label} · 2` })).toBeTruthy();
     expect(screen.getAllByText(maybeCopy.box.note).length).toBe(2);
   });
 

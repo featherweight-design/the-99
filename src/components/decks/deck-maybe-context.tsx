@@ -35,7 +35,13 @@ export function useDeckMaybe(): Value {
 
 const c = maybeCopy;
 
-export function DeckMaybeProvider({ deckId, cards, children }: { deckId: string; cards: readonly MaybeCard[]; children: React.ReactNode }) {
+/** A failed or absent box read (`cards` null) draws the page bare: no box, and `MaybeBox` finds no context. */
+export function DeckMaybeProvider({ deckId, cards, children }: { deckId: string; cards: readonly MaybeCard[] | null; children: React.ReactNode }) {
+  if (!cards) return <>{children}</>;
+  return <MaybeScope deckId={deckId} cards={cards}>{children}</MaybeScope>;
+}
+
+function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readonly MaybeCard[]; children: React.ReactNode }) {
   const [pressing, setPressing] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [refusal, setRefusal] = useState<{ key: number; message: string } | null>(null);
