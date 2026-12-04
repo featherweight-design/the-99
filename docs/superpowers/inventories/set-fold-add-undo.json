@@ -57,8 +57,7 @@
           "settle": 1500
         },
         {
-          "clickRole": "button",
-          "name": "^Add cards$"
+          "click": "[data-testid='collection-add']:visible"
         },
         {
           "waitDialog": "Add cards"
@@ -85,8 +84,7 @@
           "settle": 1500
         },
         {
-          "clickRole": "button",
-          "name": "^Add cards$"
+          "click": "[data-testid='collection-add']:visible"
         },
         {
           "waitDialog": "Add cards"
