@@ -1,0 +1,82 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T16:30:00Z"
+ },
+ "title": "Maybeboard \u00b7 R3",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1680,
+   "h": 3600,
+   "title": "Main \u00b7 calls, questions, copy"
+  },
+  "Deck-Phone.dc.html": {
+   "x": 1800,
+   "y": 0,
+   "w": 2280,
+   "h": 1200,
+   "title": "Deck page \u00b7 phone"
+  },
+  "Deck-Desktop.dc.html": {
+   "x": 1800,
+   "y": 1320,
+   "w": 2140,
+   "h": 2500,
+   "title": "Deck page \u00b7 desktop"
+  },
+  "Moves.dc.html": {
+   "x": 4200,
+   "y": 0,
+   "w": 2140,
+   "h": 1950,
+   "title": "Moves \u00b7 Add to deck and Remove receipts"
+  },
+  "Tuning-Phone.dc.html": {
+   "x": 4200,
+   "y": 2070,
+   "w": 2280,
+   "h": 1200,
+   "title": "Tuning \u00b7 phone"
+  },
+  "Tuning-Desktop.dc.html": {
+   "x": 6560,
+   "y": 0,
+   "w": 2140,
+   "h": 2800,
+   "title": "Tuning \u00b7 desktop"
+  },
+  "Card-View.dc.html": {
+   "x": 1800,
+   "y": 3940,
+   "w": 2140,
+   "h": 2400,
+   "title": "Card view \u00b7 deck tiles (R2)"
+  },
+  "Search.dc.html": {
+   "x": 4200,
+   "y": 3400,
+   "w": 2950,
+   "h": 1150,
+   "title": "From the search bar (R3)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Deck-Phone.dc.html",
+  "Deck-Desktop.dc.html",
+  "Moves.dc.html",
+  "Tuning-Phone.dc.html",
+  "Tuning-Desktop.dc.html",
+  "Card-View.dc.html",
+  "Search.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card view</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Cinzel:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2140px;min-height:2400px;box-sizing:border-box;padding:48px 56px 64px;background:#0F0D0B;font-family:'IBM Plex Sans',sans-serif;color:#EDE6DC;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 34px 'Cinzel',serif;color:#EDE6DC">Card view · deck page</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B9AFA2;max-width:1200px">The deck’s Card view (stored per browser), shown grouped by role. Phone 390 × 960 scrolled to the box; desktop 1300 × 940 scrolled to the last group.</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/TILE-phone.webp" alt="Phone · four maybes" style="width:390px;height:960px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Phone · four maybes</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Two across, as the deck’s tiles. ✕ in the caption column, Add to deck on the foot.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/TILEADD-phone.webp" alt="Phone · Add to deck" style="width:390px;height:960px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Phone · Add to deck</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Tam leaves the box; plain receipt with Undo.</p>
+</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/TILE-desk.webp" alt="Desktop · after the last group" style="width:975px;height:705px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · after the last group</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">The deck’s grid declaration; the ✕ shows on hover, as a deck tile’s.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/TILEADD-desk.webp" alt="Desktop · Add to deck" style="width:975px;height:705px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · Add to deck</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Tam joins Threats & synergy; the box reads 3.</p>
+</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2140,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
