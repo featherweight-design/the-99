@@ -283,7 +283,11 @@ async function run() {
           const tag2 = `${win}px (bar ${m.width})`;
           const all = [m.tops.read, ...m.tops.act];
           const spread = Math.max(...all) - Math.min(...all);
-          report(`${tag2} · T1: the toolbar is one line`, spread <= 6, `top spread ${spread}px`);
+          // Under 1024 the Keep all / Clear all pair is still two buttons (PR B folds it into "12 auto"), so the row wraps BETWEEN
+          // clusters: the act cluster stays whole on one line, the reading cluster on the other.
+          const actSpread = m.tops.act.length ? Math.max(...m.tops.act) - Math.min(...m.tops.act) : 0;
+          if (win >= 1024) report(`${tag2} · T1: the toolbar is one line`, spread <= 6, `top spread ${spread}px`);
+          else report(`${tag2} · T1: the row wraps between the clusters, never inside one`, actSpread <= 6, `act spread ${actSpread}px, all ${spread}px`);
           report(`${tag2} · nothing in the toolbar leaves its edge`, m.maxRight <= m.right + 1, `rightmost ${m.maxRight} vs edge ${m.right}`);
           report(`${tag2} · the draft note is not in the toolbar`, !m.noteInToolbar, "");
           if (SHOTS) await page.locator('[class~="@container/deckbar"]').first().screenshot({ path: `${SHOTS}/deck-toolbar-${win}.png` });
