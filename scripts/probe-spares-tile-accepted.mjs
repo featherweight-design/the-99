@@ -5,13 +5,17 @@
 // WHAT IT PROVES, at 390 (touch) and 1300, on Rin's Spares tab:
 //  - every card the reader's accepted, traded and marked trades with Rin carry on Rin's side (both proposer directions
 //    where the fixture has them) draws a tile chip with data-ask="accepted" and its press's name ends in Accepted;
-//  - a Rin spare in no trade draws the count chip, not an ask chip.
+//  - a Rin spare the READER said Yes to as a holder-initiated offer (OFFER_CARD, the wanter's side) draws the same chip: the
+//    asks the tab reads were asker-initiated only, so an accepted offer drew the plain count (Hugh, 2026-12-04, #3627);
+//  - a Rin spare in no trade and no offer draws the count chip, not an ask chip.
 // On main the first leg fails: the tile reads only the asks, never the trades.
 //
 // FIXTURE: a scratch branch seeded by scripts/seed-trade-sheet-fixture.mts, with RIN_PUBLIC_ID and the TRADE_ACCEPTED,
 // TRADE_YOU_MARKED, TRADE_THEM_MARKED and TRADE_TRADED ids exported, and SHEET_FIXTURE_USER the reader's user id:
 //   TRADES_PROBE_DATABASE_URL=postgres://... TRADES_PROBE_BRANCH=br-... PROBE_BASE=http://localhost:3291 \
 //     E2E_AUDIT_USER_EMAIL=...+clerk_test@... node scripts/probe-spares-tile-accepted.mjs
+// OFFER_CARD names a Rin spare in no trade, with a spare_requests row (initiated_by 'holder', status 'yes', asker the reader,
+// holder Rin, answered_at set) inserted on the scratch branch. Without it the offer leg is skipped.
 // It only reads, so it reruns on the same seed.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
@@ -136,6 +140,7 @@ async function tab(page, expected, tag) {
 }
 
 const expected = await expectedCards();
+if (process.env.OFFER_CARD) expected.push({ name: process.env.OFFER_CARD, direction: "offer the reader accepted" });
 const browser = await chromium.launch();
 try {
   await clerkSetup();

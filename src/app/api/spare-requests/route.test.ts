@@ -6,10 +6,12 @@ const stub = vi.hoisted(() => ({
   env: { SOME_SWITCH: "on" } as Record<string, string>,
   load: vi.fn(),
   trades: vi.fn(),
+  offers: vi.fn(),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: stub.userId }) }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => stub.env }));
 vi.mock("../../../lib/social/spare-requests", () => ({ loadAskStates: stub.load }));
+vi.mock("../../../lib/social/spare-offers", () => ({ loadAcceptedOfferStates: stub.offers }));
 vi.mock("../../../lib/social/trade-reads", () => ({ loadTradeMarks: stub.trades }));
 
 import { GET } from "./route";
@@ -22,6 +24,7 @@ const ASK = {
   holder: { publicId: "33333333-3333-4333-8333-333333333333", displayName: "Bob" },
   createdAt: "2026-10-20T12:00:00.000Z", answeredAt: null,
 };
+const OFFER = { ...ASK, id: "66666666-6666-4666-8666-666666666666", oracleId: B, state: "yes", daysLeft: null, answeredAt: "2026-10-21T12:00:00.000Z" };
 const TRADE = { oracleId: A, friendPublicId: "33333333-3333-4333-8333-333333333333", tradeId: "55555555-5555-4555-8555-555555555555", state: "open" };
 const get = (qs: string) => GET(new NextRequest(`http://localhost/api/spare-requests?${qs}`));
 
@@ -30,6 +33,8 @@ beforeEach(() => {
   stub.env = { SOME_SWITCH: "on" };
   stub.load.mockReset();
   stub.load.mockResolvedValue([ASK]);
+  stub.offers.mockReset();
+  stub.offers.mockResolvedValue([]);
   stub.trades.mockReset();
   stub.trades.mockResolvedValue([TRADE]);
 });
@@ -42,6 +47,13 @@ describe("GET /api/spare-requests", () => {
     expect(await res.json()).toEqual({ asks: [ASK], trades: [TRADE] });
     expect(stub.load).toHaveBeenCalledWith("user_1", [A, B], stub.env);
     expect(stub.trades).toHaveBeenCalledWith("user_1", [A, B]);
+  });
+
+  it("adds the offers the reader said Yes to as accepted asks, after their own asks (the wanter's side of an offer)", async () => {
+    stub.offers.mockResolvedValue([OFFER]);
+    const res = await get(`ids=${A},${B}`);
+    expect(await res.json()).toEqual({ asks: [ASK, OFFER], trades: [TRADE] });
+    expect(stub.offers).toHaveBeenCalledWith("user_1", [A, B]);
   });
 
   it("refuses a reader who is not signed in, before reading anything", async () => {

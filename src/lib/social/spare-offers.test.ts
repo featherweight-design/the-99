@@ -3,7 +3,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import { spareRequests } from "../../db/schema";
-import { answerOfferQuery, incomingOffersQuery, offerCopies, offererQuery, offerRefusal, withdrawOfferQuery } from "./spare-offers";
+import { acceptedOffersQuery, answerOfferQuery, incomingOffersQuery, offerCopies, offererQuery, offerRefusal, withdrawOfferQuery } from "./spare-offers";
 import {
   answerAskerQuery, answerQuery, clearQuery, incomingAsksQuery, myAsksQuery, waitingAsksCountQuery, withdrawQuery,
   unseenAnswersCountQuery, markAnswerSeenQuery, withdrawForInsteadQuery,
@@ -86,5 +86,20 @@ describe("incomingOffersQuery", () => {
     expect(q).toContain(`from "wishlist_synced" sw where sw.user_id in (select ior.asker_user_id) and sw.oracle_id = ior.oracle_id`);
     expect(q).toContain(`(select max(iw.quantity) from (select coalesce(uh.user_id, us.user_id)`);
     expect(q).toContain(`idd.user_id = ior.asker_user_id and idd.key = 'ask:' || ior.id::text`);
+  });
+});
+
+describe("acceptedOffersQuery (the wanter's side of an accepted offer)", () => {
+  const q = acceptedOffersQuery("viewer", [ID]).toSQL();
+  it("reads the viewer as the asker of a holder-initiated Yes that is not cleared", () => {
+    expect(q.sql).toContain('"spare_requests"."asker_user_id" = $');
+    expect(q.sql).toContain('"spare_requests"."initiated_by" = $');
+    expect(q.sql).toContain('"spare_requests"."status" = $');
+    expect(q.sql).toContain('"spare_requests"."asker_cleared_at" is null');
+    expect(q.params).toEqual(expect.arrayContaining(["viewer", "holder", "yes", ID]));
+  });
+  it("joins the viewer's own friendship row to the holder in the same statement", () => {
+    expect(q.sql).toContain('"friend_links"."user_id" = $');
+    expect(q.sql).toContain('"friend_links"."friend_user_id" = "spare_requests"."holder_user_id"');
   });
 });
