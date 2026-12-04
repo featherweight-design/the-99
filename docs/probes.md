@@ -1506,6 +1506,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   Its first run failed on its own arithmetic, expecting the 1px rule outside the 40: the canvas
   is border-box. Makes no writes; point it at `local-dev`.
 
+- `pnpm probe:skew-nav-target` proves a skew reload lands on the page the reader pressed for (issue #3657): at 1300 (mouse) and 390 (touch) it holds the Home RSC request, presses Home from Friends, dispatches the `Loading chunk 77 failed.` error event while the press is pending, and asserts the tab ends on `/` and stays there; a second case asserts a skew error with no press still reloads in place. Needs a dev server started with `VERCEL_DEPLOYMENT_ID` set (the guard mounts no listeners without one): `VERCEL_DEPLOYMENT_ID=probe-skew pnpm dev --port 3622`, then `PROBE_BASE=http://localhost:3622`. Hides the dev indicator, which covers the first tab slot at 390. Mutation: `reloadForSkew` calling `window.location.reload()` unconditionally fails both press checks (the tab reads `/friends`). Makes no writes beyond signing in.
 - `pnpm probe:nav-labels` walks the desktop rail by input (desktop nav labels handoff): 1300x900
   with a pointer, where it is today's 62px rail with no visible label and no native `title`, and
   the name tag (R2, T2) is walked with a real mouse: nothing at 200ms, open by 500ms, 28px at

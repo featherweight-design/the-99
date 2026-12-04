@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { pendingRouteFor, type LoadingKey } from "../../lib/shell/pending-routes";
+import { noteNavTarget } from "../../lib/skew/nav-target";
 import { Report, targetOf, useReportPending, type PendingScope, type Reporter } from "./pending-report";
 import { PendingOverlay } from "./pending-overlay";
 import { COVERED_WITH_MAIN } from "./covered-layer";
@@ -109,6 +110,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
       const to = targetOf(href, pathname);
       if (isPending && to !== pathname) pending.current.set(id, to);
       else pending.current.delete(id);
+      noteNavTarget(id, isPending && to !== pathname ? href : null);
       setReports((n) => n + 1);
     },
     [pathname],
