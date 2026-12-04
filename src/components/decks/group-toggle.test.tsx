@@ -117,7 +117,6 @@ describe("GroupToggle denominator", () => {
       />,
     );
 
-    expect(screen.getByRole("tab", { name: `Shopping ${count}` })).toBeInTheDocument();
     expect(
       screen.getByText(priceCopy.strip.pricedClause(1, count)),
     ).toBeInTheDocument();
@@ -258,10 +257,10 @@ describe("GroupToggle's Notes provenance line", () => {
 });
 
 describe("GroupToggle's one-line toolbar (R4 D2)", () => {
-  it("carries no width-band class and no hairline", () => {
+  it("carries no width-band class", () => {
     const { container } = render(
       <GroupToggle {...props} filter="all" autoCount={3} autoControls={{ onClear: () => {}, onKeepAll: () => {} }} onLockModeChange={() => {}} />,
     );
-    expect(container.innerHTML).not.toMatch(/@max-\[|@min-\[|border-strong/);
+    expect(container.innerHTML).not.toMatch(/@max-\[|@min-\[/);
   });
 });

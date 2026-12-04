@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeckNotesView } from "../../../lib/decks/notes-types";
+import { DeckSwitchHarness } from "../../../test-utils/deck-switch";
 import { deckNotesCopy } from "../../../lib/copy/deck-notes";
 
 vi.mock("../../../app/decks/notes-actions", () => ({
@@ -17,7 +18,11 @@ const kept: DeckNotesView = {
   done: [], readAt: 1,
 };
 const mount = (notes: DeckNotesView | null) =>
-  render(<EmptyDeckNotes deckId={DECK} notes={notes} deckCards={cmdr}><p>the empty state</p></EmptyDeckNotes>);
+  render(
+    <DeckSwitchHarness filter="all" onFilterChange={() => {}} allCount={0} shoppingCount={0} notesCount={notes?.open.length ?? 0}>
+      <EmptyDeckNotes deckId={DECK} notes={notes} deckCards={cmdr}><p>the empty state</p></EmptyDeckNotes>
+    </DeckSwitchHarness>,
+  );
 
 afterEach(cleanup);
 

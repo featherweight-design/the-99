@@ -10,6 +10,9 @@ import { gotItCopy } from "../../lib/copy/i-got-it";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { proxyCopy } from "../../lib/copy/proxies";
 import { recommendedMix } from "../../lib/decks/mix";
+import { DeckSwitchHarness } from "../../test-utils/deck-switch";
+import { cardCopies } from "../../lib/decks/grouping";
+import { commanderShoppingRows, isShoppingCard } from "../../lib/decks/shopping";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
@@ -67,13 +70,20 @@ function tree(cards: DeckDetailCard[], filter: "all" | "shopping", commander?: D
     <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null) as never}>
       <AddOptimisticCardProvider value={edits}>
         <GotItProvider deckId="deck-1">
-          <button type="button" data-shopping-filter="">filter</button>
+          <DeckSwitchHarness
+            filter={filter}
+            onFilterChange={vi.fn()}
+            allCount={cards.length}
+            shoppingCount={cardCopies([...(commander ? commanderShoppingRows(commander, null, cards) : []), ...cards.filter(isShoppingCard)])}
+            notesCount={0}
+          >
           <Decklist
             mix={MIX} deckId="deck-1" cards={cards} unresolvedRows={[]} commanderOracleId={commander?.oracleId ?? "c"}
             commander={commander} deckOracleIds={cards.map((c) => c.oracleId)} built={cards.length} bodySize={99}
             spentSlots={[]} filter={filter} grouping="role" onFilterChange={vi.fn()} onGroupingChange={vi.fn()}
             shoppingFigures={{}} newestAsOf={null}
           />
+          </DeckSwitchHarness>
         </GotItProvider>
       </AddOptimisticCardProvider>
     </CardDetailProvider>
