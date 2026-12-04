@@ -4138,3 +4138,7 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 - the Versions tab draws no quick-add dock, an opened version carries the List and Card view toggle, Card draws read-only tiles in bordered In and Out boxes with no sideways scroll, and List brings the rows back.
 
 `PROBE_BUILD_ONLY=1` writes the deck, prints `DECK <id>` and exits without deleting it, for `docs/superpowers/inventories/deck-tabs-versions.json` (`GA_DECK=<id>`); delete the deck by hand after the sheet. It fails with the change reverted (no mirrored well exists to find).
+
+## probe:withdrawn-notice
+
+`pnpm probe:withdrawn-notice` (a scratch branch made from local-dev, never local-dev itself, with `WN_PROBE_DATABASE_URL`, `WN_PROBE_BRANCH`, `WN_PROBE_USER` (the reader's Clerk id), `PROBE_BASE` and `E2E_AUDIT_USER_EMAIL` set) proves the Requests box tells a withdrawal once, at 390 (touch) and 1300. It seeds its own rows (a friend, both friend links, a spare request the friend asked the reader for and then withdrew) and resets the reader's `withdrawn_seen_at`. The first `/friends` visit draws exactly one `withdrawn-notices` line naming the friend and the card, the next visit draws none, the cursor has moved, and the reader's own withdrawal draws no line. It fails with the page's `loadWithdrawnNotices`/`markWithdrawnSeen` wiring reverted to main. It deletes its rows when it ends. `PROBE_SHOTS=<dir>` writes the contact-sheet shots.

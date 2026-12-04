@@ -77,6 +77,7 @@
     "probe:upload-flow-head": "node scripts/probe-upload-flow-head.mjs",
     "probe:review-r2": "node scripts/probe-review-r2.mjs",
     "probe:spares-search": "node scripts/probe-spares-search.mjs",
+    "probe:withdrawn-notice": "node scripts/probe-withdrawn-notice.mjs",
     "probe:spares-wishlist": "node scripts/probe-spares-wishlist.mjs",
     "probe:friend-trades-sheet": "node scripts/probe-friend-trades-sheet.mjs",
     "probe:friend-trades-picker": "node scripts/probe-friend-trades-picker.mjs",
