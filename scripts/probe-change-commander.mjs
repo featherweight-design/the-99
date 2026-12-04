@@ -314,6 +314,25 @@ async function walk(page, width, fixture) {
   const panel = page.locator(`#${await figure.getAttribute("aria-controls")}`);
   report(`figure names ${tag}`, (await panel.locator("button").count()) > 0, `${await panel.locator("button").count()} name(s)`);
 
+  // 8.11: the shared cards are a grid of cards (4 columns on the phone, 6 on desktop) that scrolls inside itself:
+  // it takes focus, keeps the scroll from chaining to the sheet, and draws a card-shaped image per name.
+  const grid = panel.locator("[data-matched-scroll]");
+  const g = (await grid.count()) === 0 ? null : await grid.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const thumb = el.querySelector("li button span");
+    const t = thumb ? thumb.getBoundingClientRect() : null;
+    el.focus();
+    return {
+      cols: cs.gridTemplateColumns.split(" ").length,
+      overscroll: cs.overscrollBehaviorY,
+      focused: document.activeElement === el,
+      ratio: t ? Math.round((t.width / t.height) * 100) / 100 : null,
+    };
+  });
+  report(`matched grid columns ${tag}`, g?.cols === (width.label === 1300 ? 6 : 4), JSON.stringify(g));
+  report(`matched grid takes focus, holds its scroll ${tag}`, g?.focused === true && g.overscroll === "contain", JSON.stringify(g));
+  report(`matched cards drawn at card shape ${tag}`, g?.ratio !== null && g !== null && Math.abs(g.ratio - 63 / 88) < 0.03, JSON.stringify(g));
+
   // A name opens the card, which stacks ABOVE the sheet: what paints at the card's centre is the
   // card, not the sheet. Same z-index, so only document order decides it.
   await panel.locator("button").first().click();

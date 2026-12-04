@@ -83,10 +83,16 @@ async function measure(page, label) {
             scrollable: body.scrollHeight > body.clientHeight + 1,
           }
         : null,
+      // 8.10: the preview's body lines read in one column at both widths.
+      oneColumn: !panel.querySelector("pre span[style*='column']"),
       viewportHeight: window.innerHeight,
     };
   });
   console.log(`  ${label}: ${JSON.stringify(shot)}`);
+  if (shot.oneColumn === false) {
+    console.log(`  FAIL ${label}: the preview body draws in columns (8.10 wants one)`);
+    process.exitCode = 1;
+  }
 }
 
 await clerkSetup();

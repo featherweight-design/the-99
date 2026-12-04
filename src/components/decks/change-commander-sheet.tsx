@@ -519,22 +519,33 @@ export function CandidateRow({
           <p className="font-mono text-[10px] tracking-[0.12em] uppercase" style={{ color: "var(--fg-faint)" }}>
             {copy.sheet.expandCaption(candidate.fit.n, name)}
           </p>
-          <div className="grid grid-cols-2 gap-x-[14px] md:grid-cols-3">
+          {/* 8.11: the shared cards as cards, at card shape with their names. The grid holds two rows and a peek of the
+              third and scrolls inside itself, so 48 cards never push the other candidates far below the fold; the fade
+              says there is more. Keyboard-focusable so the scroll is reachable without a pointer. */}
+          <ul
+            data-matched-scroll=""
+            tabIndex={0}
+            aria-label={copy.sheet.expandCaption(candidate.fit.n, name)}
+            className="m-0 grid max-h-[318px] list-none grid-cols-4 gap-x-[8px] gap-y-[10px] overflow-y-auto overscroll-contain p-0 pb-[18px] pr-[4px] md:max-h-[356px] md:grid-cols-6 md:gap-x-[10px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-44px),transparent)]"
+          >
             {candidate.matched.map((m) => (
-              <CardDetailTrigger
-                key={m.oracleId}
-                oracleId={m.oracleId}
-                name={m.name}
-                siblings={candidate.matched.map((x) => x.oracleId)}
-                imageUri={m.imageUri}
-                preview
-                className="min-w-0 truncate py-[3px] text-left text-[12.5px] leading-[1.35]"
-                style={{ color: "var(--fg-body)" }}
-              >
-                {m.name}
-              </CardDetailTrigger>
+              <li key={m.oracleId} className="min-w-0">
+                <CardDetailTrigger
+                  oracleId={m.oracleId}
+                  name={m.name}
+                  siblings={candidate.matched.map((x) => x.oracleId)}
+                  imageUri={m.imageUri}
+                  preview
+                  className="flex w-full min-w-0 flex-col gap-[5px] text-left"
+                >
+                  <span className="relative block w-full overflow-hidden rounded-[5px] border border-[color:var(--border-strong)]" style={{ aspectRatio: "63 / 88", backgroundColor: "var(--elevated)" }}>
+                    {m.imageUri ? <ArtLayer src={m.imageUri} /> : null}
+                  </span>
+                  <span className="block truncate text-[11px] leading-[1.3]" style={{ color: "var(--fg-body)" }}>{m.name}</span>
+                </CardDetailTrigger>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       ) : null}
     </div>
