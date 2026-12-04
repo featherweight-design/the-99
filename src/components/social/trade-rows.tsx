@@ -99,7 +99,7 @@ export function TradePicture({ theirs, yours, friend, className = "" }: {
 }
 
 /**
- * The rows, as `loadTradesWith` sorted them. `onOpen` opens a trade's sheet; Mark traded and ✕ write in place, then
+ * The rows, in the order given (the Friends lists sort them with `compareRows`; Request history arrives newest first). `onOpen` opens a trade's sheet; Mark traded and ✕ write in place, then
  * refresh the page, and a refusal draws the shared toast with the row unchanged.
  */
 export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = false }: {

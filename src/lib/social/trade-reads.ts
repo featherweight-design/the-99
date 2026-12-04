@@ -265,7 +265,7 @@ export async function loadTrade(
 export const TRADE_ROWS_READ = 200;
 
 /**
- * The viewer's trades not yet cleared, each with the current round's cards by name and the friend's face; with a
+ * The viewer's trades not yet cleared (or, with `history`, every trade, 30 a page newest first, after the cursor), each with the current round's cards by name and the friend's face; with a
  * friend's public id, only the trades with that friend. Live trades (open and unexpired, or accepted) come first, then
  * newest move first, so the cap only ever drops ended rows ahead of a trade still waiting on someone.
  */
@@ -365,7 +365,7 @@ export async function loadTradeRows(
 
 /**
  * Request history › Trades (trade confirm C11): every trade the reader was part of with a current friend, for all time,
- * cleared (✕) or folded on the Friends pages or not, 30 a page and newest first. The same rows as the Friends pages draw.
+ * cleared (✕) or folded on the Friends pages or not, 30 a page and newest first. The same row shape the Friends pages draw, read without their cap or live-first order.
  */
 export async function loadTradeHistory(
   viewerId: string, cursor: HistoryCursor | null = null, now = new Date(),

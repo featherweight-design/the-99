@@ -18,7 +18,7 @@ export async function loadMoreHistoryAction(direction: unknown, cursor: unknown)
   return loadRequestHistory(userId, dir, clean);
 }
 
-/** "Show older trades": the next page of the reader's Trades history after `cursor`. A read; a malformed cursor is refused with an empty page. */
+/** "Show older trades": the next page of the reader's Trades history after `cursor`. A read; a cursor of the wrong shape is refused with an empty page (an impossible date throws, and the tab says it could not load). */
 export async function loadMoreTradesAction(cursor: unknown): Promise<{ rows: TradeListRow[]; next: HistoryCursor | null }> {
   const userId = await requireUserId();
   const c = cursor && typeof cursor === "object" ? (cursor as Partial<HistoryCursor>) : null;

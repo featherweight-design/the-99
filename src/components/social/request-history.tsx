@@ -144,7 +144,12 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
   const [loading, setLoading] = useState<Record<HistoryTab, boolean>>({ asked: false, ofYou: false });
   const [, startLoading] = useTransition();
   const side = sides[tab];
-  const [tradePage, setTradePage] = useState(trades);
+  // Only the pages pressed in live in state; the first page is the prop, so a refresh after a confirm or a clear redraws it.
+  const [olderPage, setOlderPage] = useState<{ rows: TradeListRow[]; next: HistoryCursor | null } | null>(null);
+  const tradePage = {
+    rows: [...trades.rows, ...(olderPage?.rows ?? []).filter((x) => !trades.rows.some((t) => t.id === x.id))],
+    next: olderPage ? olderPage.next : trades.next,
+  };
   const [tradesFailed, setTradesFailed] = useState(false);
   const [tradesLoading, setTradesLoading] = useState(false);
 
@@ -163,9 +168,9 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
         setTradesFailed(true);
         return;
       }
-      setTradePage((now) => {
-        const have = new Set(now.rows.map((x) => x.id));
-        return { rows: [...now.rows, ...page.rows.filter((x) => !have.has(x.id))], next: page.next };
+      setOlderPage((now) => {
+        const have = new Set((now?.rows ?? []).map((x) => x.id));
+        return { rows: [...(now?.rows ?? []), ...page.rows.filter((x) => !have.has(x.id))], next: page.next };
       });
     });
   }
