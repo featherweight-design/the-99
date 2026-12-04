@@ -28,7 +28,9 @@ describe("skewReloadTarget", () => {
   it("never takes an address off this origin", () => {
     noteNavTarget("a", "https://example.com/x");
     expect(skewReloadTarget()).toBeNull();
-    noteNavTarget("a", "//example.com/x");
-    expect(skewReloadTarget()).toBeNull();
+    for (const href of ["//example.com/x", "/\\example.com/x", "/\t/example.com/x"]) {
+      noteNavTarget("a", href);
+      expect(skewReloadTarget()).toBeNull();
+    }
   });
 });

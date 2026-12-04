@@ -114,7 +114,7 @@ async function runInPlace(browser, label, viewport) {
     await page.evaluate(() => { window.__before = true; });
     await page.evaluate(SKEW);
     await page.waitForTimeout(2500);
-    const reloaded = await page.evaluate(() => window.__before !== true).catch(() => true);
+    const reloaded = await page.evaluate(() => window.__before !== true);
     check(`${label}: a skew error with no press reloads in place`, reloaded && new URL(page.url()).pathname === "/friends", `reloaded ${reloaded} at ${new URL(page.url()).pathname}`);
   } finally {
     await context.close();
