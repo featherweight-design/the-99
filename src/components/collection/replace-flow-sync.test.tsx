@@ -320,8 +320,9 @@ describe("ReplaceFlow · Sync's other ways in", () => {
     expect(previewChange.mock.calls.map((c) => [c[1], c[2]])).toEqual([["sync", { pick: "tokens" }]]);
     const reason = collectionEditCopy.upload.choiceNoCards;
     for (const name of [/Replace my collection/, /Add these cards/]) {
+      // The radiogroup draws before the replace and add reads reject; their disabled state lands after.
+      await waitFor(() => expect(screen.getByRole("radio", { name }).getAttribute("aria-disabled")).toBe("true"));
       const card = screen.getByRole("radio", { name });
-      expect(card.getAttribute("aria-disabled")).toBe("true");
       expect(within(card).getByText(reason)).toBeTruthy();
       fireEvent.click(card);
       expect(card.getAttribute("aria-checked")).toBe("false");
