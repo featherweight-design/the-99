@@ -8,9 +8,9 @@ import { shellCopy } from "../../lib/copy/shell";
  * `tilt` and `lift` are the fan's spread: the outer two lean away from the middle one and sit slightly lower.
  */
 const FAN = [
-  { name: "Maze of Ith", art: "https://cards.scryfall.io/normal/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402", tilt: -16, shift: -46, lift: 8 },
-  { name: "Totally Lost", art: "https://cards.scryfall.io/normal/front/c/3/c36f01a5-82bf-4fc6-9396-4410067c351b.jpg?1783913330", tilt: 0, shift: 0, lift: 0 },
-  { name: "Lost in the Woods", art: "https://cards.scryfall.io/normal/front/5/8/5865603c-0a5e-45c3-84e3-2dc3b4cf0cf7.jpg?1783940803", tilt: 16, shift: 46, lift: 8 },
+  { art: "https://cards.scryfall.io/normal/front/5/8/5889fde1-730d-43d0-aaa4-499784a80530.jpg?1783918402", tilt: -16, shift: -46, lift: 8 },
+  { art: "https://cards.scryfall.io/normal/front/c/3/c36f01a5-82bf-4fc6-9396-4410067c351b.jpg?1783913330", tilt: 0, shift: 0, lift: 0 },
+  { art: "https://cards.scryfall.io/normal/front/5/8/5865603c-0a5e-45c3-84e3-2dc3b4cf0cf7.jpg?1783940803", tilt: 16, shift: 46, lift: 8 },
 ] as const;
 
 /**
@@ -27,7 +27,7 @@ export function NotFoundView({ children }: { children: ReactNode }) {
         <div aria-hidden="true" data-not-found-fan="" className="pointer-events-none absolute left-1/2 top-0 z-[1] h-[150px] w-[108px] -translate-x-1/2 md:h-[200px] md:w-[144px]">
           {FAN.map((c) => (
             <div
-              key={c.name}
+              key={c.art}
               data-fan-card=""
               className="absolute inset-0 rounded-[7px] bg-cover bg-center"
               style={{
