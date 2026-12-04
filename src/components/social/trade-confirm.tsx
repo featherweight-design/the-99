@@ -66,6 +66,8 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
 
   async function confirm() {
     if (!sheet || working.current) return;
+    // A preview that failed to load has nothing to confirm yet: Try again reads it again.
+    if (sheet.preview === null) { open(sheet.target); return; }
     working.current = true;
     const { target } = sheet;
     setSheet({ ...sheet, phase: "busy" });
@@ -131,7 +133,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
       ) : null}
       <div className="flex items-center justify-end gap-[8px]">
         <GhostButton data-testid="trade-confirm-not-now" disabled={busy} onClick={onClose} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
-        <PrimaryButton data-testid="trade-confirm-go" disabled={busy || preview === null} aria-busy={busy || undefined} onClick={onConfirm} className={`${ACTION_SIZE} font-medium`}>
+        <PrimaryButton data-testid="trade-confirm-go" disabled={busy || (preview === null && phase !== "failed")} aria-busy={busy || undefined} onClick={onConfirm} className={`${ACTION_SIZE} font-medium`}>
           {busy ? t.busy : phase === "failed" ? t.retry : t.confirm}
         </PrimaryButton>
       </div>
