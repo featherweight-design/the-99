@@ -1,0 +1,620 @@
+--- a/src/components/decks/maybe-box.tsx
++++ b/src/components/decks/maybe-box.tsx
+@@ -0,0 +1,257 @@
++"use client";
++// The Maybeboard (R1-R2, 2026-12-04): a per-deck parking spot for cards the player is considering. Drawn
++// as the Tokens box is (tokens-group.tsx): a DeckBox at the foot of Your deck, after every group and after Tokens, with
++// the folding band and a note that says once it is not the deck. Nothing here moves the deck's count, Analysis, the
++// bracket, Shopping or the buy list, and a row never claims an owned copy.
++//
++// It follows the deck's List / Card view (`DECK_VIEW_KEY`), as Tokens does. List: the one-line card row (34px at every
++// width): the ownership dot (a fact about the collection, never a claim), the name (opens card details), the cost pips,
++// then the row's two actions: Add to deck, and the ✕ (Remove). Card: the deck's own tile in the deck's own grid, the ✕ in
++// the caption's column as a deck tile has it, and Add to deck across the tile's foot as a token tile's Shopping press.
++// The deck's count says when the deck is over 99; the box adds nothing about it (R2).
++
++import { useRef, useState } from "react";
++import { maybeCopy } from "../../lib/copy/maybe";
++import { CostPips, COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK } from "../ui/cost-pips";
++import { OwnershipDot } from "../ui/ownership-dot";
++import { Chevron } from "../ui/chevron";
++import { TOUCH_HIT } from "../ui/touch-hit";
++import { ROW_SHELL } from "../ui/row-shell";
++import { useStoredView } from "../ui/use-stored-view";
++import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
++import { ToastFrame } from "../collection/edit-toast";
++import { DECK_STACK_CLASS } from "./deck-toast-stack";
++import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
++import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
++import { FadingImg } from "../ui/hydrated-art";
++
++export type MaybeCard = { oracleId: string; name: string; manaCost: string | null; owned: boolean; imageUri: string | null };
++
++export const MAYBE_FOLD_KEY = "the99:deck-maybe-fold";
++const isFold = (value: string): value is "open" | "closed" => value === "open" || value === "closed";
++const HEADING = "deck-maybe-heading";
++const PANEL = "deck-maybe-panel";
++const copy = maybeCopy;
++
++export function MaybeBox({ cards, onAdd, onRemove, pressing }: {
++  cards: readonly MaybeCard[];
++  onAdd: (card: MaybeCard) => void;
++  onRemove: (card: MaybeCard) => void;
++  /** The row whose press is in flight. */
++  pressing?: string | null;
++}) {
++  const [fold, chooseFold] = useStoredView(MAYBE_FOLD_KEY, isFold);
++  const open = fold !== "closed";
++  const name = `${copy.box.label} · ${cards.length}`;
++  const [storedView] = useStoredView(DECK_VIEW_KEY, isDeckView);
++  const tiles = storedView === "card";
++  return (
++    <DeckBox aria-labelledby={HEADING} className="!mt-[18px] md:!mt-[24px]" data-maybe-box="">
++      <h3 id={HEADING} tabIndex={-1} aria-label={name} className="m-0 font-normal">
++        <button
++          type="button"
++          aria-label={name}
++          aria-expanded={open}
++          aria-controls={open ? PANEL : undefined}
++          onClick={() => chooseFold(open ? "closed" : "open")}
++          className={`flex ${BAND_HEIGHT} w-full cursor-pointer items-center gap-[10px] border-0 py-[8px] pl-[14px] pr-[10px] text-left md:pl-[16px] md:pr-[14px] ${BAND_GROUND} ${open ? BAND_RULE : ""}`}
++        >
++          <span className="flex min-w-0 flex-col">
++            <span>
++              <span aria-hidden className="mr-[8px] text-[color:var(--accent-text)]">◆</span>
++              {copy.box.label}
++              <span className="ml-[8px] font-mono text-[11px] font-medium tracking-[.08em] text-[color:var(--accent-text)]">{cards.length}</span>
++            </span>
++            <span className="font-mono text-[10.5px] font-normal leading-[1.5] text-[color:var(--fg-locked)] md:hidden">{copy.box.note}</span>
++          </span>
++          <span className="ml-auto hidden font-mono text-[10.5px] font-normal text-[color:var(--fg-locked)] md:inline">{copy.box.note}</span>
++          <Chevron kind="disclosure" open={open} className="ml-auto flex-none text-[color:var(--fg-muted)] md:ml-[6px]" />
++        </button>
++      </h3>
++      {open ? (
++        <div id={PANEL} className={tiles && cards.length ? "px-[12px] py-[12px] md:px-[14px] md:py-[14px]" : "px-[8px] py-[10px] md:px-[14px] md:py-[14px]"}>
++          {cards.length === 0 ? (
++            // R3 (Hugh: a little more than plain text): the cart's small empty block (cart-by-friend.tsx), at one line:
++            // the dashed edge and a glyph, here the list's own mark, the one its Send press carries.
++            <div data-maybe-empty="" className="flex items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] px-[14px] py-[12px]">
++              <span aria-hidden className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[9px] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)] text-[color:var(--accent-text)]"><MaybeMark size={22} /></span>
++              <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-body)]">{copy.box.empty}</p>
++            </div>
++          ) : tiles ? (
++            // The deck's own Card view declaration (`DecklistGroup`), as Tokens has it.
++            <ul className="m-0 grid list-none grid-cols-2 items-stretch gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
++              {cards.map((c) => (
++                <MaybeTile key={c.oracleId} card={c} busy={pressing === c.oracleId} onAdd={() => onAdd(c)} onRemove={() => onRemove(c)} />
++              ))}
++            </ul>
++          ) : (
++              <div className="flex flex-col gap-[3px] md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
++                {cards.map((c) => (
++                  <MaybeRow key={c.oracleId} card={c} busy={pressing === c.oracleId} onAdd={() => onAdd(c)} onRemove={() => onRemove(c)} />
++                ))}
++              </div>
++          )}
++        </div>
++      ) : null}
++    </DeckBox>
++  );
++}
++
++/** One maybe: the one-line card row with Add to deck and the ✕ in the ✕'s fixed column. */
++export function MaybeRow({ card, busy = false, onAdd, onRemove }: { card: MaybeCard; busy?: boolean; onAdd: () => void; onRemove: () => void }) {
++  return (
++    <div className="@container">
++      <div
++        data-maybe-row=""
++        className={`group ${ROW_SHELL} min-h-[34px] px-[9px] py-[7px] bg-[color:var(--surface-rail)] hover:bg-[color:var(--elevated-hover)]`}
++        style={busy ? { opacity: 0.6 } : undefined}
++      >
++        <OwnershipDot owned={card.owned} className="w-[8px] h-[8px]" />
++        <span className="flex min-w-0 flex-auto items-center">
++          <button type="button" className="min-w-0 cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--fg)]">
++            {card.name}
++          </button>
++        </span>
++        {card.manaCost ? (
++          <span className="flex flex-none items-center">
++            <CostPips cost={card.manaCost} size={COST_PIP_SIZE} track={COST_TRACK} cap={COST_PIP_CAP} spoken />
++          </span>
++        ) : (
++          <span aria-hidden className="block w-[72px] flex-none" />
++        )}
++        <button
++          type="button"
++          disabled={busy}
++          onClick={onAdd}
++          aria-label={copy.row.addAria(card.name)}
++          className={`flex-none whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent px-[9px] h-[22px] -my-[1px] text-[11.5px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] cursor-pointer ${TOUCH_HIT}`}
++        >
++          {/* A phone row is a tight one: the press says Add, and its name says the rest. */}
++          <span className="md:hidden">{copy.row.addShort}</span>
++          <span className="hidden md:inline">{copy.row.add}</span>
++        </button>
++        <button
++          type="button"
++          disabled={busy}
++          onClick={onRemove}
++          aria-label={copy.row.removeAria(card.name)}
++          className={`flex-none flex w-[26px] self-stretch items-center justify-center rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] cursor-pointer ${TOUCH_HIT}`}
++        >
++          ✕
++        </button>
++      </div>
++    </div>
++  );
++}
++
++/** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
++export function MaybeTile({ card, busy = false, onAdd, onRemove }: { card: MaybeCard; busy?: boolean; onAdd: () => void; onRemove: () => void }) {
++  return (
++    <li className={`flex min-w-0 flex-col ${TILE_FIELD}`} data-maybe-tile="" style={busy ? { opacity: 0.6 } : undefined}>
++      <div className={`${TILE_SHELL_SCALED} relative flex-1 bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]`}>
++        <button
++          type="button"
++          className={`relative block w-full cursor-pointer overflow-hidden border-0 p-0 ${TILE_ART_CLIP_SCALED}`}
++          style={{ aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" }}
++        >
++          {card.imageUri ? (
++            <FadingImg src={card.imageUri} alt="" loading="lazy" decoding="async" className="art-lift absolute inset-0 h-full w-full object-cover object-center" />
++          ) : null}
++          <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
++        </button>
++        <CardTileCaption
++          meta={<OwnershipDot owned={card.owned} className="w-[8px] h-[8px] flex-none" />}
++          name={card.name}
++          trailing={
++            <button
++              type="button"
++              disabled={busy}
++              onClick={onRemove}
++              aria-label={copy.row.removeAria(card.name)}
++              className="flex-none self-stretch flex items-center justify-center w-[44px] md:w-[32px] rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-hover:text-[color:var(--fg-body)] cursor-pointer"
++            >
++              ✕
++            </button>
++          }
++        />
++        <div className="mt-auto border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] p-[6px_8px] md:p-[3px_8px]">
++          <button
++            type="button"
++            disabled={busy}
++            onClick={onAdd}
++            aria-label={copy.row.addAria(card.name)}
++            className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] disabled:opacity-60 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"
++          >
++            {copy.row.add}
++          </button>
++        </div>
++      </div>
++    </li>
++  );
++}
++
++/**
++ * The receipt for every move to or from the list: the shared deck toast (`ToastFrame`, `deck`), title and one line,
++ * Undo reversing the whole move. `inline` draws it in a fixed stack for the boards.
++ */
++export function MaybeToast({ title, detail, onUndo, onDone, phase = "shown", staticStack = false }: {
++  title: string;
++  detail?: string;
++  onUndo: () => void;
++  onDone: () => void;
++  phase?: "shown" | "undoing" | "undone";
++  staticStack?: boolean;
++}) {
++  const ref = useRef<HTMLDivElement>(null);
++  const [, setHold] = useState(false);
++  const frame = (
++    <ToastFrame
++      frameRef={ref}
++      role="status"
++      placement={staticStack ? "inline" : "deck"}
++      kind="receipt"
++      title={title}
++      detail={detail}
++      onHold={(_, on) => setHold(on)}
++      onDismiss={onDone}
++      actions={phase === "undone" ? undefined : (
++        <button
++          type="button"
++          disabled={phase === "undoing"}
++          onClick={onUndo}
++          className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[12px] text-[13.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
++        >
++          {phase === "undoing" ? copy.toast.undoing : copy.toast.undo}
++        </button>
++      )}
++    />
++  );
++  return staticStack ? <div className={DECK_STACK_CLASS}><div className="pointer-events-auto">{frame}</div></div> : frame;
++}
++
++/** Proposed cuts' and Suggested changes' press: quiet, on the row's foot, never beside the primary answer. */
++export function SendToMaybe({ name, onSend, disabled = false }: { name: string; onSend: () => void; disabled?: boolean }) {
++  return (
++    <button
++      type="button"
++      disabled={disabled}
++      onClick={onSend}
++      aria-label={copy.sendAria(name)}
++      data-maybe-send=""
++      className="inline-flex min-h-[44px] flex-none cursor-pointer items-center gap-[7px] border-0 bg-transparent p-0 text-[12.5px] font-medium text-[color:var(--fg-muted)] underline decoration-dashed decoration-[color:var(--border-dashed)] underline-offset-[3px] hover:text-[color:var(--fg)] md:min-h-[28px]"
++    >
++      <MaybeMark />
++      {copy.send}
++    </button>
++  );
++}
++
++/** The list's mark: a card outline with a small plus, the same 14px stroke as the deck page's marks. */
++export function MaybeMark({ size = 14 }: { size?: number }) {
++  return (
++    <svg aria-hidden width={size} height={size} viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" className="flex-none">
++      <rect x="2.5" y="1.5" width="7.5" height="10.5" rx="1.2" strokeDasharray="2 1.6" />
++      <path d="M10.5 8.5v4M8.5 10.5h4" strokeLinecap="round" />
++    </svg>
++  );
++}
+--- a/src/lib/copy/maybe.ts
++++ b/src/lib/copy/maybe.ts
+@@ -0,0 +1,55 @@
++// Copy for the Maybeboard (R2 2026-12-04: renamed from Cards you might add; no over-99 line or toast wording). DRAFT for /copy-review.
++// Voice is tokens.ts's: labels and figures, every count with its noun, no verdict words. US English, no em dashes.
++
++const n = (x: number) => x.toLocaleString("en-US");
++const cards = (x: number) => (x === 1 ? "1 card" : `${n(x)} cards`);
++
++export const maybeCopy = {
++  box: {
++    /** The box's name (locked by Hugh). */
++    label: "Maybeboard",
++    /** Header note (desktop) / sub-line (phone): said once, as the Tokens box says it. */
++    note: "not in the 99 · not counted",
++    /** The empty box: one line. */
++    empty: "None yet. Send a card here from search, card details or Tuning.",
++  },
++  row: {
++    add: "Add to deck",
++    /** Below md, where the row is a tight one. */
++    addShort: "Add",
++    addAria: (name: string) => `Add ${name} to the deck`,
++    removeAria: (name: string) => `Remove ${name} from the Maybeboard`,
++  },
++  /** The press on Proposed cuts rows and Suggested changes lines. */
++  send: "Send to Maybeboard",
++  sendAria: (name: string) => `Send ${name} to Maybeboard`,
++  /** The quick-add row's lit cell (R3): its tooltip, and its name. */
++  onBoard: "On the Maybeboard",
++  onBoardAria: (name: string) => `${name} is on the Maybeboard`,
++  /** A Proposed cut's answered row, and a Suggested changes line's toggle place, once sent. */
++  sent: "Sent to Maybeboard",
++  /** The answered cut row's tag (mono caps, beside the list's mark), as `Cut` and `Kept` are. */
++  sentTag: "Sent",
++  /** A sent Suggested changes line's foot, beside its Undo. */
++  line: {
++    sentAdd: "On the Maybeboard, not in the deck.",
++    sentCut: "Left the deck for the Maybeboard.",
++  },
++  /** The receipt toasts: title, then the line under it. Each carries Undo. */
++  toast: {
++    added: (name: string) => `${name} is in your deck`,
++    addedDetail: "Off the Maybeboard.",
++    removed: (name: string) => `Removed ${name}`,
++    removedDetail: "From the Maybeboard.",
++    /** A card from the 99 (a Proposed cut, a Suggested changes cut). */
++    movedOut: (name: string) => `${name} left the deck`,
++    movedOutDetail: "It’s on the Maybeboard.",
++    /** A Suggested changes addition: never in the deck. */
++    parked: (name: string) => `${name} is on the Maybeboard`,
++    parkedDetail: "Not in the deck.",
++    undo: "Undo",
++    undoing: "Undoing…",
++    undone: (name: string) => `${name} is back`,
++  },
++  count: (x: number) => cards(x),
++};
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -58,6 +58,7 @@
+ import { DecklistGroup } from "./decklist-group";
+ import { DecklistGroupHeader } from "./decklist-group-header";
+ import { TokensGroup } from "./tokens-group";
++import { MaybeBox } from "./maybe-box";
+ import { TokensShoppingGroup } from "./tokens-shopping-group";
+ import { DecklistRow } from "./decklist-row";
+ import { HoverPreviewProvider } from "./hover-preview";
+@@ -1376,6 +1377,9 @@
+         {/* The tokens these cards make: not the deck, after every group of it. Draws nothing without the
+             provider, so the list is exactly itself wherever the switch is off. */}
+         <TokensGroup />
++
++        {/* The Maybeboard (R1-R2): after Tokens, outside the 99. Render hook: __MAYBE. */}
++        {(globalThis as any).__MAYBE ? <MaybeBox {...(globalThis as any).__MAYBE} onAdd={() => {}} onRemove={() => {}} /> : null}
+       </HoverPreviewProvider>
+       </DeckBarPanel>
+     </div>
+--- a/src/components/decks/quick-add-bar.tsx
++++ b/src/components/decks/quick-add-bar.tsx
+@@ -28,6 +28,8 @@
+ import { markerAria } from "../ui/availability-marker";
+ import { comboClauseSpoken } from "../cards/combo-clause";
+ import { CardSearchRowBody } from "./card-search-row";
++import { MaybeMark } from "./maybe-box";
++import { maybeCopy } from "../../lib/copy/maybe";
+ import { CardNote, cardNoteSpoken } from "./card-note";
+ import { factsFromCandidate } from "../../lib/bracket/facts";
+ import type { NoteCounts } from "../../lib/bracket/card-note";
+@@ -111,8 +113,10 @@
+   declaredBracket,
+   noteCounts,
+ }: QuickAddBarProps) {
+-  const [query, setQuery] = useState(initialQuery);
+-  const [ownedOnly, setOwnedOnly] = useState(initialOwnedOnly);
++  // Render hook (maybeboard R3 boards): a query with its results already landed. Never ships.
++  const QA = (globalThis as any).__QA;
++  const [query, setQuery] = useState(QA?.query ?? initialQuery);
++  const [ownedOnly, setOwnedOnly] = useState(QA?.ownedOnly ?? initialOwnedOnly);
+   const listId = useId();
+   // Moves on every edit of the field, so an add that lands clears only the search it was made from:
+   // text typed since, even the same text typed again, is a new search and survives.
+@@ -159,10 +163,11 @@
+     },
+   );
+ 
++  const searched = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
+   const {
+     trimmed, results, stale, open, noResults, activeIndex, setActiveIndex, move, activeColumn, setActiveColumn,
+     failure, retry, dismissFailure, landings,
+-  } = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
++  } = QA ? { ...searched, trimmed: QA.query, results: QA.results, open: true, noResults: false, stale: false, activeIndex: -1 } : searched;
+   const column: CardSearchColumn = detail ? activeColumn : "add";
+   // Try again hands focus back to the field, so the keyboard stays up on a phone and ↵ adds as usual.
+   const fieldRef = useRef<HTMLInputElement>(null);
+@@ -508,6 +513,7 @@
+                 registerAdd={i === activeIndex ? registerAdd : undefined}
+                 beginAdd={beginAdd}
+                 ringed={ringedIds?.has(r.oracleId) ?? false}
++                onMaybeboard={QA?.maybe?.includes(r.oracleId) ?? false}
+               />
+             ))}
+           </ul>
+@@ -626,6 +632,8 @@
+   noteCounts: NoteCounts;
+   onActivate: () => void;
+   registerAdd?: (fn: (r: SearchResult) => void) => void;
++  /** Maybeboard (R3): the card is on this deck's Maybeboard. The row's Add still adds, and moves it off. */
++  onMaybeboard?: boolean;
+   /** Called as the add starts; the function it returns is called once the add lands, and clears the
+    *  bar's query unless the reader has edited it since. Not called on a refusal, which this row
+    *  reports, so it has to stay on screen to say it. */
+@@ -652,6 +660,7 @@
+   registerAdd,
+   beginAdd,
+   ringed = false,
++  onMaybeboard = false,
+ }: QuickAddRowProps) {
+   const active = activeColumn !== null;
+   // Hovering the name reads the card ahead of the press, as a decklist name's trigger does.
+@@ -836,6 +845,29 @@
+           </span>
+         )}
+         trailing={
++          <>
++          {/* Maybeboard (R3): a cell of its own between the name and Add, so a press on it never adds. A card in
++              the deck has none (it is in the 99); its place stays, so Add keeps one column down the list. Sent, the
++              mark lights and the cell says so; Add still adds, and that moves the card off the Maybeboard. */}
++          <span role="gridcell" aria-describedby={rowId} className="flex-none flex items-center justify-center w-[44px] min-h-[44px] md:w-[36px] md:min-h-[36px]">
++            {applied ? null : (
++              <button
++                type="button"
++                data-quick-add-maybe={onMaybeboard ? "on" : ""}
++                aria-label={onMaybeboard ? maybeCopy.onBoardAria(result.name) : maybeCopy.sendAria(result.name)}
++                aria-pressed={onMaybeboard}
++                title={onMaybeboard ? maybeCopy.onBoard : maybeCopy.send}
++                onClick={(e) => e.stopPropagation()}
++                className={`flex h-[44px] w-[44px] md:h-[36px] md:w-[36px] cursor-pointer items-center justify-center rounded-[7px] border border-solid bg-transparent p-0 transition-colors ${
++                  onMaybeboard
++                    ? "border-[color:var(--accent-dim)] bg-[color:color-mix(in_oklab,var(--accent)_14%,transparent)] text-[color:var(--accent-text)]"
++                    : "border-[color:var(--border)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] hover:border-[color:var(--border-strong)]"
++                }`}
++              >
++                <MaybeMark size={16} />
++              </button>
++            )}
++          </span>
+           <span
+             id={addCellId}
+             role="gridcell"
+@@ -882,6 +914,7 @@
+               </>
+             )}
+           </span>
++          </>
+         }
+       />
+ 
+--- a/src/components/decks/cuts-view.tsx
++++ b/src/components/decks/cuts-view.tsx
+@@ -1,4 +1,6 @@
+ "use client";
++import { MaybeMark, SendToMaybe } from "./maybe-box";
++import { maybeCopy } from "../../lib/copy/maybe";
+ 
+ import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+ 
+@@ -277,6 +279,27 @@
+ 
+ /** One named cut, drawn from props: offered (Cut / Keep), answered (Cut or Kept, with its undo) or no longer applying. */
+ export function CutRowView({ item, verdict, reviewing, chipSet, busy, atLimit = false, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
++  // Maybeboard (R1): a cut sent to the list instead of removed reads as a cut row does, in its own words, with
++  // the same Undo. Render hook: `__sent` on the item; the build adds a `sent` verdict.
++  if ((item as any).__sent) {
++    return (
++      <div>
++        <div data-testid="answered-sent" className="flex flex-wrap items-center gap-[9px] rounded-[9px] px-[12px] py-[9px]"
++          style={{ background: "var(--surface)", border: "1px solid var(--border-strong)" }}>
++          <span aria-hidden className="flex size-[15px] items-center justify-center text-[color:var(--fg-muted)]"><MaybeMark /></span>
++          <span aria-label={maybeCopy.sent} className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)]">{maybeCopy.sentTag}</span>
++          <button type="button" onClick={onOpen} {...previewHandlers} {...intent} aria-label={item.cutName}
++            className="min-w-0 text-left text-[13px] line-through [text-decoration-color:var(--fg-locked)] text-[color:var(--fg-body)] [border-bottom:1px_dotted_var(--border-strong)]">
++            {item.cutName}
++          </button>
++          <button type="button" disabled={busy} onClick={() => onAnswer("undo")}
++            className="ml-auto min-h-[32px] rounded-[7px] px-[11px] py-[6px] text-[12px] font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] hover:text-[color:var(--fg)] transition-colors">
++            {copy.undo}
++          </button>
++        </div>
++      </div>
++    );
++  }
+   if (verdict !== "pending") {
+     const done = verdict === "accepted";
+     return (
+@@ -360,6 +383,10 @@
+           </li>
+         ))}
+       </ul>
++      {/* Maybeboard (R1): the third answer, quiet, on the row's foot under the chips. */}
++      <div className="flex md:pl-[96px] -mt-[4px] md:-mt-[2px]">
++        <SendToMaybe name={item.cutName} disabled={busy} onSend={() => {}} />
++      </div>
+     </article>
+   );
+ }
+--- a/src/components/decks/suggested-changes-pick-line.tsx
++++ b/src/components/decks/suggested-changes-pick-line.tsx
+@@ -9,6 +9,8 @@
+ import { OwnershipDot } from "../ui/ownership-dot";
+ import { BracketChip } from "./bracket-chip";
+ import { addMarkOf, CiteChips, Name, Thumb } from "./suggestion-line";
++import { MaybeMark, SendToMaybe } from "./maybe-box";
++import { maybeCopy } from "../../lib/copy/maybe";
+ 
+ const copy = suggestedChangesV2Copy.results;
+ const cardCopy = deckTuningCopy.card;
+@@ -49,7 +51,14 @@
+   const on = picked && !applied;
+   // A row whose side is full (or that cannot apply) dims whole (Wait `.ln2.off`), never a picked or answered one.
+   const dim = off && !on && !applied && !readOnly;
+-  const toggle = applied ? (
++  // Maybeboard (R1): a line sent to the list. Render hook `__sent`; the build adds a `sent` verdict.
++  const sent = !!(item as any).__sent;
++  const toggle = sent ? (
++    <span data-sc-sent="" className="ml-auto flex h-[44px] flex-none items-center gap-[7px] px-[4px] text-[12.5px] font-medium md:h-[32px]" style={{ color: "var(--fg-muted)" }}>
++      <MaybeMark />
++      <span aria-label={maybeCopy.sent}>{maybeCopy.sentTag}</span>
++    </span>
++  ) : applied ? (
+     <span
+       data-sc-applied=""
+       className="ml-auto flex h-[44px] flex-none items-center gap-[8px] px-[4px] text-[13px] font-semibold md:h-[32px]"
+@@ -99,7 +108,7 @@
+       style={{
+         background: on
+           ? "color-mix(in oklab, var(--accent) 7%, var(--surface))"
+-          : applied ? "var(--surface-rail)" : "var(--surface)",
++          : applied || sent ? "var(--surface-rail)" : "var(--surface)",
+         border: `1px solid ${on ? "var(--accent-shadow)" : "var(--border)"}`,
+         boxShadow: on ? "inset 3px 0 0 var(--accent)" : undefined,
+         opacity: dim ? 0.78 : undefined,
+@@ -126,7 +135,7 @@
+         {isAdd ? <OwnershipDot owned={item.owned} size={8} /> : null}
+         <span className="flex min-w-0 flex-wrap items-center gap-[8px]">
+           {/* Only a cut that is made strikes its name (Wait `.ln2.apd .nm.c`); a pending cut reads plain. */}
+-          <Name item={item} strike={applied} siblings={siblings} />
++          <Name item={item} strike={applied || (sent && !isAdd)} siblings={siblings} />
+           {addMark ? <span className="hidden md:inline-flex">{addMark}</span> : null}
+         </span>
+         {toggle}
+@@ -153,6 +162,15 @@
+         </div>
+       ) : null}
+       <CiteChips item={item} />
++      {/* Maybeboard (R1): either side's line can go to the list; quiet, on the line's foot. */}
++      {sent ? (
++        <div className="flex items-center gap-[10px] text-[12px]" style={{ color: "var(--fg-faint)" }}>
++          <span>{isAdd ? maybeCopy.line.sentAdd : maybeCopy.line.sentCut}</span>
++          <button type="button" className="min-h-[44px] cursor-pointer border-0 bg-transparent p-0 text-[12.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[28px]">{maybeCopy.toast.undo}</button>
++        </div>
++      ) : applied || readOnly ? null : (
++        <div className="-mt-[4px] flex md:-mt-[2px]"><SendToMaybe name={item.cardName} onSend={() => {}} /></div>
++      )}
+     </article>
+   );
+ }
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -535,7 +535,7 @@
+     ? versions.find((v) => v.number === committedClean.number - 1) ?? null
+     : null;
+   const [sort, setSort] = useState<SortKey>("gaps");
+-  const [exportOpen, setExportOpen] = useState(false);
++  const [exportOpen, setExportOpen] = useState((globalThis as any).__OPEN === "export");
+   const [unresolvedExpanded, setUnresolvedExpanded] = useState(false);
+   // The quick-add dock holds the page's foot: every deck toast stands 10px above it (small items 3, item 8). A state
+   // ref, since the dock comes and goes (a resolution open on a phone unmounts it).
+@@ -1700,7 +1700,7 @@
+   // The Tuning tab's reading (tool discovery B2): the permits the Analysis tab would hand on, and none while a first
+   // press still holds its loader (so Suggested changes stays dimmed until the verdict paints).
+   const tuningShown = tuningReading(profile.state, hold);
+-  const tuningPermits = tuningShown ? slotDeck(tuningShown.profile).permits : null;
++  const tuningPermits = (globalThis as any).__PERMITS ?? (tuningShown ? slotDeck(tuningShown.profile).permits : null);
+   const considerOwned = suggestions.filter((s) => s.owned).length;
+   // Mounted inside the hub's tile, where it opens fresh each visit and the tile is its landing target.
+   const suggestedPanel = (permits: readonly Bracket[]) => (
+--- a/src/components/decks/suggested-changes-run.tsx
++++ b/src/components/decks/suggested-changes-run.tsx
+@@ -146,7 +146,7 @@
+   // What the set read was made against: the deck's reading and every line's state. An Apply, an Undo or a refreshed deck
+   // changes it, and a read made before then never speaks for the picks after.
+   const deckStamp = `${permits.join(",")}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
+-  const [half, setHalf] = useState<"add" | "cut">("add");
++  const [half, setHalf] = useState<"add" | "cut">((globalThis as any).__HALF ?? "add");
+   const [stored, setGrouping] = useStoredView(DECK_GROUPING_KEY, isDeckGrouping, undefined, groupingInMemory);
+   const grouping: Grouping = stored ?? "type";
+   const [confirming, setConfirming] = useState(false);
+--- a/src/components/decks/tuning-hub.tsx
++++ b/src/components/decks/tuning-hub.tsx
+@@ -207,7 +207,7 @@
+   // What is open, and how it was opened: a tile or a shortcut moves focus to the tool's heading,
+   // a shortcut also brings the Tuning heading to the top, and a tab keeps focus on the tab row so
+   // the arrow keys keep working. `seq` makes every opening its own event.
+-  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; seq: number } | null>(null);
++  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; seq: number } | null>((globalThis as any).__TOOL ? { tool: (globalThis as any).__TOOL, focus: false, scroll: false, seq: 0 } : null);
+   const openTool = opening?.tool ?? null;
+   const [tiles, setTiles] = useState<HubTiles | null>(null);
+   const [now, setNow] = useState(() => Date.now());
+@@ -224,7 +224,7 @@
+   // a tile can be pressed while the status lines load) waits for it: the read records the visit's
+   // baseline, and a tool reading first would record its own, which can already hold a run that
+   // settled since arrival and would then be hidden as a prior one.
+-  const [baselineRead, setBaselineRead] = useState(false);
++  const [baselineRead, setBaselineRead] = useState(!!(globalThis as any).__EAGER);
+   const mountedRef = useRef(true);
+   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
+   const toolsRef = useRef<TuningTool[]>([]);
+--- a/src/components/decks/cuts-panel.tsx
++++ b/src/components/decks/cuts-panel.tsx
+@@ -97,7 +97,7 @@
+    *  declared bracket), so the panel reads again rather than showing a result for a list that has gone. */
+   revision?: string;
+ }) {
+-  const [panel, setPanel] = useState<CutsPanel | null>(null);
++  const [panel, setPanel] = useState<CutsPanel | null>((globalThis as any).__CUTS ?? null);
+   // The rows' flips, so the lead and the counts read each answer the moment its row does.
+   const overrides = useVerdictOverrides();
+   // A past run History reopened here: its cuts are read in place of the newest run's.
+--- a/src/components/decks/tuning-panel.tsx
++++ b/src/components/decks/tuning-panel.tsx
+@@ -237,7 +237,7 @@
+    *  carries the same heads as with it on. Absent: the run view falls back to `v2.noticed.roles` and no type counts. */
+   runFigures?: RunFigures;
+ }) {
+-  const [state, setState] = useState<TuningState | null>(null);
++  const [state, setState] = useState<TuningState | null>((globalThis as any).__TSTATE ?? null);
+   // The rows' flips, so the tally and the answered layout read each answer the moment its row does.
+   const overrides = useVerdictOverrides();
+   // A past run History reopened here: its lines are read in place of the newest run's, each still
