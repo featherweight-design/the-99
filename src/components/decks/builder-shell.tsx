@@ -549,6 +549,15 @@ export function BuilderShell({
   // first scroll up, with the deck tab bar (the same hook and slack). Focus inside it keeps it.
   const quickAddRef = useRef<HTMLDivElement | null>(null);
   const [quickAddAway, revealQuickAdd] = useHiddenOnScrollDown(quickAddRef);
+  // A stable ref callback. A dock that mounts again (a resolution closed on a phone) starts shown: no scroll event follows.
+  const dockRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      setQuickAddDock(el);
+      quickAddRef.current = el;
+      if (el) revealQuickAdd();
+    },
+    [revealQuickAdd],
+  );
   const isDesktop = useIsDesktop();
 
   // True while the top-off commit is writing. Clearing the auto cards mid-write
@@ -2549,10 +2558,7 @@ export function BuilderShell({
                 both, so it keeps the bar. */}
             {view !== "versions" && (isDesktop || !unresolvedExpanded) && (
               <div
-                ref={(el) => {
-                  setQuickAddDock(el);
-                  quickAddRef.current = el;
-                }}
+                ref={dockRef}
                 data-testid="quick-add-dock"
                 // A bar pinned over the window's foot: an open `[[` list keeps clear of it (card-tag-picker.tsx).
                 data-foot-bar=""

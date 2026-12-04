@@ -12,7 +12,7 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -130,7 +130,8 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     return () => window.removeEventListener("scroll", onScroll);
   }, [bar]);
   // Keyboard focus entering a bar that has slid away brings it back: a focused control must never sit off screen.
-  return [hidden, () => setHidden(false)];
+  const reveal = useCallback(() => setHidden(false), []);
+  return [hidden, reveal];
 }
 
 export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {

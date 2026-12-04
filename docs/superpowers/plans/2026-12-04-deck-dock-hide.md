@@ -4,7 +4,7 @@ Handoff: `design/design_handoff_the99_deck_toolbar_width/r4/` (D5, phone scrolli
 
 ## PR boundaries (R4)
 
-- **PR C (this one):** the phone Add a card dock steps away on scroll down and returns on the first scroll up. Two source files plus one measurement hook.
+- **PR C (this one):** the phone Add a card dock steps away on scroll down and returns on the first scroll up. Three source files (builder-shell, builder-tabs, deck-toast-stack).
 - **PR A:** the switch moves into the deck tab bar; the scroll-under hook, bands and hairline go; the draft note moves (after G2 is drawn); probes and tests rewritten.
 - **PR B:** the `12 auto` menu (desktop panel, phone sheet) and the retired `*Mobile` copy keys.
 

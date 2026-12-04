@@ -159,4 +159,25 @@ describe("the foot clearance a bar publishes", () => {
     a.unmount();
     expect(document.documentElement.style.getPropertyValue(DECK_FOOT_VAR)).toBe("");
   });
+
+  it("measures again when the bar's own slide ends, and ignores a child's transition", () => {
+    const vh = window.innerHeight;
+    let rect = box(vh - 74 - 67, 67);
+    const dock = bar("sticky", "74px", rect);
+    dock.getBoundingClientRect = () => rect;
+    const child = document.createElement("button");
+    dock.appendChild(child);
+    function Foot() {
+      useDeckFootClearance(dock);
+      return null;
+    }
+    const r = render(<Foot />);
+    expect(document.documentElement.style.getPropertyValue(DECK_FOOT_VAR)).toBe("67px");
+    rect = box(vh - 74, 67); // slid behind the tab bar: no resize, no scroll
+    child.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    expect(document.documentElement.style.getPropertyValue(DECK_FOOT_VAR)).toBe("67px");
+    dock.dispatchEvent(new Event("transitionend"));
+    expect(document.documentElement.style.getPropertyValue(DECK_FOOT_VAR)).toBe("0px");
+    r.unmount();
+  });
 });
