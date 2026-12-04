@@ -12,15 +12,15 @@ export function noteNavTarget(id: string, href: string | null): void {
 
 /**
  * The address a reload should load: the latest pending navigation's target, or null to reload in place.
- * Resolved against this origin, so only a same-origin address qualifies; a backslash or tab spelling of `//host`
+ * Resolved against the current address, so only a same-origin page qualifies (never an `/api/` route handler or file); a backslash or tab spelling of `//host`
  * resolves off-origin and is refused.
  */
 export function skewReloadTarget(): string | null {
   const last = [...pending.values()].at(-1);
   if (last === undefined) return null;
   try {
-    const url = new URL(last, window.location.origin);
-    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : null;
+    const url = new URL(last, window.location.href);
+    return url.origin === window.location.origin && !url.pathname.startsWith("/api/") ? url.pathname + url.search + url.hash : null;
   } catch {
     return null;
   }

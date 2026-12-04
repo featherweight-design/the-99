@@ -55,7 +55,7 @@ async function signIn(page, email, password) {
 
 let failures = 0;
 function check(label, ok, detail) {
-  console.log(`${ok ? "  ok  " : " FAIL "} ${label} — ${detail}`);
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}: ${detail}`);
   if (!ok) failures += 1;
 }
 
@@ -69,6 +69,13 @@ async function press(page, touch, locator) {
   const y = box.y + box.height / 2;
   if (touch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
+}
+
+/** The guard mounts no listeners without a deployment id: say so rather than fail as a regression. */
+async function requireDeploymentId() {
+  const res = await fetch(`${BASE}/api/live`);
+  const { deploymentId } = await res.json();
+  if (!deploymentId) throw new Error("Start the dev server with VERCEL_DEPLOYMENT_ID set (see the header).");
 }
 
 async function run(browser, label, viewport, touch) {
@@ -121,6 +128,7 @@ async function runInPlace(browser, label, viewport) {
   }
 }
 
+await requireDeploymentId();
 await clerkSetup();
 const browser = await chromium.launch();
 try {

@@ -25,6 +25,16 @@ describe("skewReloadTarget", () => {
     expect(skewReloadTarget()).toBeNull();
   });
 
+  it("takes an absolute address on this origin as a path", () => {
+    noteNavTarget("a", `${window.location.origin}/decks?x=1#top`);
+    expect(skewReloadTarget()).toBe("/decks?x=1#top");
+  });
+
+  it("never takes a route handler, which is a download and not a page", () => {
+    noteNavTarget("a", "/api/export");
+    expect(skewReloadTarget()).toBeNull();
+  });
+
   it("never takes an address off this origin", () => {
     noteNavTarget("a", "https://example.com/x");
     expect(skewReloadTarget()).toBeNull();
