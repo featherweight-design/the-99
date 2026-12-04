@@ -634,7 +634,7 @@ describe("the spares read as a whole (B2)", () => {
 
 // Copilot round 1 on #2349: a purchase while the read is out or after it failed, and a failure By friend's panels hide.
 // The purchase's answer is a modal that stays until Done, so the failure toast waits for that press, not a clock.
-const closeReceipt = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: gotItCopy.receipt.done })); });
+const closeReceipt = () => act(async () => { fireEvent.click(screen.getByLabelText(gotItCopy.receipt.done)); });
 
 describe("a purchase, a partial failure and a retry (PR 7, round 1)", () => {
   const props = { provenance };
