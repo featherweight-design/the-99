@@ -27,7 +27,7 @@ export function preloadTour(theme: string | undefined, pictures: readonly Pictur
   // The resolved `--font-display-face` of the theme in force is the family list the display text draws in.
   const family = getComputedStyle(document.documentElement).getPropertyValue("--font-display-face").trim();
   if (!family || !document.fonts) return;
-  for (const weight of DISPLAY_WEIGHTS) void document.fonts.load(`${weight} 16px ${family}`).catch(() => undefined);
+  for (const weight of DISPLAY_WEIGHTS) void document.fonts.load(`${weight} 16px ${family}`).catch(() => undefined); // silent-catch: expected: offline, a face that cannot load draws the fallback face
 }
 
 /** Preload once the host commits, and again when the theme or the picture list a host passes changes. */
