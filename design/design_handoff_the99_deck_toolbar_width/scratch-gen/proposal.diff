@@ -1,0 +1,54 @@
+--- a/src/components/decks/group-toggle.tsx
++++ b/src/components/decks/group-toggle.tsx
+@@ -159,6 +159,17 @@
+ }
+ 
+ 
++/**
++ * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
++ *  - ≥ 1320: one line, draft note included (as shipped).
++ *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
++ *  - < 1180: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
++ * Every class is `md:`-scoped: the phone keeps its own rows.
++ */
++const DRAFT_NOTE_SHOWS = "hidden md:@min-[1320px]/deckbar:inline md:@max-[1180px]/deckbar:inline";
++const ACT_OWN_LINE = "md:@max-[1180px]/deckbar:order-last md:@max-[1180px]/deckbar:basis-full ";
++const HAIRLINE_ONE_LINE = "md:@max-[1180px]/deckbar:hidden";
++
+ export function GroupToggle({
+   allCount,
+   shoppingCount,
+@@ -222,7 +233,7 @@
+        free: `items-center` and both gaps belong to the pill row, not to the
+        column — left on the outer element they would centre the pills and turn
+        the 7/10px pill gap into the gap above the strip. */
+-    <div className="flex flex-col px-[16px] py-[9px] md:px-[26px] md:pt-[14px] md:pb-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)] md:border-b-0">
++    <div className="@container/deckbar flex flex-col px-[16px] py-[9px] md:px-[26px] md:pt-[14px] md:pb-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)] md:border-b-0">
+       {/* `flex-wrap`: at 390px the row carries the panel switch, two bulk auto
+           controls and the grouping switch, and without it the last of them is
+           pushed off the edge. The auto cluster is one flex child, so it wraps
+@@ -321,13 +332,13 @@
+                wrapper whose children all declined to render at this width. */
+             className={`flex-none flex-wrap items-center gap-[8px] empty:hidden ${
+               phoneRows ? "order-2 md:order-none " : ""
+-            }${
++            }${ACT_OWN_LINE}${
+               // `flex` whenever Lock cards renders: it is a phone control too.
+               autoCount > 0 || lockAvailable ? "flex" : "hidden md:flex"
+             }`}
+           >
+         {draftNote && (
+-          <span className="font-mono text-[11.5px] text-fg-locked hidden md:inline">
++          <span className={`font-mono text-[11.5px] text-fg-locked ${DRAFT_NOTE_SHOWS}`}>
+             {draftNote}
+           </span>
+         )}
+@@ -375,7 +386,7 @@
+         {actCluster && (
+           <span
+             aria-hidden
+-            className="hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)]"
++            className={`hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)] ${HAIRLINE_ONE_LINE}`}
+           />
+         )}
+         {/* A `div`, not a `span`: this cluster holds `FilterPanel`, whose root

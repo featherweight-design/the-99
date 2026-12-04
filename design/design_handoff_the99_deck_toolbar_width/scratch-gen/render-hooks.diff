@@ -1,0 +1,61 @@
+diff --git a/src/components/decks/clear-auto.tsx b/src/components/decks/clear-auto.tsx
+index 446a6d1d..bba0882d 100644
+--- a/src/components/decks/clear-auto.tsx
++++ b/src/components/decks/clear-auto.tsx
+@@ -72,7 +72,7 @@ export function ClearAutoButton({
+   // cards the player has just declared theirs. The sweep beside it needs no
+   // question, because it ships a receipt with a real undo. Confirm where there
+   // is no undo, receipt where there is.
+-  const [confirming, setConfirming] = useState(false);
++  const [confirming, setConfirming] = useState(!!(globalThis as any).__ASK);
+   // Per instance rather than a module constant: two decklists on one page would
+   // otherwise share one id and leave `aria-describedby` pointing at whichever
+   // question the document happened to hold first.
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index be9b2dec..563cef97 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -295,7 +295,7 @@ export function Decklist({
+   shoppingFigures = {},
+   newestAsOf,
+   provenance = null,
+-  pendingChanges = EMPTY_PENDING_CHANGES,
++  pendingChanges: pendingChanges0 = EMPTY_PENDING_CHANGES,
+   pendingVersion = null,
+   onAnnounce,
+   mix,
+@@ -304,6 +304,7 @@ export function Decklist({
+   lockedAutoCount = 0,
+   sweptLockedCount = 0,
+ }: DecklistProps) {
++  const pendingChanges: ReadonlyMap<string, any> = (globalThis as any).__PC ?? pendingChanges0;
+   // The view persists and does not touch the URL. It is a reading preference,
+   // not a description of what is on screen — `/collection`'s `?view=` answers
+   // a browse surface's different question, and a deck link that carried a view
+@@ -539,10 +540,10 @@ export function Decklist({
+   // The toolbar's right slot while a draft exists. Needs both answers: a deck
+   // with no version has no vN to count against, and a set with nothing in it has
+   // nothing to count. Null in either case, and the slot stays empty.
+-  const draftNote =
+-    pendingChanges.size > 0 && pendingVersion !== null
++  const draftNote = (globalThis as any).__DRAFT ??
++    (pendingChanges.size > 0 && pendingVersion !== null
+       ? deckVersioningCopy.pending.toolbarNote(pendingChanges.size, pendingVersion)
+-      : null;
++      : null);
+ 
+   // undefined = no figure line on the row. That is the All view's answer, and
+   // also the outage's: with EDHREC unreachable we know nothing about any of
+diff --git a/src/components/decks/lock-cards.tsx b/src/components/decks/lock-cards.tsx
+index 1adbbbd6..abebb18b 100644
+--- a/src/components/decks/lock-cards.tsx
++++ b/src/components/decks/lock-cards.tsx
+@@ -54,7 +54,7 @@ export function useCardLocks({
+     overrides: NONE,
+   });
+   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(NO_ERRORS);
+-  const [mode, setModeState] = useState(false);
++  const [mode, setModeState] = useState(!!(globalThis as any).__LOCK);
+   // A ref for the serialisation, read and written synchronously in the press, and state for the
+   // render: two presses inside one frame both read the ref, never a stale render's copy of it.
+   const inFlight = useRef(new Set<string>());
