@@ -117,6 +117,8 @@ async function written(trade) {
   const [h] = await q`select count(*)::int as n from collection_history where user_id = ${ID.SHEET_FIXTURE_USER} and kind = 'trade' and reverted_by is null`;
   return { confirmed: t?.confirmed === true, entries: h?.n ?? 0 };
 }
+// PROBE_SHOT_DIR set: photograph the sheet and the receipt (a stand-in for a contact sheet; the probe writes nothing else).
+const shot = (page, name) => (process.env.PROBE_SHOT_DIR ? page.waitForTimeout(700).then(() => page.screenshot({ path: `${process.env.PROBE_SHOT_DIR}/${name}.png` })) : Promise.resolve());
 const lines = (page, sign) => page.locator(`${CONFIRM} [data-testid="trade-confirm-line"][data-sign="${sign}"]`).count();
 
 async function run(page, touch, tag) {
@@ -133,6 +135,7 @@ async function run(page, touch, tag) {
   const opened = await shown(page, CONFIRM, 30_000) && await shown(page, `${CONFIRM} [data-testid="trade-confirm-line"]`, 30_000);
   const adds = opened ? await lines(page, "plus") : 0, removes = opened ? await lines(page, "minus") : 0;
   report(`${tag}: the Mark traded that completes the trade opens the confirm`, opened && adds + removes > 0, `sheet ${opened}, +${adds} −${removes}`);
+  await shot(page, `${tag}-confirm-sheet`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   report(`${tag}: nothing wider than the page with the confirm open`, wide <= 0, `overflow ${wide}px`);
 
@@ -163,6 +166,7 @@ async function run(page, touch, tag) {
   await press(page, touch, page.locator('[data-testid="trade-confirm-go"]'));
   const receipt = await shown(page, '[data-testid="trade-confirm-undo"]', 30_000);
   const sheetGone = await gone(page, CONFIRM, 5000);
+  await shot(page, `${tag}-receipt`);
   const afterGo = await written("TRADE_THEM_MARKED");
   report(`${tag}: Confirm writes the entry and draws the receipt with Undo`, receipt && sheetGone && afterGo.confirmed && afterGo.entries === base.entries + 1,
     `undo ${receipt}, sheet closed ${sheetGone}, confirmed ${afterGo.confirmed}, entries ${afterGo.entries - base.entries}`);
