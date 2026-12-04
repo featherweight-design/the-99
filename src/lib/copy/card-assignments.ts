@@ -244,6 +244,14 @@ export const cardAssignmentsCopy = {
      */
     buildable: (commanderCount: number) => `${commanderCount.toLocaleString("en-US")} ${commanderCount === 1 ? "commander" : "commanders"} you can build from your cards`,
     seeCommanders: "See your commanders",
+    /** (new, for /copy-review) Upload confirmation R1b: the commanders line while the ranked list is read, in the count's own box. */
+    counting: "Counting the commanders you can build…",
+    /** (new, for /copy-review) The same box when the count fails or is zero: the button still goes, so the line says where. */
+    buildableUnknown: "See which commanders your cards can build",
+    /** (new, for /copy-review) A first import's step line: nothing was replaced. */
+    eyebrowFirst: "Collection added",
+    /** (new, for /copy-review) A first import's lede: no "Was 0", no old list, nothing your decks were waiting on. */
+    ledeFirst: "Your collection is in. Here’s what it can build.",
   },
 
   contested: {

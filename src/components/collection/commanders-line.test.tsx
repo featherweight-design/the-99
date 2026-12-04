@@ -1,5 +1,5 @@
 // The first import's commanders line (landing PR 7b): the count from the ranked list's one definition, singular and plural, a
-// secondary 44px press to the Commanders place, and nothing for a failed read or a zero.
+// secondary 44px press to the Commanders place, and the same box, saying where the button goes, for a failed read or a zero.
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cardAssignmentsCopy } from "../../lib/copy/card-assignments";
@@ -24,10 +24,18 @@ describe("CommandersLine", () => {
     render(<CommandersLineView count={1} />);
     expect(screen.getByText("1 commander you can build from your cards")).toBeTruthy();
   });
-  it("draws nothing when the ranking cannot be read, or holds none, rather than a zero", async () => {
-    ranked.mockRejectedValueOnce(new Error("down"));
-    expect(await CommandersLine({ userId: "u1" })).toBeNull();
-    ranked.mockResolvedValueOnce({ items: [] });
-    expect(await CommandersLine({ userId: "u1" })).toBeNull();
+  it("keeps the box and the button when the ranking cannot be read, or holds none, rather than a zero", async () => {
+    for (const next of [() => ranked.mockRejectedValueOnce(new Error("down")), () => ranked.mockResolvedValueOnce({ items: [] })]) {
+      next();
+      const { unmount } = render(await CommandersLine({ userId: "u1" }));
+      expect(screen.getByText(cardAssignmentsCopy.summary.buildableUnknown)).toBeTruthy();
+      expect(screen.getByRole("link", { name: cardAssignmentsCopy.summary.seeCommanders })).toHaveAttribute("href", "/commanders");
+      unmount();
+    }
+  });
+  it("draws the counting state at once, with the button live", () => {
+    render(<CommandersLineView count="counting" />);
+    expect(screen.getByRole("status")).toHaveTextContent(cardAssignmentsCopy.summary.counting);
+    expect(screen.getByRole("link", { name: cardAssignmentsCopy.summary.seeCommanders })).toHaveAttribute("href", "/commanders");
   });
 });

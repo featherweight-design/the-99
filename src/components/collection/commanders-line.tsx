@@ -9,11 +9,32 @@ import { buildableCount } from "../../lib/recs/buildable";
 import { getRankedList } from "../../lib/recs/ranked-list";
 import { GhostButton } from "../ui/button";
 
-export function CommandersLineView({ count }: { count: number }) {
+/**
+ * Upload confirmation R1b: the line draws at once, with its button. `counting` is the Suspense fallback: the same box at the
+ * same height, the status in the count's place and the 2px sweep along its foot, so the count lands in place. `null` (the read failed, or
+ * counted none) keeps the box and the button with a line that says where the button goes, so the receipt never shrinks.
+ */
+export function CommandersLineView({ count }: { count: number | "counting" | null }) {
+  const counting = count === "counting";
   return (
     <div data-commanders-line="" className="mt-[16px] flex flex-col gap-[12px] sm:flex-row sm:items-center">
-      <p className="m-0 flex items-center gap-[10px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] px-[12px] py-[10px] text-[13.5px] text-[color:var(--fg)]">
-        {copy.summary.buildable(count)}
+      <p
+        role={counting ? "status" : undefined}
+        className={`relative m-0 flex min-h-[41px] items-center overflow-hidden sm:min-w-[330px] gap-[10px] rounded-[10px] border border-solid px-[12px] py-[10px] text-[13.5px] ${
+          typeof count === "number"
+            ? "border-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] text-[color:var(--fg)]"
+            : counting
+              ? "border-[color:color-mix(in_oklab,var(--accent)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--accent)_6%,transparent)] text-[color:var(--fg-muted)]"
+              : "border-[color:var(--border)] bg-[color:var(--surface)] text-[color:var(--fg-body)]"
+        }`}
+      >
+        {typeof count === "number" ? copy.summary.buildable(count) : counting ? copy.summary.counting : copy.summary.buildableUnknown}
+        {/* The card search's 2px sweep along the box's foot, as the credits return band runs it. */}
+        {counting ? (
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[color:var(--border)]">
+            <i className="anim-search-progress block h-full w-[38%] translate-x-[70%] bg-[color:var(--accent)]" />
+          </span>
+        ) : null}
       </p>
       <GhostButton href="/commanders" className="min-h-[44px] self-start px-[18px] py-[9px] text-[13.5px]">{copy.summary.seeCommanders}</GhostButton>
     </div>
@@ -27,5 +48,5 @@ export async function CommandersLine({ userId }: { userId: string }) {
   } catch {
     count = null;
   }
-  return count !== null && count > 0 ? <CommandersLineView count={count} /> : null;
+  return <CommandersLineView count={count !== null && count > 0 ? count : null} />;
 }

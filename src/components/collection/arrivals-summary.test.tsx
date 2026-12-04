@@ -72,6 +72,13 @@ describe("ArrivalsSummary", () => {
     expect(screen.getByText(copy.summary.done)).toBeTruthy();
   });
 
+  it("a first import names itself and drops the old-list delta", () => {
+    render(<ArrivalsSummary summary={summary({ totalBefore: 0, totalAfter: 3, arrived: 3, left: 0 })} contested={[]} filename="collection.csv" stampDate="Sep 14, 2026" first />);
+    expect(screen.getByText(copy.summary.eyebrowFirst)).toBeTruthy();
+    expect(screen.getByText(new RegExp(copy.summary.ledeFirst))).toBeTruthy();
+    expect(document.body.textContent).not.toContain(copy.summary.fileDelta(3));
+  });
+
   // The receipt is written after the replace commits, so a failure between the two leaves a
   // confirmed upload with no payload. The design draws that as nothing-to-report rather than an
   // error screen, and this pins it.
