@@ -1,18 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { CREDITS_HREF, creditsCopy } from "../../lib/copy/credits";
+import { creditsCopy } from "../../lib/copy/credits";
 import { creditLine } from "./credit-line-matcher";
 import { CreditsText } from "./credits-text";
 
+vi.mock("../../app/credit-uses-action", () => ({
+  getCreditUses: vi.fn(async () => ({ suggestedTwo: true, upgradeUnits: 2 })),
+}));
+
 describe("CreditsText", () => {
-  it("draws the link phrase as a link to the About credits entry, and the rest as text", () => {
+  it("draws the link phrase as a button that opens the credits sheet, and the rest as text", async () => {
     const line = creditsCopy.spent(5, null);
     render(<p>{"Ready · "}<CreditsText text={line} /></p>);
-    const link = screen.getByRole("link", { name: creditsCopy.link });
-    expect(link).toHaveAttribute("href", CREDITS_HREF);
+    expect(screen.queryByRole("link", { name: creditsCopy.link })).toBeNull();
     expect(screen.getByText(creditLine(`Ready · ${line}`))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: creditsCopy.link }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("draws a line without the phrase as it is, with no link", () => {
@@ -23,13 +28,13 @@ describe("CreditsText", () => {
 
   it("links the phrase wherever it sits in a joined line", () => {
     render(<p><CreditsText text={`${creditsCopy.spent(5, null)} · Nothing was changed.`} /></p>);
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: creditsCopy.link })).toHaveLength(1);
   });
 
   it("L4: Get more credits is its own line under the spent line, a link to /credits", () => {
     render(<p><CreditsText text={`${creditsCopy.spent(5, null)}\n${creditsCopy.getMore}`} /></p>);
     expect(screen.getByRole("link", { name: /Get more credits/ })).toHaveAttribute("href", "/credits");
-    expect(screen.getByRole("link", { name: creditsCopy.link })).toHaveAttribute("href", CREDITS_HREF);
+    expect(screen.getByRole("button", { name: creditsCopy.link })).toBeInTheDocument();
   });
 
   it("L7: the expiry phrase at the end of a line is drawn in --warning, and nothing else is", () => {

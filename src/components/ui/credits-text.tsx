@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type MouseEvent } from "react";
+import { Fragment, useState, type MouseEvent } from "react";
 
-import { CREDITS_HREF, creditsCopy } from "../../lib/copy/credits";
+import { getCreditUses } from "../../app/credit-uses-action";
+
+import { creditsCopy } from "../../lib/copy/credits";
+import { WhatUsesCreditsSheet } from "../credits/what-uses-credits-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { useHydrated } from "./hydrated-art";
 import { ARROW_CLASS } from "./chevron";
@@ -96,6 +99,8 @@ function PlanExpiring({ text }: { text: string }) {
 }
 
 function Phrases({ text }: { text: string }) {
+  // 11.12: the phrase opens the landing's `With credits` list in a sheet, in place, rather than leaving for the About entry.
+  const [uses, setUses] = useState<Awaited<ReturnType<typeof getCreditUses>> | null>(null);
   const parts = text.split(creditsCopy.link);
   if (parts.length === 1) return <Expiring text={text} />;
   return (
@@ -104,16 +109,18 @@ function Phrases({ text }: { text: string }) {
         <Fragment key={i}>
           <Expiring text={part} />
           {i < parts.length - 1 ? (
-            <Link
-              href={CREDITS_HREF}
-              className="text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => { void getCreditUses().then(setUses); }}
+              className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
             >
               {creditsCopy.link}
-              <PendingReporter href={CREDITS_HREF} />
-            </Link>
+            </button>
           ) : null}
         </Fragment>
       ))}
+      {uses ? <WhatUsesCreditsSheet onClose={() => setUses(null)} suggestedTwo={uses.suggestedTwo} upgradeUnits={uses.upgradeUnits} /> : null}
     </>
   );
 }
