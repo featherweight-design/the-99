@@ -9,7 +9,7 @@
  * card against the friend's own ask of it, and the other way round, through the existing `asked` outcome (a unique
  * violation lands there too). E2: a No to an offer starts the same 14-day cooldown, for the same offerer and card only.
  */
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { handSide, ownerLinesQuery, ownerSyncedSide, unionLines } from "../wishlist/lines";
 import { loadDeckNeed } from "../decks/deck-need";
@@ -20,7 +20,7 @@ import { isUuid } from "./rules";
 import { askRefusal, capCopies, daysLeft, isAnswer, offerAnswerData, offerData, openFloor, requestState, type AskRefusal, type PriorAsk, type StoredStatus } from "./spare-request-rules";
 import {
   askLockQuery, expireStaleQuery, faceOf, inAskTransaction, type AnswerOutcome, type AskOutcome, type CloseOutcome,
-  type IncomingAsk, type OtherSide,
+  type AskStateLine, type IncomingAsk, type OtherSide,
 } from "./spare-requests";
 import { lockFriendshipQuery } from "./friendship-lock";
 import { recordFeedItem } from "./feed-write";
@@ -183,6 +183,39 @@ export async function loadOfferMarks(viewerId: string, friendPublicId: unknown, 
     if (!out.has(oracleId)) out.set(oracleId, { mark: "accepted", requestId: null, daysLeft: null, copies: null });
   }
   return out;
+}
+
+/**
+ * The Yes the viewer, as the WANTER, gave to a friend's offer of a card, in the shape of an accepted ask (`AskStateLine`,
+ * state `yes`): the mirror of `loadOfferMarks`, which reads the offerer's side. Every ask read filters
+ * `initiated_by = 'asker'`, so without this a wisher's Spares tab, row marks and Shopping modal never saw an offer they
+ * had accepted, while the offerer's Wishlist tab and the trade picker (`committedToReader`) did. The `id` is the offer's
+ * row; an offer is answered, never asked again, so nothing writes through it. The friend is read through the viewer's own
+ * friendship row in the same statement, an uncleared Yes never expires (`requestState`), and no Clerk id leaves.
+ */
+export function acceptedOffersQuery(viewerId: string, ids: string[]) {
+  return db
+    .select({
+      id: spareRequests.id, oracleId: spareRequests.oracleId, createdAt: spareRequests.createdAt, answeredAt: spareRequests.answeredAt,
+      publicId: socialProfiles.publicId, displayName: socialProfiles.displayName,
+    })
+    .from(spareRequests)
+    .innerJoin(friendLinks, and(eq(friendLinks.userId, viewerId), eq(friendLinks.friendUserId, spareRequests.holderUserId)))
+    .innerJoin(socialProfiles, eq(socialProfiles.userId, spareRequests.holderUserId))
+    .where(and(
+      eq(spareRequests.askerUserId, viewerId), eq(spareRequests.initiatedBy, "holder"), eq(spareRequests.status, "yes"),
+      isNull(spareRequests.askerClearedAt), inArray(spareRequests.oracleId, ids),
+    ));
+}
+
+export async function loadAcceptedOfferStates(viewerId: string, oracleIds: readonly unknown[]): Promise<AskStateLine[]> {
+  const ids = [...new Set(oracleIds.filter(isUuid))];
+  if (ids.length === 0 || ids.length > MAX_SPARES_BATCH) return [];
+  const rows = await acceptedOffersQuery(viewerId, ids);
+  return rows.map((r) => ({
+    id: r.id, oracleId: r.oracleId, holder: { publicId: r.publicId, displayName: named(r.displayName) }, state: "yes" as const,
+    daysLeft: null, createdAt: r.createdAt.toISOString(), answeredAt: r.answeredAt ? r.answeredAt.toISOString() : null,
+  }));
 }
 
 /**
