@@ -18,6 +18,8 @@ import type { TradeListRow } from "../../lib/social/trade-reads";
 import { useHydrated } from "../ui/hydrated-art";
 import { TradeRows } from "./trade-rows";
 import { useTradeSheet } from "./trade-sheet-host";
+import { PersonText } from "../../lib/person-name";
+import type { WithdrawnNotice } from "../../lib/social/withdrawn-notices";
 
 type Tab = "waiting" | "mine" | "trades";
 const b = historyCopy.box;
@@ -25,7 +27,18 @@ const b = historyCopy.box;
 /** The Trades tab's read: the first five rows, and the rest's count with how many of them wait on the reader. */
 export type BoxTrades = { rows: TradeListRow[]; rest: number; restWaiting: number; now: Date };
 
-export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnswer, history, trades }: {
+/** One withdrawn notice's line (9.12): who took what back. */
+function noticeText(n: WithdrawnNotice) {
+  const w = b.withdrawn;
+  switch (n.kind) {
+    case "ask": return w.ask(n.friend.displayName, n.card ?? "");
+    case "offer": return w.offer(n.friend.displayName, n.card ?? "");
+    case "trade-withdrawn": return w.tradeWithdrawn(n.friend.displayName);
+    case "trade-rescinded": return w.tradeRescinded(n.friend.displayName);
+  }
+}
+
+export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnswer, history, trades, notices }: {
   waiting: ReactNode;
   mine: ReactNode;
   waitingCount: number;
@@ -34,6 +47,8 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
   /** The reader has a request history to open. */
   history: boolean;
   trades: BoxTrades;
+  /** Withdrawals by the other side the reader has not been told about, newest first. Drawn on every tab; gone on the next visit. */
+  notices: WithdrawnNotice[];
 }) {
   const tradeCount = trades.rows.length + trades.rest;
   const tradeWaits = trades.rows.some((r) => r.row.waitsOnYou) || trades.restWaiting > 0;
@@ -72,6 +87,15 @@ export function RequestsBox({ waiting, mine, waitingCount, mineCount, unseenAnsw
           ]}
         />
       </div>
+      {notices.length > 0 ? (
+        <ul data-testid="withdrawn-notices" className="m-0 list-none px-[14px] py-[8px] [border-bottom:1px_solid_var(--border)] md:px-[16px]">
+          {notices.map((n) => (
+            <li key={n.key} className="m-0 font-sans text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">
+              <PersonText text={noticeText(n)} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div role="tabpanel" aria-label={b.waiting} hidden={tab !== "waiting"}>
         <div className="peer">{waiting}</div>
         {/* An answered last row stays as a receipt in the list (`WaitingOnYou` keeps it), so the empty state yields to it. */}

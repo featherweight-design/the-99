@@ -42,6 +42,7 @@ import { CardDetailProvider } from "../../components/cards/card-detail-provider"
 import { loadTradeAsk } from "../../lib/social/trade-ask";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { loadYourRequests } from "../../lib/social/your-requests";
+import { loadWithdrawnNotices, markWithdrawnSeen } from "../../lib/social/withdrawn-notices";
 import { YourRequests } from "../../components/social/your-requests";
 import { RequestsBox } from "../../components/social/requests-box";
 import { hasRequestHistory } from "../../lib/social/request-history";
@@ -101,7 +102,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const storeRead = readerStoreForPage(userId, env);
   // Friends and open links from one snapshot, so a redraw never drops a redeemed link before its friend's row.
   // Rule 0's pod rows (plan decision 6): read fresh beside the pods, since this page caches nothing.
-  const [profile, { friends, links }, pods, shared, tables, waiting, deckPrefs, mine, hasHistory, sparable, wantedCounts, trades, toursSeen] = await Promise.all([
+  const [profile, { friends, links }, pods, shared, tables, waiting, deckPrefs, mine, hasHistory, sparable, wantedCounts, trades, notices, toursSeen] = await Promise.all([
     perf.timed("ensureProfile", () => ensureProfile(userId, user?.firstName)),
     perf.timed("friendsAndLinks", () => loadFriendsAndLinks(userId, now)),
     perf.timed("pods", () => listPods(userId)),
@@ -121,6 +122,8 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     perf.timed("wantedCounts", () => loadWantedCounts(userId).catch(() => new Map<string, number>())),
     // The Requests box's Trades tab (friend trades L1): five rows, waiting on you first, and the rest's count.
     perf.timed("tradeRows", () => loadTradeRows(userId, { limit: 5 }, now)),
+    // Withdrawn notices (9.12): what the other side took back since the reader last looked. Read before `after()` clears them.
+    perf.timed("withdrawnNotices", () => loadWithdrawnNotices(userId, now)),
     // The Friends tour and its Pods catch-up (walkthroughs plan, PR E). An extra: unreadable, neither runs.
     perf.timed("pageTours", () => readPageTours(userId)).catch((error: unknown) => {
       captureServerError("friends-page.page-tours-read", error);
@@ -133,6 +136,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   after(async () => {
     await noticeTradeMatches(userId, env);
     await markFriendsSeen(userId, env, now);
+    await markWithdrawnSeen(userId, now);
   });
   // The inviter is resolved first and the receipt marked shown LAST, once every read the page needs has succeeded: a
   // read that throws shows the error boundary, and a receipt already marked would never be drawn on the retry.
@@ -173,6 +177,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
           unseenAnswer={mine.some((r) => r.unseen)}
           history={hasHistory}
           trades={{ ...trades, now }}
+          notices={notices}
           // The sheet's name opens card details, so its provider sits around it here, as on a friend's Spares tab. Both
           // stay mounted with no trade match, so a redraw that drops the last one keeps Waiting on you's visit state. A
           // Your requests ✕ moves `asksVersion`, so a trade match's press stops saying Requested for a withdrawn ask.
