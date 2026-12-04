@@ -152,6 +152,17 @@ try {
     report(`${w.label} C1 Look deeper drawn${w.desktop ? "" : ", 44 tall"}`, w.desktop ? g.lookDeeperH !== null : g.lookDeeperH === 44, g.lookDeeperH);
     report(`${w.label} C1 count rows drawn, no card named, no result`, g.countRows > 0 && g.tags === 0 && g.articles === 0, { rows: g.countRows });
     report(`${w.label} C1 never-cut foot`, /Never named:/.test(g.text), null);
+    // 8.6: the free count is its own box, drawn before the credit offer's box, and carries the `free count` chip.
+    const split = await page.evaluate(() => {
+      const root = document.querySelector('main section[aria-labelledby="cuts-heading"]')!;
+      const box = (el: Element | undefined | null) => el?.closest('[class*="rounded-[10px]"]') ?? null;
+      const count = box([...root.querySelectorAll("h3")].find((h) => /What we counted/i.test(h.textContent ?? "")));
+      const offer = box([...root.querySelectorAll("button")].find((b) => /^Name the cuts/.test(b.textContent ?? "")));
+      const chip = [...root.querySelectorAll("h3 span")].some((s) => /^free count$/i.test(s.textContent ?? ""));
+      return { distinct: !!count && !!offer && count !== offer, above: !!count && !!offer && count.getBoundingClientRect().bottom <= offer.getBoundingClientRect().top + 1, chip };
+    });
+    report(`${w.label} 8.6 the count and the offer are two boxes, count first`, split.distinct && split.above, split);
+    report(`${w.label} 8.6 the count carries the free count chip`, split.chip, split.chip);
     await shot("c1-count");
 
     // C3: a stored result for the deck as it stands now.
