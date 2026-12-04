@@ -99,8 +99,12 @@ describe("G1 for callout placement at card-sized blocks (the card itself is prov
   };
   for (const [name, sizes] of Object.entries(forms)) {
     it(`${name}: no card over a panel or another card`, () => {
-      const out = placeLabels(phone, panels, sizes.map((size, i) => ({ id: `c${i}`, size, ideal })));
-      const boxes = sizes.map((_, i) => out.get(`c${i}`)!);
+      // As the component does: one card at a time, each earlier card an avoid box for the next, each aiming at its own share of the band.
+      const boxes: Box[] = [];
+      sizes.forEach((size, i) => {
+        const aim = { x: ideal.x, y: 280 + ((i + 0.5) * 284) / sizes.length };
+        boxes.push(placeLabels(phone, [...panels, ...boxes], [{ id: "c", size, ideal: aim }]).get("c")!);
+      });
       for (const b of boxes) for (const p of panels) expect(hit(b, p)).toBe(false);
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(hit(boxes[i], boxes[j])).toBe(false);
     });
