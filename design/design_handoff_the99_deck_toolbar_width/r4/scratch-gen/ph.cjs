@@ -1,0 +1,10 @@
+const { chromium } = require("playwright"); const fs=require("fs"); const path=require("path"); const http=require("http");
+(async()=>{ const root=process.cwd();
+ const srv=http.createServer((req,res)=>{const u=decodeURIComponent(req.url.split("?")[0]);for(const base of [root,path.join(root,"public")]){const f=path.join(base,u);if(fs.existsSync(f)&&fs.statSync(f).isFile()){res.writeHead(200,{"content-type":f.endsWith(".css")?"text/css":"text/html"});return fs.createReadStream(f).pipe(res);}}res.writeHead(404);res.end();});
+ await new Promise(r=>srv.listen(0,r)); const port=srv.address().port;
+ const b=await chromium.launch({executablePath:"/opt/pw-browsers/chromium"});
+ const p=await b.newPage({viewport:{width:390,height:844}}); await p.goto(`http://127.0.0.1:${port}/out/p-${process.argv[2]}.html`); await p.evaluate("document.fonts.ready"); await p.waitForTimeout(200);
+ const r=await p.evaluate(()=>{const h=e=>e?Math.round(e.getBoundingClientRect().height):null;
+  const fixed=[...document.querySelectorAll("*")].filter(e=>{const s=getComputedStyle(e);return (s.position==="fixed"||s.position==="sticky")&&e.getBoundingClientRect().height>0}).map(e=>[e.tagName,(e.className+"").slice(0,70),Math.round(e.getBoundingClientRect().top),h(e)]);
+  return {tabbar:getComputedStyle(document.documentElement).getPropertyValue("--tabbar-h"),fixed};});
+ console.log(JSON.stringify(r,null,1)); await b.close(); srv.close(); })();

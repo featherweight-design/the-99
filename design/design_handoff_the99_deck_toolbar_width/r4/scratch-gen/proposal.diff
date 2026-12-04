@@ -1,0 +1,393 @@
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index a244e90f..3c5cae77 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -90,7 +90,8 @@ import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/dec
+ import type { FlipDeck } from "../../lib/decks/flip";
+ import type { OpenFacts } from "../../lib/decks/open-entry";
+ import { DeckPanelContext } from "./deck-panel";
+-import { PinnedDeckWell, useToolbarScrolledUnderBar } from "./deck-pinned-well";
++import { PinnedDeckWell } from "./deck-pinned-well";
++import { useHiddenOnScrollDown } from "./builder-tabs";
+ import { deckViewOf, usePublishBuilderScreen } from "./builder-screen";
+ import { EmptyDeckNotes } from "./notes/empty-deck-notes";
+ import type { DeckPanel } from "./group-toggle";
+@@ -1011,14 +1012,16 @@ export function BuilderShell({
+     [cards, deck.commander.oracleId, deck.partner],
+   );
+   const { built } = counts;
+-  // 8.1: the pinned bar's mirror of the toolbar well, on the deck tab only and only once the toolbar is under the bar.
+-  const toolbarUnderBar = useToolbarScrolledUnderBar(view === "deck");
++  // R4: the All · Shopping · Stats · Notes switch lives in the tab bar on the deck tab, always (no longer a mirror of a
++  // toolbar well, so no scroll-under test). On a phone the quick-add dock steps away with the tab bar on scroll down.
++  const quickAddRef = useRef<HTMLDivElement | null>(null);
++  const [quickAddAway, revealQuickAdd] = useHiddenOnScrollDown(quickAddRef);
+   const pinnedShoppingCount = useMemo(
+     () => cardCopies([...commanderShoppingRows(deck.commander, deck.partner, cards), ...cards.filter(isShoppingCard)]),
+     [deck.commander, deck.partner, cards],
+   );
+   const pinnedWell =
+-    view === "deck" && toolbarUnderBar ? (
++    view === "deck" ? (
+       <PinnedDeckWell
+         value={deckPanel[0] === "list" ? filter : deckPanel[0]}
+         allCount={built}
+@@ -2545,7 +2548,7 @@ export function BuilderShell({
+                 both, so it keeps the bar. */}
+             {view !== "versions" && (isDesktop || !unresolvedExpanded) && (
+               <div
+-                ref={setQuickAddDock}
++                ref={(el) => { setQuickAddDock(el); quickAddRef.current = el; }}
+                 data-testid="quick-add-dock"
+                 // A bar pinned over the window's foot: an open `[[` list keeps clear of it (card-tag-picker.tsx).
+                 data-foot-bar=""
+@@ -2559,7 +2562,12 @@ export function BuilderShell({
+                   // unmounted, so the owned toggle keeps its setting; the query does not survive,
+                   // since the press that opens the bar is outside it and clears it (`useSearchDismiss`).
+                   topOffOpen ? "max-md:hidden" : "",
++                  // R4: on a phone the bar steps down behind the tab bar while the reader scrolls down the list, and
++                  // comes back on the first scroll up, with the deck tab bar (the same hook and slack).
++                  "max-md:transition-transform max-md:duration-200 motion-reduce:transition-none",
++                  quickAddAway ? "max-md:translate-y-full" : "",
+                 ].join(" ")}
++                onFocusCapture={revealQuickAdd}
+                 style={{ background: "var(--bg)", borderTop: "1px solid var(--border)" }}
+               >
+                 <QuickAddBar
+diff --git a/src/components/decks/builder-tabs.tsx b/src/components/decks/builder-tabs.tsx
+index 4db520de..10f8482d 100644
+--- a/src/components/decks/builder-tabs.tsx
++++ b/src/components/decks/builder-tabs.tsx
+@@ -113,7 +113,7 @@ const ALWAYS_SHOWN_PX = 120;
+  * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
+  * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
+  */
+-function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
++export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
+   const [hidden, setHidden] = useState(false);
+   useEffect(() => {
+     let last = window.scrollY;
+@@ -150,7 +150,7 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
+       {/* The row, of which the tablist is one part: the version link and the
+           toolbar are peers of it rather than children, because a tablist owns
+           exactly the tabs that control this document's panels. */}
+-      <div className="flex flex-wrap items-baseline md:flex-nowrap md:gap-[22px]">
++      <div className="flex flex-wrap items-baseline md:justify-between md:gap-x-[22px]">
+         {/* ONE LINE, ALWAYS: a label never breaks. Under `md` the tabs share the row's width equally and
+             never scroll at a phone's width (Hugh, 2026-11-15): only "Your deck" carries a count, so five labels fit
+             390. The scroll box and its 4px pad stay as the safety for a narrower window (320), where five labels
+@@ -206,7 +206,7 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
+             width it draws as its own row inside the panel body instead. */}
+         {children && <div className="hidden md:flex ml-auto items-center gap-[12px] pb-[8px]">{children}</div>}
+         {/* One mounting: its own full-width row on the phone (the tab row wraps it under), the right end of the tab row from `md`. */}
+-        {pinned && <div className="max-md:flex-[1_1_100%] max-md:pb-[10px] max-md:pt-[2px] md:ml-auto md:flex md:items-center md:self-center md:pb-[6px]">{pinned}</div>}
++        {pinned && <div className="max-md:flex-[1_1_100%] max-md:pb-[10px] max-md:pt-[2px] md:flex md:items-center md:self-center md:pb-[6px]">{pinned}</div>}
+       </div>
+     </div>
+   );
+diff --git a/src/components/decks/clear-auto.tsx b/src/components/decks/clear-auto.tsx
+index 446a6d1d..09647b80 100644
+--- a/src/components/decks/clear-auto.tsx
++++ b/src/components/decks/clear-auto.tsx
+@@ -11,6 +11,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+ 
+ import { recommendationsCopy } from "../../lib/copy/recommendations";
+ import { useLockCards } from "./lock-cards";
++import { useIsDesktop } from "../ui/use-is-desktop";
++import { Chevron } from "../ui/chevron";
++import { ANCHORED_PANEL_CLASS } from "../ui/anchored-panel";
++import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
+ 
+ // ── ClearAutoButton ────────────────────────────────────────────────────────────
+ 
+@@ -293,3 +297,108 @@ export function SweepReceipt({ removed, stayed = 0, onUndo }: SweepReceiptProps)
+     </div>
+   );
+ }
++
++// ── AutoMenu (toolbar redesign R4) ─────────────────────────────────────────────
++
++/** One menu row: `DeckCardOverflow`'s ITEM geometry (38px, hairlines between rows). */
++const MENU_ITEM =
++  "flex h-[38px] w-full cursor-pointer items-center border-x-0 border-b-0 border-t border-solid border-t-[color:var(--elevated)] first:border-t-0 bg-transparent px-[13px] text-left font-sans text-[13px] text-[color:var(--fg)] transition-colors hover:bg-[color:var(--elevated)] disabled:cursor-default disabled:opacity-50";
++
++/**
++ * R4: Keep all and Clear all auto behind one trigger, `{n} auto ▾` (the group heading's own clause), so the
++ * toolbar carries two act controls at every width. Desktop: the deck ⋯ menu's anchored panel. Phone: the deck ⋯
++ * menu's bottom sheet. Keep all's question replaces the rows inside the panel, so it never needs toolbar width.
++ */
++export function AutoMenu({
++  count,
++  onClear,
++  pending,
++  onKeepAll,
++  keepAllPending,
++  lockedCount = 0,
++  lockMode = false,
++  deckName,
++}: Omit<ClearAutoButtonProps, "onConfirmingChange"> & { deckName: string }) {
++  const [open, setOpen] = useState(false);
++  const [confirming, setConfirming] = useState(false);
++  const wide = useIsDesktop();
++  const panelId = useId();
++  const headId = useId();
++  const questionId = useId();
++  const triggerRef = useRef<HTMLButtonElement>(null);
++  const lockWriting = (useLockCards()?.pending.size ?? 0) > 0;
++  if (count === 0) return null;
++  const busy = pending || keepAllPending || lockMode || lockWriting;
++  const clearable = Math.max(0, count - lockedCount);
++  const close = () => { setOpen(false); setConfirming(false); };
++
++  const question = (sheet: boolean) => (
++    <div className={sheet ? "flex flex-col gap-[14px] px-[6px] pt-[12px]" : "flex flex-col gap-[12px] px-[13px] py-[12px]"}>
++      <p id={questionId} className={`m-0 leading-[1.5] text-[color:var(--fg-body)] ${sheet ? "text-[15px]" : "text-[13px]"}`}>
++        {recommendationsCopy.auto.keepAllConfirm(String(count))}
++      </p>
++      <div className="flex gap-[8px]">
++        <button type="button" disabled={busy} aria-describedby={questionId} onClick={() => { close(); onKeepAll(); }}
++          className={CONFIRM_BUTTON_CLASS + " border-border-strong" + (sheet ? " !min-h-[44px] !text-[14px]" : "")}>
++          {recommendationsCopy.auto.keepAllConfirmYes}
++        </button>
++        <button type="button" disabled={busy} aria-describedby={questionId} onClick={() => setConfirming(false)}
++          className={CONFIRM_BUTTON_CLASS + " border-border" + (sheet ? " !min-h-[44px] !text-[14px]" : "")}>
++          {recommendationsCopy.auto.keepAllConfirmNo}
++        </button>
++      </div>
++    </div>
++  );
++  const rows = (sheet: boolean) => {
++    const row = sheet ? `${SHEET_ROW} cursor-pointer bg-transparent text-[color:var(--fg)] disabled:opacity-50` : MENU_ITEM;
++    return (
++      <div role="menu" aria-label={recommendationsCopy.auto.groupCount(String(count))} className="flex flex-col">
++        <button role="menuitem" type="button" disabled={busy} className={row}
++          aria-label={recommendationsCopy.auto.keepAllAria(String(count))} onClick={() => setConfirming(true)}>
++          {recommendationsCopy.auto.keepAll(String(count))}
++        </button>
++        {clearable > 0 && (
++          <button role="menuitem" type="button" disabled={busy} className={row}
++            aria-label={lockedCount > 0
++              ? recommendationsCopy.auto.clearAllAriaLocked(String(clearable), String(lockedCount))
++              : recommendationsCopy.auto.clearAllAria(String(clearable))}
++            onClick={() => { close(); onClear(); }}>
++            {recommendationsCopy.auto.clearAll(String(clearable))}
++          </button>
++        )}
++      </div>
++    );
++  };
++
++  return (
++    <span className="relative inline-flex">
++      <button
++        ref={triggerRef}
++        type="button"
++        aria-haspopup={wide ? "menu" : "dialog"}
++        aria-expanded={open}
++        aria-controls={open ? panelId : undefined}
++        disabled={busy}
++        onClick={() => (open ? close() : setOpen(true))}
++        className={`${BULK_BUTTON_CLASS} inline-flex items-center gap-[8px] ${open ? "!border-[color:var(--fg-muted)]" : ""}`}
++      >
++        {recommendationsCopy.auto.groupCount(String(count))}
++        <Chevron open={open} />
++      </button>
++      {open && wide && (
++        <div id={panelId} style={{ width: confirming ? 300 : 200 }}
++          className={`absolute left-0 top-full mt-[6px] flex flex-col ${ANCHORED_PANEL_CLASS}`}>
++          {confirming ? question(false) : rows(false)}
++        </div>
++      )}
++      {open && !wide && (
++        <DeckMenuSheet panelId={panelId} headId={headId}
++          deckName={recommendationsCopy.auto.groupCount(String(count))} commanderName={deckName}
++          step={null} busy={busy} onClose={close} onBackStep={() => { if (confirming) { setConfirming(false); return true; } return false; }}
++          returnFocusRef={triggerRef} mode={confirming ? "ask" : "rows"}>
++          {confirming ? question(true) : rows(true)}
++        </DeckMenuSheet>
++      )}
++    </span>
++  );
++}
+diff --git a/src/components/decks/decklist.tsx b/src/components/decks/decklist.tsx
+index f7d884bd..58a143bf 100644
+--- a/src/components/decks/decklist.tsx
++++ b/src/components/decks/decklist.tsx
+@@ -1322,10 +1322,17 @@ export function Decklist({
+             tiles carry the mark now — a 2px accent edge on the caption, and the
+             draft's figure in the count's position — so the caption describes
+             something the reader can find on either view. */}
+-        {markedPendingCount > 0 && (
+-          <p className="m-0 mb-[8px] font-mono text-[10px] text-[color:var(--fg-faint)]">
+-            {deckVersioningCopy.pending.changeListCaption(markedPendingCount)}
+-          </p>
++        {(markedPendingCount > 0 || draftNote) && (
++          // R4: the draft note leaves the toolbar for this line at every width, so vN is always on screen
++          // beside the caption that explains the rule (phone wraps it under).
++          <div className="mb-[8px] flex flex-wrap items-baseline justify-between gap-x-[16px] gap-y-[4px]">
++            {markedPendingCount > 0 && (
++              <p className="m-0 font-mono text-[10px] text-[color:var(--fg-faint)]">
++                {deckVersioningCopy.pending.changeListCaption(markedPendingCount)}
++              </p>
++            )}
++            {draftNote && <span className="font-mono text-[11.5px] text-fg-locked">{draftNote}</span>}
++          </div>
+         )}
+         {groups.map(([label, groupCards]) => {
+           // Omitted at zero rather than printed as `0 changed in this draft`: a
+diff --git a/src/components/decks/group-toggle.tsx b/src/components/decks/group-toggle.tsx
+index b4e68ae3..82a2de3f 100644
+--- a/src/components/decks/group-toggle.tsx
++++ b/src/components/decks/group-toggle.tsx
+@@ -5,7 +5,7 @@
+ // §Decklist Group Toggle (design table).
+ 
+ import { useState, type ReactNode } from "react";
+-import { BULK_BUTTON_BASE, ClearAutoButton } from "./clear-auto";
++import { AutoMenu, BULK_BUTTON_BASE } from "./clear-auto";
+ import { LockMark } from "./lock-mark";
+ import { lockedCardsCopy } from "../../lib/copy/locked-cards";
+ import { FilterPanel } from "../ui/filter-panel";
+@@ -163,17 +163,11 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
+  * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
+  *  - ≥ 1320: one line, draft note included (as shipped).
+  *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
+- *  - 710–1179: two lines (R2 moved the floor from 880: the tab well, 325px with the shipped counts, and the reading cluster share line 1 from a bar between 701 and 709; the handoff's 692 assumed a 311px well; there is no lower-bound class, the wrap is natural). Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
+- *  - 654–709 (768–823 windows, toolbar addendum R2): the same rule, three lines. The reading cluster no longer fits
+- *    beside the well and wraps under it; the act cluster stays on the last line. While Keep all asks, the note stands
+- *    down with Lock cards (addendum F3) under a 700px bar, so the question keeps its margin at the 654 floor.
+- *  - < 768 window: the phone's own rows (unchanged).
++ *  - 880–1179: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
++ *  - < 880 (the md floor, 768 window): main's own wrap. The tab well and reading cluster need about 690px for one
++ *    line, so the two-line layout cannot hold there and is not applied; the floor keeps 768 no worse than before.
+  * Every class is `md:`-scoped: the phone keeps its own rows.
+  */
+-const DRAFT_NOTE_STEPS_OUT = "md:@min-[1180px]/deckbar:@max-[1320px]/deckbar:hidden";
+-const ACT_OWN_LINE = "md:@max-[1180px]/deckbar:order-last md:@max-[1180px]/deckbar:basis-full ";
+-const HAIRLINE_ONE_LINE = "md:@max-[1180px]/deckbar:hidden";
+-const NOTE_WHILE_ASKING = "md:@max-[700px]/deckbar:hidden";
+ 
+ export function GroupToggle({
+   allCount,
+@@ -212,7 +206,6 @@ export function GroupToggle({
+   const wide = useIsDesktop();
+   // Keep all's question replaces the bulk pair, and Lock cards stands down with it (addendum F3):
+   // a mode that changes every row's ✕ has no business beside an unanswered question about them.
+-  const [keepAsking, setKeepAsking] = useState(false);
+   // The To buy box's `Change the $N mark` link opens the limit editor under the box.
+   const [limitOpen, setLimitOpen] = useState(false);
+   // The tokens joined to this deck, for the buy box alone: the pill, the counts and the status stay the cards'.
+@@ -230,7 +223,7 @@ export function GroupToggle({
+   // against the other clusters; from `md:` every `order` resets and the row reads as before.
+   const phoneRows = Boolean(stats || notes);
+   const phoneRow2 = autoCount > 0 || lockAvailable || filter === "all";
+-  const actCluster = lockAvailable || Boolean(draftNote) || autoCount > 0;
++  const actCluster = lockAvailable || autoCount > 0;
+   return (
+     /* Toggle bar container: mobile p=9px 16px | desktop p=14px 26px 10px.
+        The strip sits INSIDE this container, above the bottom border, so the
+@@ -248,40 +241,7 @@ export function GroupToggle({
+             then, behind a hairline, Stats and Notes when the caller passes them. Shopping keeps its warm ink selected or not (the accent tone). Full width at
+             phone with the segments sharing it when the toolbar takes its explicit phone rows; content width
+             otherwise, and from `md:` either way. */}
+-          <SegmentedSwitch
+-            kind="tabs"
+-            ariaLabel={deckStatsCopy.segment.groupAria}
+-            tone="accent"
+-            fill={phoneRows}
+-            data={{ "data-toolbar-group": "" }}
+-            ids={panels ? DECK_BAR_IDS : undefined}
+-            value={statsOpen ? "stats" : notesOpen ? "notes" : filter}
+-            onChange={(v) => {
+-              if (v === "stats") stats?.onChange(true);
+-              else if (v === "notes") notes?.onChange(true);
+-              else onFilterChange(v);
+-            }}
+-            segments={[
+-              { value: "all", label: deckStatsCopy.segment.all, count: <span className="font-mono text-[11.5px]">{allCount}</span> },
+-              {
+-                value: "shopping",
+-                label: deckStatsCopy.segment.shopping,
+-                count: <span className="font-mono text-[11.5px]">{shoppingCount}</span>,
+-                ink: "var(--warning)",
+-                data: { "data-shopping-filter": "" },
+-              },
+-              ...(stats ? [{ value: "stats" as const, label: deckStatsCopy.segment.stats, ariaLabel: deckStatsCopy.segment.aria, divideBefore: true }] : []),
+-              ...(notes
+-                ? [{
+-                    value: "notes" as const,
+-                    label: deckNotesCopy.head.segment,
+-                    ariaLabel: notes.count > 0 ? deckNotesCopy.head.segmentAria(String(notes.count)) : deckNotesCopy.head.segmentAriaNone,
+-                    count: notes.count > 0 ? <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{notes.count}</span> : undefined,
+-                    divideBefore: !stats,
+-                  }]
+-                : []),
+-            ]}
+-          />
++          {/* R4: the All · Shopping · Stats · Notes switch lives in the tab bar (`DeckSwitch` in BuilderTabs), not here. */}
+ 
+         {statsOpen && (
+           <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto md:ml-auto">
+@@ -306,8 +266,6 @@ export function GroupToggle({
+             a flex item, so the row's `gap-[7px]` would reserve 7px on each side
+             of it — a 14px hole between the pills and the cluster, and one more
+             item for the wrap to reason about. */}
+-        <span className="hidden md:block md:flex-1" aria-hidden />
+-        {phoneRows && <span className="order-1 h-0 basis-full md:hidden" aria-hidden />}
+ 
+         {/* The auto-lifecycle cluster — Keep all, Clear all auto.
+             Absent at zero, disabled only while one of its own writes runs. Not
+@@ -337,19 +295,15 @@ export function GroupToggle({
+                wrapper whose children all declined to render at this width. */
+             className={`flex-none flex-wrap items-center gap-[8px] empty:hidden ${
+               phoneRows ? "order-2 md:order-none " : ""
+-            }${ACT_OWN_LINE}${
++            }${
+               // `flex` whenever Lock cards renders: it is a phone control too.
+               autoCount > 0 || lockAvailable ? "flex" : "hidden md:flex"
+             }`}
+           >
+-        {draftNote && (
+-          <span className={`font-mono text-[11.5px] text-fg-locked hidden md:inline ${DRAFT_NOTE_STEPS_OUT}${keepAsking ? ` ${NOTE_WHILE_ASKING}` : ""}`}>
+-            {draftNote}
+-          </span>
+-        )}
+ 
+         {autoControls && (
+-          <ClearAutoButton
++          <AutoMenu
++            deckName=""
+             count={autoCount}
+             onClear={autoControls.onClear}
+             pending={sweepPending}
+@@ -357,7 +311,6 @@ export function GroupToggle({
+             keepAllPending={keepAllPending}
+             lockedCount={lockedAutoCount}
+             lockMode={lockMode}
+-            onConfirmingChange={setKeepAsking}
+           />
+         )}
+ 
+@@ -366,7 +319,7 @@ export function GroupToggle({
+             `Done` keeps the box `Lock cards` drew. No `aria-label` and no `aria-pressed`
+             (audit T6): the name is the visible label, and entering and leaving the mode are
+             said in the builder's live region. */}
+-        {lockAvailable && !keepAsking && (
++        {lockAvailable && (
+           <LockModeButton lockMode={lockMode} onToggle={() => onLockModeChange(!lockMode)} />
+         )}
+           </span>
+@@ -388,12 +341,7 @@ export function GroupToggle({
+             an empty wrapper at zero — a rule dividing nothing from something is
+             just a stray mark and a 10px gap. And nothing at phone either, where
+             there is no room for it. */}
+-        {actCluster && (
+-          <span
+-            aria-hidden
+-            className={`hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)] ${HAIRLINE_ONE_LINE}`}
+-          />
+-        )}
++        <span className="hidden md:block md:flex-1" aria-hidden />
+         {/* A `div`, not a `span`: this cluster holds `FilterPanel`, whose root
+             is a block element, and `<span><div/></span>` is invalid markup that
+             React warns about at runtime. */}

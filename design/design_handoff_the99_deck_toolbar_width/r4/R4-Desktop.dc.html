@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>11 · Desktop, 1440 down to 768</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1560px;min-height:3300px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">11 · Desktop, 1440 down to 768</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Fixture as before: twelve auto cards, a draft at v10 with one change, Lock cards available, All. Every frame is the real page with the proposal applied.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Today vs this round at 768</h2>
+<div style="display:flex;flex-direction:column;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:768px;flex:none">
+<img src="art/b2-768.jpg" alt="Today (main, R2 as built in #3681) · three lines, 133 px" style="width:768px;height:375px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">Today</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today (main, R2 as built in #3681) · three lines, 133 px</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The tab well, then the note and the act cluster, then the reading cluster. When the toolbar scrolls under the tab bar, the bar copies the well and overflows (R3).</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:768px;flex:none">
+<img src="art/r6-768.jpg" alt="This round · one toolbar line, switch in the tab bar" style="width:768px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">This round · one toolbar line, switch in the tab bar</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The switch sits in the tab bar on its own row under the tabs (it doesn’t fit beside them at this width). The toolbar is two clusters on one 40 px line: 12 auto ▾ and Lock cards left, By type, sort and the view well right. The draft note is on the caption line.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Wider</h2>
+<div style="display:flex;flex-direction:column;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1024px;flex:none">
+<img src="art/r4-1024.jpg" alt="1024 · one line, 314 px spare" style="width:1024px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1024 · one line, 314 px spare</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Same two clusters, same line. The bar is one row: tabs left, switch right.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px;flex:none">
+<img src="art/r4-1300.jpg" alt="1300 · one line" style="width:1300px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1300 · one line</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The width R1 started from. Nothing steps out, nothing wraps.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1440px;flex:none">
+<img src="art/r4-1440.jpg" alt="1440" style="width:1440px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1440</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></p>
+</figcaption></figure></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1560,"height":3300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

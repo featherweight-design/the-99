@@ -1,0 +1,28 @@
+import { app, done, G, CARDS, DECK } from "./fx";
+import { shellFor } from "./deckshell";
+const autoDeck = { ...DECK, cards: CARDS.map((c: any, i: number) => ({ ...c, auto: i < 12 && c.quantity === 1 })) };
+const NOTE = "1 of these differs from v10";
+const V = (n: number) => ({ id: "v" + n, number: n, committedAt: new Date("2026-11-" + (10 + n) + "T12:00:00Z"), note: null, commanderOracleId: "ghalta", partnerOracleId: null,
+  commanderSince: new Date("2026-09-01"), partnerSince: null, cardCount: 99, adds: 2, removes: 1, manaValue: 3.1, gamesHeld: 1, commanderName: "Ghalta, Primal Hunger", partnerName: null });
+const VERSIONS = [V(10), V(9)];
+const TOP = "(()=>{const e=document.querySelector(\"[data-deck-tabs-bar]\");window.scrollTo(0,e.getBoundingClientRect().top+scrollY)})()";
+const DOWN = "(()=>{const e=document.querySelector(\"[data-deck-tabs-bar]\");window.scrollTo(0,e.getBoundingClientRect().top+scrollY+560)})()";
+const set = (o: any) => () => { G.__DRAFT = o.note ?? null; G.__PC = o.note ? new Map([["o-polyraptor", { kind: "add" }]]) : null; G.__ASK = !!o.ask; G.__LOCK = !!o.lock; G.__PINNED = false; G.__AUTOMENU = !!o.menu; G.__EAGER = !!o.eager; G.__AWAY = !!o.away;
+  return shellFor({ deck: autoDeck, versions: VERSIONS, initialBody: o.body ?? null, initialView: o.view ?? "deck" }); };
+for (const w of [1440, 1300, 1024, 880, 768]) app(`R4-${w}`, "desk", "/decks/d1", set({ note: NOTE }), { vh: 600, w, js: TOP } as any);
+app(`R4-768-down`, "desk", "/decks/d1", set({ note: NOTE }), { vh: 600, w: 768, js: DOWN } as any);
+app(`R4-1300-down`, "desk", "/decks/d1", set({ note: NOTE }), { vh: 600, w: 1300, js: DOWN } as any);
+app(`R4-1024-menu`, "desk", "/decks/d1", set({ note: NOTE, menu: true }), { vh: 600, w: 1024, js: TOP } as any);
+app(`R4-1024-ask`, "desk", "/decks/d1", set({ note: NOTE, ask: true }), { vh: 600, w: 1024, js: TOP } as any);
+app(`R4-1024-lock`, "desk", "/decks/d1", set({ note: NOTE, lock: true }), { vh: 600, w: 1024, js: TOP } as any);
+app(`R4-1024-shop`, "desk", "/decks/d1", set({ note: NOTE, body: "shopping" }), { vh: 600, w: 1024, js: TOP } as any);
+for (const w of [767, 640, 390]) app(`R4-${w}`, "phone", "/decks/d1", set({ note: NOTE }), { vh: 760, w, js: TOP } as any);
+app(`R4-390-sheet`, "phone", "/decks/d1", set({ note: NOTE, menu: true, eager: true }), { vh: 760, w: 390, js: TOP } as any);
+app(`R4-390-ask`, "phone", "/decks/d1", set({ note: NOTE, ask: true, eager: true }), { vh: 760, w: 390, js: TOP } as any);
+app(`R4-390-lock`, "phone", "/decks/d1", set({ note: NOTE, lock: true }), { vh: 760, w: 390, js: TOP } as any);
+for (const w of [1024, 960, 880, 768]) app(`R5-${w}`, "desk", "/decks/d1", set({ note: NOTE }), { vh: 600, w, js: TOP } as any);
+const PDOWN = "(()=>{const e=document.querySelector(\"[data-deck-tabs-bar]\");window.scrollTo(0,e.getBoundingClientRect().top+scrollY+700)})()";
+app(`R5-390-away`, "phone", "/decks/d1", set({ note: NOTE, away: true }), { vh: 844, w: 390, js: PDOWN } as any);
+app(`R5-390-up`, "phone", "/decks/d1", set({ note: NOTE }), { vh: 844, w: 390, js: PDOWN } as any);
+for (const w of [1024, 880, 830, 820, 768]) app(`R6-${w}`, "desk", "/decks/d1", set({ note: NOTE }), { vh: 600, w, js: TOP } as any);
+done();
