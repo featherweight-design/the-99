@@ -25,7 +25,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../src/db";
 import { confirmTrade, snapshotRoundQuery, undoTradeConfirm } from "../src/lib/social/trade-confirm";
 import { markTraded } from "../src/lib/social/trades";
-import { loadTradeHistory } from "../src/lib/social/request-history";
+import { loadTradeHistory } from "../src/lib/social/trade-reads";
 
 requireEnv(["DATABASE_URL"]);
 const run = Date.now();
@@ -101,7 +101,7 @@ async function main() {
     // 8. history for both sides, a stranger sees none
     const hp = await loadTradeHistory(P);
     const hx = await loadTradeHistory(X);
-    check(hp.entries.some((e) => e.id === tid && e.confirmed) && hx.entries.length === 0, "Trades history: both parties read it, a stranger does not", { p: hp.entries.length, x: hx.entries.length });
+    check(hp.rows.some((e) => e.id === tid && e.confirmed) && hx.rows.length === 0, "Trades history: both parties read it, a stranger does not", { p: hp.rows.length, x: hx.rows.length });
 
     // 5. undo
     const u1 = await undoTradeConfirm(P, tid);

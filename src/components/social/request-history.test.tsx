@@ -8,7 +8,8 @@ import { spareCopy } from "../../lib/copy/social";
 import type { HistoryEntry } from "../../lib/social/request-history";
 
 const more = vi.hoisted(() => vi.fn());
-vi.mock("../../app/friends/request-history-actions", () => ({ loadMoreHistoryAction: more }));
+const moreTrades = vi.hoisted(() => vi.fn());
+vi.mock("../../app/friends/request-history-actions", () => ({ loadMoreHistoryAction: more, loadMoreTradesAction: moreTrades }));
 vi.mock("../cards/card-detail-context", () => ({
   CardDetailTrigger: ({ oracleId, children, className }: { oracleId: string; children: React.ReactNode; className?: string }) => (
     <button type="button" data-oracle={oracleId} className={className}>{children}</button>
@@ -35,11 +36,11 @@ const entry = (n: number, over: Partial<HistoryEntry> = {}): HistoryEntry => ({
   createdAt: new Date("2026-11-10T00:00:00Z"), endedAt: new Date("2026-11-12T00:00:00Z"), offer: false, ...over,
 });
 const side = (entries: HistoryEntry[], next: { createdAt: string; id: string } | null = null) => ({ entries, next });
-const view = (asked = side([]), ofYou = side([]), hidden = 0, trades: TradeListRow[] = []) =>
-  render(<RequestHistory asked={asked} ofYou={ofYou} trades={trades} hiddenCount={hidden} nowMs={NOW} />);
+const view = (asked = side([]), ofYou = side([]), hidden = 0, trades: TradeListRow[] = [], next: { createdAt: string; id: string } | null = null) =>
+  render(<RequestHistory asked={asked} ofYou={ofYou} trades={{ rows: trades, next }} hiddenCount={hidden} nowMs={NOW} />);
 const tradeRow = (id: string) => ({ id, friend: { publicId: `f-${id}` }, row: { waitsOnYou: false } }) as unknown as TradeListRow;
 
-beforeEach(() => more.mockReset());
+beforeEach(() => { more.mockReset(); moreTrades.mockReset(); });
 afterEach(cleanup);
 
 describe("RequestHistory", () => {
@@ -114,7 +115,7 @@ describe("RequestHistory", () => {
   });
 
   it("opens on Of you for ?tab=ofYou, where a trade sheet's promise links", () => {
-    render(<RequestHistory asked={side([])} ofYou={side([])} trades={[]} hiddenCount={0} nowMs={NOW} initialTab="ofYou" />);
+    render(<RequestHistory asked={side([])} ofYou={side([])} trades={{ rows: [], next: null }} hiddenCount={0} nowMs={NOW} initialTab="ofYou" />);
     expect(screen.getByText(h.emptyOfYou.title)).toBeTruthy();
     expect(screen.queryByText(h.emptyAsked.title)).toBeNull();
   });
@@ -164,5 +165,20 @@ describe("RequestHistory", () => {
     view();
     fireEvent.click(screen.getByRole("tab", { name: tradeCopy.listTab }));
     expect(screen.getByText(tradeCopy.empty.listTitle)).toBeTruthy();
+  });
+
+  it("pages the Trades tab: Show older trades appends the next page once, and a failure says so and keeps the button", async () => {
+    const cursor = { createdAt: "2026-11-01T00:00:00.000000Z", id: "11111111-1111-4111-8111-111111111111" };
+    view(side([]), side([]), 0, [tradeRow("a")], cursor);
+    fireEvent.click(screen.getByRole("tab", { name: tradeCopy.listTab }));
+    moreTrades.mockRejectedValueOnce(new Error("boom"));
+    fireEvent.click(screen.getByRole("button", { name: h.olderTrades }));
+    await waitFor(() => expect(screen.getByText(h.olderTradesFailed)).toBeTruthy());
+    moreTrades.mockResolvedValueOnce({ rows: [tradeRow("a"), tradeRow("b")], next: null });
+    fireEvent.click(screen.getByRole("button", { name: h.olderTrades }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "trade b" })).toBeTruthy());
+    expect(moreTrades).toHaveBeenCalledWith(cursor);
+    expect(screen.getAllByRole("button", { name: "trade a" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: h.olderTrades })).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ import { RequestHistory } from "../../../components/social/request-history";
 import { historyCopy } from "../../../lib/copy/request-history";
 import { hiddenHistoryCount, loadRequestHistory } from "../../../lib/social/request-history";
 import { TradeSheetHost } from "../../../components/social/trade-sheet-host";
-import { loadTradeRows } from "../../../lib/social/trade-reads";
+import { loadTradeHistory } from "../../../lib/social/trade-reads";
 
 export const metadata: Metadata = { title: historyCopy.title };
 
@@ -23,11 +23,11 @@ export default async function RequestHistoryPage({ searchParams }: { searchParam
     loadRequestHistory(userId, "asked", null, now),
     loadRequestHistory(userId, "received", null, now),
     hiddenHistoryCount(userId),
-    loadTradeRows(userId, {}, now),
+    loadTradeHistory(userId, null, now),
   ]);
   return (
     <CardDetailProvider>
-      <ZoneProvider zone={await resolveZone()}><TradeSheetHost><RequestHistory key={initialTab} initialTab={initialTab} asked={asked} ofYou={ofYou} trades={trades.rows} hiddenCount={hidden} nowMs={now.getTime()} /></TradeSheetHost></ZoneProvider>
+      <ZoneProvider zone={await resolveZone()}><TradeSheetHost><RequestHistory key={initialTab} initialTab={initialTab} asked={asked} ofYou={ofYou} trades={trades} hiddenCount={hidden} nowMs={now.getTime()} /></TradeSheetHost></ZoneProvider>
     </CardDetailProvider>
   );
 }

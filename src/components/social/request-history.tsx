@@ -10,7 +10,7 @@ import { BandTitle } from "../decks/deck-box";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { PendingReporter } from "../shell/pending-reporter";
-import { loadMoreHistoryAction } from "../../app/friends/request-history-actions";
+import { loadMoreHistoryAction, loadMoreTradesAction } from "../../app/friends/request-history-actions";
 import { historyCopy as h } from "../../lib/copy/request-history";
 import { PersonInitials, PersonText, type PersonParts } from "../../lib/person-name";
 import { wall } from "../../lib/time/zoned";
@@ -132,7 +132,7 @@ function Rows({ entries, tab, nowMs }: { entries: readonly HistoryEntry[]; tab: 
 type Side = { entries: HistoryEntry[]; next: HistoryCursor | null };
 
 export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initialTab = "asked" }: {
-  asked: Side; ofYou: Side; trades: TradeListRow[]; hiddenCount: number; nowMs: number;
+  asked: Side; ofYou: Side; trades: { rows: TradeListRow[]; next: HistoryCursor | null }; hiddenCount: number; nowMs: number;
   /** `?tab=ofYou`: a promise's Open › in the trade sheet lands on the Yes it names (addendum-promised C4). */
   initialTab?: HistoryTab;
 }) {
@@ -144,6 +144,36 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
   const [loading, setLoading] = useState<Record<HistoryTab, boolean>>({ asked: false, ofYou: false });
   const [, startLoading] = useTransition();
   const side = sides[tab];
+  // Only the pages pressed in live in state; the first page is the prop, so a refresh after a confirm or a clear redraws it.
+  const [olderPage, setOlderPage] = useState<{ rows: TradeListRow[]; next: HistoryCursor | null } | null>(null);
+  const tradePage = {
+    rows: [...trades.rows, ...(olderPage?.rows ?? []).filter((x) => !trades.rows.some((t) => t.id === x.id))],
+    next: olderPage ? olderPage.next : trades.next,
+  };
+  const [tradesFailed, setTradesFailed] = useState(false);
+  const [tradesLoading, setTradesLoading] = useState(false);
+
+  function olderTrades() {
+    const cursor = tradePage.next;
+    if (cursor === null || tradesLoading) return;
+    setTradesFailed(false);
+    setTradesLoading(true);
+    startLoading(async () => {
+      const page = await loadMoreTradesAction(cursor).catch((e) => {
+        captureClientError("requests.history-more-trades", e);
+        return null;
+      });
+      setTradesLoading(false);
+      if (page === null) {
+        setTradesFailed(true);
+        return;
+      }
+      setOlderPage((now) => {
+        const have = new Set((now?.rows ?? []).map((x) => x.id));
+        return { rows: [...(now?.rows ?? []), ...page.rows.filter((x) => !have.has(x.id))], next: page.next };
+      });
+    });
+  }
 
   function older() {
     const cursor = side.next;
@@ -193,12 +223,28 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
       </div>
       <div role="tabpanel" id={`rh-panel-${view}`} aria-labelledby={`rh-tab-${view}`}>
       {view === "trades" ? (
-        trades.length === 0 ? (
+        tradePage.rows.length === 0 ? (
           <div className={`${PANEL} mt-[18px]!`}>
             <PanelEmpty size="lg" title={tradeCopy.empty.listTitle} body={tradeCopy.empty.listBody} />
           </div>
         ) : (
-          <div className={`${PANEL} mt-[18px]!`} data-testid="rh-trades"><HistoryTradeRows rows={trades} nowMs={nowMs} /></div>
+          <>
+            <div className={`${PANEL} mt-[18px]!`} data-testid="rh-trades"><HistoryTradeRows rows={tradePage.rows} nowMs={nowMs} /></div>
+            {tradePage.next !== null && (
+              <div className="mt-[14px] flex flex-col items-center gap-[8px]">
+                <button
+                  type="button"
+                  onClick={olderTrades}
+                  disabled={tradesLoading}
+                  data-testid="rh-older-trades"
+                  className="flex min-h-[44px] cursor-pointer items-center rounded-[8px] bg-transparent px-[16px] font-sans text-[13px] font-medium text-[color:var(--fg)] [border:1px_solid_var(--border)] md:min-h-[36px]"
+                >
+                  {h.olderTrades}
+                </button>
+                {tradesFailed && <p role="status" className="m-0 text-[13px] text-[color:var(--warning)]">{h.olderTradesFailed}</p>}
+              </div>
+            )}
+          </>
         )
       ) : side.entries.length === 0 ? (
         <div className={`${PANEL} mt-[18px]!`}>
@@ -233,7 +279,7 @@ function HistoryTradeRows({ rows, nowMs }: { rows: TradeListRow[]; nowMs: number
   const host = useTradeSheet();
   const zone = useZone();
   return (
-    <TradeRows rows={rows} now={new Date(nowMs)} timeZone={zone ?? "UTC"}
+    <TradeRows rows={rows} record now={new Date(nowMs)} timeZone={zone ?? "UTC"}
       onOpen={(id) => {
         const row = rows.find((r) => r.id === id);
         if (row) host?.open(row.friend.publicId, { kind: "trade", id }, `trade:${id}`);

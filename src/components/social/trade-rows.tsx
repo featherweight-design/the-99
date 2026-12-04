@@ -99,13 +99,15 @@ export function TradePicture({ theirs, yours, friend, className = "" }: {
 }
 
 /**
- * The rows, as `loadTradesWith` sorted them. `onOpen` opens a trade's sheet; Mark traded and ✕ write in place, then
+ * The rows, in the order given (the Friends lists sort them with `compareRows`; Request history arrives newest first). `onOpen` opens a trade's sheet; Mark traded and ✕ write in place, then
  * refresh the page, and a refusal draws the shared toast with the row unchanged.
  */
-export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
+export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = false }: {
   rows: readonly TradeListRow[]; now: Date; timeZone?: string; onOpen: (id: string, from: HTMLElement) => void;
   /** Friends pages only (C9): a Traded row folds to one line three days on. Request history keeps every row full. */
   fold?: boolean;
+  /** Request history (C11): the record of every trade, so no row carries ✕ (it dismisses from the Friends pages only). */
+  record?: boolean;
 }) {
   const router = useRouter();
   const toast = useSpareToast();
@@ -141,10 +143,11 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
             return <FoldedRow key={r.id} r={r} day={tradeDay(r.tradedAt ?? r.at, timeZone)} busy={busy !== null} onClear={() => void write(r.id, clearTradeAction)} onUpdate={confirm ? () => update(r) : null} />;
           }
           const x = rowText(r, now, timeZone);
+          const dismiss = x.clear && !record;
           return (
             <li key={r.id} data-testid="trade-row" data-row-state={r.row.state} className={ROW}>
               <TradePicture theirs={r.theirImage} yours={r.yourImage} friend={r.friend} className="row-span-2 self-start md:row-span-1 md:self-center" />
-              <div className={`flex min-w-0 flex-col gap-[3px] ${x.clear ? "pr-[30px] md:pr-[34px]" : ""}`}>
+              <div className={`flex min-w-0 flex-col gap-[3px] ${dismiss ? "pr-[30px] md:pr-[34px]" : ""}`}>
                 <p className="m-0 flex min-w-0 items-center gap-[7px]">
                   {/* Boards L1 and RH: the diamond marks an offer to answer (Trade offer, Countered) alone; the other rows that wait
                       on the reader sort first and carry their own kicker ink. */}
@@ -155,7 +158,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
                 <p className="m-0 text-[14px] font-semibold leading-[1.35] text-[color:var(--fg)] [overflow-wrap:anywhere]"><PersonText text={x.title} /></p>
                 <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [overflow-wrap:anywhere]"><PersonText text={x.line} /></p>
               </div>
-              {x.clear ? (
+              {dismiss ? (
                 <span className="absolute right-[4px] top-[6px]">
                   <DismissButton title={x.title} label={t.row.clearAria} margin="" disabled={busy !== null} onPress={() => void write(r.id, clearTradeAction)} />
                 </span>
