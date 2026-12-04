@@ -7,6 +7,8 @@ import type { ProvenanceForm } from "../../lib/decks/price";
 import { StoreProvider } from "../stores/store-provider";
 import { storeCopy } from "../../lib/copy/store";
 import { STORE_INFO } from "../../lib/stores/info";
+import { SwapToolsProvider } from "../../lib/swaps/context";
+import { swapToolsCopy } from "../../lib/copy/swap-tools";
 
 const fresh: ProvenanceForm = { behind: false, when: "Monday" };
 const behind: ProvenanceForm = { behind: true, when: "12 August" };
@@ -280,5 +282,55 @@ describe("stripDate: when the To buy box is drawn", () => {
   });
   it("returns null when there is nothing to shop for", () => {
     expect(stripDate({ totalCents: 0, pricedCopies: 0, totalCopies: 0 }, fresh, null, null, null)).toBeNull();
+  });
+});
+
+describe("PriceStrip price limit cell (8.4)", () => {
+  const drawLimit = (storedLimitCents: number | null, overCount: number, limitOpen = false) =>
+    render(
+      <SwapToolsProvider deckId="deck-1" deckName="Test deck" storedLimitCents={storedLimitCents}>
+        <PriceStrip
+          summary={{ totalCents: 1240, pricedCopies: 3, totalCopies: 3 }}
+          provenance={fresh}
+          shoppingCards={list}
+          overCount={overCount}
+          limitOpen={limitOpen}
+          onToggleLimit={() => {}}
+        />
+      </SwapToolsProvider>,
+    );
+
+  it("labels the middle cell Price limit and draws the limit as a pressable figure", () => {
+    drawLimit(null, 2);
+    const box = screen.getByRole("region", { name: new RegExp(priceCopy.strip.box.title) });
+    expect(box).toHaveTextContent(priceCopy.strip.box.limit);
+    const press = screen.getByRole("button", { name: priceCopy.strip.box.limitAria("$10") });
+    expect(press).toHaveTextContent("$10");
+    expect(press).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("puts the default chip and the count over on the note line", () => {
+    const { container } = drawLimit(null, 2);
+    expect(container.textContent).toContain(`${swapToolsCopy.limit.defaultChip} · ${priceCopy.strip.box.overNote(2)}`);
+  });
+
+  it("drops the default chip on a deck with its own limit", () => {
+    const { container } = drawLimit(2500, 1);
+    expect(container.textContent).toContain(priceCopy.strip.box.overNote(1));
+    expect(container.textContent).not.toContain(swapToolsCopy.limit.defaultChip);
+    expect(screen.getByRole("button", { name: priceCopy.strip.box.limitAria("$25") })).toBeTruthy();
+  });
+
+  it("opens the editor in place of the figure while pressed", () => {
+    drawLimit(null, 2, true);
+    expect(screen.getByRole("textbox", { name: swapToolsCopy.limit.fieldAria })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: priceCopy.strip.box.limitAria("$10") })).toBeNull();
+  });
+
+  it("counts none over, one card over and N cards over", () => {
+    const { overNote } = priceCopy.strip.box;
+    expect(new Set([overNote(0), overNote(1), overNote(3)]).size).toBe(3);
+    expect(overNote(0)).not.toMatch(/\d/);
+    expect(overNote(3)).toContain("3");
   });
 });

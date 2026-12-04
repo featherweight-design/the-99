@@ -71,7 +71,7 @@ describe("the limit editor under the To buy box", () => {
   const boxed = (open: boolean) =>
     render(
       <SwapToolsProvider deckId={DECK} deckName="Test deck" storedLimitCents={800}>
-        <StandInLimit shoppingCount={9} overCount={4} countInBox open={open} onClose={() => {}} />
+        <StandInLimit shoppingCount={9} overCount={4} countInBox inCell open={open} onClose={() => {}} />
       </SwapToolsProvider>,
     );
 
@@ -86,5 +86,19 @@ describe("the limit editor under the To buy box", () => {
     expect(screen.getByRole("textbox", { name: copy.limit.fieldAria })).toHaveValue("8");
     expect(screen.getByRole("button", { name: copy.limit.save })).toBeTruthy();
     expect(screen.getByRole("button", { name: copy.limit.reset("$10") })).toBeTruthy();
+  });
+
+  it("draws nothing under the box when the editor lives in the box's cell (8.4)", () => {
+    const { container } = render(
+      <SwapToolsProvider deckId={DECK} deckName="Test deck" storedLimitCents={800}>
+        <StandInLimit shoppingCount={9} overCount={4} countInBox open onClose={() => {}} />
+      </SwapToolsProvider>,
+    );
+    expect(container.querySelector('[data-testid="stand-in-limit"]')).toBeNull();
+  });
+
+  it("drops the lead sentence in the cell, where the label already names the setting", () => {
+    boxed(true);
+    expect(screen.queryByText(copy.limit.lead)).toBeNull();
   });
 });

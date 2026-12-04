@@ -11,6 +11,7 @@
 // the buy link on the left — easily missed, and a second arrangement someone
 // could drift from the phone's. It now reuses the phone's column exactly.
 
+import { StandInLimit } from "./stand-in-limit";
 import { useId } from "react";
 import { CopyLines } from "../copy-lines";
 import { priceCopy } from "../../lib/copy/price";
@@ -137,20 +138,11 @@ export function PriceStrip({
 
   const box = priceCopy.strip.box;
   const noteClass = "m-0 font-mono text-[11px] leading-[1.5]";
-  const cellClass = "flex min-w-0 flex-col gap-[5px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
+  // 8.4 R4: one column on a phone (Hugh, 2026-12-02): each cell a full-width row, so editing the mark in place never wraps the
+  // field and the box does not grow. Rows are split by a top rule there; desktop keeps its side-by-side cells.
+  const cellClass = "flex min-w-0 flex-col gap-[5px] px-[14px] py-[12px] md:py-[14px] md:px-[16px] max-md:[border-top:1px_solid_var(--border)] max-md:first:[border-top:0] md:[border-left:1px_solid_var(--border)] md:first:[border-left:0]";
   const labelClass = "font-mono text-[10px] font-medium uppercase tracking-[.12em]";
   const limitFigure = tools ? formatLimit(tools.limitCents) : null;
-  const changeMark =
-    tools && limitFigure && onToggleLimit ? (
-      <button
-        type="button"
-        aria-expanded={limitOpen}
-        onClick={onToggleLimit}
-        className="inline-flex min-h-[44px] items-center bg-transparent border-0 p-0 font-mono text-[11.5px] underline underline-offset-2 cursor-pointer text-[color:var(--fg-muted)]"
-      >
-        {box.changeMark(limitFigure)}
-      </button>
-    ) : null;
   const behindNotes = [
     ...(dated.behind ? [priceCopy.strip.behind] : []),
     // Only beside a figure: why the cart the link builds can cost more than it.
@@ -166,7 +158,7 @@ export function PriceStrip({
         title={box.title}
         count={box.count(summary.totalCopies + tokenN)}
       />
-      <div className={`grid grid-cols-2 ${tools ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+      <div className={`grid grid-cols-1 ${tools ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         <div className={cellClass}>
           <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.total}</span>
           <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>
@@ -198,15 +190,39 @@ export function PriceStrip({
           </p>
         </div>
         {tools && limitFigure ? (
+          // 8.4 (walkthrough R4, Hugh's pick C): the cell names the setting. The limit is its figure, pressable, and edits in
+          // place; the count over it is a note on the default line, like the other cells' notes. Pressed, the field takes the
+          // figure's place, so the box keeps its height.
           <div className={cellClass}>
-            <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.over(limitFigure)}</span>
-            <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>{box.overValue(overCount)}</span>
-            {tools.storedLimitCents === null ? (
-              <span className={noteClass} style={{ color: "var(--fg-faint)" }}>{swapToolsCopy.limit.defaultChip}</span>
-            ) : null}
+            <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.limit}</span>
+            {limitOpen && onToggleLimit ? (
+              <StandInLimit shoppingCount={shoppingCards.length} overCount={overCount} countInBox inCell open onClose={onToggleLimit} />
+            ) : (
+              <>
+                {onToggleLimit ? (
+                  <button
+                    type="button"
+                    aria-expanded={limitOpen}
+                    onClick={onToggleLimit}
+                    aria-label={box.limitAria(limitFigure)}
+                    className="relative inline-flex h-[32px] items-center gap-[7px] self-start rounded-[8px] px-[10px] text-[17px] font-semibold cursor-pointer text-[color:var(--fg)] bg-[color:var(--elevated)] [border:1px_solid_var(--accent)] hover:bg-[color:var(--surface)] after:absolute after:-inset-y-[6px] after:inset-x-0"
+                  >
+                    {limitFigure}<span aria-hidden className="text-[12px] text-[color:var(--accent-text)]">✎</span>
+                  </button>
+                ) : (
+                  <span className="text-[17px] font-semibold" style={{ color: "var(--fg)" }}>{limitFigure}</span>
+                )}
+                <span className={noteClass} style={{ color: "var(--fg-faint)" }}>
+                  <CopyLines
+                    lines={[...(tools.storedLimitCents === null ? [swapToolsCopy.limit.defaultChip] : []), box.overNote(overCount)]}
+                    sep=" · "
+                  />
+                </span>
+              </>
+            )}
           </div>
         ) : null}
-        <div className={`${cellClass} ${tools ? "col-span-2 md:col-span-1 max-md:[border-left:0] max-md:[border-top:1px_solid_var(--border)]" : ""}`}>
+        <div className={cellClass}>
           <span className={labelClass} style={{ color: "var(--fg-faint)" }}>{box.lastChecked}</span>
           <span className="text-[15px] font-semibold" style={{ color: "var(--fg)" }}>{dated.when}</span>
           {behindNotes.length > 0 ? <span className={noteClass} style={{ color: "var(--fg-locked)" }}><CopyLines lines={behindNotes} sep=" · " /></span> : null}
@@ -219,14 +235,12 @@ export function PriceStrip({
             {storeCopy.noCart(store)}
           </p>
           <StorePasteRow store={store} lines={shoppingCards} />
-          {changeMark}
         </DeckBoxFoot>
       ) : null}
       {buyHref ? (
         <DeckBoxFoot className="!gap-0 !py-0">
           <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-[16px]">
             <ExternalLink href={buyHref} label={exportLinkOutCopy.shopping} />
-            {changeMark}
           </div>
           {/* What the link sends, said once: cards by name and quantity, tokens by set and number. */}
           {tokens ? (

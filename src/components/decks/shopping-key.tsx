@@ -16,12 +16,13 @@ import { OVER_LIMIT_RING } from "./buy-tag";
 import { useGotIt } from "./got-it-context";
 import { useSpareKeyEntries } from "../social/spare-key-item";
 import { MarkKey, type MarkKeyEntry } from "./mark-key";
+import { StandInGlyph } from "./stand-in-glyph";
 
 /** `⇄ cheaper stand-ins`, the swap tools' item. */
 export function swapEntry(): MarkKeyEntry {
   return {
     id: "swap",
-    sample: <span className="w-[18px] text-center text-[15px] leading-none text-[color:var(--warning)]">⇄</span>,
+    sample: <span className="flex w-[18px] justify-center text-[color:var(--warning)]"><StandInGlyph className="size-[14px]" /></span>,
     word: gotItCopy.row.keySwap,
   };
 }

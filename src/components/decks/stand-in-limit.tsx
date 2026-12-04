@@ -23,6 +23,7 @@ export function StandInLimit({
   countInBox = false,
   open = false,
   onClose,
+  inCell = false,
 }: {
   shoppingCount: number;
   overCount: number;
@@ -30,6 +31,8 @@ export function StandInLimit({
   countInBox?: boolean;
   open?: boolean;
   onClose?: () => void;
+  /** 8.4 R3: drawn inside the To buy box's Price limit cell, in place of the button that opened it (Hugh, 2026-12-02: edit in place). */
+  inCell?: boolean;
 }) {
   const tools = useSwapTools();
   const [editingOwn, setEditing] = useState(false);
@@ -41,6 +44,8 @@ export function StandInLimit({
   const errorId = useId();
 
   if (!tools || shoppingCount === 0) return null;
+  // The box edits in its own Price limit cell now; the line under the box is only for a deck the box does not draw.
+  if (countInBox && !inCell) return null;
   const figure = formatLimit(tools.limitCents);
   // With the box drawing the figure, the line is the editor and nothing else, shown while the box's link has it open.
   const editing = countInBox ? open : editingOwn;
@@ -75,11 +80,11 @@ export function StandInLimit({
   return (
     <div
       data-testid="stand-in-limit"
-      className="flex flex-col gap-0 md:gap-[4px] mt-[4px] md:mt-[10px] px-[2px] pb-[2px] md:px-[4px] md:pb-0"
+      className={inCell ? "mt-[8px] flex flex-col" : "flex flex-col gap-0 md:gap-[4px] mt-[4px] md:mt-[10px] px-[2px] pb-[2px] md:px-[4px] md:pb-0"}
     >
       {countInBox && !open ? null : (
       <form onSubmit={submit} className="flex flex-wrap items-center gap-[8px] min-h-[44px] md:min-h-[30px]">
-        <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>{copy.limit.lead}</span>
+        {inCell ? null : <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>{copy.limit.lead}</span>}
         {editing ? (
           <>
             <label
