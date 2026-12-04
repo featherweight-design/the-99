@@ -246,7 +246,12 @@ export const tradeCopy = {
     youMarked: (f: Name) => personText`You marked the trade with ${f} done`,
     youMarkedLine: (f: Name) => personText`Waiting on ${f} to mark it too.`,
     traded: (f: Name) => personText`You and ${f} traded`,
-    tradedLine: (theirs: string, yours: string, day: string) => `${theirs} for ${yours} · ${day}. Your collection stays as it is.`,
+    tradedLine: (theirs: string, yours: string, day: string) => `${theirs} for ${yours} · ${day}. Your collection is updated.`,
+    updateLine: "Update your collection to match.",
+    /** A Traded row three days on (C9): one line. */
+    folded: (f: Name) => personText`Traded with ${f}`,
+    updateFolded: "Update collection ›",
+    pair: (theirs: string, yours: string) => `${theirs} for ${yours}`,
     declined: (f: Name) => personText`${f} declined your trade`,
     declinedYou: (f: Name) => personText`You declined ${f}’s trade`,
     withdrawn: (f: Name) => personText`${f} withdrew the trade`,

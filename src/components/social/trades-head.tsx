@@ -28,7 +28,7 @@ export function TradesHead({ friend, rows, held, now, timeZone, onOpen, onPropos
         title={<PersonText text={t.liveTitle(friend)} />}
         aside={live > 0 ? <span className="font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{t.openCount(live)}</span> : undefined}
       />
-      <TradeRows rows={rows} now={now} timeZone={timeZone} onOpen={onOpen} />
+      <TradeRows fold rows={rows} now={now} timeZone={timeZone} onOpen={onOpen} />
       <DeckBoxFoot>
         <div className="flex flex-col gap-[8px] md:flex-row md:items-center md:justify-end md:gap-[14px]">
           {held ? <span data-testid="trades-cap" className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:order-first md:mr-auto">{t.capLine}</span> : null}

@@ -10,6 +10,7 @@ import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../..
 import { cardList, tradeCopy as t } from "../../lib/copy/trades";
 import { feedAge } from "../../lib/feed/age";
 import { tradeDay } from "../../lib/social/when";
+import { tradeFolded } from "../../lib/social/trade-rules";
 import { useTradeConfirm } from "./trade-confirm";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import type { OtherSide } from "../../lib/social/spare-requests";
@@ -22,7 +23,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useSpareToast } from "./spare-answer";
 
 type Ink = "accent" | "success" | "faint" | "warning";
-type Press = { label: string; kind: "open" | "mark" } | null;
+type Press = { label: string; kind: "open" | "mark" | "update" } | null;
 type RowText = { kind: string | PersonParts; ink: Ink; title: string | PersonParts; line: string | PersonParts; press: Press; clear: boolean };
 
 const ROW = "relative grid grid-cols-[46px_minmax(0,1fr)] gap-x-[12px] px-[14px] py-[12px] md:grid-cols-[46px_minmax(0,1fr)_auto] md:items-center md:gap-x-[14px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]";
@@ -58,7 +59,10 @@ export function rowText(r: TradeListRow, now: Date, timeZone?: string): RowText 
     case "youMarked":
       return { kind: k.youMarked, ink: "success", title: t.row.youMarked(f), line: t.row.youMarkedLine(f), press: open(t.row.open), clear: false };
     case "traded":
-      return { kind: k.traded, ink: "success", title: t.row.traded(f), line: t.row.tradedLine(theirs, yours, tradeDay(r.at, timeZone)), press: null, clear: true };
+      // C7/C8: before the reader confirms the row waits on them (Update collection, no ✕); after, the line says it is done and ✕ clears it.
+      return r.confirmed
+        ? { kind: k.traded, ink: "success", title: t.row.traded(f), line: t.row.tradedLine(theirs, yours, tradeDay(r.tradedAt ?? r.at, timeZone)), press: null, clear: true }
+        : { kind: k.traded, ink: "success", title: t.row.traded(f), line: t.row.updateLine, press: { label: t.confirm.update, kind: "update" }, clear: false };
     case "declined":
       return { kind: k.declined, ink: "faint", title: r.row.byYou ? t.row.declinedYou(f) : t.row.declined(f), line: t.row.nothingElse, press: null, clear: true };
     case "withdrawn":
@@ -98,8 +102,10 @@ export function TradePicture({ theirs, yours, friend, className = "" }: {
  * The rows, as `loadTradesWith` sorted them. `onOpen` opens a trade's sheet; Mark traded and ✕ write in place, then
  * refresh the page, and a refusal draws the shared toast with the row unchanged.
  */
-export function TradeRows({ rows, now, timeZone, onOpen }: {
+export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
   rows: readonly TradeListRow[]; now: Date; timeZone?: string; onOpen: (id: string, from: HTMLElement) => void;
+  /** Friends pages only (C9): a Traded row folds to one line three days on. Request history keeps every row full. */
+  fold?: boolean;
 }) {
   const router = useRouter();
   const toast = useSpareToast();
@@ -124,10 +130,16 @@ export function TradeRows({ rows, now, timeZone, onOpen }: {
       setBusy(null);
     }
   }
+  const update = (r: TradeListRow) => {
+    if (confirm) confirm.open({ tradeId: r.id, friend: r.friend.displayName, day: tradeDay(r.tradedAt ?? r.at, timeZone) });
+  };
   return (
     <>
       <ul data-testid="trades" className="m-0 flex list-none flex-col p-0">
         {rows.map((r) => {
+          if (fold && r.row.state === "traded" && tradeFolded(r.tradedAt, now)) {
+            return <FoldedRow key={r.id} r={r} day={tradeDay(r.tradedAt ?? r.at, timeZone)} busy={busy !== null} onClear={() => void write(r.id, clearTradeAction)} onUpdate={confirm ? () => update(r) : null} />;
+          }
           const x = rowText(r, now, timeZone);
           return (
             <li key={r.id} data-testid="trade-row" data-row-state={r.row.state} className={ROW}>
@@ -160,6 +172,10 @@ export function TradeRows({ rows, now, timeZone, onOpen }: {
                         {x.press.label}
                       </button>
                     </>
+                  ) : x.press.kind === "update" ? (
+                    confirm ? <button type="button" data-testid="trade-row-update" className={FILLED} aria-haspopup="dialog" onClick={() => update(r)}>
+                      {x.press.label}
+                    </button> : null
                   ) : (
                     <button type="button" data-testid="trade-row-open" className={LINK} aria-haspopup="dialog" onClick={(e) => onOpen(r.id, e.currentTarget)}>
                       {x.press.label}
@@ -173,5 +189,29 @@ export function TradeRows({ rows, now, timeZone, onOpen }: {
       </ul>
       {toast.node}
     </>
+  );
+}
+
+/**
+ * C9: a Traded trade three days on, one 44px line: tick, who, the cards (desktop), the day, then ✕ clears it. A trade the
+ * reader never confirmed keeps Update collection in place of ✕, so the step is never lost. Order in the list is unchanged.
+ */
+function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: string; busy: boolean; onClear: () => void; onUpdate: (() => void) | null }) {
+  const title = t.row.folded(r.friend.displayName);
+  return (
+    <li data-testid="trade-row" data-row-state="traded" data-folded="" className="flex min-h-[44px] items-center gap-[10px] px-[14px] md:gap-[12px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]">
+      <span aria-hidden className="flex-none text-[13px] text-[color:var(--fg-muted)]">✓</span>
+      <p className="m-0 min-w-0 truncate text-[13.5px] font-medium text-[color:var(--fg)]"><PersonText text={title} /></p>
+      <span className="hidden min-w-0 flex-1 truncate text-[12px] text-[color:var(--fg-muted)] md:block">{t.row.pair(cardList(r.theirs), cardList(r.yours))}</span>
+      <span className="ml-auto flex-none font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-0">{day}</span>
+      {r.confirmed ? (
+        <DismissButton title={title} label={t.row.clearAria} margin="" disabled={busy} onPress={onClear} />
+      ) : onUpdate ? (
+        <button type="button" data-testid="trade-row-update" aria-haspopup="dialog" onClick={onUpdate}
+          className="flex min-h-[44px] flex-none cursor-pointer items-center whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)]">
+          {t.row.updateFolded}
+        </button>
+      ) : null}
+    </li>
   );
 }

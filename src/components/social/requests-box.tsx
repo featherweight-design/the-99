@@ -131,7 +131,7 @@ function BoxTradeRows({ trades }: { trades: BoxTrades }) {
   const host = useTradeSheet();
   const hydrated = useHydrated();
   return (
-    <TradeRows rows={trades.rows} now={trades.now} timeZone={hydrated ? undefined : "UTC"}
+    <TradeRows fold rows={trades.rows} now={trades.now} timeZone={hydrated ? undefined : "UTC"}
       onOpen={(id) => {
         const row = trades.rows.find((r) => r.id === id);
         if (row) host?.open(row.friend.publicId, { kind: "trade", id }, `trade:${id}`);
