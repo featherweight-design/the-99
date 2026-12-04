@@ -97,7 +97,7 @@ export function CutsFreeCount({
         {/* 8.6: the kicker's two costs now sit on the two parts they price (the count's chip, the offer's credit). */}
       </div>
       {over === 0 && headlineOverride === null ? (
-        // 8.6: the Done state (`ToolDone`), Suggested changes' too. The head claims the line, so it is drawn only for a deck
+        // 8.6: the Done state (`ToolDone`). The head claims the line, so it is drawn only for a deck
         // exactly at it (Copilot, PR #1809 round 2); under it, the body line alone, which is true of either.
         <ToolDone
           testId="cuts-done"

@@ -7,8 +7,7 @@ import { ARROW_CLASS } from "../ui/chevron";
 import { useOpenHistory, useOpenLanding } from "./review-run";
 
 /**
- * 8.6: a tuning tool's Done state (Proposed cuts at the line, Suggested changes once its set is applied), one picture for
- * both: the success disc with its check, a figure when the head does not already say it, the tool's own head and line,
+ * 8.6: a tuning tool's Done state (Proposed cuts at the line; Suggested changes keeps its own applied bar with Undo), the success disc with its check, a figure when the head does not already say it, the tool's own head and line,
  * and the two ways on (every tool, and History, where the run now lives). Each way is drawn only where the hub hands it.
  */
 export function ToolDone({ figure, head, body, testId }: { /** A figure the head does not already say; Proposed cuts gives none, its head names the line. */ figure?: string; head: ReactNode; body: ReactNode; testId?: string }) {

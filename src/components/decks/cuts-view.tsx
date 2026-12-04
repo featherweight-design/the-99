@@ -48,8 +48,7 @@ export function CutsFailedView({ headingRef }: { headingRef?: Ref<HTMLHeadingEle
   );
 }
 
-/** The counting frame, drawn only after a short delay by the caller so a fast read never flashes it. */
-/** 8.6: counting has its own picture: Suggested changes' shuffling fan beside the line, over the count's rows as they will
+/** 8.6: counting has its own picture (drawn only after a short delay by the caller, so a fast read never flashes it): Suggested changes' shuffling fan beside the line, over the count's rows as they will
  *  stand, breathing until the count lands in their place (same box, same rows, so nothing moves when it does). */
 export function CutsCountingView() {
   return (
