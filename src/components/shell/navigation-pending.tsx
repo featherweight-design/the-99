@@ -123,7 +123,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     setTarget(last);
     if (running.current) {
       // A run that began on a kept route and moved to an overlay route after 400ms shows now.
-      const route = pendingRouteFor(last);
+      const route = pendingRouteFor(last, pathname);
       if (due.current && route.kind === "overlay") {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, last));
@@ -141,7 +141,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
       due.current = true;
       if (pending.current.size === 0) return;
       const to = [...pending.current.values()].at(-1)!;
-      const route = pendingRouteFor(to);
+      const route = pendingRouteFor(to, pathname);
       if (route.kind === "overlay") {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, to));
@@ -219,7 +219,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   const takeDown = useCallback(() => setLeaving(true), []);
   useOrphanGuard(shown !== null && target === null && !leaving, pathname, stall, takeDown);
 
-  const lastRoute = target ? pendingRouteFor(target) : null;
+  const lastRoute = target ? pendingRouteFor(target, pathname) : null;
   const screen = shown && lastRoute?.kind === "overlay" ? lastRoute.key : shown;
 
   // `aria-busy` and `inert` on whichever element the screen actually covers — the shell's own
