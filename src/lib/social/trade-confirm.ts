@@ -132,13 +132,13 @@ function claimQuery(viewerId: string, tradeId: string, id: string): SQL {
     returning case when ctr.proposer_user_id = ${viewerId} then ctr.proposer_confirm_history_id else ctr.recipient_confirm_history_id end as id`;
 }
 
-function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean): SQL {
+function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string): SQL {
   const at = sql`${now.toISOString()}::timestamptz`;
   return sql`update ${trades} str set
       proposer_confirmed_at = case when str.proposer_user_id = ${viewerId} then ${at} else str.proposer_confirmed_at end,
       recipient_confirmed_at = case when str.recipient_user_id = ${viewerId} then ${at} else str.recipient_confirmed_at end,
-      proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else str.proposer_confirm_history_id end,
-      recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else str.recipient_confirm_history_id end
+      proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.proposer_confirm_history_id, case when str.proposer_user_id = ${viewerId} then ${claimId}::uuid end) end,
+      recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.recipient_confirm_history_id, case when str.recipient_user_id = ${viewerId} then ${claimId}::uuid end) end
     where str.id = ${tradeId} and str.status = 'traded'
       and ((str.proposer_user_id = ${viewerId} and str.proposer_confirmed_at is null)
         or (str.recipient_user_id = ${viewerId} and str.recipient_confirmed_at is null))
@@ -182,12 +182,12 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
         // A retry after the entry committed but before the settle replans against holdings that already moved: the ledger
         // entry, not the empty plan, says whether the claim stays so Undo can find it.
         const [entry] = (await db.execute<{ id: string }>(sql`select ch.id from ${collectionHistory} ch where ch.id = ${claimed.id} and ch.user_id = ${viewerId}`)).rows;
-        await db.execute(settleQuery(viewerId, tradeId, now, Boolean(entry)));
+        await db.execute(settleQuery(viewerId, tradeId, now, Boolean(entry), claimed.id));
         return { ok: true, added: 0, removed: 0, skipped: plan.skipped, fallback: 0 };
       }
       const out = await applyCollectionChange(viewerId, { kind: "edit", rows: plan.rows }, { id: claimed.id, source: `trade:${tradeId}`, trade: true });
       if (out.status === "applied" || out.status === "alreadyApplied") {
-        await db.execute(settleQuery(viewerId, tradeId, now, true));
+        await db.execute(settleQuery(viewerId, tradeId, now, true, claimed.id));
         return { ok: true, added: plan.added, removed: plan.removed, skipped: plan.skipped, fallback: plan.fallback };
       }
       if (out.status === "wouldShort") {
