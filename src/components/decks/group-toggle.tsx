@@ -159,6 +159,19 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
 }
 
 
+/**
+ * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
+ *  - ≥ 1320: one line, draft note included (as shipped).
+ *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
+ *  - 880–1180: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
+ *  - < 880 (the md floor, 768 window): main's own wrap. The tab well and reading cluster need about 690px for one
+ *    line, so the two-line layout cannot hold there and is not applied; the floor keeps 768 no worse than before.
+ * Every class is `md:`-scoped: the phone keeps its own rows.
+ */
+const DRAFT_NOTE_STEPS_OUT = "md:@min-[1180px]/deckbar:@max-[1320px]/deckbar:hidden";
+const ACT_OWN_LINE = "md:@min-[880px]/deckbar:@max-[1180px]/deckbar:order-last md:@min-[880px]/deckbar:@max-[1180px]/deckbar:basis-full ";
+const HAIRLINE_ONE_LINE = "md:@min-[880px]/deckbar:@max-[1180px]/deckbar:hidden";
+
 export function GroupToggle({
   allCount,
   shoppingCount,
@@ -222,7 +235,7 @@ export function GroupToggle({
        free: `items-center` and both gaps belong to the pill row, not to the
        column — left on the outer element they would centre the pills and turn
        the 7/10px pill gap into the gap above the strip. */
-    <div className="flex flex-col px-[16px] py-[9px] md:px-[26px] md:pt-[14px] md:pb-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)] md:border-b-0">
+    <div className="@container/deckbar flex flex-col px-[16px] py-[9px] md:px-[26px] md:pt-[14px] md:pb-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)] md:border-b-0">
       {/* `flex-wrap`: at 390px the row carries the panel switch, two bulk auto
           controls and the grouping switch, and without it the last of them is
           pushed off the edge. The auto cluster is one flex child, so it wraps
@@ -321,13 +334,13 @@ export function GroupToggle({
                wrapper whose children all declined to render at this width. */
             className={`flex-none flex-wrap items-center gap-[8px] empty:hidden ${
               phoneRows ? "order-2 md:order-none " : ""
-            }${
+            }${ACT_OWN_LINE}${
               // `flex` whenever Lock cards renders: it is a phone control too.
               autoCount > 0 || lockAvailable ? "flex" : "hidden md:flex"
             }`}
           >
         {draftNote && (
-          <span className="font-mono text-[11.5px] text-fg-locked hidden md:inline">
+          <span className={`font-mono text-[11.5px] text-fg-locked hidden md:inline ${DRAFT_NOTE_STEPS_OUT}`}>
             {draftNote}
           </span>
         )}
@@ -375,7 +388,7 @@ export function GroupToggle({
         {actCluster && (
           <span
             aria-hidden
-            className="hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)]"
+            className={`hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)] ${HAIRLINE_ONE_LINE}`}
           />
         )}
         {/* A `div`, not a `span`: this cluster holds `FilterPanel`, whose root
