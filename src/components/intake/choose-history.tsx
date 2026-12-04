@@ -232,11 +232,11 @@ export function ChooseHistory({
 function RunRow({ row, column, zoned }: { row: ChooseHistoryRow; column: boolean; zoned: boolean }) {
   const reading = row.state === "reading";
   const date = reading ? copy.row.now : fmtDate(row.at, zoned);
-  const tail = row.state === "nothing" ? copy.row.nothing : row.state === "ok" ? copy.row.picks(row.picks) : copy.row.reading;
+  const tail = row.free ? copy.row.free : row.state === "nothing" ? copy.row.nothing : row.state === "ok" ? copy.row.picks(row.picks) : copy.row.reading;
   const ariaDate = fmtDay(row.at, zoned);
   const label = reading
     ? copy.row.readingAria(row.words)
-    : copy.row.aria(row.words, ariaDate, row.state === "nothing" ? copy.row.ariaNothing : copy.row.ariaPicks(row.picks));
+    : copy.row.aria(row.words, ariaDate, row.free ? copy.row.ariaFree : row.state === "nothing" ? copy.row.ariaNothing : copy.row.ariaPicks(row.picks));
   const thumb = column ? "h-[25px] w-[18px]" : "h-[30px] w-[22px]";
   return (
     <Link

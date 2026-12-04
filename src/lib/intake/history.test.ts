@@ -57,8 +57,20 @@ describe("shapeRun", () => {
     expect(row.words).toBe("unlike mine Meren of Clan Nel Toth please");
   });
 
-  it("does not list an ask with no words: a read is never made from none", () => {
-    expect(shapeRun({ ...base, ask: "c=b&v=results" }, AT)).toBeNull();
+  it("lists a wordless ask with answers as a free run, named by its answers, with no picks to draw", () => {
+    const row = shapeRun({ ...base, ask: "c=b&t=zombies&v=results", result: null }, AT, new Set(), { theme: () => "Zombies", card: null })!;
+    expect(row).toMatchObject({ free: true, state: "ok", thumbs: [], picks: 0 });
+    expect(row.words).toBe("Black · Zombies");
+    expect(row.href).toBe(pastRunHref(AT, "c=b&t=zombies&v=results", base.id));
+  });
+
+  it("does not list a wordless ask with no answer, nor a wordless one that is not settled ok", () => {
+    expect(shapeRun({ ...base, ask: "v=results" }, AT)).toBeNull();
+    expect(shapeRun({ ...base, ask: "c=b&v=results", status: "pending" }, AT)).toBeNull();
+  });
+
+  it("marks a run made from words as not free", () => {
+    expect(shapeRun({ ...base, ask: "w=spooky&v=results" }, AT)!.free).toBe(false);
   });
 });
 
@@ -103,7 +115,7 @@ describe("the stored ask", () => {
 
 describe("mergeFirstPage", () => {
   const row = (id: string, at: string, state: "ok" | "nothing" | "reading" = "ok"): ChooseHistoryRow =>
-    ({ id, at, state, words: id, thumbs: [], thumbArt: [], picks: 0, pool: null, href: `/${id}` });
+    ({ id, at, state, words: id, free: false, thumbs: [], thumbArt: [], picks: 0, pool: null, href: `/${id}` });
   const A = row("a", "2026-10-13T10:00:00.000Z");
   const B = row("b", "2026-10-12T10:00:00.000Z");
   const C = row("c", "2026-10-11T10:00:00.000Z");

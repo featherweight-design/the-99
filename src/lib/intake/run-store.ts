@@ -1,6 +1,6 @@
 
 import { Pool } from "@neondatabase/serverless";
-import { and, desc, eq, gte, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { attachPoolErrorHandler } from "../../db/pool-error";
@@ -226,7 +226,8 @@ export async function reapReads(tx: Tx, userId: string, now: Date = new Date()):
       lt(intakeReads.createdAt, reapCutoff(now)),
     ))
     .returning({ callId: intakeReads.modelCallId });
-  for (const r of reaped) await settleModelCall(tx, r.callId, "refunded", undefined, now, "reaped");
+  // Only a pending read is reaped, and every pending read holds a call: a free-list run (no call) is never pending.
+  for (const r of reaped) if (r.callId) await settleModelCall(tx, r.callId, "refunded", undefined, now, "reaped");
   return reaped.length;
 }
 
@@ -326,7 +327,7 @@ export async function settleTheRead(
       if (bill) await recordModelUsage(tx, callId, bill);
       return { settled: false, charged: null };
     }
-    const charged = await settleModelCall(tx, rows[0].callId, useful ? "spent" : "refunded", bill, now, reason);
+    const charged = await settleModelCall(tx, rows[0].callId ?? callId, useful ? "spent" : "refunded", bill, now, reason);
     return { settled: true, charged };
   });
   // A read that ended ok whose credit was refunded is the case the ledger once left unexplained (two
@@ -348,3 +349,33 @@ function constraintOf(error: unknown): string | null {
   return null;
 }
 
+
+/** What a free-list run is stored with where the row's model columns are required: no model was called. */
+export const FREE_RUN_MODEL = "free-list";
+
+/** Free-list runs History keeps per player, newest first: each is a row a scripted press could add, so they are bounded. */
+export const FREE_RUNS_MAX = 100;
+
+/**
+ * Keeps a wordless Help me choose run (History): the free list for the answers the player chose, no
+ * model call, no reservation, no charge, so `model_call_id` is null. One row per ask: pressing the same
+ * answers again moves that run to the top rather than adding a twin, and past `FREE_RUNS_MAX` the
+ * oldest free runs go. Never touches a model read's row. Under the player's ask lock, as a read's
+ * writes are, so two presses cannot both insert the same ask.
+ */
+export async function recordFreeRun(userId: string, ask: string, now: Date = new Date()): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockAsks(tx, userId);
+    const same = and(eq(intakeReads.userId, userId), isNull(intakeReads.modelCallId), eq(intakeReads.ask, ask));
+    const moved = await tx.update(intakeReads).set({ createdAt: now, settledAt: now }).where(same).returning({ id: intakeReads.id });
+    if (moved.length === 0) {
+      await tx.insert(intakeReads).values({
+        userId, wordsHash: FREE_RUN_MODEL, model: FREE_RUN_MODEL, modelCallId: null, status: "ok", createdAt: now, settledAt: now, ask,
+      });
+    }
+    const keep = tx.select({ id: intakeReads.id }).from(intakeReads)
+      .where(and(eq(intakeReads.userId, userId), isNull(intakeReads.modelCallId)))
+      .orderBy(desc(intakeReads.createdAt), desc(intakeReads.id)).limit(FREE_RUNS_MAX);
+    await tx.delete(intakeReads).where(and(eq(intakeReads.userId, userId), isNull(intakeReads.modelCallId), notInArray(intakeReads.id, keep)));
+  });
+}
