@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>12 · The tab bar while scrolling</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1420px;min-height:1700px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">12 · The tab bar while scrolling</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">The switch’s one home is the tab bar, so the copied well, the scroll-under test and R3’s growing bar are gone.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Scrolled into the list</h2>
+<div style="display:flex;flex-direction:column;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:768px;flex:none">
+<img src="art/r4-768-down.jpg" alt="768 · scrolled" style="width:768px;height:600px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">768 · scrolled</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The bar stays where it was: tabs, then the switch. Nothing appears or grows on scroll, because nothing is copied. The toolbar scrolls away with the list, as it does today.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1300px;flex:none">
+<img src="art/r4-1300-down.jpg" alt="1300 · scrolled" style="width:1300px;height:600px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1300 · scrolled</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One row, 59 px, the same as at the top of the page.</p>
+</figcaption></figure></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1420,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

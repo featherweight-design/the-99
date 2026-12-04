@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>15 · After review: 768 and phone height</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1100px;min-height:4500px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:36px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">15 · After review: 768 and phone height</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Hugh’s two notes: the stacked bars at 768 looked off, and on a phone the sticky chrome left too little room for cards.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;padding:22px 26px;border:1px solid #262A35;border-radius:14px;background:#0F1116"><h2 style="margin:0;font:700 20px 'Chakra Petch',sans-serif;color:#E6E8F0">What changed after your notes</h2><table style="border-collapse:collapse;font-size:14px;width:100%"><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">E1</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">One row wherever it fits; stacked, left-aligned, only when it can’t</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">The bar’s row is <code>justify-between</code> and wraps: tabs left, switch right on one row; when they don’t fit, the switch drops to its own row and starts under “Your deck” (a lone item on a justify-between line sits at the start). No breakpoint, so it holds one row as long as the real widths allow: the fixture (369 + 22 + 311) down to an ~824 window, your account (468 + 22 + 325) down to ~937. Below that, and on every phone, the tabs alone fill the row, so one row can’t happen there without dropping or shrinking labels. Bar 59 px, 103 px stacked.</td></tr><tr><td style="padding:10px 14px 10px 0;vertical-align:top;font:600 13px 'IBM Plex Mono',monospace;color:#E0A86A;white-space:nowrap">E2</td><td style="padding:10px 14px 10px 0;vertical-align:top;font-weight:600;color:#E6E8F0;width:260px">Phone: only the app’s tab bar stays while you read (approved)</td><td style="padding:10px 0;vertical-align:top;color:#B1B6C7;line-height:1.55">Scrolling down, the header, the deck tab bar and now the Add a card bar all step away; only the 74 px app tab bar stays, so the list gets 770 of 844 px. Today the Add a card bar stays too and the list gets 703. Scrolling up brings all three back (header 79, deck bar 119, Add a card 67), as today. Focus inside the Add a card bar keeps it up while you type. Same hook and 6 px slack as the deck tab bar.</td></tr></table></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Desktop</h2>
+<div style="display:flex;flex-direction:column;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:768px;flex:none">
+<img src="art/r6-768.jpg" alt="768 · the switch under the tabs" style="width:768px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">768 · the switch under the tabs</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Tabs, then the switch on its own row, both from the same left edge. Toolbar unchanged, one line.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:830px;flex:none">
+<img src="art/r6-830.jpg" alt="830 · one row" style="width:830px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">830 · one row</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Tabs 369 + 22 + switch 311 = 702 fit the 708 px row.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:820px;flex:none">
+<img src="art/r6-820.jpg" alt="820 · stacked" style="width:820px;height:500px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">820 · stacked</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">6 px short, so the switch takes its own row under the tabs.</p>
+</figcaption></figure></div></div><div style="display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font:700 19px 'Chakra Petch',sans-serif;color:#C9CDDA;letter-spacing:.02em">Phone, scrolled into the list</h2>
+<div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/r5-390-away.jpg" alt="Scrolling down · reading" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#959AAD;text-transform:uppercase">New</span>
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Scrolling down · reading</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Only the app tab bar. The Add a card bar slides down behind it.</p>
+</figcaption></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/r5-390-up.jpg" alt="First scroll up" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">First scroll up</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The deck tab bar and the Add a card bar come back (the app header comes back above them on a real phone; this render has no header).</p>
+</figcaption></figure></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":4500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
