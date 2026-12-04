@@ -1,0 +1,74 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T15:00:00Z"
+ },
+ "title": "Life tracker \u00b7 What's what at every seat count",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 1560,
+   "title": "Main \u00b7 the pick and the rule"
+  },
+  "Edges.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1600,
+   "h": 1220,
+   "title": "Edges \u00b7 upright tablet, small phone, 3 along one side"
+  },
+  "Seats-2.dc.html": {
+   "x": 0,
+   "y": 1680,
+   "w": 2180,
+   "h": 1200,
+   "title": "2 seats \u00b7 phone 844, phone 664, tablet"
+  },
+  "Seats-3.dc.html": {
+   "x": 2260,
+   "y": 1680,
+   "w": 2180,
+   "h": 1200,
+   "title": "3 seats \u00b7 phone 844, phone 664, tablet"
+  },
+  "Seats-4.dc.html": {
+   "x": 0,
+   "y": 3000,
+   "w": 2180,
+   "h": 1200,
+   "title": "4 seats \u00b7 phone 844, phone 664, tablet"
+  },
+  "Seats-5.dc.html": {
+   "x": 2260,
+   "y": 3000,
+   "w": 2180,
+   "h": 1200,
+   "title": "5 seats \u00b7 phone 844, phone 664, tablet"
+  },
+  "Seats-6.dc.html": {
+   "x": 0,
+   "y": 4320,
+   "w": 2180,
+   "h": 1200,
+   "title": "6 seats \u00b7 phone 844, phone 664, tablet"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Seats-2.dc.html",
+  "Seats-3.dc.html",
+  "Seats-4.dc.html",
+  "Seats-5.dc.html",
+  "Seats-6.dc.html",
+  "Edges.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
