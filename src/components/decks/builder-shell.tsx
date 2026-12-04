@@ -78,6 +78,7 @@ import {
 } from "../../app/decks/actions";
 import { saveDeckDescription } from "../../app/decks/tuning-actions";
 import { Decklist } from "./decklist";
+import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
@@ -2455,6 +2456,7 @@ export function BuilderShell({
                   too, with its own preview provider (the decklist's is not mounted on this branch). */}
               <HoverPreviewProvider className="px-[16px] pb-[12px] md:px-[26px]">
                 <TokensGroup />
+                <MaybeBox />
               </HoverPreviewProvider>
               </>
               </EmptyDeckNotes>

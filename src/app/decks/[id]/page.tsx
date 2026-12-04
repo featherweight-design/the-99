@@ -91,7 +91,9 @@ import { NOTICES_PARAM, readNoticesArrival } from "../../../lib/notices/arrival"
 import { SwapToolsProvider } from "../../../lib/swaps/context";
 import { printedNameOf } from "../../../lib/collection/browse";
 import { loadDeckTokens } from "../../../lib/tokens/read";
+import { DeckMaybeProvider } from "../../../components/decks/deck-maybe-context";
 import { DeckTokensProvider } from "../../../components/decks/deck-tokens-context";
+import { loadMaybeCards } from "../../../lib/decks/maybe-read";
 import { GotItProvider } from "../../../components/decks/got-it";
 import { ChangeCommanderProvider } from "../../../components/decks/change-commander-context";
 import { readShoppingLimit } from "../../../lib/swaps/read";
@@ -414,6 +416,13 @@ async function DeckBuilderBody({
       ...[d.commander, d.partner].filter((c) => !!c).map((c) => [c!.oracleId, { imageUri: c!.imageUri ?? null, name: c!.printedName ?? c!.name }] as const),
     ]), store))
     : ({ status: "absent" } as const))));
+  // The Maybeboard's cards: the owner's own deck only (no detail, no box). A failed read draws no box rather than a failed deck.
+  const maybeRead = early(detailRead.then((d) => (d
+    ? perf.timed("deckMaybe", () => loadMaybeCards(userId, id)).catch((error) => {
+      console.error("maybeboard: the box could not be read", error);
+      return null;
+    })
+    : null)));
   // The swap tools (retired switch, always on) reach every surface through one provider, which marks
   // against this limit.
   const shoppingLimitRead = early(perf.timed("shoppingLimit", () => readShoppingLimit(id, userId)));
@@ -833,6 +842,7 @@ async function DeckBuilderBody({
   const landed = <LandingKeyed key={id} request={landingRequest}>{page}</LandingKeyed>;
   // The deck's tokens reach the decklist through a context, outermost so no wrap above has to know of them.
   const deckTokens = await tokensRead;
+  const deckMaybe = await maybeRead;
   // The buy box's figure includes the tokens' prices, which can be older than the cards' (the token ingest
   // refuses on its own floor), so its date is the older of the two.
   const tokenNewest = deckTokens.status === "ok" ? deckTokens.newestPriceAsOf : null;
@@ -849,7 +859,10 @@ async function DeckBuilderBody({
       {/* The deck tour, from its own uncached read like the guided line: the cached payload never carries it. */}
       <DeckTour due={toursSeen !== null && toursSeen.deck === null} />
       <StoreProvider store={await storeRead} canChange={storePreferenceEnabled(env)}>
-        <ZoneProvider zone={await resolveZone()}>{landed}</ZoneProvider>
+        <ZoneProvider zone={await resolveZone()}>
+          {/* The Maybeboard's box, outside the deck: only the reader's own deck has one. */}
+          <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>{landed}</DeckMaybeProvider>
+        </ZoneProvider>
       </StoreProvider>
     </DeckTokensProvider>
   );

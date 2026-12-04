@@ -57,6 +57,7 @@ import {
 import { summarisePrices, type ProvenanceForm } from "../../lib/decks/price";
 import { DecklistGroup } from "./decklist-group";
 import { DecklistGroupHeader } from "./decklist-group-header";
+import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
 import { TokensShoppingGroup } from "./tokens-shopping-group";
 import { DecklistRow } from "./decklist-row";
@@ -1376,6 +1377,8 @@ export function Decklist({
         {/* The tokens these cards make: not the deck, after every group of it. Draws nothing without the
             provider, so the list is exactly itself wherever the switch is off. */}
         <TokensGroup />
+        {/* The Maybeboard, last: outside the deck, owner only. */}
+        <MaybeBox />
       </HoverPreviewProvider>
       </DeckBarPanel>
     </div>
