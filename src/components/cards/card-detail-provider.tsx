@@ -304,7 +304,8 @@ export function CardDetailProvider({
   /**
    * A list whose every card stands for one printing (a precon's): each open of a listed card, by a
    * press or by paging, views that printing (`atPrinting`'s view, never a pick), whether or not the
-   * reader holds it. A card absent from the map opens as it would anywhere.
+   * reader holds it. A finish-only entry (the deck page's unowned foil pins) names no printing: it sets
+   * the finish and leaves the printing to the opener or the deck's pick. A card absent from the map opens as it would anywhere.
    */
   viewPrintings?: Readonly<Record<string, ViewPrinting>> | null;
   /**
@@ -702,7 +703,9 @@ export function CardDetailProvider({
       // current card plainly left it wearing the cell it was opened at last time.
       // A listed card views its printing on every open, paging included (`viewPrintings`).
       const viewed = viewPrintingsRef.current?.[oracleId];
-      const shownAt = viewed ?? at;
+      // A finish-only entry (an unowned foil pin on the deck page) adds its finish to the caller's own printing and
+      // never replaces it; a printing-naming entry (a precon's) is the view, as before.
+      const shownAt = viewed && viewed.setCode === undefined && at && at.setCode !== undefined ? { ...at, finish: viewed.finish } : viewed ?? at;
       pendingAt.current = shownAt === undefined ? null : { oracleId, printing: shownAt };
       openRef.current = oracleId;
       inFlight.current = oracleId;

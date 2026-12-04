@@ -12,7 +12,10 @@
 // And for Limit Break's Collector's Edition (every copy foil in the box), started unowned:
 //   d  (Limit Break's Collector's Edition, every copy foil in the box) a card the box prints foil carries the film on the deck page
 //
-// Red on main: a and b fail (the page draws the oracle printing), c fails (no film).
+//   e  `printingPicks`, the payload card details open on, names the pinned printing for the commander and every pinned
+//      list card (it held only owned cards' picks, so card details reverted to the default printing and foil)
+//
+// Red on main: a and b fail (the page draws the oracle printing), c fails (no film), e fails (no pick).
 //
 // It writes decks under a per-run `user_id` and purges that account in a `finally`, after the branch guard:
 // `PRECON_PINS_PROBE_BRANCH` must name the branch the URL reports; staging, production and local-dev are refused by id.
@@ -72,6 +75,13 @@ async function plain(file: string, label: string, boxFoil: boolean) {
     if (pin && c.imageUri !== pin) wrong += 1;
   }
   check(`b · ${label}: every pinned list card draws its pinned printing`, wrong, 0);
+  const pins = await rows<{ oracle_id: string; set_code: string; collector_number: string }>(sql`
+    select oracle_id, set_code, collector_number from deck_printings where deck_id = ${deckId}::uuid`);
+  const missed = pins.filter((p) => {
+    const pick = detail.printingPicks?.[p.oracle_id];
+    return !pick || pick.setCode.toLowerCase() !== p.set_code.toLowerCase() || pick.collectorNumber !== p.collector_number;
+  }).length;
+  check(`e · ${label}: printingPicks (what card details open on) names the pin for all ${pins.length} pinned cards`, missed, 0);
 }
 
 async function run() {
