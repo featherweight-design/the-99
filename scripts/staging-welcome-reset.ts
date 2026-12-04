@@ -3,7 +3,7 @@
 //
 // - The account is named by its `social_profiles.public_id` (WELCOME_RESET_PUBLIC_ID), never a Clerk id.
 // - Staging's claim key (SENTRY_USER_HASH_KEY, else ANON_KEY_SALT) was rotated, so the old claim row's hash cannot be matched.
-//   The account's welcome lot is found by the account, and removed with the spend rows that name it; exactly one lot must go
+//   The account's welcome lot is found by the account, and removed with the spend rows that name it; at most one lot may exist (none is fine)
 //   or nothing changes. A claim row matching the account's address under the new key, if any, is deleted too.
 // - The lot is `grantWelcome`, the webhook's own path, called with the account's creation time set to now (the lot runs 30
 //   days from this reset; an older account would get `expired`) and with the welcome switches read as on: a deliberate
@@ -59,21 +59,24 @@ async function main() {
   // Under the account's own lock (the one `grantWelcome` takes), so a webhook grant cannot slip in between the removal and
   // the new grant. The staging claim key was rotated, so the old claim row's hash cannot be matched: the account's lot is
   // found by the ACCOUNT, and removed with the spend rows that name it (`model_calls.credit_grant_id` is the only reference
-  // to a lot). Exactly one lot must go, or the whole transaction rolls back. A claim row that matches under the new key
+  // to a lot). At most one lot may exist (none is fine); more than one changes nothing, and a lot that will not delete rolls the transaction back. A claim row that matches under the new key
   // (none, after a rotation) goes too.
   const removed = await db.transaction(async (tx) => {
     await lockSenderIn(tx, userId);
     const lots = await tx.select({ id: creditGrants.id }).from(creditGrants)
       .where(and(eq(creditGrants.userId, userId), eq(creditGrants.source, "welcome")));
-    if (lots.length !== 1) return { lots: lots.length } as const;
-    const spend = await tx.delete(modelCalls).where(eq(modelCalls.creditGrantId, lots[0].id)).returning({ id: modelCalls.id });
-    const lot = await tx.delete(creditGrants).where(eq(creditGrants.id, lots[0].id)).returning({ id: creditGrants.id });
-    if (lot.length !== 1) throw new Error("the welcome lot was not removed: rolled back");
+    if (lots.length > 1) return { lots: lots.length, spend: 0, claims: 0 } as const;
+    let spend = 0;
+    if (lots.length === 1) {
+      spend = (await tx.delete(modelCalls).where(eq(modelCalls.creditGrantId, lots[0].id)).returning({ id: modelCalls.id })).length;
+      const lot = await tx.delete(creditGrants).where(eq(creditGrants.id, lots[0].id)).returning({ id: creditGrants.id });
+      if (lot.length !== 1) throw new Error("the welcome lot was not removed: rolled back");
+    }
     const claims = await tx.delete(welcomeEmailClaims).where(eq(welcomeEmailClaims.emailHash, emailHash)).returning({ h: welcomeEmailClaims.emailHash });
-    return { lots: 1, spend: spend.length, claims: claims.length } as const;
+    return { lots: lots.length, spend, claims: claims.length } as const;
   });
-  if (removed.lots !== 1) refuse(`the account holds ${removed.lots} welcome lots, not exactly one: nothing was changed`);
-  console.log(`welcome lots removed        1`);
+  if (removed.lots > 1) refuse(`the account holds ${removed.lots} welcome lots, more than one: nothing was changed`);
+  console.log(`welcome lots removed        ${removed.lots}`);
   console.log(`lot spend rows removed      ${removed.spend}`);
   const cleared = removed.claims;
   console.log(`claim rows cleared          ${cleared}`);

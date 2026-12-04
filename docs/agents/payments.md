@@ -178,7 +178,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   tester can walk Welcome again, it removes ONE staging account's welcome lot (named by its `social_profiles.public_id`; found by the account,
   not by hash, because staging's claim key was rotated and the old claim row cannot be matched), with the `model_calls` rows that name the lot,
   clears any claim row matching its Clerk primary address under the current key, and calls `grantWelcome` with the creation time set to now, so
-  the lot runs 30 days from the reset. Exactly one lot must go or the transaction changes nothing; a grant that fails after the removal puts a
+  the lot runs 30 days from the reset. Zero lots is fine (the account has none), more than one changes nothing; a grant that fails after the removal puts a
   cleared claim back (the old lot stays removed: dispatch again). It refuses any
   database whose `neon.branch_id` is not staging's before reading Clerk or writing, and prints counts and reasons only. Secrets, in the
   `catalog-staging` environment: `CATALOG_DATABASE_URL`, `STAGING_CLERK_SECRET_KEY`, `STAGING_CLAIM_KEY` (staging's claim key).
