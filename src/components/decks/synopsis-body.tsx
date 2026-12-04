@@ -17,6 +17,7 @@ import { formatDeckDate } from "../../lib/decks/format";
 import { analyzedWhen } from "./verdict-block";
 import { CreditsText } from "../ui/credits-text";
 import { useZone } from "../zone-context";
+import { BandText } from "./deck-box";
 
 /**
  * The full overview, `ModalChrome`'s fourth body (`SYNOPSIS-modal.md`; the `Synopsis Sheet`
@@ -41,7 +42,10 @@ export function SynopsisModal({
   retryNote,
   spent,
   onClose,
+  commanderArt = null,
 }: {
+  /** 8.5: the commander's art crop (the deck header's), drawn as the sheet's head band. */
+  commanderArt?: string | null;
   synopsis: SynopsisRow;
   stale: boolean;
   deckName: string;
@@ -63,16 +67,15 @@ export function SynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
-      // DESKTOP ONLY in the header, as the lean's reasoning does it: at 390 the title and a deck's
-      // name cannot share the 43px header (the contact sheet drew the title as `OVER…`), so on the
-      // phone the aside opens the body instead, whole.
-      aside={<span className="hidden md:inline">{aside}</span>}
+      // 8.5: the pass sheet's head (`.hd2`) at both widths: the deck and when it was written as the kicker, so the phone
+      // no longer opens the body with it.
+      eyebrow={aside}
       closeLabel={synopsisCopy.modal.close}
       onClose={onClose}
       width={700}
     >
       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
+        {commanderArt ? <ArtBand src={commanderArt} /> : null}
         {stale ? (
           <div
             role="status"
@@ -369,14 +372,28 @@ export function SynopsisSections({
   );
 }
 
+/** 8.5: the commander's art across the sheet's top, under the head and fading into the ground, as the deck page's header
+ *  draws it. Decoration only (the commander is named in the overview under it). */
+function ArtBand({ src }: { src: string }) {
+  return (
+    <div aria-hidden="true" className="relative -mx-[16px] -mt-[16px] mb-[-6px] h-[112px] overflow-hidden md:-mx-[22px] md:-mt-[20px] md:h-[150px]">
+      <img src={src} alt="" className="block h-full w-full object-cover object-[50%_28%]" />
+      <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_35%,var(--surface-raised)_100%)]" />
+    </div>
+  );
+}
+
 function Section({ id, first = false, children }: { id: SectionId; first?: boolean; children: React.ReactNode }) {
   return (
     <section
       aria-labelledby={`synopsis-${id}`}
       className={`flex flex-col gap-[11px] md:gap-[12px] ${first ? "" : "border-t border-[var(--border)] pt-[18px] md:pt-[20px]"}`}
     >
-      <h3 id={`synopsis-${id}`} className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--fg-faint)]">
-        {synopsisCopy.modal.sections[id]}
+      {/* 8.5: the first section's label repeats the sheet's own title (Overview), so it is read, not drawn. */}
+      {/* 8.5 R2: each section's head takes the deck box band's ◆ heading (Primer, Key cards, Weaknesses…), in place of
+          the faint mono label (Hugh, 2026-12-02). */}
+      <h3 id={`synopsis-${id}`} className={`m-0 font-display text-[16px] font-semibold leading-[1.2] text-[var(--fg)] md:text-[17px] ${first ? "sr-only" : ""}`}>
+        <BandText text={synopsisCopy.modal.sections[id]} />
       </h3>
       {children}
     </section>

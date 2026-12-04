@@ -54,6 +54,7 @@ export function SynopsisOverview({
   announceReady = true,
   deckName,
   commanderId = null,
+  commanderArt = null,
   art,
   readingFresh,
   settled,
@@ -74,6 +75,8 @@ export function SynopsisOverview({
   deckName: string;
   /** The deck's commander (the first of a pair), drawn beside the Overview paragraph in the stages shape. */
   commanderId?: string | null;
+  /** 8.5: the commander's art crop, for the full overview's head band. */
+  commanderArt?: string | null;
   art: FindingArt;
   /** The reading beside it is current: a write control is offered only over one. */
   readingFresh: boolean;
@@ -338,6 +341,7 @@ export function SynopsisOverview({
           stale={stale}
           deckName={deckName}
           commanderId={commanderId}
+          commanderArt={commanderArt}
           art={named}
           evidenceNames={state.evidenceNames}
           busy={busy}

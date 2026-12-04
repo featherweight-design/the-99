@@ -162,9 +162,11 @@ export function AnalysisEmpty({
     return () => observer.disconnect();
   }, [phase]);
   return (
-    <section ref={sectionRef} className={`${PANEL} !mt-0`} data-testid="analysis-empty" data-phase={phase}>
+    <section ref={sectionRef} className={`${PANEL} !mt-0 flex flex-col`} data-testid="analysis-empty" data-phase={phase}>
       <DeckBoxBand as="h3" title={copy.overview} />
-      <div className="flex flex-col items-center text-center px-[14px] pt-[22px] pb-[18px] md:flex-row md:items-start md:justify-center md:gap-[40px] md:text-left md:px-[24px] md:pt-[28px] md:pb-[18px]">
+      {/* While the block holds its idle height (loading, failed), the ring and the words sit in the middle of it, not at its
+          top over an empty half (walkthrough 8.5). Idle is as it was. */}
+      <div className={`flex flex-1 flex-col items-center text-center px-[14px] pt-[22px] pb-[18px] md:flex-row md:justify-center md:gap-[40px] md:text-left md:px-[24px] md:pt-[28px] md:pb-[18px] ${phase === "idle" ? "md:items-start" : "justify-center md:items-center"}`}>
         <AnalysisRing busy={busy} opacity={phase === "failed" ? 0.3 : undefined} testId="analysis-ring" />
         <div className="flex flex-col items-center md:min-w-0 md:max-w-[640px] md:flex-1 md:items-start">
           <h2

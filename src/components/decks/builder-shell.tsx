@@ -2122,6 +2122,7 @@ export function BuilderShell({
                         pressed={synopsis.pressed}
                         deckName={deck.name}
                         commanderId={deck.commander.oracleId}
+                        commanderArt={deck.commander.artCropUri ?? null}
                         art={findingArt}
                         readingFresh={readingFresh}
                         settled={synopsis.view.current}

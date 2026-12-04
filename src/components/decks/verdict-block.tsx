@@ -275,10 +275,11 @@ function Population({
         BELOW A HAIRLINE, so it can never look like a reason. What other players declared is never
         an input to the verdict: feeding it in makes the reading a popularity contest.
       */}
-      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[color:var(--fg-disabled)]">
+      {/* 8.5: label --fg-disabled → --fg-muted, the line --fg-faint → --fg-body: the hairline keeps it apart, not the dimness. */}
+      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[color:var(--fg-muted)]">
         {copy.label}
       </span>
-      <p className="text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)] md:text-[12px] md:leading-[1.6]">
+      <p className="text-[11.5px] leading-[1.55] text-[color:var(--fg-body)] md:text-[12px] md:leading-[1.6]">
         {line.kind === "absent"
           ? copy.absent(subject)
           : copy

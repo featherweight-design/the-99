@@ -7,7 +7,7 @@ import type { BracketLean } from "../../lib/bracket/types";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import type { CardRef } from "../../lib/profile/types";
 import { ComboGlyph } from "../cards/combo-glyph";
-import { CardDetailTrigger } from "../cards/card-detail-context";
+import { CardDetailTrigger, comboOpenOpts, useCardDetailIfAny } from "../cards/card-detail-context";
 import { ModalChrome, type FindingArt } from "./receipt-modal";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -63,7 +63,8 @@ export function LeanLine({
     >
       <span
         className="font-mono text-[9px] uppercase tracking-[0.14em]"
-        style={{ color: "var(--fg-disabled)" }}
+        // 8.5: raised from --fg-disabled so the label reads as a heading, not a watermark.
+        style={{ color: "var(--fg-muted)" }}
       >
         {copy.lean.label}
       </span>
@@ -285,6 +286,9 @@ function ReasoningModal({
             );
           })}</ArrivalOrder>
         </ul>
+        {/* 8.5 R2: the combo itself, in the app, as a full-width press under the pieces it joins, not a mono link in the
+            foot (Hugh, 2026-12-02: easily missed). It opens the combo's sheet the findings' see the combo opens. */}
+        <SeeCombo variantId={receipt.combo.variantId} pieces={receipt.pieces.map((p) => p.piece)} art={art} />
         <div className="flex flex-col gap-[6px] border-t border-[color:var(--border)] pt-[12px]">
           <p className="m-0 text-[12px] leading-[1.6]" style={{ color: "var(--fg-faint)" }}>
             {copy.reasoning.tutorsAreNotALimit}
@@ -305,5 +309,32 @@ function ReasoningModal({
         </div>
       </div>
     </ModalChrome>
+  );
+}
+
+/** 8.5: `see the combo →` in the reasoning's foot: the combo's own sheet, the one the findings' Two-card infinites opens. */
+function SeeCombo({ variantId, pieces, art }: { variantId: string; pieces: CardRef[]; art: FindingArt }) {
+  const detail = useCardDetailIfAny();
+  const piece = pieces[0];
+  if (!piece) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => detail?.open(piece.oracleId, undefined, undefined, { ...comboOpenOpts(variantId), comboOnly: {} })}
+      className="flex min-h-[56px] w-full cursor-pointer items-center gap-[14px] rounded-[10px] border border-solid border-[color:var(--accent)] bg-[color:var(--surface)] px-[14px] py-[8px] text-left hover:bg-[color:var(--elevated)] transition-colors"
+    >
+      <span aria-hidden className="flex flex-none items-center">
+        {pieces.slice(0, 2).map((p, i) => (
+          <span key={p.oracleId} className={`relative block h-[42px] w-[30px] overflow-hidden rounded-[3px] [border:1px_solid_var(--border-strong)] ${i > 0 ? "-ml-[8px] rotate-[6deg]" : "-rotate-[4deg]"}`} style={{ background: "var(--surface-raised)" }}>
+            {art.get(p.oracleId)?.imageUri ? <ArtLayer src={art.get(p.oracleId)!.imageUri!} /> : null}
+          </span>
+        ))}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+        <span className="text-[14px] font-semibold text-[color:var(--accent-text)] first-letter:uppercase">{copy.findings.openCombo(1)}</span>
+        <span className="truncate font-mono text-[10.5px] text-[color:var(--fg-muted)]">{pieces.map((p) => art.get(p.oracleId)?.name ?? p.name).join(" + ")}</span>
+      </span>
+      <span aria-hidden className="flex-none text-[16px] text-[color:var(--accent-text)]">→</span>
+    </button>
   );
 }
