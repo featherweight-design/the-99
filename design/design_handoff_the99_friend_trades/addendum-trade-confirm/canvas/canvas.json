@@ -1,0 +1,90 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T15:00:00Z"
+ },
+ "title": "Trade confirm sheet and Traded rows",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1800,
+   "h": 1900,
+   "title": "Main · calls, copy, questions · R1"
+  },
+  "S1-Phone.dc.html": {
+   "x": 0,
+   "y": 2000,
+   "w": 1418,
+   "h": 1100,
+   "title": "S1 · Phone: the confirm sheet"
+  },
+  "S2-Desktop.dc.html": {
+   "x": 0,
+   "y": 3200,
+   "w": 2788,
+   "h": 1060,
+   "title": "S2 · Desktop: the confirm dialog"
+  },
+  "T1-Toast-Phone.dc.html": {
+   "x": 0,
+   "y": 4360,
+   "w": 2318,
+   "h": 900,
+   "title": "T1 · Phone: the receipt toast and Undo"
+  },
+  "T2-Toast-Desktop.dc.html": {
+   "x": 0,
+   "y": 5360,
+   "w": 2788,
+   "h": 1560,
+   "title": "T2 · Desktop: the receipt toast and Undo"
+  },
+  "R1-Rows-Phone.dc.html": {
+   "x": 0,
+   "y": 7020,
+   "w": 1868,
+   "h": 900,
+   "title": "R1 · Phone: Traded rows, before, after, collapsed"
+  },
+  "R2-Rows-Desktop.dc.html": {
+   "x": 0,
+   "y": 8020,
+   "w": 2788,
+   "h": 1000,
+   "title": "R2 · Desktop: Traded rows, before, after, collapsed"
+  },
+  "F1-Trade-Sheet.dc.html": {
+   "x": 0,
+   "y": 9120,
+   "w": 2328,
+   "h": 820,
+   "title": "F1 · The Traded trade sheet’s foot"
+  },
+  "H1-History.dc.html": {
+   "x": 0,
+   "y": 10040,
+   "w": 1878,
+   "h": 1300,
+   "title": "H1 · Request history keeps every trade"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "S1-Phone.dc.html",
+  "S2-Desktop.dc.html",
+  "T1-Toast-Phone.dc.html",
+  "T2-Toast-Desktop.dc.html",
+  "R1-Rows-Phone.dc.html",
+  "R2-Rows-Desktop.dc.html",
+  "F1-Trade-Sheet.dc.html",
+  "H1-History.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
