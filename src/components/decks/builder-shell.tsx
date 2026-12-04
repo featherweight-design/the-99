@@ -90,7 +90,7 @@ import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/dec
 import type { FlipDeck } from "../../lib/decks/flip";
 import type { OpenFacts } from "../../lib/decks/open-entry";
 import { DeckPanelContext } from "./deck-panel";
-import { PinnedDeckWell, useToolbarScrolledUnderBar } from "./deck-pinned-well";
+import { PinnedDeckWell } from "./deck-pinned-well";
 import { deckViewOf, usePublishBuilderScreen } from "./builder-screen";
 import { EmptyDeckNotes } from "./notes/empty-deck-notes";
 import type { DeckPanel } from "./group-toggle";
@@ -1024,14 +1024,13 @@ export function BuilderShell({
     [cards, deck.commander.oracleId, deck.partner],
   );
   const { built } = counts;
-  // 8.1: the pinned bar's mirror of the toolbar well, on the deck tab only and only once the toolbar is under the bar.
-  const toolbarUnderBar = useToolbarScrolledUnderBar(view === "deck");
+  // R4 D1: the All · Shopping · Stats · Notes switch lives in the tab bar on the deck tab, always.
   const pinnedShoppingCount = useMemo(
     () => cardCopies([...commanderShoppingRows(deck.commander, deck.partner, cards), ...cards.filter(isShoppingCard)]),
     [deck.commander, deck.partner, cards],
   );
   const pinnedWell =
-    view === "deck" && toolbarUnderBar ? (
+    view === "deck" ? (
       <PinnedDeckWell
         value={deckPanel[0] === "list" ? filter : deckPanel[0]}
         allCount={built}

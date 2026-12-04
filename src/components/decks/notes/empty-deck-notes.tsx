@@ -44,7 +44,6 @@ export function EmptyDeckNotes({
         sort={{ key: "name", direction: "asc" }}
         onSortChange={() => {}}
         notes={{ open, count: notes?.open.length ?? 0, onChange: (next) => choose(next ? "notes" : "list") }}
-        panels
       />
       <DeckBarPanel value={open ? "notes" : "all"}>
         {open ? (

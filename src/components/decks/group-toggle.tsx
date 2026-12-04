@@ -44,7 +44,7 @@ export function isDeckView(value: string): value is DeckView {
 export type DeckPanel = "list" | "stats" | "notes";
 
 /** The deck bar's tab and panel ids. One bar per page: the deck page draws one list. */
-const DECK_BAR_IDS = {
+export const DECK_BAR_IDS = {
   tab: (v: string) => `deck-bar-tab-${v}`,
   panel: (v: string) => `deck-bar-panel-${v}`,
 };
@@ -107,11 +107,6 @@ type GroupToggleProps = {
   /** Announced through the surface's own live region — see `BuilderShell`. */
   onSortAnnounce?: (message: string) => void;
   /**
-   * The draft's own note for this slot (#389, surface 1) — `n of these differ
-   * from vN`. It is the one sentence the slot holds while a draft exists.
-   */
-  draftNote?: string | null;
-  /**
    * The Lock cards mode (Locked, PR 4a; toolbar addendum F3). `onLockModeChange` is present only
    * on the deck's own list, and its absence keeps the toolbar free of Lock cards.
    */
@@ -131,11 +126,6 @@ type GroupToggleProps = {
    * While `open`, every list tool steps aside, as for Stats.
    */
   notes?: { open: boolean; count: number; onChange: (open: boolean) => void };
-  /**
-   * The caller draws each tab's body as a `DeckBarPanel`, so the chosen tab names it in `aria-controls`.
-   * Off for a bar drawn alone (About's specimen), whose tabs control nothing on the page.
-   */
-  panels?: boolean;
 };
 
 /**
@@ -160,27 +150,16 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
 
 
 /**
- * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
- *  - ≥ 1320: one line, draft note included (as shipped).
- *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
- *  - 710–1179: two lines (R2 moved the floor from 880: the tab well, 325px with the shipped counts, and the reading cluster share line 1 from a bar between 701 and 709; the handoff's 692 assumed a 311px well; there is no lower-bound class, the wrap is natural). Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
- *  - 654–709 (768–823 windows, toolbar addendum R2): the same rule, three lines. The reading cluster no longer fits
- *    beside the well and wraps under it; the act cluster stays on the last line. While Keep all asks, the note stands
- *    down with Lock cards (addendum F3) under a 700px bar, so the question keeps its margin at the 654 floor.
- *  - < 768 window: the phone's own rows (unchanged).
- * Every class is `md:`-scoped: the phone keeps its own rows.
+ * Desktop fit (R4 D2): the toolbar is ONE line at every desktop width, two clusters (act on the cards at the left, how
+ * the list reads at the right) with a flexible spacer between, so there are no width bands and no hairline. The
+ * All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`), so the 768 bar fits its one line.
+ * Every `md:` class leaves the phone's own rows alone.
  */
-const DRAFT_NOTE_STEPS_OUT = "md:@min-[1180px]/deckbar:@max-[1320px]/deckbar:hidden";
-const ACT_OWN_LINE = "md:@max-[1180px]/deckbar:order-last md:@max-[1180px]/deckbar:basis-full ";
-const HAIRLINE_ONE_LINE = "md:@max-[1180px]/deckbar:hidden";
-const NOTE_WHILE_ASKING = "md:@max-[700px]/deckbar:hidden";
 
 export function GroupToggle({
-  allCount,
   shoppingCount,
   filter,
   grouping,
-  onFilterChange,
   onGroupingChange,
   view,
   onViewChange,
@@ -195,13 +174,11 @@ export function GroupToggle({
   sort,
   onSortChange,
   onSortAnnounce,
-  draftNote = null,
   lockMode = false,
   onLockModeChange,
   lockedAutoCount = 0,
   stats,
   notes,
-  panels = false,
 }: GroupToggleProps) {
   const statsOpen = stats?.open ?? false;
   const notesOpen = notes?.open ?? false;
@@ -230,7 +207,11 @@ export function GroupToggle({
   // against the other clusters; from `md:` every `order` resets and the row reads as before.
   const phoneRows = Boolean(stats || notes);
   const phoneRow2 = autoCount > 0 || lockAvailable || filter === "all";
-  const actCluster = lockAvailable || Boolean(draftNote) || autoCount > 0;
+  const actCluster = lockAvailable || autoCount > 0;
+  // Addendum G1: with Stats or Notes open the toolbar row holds only the panel's provenance line (the switch lives in
+  // the tab bar), left-aligned at every width. With no line to show (Notes with no open notes) the row is not drawn
+  // at all, rather than an empty bordered strip under the tab bar.
+  if (panelOpen && !statsOpen && !(notesOpen && notes && notes.count > 0)) return null;
   return (
     /* Toggle bar container: mobile p=9px 16px | desktop p=14px 26px 10px.
        The strip sits INSIDE this container, above the bottom border, so the
@@ -244,52 +225,15 @@ export function GroupToggle({
           pushed off the edge. The auto cluster is one flex child, so it wraps
           whole rather than splitting the pair across two lines. */}
       <div className="flex flex-wrap items-center gap-[7px] md:gap-[10px]">
-        {/* One segmented well (handoff 2a), a tablist since it swaps what the panel shows: All and Shopping,
-            then, behind a hairline, Stats and Notes when the caller passes them. Shopping keeps its warm ink selected or not (the accent tone). Full width at
-            phone with the segments sharing it when the toolbar takes its explicit phone rows; content width
-            otherwise, and from `md:` either way. */}
-          <SegmentedSwitch
-            kind="tabs"
-            ariaLabel={deckStatsCopy.segment.groupAria}
-            tone="accent"
-            fill={phoneRows}
-            data={{ "data-toolbar-group": "" }}
-            ids={panels ? DECK_BAR_IDS : undefined}
-            value={statsOpen ? "stats" : notesOpen ? "notes" : filter}
-            onChange={(v) => {
-              if (v === "stats") stats?.onChange(true);
-              else if (v === "notes") notes?.onChange(true);
-              else onFilterChange(v);
-            }}
-            segments={[
-              { value: "all", label: deckStatsCopy.segment.all, count: <span className="font-mono text-[11.5px]">{allCount}</span> },
-              {
-                value: "shopping",
-                label: deckStatsCopy.segment.shopping,
-                count: <span className="font-mono text-[11.5px]">{shoppingCount}</span>,
-                ink: "var(--warning)",
-                data: { "data-shopping-filter": "" },
-              },
-              ...(stats ? [{ value: "stats" as const, label: deckStatsCopy.segment.stats, ariaLabel: deckStatsCopy.segment.aria, divideBefore: true }] : []),
-              ...(notes
-                ? [{
-                    value: "notes" as const,
-                    label: deckNotesCopy.head.segment,
-                    ariaLabel: notes.count > 0 ? deckNotesCopy.head.segmentAria(String(notes.count)) : deckNotesCopy.head.segmentAriaNone,
-                    count: notes.count > 0 ? <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{notes.count}</span> : undefined,
-                    divideBefore: !stats,
-                  }]
-                : []),
-            ]}
-          />
+        {/* R4: the All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`), not here. */}
 
         {statsOpen && (
-          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto md:ml-auto">
+          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto">
             {deckStatsCopy.segment.provenance}
           </span>
         )}
         {notesOpen && notes && notes.count > 0 && (
-          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto md:ml-auto">
+          <span className="basis-full font-mono text-[10.5px] text-[color:var(--fg-faint)] md:basis-auto">
             {deckNotesCopy.head.provenance(String(notes.count))}
           </span>
         )}
@@ -306,7 +250,6 @@ export function GroupToggle({
             a flex item, so the row's `gap-[7px]` would reserve 7px on each side
             of it — a 14px hole between the pills and the cluster, and one more
             item for the wrap to reason about. */}
-        <span className="hidden md:block md:flex-1" aria-hidden />
         {phoneRows && <span className="order-1 h-0 basis-full md:hidden" aria-hidden />}
 
         {/* The auto-lifecycle cluster — Keep all, Clear all auto.
@@ -337,17 +280,11 @@ export function GroupToggle({
                wrapper whose children all declined to render at this width. */
             className={`flex-none flex-wrap items-center gap-[8px] empty:hidden ${
               phoneRows ? "order-2 md:order-none " : ""
-            }${ACT_OWN_LINE}${
+            }${
               // `flex` whenever Lock cards renders: it is a phone control too.
               autoCount > 0 || lockAvailable ? "flex" : "hidden md:flex"
             }`}
           >
-        {draftNote && (
-          <span className={`font-mono text-[11.5px] text-fg-locked hidden md:inline ${DRAFT_NOTE_STEPS_OUT}${keepAsking ? ` ${NOTE_WHILE_ASKING}` : ""}`}>
-            {draftNote}
-          </span>
-        )}
-
         {autoControls && (
           <ClearAutoButton
             count={autoCount}
@@ -388,12 +325,7 @@ export function GroupToggle({
             an empty wrapper at zero — a rule dividing nothing from something is
             just a stray mark and a 10px gap. And nothing at phone either, where
             there is no room for it. */}
-        {actCluster && (
-          <span
-            aria-hidden
-            className={`hidden md:block h-[22px] w-px flex-none bg-[color:var(--border-strong)] ${HAIRLINE_ONE_LINE}`}
-          />
-        )}
+        <span className="hidden md:block md:flex-1" aria-hidden />
         {/* A `div`, not a `span`: this cluster holds `FilterPanel`, whose root
             is a block element, and `<span><div/></span>` is invalid markup that
             React warns about at runtime. */}

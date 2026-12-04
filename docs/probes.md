@@ -4170,11 +4170,11 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 
 `pnpm probe:deck-tabs-versions` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck with two committed versions, one set of cards in and out) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. At 390x844 and 1300x900 it checks walkthrough follow-ups 8.1 and 8.9:
 
-- the deck tab bar pins under the phone header's offset (and at the top on desktop); once the toolbar's All / Shopping / Stats / Notes well has scrolled under it, the same well draws in the bar (own row on the phone, the right end of the tab row on desktop) and pressing Shopping there presses the toolbar's own Shopping;
+- the deck tab bar pins under the phone header's offset (and at the top on desktop); the All / Shopping / Stats / Notes switch lives in the bar at all times (R4 D1: own row on the phone, the right end of the tab row on desktop) and pressing Shopping there selects the marked `data-shopping-filter` segment;
 - on the phone the bar slides away on a scroll down past 120px and returns on a scroll up; on desktop it never moves;
 - the Versions tab draws no quick-add dock, an opened version carries the List and Card view toggle, Card draws read-only tiles in bordered In and Out boxes with no sideways scroll, and List brings the rows back.
 
-`PROBE_BUILD_ONLY=1` writes the deck, prints `DECK <id>` and exits without deleting it, for `docs/superpowers/inventories/deck-tabs-versions.json` (`GA_DECK=<id>`); delete the deck by hand after the sheet. It fails with the change reverted (no mirrored well exists to find).
+`PROBE_BUILD_ONLY=1` writes the deck, prints `DECK <id>` and exits without deleting it, for `docs/superpowers/inventories/deck-tabs-versions.json` (`GA_DECK=<id>`); delete the deck by hand after the sheet. It fails with the change reverted (the bar carries no switch to find).
 
 ## probe:withdrawn-notice
 

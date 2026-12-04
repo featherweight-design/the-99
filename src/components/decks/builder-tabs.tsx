@@ -37,8 +37,8 @@ interface BuilderTabsProps {
   anchor?: { view: BuilderView; ref: (el: HTMLElement | null) => void; describedBy?: string };
   /** A tour's target on a tab (the deck tour's four tab stops), drawn over the tab's own box. */
   targets?: Partial<Record<BuilderView, TargetId>>;
-  /** 8.1: the deck panel's All · Shopping · Stats · Notes well, drawn in the pinned bar once the in-page toolbar has
-   *  scrolled under it. Desktop: the right end of the tab row. Phone: its own full-width row. */
+  /** R4 D1: the deck panel's All · Shopping · Stats · Notes switch, always drawn in the tab bar on the deck tab.
+   *  Desktop: the right end of the tab row. Phone: its own full-width row. */
   pinned?: React.ReactNode;
 }
 
@@ -151,7 +151,7 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
       {/* The row, of which the tablist is one part: the version link and the
           toolbar are peers of it rather than children, because a tablist owns
           exactly the tabs that control this document's panels. */}
-      <div className="flex flex-wrap items-baseline md:flex-nowrap md:gap-[22px]">
+      <div className="flex flex-wrap items-baseline md:justify-between md:gap-x-[22px]">
         {/* ONE LINE, ALWAYS: a label never breaks. Under `md` the tabs share the row's width equally and
             never scroll at a phone's width (Hugh, 2026-11-15): only "Your deck" carries a count, so five labels fit
             390. The scroll box and its 4px pad stay as the safety for a narrower window (320), where five labels
@@ -207,7 +207,7 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
             width it draws as its own row inside the panel body instead. */}
         {children && <div className="hidden md:flex ml-auto items-center gap-[12px] pb-[8px]">{children}</div>}
         {/* One mounting: its own full-width row on the phone (the tab row wraps it under), the right end of the tab row from `md`. */}
-        {pinned && <div className="max-md:flex-[1_1_100%] max-md:pb-[10px] max-md:pt-[2px] md:ml-auto md:flex md:items-center md:self-center md:pb-[6px]">{pinned}</div>}
+        {pinned && <div className="max-md:flex-[1_1_100%] max-md:pb-[10px] max-md:pt-[2px] md:flex md:items-center md:self-center md:pb-[6px]">{pinned}</div>}
       </div>
     </div>
   );
