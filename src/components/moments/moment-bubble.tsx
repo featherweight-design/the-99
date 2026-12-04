@@ -215,10 +215,10 @@ export function MomentBubble({
     // the bubble rides along under a scrolling finger (it is re-placed on every scroll) instead of vanishing at once.
     const onPress = (e: Event) => {
       if (e.type === "pointerdown" && (e as PointerEvent).pointerType === "touch") return;
-      if (!ref.current || ref.current.contains(e.target as Node)) return;
+      if (!ref.current || !(e.target instanceof Node) || ref.current.contains(e.target)) return;
       // Its own control always closes it (the reader is using the tool); anywhere else only past the dwell, so a stray
       // tap or the press that ends a scroll never takes it before it can be read (walkthrough 12.10).
-      if (anchor.contains(e.target as Node) || Date.now() - since >= DWELL_MS) onDismiss();
+      if (anchor.contains(e.target) || Date.now() - since >= DWELL_MS) onDismiss();
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onPress, true);
