@@ -83,7 +83,7 @@ import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
 import { revealTabPanel } from "./reveal-tab";
-import { BuilderTabs, type BuilderView } from "./builder-tabs";
+import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-tabs";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
 import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/decks/builder-view";
@@ -545,6 +545,10 @@ export function BuilderShell({
   // ref, since the dock comes and goes (a resolution open on a phone unmounts it).
   const [quickAddDock, setQuickAddDock] = useState<HTMLDivElement | null>(null);
   useDeckFootClearance(quickAddDock);
+  // R4: on a phone the dock steps down behind the app tab bar while the reader scrolls down the list and returns on the
+  // first scroll up, with the deck tab bar (the same hook and slack). Focus inside it keeps it.
+  const quickAddRef = useRef<HTMLDivElement | null>(null);
+  const [quickAddAway, revealQuickAdd] = useHiddenOnScrollDown(quickAddRef);
   const isDesktop = useIsDesktop();
 
   // True while the top-off commit is writing. Clearing the auto cards mid-write
@@ -2545,7 +2549,10 @@ export function BuilderShell({
                 both, so it keeps the bar. */}
             {view !== "versions" && (isDesktop || !unresolvedExpanded) && (
               <div
-                ref={setQuickAddDock}
+                ref={(el) => {
+                  setQuickAddDock(el);
+                  quickAddRef.current = el;
+                }}
                 data-testid="quick-add-dock"
                 // A bar pinned over the window's foot: an open `[[` list keeps clear of it (card-tag-picker.tsx).
                 data-foot-bar=""
@@ -2559,7 +2566,11 @@ export function BuilderShell({
                   // unmounted, so the owned toggle keeps its setting; the query does not survive,
                   // since the press that opens the bar is outside it and clears it (`useSearchDismiss`).
                   topOffOpen ? "max-md:hidden" : "",
+                  // Scrolling down steps the bar behind the app tab bar (`z-40`); a phone only (md:translate-y-0).
+                  "transition-transform duration-200 motion-reduce:transition-none md:translate-y-0",
+                  quickAddAway ? "max-md:translate-y-full" : "",
                 ].join(" ")}
+                onFocusCapture={revealQuickAdd}
                 style={{ background: "var(--bg)", borderTop: "1px solid var(--border)" }}
               >
                 <QuickAddBar

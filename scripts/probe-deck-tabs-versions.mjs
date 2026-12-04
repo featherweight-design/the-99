@@ -126,6 +126,13 @@ const bar = (page) =>
       offset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-offset")) || 0,
     };
   });
+const dock = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('[data-testid="quick-add-dock"]');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { top: Math.round(r.top), vh: window.innerHeight, foot: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--deck-foot-h")) || 0 };
+  });
 const scrollTo = async (page, y) => { await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(450); };
 
 await clerkSetup();
@@ -162,13 +169,20 @@ try {
     check(w.name, "toolbar scrolled under the bar: the mirror draws", down?.pinned === true, JSON.stringify(down));
     if (w.phone) {
       check(w.name, "phone: a scroll down past 120px slides the bar away", down.away && down.bottom <= 1, JSON.stringify(down));
+      const dockDown = await dock(page);
+      check(w.name, "phone: a scroll down also steps the Add a card dock behind the app tab bar", dockDown !== null && dockDown.top >= dockDown.vh - 80, JSON.stringify(dockDown));
+      check(w.name, "phone: the foot clearance drops to 0 with the dock away", dockDown !== null && dockDown.foot === 0, JSON.stringify(dockDown));
       await page.evaluate(() => window.scrollBy({ top: -90, behavior: "instant" }));
       await page.waitForTimeout(450);
+      const dockUp = await dock(page);
+      check(w.name, "phone: a scroll up brings the dock back above the app tab bar", dockUp !== null && dockUp.top < dockUp.vh - 80 && dockUp.foot > 0, JSON.stringify(dockUp));
       const up = await bar(page);
       check(w.name, "phone: a scroll up brings it back, pinned under the header offset", !up.away && up.top === up.offset, JSON.stringify(up));
       check(w.name, "phone: the mirror is its own row below the tab row", up.pinned && up.pinTop > up.tabsTop, JSON.stringify(up));
     } else {
       check(w.name, "desktop: the bar stays pinned at the top and never slides away", down.top === 0, JSON.stringify(down));
+      const dockD = await dock(page);
+      check(w.name, "desktop: the Add a card dock stays on screen", dockD !== null && dockD.top < dockD.vh, JSON.stringify(dockD));
       check(w.name, "desktop: the mirror sits at the right end of the tab row", down.pinned && Math.abs(down.pinTop - down.tabsTop) < 40 && down.pinLeft > down.tabsRight, JSON.stringify(down));
     }
     const well = page.locator("[data-pinned-toolbar-group]:visible");

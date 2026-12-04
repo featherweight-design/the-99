@@ -113,7 +113,7 @@ const ALWAYS_SHOWN_PX = 120;
  * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
  * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
  */
-function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
+export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
