@@ -10,7 +10,7 @@ import { noteAppScroll } from "../../lib/ui/reveal";
  *   moves, which is every desktop press at 1000px.
  * - F2 Only ever up, never down past what the reader chose to look at.
  * - F3 Smooth (the browser's own), and instant under reduced motion.
- * - F4 Focus goes to the tab panel (it takes `tabIndex={-1}`) without a second scroll, since the pressed button is gone and
+ * - F4 Focus goes to the tab panel, scrolled or not (it takes `tabIndex={-1}`) without a second scroll, since the pressed button is gone and
  *   focus would otherwise fall to the page; its status line is already the live region.
  */
 export function revealTabPanel(panelId: string) {
@@ -18,11 +18,12 @@ export function revealTabPanel(panelId: string) {
     const panel = document.getElementById(panelId);
     const row = panel?.parentElement?.querySelector<HTMLElement>('[role="tablist"]') ?? document.querySelector<HTMLElement>('[role="tablist"]');
     if (!panel || !row) return;
+    // F4 holds on every press, scrolled or not: the pressed button is gone either way.
+    panel.focus({ preventScroll: true });
     const top = row.getBoundingClientRect().top;
     if (top >= 0) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     noteAppScroll();
     window.scrollBy({ top: top - 8, behavior: reduce ? "auto" : "smooth" });
-    panel.focus({ preventScroll: true });
   });
 }

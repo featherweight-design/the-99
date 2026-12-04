@@ -196,7 +196,7 @@ export function AnalysisPanel({
       ) : null}
       {/* A FIRST PRESS (loading-states R1): the tab moves first, to the shape it will land at, rather than holding the empty
           state's explainer under a ring. The press's own headings step in the bracket box: reading, then writing. */}
-      {(!held || behind) && (hold || state.kind === "loading") ? (
+      {!gated && (!held || behind) && (hold || state.kind === "loading") ? (
         <AnalysisSkeleton
           overview={overviewExpected}
           status={hold === "writing" ? deckAnalysisCopy.panel.writing.heading : deckAnalysisCopy.panel.loading.heading}

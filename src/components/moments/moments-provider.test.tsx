@@ -15,9 +15,11 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/decks" }));
 // One fake observer: the test says which control is on screen.
 let observed: Element[] = [];
 let notify: ((entries: { target: Element; isIntersecting: boolean }[]) => void) | null = null;
+let observerOptions: IntersectionObserverInit | undefined;
 class FakeObserver {
-  constructor(cb: (entries: { target: Element; isIntersecting: boolean }[]) => void) {
+  constructor(cb: (entries: { target: Element; isIntersecting: boolean }[]) => void, options?: IntersectionObserverInit) {
     notify = cb;
+    observerOptions = options;
   }
   observe(el: Element) {
     observed.push(el);
@@ -235,6 +237,18 @@ describe("MomentsProvider", () => {
     onScreen("Stats", true, 0.3);
     expect(screen.getByRole("note", { name: "Stats, a tip" })).toBeTruthy();
     onScreen("Stats", false);
+    expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
+  });
+
+  it("builds its observer on [0, 0.6] and does not let a sliver arrive", async () => {
+    render(
+      <MomentsProvider live={LIVE} spent={[]}>
+        <Control id="lineup" name="Stats" />
+      </MomentsProvider>,
+    );
+    expect(observerOptions?.threshold).toEqual([0, 0.6]);
+    onScreen("Stats", true, 0.3);
+    await advance(ARRIVE_MS);
     expect(screen.queryByRole("note", { name: "Stats, a tip" })).toBeNull();
   });
 
