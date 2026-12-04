@@ -259,7 +259,7 @@ describe("SignInFlow: never says whether an email has an account (ruling 2)", ()
   });
 
   it("T1: a locked account and a 429 read the same pause, with Clerk's wait, on the password screen", async () => {
-    const locked = new ClerkAPIResponseError("user_locked", { data: [{ code: "user_locked", message: "locked", meta: { lockout_expires_in_seconds: 840 } as never }], status: 403 });
+    const locked = new ClerkAPIResponseError("user_locked", { data: [{ code: "user_locked", message: "locked" }], status: 403, retryAfter: 840 });
     s.password.mockResolvedValue({ error: locked } as never);
     await signInWith();
     expect(alert()).toBe(signInCopy.paused(waitPhrase(840_000)));

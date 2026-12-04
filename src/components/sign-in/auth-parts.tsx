@@ -8,6 +8,7 @@ import { HOME } from "../../lib/auth/return-to";
 import { taskPath } from "../../lib/auth/session-tasks";
 import { signInCopy } from "../../lib/copy/join";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
+import { noteAppScroll } from "../../lib/ui/reveal";
 import { field, quietPress } from "../join/join-parts";
 
 export { MAX_PASSWORD, MIN_PASSWORD, holdsEmail } from "../../lib/auth/password";
@@ -95,7 +96,10 @@ export function liftOnPhone(e: { currentTarget: HTMLElement }) {
   if (!window.matchMedia("(pointer: coarse)").matches) return;
   const label = e.currentTarget.closest("label");
   if (!label) return;
-  window.setTimeout(() => label.scrollIntoView({ block: "start", behavior: "smooth" }), KEYBOARD_MS);
+  window.setTimeout(() => {
+    noteAppScroll();
+    label.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, KEYBOARD_MS);
 }
 /** About how long a phone's keyboard takes to open, so the lift reads the area it leaves. */
 const KEYBOARD_MS = 300;
@@ -128,10 +132,9 @@ export function passwordLine(error: unknown): string | null {
  */
 export function pausedLine(error: unknown): string | null {
   if (!isClerkAPIResponseError(error)) return null;
-  const locked = error.errors.find((e) => e.code === "user_locked");
-  if (error.status !== 429 && !locked) return null;
-  const meta = (locked?.meta ?? {}) as { lockoutExpiresInSeconds?: unknown; lockout_expires_in_seconds?: unknown };
-  const seconds = meta.lockoutExpiresInSeconds ?? meta.lockout_expires_in_seconds ?? error.retryAfter;
+  // Clerk's error parse keeps only a few `meta` keys, so a lock's own expiry never reaches us: the wait is the response's Retry-After, when it sends one.
+  if (error.status !== 429 && !error.errors.some((e) => e.code === "user_locked")) return null;
+  const seconds = error.retryAfter;
   return typeof seconds === "number" && seconds > 0 ? signInCopy.paused(waitPhrase(seconds * 1000)) : signInCopy.pausedNoWait;
 }
 

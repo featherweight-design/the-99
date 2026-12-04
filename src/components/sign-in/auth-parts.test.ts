@@ -36,8 +36,8 @@ describe("toLanding", () => {
   });
 });
 
-const clerkError = (code: string, status: number, extra: { retryAfter?: number; meta?: Record<string, unknown> } = {}) =>
-  new ClerkAPIResponseError(code, { data: [{ code, message: code, meta: extra.meta }], status, retryAfter: extra.retryAfter });
+const clerkError = (code: string, status: number, extra: { retryAfter?: number } = {}) =>
+  new ClerkAPIResponseError(code, { data: [{ code, message: code }], status, retryAfter: extra.retryAfter });
 
 describe("the password refusals", () => {
   it("has-your-email and too-long are verdicts on the password, so the meter empties under them", () => {
@@ -64,9 +64,8 @@ describe("pausedLine", () => {
     expect(pausedLine(clerkError("too_many_requests", 429, { retryAfter: 840 }))).toBe(signInCopy.paused(waitPhrase(840_000)));
   });
 
-  it("reads a locked account's lockout as the same line", () => {
-    expect(pausedLine(clerkError("user_locked", 403, { meta: { lockout_expires_in_seconds: 840 } }))).toBe(signInCopy.paused(waitPhrase(840_000)));
-    expect(pausedLine(clerkError("user_locked", 403, { meta: { lockoutExpiresInSeconds: 840 } }))).toBe(signInCopy.paused(waitPhrase(840_000)));
+  it("reads a locked account as the same line, with the response's wait", () => {
+    expect(pausedLine(clerkError("user_locked", 403, { retryAfter: 840 }))).toBe(signInCopy.paused(waitPhrase(840_000)));
   });
 
   it("says a few minutes when Clerk gives no wait, and is null for any other answer", () => {
