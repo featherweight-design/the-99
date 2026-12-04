@@ -11,6 +11,7 @@
 // It WRITES a reading on the deck it walks (the stub answers; `assertModelStandIn` refuses a live model), and DELETES it again
 // in a `finally`. Point PROBE_TARGET_URL at a scratch branch or local-dev, never staging or production.
 //
+//   PROBE_SHOTS=<dir> also photographs the skeleton at each width (the PR's contact sheet).
 //   PROBE_TARGET_URL=<scratch> PROBE_EMAIL=<+clerk_test account> PROBE_BASE=http://localhost:3250 node scripts/probe-loading-states.mjs
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
@@ -22,7 +23,9 @@ import { PAGE } from "./lib/surface.mjs";
 import { clearAboutSheet } from "./lib/about-clear.mjs";
 
 const { E2E_AUDIT_USER_EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
-const TARGET = process.env.PROBE_TARGET_URL;
+// The server under test reads its own DATABASE_URL, so the probe's reads and cleanup must hit that same database;
+// the branch refusal in `run` keeps it off staging and production.
+const TARGET = process.env.PROBE_TARGET_URL ?? process.env.DATABASE_URL;
 const EMAIL = process.env.PROBE_EMAIL ?? E2E_AUDIT_USER_EMAIL;
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 if (!TARGET) throw new Error("Set PROBE_TARGET_URL to a scratch branch or local-dev.");
@@ -113,6 +116,10 @@ async function walk(browser, deckId, width, reducedMotion, at) {
   const before = await page.evaluate(() => ({ y: Math.round(window.scrollY), rowTop: Math.round(document.querySelector("[role='tablist']").getBoundingClientRect().top) }));
   await page.evaluate(() => { window.__log.length = 0; });
   await analyze.click();
+  if (process.env.PROBE_SHOTS) {
+    await page.locator(`${PAGE} [data-testid='analysis-skeleton']`).first().waitFor({ timeout: 5_000 });
+    await page.screenshot({ path: `${process.env.PROBE_SHOTS}/skeleton-${width}${reducedMotion ? "-reduced" : ""}.png` });
+  }
   await page.waitForTimeout(2_500);
   const log = await page.evaluate(() => window.__log);
   const early = log.filter((s) => s.skeleton);
@@ -120,7 +127,7 @@ async function walk(browser, deckId, width, reducedMotion, at) {
   const stillEmptyWhenSkeleton = early.some((s) => s.empty);
   report(at("the press draws the skeleton at once, never beside the empty state"), Boolean(firstSkeleton) && !stillEmptyWhenSkeleton,
     JSON.stringify({ firstSkeleton: firstSkeleton?.at ?? null, emptyBesideIt: stillEmptyWhenSkeleton }));
-  const settled = log.at(-1);
+  const settled = early.at(-1) ?? log.at(-1);
   if (before.rowTop < 0) {
     report(at("the tab row comes back to 8px clear of the top"), Math.abs(settled.rowTop - 8) <= 1, JSON.stringify({ before, settled }));
     report(at("the page only moved up"), log.every((s, i) => i === 0 || s.y <= log[i - 1].y + 1), `from ${before.y} to ${settled.y}`);

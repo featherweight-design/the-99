@@ -48,7 +48,7 @@ export function AnalysisSkeleton({ overview, status, body, opening }: {
   body?: string | null;
 }) {
   return (
-    <div data-testid="analysis-skeleton" data-opening-loader={opening ? (opening === "loader" ? "drawn" : "waiting") : undefined} className="flex flex-col gap-[22px] md:gap-[28px]">
+    <div data-testid="analysis-skeleton" data-opening-loader={opening ? (opening === "loader" ? "drawn" : "waiting") : undefined} className="flex flex-col gap-[22px] [overflow-anchor:none] md:gap-[28px]">
       <div className={`flex flex-col gap-[22px] md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-start ${overview ? "md:grid-rows-[auto_1fr] md:gap-x-[30px] md:gap-y-[26px]" : "md:gap-[30px]"}`}>
         {overview ? (
           <DeckBox aria-hidden className="md:!mt-0 md:col-start-1 md:row-start-1">
