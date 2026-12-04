@@ -56,11 +56,14 @@ export function PinnedDeckWell({
   value,
   allCount,
   shoppingCount,
+  notesCount,
   onChange,
 }: {
   value: PinnedWellValue;
   allCount: number;
   shoppingCount: number;
+  /** Open notes, as the toolbar's own Notes segment counts them. */
+  notesCount: number;
   onChange: (value: PinnedWellValue) => void;
 }) {
   return (
@@ -81,7 +84,12 @@ export function PinnedDeckWell({
           ink: "var(--warning)",
         },
         { value: "stats", label: deckStatsCopy.segment.stats, ariaLabel: deckStatsCopy.segment.aria, divideBefore: true },
-        { value: "notes", label: deckNotesCopy.head.segment, ariaLabel: deckNotesCopy.head.segmentAriaNone },
+        {
+          value: "notes",
+          label: deckNotesCopy.head.segment,
+          ariaLabel: notesCount > 0 ? deckNotesCopy.head.segmentAria(String(notesCount)) : deckNotesCopy.head.segmentAriaNone,
+          count: notesCount > 0 ? <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]">{notesCount}</span> : undefined,
+        },
       ]}
     />
   );

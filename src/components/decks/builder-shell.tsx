@@ -1022,6 +1022,7 @@ export function BuilderShell({
         value={deckPanel[0] === "list" ? filter : deckPanel[0]}
         allCount={built}
         shoppingCount={pinnedShoppingCount}
+        notesCount={notesData?.open.length ?? 0}
         onChange={(v) => {
           if (v === "all" || v === "shopping") {
             deckPanel[1]("list");
