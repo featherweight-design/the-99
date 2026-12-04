@@ -275,17 +275,10 @@ export function CollectionPlaceHead({
       {/* On the phone the tabs share the strip's width equally, `Add +` keeping its own width at the end (Hugh, 2026-11-24). */}
       <PlaceStrip tabs={tabs} current={current} ariaLabel={collectionTabsCopy.regionAria} testIdPrefix="collection-tab" fill targets={TAB_TARGETS}>
         {hasCollection && editEnabled ? (
-          // The strip has room for `Add +` and a bare icon door to the upload flow (`Update collection`
-          // by its name only). `data-about-press` is About's halo on the visible press (R1b, G7).
+          // `Add +` alone at the strip's trailing edge: the door to the upload flow (`Update collection`) is the Add cards
+          // sheet's first row on the phone (update door R1), so the five tabs keep the strip. `data-about-press` is About's
+          // halo on the visible press (R1b, G7).
           <>
-          <a
-            href="/collection/replace"
-            aria-label={collectionEditCopy.head.update}
-            data-testid="collection-update-phone"
-            className="md:hidden ml-auto flex min-h-[44px] min-w-[44px] items-center justify-center text-[color:var(--accent-text)]"
-          >
-            <ReplaceIcon />
-          </a>
           <button
             type="button"
             onClick={openAdd}
@@ -293,7 +286,7 @@ export function CollectionPlaceHead({
             aria-label={collectionEditCopy.head.add}
             data-testid="collection-add-phone"
             data-about-press=""
-            className="relative md:hidden flex min-h-[44px] cursor-pointer items-center whitespace-nowrap px-[10px] text-[13px] text-[color:var(--accent-text)]"
+            className="relative md:hidden ml-auto flex min-h-[44px] cursor-pointer items-center whitespace-nowrap px-[10px] text-[13px] text-[color:var(--accent-text)]"
           >
             {collectionEditCopy.head.addShort}
             <TargetBox id="tour:collection-add" />

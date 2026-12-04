@@ -74,7 +74,9 @@ export function PlaceStrip({
     if (pending !== null) setPending(null);
   }
   const effective = pending ?? current;
-  // Beside five tabs and a labelled trailing control a 390px phone is tight, so five tabs take less padding.
+  // Beside five tabs and a labelled trailing control a 390px phone is tight, so five tabs take less padding. On a phone the
+  // floor of a filled strip is the label and 2px a side (update door R1, U3): the shares, not the padding, space the tabs, so the five stay equal
+  // down to 360 with `Add +` beside them, where 7px a side made the widest label (Wishlist) the floor and the rest unequal.
   const compact = tabs.length >= 5;
   return (
     <nav
@@ -93,7 +95,7 @@ export function PlaceStrip({
             data-testid={`${testIdPrefix}-${tab.place}`}
             onNavigate={() => setPending(tab.place)}
             className={[
-              `${target ? "relative " : ""}flex min-w-[44px] items-center justify-center ${fill ? "max-md:grow max-md:basis-0 max-md:min-w-max whitespace-nowrap" : ""} ${compact ? "px-[7px]" : "px-[11px]"} md:px-[10px] text-[14px]`,
+              `${target ? "relative " : ""}flex min-w-[44px] items-center justify-center ${fill ? "max-md:grow max-md:basis-0 max-md:min-w-max whitespace-nowrap" : ""} ${compact ? (fill ? "px-[7px] max-md:px-[2px]" : "px-[7px]") : "px-[11px]"} md:px-[10px] text-[14px]`,
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]",
               on
                 ? "font-semibold text-[color:var(--fg)] shadow-[inset_0_-2px_0_var(--accent)]"

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PrintingChoice, CatalogCardResult } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet, type AddCardsSheetProps } from "./add-cards-sheet";
@@ -406,12 +406,24 @@ void act;
 // No-collection entry S18: the way into Precons I own, one 52px row in the empty state at both widths.
 describe("AddCardsSheet (add): the precon row", () => {
   const precon = () => screen.queryByRole("link", { name: `${copy.preconLead} ${copy.preconPress}` });
-  const upload = () => screen.getByRole("link", { name: `${copy.uploadLead} ${copy.uploadInstead}` });
+  const upload = () => screen.getByRole("link", { name: collectionEditCopy.head.update });
 
-  it("is absent unless the host turns it on, and the empty state is as shipped", () => {
+  it("is absent unless the host turns it on, and the empty state keeps its upload row", () => {
     mount();
     expect(precon()).toBeNull();
     expect(upload()).toBeInTheDocument();
+  });
+
+  it("with cards in, the phone's upload row is the Update collection door; at zero cards it keeps its lead", () => {
+    mount();
+    expect(upload()).toHaveAttribute("href", "/collection/replace");
+    expect(upload()).toHaveAttribute("data-testid", "collection-update-phone");
+    expect(upload().className).toContain("md:hidden");
+    cleanup();
+    mount({ totalCards: 0 });
+    const lead = screen.getByRole("link", { name: `${copy.uploadLead} ${copy.uploadInstead}` });
+    expect(lead).toHaveAttribute("href", "/collection/replace");
+    expect(screen.queryByRole("link", { name: collectionEditCopy.head.update })).toBeNull();
   });
 
   it("sits under the upload on the phone and is the only row on desktop, in the same 52px shape", () => {

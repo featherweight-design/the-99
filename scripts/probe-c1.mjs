@@ -1,7 +1,8 @@
 // pnpm probe:c1 (walkthrough 2.7, 8.10b), at 390 and 1300. Read-only.
 //  - 2.7: Collection > Cards draws one door to the upload flow named "Update collection" (visible text on desktop,
-//    the link's accessible name on the phone, where it is an icon beside Add +), inside the viewport, a 44px target
-//    on the phone, clear of the Add control, and it opens /collection/replace.
+//    the first row of the Add cards sheet on the phone, at 360 and 390, update door R1), inside the viewport, a 44px
+//    target, and it opens /collection/replace. The phone strip carries no link to it, does not scroll sideways, its
+//    five tabs are equal and Add + stays inside the viewport.
 //  - 8.10b: the deck's Export dialog has no Shopping list tab and no Mana Pool link row; the decklist still shows.
 // PROBE_BASE=<dev url>; PROBE_SHOTS=<dir> for screenshots. Needs E2E_AUDIT_USER_* and CLERK_SECRET_KEY.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -12,6 +13,7 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLE
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 const VIEWPORTS = [
+  { label: "360", width: 360, height: 780, wide: false },
   { label: "390", width: 390, height: 844, wide: false },
   { label: "1300", width: 1300, height: 900, wide: true },
 ];
@@ -61,23 +63,42 @@ try {
     await signIn(page);
     await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(2_500);
-    const door = page.locator('a[href="/collection/replace"]:visible', vp.wide ? { hasText: "Update collection" } : {}).first();
-    check(await door.count() > 0, `${vp.label}: the head draws a door to /collection/replace`);
-    if (await door.count()) {
-      const name = vp.wide ? (await door.innerText()).trim() : await door.getAttribute("aria-label");
-      check(name === "Update collection", `${vp.label}: the door is named "Update collection" (${name})`);
-      const box = await door.boundingBox();
-      check(box.x >= 0 && box.x + box.width <= vp.width && box.height >= (vp.wide ? 30 : 44), `${vp.label}: the door sits inside the viewport at a usable size (${JSON.stringify(box)})`);
-      const add = page.locator(vp.wide ? '[data-testid="collection-add"]' : '[data-testid="collection-add-phone"]').first();
-      if (await add.count()) {
-        const ab = await add.boundingBox();
-        check(box.x + box.width <= ab.x + 0.5 || ab.x + ab.width <= box.x + 0.5, `${vp.label}: the door does not overlap Add`);
+    if (vp.wide) {
+      const door = page.locator('a[href="/collection/replace"]:visible', { hasText: "Update collection" }).first();
+      check(await door.count() > 0, `${vp.label}: the head draws a door to /collection/replace`);
+      if (await door.count()) {
+        check((await door.innerText()).trim() === "Update collection", `${vp.label}: the door is named "Update collection"`);
+        const box = await door.boundingBox();
+        check(box.x >= 0 && box.x + box.width <= vp.width && box.height >= 30, `${vp.label}: the door sits inside the viewport at a usable size (${JSON.stringify(box)})`);
+        if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-collection-${vp.label}.png` });
+        await door.click();
+        check(await page.waitForURL("**/collection/replace", { timeout: 15_000 }).then(() => true, () => false), `${vp.label}: the door opens /collection/replace`);
       }
+    } else {
+      // Update door R1: the strip carries no icon link, Add + sits alone at the trailing edge, and the door is the Add cards sheet's first row.
+      const tabs = page.locator('[data-testid^="collection-tab-"]:visible');
+      const strip = tabs.first().locator("xpath=ancestor::nav[1]");
+      check((await strip.locator('a[href="/collection/replace"]').count()) === 0, `${vp.label}: the strip draws no link to /collection/replace`);
+      const m = await strip.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+      check(m.scroll <= m.client, `${vp.label}: the strip does not scroll sideways (${JSON.stringify(m)})`);
+      const widths = await tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+      check(widths.length === 5 && Math.max(...widths) - Math.min(...widths) <= 2, `${vp.label}: the five tabs are equal (${widths.join(",")})`);
+      const add = page.locator('[data-testid="collection-add-phone"]:visible').first();
+      const ab = await add.boundingBox();
+      check(!!ab && ab.x >= 0 && ab.x + ab.width <= vp.width + 0.5 && ab.height >= 44, `${vp.label}: Add + sits inside the viewport at 44px (${JSON.stringify(ab)})`);
       if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-collection-${vp.label}.png` });
-      await door.scrollIntoViewIfNeeded();
-      const b2 = await door.boundingBox();
-      await page.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2);
-      check(await page.waitForURL("**/collection/replace", { timeout: 15_000 }).then(() => true, () => false), `${vp.label}: the door opens /collection/replace`);
+      await add.click();
+      const row = page.locator('[data-testid="collection-update-phone"]:visible').first();
+      check(await row.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), `${vp.label}: Add + opens a sheet with the Update collection row`);
+      await page.waitForTimeout(900); // the sheet slides up; measure it settled
+      if (await row.count()) {
+        check((await row.innerText()).replace(/[\s›]+$/, "").trim() === "Update collection", `${vp.label}: the row is named "Update collection"`);
+        const rb = await row.boundingBox();
+        check(rb.height >= 44 && rb.x >= 0 && rb.x + rb.width <= vp.width && rb.y + rb.height <= vp.height, `${vp.label}: the row is a 44px+ tap inside the viewport (${JSON.stringify(rb)})`);
+        if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-sheet-${vp.label}.png` });
+        await row.click();
+        check(await page.waitForURL("**/collection/replace", { timeout: 15_000 }).then(() => true, () => false), `${vp.label}: the row opens /collection/replace`);
+      }
     }
     // 8.10b
     await page.goto(`${BASE}/decks`, { waitUntil: "domcontentloaded" });

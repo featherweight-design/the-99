@@ -715,13 +715,20 @@ function AddMode({
               <p className="m-0 hidden text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:block">{copy.emptyBody}</p>
               <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:hidden">{copy.emptyBodyPhone}</p>
               <p className="m-0 hidden text-[13px] leading-[1.6] text-[color:var(--fg-muted)] md:block">{copy.emptyNote}</p>
-              {/* Phone only: the strip has no room for the upload, so it lives here (Hugh, 2026-10-09). */}
+              {/* Phone only: the strip has no room for the upload, so it lives here (Hugh, 2026-10-09). With cards in, it is
+                  the phone's one door to the upload flow, named as the desktop head's is (update door R1, U2): `Update
+                  collection`, the row's whole name. At zero cards there is nothing to update, so it keeps its lead. */}
               <Link
                 href="/collection/replace"
+                data-testid="collection-update-phone"
                 className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:hidden"
               >
                 <span className="flex text-[color:var(--accent-text)]"><ReplaceIcon size={16} /></span>
-                <span className="flex-1">{copy.uploadLead} <span className="text-[color:var(--accent-text)]">{copy.uploadInstead}</span></span>
+                {(totalCardsNow ?? 0) > 0 ? (
+                  <span className="flex-1 text-[color:var(--accent-text)]">{collectionEditCopy.head.update}</span>
+                ) : (
+                  <span className="flex-1">{copy.uploadLead} <span className="text-[color:var(--accent-text)]">{copy.uploadInstead}</span></span>
+                )}
                 <span aria-hidden className="text-[color:var(--fg-faint)]">{"›"}</span>
                 <PendingReporter href="/collection/replace" />
               </Link>
