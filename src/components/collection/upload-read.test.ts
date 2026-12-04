@@ -37,9 +37,15 @@ describe("readUpload", () => {
     expect(previewUpload).toHaveBeenCalledTimes(1);
   });
 
-  it("turns a server failure into an upload failure instead of throwing", async () => {
-    previewUpload.mockRejectedValueOnce(new Error("boom"));
+  it("turns a failed request into an upload failure instead of throwing", async () => {
+    previewUpload.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const r = await readUpload(csv("Name,Quantity\nSol Ring,1\n"));
     expect(r).toEqual({ ok: false, failure: { kind: "upload" } });
+  });
+
+  it("carries the server's own refusal as its reason", async () => {
+    previewUpload.mockRejectedValueOnce(new Error("We couldn't read this file: no rows"));
+    const r = await readUpload(csv("Name,Quantity\nSol Ring,1\n"));
+    expect(r).toEqual({ ok: false, failure: { kind: "refused", message: "We couldn't read this file: no rows" } });
   });
 });

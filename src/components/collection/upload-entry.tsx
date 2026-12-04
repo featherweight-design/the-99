@@ -91,7 +91,7 @@ export function UploadEntry({
       return;
     }
     onFile(file);
-    // The skew hold lasts as long as the pick does: the flow's read releases it by unmounting this entry's hook.
+    // The flow takes its own skew hold for the read; this entry's hold covered only the size check.
     release();
   }
 

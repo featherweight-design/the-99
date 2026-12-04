@@ -24,7 +24,8 @@ export type ReadFailure =
   | { kind: "noColumn"; column: "Name" | "Quantity"; app: SourceId | null }
   | { kind: "notUtf8" }
   | { kind: "noCards" }
-  | { kind: "upload" };
+  | { kind: "upload" }
+  | { kind: "refused"; message: string };
 
 /** What a failed step's controls do. `onRetry` is offered for an upload that failed, where the same file can go again. */
 export type ReadFailureActions = { onChoose: () => void; onPaste: () => void; onRetry?: () => void };
@@ -76,6 +77,9 @@ export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure
   } else if (failure.kind === "noCards") {
     title = e.noCards.title;
     body = e.noCards.body;
+  } else if (failure.kind === "refused") {
+    // The server read the file and said why it cannot be used: its own reason, as the shipped entry showed it.
+    body = failure.message;
   } else {
     body = e.uploadFailedBody;
   }

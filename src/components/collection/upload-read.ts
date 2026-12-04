@@ -40,6 +40,7 @@ export async function readUpload(file: File): Promise<UploadRead> {
     return { ok: true, preview: await previewUpload(fd) };
   } catch (e) {
     captureClientError("import.upload-preview", e);
-    return { ok: false, failure: { kind: "upload" } };
+    // A refusal the server worded (no rows, too large, signed out) is shown as it said it; anything else is the wire.
+    return { ok: false, failure: e instanceof Error && e.message && !/^(Failed to fetch|NetworkError|Load failed|network)/i.test(e.message) && !(e instanceof TypeError) ? { kind: "refused", message: e.message } : { kind: "upload" } };
   }
 }
