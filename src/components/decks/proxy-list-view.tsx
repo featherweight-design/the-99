@@ -6,6 +6,8 @@
 // state-changing targets in a list whose job is to be read, where a mis-tap
 // silently puts a deck back on the shopping list.
 
+"use client";
+
 import { faceCosts } from "../../lib/cards/faces";
 import Link from "next/link";
 import { CardDetailProvider } from "../cards/card-detail-provider";
@@ -17,6 +19,10 @@ import { proxyCopy } from "../../lib/copy/proxies";
 import type { ProxyRow } from "../../lib/decks/proxy-list";
 import { HoverPreviewProvider } from "./hover-preview";
 import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";
+import { ArtLayer } from "../ui/art-layer";
+import { ViewToggle } from "../ui/view-toggle";
+import { useStoredView } from "../ui/use-stored-view";
+import { DECK_VIEWS, isDeckView } from "./group-toggle";
 
 /** The two states that carry a real amount. `soldOut` does not: its figure is a
  *  last-known price for something nobody is selling. */
@@ -66,6 +72,9 @@ export function ProxyListView({
   hasCollection: boolean;
 }) {
   const deckCount = new Set(rows.flatMap((r) => r.decks.map((d) => d.id))).size;
+  // 3.7: lines or tiles, the deck page's own two answers and toggle, remembered under this page's own key.
+  const [storedView, chooseView] = useStoredView(PROXY_VIEW_KEY, isDeckView);
+  const view = storedView ?? "list";
   // Each row's STATE, via the app's own rule rather than a null check: a card
   // can be priced, foil-only at a different figure, sold out with a frozen
   // price, or never stocked at all, and only the first belongs in a total.
@@ -109,9 +118,12 @@ export function ProxyListView({
     // tab). The way back is the place head's Cards tab above it, which is why the
     // breadcrumb is gone.
     <section className="mx-auto w-full max-w-[900px] px-[16px] py-[20px] md:px-[34px] md:py-[28px]">
-      <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--fg)" }}>
-        {proxyCopy.page.title}
-      </h1>
+      <div className="flex items-center gap-[12px]">
+        <h1 className="font-display text-[24px] md:text-[28px]" style={{ color: "var(--fg)" }}>
+          {proxyCopy.page.title}
+        </h1>
+        {rows.length > 0 ? <ViewToggle options={DECK_VIEWS} value={view} onChange={chooseView} className="ml-auto flex-none" /> : null}
+      </div>
 
       {rows.length === 0 ? (
         <Empty hasDecks={hasDecks} />
@@ -170,114 +182,113 @@ export function ProxyListView({
 
           <CardDetailProvider>
             <HoverPreviewProvider>
-            <ul className="m-0 list-none p-0">
+            {view === "card" ? (
+              // 3.7 tiles: the card at card shape, its name, its decks and the figure, in the deck page's tile grid.
+              <ul className="m-0 grid list-none grid-cols-2 gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(160px,1fr))] md:gap-[18px]">
+                {rows.map((row) => (
+                  <li key={row.oracleId} className="relative flex min-w-0 flex-col gap-[7px]">
+                    <CardDetailTrigger oracleId={row.oracleId} name={row.name} imageUri={row.imageUri} preview ariaLabel={proxyCopy.row.cardAria(row.name)}
+                      className="relative block aspect-[63/88] w-full overflow-hidden rounded-[7px] shadow-[0_8px_18px_-8px_rgba(0,0,0,.6)] [border:1px_solid_var(--border-strong)] transition-transform hover:-translate-y-[2px]">
+                      {row.imageUri ? <ArtLayer src={row.imageUri} /> : null}
+                    </CardDetailTrigger>
+                    <span className="flex min-w-0 items-baseline justify-between gap-[8px]">
+                      <span className="truncate text-[12.5px] font-medium" style={{ color: "var(--fg)" }}>{row.name}</span>
+                      <Figure row={row} state={states.get(row.oracleId)} />
+                    </span>
+                    <Decks row={row} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+            // 3.7 lines: one box of hairline rows, each led by its card at card shape (the cut rows' thumb, larger).
+            <ul className="m-0 list-none overflow-hidden rounded-[12px] p-0" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
               {rows.map((row) => (
                 <li
                   key={row.oracleId}
-                  // A coarse pointer's deck links are 44px lines, so a row that holds some ends at the last line (no bottom padding) and
-                  // the link never reaches the next row's press.
-                  className={`relative flex items-center gap-[12px] rounded-[10px] px-[12px] py-[11px] min-h-[44px] hover:bg-[color:var(--elevated)] transition-colors${row.decks.length > 0 ? " pointer-coarse:pb-0" : ""}`}
+                  className="relative flex items-center gap-[12px] px-[12px] py-[10px] min-h-[44px] [&+li]:border-t [&+li]:border-solid [&+li]:border-t-[color:var(--border)] hover:bg-[color:var(--elevated)] transition-colors md:gap-[14px] md:px-[16px]"
                 >
+                  <span aria-hidden className="relative h-[47px] w-[34px] flex-none overflow-hidden rounded-[4px] [border:1px_solid_var(--border-strong)]" style={{ background: "var(--surface-raised)" }}>
+                    {row.imageUri ? <ArtLayer src={row.imageUri} /> : null}
+                  </span>
                   <span className="min-w-0 flex-1">
-                    {/* The whole row opens the card (H20): the card name's
-                        button is stretched over the row by its `::after`, and
-                        each deck link sits above that stretch on its own layer,
-                        so neither swallows the other. The row itself stays a
-                        container, never a button: a button cannot hold links. */}
-                    <CardDetailTrigger
-                      oracleId={row.oracleId}
-                      name={row.name}
-                      imageUri={row.imageUri}
-                      preview
-                      ariaLabel={proxyCopy.row.cardAria(row.name)}
-                      className="text-[13px] block truncate text-left after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
-                    >
-                      {row.name}
-                    </CardDetailTrigger>
-                    {/* The printing identity the loader carries, which is what
-                        tells two same-named cards apart — and what the commander
-                        plate sits after. */}
-                    {(row.setCode || row.rarity) && (
-                      <span className="mt-[2px] block font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">
-                        {[row.setCode, row.rarity].filter(Boolean).join(" · ")}
-                      </span>
-                    )}
-                    <span className="mt-[2px] flex flex-wrap items-center gap-x-[8px] gap-y-[2px] font-mono text-[11px] pointer-coarse:mt-0">
-                      {row.decks.map((deck) => (
-                        <Link
-                          key={deck.id}
-                          href={`/decks/${deck.id}`}
-                          aria-label={proxyCopy.row.deckAria(deck.name)}
-                          className="relative z-[1] truncate text-[color:var(--fg-muted)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors pointer-coarse:inline-flex pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px] pointer-coarse:max-w-full pointer-coarse:items-center"
-                        >
-                          <span className="truncate">{deck.name}</span>
-                        </Link>
-                      ))}
-                      {/* Ruling 3's case is otherwise invisible here — a legend
-                          looks like any other card in this list. */}
-                      {row.commander && (
-                        <span
-                          title={proxyCopy.row.commanderAria}
-                          className="relative z-[1] rounded-[4px] px-[5px] py-[1px] text-[color:var(--fg-muted)] border border-[color:var(--border-strong)]"
-                        >
-                          {proxyCopy.row.commander}
+                    <span className="flex min-w-0 items-baseline gap-[8px]">
+                      <CardDetailTrigger
+                        oracleId={row.oracleId}
+                        name={row.name}
+                        imageUri={row.imageUri}
+                        preview
+                        ariaLabel={proxyCopy.row.cardAria(row.name)}
+                        className="min-w-0 truncate text-left text-[13.5px] font-medium after:absolute after:inset-0 after:content-['']"
+                      >
+                        {row.name}
+                      </CardDetailTrigger>
+                      {(row.setCode || row.rarity) && (
+                        <span className="hidden flex-none font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:inline">
+                          {[row.setCode, row.rarity].filter(Boolean).join(" · ")}
                         </span>
                       )}
                     </span>
+                    <Decks row={row} />
                   </span>
-
-                  {/* EVERY printed cost, not the front face's alone. This sheet
-                      stands in for the card you play with, and a proxy of
-                      `Repudiate // Replicate` carrying one of its two costs is a
-                      card you cannot cast the other half of.
-
-                      The gate asks the same question the run does — does this
-                      card print ANY cost — rather than `hasFrontFaceCost`, which
-                      the rows use. A land-front, spell-back card has no front
-                      cost and a real back one, and on this sheet that cost is
-                      exactly what the reader needs. */}
-                  {faceCosts(row.manaCost).length > 0 && (
-                    // SPOKEN, which this row never did: the pips are aria-hidden
-                    // and the card trigger's label is the name alone, so no cost
-                    // was in the accessible tree at all — and the half this change
-                    // adds would have been missing in the same way.
-                    //
-                    // A SIBLING of the trigger rather than part of its label,
-                    // which is the pattern every cost-bearing surface here uses
-                    // (`deck-card-tile.tsx` says why: a trigger's own accessible
-                    // name replaces everything nested inside it, so a cost spoken
-                    // in there is spoken nowhere). The cost is therefore read in
-                    // browse mode and not announced on focus — the same trade the
-                    // decklist rows make, and not one to change on this surface
-                    // alone.
-                    <CostPips cost={row.manaCost} allFaces spoken />
-                  )}
-
-                  {/* A BARE FIGURE, never a buy tag: `isShoppingCard` has just
-                      removed every one of these from every Shopping list, and
-                      drawing the tag they were removed from would put two
-                      surfaces in direct disagreement. */}
-                  <span
-                    className={`font-mono text-[11.5px] flex-none ${
-                      costableState(states.get(row.oracleId))
-                        ? "text-[color:var(--fg-body)]"
-                        : "text-[color:var(--fg-locked)]"
-                    }`}
-                  >
-                    {/* `priced` OR `foilOnly`: the strip counts a live foil-only
-                        card at its foil price, so a row saying `no stock` beside
-                        it would have the same screen disagreeing with itself. */}
-                    {row.price && costableState(states.get(row.oracleId))
-                      ? formatCents(priceOf(row.price, states.get(row.oracleId)!) ?? 0)
-                      : proxyCopy.row.noStock}
-                  </span>
+                  {faceCosts(row.manaCost).length > 0 && <CostPips cost={row.manaCost} allFaces spoken />}
+                  <Figure row={row} state={states.get(row.oracleId)} />
                 </li>
               ))}
             </ul>
+            )}
             </HoverPreviewProvider>
           </CardDetailProvider>
         </>
       )}
     </section>
+  );
+}
+
+/** 3.7: the Proxies page's own view key (lines or tiles), apart from the deck page's. */
+const PROXY_VIEW_KEY = "the99:proxy-view";
+
+/**
+ * 3.7 R2: the row's decks as chips, one per deck, so a card proxied in several reads as several (Hugh, 2026-12-02: names
+ * run together as plain text). The commander plate (ruling 3) leads them. Past `DECK_CHIPS` the rest fold into `+N`,
+ * which names them on hover and press.
+ */
+const DECK_CHIPS = 2;
+function Decks({ row }: { row: ProxyRow }) {
+  const shown = row.decks.slice(0, DECK_CHIPS);
+  const rest = row.decks.slice(DECK_CHIPS);
+  const chip = "relative z-[1] inline-flex h-[22px] max-w-full items-center rounded-full px-[9px] font-mono text-[10.5px] border border-solid";
+  return (
+    <span className="mt-[5px] flex min-w-0 flex-wrap items-center gap-[5px]">
+      {row.commander && (
+        <span title={proxyCopy.row.commanderAria} className={`${chip} flex-none border-[color:var(--accent)] text-[color:var(--accent-text)]`}>
+          {proxyCopy.row.commander}
+        </span>
+      )}
+      {shown.map((deck) => (
+        <Link
+          key={deck.id}
+          href={`/decks/${deck.id}`}
+          aria-label={proxyCopy.row.deckAria(deck.name)}
+          className={`${chip} border-[color:var(--border-strong)] text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)] hover:border-[color:var(--fg-faint)] transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-y-[11px] pointer-coarse:after:inset-x-0 pointer-coarse:after:content-['']`}
+        >
+          <span className="truncate">{deck.name}</span>
+        </Link>
+      ))}
+      {rest.length > 0 && (
+        <span title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
+          +{rest.length}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A bare figure, never a buy tag (see the line above it in git history: `isShoppingCard` took these off Shopping). */
+function Figure({ row, state }: { row: ProxyRow; state: ReturnType<typeof priceState> | undefined }) {
+  const ok = state !== undefined && costableState(state);
+  return (
+    <span className={`flex-none font-mono text-[11.5px] ${ok ? "text-[color:var(--fg-body)]" : "text-[color:var(--fg-locked)]"}`}>
+      {row.price && ok ? formatCents(priceOf(row.price, state!) ?? 0) : proxyCopy.row.noStock}
+    </span>
   );
 }
