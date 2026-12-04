@@ -46,7 +46,7 @@ export const confirmedBy = (t: Pick<TradeFacts, "proposerUserId" | "proposerConf
 export const tradedAtOf = (t: Pick<TradeFacts, "proposerMarkedAt" | "recipientMarkedAt">): Date | null =>
   t.proposerMarkedAt && t.recipientMarkedAt ? new Date(Math.max(t.proposerMarkedAt.getTime(), t.recipientMarkedAt.getTime())) : null;
 
-/** A Traded trade folds to one line three days after it reached Traded (Friends pages only). */
+/** A Traded trade folds to one line three days after it reached Traded. Only Friends pages draw the fold (`TradeRows`' `fold` prop). */
 export const tradeFolded = (tradedAt: Date | null, now: Date): boolean => tradedAt !== null && now.getTime() >= tradedAt.getTime() + TRADE_FOLD_DAYS * DAY_MS;
 
 export type TradeRole = "proposer" | "recipient";

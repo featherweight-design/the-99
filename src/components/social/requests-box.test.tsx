@@ -14,8 +14,8 @@ vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 // The rows and the sheet host are their own suites; here a row is its id, and a press records what it opened.
 const opened = vi.fn();
 vi.mock("./trade-rows", () => ({
-  TradeRows: ({ rows, onOpen }: { rows: { id: string }[]; onOpen: (id: string) => void }) => (
-    <ul>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`row ${r.id}`}</button></li>)}</ul>
+  TradeRows: ({ rows, onOpen, fold }: { rows: { id: string }[]; onOpen: (id: string) => void; fold?: boolean }) => (
+    <ul data-testid="trade-list" data-fold={fold ? "on" : "off"}>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`row ${r.id}`}</button></li>)}</ul>
   ),
 }));
 vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened, pending: null }) }));
@@ -96,6 +96,12 @@ describe("RequestsBox", () => {
     render(box({ mineCount: 1, trades: { ...NO_TRADES, rows: [tradeRow("a", true), tradeRow("b")], rest: 4, restWaiting: 0 } }));
     expect(tradesTab().getAttribute("aria-selected")).toBe("true");
     expect(tradesTab().textContent).toContain("6");
+  });
+
+  it("folds the Traded rows it draws (C9)", () => {
+    render(box({ trades: { ...NO_TRADES, rows: [tradeRow("a")] } }));
+    fireEvent.click(tradesTab());
+    expect(screen.getByTestId("trade-list").getAttribute("data-fold")).toBe("on");
   });
 
   it("draws No trades yet with no trade, and the foot names the rest, the waiting ones first", () => {

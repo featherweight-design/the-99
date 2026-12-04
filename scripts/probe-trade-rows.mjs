@@ -9,9 +9,9 @@
 //    on desktop). Not confirmed, it keeps `Update collection ›` in place of ✕ and that press opens the confirm; confirmed, ✕.
 // On main none of this exists (the Traded row has no Update press and never folds), so every leg fails there.
 //
-// FIXTURE: a SCRATCH branch seeded by scripts/seed-trade-sheet-fixture.mts with migration 0290 applied, two Traded trades with
-// Rin (TRADE_A, TRADE_B), RIN_PUBLIC_ID, and a dev server on that branch. The probe rewrites those two trades' mark and
-// confirm stamps itself, per leg, so it needs no reseed between widths. It refuses any branch but the one named:
+// FIXTURE: a SCRATCH branch seeded by scripts/seed-trade-sheet-fixture.mts with migration 0290 applied, two of Rin's seeded trades
+// (TRADE_A is the seed's TRADE_TRADED, TRADE_B its TRADE_YOU_MARKED), RIN_PUBLIC_ID, and a dev server on that branch. The probe sets those two trades to Traded and rewrites
+// their mark and confirm stamps itself, per leg, so it needs no reseed between widths. It refuses any branch but the one named:
 //   TRADES_PROBE_DATABASE_URL=postgres://... TRADES_PROBE_BRANCH=br-... PROBE_WIDTH=phone PROBE_BASE=http://localhost:3611 \
 //     RIN_PUBLIC_ID=... TRADE_A=... TRADE_B=... E2E_AUDIT_USER_EMAIL=...+clerk_test@... node scripts/probe-trade-rows.mjs
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -105,7 +105,7 @@ const count = (page, selector) => page.locator(selector).count();
 const ROW = '[data-testid="trade-row"][data-row-state="traded"]';
 /** Rewrites one trade's stamps: marked `ageHours` ago by both sides, confirmed by the reader (the proposer) or not. */
 async function stamp(trade, ageHours, confirmed) {
-  await q`update trades set proposer_marked_at = now() - make_interval(hours => ${ageHours}), recipient_marked_at = now() - make_interval(hours => ${ageHours}),
+  await q`update trades set status = 'traded', proposer_marked_at = now() - make_interval(hours => ${ageHours}), recipient_marked_at = now() - make_interval(hours => ${ageHours}),
     proposer_confirmed_at = ${confirmed ? new Date().toISOString() : null}::timestamptz where id = ${ID[trade]}`;
 }
 const open = async (page) => {

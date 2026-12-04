@@ -586,7 +586,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   on a SCRATCH branch (`assertScratchBranch`) and rewrites the mark and confirm stamps of two Traded trades (`TRADE_A`,
   `TRADE_B`) itself, so no reseed between widths. Checks: an unconfirmed Traded row is full with Update collection and no
   ✕; a Traded row three days on folds to a 44px line (cards on desktop only) and keeps Update collection ›; both presses open
-  the confirm; a confirmed row says the collection is updated and carries ✕, folded or not. Mutation: set `TRADE_FOLD_DAYS`
+  the confirm; a confirmed row says the collection is updated and carries ✕, folded or not. Mutation: edit the `TRADE_FOLD_DAYS` constant
   to 30 (the fold checks fail) or drop the update press from `rowText`'s traded case (the Update checks fail).
 - `pnpm db:backfill:added-at [--dry-run]` dates the holdings the column found already there, ONCE per
   database after its migration (0127). It names its target by branch and fails closed (the `pull:staging`

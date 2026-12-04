@@ -18,8 +18,8 @@ vi.mock("../cards/card-detail-context", () => ({
 // The trade rows and the sheet host are their own suites; here a row is its id, and a press records what it opened.
 const opened = vi.hoisted(() => vi.fn());
 vi.mock("./trade-rows", () => ({
-  TradeRows: ({ rows, onOpen }: { rows: { id: string }[]; onOpen: (id: string) => void }) => (
-    <ul>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`trade ${r.id}`}</button></li>)}</ul>
+  TradeRows: ({ rows, onOpen, fold }: { rows: { id: string }[]; onOpen: (id: string) => void; fold?: boolean }) => (
+    <ul data-testid="trade-list" data-fold={fold ? "on" : "off"}>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`trade ${r.id}`}</button></li>)}</ul>
   ),
 }));
 vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened, pending: null }) }));
@@ -156,6 +156,8 @@ describe("RequestHistory", () => {
     opened.mockClear();
     const a = view(side([]), side([]), 0, [tradeRow("a"), tradeRow("b")]);
     fireEvent.click(screen.getByRole("tab", { name: tradeCopy.listTab }));
+    // Request history is the record: its rows never fold (C11).
+    expect(screen.getByTestId("trade-list").getAttribute("data-fold")).toBe("off");
     fireEvent.click(screen.getByRole("button", { name: "trade b" }));
     expect(opened).toHaveBeenCalledWith("f-b", { kind: "trade", id: "b" }, "trade:b");
     a.unmount();

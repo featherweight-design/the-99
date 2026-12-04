@@ -138,7 +138,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
       <ul data-testid="trades" className="m-0 flex list-none flex-col p-0">
         {rows.map((r) => {
           if (fold && r.row.state === "traded" && tradeFolded(r.tradedAt, now)) {
-            return <FoldedRow key={r.id} r={r} day={tradeDay(r.tradedAt ?? r.at, timeZone)} busy={busy !== null} onClear={() => void write(r.id, clearTradeAction)} onUpdate={() => update(r)} />;
+            return <FoldedRow key={r.id} r={r} day={tradeDay(r.tradedAt ?? r.at, timeZone)} busy={busy !== null} onClear={() => void write(r.id, clearTradeAction)} onUpdate={confirm ? () => update(r) : null} />;
           }
           const x = rowText(r, now, timeZone);
           return (
@@ -173,9 +173,9 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
                       </button>
                     </>
                   ) : x.press.kind === "update" ? (
-                    <button type="button" data-testid="trade-row-update" className={FILLED} aria-haspopup="dialog" onClick={() => update(r)}>
+                    confirm ? <button type="button" data-testid="trade-row-update" className={FILLED} aria-haspopup="dialog" onClick={() => update(r)}>
                       {x.press.label}
-                    </button>
+                    </button> : null
                   ) : (
                     <button type="button" data-testid="trade-row-open" className={LINK} aria-haspopup="dialog" onClick={(e) => onOpen(r.id, e.currentTarget)}>
                       {x.press.label}
@@ -196,7 +196,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false }: {
  * C9: a Traded trade three days on, one 44px line: tick, who, the cards (desktop), the day, then ✕ clears it. A trade the
  * reader never confirmed keeps Update collection in place of ✕, so the step is never lost. Order in the list is unchanged.
  */
-function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: string; busy: boolean; onClear: () => void; onUpdate: () => void }) {
+function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: string; busy: boolean; onClear: () => void; onUpdate: (() => void) | null }) {
   const title = t.row.folded(r.friend.displayName);
   return (
     <li data-testid="trade-row" data-row-state="traded" data-folded="" className="flex min-h-[44px] items-center gap-[10px] px-[14px] md:gap-[12px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]">
@@ -206,12 +206,12 @@ function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: 
       <span className="ml-auto flex-none font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-0">{day}</span>
       {r.confirmed ? (
         <DismissButton title={title} label={t.row.clearAria} margin="" disabled={busy} onPress={onClear} />
-      ) : (
+      ) : onUpdate ? (
         <button type="button" data-testid="trade-row-update" aria-haspopup="dialog" onClick={onUpdate}
           className="flex min-h-[44px] flex-none cursor-pointer items-center whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)]">
           {t.row.updateFolded}
         </button>
-      )}
+      ) : null}
     </li>
   );
 }
