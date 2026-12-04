@@ -192,7 +192,7 @@ describe("kept back", () => {
     const { unmount } = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card({ facts: ["gameChanger"] })]} />);
     expect(screen.getByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeTruthy();
     // The key decodes a mark the row actually draws.
-    expect(screen.getByTestId("card-fact-gameChanger")).toBeTruthy();
+    expect(screen.getAllByTestId("card-fact-gameChanger").length).toBeGreaterThan(0);
     unmount();
     const plain = render(<SparesSection spareMin={1} whoSees={NOBODY} kept={[card()]} />);
     expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();

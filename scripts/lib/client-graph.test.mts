@@ -95,6 +95,8 @@ describe("the About pages' copy ships only with /about", () => {
   // links into the retired Reference (`legacy-href.ts`, which Home's arrivals banner and the credits copy import) carry
   // their own light tables for that reason (About visual PR 6a, Copilot round 1), so no page but `/about` may carry it.
   const LIGHT = ["src/lib/about/question-landing.ts", "src/lib/about/legacy-href.ts"];
+  // The credits copy no longer imports `legacy-href.ts` (the sheet replaced the link), so only the ? table is certain to be reached.
+  const IN_GRAPH = ["src/lib/about/question-landing.ts"];
 
   it("no route file outside /about reaches about-pages.ts", { timeout: 60_000 }, () => {
     const routeFile = /\/(page|layout|template|loading|error|not-found|default)\.tsx$/;
@@ -103,7 +105,7 @@ describe("the About pages' copy ships only with /about", () => {
       .filter((p) => routeFile.test(p) && !p.startsWith("src/app/about/"));
     expect(roots.filter((p) => p.endsWith("/page.tsx")).length, "the guard found no pages, so it checks nothing").toBeGreaterThan(10);
     const { files, via } = clientGraph([LAYOUT, ...roots]);
-    for (const light of LIGHT) expect(files.has(light), `${light} is in the client graph, or this guard walks nothing`).toBe(true);
+    for (const light of IN_GRAPH) expect(files.has(light), `${light} is in the client graph, or this guard walks nothing`).toBe(true);
     const found = [...files].filter((f) => importsCopy(f, "src/lib/copy/about-pages.ts"));
     expect(found.map((f) => chainTo(f, via).join(" > "))).toEqual([]);
   });
