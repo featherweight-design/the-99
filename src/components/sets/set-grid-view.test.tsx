@@ -3268,11 +3268,14 @@ describe("SetGridView — the phone head collapses past a threshold", () => {
   // strip opened and closed. Only keyboard focus holds it. jsdom cannot tell the two kinds of
   // focus apart, so `:focus-visible` is answered here the way a browser answers it after a tap.
   it("collapses over focus a pointer press left behind (H17)", () => {
-    // The real path: a tap on the cost strip's chevron, whose replacement takes focus inside a
-    // member the collapse hides. The phone form, where the toggle is drawn.
+    // The real path: a tap on the cost strip's chevron leaves focus on it, inside a member the
+    // collapse hides (one toggle now, it no longer swaps for a second). A browser focuses the
+    // control on press, jsdom's `fireEvent.click` does not, so focus it first. The phone form.
     stubDesktop(false);
     const { container } = view([p("1"), p("2")], []);
-    fireEvent.click(container.querySelector("[data-set-cost-toggle]") as HTMLElement);
+    const toggle = container.querySelector("[data-set-cost-toggle]") as HTMLElement;
+    toggle.focus();
+    fireEvent.click(toggle);
     const hidden = container.querySelector("[data-set-cost-toggle]") as HTMLElement;
     expect(hidden.getAttribute("aria-expanded")).toBe("true");
     expect(hidden.closest("[data-set-shy-hides]")).not.toBeNull();
