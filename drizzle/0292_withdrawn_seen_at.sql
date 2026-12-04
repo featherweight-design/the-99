@@ -1,0 +1,1 @@
+ALTER TABLE "user_prefs" ADD COLUMN "withdrawn_seen_at" timestamp with time zone;

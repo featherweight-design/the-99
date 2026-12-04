@@ -2519,6 +2519,14 @@ export const userPrefs = pgTable(
      */
     friendsSeenAt: timestamp("friends_seen_at", { withTimezone: true }),
     /**
+     * When this reader last saw the Requests box's withdrawn notices ("Colin withdrew their request"): a withdrawal or a
+     * rescinded trade by the other side after it, within the notice window, is unseen. Apart from `friends_seen_at`,
+     * which three other paths advance, so a notice is never skipped by a visit that cleared something else. Null is
+     * never seen, which the window bounds. Written only when an unseen notice exists (`markWithdrawnSeen`), because of
+     * the stamp trigger above.
+     */
+    withdrawnSeenAt: timestamp("withdrawn_seen_at", { withTimezone: true }),
+    /**
      * The store this reader prices in (store preference plan, 2026-11-22): `manapool`, `tcgplayer` or `cardkingdom`.
      * Null until they choose, which reads as Mana Pool, so it needs no backfill. Read by `readerStore` and written by
      * `savePreferredStore` (`src/lib/stores/preference.ts`), and honored only while STORE_PREFERENCE_ENABLED is on for

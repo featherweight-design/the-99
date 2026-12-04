@@ -7,6 +7,7 @@ import { historyCopy } from "../../lib/copy/request-history";
 import { tradeCopy } from "../../lib/copy/trades";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import { RequestsBox, type BoxTrades } from "./requests-box";
+import type { WithdrawnNotice } from "../../lib/social/withdrawn-notices";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
@@ -24,13 +25,35 @@ const NO_TRADES: BoxTrades = { rows: [], rest: 0, restWaiting: 0, now: new Date(
 const tradeRow = (id: string, waitsOnYou = false) =>
   ({ id, friend: { publicId: `f-${id}`, displayName: "Colin" }, row: { waitsOnYou } }) as unknown as TradeListRow;
 const box = (o: Partial<Parameters<typeof RequestsBox>[0]> = {}) => (
-  <RequestsBox waiting={<p>waiting rows</p>} mine={<p>my rows</p>} waitingCount={0} mineCount={0} unseenAnswer={false} history={false} trades={NO_TRADES} {...o} />
+  <RequestsBox waiting={<p>waiting rows</p>} mine={<p>my rows</p>} waitingCount={0} mineCount={0} unseenAnswer={false} history={false} trades={NO_TRADES} notices={[]} {...o} />
 );
 const tradesTab = () => screen.getByRole("tab", { name: new RegExp(tradeCopy.listTab) });
 
 afterEach(cleanup);
 
+const flat = (parts: ReadonlyArray<unknown>) => parts.map(String).join("");
+const notice = (key: string, kind: WithdrawnNotice["kind"], card: string | null): WithdrawnNotice => ({
+  key, kind, card, at: new Date("2026-11-27T11:00:00Z"), friend: { publicId: `f-${key}`, displayName: "Colin" as unknown as WithdrawnNotice["friend"]["displayName"] },
+});
+
 describe("RequestsBox", () => {
+  it("draws one quiet line per withdrawn notice, on every tab, and none when there are none (9.12)", () => {
+    const a = render(box());
+    expect(screen.queryByTestId("withdrawn-notices")).toBeNull();
+    a.unmount();
+    render(box({ notices: [notice("1", "ask", "Sol Ring"), notice("2", "offer", "Jace"), notice("3", "trade-withdrawn", null), notice("4", "trade-rescinded", null)] }));
+    const lines = screen.getByTestId("withdrawn-notices").querySelectorAll("li");
+    expect(lines).toHaveLength(4);
+    const colin = notice("x", "ask", null).friend.displayName;
+    const w = b.withdrawn;
+    expect(lines[0].textContent).toBe(flat(w.ask(colin, "Sol Ring")));
+    expect(lines[1].textContent).toBe(flat(w.offer(colin, "Jace")));
+    expect(lines[2].textContent).toBe(flat(w.tradeWithdrawn(colin)));
+    expect(lines[3].textContent).toBe(flat(w.tradeRescinded(colin)));
+    fireEvent.click(tradesTab());
+    expect(screen.getByTestId("withdrawn-notices").closest("[hidden]")).toBeNull();
+  });
+
   it("opens on Waiting on you when anything waits, else on Your requests (also when both are empty)", () => {
     const a = render(box({ waitingCount: 2, mineCount: 1 }));
     expect(screen.getByRole("tab", { name: new RegExp(b.waiting) }).getAttribute("aria-selected")).toBe("true");
