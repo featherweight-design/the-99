@@ -1,0 +1,301 @@
+[
+ {
+  "id": "col-d",
+  "w": 1280,
+  "h": 300,
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 1280,
+   "height": 150
+  },
+  "fix": {
+   "board": "col",
+   "pressed": "gc",
+   "quick": {
+    "free": 2210,
+    "combos": 14,
+    "gc": 23,
+    "tutor": 41,
+    "turns": 6,
+    "mld": 3,
+    "foil": 187
+   },
+   "filters": {
+    "types": [
+     "Creature",
+     "Instant"
+    ],
+    "availability": [
+     "over"
+    ],
+    "colors": [
+     "G"
+    ],
+    "setCodes": [
+     "otj"
+    ]
+   }
+  }
+ },
+ {
+  "id": "col-d2",
+  "w": 1280,
+  "h": 300,
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 1280,
+   "height": 150
+  },
+  "fix": {
+   "board": "col",
+   "pressed": "gc",
+   "quick": {
+    "free": 312,
+    "combos": 2,
+    "gc": 9,
+    "tutor": 5,
+    "turns": 1,
+    "mld": 0,
+    "foil": 40
+   },
+   "filters": {
+    "types": [
+     "Creature",
+     "Instant",
+     "Sorcery"
+    ],
+    "availability": [
+     "over"
+    ],
+    "colors": [
+     "G"
+    ],
+    "setCodes": [
+     "otj"
+    ],
+    "search": "sol ring"
+   }
+  }
+ },
+ {
+  "id": "col-p",
+  "w": 390,
+  "h": 844,
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 230
+  },
+  "fix": {
+   "board": "col",
+   "filters": {
+    "types": [
+     "Creature"
+    ],
+    "availability": [
+     "over"
+    ],
+    "setCodes": [
+     "otj"
+    ]
+   }
+  }
+ },
+ {
+  "id": "col-p360",
+  "w": 360,
+  "h": 800,
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 360,
+   "height": 230
+  },
+  "fix": {
+   "board": "col",
+   "filters": {
+    "types": [
+     "Creature"
+    ],
+    "availability": [
+     "over"
+    ],
+    "setCodes": [
+     "otj"
+    ]
+   }
+  }
+ },
+ {
+  "id": "col-ps",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "filters": {
+    "types": [
+     "Creature"
+    ],
+    "availability": [
+     "free"
+    ]
+   }
+  },
+  "click": [
+   "button:has-text('Filters')"
+  ]
+ },
+ {
+  "id": "col-ps2",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "scale": 0.004,
+   "filters": {
+    "types": [
+     "Creature"
+    ],
+    "availability": [
+     "free"
+    ]
+   }
+  },
+  "click": [
+   "button:has-text('Filters')"
+  ]
+ },
+ {
+  "id": "col-ps360",
+  "w": 360,
+  "h": 800,
+  "fix": {
+   "board": "col",
+   "filters": {
+    "types": [
+     "Creature"
+    ],
+    "availability": [
+     "free"
+    ]
+   }
+  },
+  "click": [
+   "button:has-text('Filters')"
+  ]
+ },
+ {
+  "id": "decks",
+  "w": 390,
+  "h": 844,
+  "clip": {
+   "x": 0,
+   "y": 300,
+   "width": 390,
+   "height": 544
+  },
+  "fix": {
+   "board": "decks",
+   "statuses": [
+    "building",
+    "complete"
+   ],
+   "played": "thisMonth"
+  }
+ },
+ {
+  "id": "rack",
+  "w": 390,
+  "h": 844,
+  "clip": {
+   "x": 0,
+   "y": 180,
+   "width": 390,
+   "height": 664
+  },
+  "fix": {
+   "board": "rack",
+   "params": {
+    "themes": [
+     "counters",
+     "tokens"
+    ],
+    "themeMatch": "all",
+    "colors": [
+     "g",
+     "w"
+    ]
+   },
+   "longTheme": true
+  }
+ },
+ {
+  "id": "sets-d",
+  "w": 1280,
+  "h": 700,
+  "clip": {
+   "x": 0,
+   "y": 150,
+   "width": 1280,
+   "height": 150
+  },
+  "fix": {
+   "board": "sets"
+  },
+  "click": [
+   "button:has-text('Missing only')"
+  ]
+ },
+ {
+  "id": "sets-p",
+  "w": 390,
+  "h": 844,
+  "clip": {
+   "x": 0,
+   "y": 372,
+   "width": 390,
+   "height": 472
+  },
+  "fix": {
+   "board": "sets"
+  },
+  "click": [
+   "button:has-text('Filters')",
+   "button[role=switch]:has-text('Rare')",
+   "button[role=switch]:has-text('Missing')"
+  ]
+ },
+ {
+  "id": "col-sets",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col"
+  },
+  "click": [
+   "button:has-text('Filters')",
+   "button:has-text('Any set')"
+  ]
+ },
+ {
+  "id": "sets-p2",
+  "w": 390,
+  "h": 844,
+  "clip": {
+   "x": 0,
+   "y": 372,
+   "width": 390,
+   "height": 472
+  },
+  "fix": {
+   "board": "sets"
+  },
+  "click": [
+   "button:has-text('Filters')",
+   "button[role=switch]:has-text('Rare')"
+  ]
+ }
+]

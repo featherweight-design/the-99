@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T15:20:00Z"
+ },
+ "title": "Equal-width filter chips",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1600,
+   "h": 2000,
+   "title": "Main \u00b7 the rule and every drawer it changes"
+  },
+  "Sheets.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 1840,
+   "h": 3900,
+   "title": "Filters drawers \u00b7 before and after"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Sheets.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
