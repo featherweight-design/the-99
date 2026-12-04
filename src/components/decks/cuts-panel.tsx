@@ -279,7 +279,7 @@ export function CutsPanelView({
       <CutsView
         panel={panel}
         verdictOf={overrides.verdictOf}
-        sentOf={(item) => overrides.verdictOf(item) === "accepted" && (maybe?.holds(item.cutOracleId) ?? false)}
+        sentOf={(item) => maybe?.holds(item.cutOracleId) ?? false}
         running={running}
         failed={failed}
         refusedRun={refusedRun}

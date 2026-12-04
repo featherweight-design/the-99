@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
+import { MAYBE_LIMIT } from "../decks/maybe";
 import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
 import { isLiveLocked, liveLockedIds, pruneOrphanLocks } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
@@ -23,7 +24,7 @@ import { PROPOSED_CUTS_TOOL } from "./limits";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export type CutRefusal = "cutGone" | "cutLocked" | "moved" | "stale" | "stacked";
+export type CutRefusal = "cutGone" | "cutLocked" | "moved" | "stale" | "stacked" | "full";
 export type CutOutcome = { ok: true; deckId: string; runId: string } | { ok: false; reason: CutRefusal | "gone" };
 
 const rowOf = (deckId: string, oracleId: string) =>
@@ -123,6 +124,11 @@ export async function cutItem(itemId: string, userId: string, mode: VerdictMode 
     if (await isLiveLocked(tx, deckId, oracleId)) return { ok: false, reason: "cutLocked" };
     // The box never holds a card the list holds, so a stacked basic (one copy out leaves it in) cannot be sent.
     if (mode.park && row.quantity > 1) return { ok: false, reason: "stacked" };
+    // The box's own cap (`parkFor`) holds here too: a send is a park.
+    if (mode.park) {
+      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(deckMaybeCards).where(eq(deckMaybeCards.deckId, deckId));
+      if (n >= MAYBE_LIMIT) return { ok: false, reason: "full" };
+    }
     // A result is actionable only for the list it was made against. Another tab may still show one
     // after the deck moved, and a cut from it would remove a card the model never saw in this list.
     if (item.runStatus !== "ok" || before === null || (!mode.review && item.fingerprint !== before)) return { ok: false, reason: "stale" };

@@ -541,9 +541,13 @@ export function QuickAddBar({
                     ? maybe
                       ? maybeCopy.hint.back
                       : addPanelCopy.quickAdd.keyboardHintBackToAdd
-                    : column === "maybe" || !maybe
-                      ? maybeCopy.hint.toDetails
-                      : maybeCopy.hint.toMaybe}
+                    : column === "maybe"
+                      ? detail
+                        ? maybeCopy.hint.toDetails
+                        : maybeCopy.hint.back
+                      : maybe
+                        ? maybeCopy.hint.toMaybe
+                        : maybeCopy.hint.toDetails}
                 </b>
                 <span>
                   ·{" "}

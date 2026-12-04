@@ -82,7 +82,7 @@ export type CutsViewProps = {
   panel: CutsPanel;
   /** A row's verdict as the presses have left it (the optimistic flips over the stored one). */
   verdictOf: (item: CutItem) => CutItem["verdict"];
-  /** A cut row that went to the Maybeboard instead of out: counted apart in the lead, never as a cut. */
+  /** The box holds this cut's card; read only for accepted rows. Counted apart in the lead, never as a cut. */
   sentOf?: (item: CutItem) => boolean;
   running: boolean;
   /** The last run failed (and is not hidden as a prior visit's). */
