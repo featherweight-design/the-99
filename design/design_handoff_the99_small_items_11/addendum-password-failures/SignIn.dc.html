@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign-in failures</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cap b{color:#E6E8F0;font-weight:600}
+code{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#E6E8F0;background:#171922;border:1px solid #262A35;border-radius:4px;padding:0 4px}
+td,th{border-top:1px solid #262A35;padding:8px 14px 8px 0;text-align:left;vertical-align:top}
+th{font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#959AAD}
+</style>
+</helmet>
+<div style="width:2280px;min-height:1900px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="margin:0;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#959AAD">Why a password fails · R1 · Enter your password</p>
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Sign-in: what we can say without saying an account exists</h1>
+<p class="cap" style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1180px">Wrong password and no such account stay one line (C5). Too many tries is new: a rate limit and a locked account read the same words, with Clerk's wait (C6). Neither line says <i>account</i>, so neither tells anyone an email is on The 99.</p>
+</div><div style="display:flex;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">P3</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Wrong, or no account</span></div>
+<img src="art/pf-k2-wrong-p.webp" alt="Wrong, or no account" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"><b>Shipped, unchanged.</b> One line for a wrong password, an unknown email and a code-only account (your 2026-11-11 cut). The next steps are the two presses right under it.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">T1</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Too many tries</span></div>
+<img src="art/pf-k2-paused-p.webp" alt="Too many tries" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">A 429, or Clerk's <code>user_locked</code>. The wait comes from Clerk and reads through <code>waitPhrase</code>. No danger edge: the password may be right.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">T1</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">A long lock</span></div>
+<img src="art/pf-k2-hour-p.webp" alt="A long lock" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">Clerk's lockout is an hour by default, so the same line says <i>1 hour</i>. A press during the pause shows the line again with the time left.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">T2</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">No wait given</span></div>
+<img src="art/pf-k2-nowait-p.webp" alt="No wait given" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">If Clerk sends no wait, the line says <i>a few minutes</i> and never guesses a number.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">Today</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Shipped failed line</span></div>
+<img src="art/pf-k2-failed-p.webp" alt="Shipped failed line" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"><b>Shipped.</b> What a 429 shows today. It stays for a real network failure only.</p>
+</figure></div><h2 style="margin:0;font:600 19px 'Chakra Petch',sans-serif;color:#E6E8F0">Desktop, 1280×800</h2><div style="display:flex;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">P3</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Wrong, or no account</span></div>
+<img src="art/pf-k2-wrong-d.webp" alt="Wrong, or no account" style="width:640px;height:400px;display:block;border-radius:12px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"></p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">T1</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Too many tries</span></div>
+<img src="art/pf-k2-paused-d.webp" alt="Too many tries" style="width:640px;height:400px;display:block;border-radius:12px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"></p>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2280,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

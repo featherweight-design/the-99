@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guide row states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cap b{color:#E6E8F0;font-weight:600}
+code{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#E6E8F0;background:#171922;border:1px solid #262A35;border-radius:4px;padding:0 4px}
+td,th{border-top:1px solid #262A35;padding:8px 14px 8px 0;text-align:left;vertical-align:top}
+th{font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#959AAD}
+</style>
+</helmet>
+<div style="width:2560px;min-height:2450px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<p style="margin:0;font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#959AAD">Why a password fails · R1 · guide rows</p>
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Guide rows: checking, pass, fail, and the keyboard</h1>
+<p class="cap" style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1180px">Four marks (C7). Open and pass ship today. Checking is new: the third guide only, while the estimator loads and the field holds text. Fail is new: after a press only, on the guide the refusal names. Before any press nothing is red (shipped call 4).</p>
+</div><div style="display:flex;gap:28px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">Open</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Empty field</span></div>
+<img src="art/pf-c-empty.webp" alt="Empty field" style="width:374px;height:188px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">Shipped. Three rings before any typing.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">Checking</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Estimator loading</span></div>
+<img src="art/pf-c-checking.webp" alt="Estimator loading" style="width:374px;height:188px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">A dashed ring in <code>--fg-muted</code>, turning slowly under <code>motion-safe</code> (still under reduced motion). Screen readers hear <i>checking</i>. Length and symbol tick live meanwhile.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">Open</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Typing, weak</span></div>
+<img src="art/pf-c-open.webp" alt="Typing, weak" style="width:374px;height:196px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">Shipped. Open rings stay quiet ink.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#B1B6C7;background:transparent;border:1px solid #343843">Pass</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">All met</span></div>
+<img src="art/pf-c-pass.webp" alt="All met" style="width:374px;height:196px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">Shipped. <code>--accent</code> with the checkbox's tick.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E06C5A;border:none">Fail</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">After the press</span></div>
+<img src="art/pf-c-fail.webp" alt="After the press" style="width:374px;height:233px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"><code>--danger</code> with ✕ in <code>--bg</code>, row text in body ink. Clears with the line on the next keystroke. Screen readers hear <i>not met</i>.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:374px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E06C5A;border:none">Fail</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">A reason with no guide</span></div>
+<img src="art/pf-c-breach.webp" alt="A reason with no guide" style="width:374px;height:233px;display:block;border-radius:10px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">A breach names no guide, so nothing turns red but the line.</p>
+</figure></div><h2 style="margin:0;font:600 19px 'Chakra Petch',sans-serif;color:#E6E8F0">Phone, keyboard open (C8)</h2><div style="display:flex;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">Focus</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Typing, checking</span></div>
+<img src="art/pf-kb-checking.webp" alt="Typing, checking" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">On focus the page brings the <b>Password</b> label 12px under the top, so field, meter, slot and guides all sit above the keyboard.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">Focus</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">All met</span></div>
+<img src="art/pf-kb-pass.webp" alt="All met" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">The press stays above the keyboard on a 390×844 phone. On a shorter phone it may sit under it; the guides never do.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E06C5A;border:none">Fail</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Refused with the keyboard up</span></div>
+<img src="art/pf-kb-fail.webp" alt="Refused with the keyboard up" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">The line sits in the same block, so a refusal is in view without a scroll jump. The field keeps the focus edge while focused.</p>
+</figure></div><h2 style="margin:0;font:600 19px 'Chakra Petch',sans-serif;color:#E6E8F0">Desktop focus, 1280×800</h2><div style="display:flex;gap:36px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">Focus</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">Typing, checking</span></div>
+<img src="art/pf-d-checking.webp" alt="Typing, checking" style="width:640px;height:464px;display:block;border-radius:12px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8">Shipped focus edge. Nothing scrolls.</p>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:640px;flex:none">
+<div style="display:flex;align-items:center;gap:8px"><span style="font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:4px;color:#0E0F14;background:#E39A4F;border:none">Focus</span><span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#959AAD">All met</span></div>
+<img src="art/pf-d-pass.webp" alt="All met" style="width:640px;height:468px;display:block;border-radius:12px;border:1px solid #262A35">
+<p class="cap" style="margin:0;font-size:13px;line-height:1.55;color:#A3A8B8"></p>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2560,"height":2450}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
