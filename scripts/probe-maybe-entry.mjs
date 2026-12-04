@@ -110,6 +110,8 @@ async function leg(browser, size) {
     await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).waitFor({ timeout: 10_000 }).catch(() => {});
     const lit = await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).count();
     report(`${tag}: the pressed cell reads as on the Maybeboard`, lit === 1, `lit cells ${lit}`);
+    // PROBE_SHOTS=<dir> keeps the lit row's picture for the PR's contact sheet.
+    if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/maybe-entry-quick-add-${size.width}.png` });
 
     await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).click();
     await page.waitForTimeout(1200);
