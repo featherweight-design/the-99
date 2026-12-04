@@ -11,6 +11,8 @@ import { TradeRows } from "./trade-rows";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../../app/friends/trade-actions", () => ({ clearTradeAction: vi.fn(), markTradedAction: vi.fn() }));
 vi.mock("../../app/friends/spare-actions", () => ({}));
+// The confirm host is its own suite; here it exists, so the Update press draws.
+vi.mock("./trade-confirm", () => ({ useTradeConfirm: () => ({ open: vi.fn(), reread: vi.fn() }) }));
 
 const NOW = new Date("2026-11-27T12:00:00Z");
 const STATES: [RowState, boolean][] = [

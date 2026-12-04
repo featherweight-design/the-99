@@ -251,6 +251,7 @@ export const tradeCopy = {
     /** A Traded row three days on (C9): one line. */
     folded: (f: Name) => personText`Traded with ${f}`,
     updateFolded: "Update collection ›",
+    pair: (theirs: string, yours: string) => `${theirs} for ${yours}`,
     declined: (f: Name) => personText`${f} declined your trade`,
     declinedYou: (f: Name) => personText`You declined ${f}’s trade`,
     withdrawn: (f: Name) => personText`${f} withdrew the trade`,

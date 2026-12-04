@@ -202,7 +202,7 @@ function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: 
     <li data-testid="trade-row" data-row-state="traded" data-folded="" className="flex min-h-[44px] items-center gap-[10px] px-[14px] md:gap-[12px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]">
       <span aria-hidden className="flex-none text-[13px] text-[color:var(--fg-muted)]">✓</span>
       <p className="m-0 min-w-0 truncate text-[13.5px] font-medium text-[color:var(--fg)]"><PersonText text={title} /></p>
-      <span className="hidden min-w-0 flex-1 truncate text-[12px] text-[color:var(--fg-muted)] md:block">{cardList(r.theirs)} for {cardList(r.yours)}</span>
+      <span className="hidden min-w-0 flex-1 truncate text-[12px] text-[color:var(--fg-muted)] md:block">{t.row.pair(cardList(r.theirs), cardList(r.yours))}</span>
       <span className="ml-auto flex-none font-mono text-[11px] text-[color:var(--fg-faint)] md:ml-0">{day}</span>
       {r.confirmed ? (
         <DismissButton title={title} label={t.row.clearAria} margin="" disabled={busy} onPress={onClear} />
