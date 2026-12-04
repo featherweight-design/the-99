@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 
 import { creditsCopy } from "../../lib/copy/credits";
 import { useCreditUsesLoader, type CreditUses } from "../credits/credit-uses-context";
@@ -112,7 +113,7 @@ function Phrases({ text }: { text: string }) {
             <button
               type="button"
               aria-haspopup="dialog"
-              onClick={() => { void loadUses().then(setUses); }}
+              onClick={() => { loadUses().then(setUses, () => {}); }}
               className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
             >
               {creditsCopy.link}
@@ -120,7 +121,15 @@ function Phrases({ text }: { text: string }) {
           )) : null}
         </Fragment>
       ))}
-      {uses ? <WhatUsesCreditsSheet onClose={() => setUses(null)} suggestedTwo={uses.suggestedTwo} upgradeUnits={uses.upgradeUnits} /> : null}
+      {/* Portaled: the line sits in a <p> or a pressable row, and a sheet of blocks belongs to neither (its presses stop here too). */}
+      {uses
+        ? createPortal(
+            <div onClick={(e) => e.stopPropagation()}>
+              <WhatUsesCreditsSheet onClose={() => setUses(null)} suggestedTwo={uses.suggestedTwo} upgradeUnits={uses.upgradeUnits} />
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
