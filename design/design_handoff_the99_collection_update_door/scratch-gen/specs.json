@@ -1,0 +1,16 @@
+[
+ {"id":"cards-390","w":390,"h":560,"fix":{}},
+ {"id":"cards-360","w":360,"h":560,"fix":{}},
+ {"id":"sheet-390","w":390,"h":844,"fix":{},"click":["[data-testid=collection-add-phone]"]},
+ {"id":"sheet-360","w":360,"h":780,"fix":{},"click":["[data-testid=collection-add-phone]"]},
+ {"id":"none-390","w":390,"h":844,"fix":{"cards":0,"body":"empty"}},
+ {"id":"none-360","w":360,"h":780,"fix":{"cards":0,"body":"empty"}},
+ {"id":"emptied-390","w":390,"h":844,"fix":{"cards":0,"body":"empty","history":true}},
+ {"id":"emptied-360","w":360,"h":780,"fix":{"cards":0,"body":"empty","history":true}},
+ {"id":"nonesheet-390","w":390,"h":844,"fix":{"cards":0,"body":"empty"},"click":["text=Add cards"]},
+ {"id":"nonesheet-360","w":360,"h":780,"fix":{"cards":0,"body":"empty"},"click":["text=Add cards"]},
+ {"id":"wish-390","w":390,"h":560,"fix":{"path":"/collection/wishlist"}},
+ {"id":"candB-390","w":390,"h":560,"fix":{"cand":"B"}},
+ {"id":"candC-390","w":390,"h":560,"fix":{"cand":"C"}},
+ {"id":"desk-1280","w":1280,"h":420,"fix":{}}
+]
