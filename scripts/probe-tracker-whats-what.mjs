@@ -1,7 +1,7 @@
 // Drives the What's what guide (addendum What's what) on the real tracker: for every layout the fixture table offers, at
 // phone 390x844, desktop 1300x900 and iPad 1180x820 and 820x1180, it starts a game on a fresh device and asserts that the
-// guide opens by itself once the first-player roll is done, labels every control drawn with no label over another label,
-// the header or a control, holds the board inert, closes by Esc, the close button and a tap anywhere without a life
+// guide opens by itself once the first-player roll is done, names every control drawn with no card or callout over another,
+// a pin or a control, holds the board inert, closes by Esc, the close button and a tap anywhere without a life
 // change behind it, is spent for the device (a key outside the `the99.tracker.` prefix the game sweep owns), is not shown
 // again on reload, and that the Menu's first row opens it and returns focus to the Menu.
 // It only reads and taps: the game lives on the device (localStorage), so it writes nothing to the database. The audit
@@ -73,7 +73,7 @@ const through = (s, r) => {
 
 const overlap = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
-// Every label, the header and every drawn control, as boxes, read from the page.
+// Every callout, the list card, the pins and every drawn control, as boxes, read from the page.
 const read = (page) =>
   page.evaluate(() => {
     const box = (el) => {
@@ -87,6 +87,12 @@ const read = (page) =>
       if (getComputedStyle(el).visibility === "hidden") continue;
       labels[el.getAttribute("data-ww")] = box(el);
     }
+    // The list card(s) take the place of the old header: they are boxes no control may sit under.
+    guide.querySelectorAll("[data-testid^=whats-what-card-]").forEach((el, i) => {
+      labels[`card${i}`] = box(el);
+    });
+    const pins = [...guide.querySelectorAll("[data-testid^=whats-what-pin-]")].map((el) => box(el));
+    const rows = [...guide.querySelectorAll("li[data-testid^=whats-what-]")].map((el) => el.getAttribute("data-testid").replace("whats-what-", ""));
     const canvas = document.querySelector("[data-testid=tracker-spine]")?.parentElement;
     const live = (el) => !el.closest("[data-testid=panel-front]")?.hasAttribute("inert");
     const controls = [];
@@ -105,7 +111,7 @@ const read = (page) =>
       if (el) controls.push({ id: sel, ...box(el) });
     }
     for (const el of canvas?.querySelectorAll("[data-testid=end-turn]") ?? []) if (live(el)) controls.push({ id: "end-turn", ...box(el) });
-    return { labels, controls, canvas: canvas ? box(canvas) : null, inert: canvas?.hasAttribute("inert") ?? false, header: box(guide.querySelector("[data-testid=whats-what-header]")), leaders: guide.querySelectorAll("svg line").length, segs: [...guide.querySelectorAll("svg line")].map((l) => ({ x1: +l.getAttribute("x1"), y1: +l.getAttribute("y1"), x2: +l.getAttribute("x2"), y2: +l.getAttribute("y2") })), svg: (() => { const r = guide.querySelector("svg")?.getBoundingClientRect(); return r ? { x: r.left, y: r.top } : { x: 0, y: 0 }; })() };
+    return { labels, controls, canvas: canvas ? box(canvas) : null, inert: canvas?.hasAttribute("inert") ?? false, pins, rows, leaders: guide.querySelectorAll("svg line").length, segs: [...guide.querySelectorAll("svg line")].map((l) => ({ x1: +l.getAttribute("x1"), y1: +l.getAttribute("y1"), x2: +l.getAttribute("x2"), y2: +l.getAttribute("y2") })), svg: (() => { const r = guide.querySelector("svg")?.getBoundingClientRect(); return r ? { x: r.left, y: r.top } : { x: 0, y: 0 }; })() };
   });
 
 async function startGame(page, layoutIndex) {
@@ -152,22 +158,24 @@ try {
       const g = await read(page);
       report(`${at}: the board is inert while it shows`, g.inert);
       const ids = Object.keys(g.labels);
-      for (const must of ["round", "dice", "undo", "menu", "life", "header"]) report(`${at}: label "${must}" is placed`, ids.includes(must));
-      report(`${at}: every control drawn has its label or the Life/End turn pair`, g.leaders >= ids.filter((k) => k !== "header").length, `${g.leaders} leaders, ${ids.length - 1} labels`);
+      for (const must of ["round", "dice", "undo", "menu", "life"]) report(`${at}: "${must}" has a row on the list card or a callout`, g.rows.includes(must) || ids.includes(must));
+      report(`${at}: the list card is drawn`, ids.some((k) => k.startsWith("card")));
+      report(`${at}: one pin per list row`, g.pins.length === g.rows.length, `${g.pins.length} pins, ${g.rows.length} rows`);
       const boxes = Object.entries(g.labels);
       const clashes = [];
       for (let a = 0; a < boxes.length; a++) {
         for (let b = a + 1; b < boxes.length; b++) if (overlap(boxes[a][1], boxes[b][1])) clashes.push(`${boxes[a][0]}/${boxes[b][0]}`);
         for (const c of g.controls) if (overlap(boxes[a][1], c)) clashes.push(`${boxes[a][0]} over ${c.id}`);
+        for (const pn of g.pins) if (overlap(boxes[a][1], pn)) clashes.push(`${boxes[a][0]} over a pin`);
         const b = boxes[a][1];
         if (b.x < g.canvas.x - 0.5 || b.y < g.canvas.y - 0.5 || b.x + b.w > g.canvas.x + g.canvas.w + 0.5 || b.y + b.h > g.canvas.y + g.canvas.h + 0.5) clashes.push(`${boxes[a][0]} outside the canvas`);
       }
-      report(`${at}: no label over another label, a control, or off the canvas`, clashes.length === 0, clashes.join(", "));
+      report(`${at}: no card or callout over another, a control, a pin, or off the canvas`, clashes.length === 0, clashes.join(", "));
       // Every line traces to one control: no leader runs through a label (its own included past its edge) and none crosses another.
       const segs = g.segs.map((q) => ({ x1: q.x1 + g.svg.x, y1: q.y1 + g.svg.y, x2: q.x2 + g.svg.x, y2: q.y2 + g.svg.y }));
       const bad = [];
       segs.forEach((sg, a) => {
-        for (const [id, r] of [...boxes, ["header", g.header]]) if (through(sg, r)) bad.push(`leader ${a} through ${id}`);
+        for (const [id, r] of boxes) if (through(sg, r)) bad.push(`leader ${a} through ${id}`);
         for (let b = a + 1; b < segs.length; b++) if (cross(sg, segs[b])) bad.push(`leader ${a} x ${b}`);
       });
       report(`${at}: no leader runs through a label or crosses another leader`, bad.length === 0, bad.slice(0, 6).join(", "));

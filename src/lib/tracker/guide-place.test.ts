@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centre, edgePoint, placeLabels, placeRow, rowLabelWidth, type Box } from "./guide-place";
+import { centre, edgePoint, freeRun, placeLabels, type Box } from "./guide-place";
 
 const bounds: Box = { x: 0, y: 0, w: 390, h: 800 };
 const hit = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -57,35 +57,6 @@ describe("edgePoint", () => {
   });
 });
 
-describe("the labelled row (What's what, T1)", () => {
-  const wide: Box = { x: 0, y: 0, w: 1180, h: 820 };
-  const buttons: Box[] = Array.from({ length: 7 }, (_, i) => ({ x: 360 + i * 62, y: 380, w: 56, h: 56 }));
-
-  it("narrows the labels until all seven fit across", () => {
-    expect(rowLabelWidth(wide, 7, 200)).toBeLessThan(200);
-    expect(rowLabelWidth(wide, 7, 200) * 7 + 6 * 6 + 12).toBeLessThanOrEqual(wide.w);
-    expect(rowLabelWidth(bounds, 1, 148)).toBe(148);
-  });
-
-  it("puts every label in one row, in the buttons' order, none over another", () => {
-    const w = rowLabelWidth(wide, 7, 200);
-    const boxes = placeRow(wide, buttons, buttons.map(() => ({ w, h: 74 })), -1, 40)!;
-    expect(boxes).toHaveLength(7);
-    for (let i = 0; i < 7; i++) {
-      expect(boxes[i].y).toBe(boxes[0].y);
-      expect(boxes[i].y + boxes[i].h).toBeLessThanOrEqual(380 - 40 + 0.5);
-      if (i > 0) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].w);
-    }
-    expect(boxes[0].x).toBeGreaterThanOrEqual(6);
-    expect(boxes[6].x + boxes[6].w).toBeLessThanOrEqual(wide.w - 6);
-  });
-
-  it("gives up when the row would leave the canvas", () => {
-    expect(placeRow(wide, buttons, buttons.map(() => ({ w: 200, h: 74 })), -1, 40)).toBeNull();
-    expect(placeRow(wide, buttons, buttons.map(() => ({ w: 150, h: 74 })), -1, 400)).toBeNull();
-  });
-});
-
 describe("a leader a label would draw", () => {
   it("keeps clear of a fixed leader that would cross it", () => {
     const to = { x: 200, y: 600 };
@@ -93,4 +64,49 @@ describe("a leader a label would draw", () => {
     const a = out.get("a")!;
     expect(a.x < 190 && 190 < a.x + a.w && a.y < 470 && 330 < a.y + a.h).toBe(false);
   });
+});
+
+describe("freeRun", () => {
+  it("is the whole span when nothing blocks it", () => {
+    expect(freeRun(6, 800, [])).toEqual([6, 800]);
+  });
+  it("is the longest stretch between blocks", () => {
+    expect(freeRun(0, 800, [[100, 200], [500, 520]])).toEqual([200, 500]);
+  });
+  it("takes the foot when a block ends early, and the head when one starts late", () => {
+    expect(freeRun(0, 800, [[0, 100]])).toEqual([100, 800]);
+    expect(freeRun(0, 800, [[700, 900]])).toEqual([0, 700]);
+  });
+  it("ignores blocks outside the span and merges overlapping ones", () => {
+    expect(freeRun(100, 400, [[0, 50], [150, 250], [200, 300]])).toEqual([300, 400]);
+  });
+});
+
+// G1: nothing overlaps. One board (390x844 phone, panels as cutouts), one case per card form the guide tries in turn.
+describe("G1 for callout placement at card-sized blocks (the card itself is proved by the browser probe)", () => {
+  const phone: Box = { x: 0, y: 0, w: 390, h: 844 };
+  const panels: Box[] = [
+    { x: 0, y: 0, w: 390, h: 280 },
+    { x: 0, y: 564, w: 390, h: 280 },
+  ];
+  const ideal = { x: 195, y: 422 };
+  const forms: Record<string, { w: number; h: number }[]> = {
+    "one card": [{ w: 340, h: 250 }],
+    split: [{ w: 340, h: 120 }, { w: 340, h: 120 }],
+    dense: [{ w: 340, h: 200 }],
+    flow: [{ w: 160, h: 90 }, { w: 160, h: 90 }, { w: 160, h: 90 }],
+    scroll: [{ w: 340, h: 270 }],
+  };
+  for (const [name, sizes] of Object.entries(forms)) {
+    it(`${name}: no card over a panel or another card`, () => {
+      // As the component does: one card at a time, each earlier card an avoid box for the next, each aiming at its own share of the band.
+      const boxes: Box[] = [];
+      sizes.forEach((size, i) => {
+        const aim = { x: ideal.x, y: 280 + ((i + 0.5) * 284) / sizes.length };
+        boxes.push(placeLabels(phone, [...panels, ...boxes], [{ id: "c", size, ideal: aim }]).get("c")!);
+      });
+      for (const b of boxes) for (const p of panels) expect(hit(b, p)).toBe(false);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(hit(boxes[i], boxes[j])).toBe(false);
+    });
+  }
 });
