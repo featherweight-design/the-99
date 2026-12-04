@@ -398,6 +398,7 @@ function AddMode({
       if (choices.length === 0 && !scanningRef.current) setNotice({ text: copy.printingsFailed, kind: "error" });
       return false;
     }
+    setRemoved(null);
     const id = crypto.randomUUID();
     // As a search pick does, a scanned card clears the query: its results would cover the printing step it may open.
     setQuery("");
@@ -412,6 +413,7 @@ function AddMode({
 
   /** Auto's optimistic add: the line now, its printing when the printings land, or the line off again. */
   function addPending(guess: ScanGuess, scan: ScanCapture): Promise<boolean> {
+    setRemoved(null);
     const id = crypto.randomUUID();
     setQuery("");
     setResults([]);
@@ -525,7 +527,6 @@ function AddMode({
   }
 
   async function save() {
-    setRemoved(null);
     if (saveHeld) return;
     phaseRef.current = "saving";
     setPhase("saving");
@@ -538,6 +539,7 @@ function AddMode({
     try {
       const out = await addToCollection(attempt.current.id, payload);
       if ("applied" in out) {
+        setRemoved(null);
         const s = summarize(lines);
         // Where each copy went, when the save said (collection edit on): absent, nothing is drawn.
         const placed = out.applied.placed;
@@ -855,6 +857,9 @@ function AddMode({
 /** 3.10: a line just taken off, held in its place: its thumb and name struck through, and Undo. */
 function RemovedLine({ line, onUndo }: { line: AddLineState; onUndo: () => void }) {
   const uri = line.printing?.imageUri ?? line.imageUri;
+  // The bin press unmounts the button that had focus: the Undo row takes it, so a keyboard reader keeps their place.
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => undoRef.current?.focus(), []);
   return (
     <li className="flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-strong)] px-[12px] py-[6px] md:min-h-[44px]">
       <span aria-hidden className="relative h-[30px] w-[22px] shrink-0 overflow-hidden rounded-[3px] opacity-40 grayscale">
@@ -862,6 +867,7 @@ function RemovedLine({ line, onUndo }: { line: AddLineState; onUndo: () => void 
       </span>
       <span className="min-w-0 flex-1 truncate text-[13.5px] text-[color:var(--fg-faint)] line-through">{line.name}</span>
       <button
+        ref={undoRef}
         type="button"
         onClick={onUndo}
         className="flex h-[44px] cursor-pointer items-center rounded-[7px] px-[12px] text-[13px] font-semibold text-[color:var(--accent-text)] md:h-[30px] md:px-[10px]"

@@ -85,9 +85,8 @@ export function CostStrip({
       className="relative rounded-[10px]"
       style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}
     >
-      {/* The phone's disclosure head. `md:hidden` and unmounted above it rather than styled
-          away, because it is a BUTTON: left in the tree at desktop it would be a second
-          control with the same job, reachable by keyboard and invisible.
+      {/* The phone's disclosure head. `md:hidden`: at desktop it is display:none, so it is out of the
+          tab order as well as out of sight (a hidden BUTTON that stayed focusable would be a second control with the same job).
           3.6: the row stays as the head and the full form unfolds under it (grid rows 0fr to 1fr, 220ms ease-out, the
           chevron turning with it), rather than the row being swapped out in one frame. One button for both
           directions, so a keyboard reader never loses their place. */}

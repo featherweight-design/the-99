@@ -15,8 +15,6 @@ import { requireEnv } from "./lib/env.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const SET = process.env.PROBE_SET ?? null;
-const SHEETS = process.env.PROBE_SHEETS ?? null;
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 
@@ -100,7 +98,7 @@ async function setPage(page, w) {
 
 async function addReview(page, w) {
   await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Add cards", exact: true }).locator("visible=true").first().click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Add cards", exact: true }).filter({ visible: true }).first().click({ timeout: 60_000 });
   const dialog = page.getByRole("dialog", { name: /Add cards/ });
   const field = dialog.getByRole("combobox");
   const addOne = async (query) => {
