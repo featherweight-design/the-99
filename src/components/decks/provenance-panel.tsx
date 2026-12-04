@@ -10,6 +10,7 @@ import { MethodTags } from "../ui/method-tag";
 import { ARROW_CLASS } from "../ui/chevron";
 import { ModalChrome } from "./receipt-modal";
 import { LinkOutLabel } from "../ui/link-out-icon";
+import { FindingMark } from "./finding-mark";
 
 const copy = deckAnalysisCopy;
 
@@ -73,36 +74,164 @@ export function ProvenanceOpener({
   );
 }
 
+/**
+ * Figures inside a sentence read in mono ink, so the measured part is what the eye lands on. The
+ * spans are the ones the copy declares (`detection.<row>.figures`), found by position, never
+ * guessed from the prose.
+ */
+function Figures({ text, figures }: { text: string; figures: readonly string[] }) {
+  const parts: { text: string; figure: boolean }[] = [];
+  let rest = text;
+  while (rest) {
+    let at = -1;
+    let hit = "";
+    for (const f of figures) {
+      const i = rest.indexOf(f);
+      if (i >= 0 && (at < 0 || i < at)) {
+        at = i;
+        hit = f;
+      }
+    }
+    if (at < 0) {
+      parts.push({ text: rest, figure: false });
+      break;
+    }
+    if (at > 0) parts.push({ text: rest.slice(0, at), figure: false });
+    parts.push({ text: hit, figure: true });
+    rest = rest.slice(at + hit.length);
+  }
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.figure ? (
+          <span key={i} className="font-mono text-[11.5px] font-medium" style={{ color: "var(--fg)" }}>{part.text}</span>
+        ) : (
+          <span key={i}>{part.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+const KICKER = "m-0 font-mono text-[9.5px] uppercase tracking-[0.14em]";
+
+type Row = {
+  key: "gameChangers" | "massLandDenial" | "extraTurns" | "twoCardCombos" | "tutors";
+  label: string;
+  from: string;
+  methods: readonly HowMethod[];
+  figures: readonly string[];
+  misses?: string | null;
+  link?: { name: string; url: string };
+};
+
+function SourceLink({ name, url }: { name: string; url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="font-mono text-[10.5px] no-underline border-b border-b-[color:var(--accent)] border-[color:var(--accent)] text-[color:var(--accent-text)]"
+    >
+      <LinkOutLabel>{name}</LinkOutLabel>
+    </a>
+  );
+}
+
+function RowHead({ row }: { row: Row }) {
+  return (
+    <dt className="flex items-center gap-[9px] font-semibold text-[13px] leading-tight" style={{ color: "var(--fg)" }}>
+      <FindingMark id={row.key} />
+      <span className="min-w-0 flex-1">{row.label}</span>
+      <MethodTags methods={row.methods} className="justify-end" />
+    </dt>
+  );
+}
+
+function FromBlock({ row, withLink }: { row: Row; withLink: boolean }) {
+  return (
+    <dd className="m-0">
+      <p className={KICKER} style={{ color: "var(--fg-faint)" }}>{copy.provenance.fromKicker}</p>
+      <p className="m-0 mt-[2px]">
+        <Figures text={row.from} figures={row.figures} />
+        {withLink && row.link ? <>{" "}<SourceLink {...row.link} /></> : null}
+      </p>
+    </dd>
+  );
+}
+
+/**
+ * A rule we work out: what it reads, then what it might miss in a dashed well. The dashed edge is
+ * the sheet's one picture of "this count has a known gap"; Game changers is the only box without
+ * one. A row whose `misses` is null (the land-denial guard) draws no well.
+ */
+function WorkedRow({ row }: { row: Row }) {
+  return (
+    <div data-row={row.key} className="flex flex-col rounded-[10px] border border-[color:var(--border)] overflow-hidden" style={{ background: "var(--surface)" }}>
+      <div className="flex flex-col gap-[6px] px-[12px] pt-[11px] pb-[10px] md:px-[14px]">
+        <RowHead row={row} />
+        <FromBlock row={row} withLink />
+      </div>
+      {row.misses ? (
+        <dd className="m-0 mx-[8px] mb-[8px] rounded-[7px] border border-dashed border-[color:var(--border-dashed)] px-[10px] py-[8px] md:px-[12px]" style={{ background: "var(--surface-sunken)" }}>
+          <p className={KICKER} style={{ color: "var(--fg-faint)" }}>{copy.provenance.missesKicker}</p>
+          <p className="m-0 mt-[2px]"><Figures text={row.misses} figures={row.figures} /></p>
+        </dd>
+      ) : null}
+    </div>
+  );
+}
+
+/** The exact one: a solid, stronger edge and no well. Its foot is the dated check, not a miss. */
+function ExactRow({ row }: { row: Row }) {
+  return (
+    <div data-row={row.key} className="flex flex-col rounded-[10px] border border-[color:var(--border-strong)] overflow-hidden" style={{ background: "var(--surface)" }}>
+      <div className="flex flex-col gap-[6px] px-[12px] pt-[11px] pb-[10px] md:px-[14px]">
+        <RowHead row={row} />
+        <FromBlock row={row} withLink={false} />
+      </div>
+      <dd className="m-0 flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px] border-t border-[color:var(--border)] px-[12px] py-[8px] md:px-[14px] font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
+        <span>{copy.provenance.rulesChecked(formatDeckDate(new Date(`${BRACKET_RULES_SOURCE.lastChecked}T12:00:00Z`)))}</span>
+        {row.link ? <SourceLink {...row.link} /> : null}
+      </dd>
+    </div>
+  );
+}
+
+function Group({ intro, children }: { intro: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-[8px]">
+      <p className="m-0 text-[12.5px]" style={{ color: "var(--fg-body)" }}>{intro}</p>
+      <dl className="m-0 flex flex-col gap-[8px]">{children}</dl>
+    </section>
+  );
+}
+
 function ProvenanceSheet({ onClose }: { onClose: () => void }) {
   const d = copy.detection;
   const m = howItWorksCopy.bracketMethods;
-  const rows: {
-    key: string;
-    label: string;
-    from: string;
-    methods: readonly HowMethod[];
-    misses?: string | null;
-    link?: { name: string; url: string };
-  }[] = [
-    {
-      key: "gameChangers",
-      label: copy.findings.labels.gameChangers,
-      from: d.gameChangers.from,
-      methods: m.gameChangers,
-      link: { name: BRACKET_RULES_SOURCE.name, url: BRACKET_RULES_SOURCE.url },
-    },
-    { key: "massLandDenial", label: copy.findings.labels.massLandDenial, from: d.landDenial.from, methods: m.landDenial, misses: d.landDenial.misses },
-    { key: "extraTurns", label: copy.findings.labels.extraTurns, from: d.extraTurns.from, methods: m.extraTurns, misses: d.extraTurns.misses },
+  const gc: Row = {
+    key: "gameChangers",
+    label: copy.findings.labels.gameChangers,
+    from: d.gameChangers.from,
+    methods: m.gameChangers,
+    figures: d.gameChangers.figures,
+    link: { name: BRACKET_RULES_SOURCE.name, url: BRACKET_RULES_SOURCE.url },
+  };
+  const worked: Row[] = [
+    { key: "massLandDenial", label: copy.findings.labels.massLandDenial, from: d.landDenial.from, methods: m.landDenial, figures: d.landDenial.figures, misses: d.landDenial.misses },
+    { key: "extraTurns", label: copy.findings.labels.extraTurns, from: d.extraTurns.from, methods: m.extraTurns, figures: d.extraTurns.figures, misses: d.extraTurns.misses },
     {
       key: "twoCardCombos",
       label: copy.findings.labels.twoCardCombos,
       from: d.combos.from,
       methods: m.combos,
+      figures: d.combos.figures,
       misses: d.combos.misses,
       link: { name: SPELLBOOK_SOURCE.name, url: SPELLBOOK_SOURCE.url },
     },
-    { key: "tutors", label: copy.findings.labels.tutors, from: d.tutors.from, methods: m.tutors, misses: d.tutors.misses },
   ];
+  const tutors: Row = { key: "tutors", label: copy.findings.labels.tutors, from: d.tutors.from, methods: m.tutors, figures: d.tutors.figures, misses: d.tutors.misses };
 
   return (
     <ModalChrome
@@ -111,41 +240,20 @@ function ProvenanceSheet({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       width={560}
     >
-      <div data-testid="provenance" className="flex flex-col gap-[11px] md:gap-[12px] px-[16px] py-[14px] md:px-[18px] md:pt-[16px] md:pb-[18px] text-[12.5px] leading-[1.6]" style={{ color: "var(--fg-muted)" }}>
-        <p className="m-0" style={{ color: "var(--fg-body)" }}>{copy.provenance.lead}</p>
-        <dl className="m-0 flex flex-col gap-[10px]">
-          {rows.map((row) => (
-            <div key={row.key} className="flex flex-col gap-[3px] border-t border-[color:var(--border)] pt-[10px]">
-              <dt className="flex flex-wrap items-center gap-x-[8px] gap-y-[4px] font-semibold text-[12px]" style={{ color: "var(--fg)" }}>
-                {row.label}
-                <MethodTags methods={row.methods} />
-              </dt>
-              <dd className="m-0">
-                {row.from}
-                {row.link ? (
-                  <>
-                    {" "}
-                    <a
-                      href={row.link.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-mono text-[10.5px] no-underline border-b border-b-[color:var(--accent)] border-[color:var(--accent)] text-[color:var(--accent-text)]"
-                    >
-                      <LinkOutLabel>{row.link.name}</LinkOutLabel>
-                    </a>
-                  </>
-                ) : null}
-              </dd>
-              {row.key === "gameChangers" ? (
-                <dd className="m-0 font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
-                  {copy.provenance.rulesChecked(formatDeckDate(new Date(`${BRACKET_RULES_SOURCE.lastChecked}T12:00:00Z`)))}
-                </dd>
-              ) : null}
-              {row.misses ? <dd className="m-0">{row.misses}</dd> : null}
-            </div>
-          ))}
-        </dl>
-        <p className="m-0" style={{ color: "var(--fg-faint)" }}>{d.why}</p>
+      <div data-testid="provenance" className="flex flex-col text-[12.5px] leading-[1.6]" style={{ color: "var(--fg-muted)" }}>
+        <div className="flex flex-col gap-[16px] px-[16px] pt-[14px] pb-[18px] md:px-[18px] md:pt-[16px]">
+          <p className="m-0 font-display text-[15px] font-bold leading-snug" style={{ color: "var(--fg)" }}>{copy.provenance.leadHead}</p>
+          <Group intro={copy.provenance.leadExact}>
+            <ExactRow row={gc} />
+          </Group>
+          <Group intro={copy.provenance.leadWorked}>
+            {worked.map((row) => <WorkedRow key={row.key} row={row} />)}
+          </Group>
+          <Group intro={copy.provenance.leadTutors}>
+            <WorkedRow row={tutors} />
+          </Group>
+        </div>
+        <p className="m-0 border-t border-[color:var(--border)] px-[16px] py-[14px] md:px-[18px] md:pb-[18px]" style={{ color: "var(--fg-faint)", background: "var(--surface-sunken)" }}>{d.why}</p>
       </div>
     </ModalChrome>
   );

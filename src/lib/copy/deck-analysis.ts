@@ -539,11 +539,19 @@ export const deckAnalysisCopy = {
      * Commander Spellbook's index and estimate with our own reading of the rules text, and a lead
      * claiming the reading alone would be contradicted by the rows it introduces.
      */
-    lead:
-      "Four things decide a bracket. One of them is a published list, so we can be exact. The "
-      + "other three we work out from your cards, with Commander Spellbook’s index and our own "
-      + "reading of the rules text. Tutors set no limit, but they decide whether a combo is in "
-      + "reach, so they are here too. Here is where each answer comes from, and what it might miss.",
+    /**
+     * The shipped lead, split into the heads of the sheet's three groups (the provenance sheet
+     * handoff, 8.5 D1). Its last sentence, "Here is where each answer comes from, and what it
+     * might miss.", is cut: the From and Might miss kickers say it on every row.
+     */
+    leadHead: "Four things decide a bracket.",
+    leadExact: "One of them is a published list, so we can be exact.",
+    leadWorked:
+      "The other three we work out from your cards, with Commander Spellbook’s index and our own "
+      + "reading of the rules text.",
+    leadTutors: "Tutors set no limit, but they decide whether a combo is in reach, so they are here too.",
+    fromKicker: "From",
+    missesKicker: "Might miss",
     /** The published rules, dated, because the rules are a blog post and can move. */
     rulesChecked: (date: string) => `Rules as published, checked ${date}.`,
   },
@@ -561,6 +569,8 @@ export const deckAnalysisCopy = {
       // list as a flag on each card (`scryfall/transform.ts`). Brief §5.1, 2026-09-28.
       from: "Wizards publishes the list, and we check your 99 against Scryfall’s copy of it. This count is exact.",
       source: "the Commander Format Panel’s bracket rules",
+      /** The measured spans of this row's sentences, drawn in mono ink (8.5 D5). Each must appear verbatim in its sentence. */
+      figures: ["exact"],
     },
     landDenial: {
       // NAMED, never counted. The previous form said we read the rules text against
@@ -578,6 +588,7 @@ export const deckAnalysisCopy = {
         ? `We miss ${mldMisses}, which wreck everyone’s lands without saying so in words we ` +
           `can match.`
         : null,
+      figures: ["22 of 24"],
     },
     extraTurns: {
       from: `We read the rules text: ${EXTRA_TURN_DETECTION.basis}.`,
@@ -585,12 +596,14 @@ export const deckAnalysisCopy = {
       // itself is a shape the classifier does not attempt, rather than one it attempts and gets
       // wrong. `probe:bracket` pins that the loop clause needs an ASSEMBLED combo.
       misses: "We miss turns made by one card looping on itself, like Nexus of Fate.",
+      figures: ["56 cards"],
     },
     combos: {
       from: `We use ${COMBO_DETECTION.basis}.`,
       misses:
         "We miss combos needing three or more cards, and ones that only work with a " +
         "particular printing.",
+      figures: [],
     },
     tutors: {
       // Brief §5.5: the fifth row, in the other rows' form. Its figure is measured
@@ -599,6 +612,7 @@ export const deckAnalysisCopy = {
       misses:
         `That set is small: we count ${TUTOR_DETECTION.tutors} cards as tutors, and have not ` +
         "checked the rest one by one.",
+      figures: ["all 22 cards", `${TUTOR_DETECTION.tutors} cards`],
     },
     why:
       "If someone at the table disagrees with your bracket, the argument is usually about one " +
