@@ -59,6 +59,8 @@ export const maybeCopy = {
     inDeck: "That card is already in the deck.",
     /** Sending a card out of the deck that is no longer in it. */
     notInDeck: "That card isn’t in the deck anymore.",
+    /** The box holds its limit of cards for one deck. */
+    full: "The Maybeboard is full.",
     /** The move did not go through; nothing changed. */
     fallback: "We couldn’t move that card. Give it another try in a moment.",
   },

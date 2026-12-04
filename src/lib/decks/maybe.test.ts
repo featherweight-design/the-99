@@ -33,6 +33,8 @@ describe("parseMaybeUndo", () => {
     expect(parseMaybeUndo({ ...ok, source: "elsewhere" })).toBeNull();
     expect(parseMaybeUndo({ ...ok, addedAt: "yesterday" })).toBeNull();
     expect(parseMaybeUndo({ ...ok, addedAt: 5 })).toBeNull();
+    expect(parseMaybeUndo({ ...ok, addedAt: "9999-01-01T00:00:00.000Z" })).toBeNull();
+    expect(parseMaybeUndo({ ...ok, addedAt: "1900-01-01T00:00:00.000Z" })).toBeNull();
     expect(parseMaybeUndo({ ...ok, addedAt: undefined })).toBeNull();
   });
 });

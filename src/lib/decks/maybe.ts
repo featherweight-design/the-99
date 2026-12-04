@@ -25,6 +25,9 @@ import { addCardToDeckFor } from "./add-card";
 import { removeOneCopyIn } from "./remove-card";
 import { requireDeck } from "./read";
 
+/** Rows one deck's box holds: a signed-in owner cannot grow the table or the deck payload without bound. */
+export const MAYBE_LIMIT = 200;
+
 export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested"] as const;
 export type MaybeSource = (typeof MAYBE_SOURCES)[number];
 
@@ -47,13 +50,20 @@ export function isMaybeSource(value: unknown): value is MaybeSource {
   return typeof value === "string" && (MAYBE_SOURCES as readonly string[]).includes(value);
 }
 
+// A date the box wrote itself: past the app's first day, never ahead of the clock (a forged token cannot pin a row to
+// the top of the list or past Postgres's timestamp range).
+const sensibleInstant = (iso: string): boolean => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) && t >= Date.UTC(2024, 0, 1) && t <= Date.now() + 86_400_000;
+};
+
 /** Wire input to a typed Undo, or null. The token comes from the client, so every field is checked. */
 export function parseMaybeUndo(value: unknown): MaybeUndo | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (v.op !== "unpark" && v.op !== "park" && v.op !== "promote" && v.op !== "sendOut") return null;
   if (!isUuid(v.oracleId) || !isMaybeSource(v.source)) return null;
-  if (v.addedAt !== null && (typeof v.addedAt !== "string" || Number.isNaN(Date.parse(v.addedAt)))) return null;
+  if (v.addedAt !== null && !(typeof v.addedAt === "string" && sensibleInstant(v.addedAt))) return null;
   return { op: v.op, oracleId: v.oracleId as string, source: v.source, addedAt: v.addedAt as string | null };
 }
 
@@ -67,17 +77,20 @@ export async function parkFor(
   source: MaybeSource,
   addedAt: Date | null = null,
 ): Promise<MaybeResult> {
-  const deck = await requireDeck(deckId, userId);
-  if (oracleId === deck.commanderOracleId || oracleId === deck.partnerOracleId) return refused(maybeCopy.error.inDeck);
+  await requireDeck(deckId, userId);
   return db.transaction(async (tx) => {
-    // The deck row first, as every deck write takes it: a concurrent add of this card serializes here, so the
-    // membership read below cannot go stale before the insert.
-    await tx.execute(sql`select 1 from ${decks} where ${decks.id} = ${deckId} for update`);
+    // The deck row first, as every deck write takes it: a concurrent add or commander change serializes here, so the
+    // reads below cannot go stale before the insert. The commander is read under the lock for the same reason.
+    const { rows: [lead] } = await tx.execute<{ commander_oracle_id: string | null; partner_oracle_id: string | null }>(
+      sql`select commander_oracle_id, partner_oracle_id from ${decks} where ${decks.id} = ${deckId} for update`);
+    if (oracleId === lead?.commander_oracle_id || oracleId === lead?.partner_oracle_id) return refused(maybeCopy.error.inDeck);
     const [card] = await tx.select({ oracleId: cards.oracleId }).from(cards).where(eq(cards.oracleId, oracleId));
-    if (!card) throw new Error("card not found");
+    if (!card) return refused(maybeCopy.error.fallback);
     const [held] = await tx.select({ oracleId: deckCards.oracleId }).from(deckCards)
       .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)));
     if (held) return refused(maybeCopy.error.inDeck);
+    const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(deckMaybeCards).where(eq(deckMaybeCards.deckId, deckId));
+    if (n >= MAYBE_LIMIT) return refused(maybeCopy.error.full);
     const inserted = await tx.insert(deckMaybeCards)
       .values({ deckId, oracleId, source, ...(addedAt ? { addedAt } : {}) })
       .onConflictDoNothing()
@@ -110,9 +123,10 @@ export async function promoteFor(userId: string, deckId: string, oracleId: strin
     .returning({ source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt });
   // `held`: the deck already had it, so nothing was added and there is nothing to reverse.
   if (outcome.wrote === "held") return { ...NOTHING, changed: row !== undefined };
-  const undo: MaybeUndo = {
-    op: "sendOut", oracleId, source: (row?.source as MaybeSource | undefined) ?? "search", addedAt: row ? row.addedAt.toISOString() : null,
-  };
+  // A card that was not on the box has nothing to return to: an Undo would park a card the reader never parked.
+  const undo: MaybeUndo | null = row
+    ? { op: "sendOut", oracleId, source: row.source as MaybeSource, addedAt: row.addedAt.toISOString() }
+    : null;
   return { ok: true, changed: true, deckChanged: true, undo };
 }
 
@@ -126,17 +140,17 @@ export async function sendOutFor(
 ): Promise<MaybeResult> {
   await requireDeck(deckId, userId);
   return db.transaction(async (tx) => {
+    // A basic stacked past one copy stays in the 99 after a removal, and the box never holds a card the deck holds:
+    // refuse in words rather than remove a copy and report a park that did not happen.
+    const [stack] = await tx.select({ quantity: deckCards.quantity }).from(deckCards)
+      .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)));
+    if (stack && stack.quantity > 1) return refused(maybeCopy.error.inDeck);
     const outcome = await removeOneCopyIn(tx, deckId, oracleId);
     if (outcome === "gone") return refused(maybeCopy.error.notInDeck);
     if (outcome === "locked") return refused(lockedCardsCopy.remove.refused);
-    // A basic still stacked after the removal is in the 99 too: the box never holds a card the deck holds.
-    const [stillHeld] = await tx.select({ oracleId: deckCards.oracleId }).from(deckCards)
-      .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)));
-    if (!stillHeld) {
-      await tx.insert(deckMaybeCards)
-        .values({ deckId, oracleId, source, ...(addedAt ? { addedAt } : {}) })
-        .onConflictDoNothing();
-    }
+    await tx.insert(deckMaybeCards)
+      .values({ deckId, oracleId, source, ...(addedAt ? { addedAt } : {}) })
+      .onConflictDoNothing();
     return { ok: true, changed: true, deckChanged: true, undo: { op: "promote", oracleId, source, addedAt: null } } satisfies MaybeResult;
   });
 }
