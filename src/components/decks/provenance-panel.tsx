@@ -140,7 +140,7 @@ function SourceLink({ name, url }: { name: string; url: string }) {
 
 function RowHead({ row }: { row: Row }) {
   return (
-    <dt className="flex items-center gap-[9px] font-semibold text-[13px] leading-tight" style={{ color: "var(--fg)" }}>
+    <dt className="flex items-center gap-[9px] px-[12px] pt-[11px] font-semibold text-[13px] leading-tight md:px-[14px]" style={{ color: "var(--fg)" }}>
       <FindingMark id={row.key} />
       <span className="min-w-0 flex-1">{row.label}</span>
       <MethodTags methods={row.methods} className="justify-end" />
@@ -150,7 +150,7 @@ function RowHead({ row }: { row: Row }) {
 
 function FromBlock({ row, withLink }: { row: Row; withLink: boolean }) {
   return (
-    <dd className="m-0">
+    <dd className="m-0 px-[12px] pt-[6px] pb-[10px] md:px-[14px]">
       <p className={KICKER} style={{ color: "var(--fg-faint)" }}>{copy.provenance.fromKicker}</p>
       <p className="m-0 mt-[2px]">
         <Figures text={row.from} figures={row.figures} />
@@ -168,10 +168,8 @@ function FromBlock({ row, withLink }: { row: Row; withLink: boolean }) {
 function WorkedRow({ row }: { row: Row }) {
   return (
     <div data-row={row.key} className="flex flex-col rounded-[10px] border border-[color:var(--border)] overflow-hidden" style={{ background: "var(--surface)" }}>
-      <div className="flex flex-col gap-[6px] px-[12px] pt-[11px] pb-[10px] md:px-[14px]">
-        <RowHead row={row} />
-        <FromBlock row={row} withLink />
-      </div>
+      <RowHead row={row} />
+      <FromBlock row={row} withLink />
       {row.misses ? (
         <dd className="m-0 mx-[8px] mb-[8px] rounded-[7px] border border-dashed border-[color:var(--border-dashed)] px-[10px] py-[8px] md:px-[12px]" style={{ background: "var(--surface-sunken)" }}>
           <p className={KICKER} style={{ color: "var(--fg-faint)" }}>{copy.provenance.missesKicker}</p>
@@ -186,10 +184,8 @@ function WorkedRow({ row }: { row: Row }) {
 function ExactRow({ row }: { row: Row }) {
   return (
     <div data-row={row.key} className="flex flex-col rounded-[10px] border border-[color:var(--border-strong)] overflow-hidden" style={{ background: "var(--surface)" }}>
-      <div className="flex flex-col gap-[6px] px-[12px] pt-[11px] pb-[10px] md:px-[14px]">
-        <RowHead row={row} />
-        <FromBlock row={row} withLink={false} />
-      </div>
+      <RowHead row={row} />
+      <FromBlock row={row} withLink={false} />
       <dd className="m-0 flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[4px] border-t border-[color:var(--border)] px-[12px] py-[8px] md:px-[14px] font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
         <span>{copy.provenance.rulesChecked(formatDeckDate(new Date(`${BRACKET_RULES_SOURCE.lastChecked}T12:00:00Z`)))}</span>
         {row.link ? <SourceLink {...row.link} /> : null}
