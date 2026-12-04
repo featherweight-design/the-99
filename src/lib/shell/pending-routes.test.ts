@@ -46,6 +46,22 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
     expect(pendingRouteFor("/commanders/discover")).not.toEqual(pendingRouteFor("/commanders"));
   });
 
+  it("gives Help me choose the overlay when the press leaves a page outside the Commanders place (#3656)", () => {
+    const overlay = { kind: "overlay", key: "deckNew" };
+    for (const from of ["/", "/friends", "/decks/new", "/collection", "/commanders/atraxa-praetors-voice-0b3f2c9e6a41"]) {
+      expect(pendingRouteFor("/commanders/choose?t=elves", from)).toEqual(overlay);
+      expect(pendingRouteFor("/decks/new/choose", from)).toEqual(overlay);
+    }
+    // Inside the place the layout is already mounted, so the route's own boundary commits at press.
+    for (const from of ["/commanders", "/commanders/discover?c=g", "/commanders/choose", "/commanders/hidden"]) {
+      expect(pendingRouteFor("/commanders/choose", from)).toEqual({ kind: "kept", screen: "choose" });
+    }
+    // No `from` (a direct load) and every other route are unchanged.
+    expect(pendingRouteFor("/commanders/choose")).toEqual({ kind: "kept", screen: "choose" });
+    expect(pendingRouteFor("/decks/precons", "/")).toEqual({ kind: "kept", screen: "precons" });
+    expect(pendingRouteFor("/commanders", "/")).toEqual({ kind: "overlay", key: "commanders" });
+  });
+
   it("reads the path alone, without its query, hash or trailing slash", () => {
     expect(pathOf("/commanders?a=free#top")).toBe("/commanders");
     expect(pathOf("/decks/")).toBe("/decks");

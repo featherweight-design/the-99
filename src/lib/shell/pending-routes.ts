@@ -22,7 +22,29 @@ export function pathOf(href: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
-export function pendingRouteFor(href: string): PendingRoute {
+/**
+ * `from` is the page the press leaves, when there is one (the navigation provider has it; a direct load has none). It
+ * matters for exactly one route. Help me choose keeps its own `loading.tsx`, which commits at press only while the
+ * Commanders place's layout is already mounted. From a page outside the place that layout is new, it awaits the place
+ * counts, collection stats and tour stamp, and no boundary below it can paint until it resolves: the old page stays up
+ * and then jumps (#3656). Such a press takes the overlay's form screen at 400ms like every other route, and the
+ * route's own boundary still covers the wait once the layout is in.
+ */
+export function pendingRouteFor(href: string, from?: string): PendingRoute {
+  const route = routeFor(href);
+  if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !inCommandersPlace(from)) {
+    return { kind: "overlay", key: "deckNew" };
+  }
+  return route;
+}
+
+/** The four routes under `commanders/(list)/layout.tsx`: `/commanders/[slug]` is a sibling outside the group. */
+function inCommandersPlace(href: string): boolean {
+  const [top, second] = pathOf(href).split("/").filter(Boolean);
+  return top === "commanders" && (second === undefined || second === "discover" || second === "choose" || second === "hidden");
+}
+
+function routeFor(href: string): PendingRoute {
   const seg = pathOf(href).split("/").filter(Boolean);
   const [top, second, third] = seg;
   switch (top) {

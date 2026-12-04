@@ -36,7 +36,9 @@ import { newNavigation, pressSettled, pressStarted, StallContext, watchFetches, 
  * pending and where it goes; the clock starts at the first report of a run and the words follow the
  * last press. A run ends when no reporter is pending any more, which `useLinkStatus` says happens
  * when history updates: the new page has committed. A link to the page already open never starts a
- * run, and neither does a link into a kept route, whose own `loading.tsx` commits at press.
+ * run. A link into a kept route does run, but draws no screen when the reader is already inside
+ * its place: its own `loading.tsx` commits at press. Leaving for Help me choose from outside the
+ * Commanders place is the exception (`pendingRouteFor`'s `from`).
  */
 export const OVERLAY_AFTER_MS = 400;
 
@@ -123,7 +125,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     setTarget(last);
     if (running.current) {
       // A run that began on a kept route and moved to an overlay route after 400ms shows now.
-      const route = pendingRouteFor(last);
+      const route = pendingRouteFor(last, pathname);
       if (due.current && route.kind === "overlay") {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, last));
@@ -132,7 +134,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     }
     running.current = true;
     // A new run owes nothing to the last one's screen, even one still fading out: it waits its
-    // own 400ms, and a run into a kept route never shows one at all.
+    // own 400ms, and a run into a kept route shows none (bar Help me choose from outside its place).
     setShown(null);
     setOverlayBox(null);
     setLeaving(false);
@@ -141,7 +143,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
       due.current = true;
       if (pending.current.size === 0) return;
       const to = [...pending.current.values()].at(-1)!;
-      const route = pendingRouteFor(to);
+      const route = pendingRouteFor(to, pathname);
       if (route.kind === "overlay") {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, to));
@@ -219,7 +221,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   const takeDown = useCallback(() => setLeaving(true), []);
   useOrphanGuard(shown !== null && target === null && !leaving, pathname, stall, takeDown);
 
-  const lastRoute = target ? pendingRouteFor(target) : null;
+  const lastRoute = target ? pendingRouteFor(target, pathname) : null;
   const screen = shown && lastRoute?.kind === "overlay" ? lastRoute.key : shown;
 
   // `aria-busy` and `inert` on whichever element the screen actually covers — the shell's own

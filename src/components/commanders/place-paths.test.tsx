@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { PlacePathsProvider } from "./place-paths";
 import { ChooseDoorPress, DiscoverChooseLink, HelpMeChooseDoor } from "../intake/help-me-choose-door";
 
-vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
+vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 afterEach(cleanup);
 

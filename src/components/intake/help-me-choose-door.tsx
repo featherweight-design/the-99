@@ -9,6 +9,7 @@ import type { ComponentProps } from "react";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 import { helpMeChooseHistoryCopy } from "../../lib/copy/help-me-choose-history";
 import { useChoosePath } from "../commanders/place-paths";
+import { PendingReporter } from "../shell/pending-reporter";
 import { ArrowLabel } from "../ui/chevron";
 
 const copy = helpMeChooseCopy.door;
@@ -38,6 +39,7 @@ export function HelpMeChooseDoor({ pastRuns = false }: { pastRuns?: boolean }) {
         className="flex h-[44px] flex-none items-center justify-center rounded-[8px] border border-solid border-[color:var(--accent)] px-[16px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline md:h-[38px]"
       >
         <ArrowLabel>{copy.cta}</ArrowLabel>
+        <PendingReporter href={choose} />
       </Link>
     </div>
   );
@@ -53,6 +55,7 @@ function PastRunsLink({ className }: { className: string }) {
       className={`${className} text-[12.5px] font-medium text-[color:var(--accent-text)] no-underline md:text-[13px]`}
     >
       {helpMeChooseHistoryCopy.doorLink}
+      <PendingReporter href={`${choose}?v=history`} />
     </Link>
   );
 }
@@ -84,6 +87,7 @@ export function DiscoverChooseLink({ colors, exactly, wide }: { colors: readonly
         ].join(" ")}
       >
         <ArrowLabel>{copy.cta}</ArrowLabel>
+        <PendingReporter href={qs ? `${choose}?${qs}` : choose} />
       </Link>
     </p>
   );
@@ -103,6 +107,7 @@ export function ChooseDoorPress({ className = "", ...rest }: Omit<ComponentProps
       className={`${className} text-[color:var(--accent-text)] underline decoration-[color:color-mix(in_oklab,var(--accent)_55%,transparent)] underline-offset-[3px]`}
     >
       <ArrowLabel>{copy.cta}</ArrowLabel>
+      <PendingReporter href={choose} />
     </Link>
   );
 }
