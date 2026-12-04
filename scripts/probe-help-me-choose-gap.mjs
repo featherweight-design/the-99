@@ -1,15 +1,13 @@
-// probe:help-me-choose-gap — the `[[` card tag in Help me choose's "Anything else?" box (card-tags PR 1), at
-// 1300x900 and 390x844. Three facts about a laid-out page, which jsdom does not produce:
+// probe:help-me-choose-gap: the space under Help me choose's "Anything else?" box, at 1300x900 and 390x844,
+// against the Read round's board (B2). Facts about a laid-out page, which jsdom does not produce:
 //
-// 1. THE LIST OPENS FROM THE BOX. Typing `[[Rhys` shows the picker's listbox with a card to pick.
-// 2. THE LIST IS NEVER UNDER THE PHONE'S DOCK. The box is scrolled to the foot of the window, where
-//    the fixed dock sits; the list (always below the box, held to the room above the dock) must not overlap the dock's box, and the
-//    option painted at its centre must be the list's own, not the dock's.
-// 3. A PICKED CARD SUBMITS AS A TAG. Picking writes the name into the box; pressing Find commanders
-//    sends `[[<oracle id>|Name]]` in the server action's request. The request is ABORTED in the
-//    browser, so no read runs and no credit is spent.
+// 1. PHONE: the panel ends 18px under the box's caption and the form adds nothing under it (the dock's height is
+//    the Fan Content notice's to clear, `useDockClearance`, not the form's), so no dock-high blank sits under the box.
+// 2. PHONE: scrolled to the end, the notice's last line still ends above the fixed dock.
+// 3. DESKTOP: the press row's rule sits 22px under the caption, and the panel ends 25px under the press.
 //
-// It writes the account's About row through
+// It writes the account's About row through `clearAboutSheet` and nothing else. Point it at `local-dev` or a
+// scratch branch, never staging or production.
 // `clearAboutSheet` and nothing else. Point it at `local-dev`, never production.
 
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -17,13 +15,11 @@ import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { captureAboutSeen, clearAboutSheet, restoreAboutSeen } from "./lib/about-clear.mjs";
-import { onPage, onPageRole } from "./lib/surface.mjs";
+import { onPage } from "./lib/surface.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const QUERY = "Sol Ri";
-const TAG = /\[\[[0-9a-f-]{36}\|[^\]|]*Sol Ring\]\]/;
 
 const VIEWPORTS = [
   { label: 1300, width: 1300, height: 900 },
