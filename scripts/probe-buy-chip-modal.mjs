@@ -34,7 +34,9 @@ const WIDTHS = [
 ];
 
 let failures = 0;
+let where = "deck";
 function report(label, ok, detail) {
+  label = label.replace("px · ", `px ${where} · `);
   console.log(`${ok ? "  ok  " : " FAIL "} ${label} — ${detail}`);
   if (!ok) failures += 1;
   return ok;
@@ -193,6 +195,11 @@ async function run() {
         for (const href of (await deckHrefs(p)).slice(0, 12)) {
           if ((await press(p, href, label, viewport.width)) !== null) { ran = true; break; }
         }
+        // D4: the all-decks cart's chip answers in the same modal, from the same component.
+        where = "cart";
+        const cartRan = (await press(p, "/decks/shopping", label, viewport.width)) !== null;
+        report(`${label}px · a cart line with a buy chip`, cartRan, cartRan ? "pressed" : "no line on the cart carries one");
+        where = "deck";
       } finally {
         const was = new Map(before.map((r) => [`${r.oracle_id}|${r.set_code}|${r.collector_number}|${r.finish}`, r.quantity]));
         const now = await db`select oracle_id, set_code, collector_number, finish, quantity from collection_items where user_id = ${uid}`;
