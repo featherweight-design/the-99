@@ -1,0 +1,1 @@
+R2 (under 880) 2026-12-04: same recipe as ../scratch-gen/HOW.md but from main 4603569 (after #3665). proposal.diff is against that main. tb.tsx frames 994/880/814/813/768 desk, 767/700/640 phone. h.cjs prints control tops per frame. gen.py writes R2-* boards.
