@@ -53,6 +53,9 @@ export type TradeBoxProps = {
   /** A counter's totals in the offer it replaces (null where that side had no priced card), and that offer's day. */
   was?: { them: number | null; you: number | null; day: string } | null;
   tradedDay?: string;
+  /** The reader's side is already in their collection (C10): the foot says so and draws no Update press. */
+  confirmed?: boolean;
+  onUpdate?: () => void;
   busy: BoxBusy;
   onSend?: () => void;
   onKeepTheirs?: () => void;
@@ -398,8 +401,9 @@ export function TradeBox(props: TradeBoxProps) {
     case "traded":
       foot = (
         <div className={PRESS_ROW}>
-          <p className={`${LINE} py-[8px] !text-[color:var(--fg-body)]`}>{t.tradedFoot(props.tradedDay ?? "")}</p>
-          {props.onNewTrade ? <button type="button" data-testid="trade-new" onClick={props.onNewTrade} className={`${LINK} text-[color:var(--accent-text)] md:ml-auto`}>{t.newTrade}</button> : null}
+          <p className={`${LINE} py-[8px] !text-[color:var(--fg-body)]`}>{t.tradedFoot(props.tradedDay ?? "", Boolean(props.confirmed))}</p>
+          {!props.confirmed && props.onUpdate ? <button type="button" data-testid="trade-update" onClick={props.onUpdate} className={`${LINK} text-[color:var(--accent-text)] md:ml-auto`}>{t.confirm.update}</button> : null}
+          {props.onNewTrade ? <button type="button" data-testid="trade-new" onClick={props.onNewTrade} className={`${LINK} text-[color:var(--accent-text)] ${props.confirmed || !props.onUpdate ? "md:ml-auto" : ""}`}>{t.newTrade}</button> : null}
         </div>
       );
       break;

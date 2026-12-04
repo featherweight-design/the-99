@@ -572,6 +572,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   longer owns is skipped and named while the add still lands; a Traded trade with no snapshot adds the default printing,
   nonfoil; the Trades history read serves both parties and no stranger. Mutation: flip the snapshot's `ci.quantity desc`
   to `asc` and the snapshot and named-holding checks fail.
+- `pnpm probe:trade-confirm-sheet` proves the trade confirm sheet and receipt toast (plan `2026-12-04-trade-confirm`, PR 2;
+  handoff `addendum-trade-confirm` C1 to C6, C10) in a real browser, one width per run (`PROBE_WIDTH=phone|desktop`, 390
+  touch or 1300). It writes, so it needs the trade-sheet fixture (`scripts/seed-trade-sheet-fixture.mts`) on a SCRATCH
+  branch (`assertScratchBranch`); reseed between runs. Checks: the Mark traded press that completes the trade opens the
+  confirm with +1 and -1 lines; nothing overflows the page; Not now and Escape write nothing; the Traded
+  sheet's foot draws Update collection, which closes the trade sheet and opens the confirm; Confirm writes one `trade`
+  History entry and draws the receipt with Undo; Undo reverts in place; the foot offers Update collection again. Needs a
+  real engine for the history pop and `router.refresh()` interplay. Mutation: make the host's refresh run at once instead
+  of after `afterDialogsReleased` and Next falls back to a full page load that drops the receipt (the Confirm check fails).
 - `pnpm db:backfill:added-at [--dry-run]` dates the holdings the column found already there, ONCE per
   database after its migration (0127). It names its target by branch and fails closed (the `pull:staging`
   rule): `BACKFILL_TARGET_URL` and `BACKFILL_TARGET_BRANCH` are never defaulted, and a database that reports a

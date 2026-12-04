@@ -179,7 +179,7 @@ export function ModalChrome({
   stand?: boolean;
   /** A mono kicker over the title, and a sentence under it (the pass sheet's head, `Pass Sheet.dc.html`
    *  `.hd2`): the header then grows with them rather than holding the 43px line. */
-  eyebrow?: string;
+  eyebrow?: React.ReactNode;
   lead?: React.ReactNode;
   /** Pinned under the scrolling body, outside it (the pass sheet's Undo and Done). */
   foot?: React.ReactNode;
@@ -381,7 +381,7 @@ export function ModalPanel({
   titleClassName?: string;
   /** A card stands in front of the sheet: the header and body step down. */
   behind?: boolean;
-  eyebrow?: string;
+  eyebrow?: React.ReactNode;
   lead?: React.ReactNode;
   foot?: React.ReactNode;
   back?: SheetBack;

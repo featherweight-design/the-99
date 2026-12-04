@@ -25,7 +25,7 @@ import {
   answerTrade, clearTrade, counterTrade, markTraded, proposeTrade, rescindTrade, reviseTrade, withdrawTrade,
   type CounterOutcome, type MarkOutcome, type ProposeOutcome, type TradeOutcome,
 } from "../../lib/social/trades";
-import { confirmTrade, undoTradeConfirm, type ConfirmOutcome, type UndoOutcome } from "../../lib/social/trade-confirm";
+import { confirmTrade, previewConfirm, undoTradeConfirm, type ConfirmOutcome, type ConfirmPreview, type UndoOutcome } from "../../lib/social/trade-confirm";
 import { readerStoreForPage } from "../../lib/stores/preference";
 
 type Limited = { ok: false; reason: "limited" };
@@ -99,6 +99,13 @@ export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutco
   const out = await confirmTrade(userId, tradeId);
   if (out.ok) after(() => { revalidatePath("/friends"); revalidatePath("/collection"); });
   return out;
+}
+
+/** What the confirm sheet lists before the press: the cards Confirm would add and remove, from the same plan the write builds. */
+export async function previewConfirmAction(tradeId: unknown): Promise<ConfirmPreview> {
+  const userId = await requireUserId();
+  if (!isUuid(tradeId)) return GONE;
+  return previewConfirm(userId, tradeId);
 }
 
 /** Undo from the toast: reverses the whole confirm and returns the row to Update collection. */

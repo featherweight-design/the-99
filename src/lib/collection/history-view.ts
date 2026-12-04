@@ -160,6 +160,7 @@ export function entryTitle(
     if (undone) return c.undid(entryTitle(undone, byId, reachesBack, zone));
     return entry.revertsVisible ? c.undidOlder : c.undidAged(dayLabel(reachesBack, zone));
   }
+  if (entry.kind === "trade") return c.trade;
   if (entry.kind === "add" && entry.preconName) return c.addedFromPrecon(entry.preconName);
   if (entry.kind === "add" && entry.addedFromDeck?.name) return c.addedFromDeck(entry.addedFromDeck.name);
   if (!entry.firstName) return c.untitled;

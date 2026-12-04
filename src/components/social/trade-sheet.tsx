@@ -26,6 +26,7 @@ import { SpareGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { TradePicture } from "./trade-rows";
+import { useTradeConfirm } from "./trade-confirm";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -106,6 +107,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
 }) {
   const router = useRouter();
   const toast = useSpareToast();
+  const confirm = useTradeConfirm();
   const hydrated = useHydrated();
   const timeZone = hydrated ? undefined : "UTC";
   const name = friend.displayName;
@@ -155,13 +157,13 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   }
   /** One press at a time: run it, and on ok reload the trade and refresh the page; a refusal toasts and reloads, since a
    *  refusal means the trade moved under the reader (answered, withdrawn, a card gone). */
-  async function press(which: Exclude<BoxBusy, null>, act: () => Promise<{ ok: boolean; reason?: string }>, done?: (out: { ok: true } & Record<string, unknown>) => void) {
+  async function press(which: Exclude<BoxBusy, null>, act: () => Promise<{ ok: boolean; reason?: string }>, done?: (out: { ok: true } & Record<string, unknown>) => boolean | void) {
     if (busy) return;
     setBusy(which);
     try {
       const out = await act();
       if (out.ok) {
-        done?.(out as { ok: true });
+        if (done?.(out as { ok: true }) === true) return;
         if (tradeId) await reload(tradeId);
         router.refresh();
       } else {
@@ -264,7 +266,17 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}
-              onMark={() => view && void press("mark", () => markTradedAction(view.id))}
+              confirmed={view?.confirmed}
+              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
+              onMark={() => view && void press("mark", () => markTradedAction(view.id), (out) => {
+                if (out.completed !== true || !confirm) return;
+                // The trade is Traded: this sheet gives way to the confirm, as the foot's Update collection does.
+                const day = tradeDay(new Date(), timeZone);
+                onClose();
+                confirm.open({ tradeId: view.id, friend: name, day });
+                confirm.reread();
+                return true;
+              })}
               onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
             {compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares} prices={boxPrices}

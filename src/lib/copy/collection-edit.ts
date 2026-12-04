@@ -407,6 +407,8 @@ export const collectionEditCopy = {
     andMore: (first: string, moreCount: number) => `${first} and ${n(moreCount)} more`,
     /** (new) An entry's title when the ledger holds no filename or card name for it. */
     untitled: "Untitled change",
+    /** A confirmed trade (trade confirm): the ledger names no friend, so the title says what it was. */
+    trade: "Trade",
     addedFromPrecon: (name: string) => `Added from ${name}`,
     /** An import's own-these-cards add, titled by the deck it made (handoff: `titled by the deck`). */
     addedFromDeck: (deckName: string) => `Added from ${deckName}`,
