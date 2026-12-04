@@ -21,8 +21,13 @@ import {
   type Busy,
 } from "../../lib/skew/skew";
 import { skewReloadHeld } from "../../lib/skew/hold";
+import { skewReloadTarget } from "../../lib/skew/nav-target";
 
-/** Reloads once under the loop guard; false when the guard refuses. */
+/**
+ * Reloads once under the loop guard; false when the guard refuses. A reload that lands mid-navigation (a chunk for the
+ * target failed, or a blur from the press) goes to where the reader was headed: reloading in place would draw the page
+ * they were leaving and drop the press.
+ */
 export function reloadForSkew(): boolean {
   if (!mayReload(() => window.sessionStorage.getItem(SKEW_RELOAD_KEY), Date.now())) return false;
   try {
@@ -31,7 +36,9 @@ export function reloadForSkew(): boolean {
     // silent-catch: expected: refusal: session storage refused, so the loop guard cannot be kept.
     return false;
   }
-  window.location.reload();
+  const to = skewReloadTarget();
+  if (to) window.location.assign(to);
+  else window.location.reload();
   return true;
 }
 

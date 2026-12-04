@@ -39,6 +39,7 @@ const { mirrorUrl } = await import("../../lib/url/mirror");
 const { DeckToastStackHost } = await import("../decks/deck-toast-stack");
 const { TOAST_MS, ToastFrame, useToastClock } = await import("../collection/edit-toast");
 const { createPortal } = await import("react-dom");
+const { skewReloadTarget } = await import("../../lib/skew/nav-target");
 const { COVERED_WITH_MAIN } = await import("./covered-layer");
 const { shellCopy: shellLoading } = await import("../../lib/copy/shell");
 
@@ -82,6 +83,14 @@ afterEach(() => {
 });
 
 describe("NavigationPendingProvider", () => {
+  it("records the pressed link's href for a skew reload, and drops it once the link settles", () => {
+    expect(skewReloadTarget()).toBeNull();
+    press("/commanders");
+    expect(skewReloadTarget()).toBe("/commanders");
+    press("/commanders", false);
+    expect(skewReloadTarget()).toBeNull();
+  });
+
   it("draws nothing at 399ms and the route's screen at 400ms, with the shell's main busy", () => {
     press("/commanders");
     act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS - 1));
