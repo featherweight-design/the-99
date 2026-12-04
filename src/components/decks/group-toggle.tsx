@@ -163,10 +163,10 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
  * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
  *  - ≥ 1320: one line, draft note included (as shipped).
  *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
- *  - 700–1179: two lines (R2 moved the floor from 880 to 700: the tab well and the reading cluster share line 1 from 692, plus room for a third count digit). Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
- *  - 654–699 (768–813 windows, toolbar addendum R2): the same rule, three lines. The reading cluster no longer fits
+ *  - 710–1179: two lines (R2 moved the floor from 880: the tab well, 325px with the shipped counts, and the reading cluster share line 1 from a bar between 701 and 709; the handoff's 692 assumed a 311px well; there is no lower-bound class, the wrap is natural). Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
+ *  - 654–709 (768–823 windows, toolbar addendum R2): the same rule, three lines. The reading cluster no longer fits
  *    beside the well and wraps under it; the act cluster stays on the last line. While Keep all asks, the note stands
- *    down with Lock cards (addendum F3), so the question keeps its margin at the 654 floor.
+ *    down with Lock cards (addendum F3) under a 700px bar, so the question keeps its margin at the 654 floor.
  *  - < 768 window: the phone's own rows (unchanged).
  * Every class is `md:`-scoped: the phone keeps its own rows.
  */

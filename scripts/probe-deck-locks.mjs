@@ -304,8 +304,8 @@ async function run() {
             report(`${tag2} · T1b: the draft note heads line 2`, m.noteShown && m.noteTop !== null && Math.abs(m.noteTop - Math.min(...m.tops.act)) <= 8, `note top ${m.noteTop}`);
             report(`${tag2} · T1b: the hairline is not drawn`, !m.hairShown, "");
           } else if (band === "floor") {
-            // T1c (R2, bar 654 to 699): three lines. Line 1 the tab well, line 2 the reading cluster (it cannot sit beside
-            // the well under 692), line 3 the act cluster with the note at its head; no hairline; 133px tall.
+            // T1c (R2, bar 654 to 701 asserted): three lines. Line 1 the tab well, line 2 the reading cluster (it cannot sit beside
+            // the 325px well below a bar of about 706), line 3 the act cluster with the note at its head; no hairline; 133px tall.
             const lastTop = Math.min(...m.tops.act);
             report(`${tag2} · T1c: the reading cluster wraps under the tab well`, m.tops.read > m.tops.tabs + 10, `tabs ${m.tops.tabs}, reading ${m.tops.read}`);
             report(`${tag2} · T1c: the act cluster is the last line, below the reading cluster`, Math.max(...m.tops.act) - lastTop <= 6 && lastTop > m.tops.read + 10, `act ${m.tops.act.join("/")} vs reading ${m.tops.read}`);
