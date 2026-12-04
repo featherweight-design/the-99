@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("../../db", () => ({ db: { execute: m.execute } }));
 
+import { isThirdPartyName } from "../person-name/brand";
+import { named } from "../person-name/mint";
 import { loadWithdrawnNotices, markWithdrawnSeen, markWithdrawnSeenQuery, withdrawnNoticesQuery, NOTICE_LIMIT } from "./withdrawn-notices";
 
 const NOW = new Date("2026-12-04T12:00:00Z");
@@ -50,7 +52,8 @@ describe("loadWithdrawnNotices", () => {
     expect(n.key).toBe("r1");
     expect(n.at).toEqual(new Date("2026-12-04T10:00:00Z"));
     expect(n.friend.publicId).toBe("pub-colin");
-    expect(String(n.friend.displayName)).toBe("Colin");
+    expect(isThirdPartyName(n.friend.displayName)).toBe(true);
+    expect(n.friend.displayName).toEqual(named("Colin"));
     expect(n.card).toBe("Sol Ring");
   });
 });
