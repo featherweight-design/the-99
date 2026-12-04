@@ -772,7 +772,9 @@ describe("a result with more named than the deck needs (pick N)", () => {
     p.total = 100;
     await mount(deps(p));
     expect(screen.getByText(/Back at 99/)).toBeTruthy();
-    expect(screen.queryByText(copy.done.body)).toBeNull();
+    // 8.6 R2: the line reached closes at the list's foot, whoever made the cuts; the head's box stays out for the headline.
+    expect(screen.queryByTestId("cuts-done")).toBeNull();
+    expect(screen.getByTestId("cuts-done-foot").textContent).toContain(copy.done.body);
   });
 });
 
