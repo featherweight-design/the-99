@@ -22,7 +22,7 @@ import { TargetsProvider, useTargets, type Targets } from "../discovery/targets-
 const detail = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock("../cards/card-detail-provider", () => ({ useCardDetail: () => ({ open: detail.open }), useCardIntent: () => ({}) }));
 vi.mock("../../app/decks/cuts-actions", () => ({
-  cutProposed: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
+  cutProposed: vi.fn(), sendProposedCut: vi.fn(), keepProposedCut: vi.fn(), readCutsPanel: vi.fn(),
   restoreProposedCut: vi.fn(), runProposedCuts: vi.fn(), undoProposedCut: vi.fn(),
 }));
 
@@ -50,7 +50,7 @@ const withResult = (n: number, asked: number, extra: Partial<CutsPanel> = {}) =>
 function deps(read: CutsPanel | null, over: Partial<CutsDeps> = {}): CutsDeps {
   return {
     read: vi.fn(async () => read), run: vi.fn(async () => ({ ok: true as const })),
-    cut: vi.fn(async () => ({ ok: true as const })), undo: vi.fn(async () => ({ ok: true as const })),
+    cut: vi.fn(async () => ({ ok: true as const })), send: vi.fn(async () => ({ ok: true as const })), undo: vi.fn(async () => ({ ok: true as const })),
     keep: vi.fn(async () => ({ ok: true as const })), restore: vi.fn(async () => ({ ok: true as const })), ...over,
   };
 }

@@ -360,6 +360,12 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   writes `the99:deck-maybe-fold`; Add to deck moves the card into the deck and off the box with a receipt; Undo puts it
   back; the ✕ deletes the box row only; Card view draws tiles with nothing wider than the page. Needs a server on
   `PROBE_BASE` on local-dev or a scratch branch with migration 0291; refuses staging and production by branch id.
+- `pnpm probe:maybe-entry` proves the quick-add row's Maybeboard cell (2026-12-04) at 1300, 768 and 390 wide, on a throwaway
+  deck of the signed-in account (deleted in a `finally`): the cell is 44px tall on a phone and 36px at md up; pressing it
+  writes one `deck_maybe_cards` row with source `search`, no `deck_cards` row, keeps the results open and shows the deck
+  receipt; the pressed cell reads as on the Maybeboard; pressing it again takes the card off; Add still adds and leaves no
+  box row. Needs a server on `PROBE_BASE` on local-dev or a scratch branch with migration 0291; refuses staging
+  and production by branch id.
 - `pnpm probe:tokens-group` proves the deck's Tokens group (2026-10-14) at 1300x900 and 390x844: open by default as rows in
   List view; the heading folds it and writes ONE preference (`the99:deck-tokens-fold`) that folds the group on another
   deck too, leaving the header and its note; in Card view the tokens are tiles in the deck's own grid (two across on a

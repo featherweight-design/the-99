@@ -4,34 +4,18 @@
 // nothing, and the box draws nothing. The server actions revalidate the deck, so the cards arrive again as props: no
 // copy of the list is kept here, only the row whose press is in flight and the receipt the move left.
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { promoteMaybeCard, undoMaybeMove, unparkCard, type MaybeActionResult } from "../../app/decks/maybe-actions";
+import { parkCard, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, type MaybeActionResult } from "../../app/decks/maybe-actions";
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
 import { SteadyLabel } from "../ui/steady-label";
 import { DeckRefusalToast } from "./token-refusal-toast";
+import { DeckMaybeCtx } from "./deck-maybe-handle";
 
 type Move = Extract<MaybeActionResult, { ok: true }>;
 type Receipt = { key: number; title: string; detail: string; name: string; undo: NonNullable<Move["undo"]> };
-
-type Value = {
-  deckId: string;
-  cards: readonly MaybeCard[];
-  /** The oracle id whose press is in flight. */
-  pressing: string | null;
-  /** Add to deck: the card moves into the 99. */
-  add: (card: MaybeCard) => void;
-  /** The row's ✕: the card leaves the box. */
-  remove: (card: MaybeCard) => void;
-} | null;
-
-const Ctx = createContext<Value>(null);
-
-export function useDeckMaybe(): Value {
-  return useContext(Ctx);
-}
 
 const c = maybeCopy;
 
@@ -48,7 +32,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   // A press is one at a time per deck: the ref answers before the state has rendered.
   const busy = useRef(false);
 
-  const run = useCallback(async (card: MaybeCard, move: () => Promise<MaybeActionResult>, words: { title: string; detail: string }) => {
+  const run = useCallback(async (card: { oracleId: string; name: string }, move: () => Promise<MaybeActionResult>, words: { title: string; detail: string }) => {
     if (busy.current) return;
     busy.current = true;
     setPressing(card.oracleId);
@@ -67,20 +51,34 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   }, []);
 
   const add = useCallback(
-    (card: MaybeCard) => void run(card, () => promoteMaybeCard(deckId, card.oracleId), { title: c.toast.added(card.name), detail: c.toast.addedDetail }),
+    (card: { oracleId: string; name: string }) => void run(card, () => promoteMaybeCard(deckId, card.oracleId), { title: c.toast.added(card.name), detail: c.toast.addedDetail }),
     [run, deckId],
   );
   const remove = useCallback(
-    (card: MaybeCard) => void run(card, () => unparkCard(deckId, card.oracleId), { title: c.toast.removed(card.name), detail: c.toast.removedDetail }),
+    (card: { oracleId: string; name: string }) => void run(card, () => unparkCard(deckId, card.oracleId), { title: c.toast.removed(card.name), detail: c.toast.removedDetail }),
     [run, deckId],
   );
-  const value = useMemo(() => ({ deckId, cards, pressing, add, remove }), [deckId, cards, pressing, add, remove]);
+  const park = useCallback(
+    (card: { oracleId: string; name: string }, source: "search") =>
+      void run(card, () => parkCard(deckId, card.oracleId, source), { title: c.toast.parked(card.name), detail: c.toast.parkedDetail }),
+    [run, deckId],
+  );
+  const send = useCallback(
+    (card: { oracleId: string; name: string }, side: "add" | "cut") =>
+      void (side === "add"
+        ? run(card, () => parkCard(deckId, card.oracleId, "suggested"), { title: c.toast.parked(card.name), detail: c.toast.parkedDetail })
+        : run(card, () => sendCardOut(deckId, card.oracleId, "suggested"), { title: c.toast.movedOut(card.name), detail: c.toast.movedOutDetail })),
+    [run, deckId],
+  );
+  const held = useMemo(() => new Set(cards.map((x) => x.oracleId)), [cards]);
+  const holds = useCallback((oracleId: string) => held.has(oracleId), [held]);
+  const value = useMemo(() => ({ deckId, cards, pressing, add, remove, park, send, holds }), [deckId, cards, pressing, add, remove, park, send, holds]);
   return (
-    <Ctx.Provider value={value}>
+    <DeckMaybeCtx.Provider value={value}>
       {children}
       {receipt ? <MaybeReceipt key={receipt.key} deckId={deckId} receipt={receipt} onDone={() => setReceipt(null)} onRefused={(message) => { setReceipt(null); setRefusal({ key: Date.now(), message }); }} /> : null}
       {refusal ? <DeckRefusalToast key={refusal.key} kind="maybe-refused" title={refusal.message} onDone={() => setRefusal(null)} /> : null}
-    </Ctx.Provider>
+    </DeckMaybeCtx.Provider>
   );
 }
 

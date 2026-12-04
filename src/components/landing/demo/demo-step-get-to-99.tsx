@@ -43,7 +43,7 @@ function DemoCutRow({ item, items, verdict, chips, onAnswer }: { item: CutItem; 
       reviewing={false}
       chipSet={chips}
       busy={false}
-      onAnswer={onAnswer}
+      onAnswer={(kind) => { if (kind !== "send") onAnswer(kind); }}
       onOpen={(event) => open(item.cutOracleId, items.map((i) => ({ oracleId: i.cutOracleId, name: i.cutName, imageUri: i.cutImageUri })), undefined, { opener: event.currentTarget })}
       previewHandlers={previewHandlers}
       intent={intent}

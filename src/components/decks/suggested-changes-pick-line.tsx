@@ -1,5 +1,6 @@
 "use client";
 
+import { maybeCopy } from "../../lib/copy/maybe";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import type { Bracket } from "../../lib/profile/types";
@@ -8,6 +9,7 @@ import type { LineItem, V2Ask } from "../../lib/tuning/state";
 import { reachesAim } from "../../lib/tuning/v2/bracket-aim";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
+import { MaybeMark } from "./maybe-mark";
 import { addMarkOf, CiteChips, Name, Thumb } from "./suggestion-line";
 
 const copy = suggestedChangesV2Copy.results;
@@ -23,7 +25,15 @@ const cardCopy = deckTuningCopy.card;
  */
 export function SuggestedChangesPickLine({
   item, permits, newestPriceAsOf, picked, off, onToggle, fresh = false, aim, readOnly = false, ownedFromOtherDecks = false, siblings,
+  sent = false, onSend, onUnsend, sendBusy = false,
 }: {
+  /** The card is on the Maybeboard (an addition parked, a cut moved out): `Sent` reads in the Pick's place with its own
+   *  Undo, and the line counts toward neither picks nor Apply. */
+  sent?: boolean;
+  /** The Send press; absent where the deck has no Maybeboard (not the owner's page, the landing demo). */
+  onSend?: () => void;
+  onUnsend?: () => void;
+  sendBusy?: boolean;
   /** The side this line sits in, in drawn order: card details pages through it. */
   siblings?: readonly LineItem[];
   /** The run offered copies held in the player's other decks (Small items 4, item 2): a held addition is marked, never
@@ -49,7 +59,24 @@ export function SuggestedChangesPickLine({
   const on = picked && !applied;
   // A row whose side is full (or that cannot apply) dims whole (Wait `.ln2.off`), never a picked or answered one.
   const dim = off && !on && !applied && !readOnly;
-  const toggle = applied ? (
+  const showSent = sent && !applied && !readOnly;
+  const toggle = showSent ? (
+    <span data-sc-sent="" className="ml-auto flex h-[44px] flex-none items-center gap-[8px] px-[4px] text-[13px] font-semibold md:h-[32px]" style={{ color: "var(--success)" }}>
+      <MaybeMark size={14} />
+      {maybeCopy.sentTag}
+      {onUnsend ? (
+        <button
+          type="button"
+          disabled={sendBusy}
+          onClick={onUnsend}
+          aria-label={`${maybeCopy.toast.undo} ${item.cardName}`}
+          className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[6px] text-[12.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[32px]"
+        >
+          {maybeCopy.toast.undo}
+        </button>
+      ) : null}
+    </span>
+  ) : applied ? (
     <span
       data-sc-applied=""
       className="ml-auto flex h-[44px] flex-none items-center gap-[8px] px-[4px] text-[13px] font-semibold md:h-[32px]"
@@ -129,7 +156,21 @@ export function SuggestedChangesPickLine({
           <Name item={item} strike={applied} siblings={siblings} />
           {addMark ? <span className="hidden md:inline-flex">{addMark}</span> : null}
         </span>
+        <span className="ml-auto flex flex-none items-center gap-[6px]">
+        {onSend && !sent && !applied && !readOnly ? (
+          <button
+            type="button"
+            disabled={sendBusy}
+            data-sc-send=""
+            aria-label={maybeCopy.sendAria(item.cardName)}
+            onClick={onSend}
+            className="flex size-[44px] flex-none items-center justify-center rounded-[7px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] md:size-[32px] [border:1px_solid_var(--border-strong)]"
+          >
+            <MaybeMark size={16} />
+          </button>
+        ) : null}
         {toggle}
+        </span>
       </div>
       {addMark ? <div className="flex items-center gap-[8px] md:hidden">{addMark}</div> : null}
       {/* A line with no reason draws none: an Upgrade run kept before cuts carried their own reason (fresh start R2,
@@ -137,6 +178,11 @@ export function SuggestedChangesPickLine({
       {item.rationale ? (
         <p className="max-w-[980px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
           {item.rationale}
+        </p>
+      ) : null}
+      {showSent ? (
+        <p data-sc-sent-line="" className="text-[12.5px]" style={{ color: "var(--fg-muted)" }}>
+          {isAdd ? maybeCopy.line.sentAdd : maybeCopy.line.sentCut}
         </p>
       ) : null}
       {shift && item.bracketAfter ? (

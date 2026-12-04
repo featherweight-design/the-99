@@ -22,8 +22,9 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { PreviewButton } from "../ui/preview-button";
 import { ROW_SHELL } from "../ui/row-shell";
 import { TOUCH_HIT } from "../ui/touch-hit";
+import { MaybeMark } from "./maybe-mark";
 import { useStoredView } from "../ui/use-stored-view";
-import { useDeckMaybe } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
 import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
 import { HoverPreviewProvider } from "./hover-preview";
@@ -34,15 +35,6 @@ const isFold = (value: string): value is "open" | "closed" => value === "open" |
 const HEADING = "deck-maybe-heading";
 const PANEL = "deck-maybe-panel";
 const copy = maybeCopy;
-
-/** The list's mark: a bookmark outline, the one the Send press carries elsewhere. */
-export function MaybeMark({ size = 14 }: { size?: number }) {
-  return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3h12v18l-6-4-6 4z" />
-    </svg>
-  );
-}
 
 /** The box, drawn from the deck's provider: nothing outside one, and nothing for a deck that is not the reader's. */
 export function MaybeBox() {

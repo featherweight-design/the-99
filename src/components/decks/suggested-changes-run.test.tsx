@@ -12,6 +12,8 @@ import type { ValidationReport } from "../../lib/tuning/validate";
 import { WHY_MIN_N } from "../../lib/tuning/v2/results";
 import type { V2Why } from "../../lib/tuning/v2/why";
 import { v2Line } from "../../lib/tuning/v2/results-fixture";
+import { maybeCopy } from "../../lib/copy/maybe";
+import { DeckMaybeProvider } from "./deck-maybe-context";
 import { afterStaged, NEW_MARK_MS, SLOW_NOTE_MS, SuggestedChangesRun, type SuggestionSetActions } from "./suggested-changes-run";
 import { historyDay } from "./tuning-history";
 
@@ -39,6 +41,10 @@ vi.mock("../cards/card-detail-context", async (importActual) => ({
   ),
 }));
 vi.mock("../../app/decks/actions", () => ({ pullCardFromDeck: vi.fn() }));
+const maybeStub = vi.hoisted(() => ({ park: vi.fn(), out: vi.fn(), unpark: vi.fn(), promote: vi.fn(), undo: vi.fn() }));
+vi.mock("../../app/decks/maybe-actions", () => ({
+  parkCard: maybeStub.park, sendCardOut: maybeStub.out, unparkCard: maybeStub.unpark, promoteMaybeCard: maybeStub.promote, undoMaybeMove: maybeStub.undo,
+}));
 // A why side line's card link (`CardName`) reads the provider through this trigger: a plain button with the card's id
 // stands in, as no provider is mounted here.
 vi.mock("../cards/card-detail-flow-trigger", () => ({
@@ -1095,5 +1101,57 @@ describe("a line with no reason (fresh start R2: an Upgrade cut kept before cuts
     setup({ lines: [...adds(1), v2Line("c0", "cut", { rationale: "" })], ask: ask(1) });
     expect(screen.getByRole("article", { name: "Card c0" }).querySelector("p")).toBeNull();
     expect(screen.getByRole("article", { name: "Card a0" }).querySelector("p")).not.toBeNull();
+  });
+});
+
+describe("the Maybeboard press (C8)", () => {
+  const DECK = "00000000-0000-4000-8000-0000000000d1";
+  const move = { ok: true, changed: true, undo: { op: "unpark", oracleId: "o-a0", source: "suggested", addedAt: null } };
+  const draw = (boxed: string[] = []) => render(
+    <DeckMaybeProvider deckId={DECK} cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, owned: false, imageUri: null }))}>
+      <SuggestedChangesRun
+        runId={RUN} ask={ask()} lines={[...adds(3), ...cuts(3)]} live={null} startedAt={null} report={null} permits={[2]}
+        newestPriceAsOf={null} figures={{ typeCounts: {}, roles: [] }} drift={null}
+        actions={{ apply: vi.fn(), undo: vi.fn(), pick: vi.fn(async () => ({ ok: true })), setBracket: vi.fn() } as never}
+        onChanged={vi.fn(async () => null)} onAnnounce={vi.fn()} onNewRun={vi.fn()}
+      />
+    </DeckMaybeProvider>,
+  );
+  const send = (name: string) => screen.getByRole("button", { name: maybeCopy.sendAria(`Card ${name}`) });
+
+  it("sends an addition to the box, never the deck, and a cut out of the 99", async () => {
+    for (const f of Object.values(maybeStub)) f.mockReset().mockResolvedValue(move);
+    draw();
+    await press(send("a0"));
+    expect(maybeStub.park).toHaveBeenCalledWith(DECK, "o-a0", "suggested");
+    expect(maybeStub.out).not.toHaveBeenCalled();
+    await press(send("c0"));
+    expect(maybeStub.out).toHaveBeenCalledWith(DECK, "o-c0", "suggested");
+    expect(screen.getByText(maybeCopy.toast.movedOut("Card c0"))).toBeTruthy();
+  });
+
+  it("reads Sent in the Pick's place with its own Undo, and counts toward no pick", () => {
+    draw(["o-a0"]);
+    const line = screen.getByRole("article", { name: "Card a0" });
+    expect(line.querySelector("[data-sc-sent]")!.textContent).toContain(maybeCopy.sentTag);
+    expect(line.textContent).toContain(maybeCopy.line.sentAdd);
+    expect(line.querySelector("[data-sc-pick]")).toBeNull();
+    expect(line.querySelector("[data-sc-send]")).toBeNull();
+    expect(within(line).getByRole("button", { name: `${maybeCopy.toast.undo} Card a0` })).toBeTruthy();
+  });
+
+  it("holds a sent line out of the picks even when it was picked", () => {
+    for (const f of Object.values(maybeStub)) f.mockReset().mockResolvedValue(move);
+    render(
+      <DeckMaybeProvider deckId={DECK} cards={[{ oracleId: "o-a0", name: "a0", manaCost: null, owned: false, imageUri: null }]}>
+        <SuggestedChangesRun
+          runId={RUN} ask={ask()} lines={[...adds(3, (i) => (i === 0 ? { picked: true } : {})), ...cuts(3)]} live={null} startedAt={null}
+          report={null} permits={[2]} newestPriceAsOf={null} figures={{ typeCounts: {}, roles: [] }} drift={null}
+          actions={{ apply: vi.fn(), undo: vi.fn(), pick: vi.fn(), setBracket: vi.fn() } as never}
+          onChanged={vi.fn(async () => null)} onAnnounce={vi.fn()} onNewRun={vi.fn()}
+        />
+      </DeckMaybeProvider>,
+    );
+    expect(document.querySelector('[data-sc-line="add"][data-sc-picked]')).toBeNull();
   });
 });

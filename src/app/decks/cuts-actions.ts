@@ -13,6 +13,7 @@ import { creditsCopy } from "../../lib/copy/credits";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { readProposedCuts, reapCutsRuns } from "../../lib/decks/cuts-read";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { deckSurfaces } from "../../lib/decks/revalidate";
@@ -219,7 +220,7 @@ const REFUSALS = deckCutsCopy.panel.refusals;
  *  the verdict's own transaction (`cuts-verdicts.ts`), so there is nothing to chain here. */
 async function settleVerdict(outcome: CutOutcome, userId: string, membership: boolean): Promise<DeckMutationResult> {
   if (!outcome.ok) {
-    return { ok: false, message: outcome.reason === "cutGone" ? REFUSALS.cutGone : outcome.reason === "cutLocked" ? REFUSALS.cutLocked : outcome.reason === "moved" ? REFUSALS.moved : outcome.reason === "stale" ? REFUSALS.stale : REFUSALS.generic };
+    return { ok: false, message: outcome.reason === "cutGone" ? REFUSALS.cutGone : outcome.reason === "cutLocked" ? REFUSALS.cutLocked : outcome.reason === "moved" ? REFUSALS.moved : outcome.reason === "stale" ? REFUSALS.stale : outcome.reason === "stacked" ? maybeCopy.error.inDeck : outcome.reason === "full" ? maybeCopy.error.full : REFUSALS.generic };
   }
   // A cut or an undo changes deck membership, so it retires every surface a claim reaches (the
   // collection, commanders, discover, the changes page); Keep and Show it again move no card.
@@ -234,6 +235,13 @@ export async function cutProposed(itemId: string, review = false): Promise<DeckM
   const userId = await requireUserId();
   if (!isUuid(itemId)) return { ok: false, message: REFUSALS.generic };
   return settleVerdict(await cutItem(itemId, userId, { review: review === true }), userId, true);
+}
+
+/** Send to Maybeboard: a Cut whose card lands in the box in the same transaction. Undo is `undoProposedCut`. */
+export async function sendProposedCut(itemId: string, review = false): Promise<DeckMutationResult> {
+  const userId = await requireUserId();
+  if (!isUuid(itemId)) return { ok: false, message: REFUSALS.generic };
+  return settleVerdict(await cutItem(itemId, userId, { review: review === true, park: true }), userId, true);
 }
 
 export async function undoProposedCut(itemId: string, review = false): Promise<DeckMutationResult> {

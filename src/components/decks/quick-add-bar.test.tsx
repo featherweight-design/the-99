@@ -11,6 +11,7 @@ import type { SearchResult } from "../../app/decks/[id]/search-action";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { cardModalCopy } from "../../lib/copy/card-carousel";
+import { maybeCopy } from "../../lib/copy/maybe";
 
 // Typed, so a hand-built result that leaves out a required field fails typecheck rather than
 // reaching the row as `undefined` — which is how a stand-in with no `facts` draws no note.
@@ -19,6 +20,9 @@ const addCardToDeck = vi.fn(async () => ({ ok: true as const }));
 
 vi.mock("../../app/decks/[id]/search-action", () => ({ searchCards }));
 vi.mock("../../app/decks/actions", () => ({ addCardToDeck }));
+const parkCard = vi.fn(async () => ({ ok: true as const, changed: true, undo: { op: "unpark", oracleId: "rhystic study", source: "search", addedAt: null } }));
+const unparkCard = vi.fn(async () => ({ ok: true as const, changed: true, undo: null }));
+vi.mock("../../app/decks/maybe-actions", () => ({ parkCard, unparkCard, promoteMaybeCard: vi.fn(), sendCardOut: vi.fn(), undoMaybeMove: vi.fn() }));
 // The card detail's sheet reaches these; the grid tests below open it.
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
@@ -32,6 +36,7 @@ await warmCardModal();
 const { addPanelCopy } = await import("../../lib/copy/decks-builder");
 const { cardCarouselCopy } = await import("../../lib/copy/card-carousel");
 const { BasicCountsProvider } = await import("./basic-counts");
+const { DeckMaybeProvider } = await import("./deck-maybe-context");
 
 const row = (over: Partial<SearchResult> & { name: string }): SearchResult => ({
   oracleId: over.name.toLowerCase(),
@@ -1529,5 +1534,44 @@ describe("QuickAddBar — a search that never answers", () => {
     await advance(SEARCH_TIMEOUT_MS * 2);
     expect(toast()).toBeNull();
     expect(searchCards).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("QuickAddBar — the Maybeboard cell (C11)", () => {
+  function mountOwner(boxed: string[] = []) {
+    return render(
+      <DeckMaybeProvider deckId="deck-1" cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, owned: false, imageUri: null }))}>
+        <QuickAddBar
+          deckId="deck-1" commanderIdentity={["U"]} deckOracleIds={[]} commanderShortName="Korvold"
+          commanderOracleId="cmd-korvold" declaredBracket={null} noteCounts={EMPTY_NOTE_COUNTS}
+        />
+      </DeckMaybeProvider>,
+    );
+  }
+
+  it("sends a result to the box with its own press and never adds it", async () => {
+    mountOwner();
+    await search();
+    const first = screen.getAllByRole("row")[0];
+    fireEvent.click(within(first).getByRole("gridcell", { name: maybeCopy.sendAria("Rhystic Study") }));
+    await waitFor(() => expect(parkCard).toHaveBeenCalledWith("deck-1", "rhystic study", "search"));
+    expect(addCardToDeck).not.toHaveBeenCalled();
+  });
+
+  it("lights the mark for a card already on the box, and the press takes it off", async () => {
+    mountOwner(["rhystic study"]);
+    await search();
+    const first = screen.getAllByRole("row")[0];
+    const cell = within(first).getByRole("gridcell", { name: maybeCopy.onBoardAria("Rhystic Study") });
+    fireEvent.click(cell);
+    await waitFor(() => expect(unparkCard).toHaveBeenCalledWith("deck-1", "rhystic study"));
+  });
+
+  it("orders the cells name, Maybeboard, Add", async () => {
+    mountOwner();
+    await search();
+    const cells = within(screen.getAllByRole("row")[0]).getAllByRole("gridcell");
+    expect(cells.length).toBe(3);
+    expect(cells[1].getAttribute("aria-label")).toBe(maybeCopy.sendAria("Rhystic Study"));
   });
 });

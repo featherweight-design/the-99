@@ -9,6 +9,7 @@ import {
   readCutsPanel,
   restoreProposedCut,
   runProposedCuts,
+  sendProposedCut,
   undoProposedCut,
 } from "../../app/decks/cuts-actions";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
@@ -26,6 +27,7 @@ import { cutsBlocked } from "./cuts-free-count";
 import { CutRowView, CutsCountingView, CutsFailedView, CutsView } from "./cuts-view";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useTarget } from "../discovery/targets-provider";
+import { useDeckMaybe } from "./deck-maybe-handle";
 
 /**
  * Proposed cuts (Tuning hub R2, canvas C): the free pass COUNTS and names no card, and Look deeper
@@ -47,6 +49,8 @@ export type CutsDeps = {
   run: (deckId: string, opts?: { runId?: string }) => Promise<DeckMutationResult>;
   /** `review`: pressed on a reopened past run, so the server re-checks the card, not the run. */
   cut: (itemId: string, review?: boolean) => Promise<DeckMutationResult>;
+  /** Send to Maybeboard: a cut whose card lands in the box. Its Undo is `undo`. */
+  send: (itemId: string, review?: boolean) => Promise<DeckMutationResult>;
   undo: (itemId: string, review?: boolean) => Promise<DeckMutationResult>;
   keep: (itemId: string) => Promise<DeckMutationResult>;
   restore: (itemId: string) => Promise<DeckMutationResult>;
@@ -54,7 +58,7 @@ export type CutsDeps = {
 
 const SERVER: CutsDeps = {
   read: readCutsPanel, run: runProposedCuts,
-  cut: cutProposed, undo: undoProposedCut, keep: keepProposedCut, restore: restoreProposedCut,
+  cut: cutProposed, send: sendProposedCut, undo: undoProposedCut, keep: keepProposedCut, restore: restoreProposedCut,
 };
 
 const copy = deckCutsCopy.panel;
@@ -100,6 +104,7 @@ export function CutsPanelView({
   const [panel, setPanel] = useState<CutsPanel | null>(null);
   // The rows' flips, so the lead and the counts read each answer the moment its row does.
   const overrides = useVerdictOverrides();
+  const maybe = useDeckMaybe();
   // A past run History reopened here: its cuts are read in place of the newest run's.
   const review = useReviewRun("cuts");
   const reviewRunId = review?.runId ?? null;
@@ -274,6 +279,7 @@ export function CutsPanelView({
       <CutsView
         panel={panel}
         verdictOf={overrides.verdictOf}
+        sentOf={(item) => maybe?.holds(item.cutOracleId) ?? false}
         running={running}
         failed={failed}
         refusedRun={refusedRun}
@@ -308,19 +314,27 @@ function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
   // The row flips the moment it is pressed; a refusal rolls it back (`useOptimisticVerdict`).
   const optimistic = useOptimisticVerdict(item.verdict, item.id);
   const verdict = optimistic.verdict;
-  const TARGET = { cut: "accepted", keep: "dismissed", undo: "pending", restore: "pending" } as const;
+  const TARGET = { cut: "accepted", send: "accepted", keep: "dismissed", undo: "pending", restore: "pending" } as const;
+  // A sent cut reads `accepted` like a Cut; it is the box holding the card that says it was sent (the press itself
+  // answers before the box's read lands). Box rows come from the server, so a reload keeps the word.
+  const maybe = useDeckMaybe();
+  const [sentNow, setSentNow] = useState(false);
+  const sent = verdict === "accepted" && (sentNow || (maybe?.holds(item.cutOracleId) ?? false));
 
-  async function answer(kind: "cut" | "undo" | "keep" | "restore") {
+  async function answer(kind: "cut" | "send" | "undo" | "keep" | "restore") {
     setBusy(kind);
+    if (kind === "send") setSentNow(true);
+    if (kind === "undo") setSentNow(false);
     const reviewing = !!panel.review;
     const result = (await optimistic.press(
       TARGET[kind],
-      () => (kind === "cut" || kind === "undo" ? deps[kind](item.id, reviewing) : deps[kind](item.id)),
+      () => (kind === "cut" || kind === "send" || kind === "undo" ? deps[kind](item.id, reviewing) : deps[kind](item.id)),
       copy.refusals.generic,
     )) ?? { ok: false as const, message: copy.refusals.generic };
     // Busy until the follow-up read has replaced this row: a second press in that gap would repeat
     // the verdict and overwrite the answer with a refusal.
     if (!result.ok) {
+      if (kind === "send") setSentNow(false);
       // A refusal means the list is not the one this row was named for: read again.
       await onSettled("", result.message);
       setBusy(null);
@@ -328,6 +342,7 @@ function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
     }
     const landed = await onSettled(
       kind === "cut" ? copy.announce.cut(item.cutName)
+        : kind === "send" ? copy.announce.sent(item.cutName)
         : kind === "undo" ? copy.announce.undone(item.cutName)
           : kind === "keep" ? copy.announce.kept : copy.announce.restored,
     );
@@ -341,6 +356,8 @@ function CutRow({ item, panel, deps, items, atLimit = false, onSettled }: {
     <CutRowView
       item={item}
       verdict={verdict}
+      sent={sent}
+      canSend={maybe !== null}
       reviewing={!!panel.review}
       chipSet={panel.chips}
       busy={busy !== null}
