@@ -213,7 +213,8 @@ describe("VersionDiff", () => {
   it("says the figures are today's above an In list, and not on a cuts-only version", async () => {
     getVersionDiff.mockResolvedValueOnce({ newestAsOf: asOf, in: [card()], out: [] });
     const { unmount } = mount();
-    expect(await screen.findByText(copy.todayNote(2))).toBeInTheDocument();
+    // Drawn at both widths (8.9): a desktop sentence and a phone one, shown by breakpoint.
+    expect((await screen.findAllByText(copy.todayNote(2))).length).toBeGreaterThan(0);
     unmount();
     getVersionDiff.mockResolvedValueOnce({ newestAsOf: asOf, in: [], out: [card({ from: 1, to: 0 })] });
     mount();
@@ -342,9 +343,9 @@ describe("VersionDiff", () => {
     const { container } = mount();
     await screen.findByText("Sol Ring");
     const heading = [...container.querySelectorAll("h3")].find(
-      (h) => h.textContent === copy.diffIn(1),
+      (h) => h.textContent?.endsWith(copy.diffIn(1)),
     )!;
-    expect(heading.className).toContain("block");
+    expect(heading.className).toContain("flex");
     expect(heading.className).not.toContain("hidden");
   });
 
@@ -378,7 +379,7 @@ describe("VersionDiff", () => {
     const { container } = mount();
     await screen.findByText("Sol Ring");
     const heading = [...container.querySelectorAll("h3")].find(
-      (h) => h.textContent === copy.diffIn(1),
+      (h) => h.textContent?.endsWith(copy.diffIn(1)),
     )!;
     expect(heading.className).toContain("hidden");
   });
