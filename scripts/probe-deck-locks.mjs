@@ -22,10 +22,12 @@
 //     name stretched to 124 characters (see `sideways`). Two mutations fail it: the grid back on
 //     bare `1fr` tracks (1300 reads 1481 and 1744), and the 22px slot restored (96 rows leak).
 //   - Toolbar width (R1): by the toolbar's own width, one line with the draft note from 1320, one line with the note
-//     out from 1180 (T1, at 1300), two lines from 880 to 1179 (T1b, at 1280 and 1024: tabs and reading cluster on line 1,
-//     the act cluster with the note on line 2). Below 880 (768) the handoff's layout cannot fit (a gap): it keeps main's
-//     wrap, printed and held to no worse than main. The 1440 band is printed. The pinned bar fits at 1024 and 1300, Keep
-//     all asking stays on one line, and the phone is untouched (390).
+//     out from 1180 (T1, at 1300), two lines from 710 to 1179 (T1b, at 1280, 1024, 880, 825 and 824: tabs
+//     and reading cluster on line 1, the act cluster with the note on line 2). R2 (2026-12-04) moved the floor from 880 to
+//     710 (the handoff said 700; Hugh's 325px tab well needs about 706) and drew 654 to 709 (768 to 823 windows; the natural wrap edge measures between 701 and 709, so 710 is the asserted floor) as three lines (T1c, at 815, 814 and 768: the well, the reading cluster, then
+//     the act cluster with the note at its head, no hairline, 133px). While Keep all asks the note stands down under 700
+//     (T1c, the same two windows). The 1440 band is printed. The pinned bar fits at 1024 and 1300 (768 is printed, undrawn), Keep all
+//     asking stays on one line at 1300, and the phone is untouched (390).
 //
 // Fixture, built per width under the signed-in account and deleted in a `finally` (cards, versions
 // and locks cascade): a committed copy of the template at version 10, twelve of its cards marked
@@ -281,11 +283,12 @@ async function run() {
       await lockButton.waitFor({ state: "visible", timeout: 30_000 });
 
       // Deck toolbar width (R1, 2026-12-04): the toolbar fits by its own width (`@container/deckbar`).
-      //   >= 1320 one line with the draft note; 1180..1319 one line, note out; < 1180 two lines, the act cluster
+      //   >= 1320 one line with the draft note; 1180..1319 one line, note out; 710..1179 two lines, the act cluster
       //   (note back at its head) on line 2, the reading cluster with the tab well on line 1.
       if (label === 1300) {
-        const bandOf = (w) => (w >= 1320 ? "note" : w >= 1180 ? "one" : w >= 880 ? "two" : "floor");
-        for (const win of [1440, 1434, 1300, 1294, 1280, 1024, 768]) {
+        const bandOf = (w) => (w >= 1320 ? "note" : w >= 1180 ? "one" : w >= 710 ? "two" : "floor");
+        // 824 is a 710px bar and 815 a 701px bar: the edge of the two-line floor (Hugh's 325px well needs about 706 beside the reading cluster; the handoff's 692 assumed 311px), asserted on both sides, not only at 768 and 880.
+        for (const win of [1440, 1434, 1300, 1294, 1280, 1024, 880, 825, 824, 815, 814, 768]) {
           await page.setViewportSize({ width: win, height: 900 });
           await page.waitForTimeout(250);
           const m = await measureBar(page);
@@ -296,20 +299,19 @@ async function run() {
           if (band === "two") {
             const line1 = Math.abs(m.tops.tabs - m.tops.read);
             const actSpread = Math.max(...m.tops.act) - Math.min(...m.tops.act);
-            // 768 (the md floor) is printed, not asserted: line 1 (well 311 + reading 361 = about 690px) is wider than its
-            // 654px bar, so the reading cluster wraps under the tab well. Reported to the orchestrator as a gap in the handoff.
-            if (win === 768) console.log(`  note 768px (bar ${m.width}) · line 1 does not fit: tabs ${m.tops.tabs}, reading ${m.tops.read}; lines ${new Set([m.tops.tabs, m.tops.read, ...m.tops.act]).size}, bar height ${m.height}`);
-            else report(`${tag2} · T1b: the tabs and the reading cluster share line 1`, line1 <= 6, `tops ${m.tops.tabs}/${m.tops.read}`);
+            report(`${tag2} · T1b: the tabs and the reading cluster share line 1`, line1 <= 6, `tops ${m.tops.tabs}/${m.tops.read}, well ${m.tabsRect}, reading ${m.readRect}`);
             report(`${tag2} · T1b: the act cluster shares line 2, below line 1`, actSpread <= 6 && Math.min(...m.tops.act) > m.tops.read + 10, `act ${m.tops.act.join("/")} vs reading ${m.tops.read}`);
             report(`${tag2} · T1b: the draft note heads line 2`, m.noteShown && m.noteTop !== null && Math.abs(m.noteTop - Math.min(...m.tops.act)) <= 8, `note top ${m.noteTop}`);
             report(`${tag2} · T1b: the hairline is not drawn`, !m.hairShown, "");
           } else if (band === "floor") {
-            // The md floor (768 window, bar 654): line 1 (well 311 + reading 361, about 690px) cannot fit, so the handoff's
-            // two-line layout is a gap there and is NOT applied below 880. Not asserted as a pass: printed, and held to
-            // "no worse than main" (main measured 133px tall, three lines, on 2026-12-04).
-            const lines = new Set([m.tops.tabs, m.tops.read, ...m.tops.act]).size;
-            console.log(`  note ${win}px (bar ${m.width}) · GAP: line 1 does not fit, tabs ${m.tops.tabs} reading ${m.tops.read}; ${lines} lines, bar height ${m.height} (main: 3 lines, 133)`);
-            report(`${tag2} · no worse than main at the floor`, lines <= 3 && m.height <= 133 + 2, `lines ${lines}, height ${m.height}`);
+            // T1c (R2, bar 654 to 701 asserted): three lines. Line 1 the tab well, line 2 the reading cluster (it cannot sit beside
+            // the 325px well below a bar of about 706), line 3 the act cluster with the note at its head; no hairline; 133px tall.
+            const lastTop = Math.min(...m.tops.act);
+            report(`${tag2} · T1c: the reading cluster wraps under the tab well`, m.tops.read > m.tops.tabs + 10, `tabs ${m.tops.tabs}, reading ${m.tops.read}`);
+            report(`${tag2} · T1c: the act cluster is the last line, below the reading cluster`, Math.max(...m.tops.act) - lastTop <= 6 && lastTop > m.tops.read + 10, `act ${m.tops.act.join("/")} vs reading ${m.tops.read}`);
+            report(`${tag2} · T1c: the draft note heads the last line`, m.noteShown && m.noteTop !== null && Math.abs(m.noteTop - lastTop) <= 8, `note top ${m.noteTop} vs ${lastTop}`);
+            report(`${tag2} · T1c: the hairline is not drawn`, !m.hairShown, "");
+            report(`${tag2} · T1c: three lines, 133px tall`, new Set([m.tops.tabs, m.tops.read, lastTop]).size === 3 && Math.abs(m.height - 133) <= 4, `height ${m.height}`);
           } else {
             const all = [m.tops.tabs, m.tops.read, ...m.tops.act];
             const spread = Math.max(...all) - Math.min(...all);
@@ -319,10 +321,29 @@ async function run() {
           if (SHOTS) await page.locator('[class~="@container/deckbar"]').first().screenshot({ path: `${SHOTS}/deck-toolbar-${win}.png` });
           report(`${tag2} · nothing in the toolbar leaves its edge`, m.maxRight <= m.right + 1, `rightmost ${m.maxRight} vs edge ${m.right}`);
           // #3661: the pinned bar's tabs and mirrored well fit at the same width with the note hidden.
-          if (win === 1024 || win === 1300) {
+          if (win === 768 || win === 1024 || win === 1300) {
             const pin = await pinnedFit(page);
-            report(`${tag2} · the pinned bar (tabs + mirrored well) fits`, pin !== null && pin.fits, JSON.stringify(pin));
+            if (win === 768) console.log(`  note 768px · pinned bar (undrawn at 768, reported to the orchestrator): ${JSON.stringify(pin)}`);
+            else report(`${tag2} · the pinned bar (tabs + mirrored well) fits`, pin !== null && pin.fits, JSON.stringify(pin));
           }
+        }
+        // T1c, asking (R2 N3): while Keep all asks, the note stands down under 700 (the question keeps its margin at
+        // the 654 floor), and nothing leaves the edge at 768, 813, 814 and 815 (bars 654, 699, 700 and 701).
+        for (const win of [768, 813, 814, 815]) {
+          await page.setViewportSize({ width: win, height: 900 });
+          await page.waitForTimeout(250);
+          const keepAt = visible(onPageRole(page, "button", /^Keep all/));
+          if (!(await keepAt.count())) { report(`${win}px · T1c asking: Keep all present`, false, "no Keep all"); continue; }
+          await keepAt.click();
+          await page.waitForTimeout(250);
+          const q = await measureBar(page);
+          if (!q) { report(`${win}px · T1c asking: toolbar measured`, false, "no toolbar"); } else {
+            const t = `${win}px (bar ${q.width})`;
+            report(`${t} · T1c asking: nothing leaves the edge`, q.maxRight <= q.right + 1, `rightmost ${q.maxRight} vs edge ${q.right}`);
+            report(`${t} · T1c asking: the note ${q.width < 700 ? "stands down" : "stays"}`, q.noteShown === (q.width >= 700), `note ${q.noteShown ? "shown" : "hidden"}`);
+          }
+          await clickIfThere(page, /^Cancel$/);
+          await visible(onPageRole(page, "button", /^Lock cards$/)).waitFor({ timeout: 10000 }).catch(() => {});
         }
         // Keep all's question replaces the pair and Lock cards, and fits one line at 1300 (13px spare at 1186).
         await page.setViewportSize(viewport);

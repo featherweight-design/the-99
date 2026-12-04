@@ -163,14 +163,17 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
  * Desktop fit (toolbar width addendum, W1–W4), by the toolbar's own width (`@container/deckbar`):
  *  - ≥ 1320: one line, draft note included (as shipped).
  *  - 1180–1319: one line, the draft note steps out (the phone's rule: the caption and the group notes say it).
- *  - 880–1179: two lines. Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
- *  - < 880 (the md floor, 768 window): main's own wrap. The tab well and reading cluster need about 690px for one
- *    line, so the two-line layout cannot hold there and is not applied; the floor keeps 768 no worse than before.
+ *  - 710–1179: two lines (R2 moved the floor from 880: the tab well, 325px with the shipped counts, and the reading cluster share line 1 from a bar between 701 and 709; the handoff's 692 assumed a 311px well; there is no lower-bound class, the wrap is natural). Line 1 = the tab well … the reading cluster; line 2 = the act cluster, note back in.
+ *  - 654–709 (768–823 windows, toolbar addendum R2): the same rule, three lines. The reading cluster no longer fits
+ *    beside the well and wraps under it; the act cluster stays on the last line. While Keep all asks, the note stands
+ *    down with Lock cards (addendum F3) under a 700px bar, so the question keeps its margin at the 654 floor.
+ *  - < 768 window: the phone's own rows (unchanged).
  * Every class is `md:`-scoped: the phone keeps its own rows.
  */
 const DRAFT_NOTE_STEPS_OUT = "md:@min-[1180px]/deckbar:@max-[1320px]/deckbar:hidden";
-const ACT_OWN_LINE = "md:@min-[880px]/deckbar:@max-[1180px]/deckbar:order-last md:@min-[880px]/deckbar:@max-[1180px]/deckbar:basis-full ";
-const HAIRLINE_ONE_LINE = "md:@min-[880px]/deckbar:@max-[1180px]/deckbar:hidden";
+const ACT_OWN_LINE = "md:@max-[1180px]/deckbar:order-last md:@max-[1180px]/deckbar:basis-full ";
+const HAIRLINE_ONE_LINE = "md:@max-[1180px]/deckbar:hidden";
+const NOTE_WHILE_ASKING = "md:@max-[700px]/deckbar:hidden";
 
 export function GroupToggle({
   allCount,
@@ -340,7 +343,7 @@ export function GroupToggle({
             }`}
           >
         {draftNote && (
-          <span className={`font-mono text-[11.5px] text-fg-locked hidden md:inline ${DRAFT_NOTE_STEPS_OUT}`}>
+          <span className={`font-mono text-[11.5px] text-fg-locked hidden md:inline ${DRAFT_NOTE_STEPS_OUT}${keepAsking ? ` ${NOTE_WHILE_ASKING}` : ""}`}>
             {draftNote}
           </span>
         )}
