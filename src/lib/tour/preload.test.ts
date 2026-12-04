@@ -24,18 +24,17 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("preloadTour", () => {
-  it("requests each picture once, in the theme in force", async () => {
+  it("requests each picture once, in the theme it is given", async () => {
     const { preloadTour } = await import("./preload");
-    preloadTour(undefined, ["tour-decks", "tour-shopping"]);
-    preloadTour(undefined, ["tour-decks"]);
-    expect(srcs).toEqual([tourPictureSrc(undefined, "tour-decks"), tourPictureSrc(undefined, "tour-shopping")]);
+    preloadTour("kaldheim", ["tour-decks", "tour-shopping"]);
+    preloadTour("kaldheim", ["tour-decks"]);
+    expect(srcs).toEqual([tourPictureSrc("kaldheim", "tour-decks"), tourPictureSrc("kaldheim", "tour-shopping")]);
   });
 
   it("asks only for the face in force, at the weights the titles draw", async () => {
     const { preloadTour } = await import("./preload");
     preloadTour(undefined, []);
-    expect(load).toHaveBeenCalledTimes(2);
-    for (const [spec] of load.mock.calls as unknown as string[][]) expect(spec).toContain("--font-cinzel");
+    expect(load.mock.calls).toEqual([["600 16px var(--font-cinzel), serif"]]);
   });
 
   it("asks for no face when none resolves", async () => {

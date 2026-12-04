@@ -136,7 +136,7 @@ function PageTourOpen<K extends string>({ again, tour, stops, waitFor, ...rest }
   const claimed = useRef(false);
   const [armed, setArmed] = useState(0);
   const first = waitFor ?? stops[0].target;
-  // Every capture this run can show, and the display face, fetched before the first stop opens.
+  // Every capture this run can show, and the display face, fetched as the run starts.
   useTourPreload(themeInForce(DEFAULT_THEME), stops.flatMap((s) => (s.picture ? [s.picture] : [])));
 
   useEffect(() => {

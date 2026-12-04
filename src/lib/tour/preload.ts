@@ -1,15 +1,15 @@
 "use client";
 // Tour preload: every tour (Home's first run, Friends, the page tours) calls this once as it mounts, so nothing pops in
 // as a stop opens. It fetches each capture the run can show, in the theme in force, and asks the browser for the display
-// face's weights the cards set their titles in. `next/font` is `preload: false` on every face (fonts.ts), so a family is
+// face's weights the cards set their titles in. `next/font` is `preload: false` on every display face (fonts.ts), so a family is
 // only fetched on first paint of an element that uses it; a title on a tour card is such an element, so without this the
 // card draws in the fallback face and swaps.
 
 import { useEffect } from "react";
 import { tourPictureSrc, type Picture } from "../discovery/tour-steps";
 
-/** The weights the display face is declared in (fonts.ts), which the tour cards' titles draw at. */
-const DISPLAY_WEIGHTS = [600, 700] as const;
+/** The weight the tour cards' titles draw at (`font-semibold`); a face with no 600 file matches its nearest one. */
+const DISPLAY_WEIGHTS = [600] as const;
 
 /** Pictures already requested this page life, by URL, so a second tour (or a replay) asks for nothing again. */
 const requested = new Set<string>();
@@ -30,7 +30,7 @@ export function preloadTour(theme: string | undefined, pictures: readonly Pictur
   for (const weight of DISPLAY_WEIGHTS) void document.fonts.load(`${weight} 16px ${family}`).catch(() => undefined);
 }
 
-/** Preload on mount, and again when the theme changes under a running tour (the theme picker is a tour stop). */
+/** Preload once the host commits, and again when the theme or the picture list a host passes changes. */
 export function useTourPreload(theme: string | undefined, pictures: readonly Picture[]): void {
   const key = pictures.join("|");
   useEffect(() => {
