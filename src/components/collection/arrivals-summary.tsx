@@ -168,6 +168,7 @@ export function ArrivalsSummary({
   sync = null,
   mode = "replace",
   commandersLine = null,
+  first = false,
 }: {
   /** Null when the receipt did not survive its write — renders the nothing-to-report state. */
   summary: ArrivalsSummary | null;
@@ -192,6 +193,8 @@ export function ArrivalsSummary({
   mode?: "replace" | "add";
   /** Landing PR 7b: the first import's commanders line (`CommandersLine`, in a Suspense), drawn under the stamp. */
   commandersLine?: React.ReactNode;
+  /** Upload confirmation R1b: a first import (into an empty collection). Its step line and lede stop describing a replace. */
+  first?: boolean;
 }) {
   const add = mode === "add" && !sync;
   const [showAllCleared, setShowAllCleared] = useState(false);
@@ -234,7 +237,7 @@ export function ArrivalsSummary({
     <div className="mx-auto w-full p-[20px_16px_28px] md:p-[28px_34px] max-w-[760px]">
       {/* The flow's step line, which this page ends: mono 11px at 0.06em (was 0.16em, the old eyebrow). */}
       <p className="font-mono text-[11px] uppercase tracking-[0.06em] m-0" style={{ color: "var(--fg-faint)" }}>
-        {sync ? copy.summary.eyebrowSync : add ? copy.summary.eyebrowAdd : copy.summary.eyebrow}
+        {sync ? copy.summary.eyebrowSync : first ? copy.summary.eyebrowFirst : add ? copy.summary.eyebrowAdd : copy.summary.eyebrow}
       </p>
       {/* The page title at the swept scale (Settings' title): 22px, 28px from `md` (was 24 and 30). */}
       <h1 className="font-display font-bold text-[22px] leading-[1.2] md:text-[28px] mt-[8px] mb-[8px]" style={{ color: "var(--fg)" }}>
@@ -255,7 +258,9 @@ export function ArrivalsSummary({
             false whenever anything is still owed — including a single deck short by two copies,
             which is deliberately not a contested row because there is nobody to choose between.
             That case takes the neutral sentence. */}
-        {nothingToReport
+        {first && nothingToReport
+          ? copy.summary.ledeFirst
+          : nothingToReport
           ? tokensOnly && sync ? copy.summary.ledeTokensOnly(sync.tokens)
             // A LOST SYNC RECEIPT STATES NO DECK OUTCOME. Its empty sections are absence, not a
             // record that nothing cleared or went back on the buy list: a Sync can commit and
@@ -284,7 +289,7 @@ export function ArrivalsSummary({
             and after, where a kept card did not move. What a Sync drops is a ZERO delta: a tokens-only
             Sync already says its cards are as you left them, and one that moved only a printing, a
             finish or a condition changed rows a copy count cannot see, so `0 cards differ` is not its. */}
-        {nothingToReport && summary && (!sync || summary.arrived + summary.left > 0)
+        {!first && nothingToReport && summary && (!sync || summary.arrived + summary.left > 0)
           ? ` · ${copy.summary.fileDelta(summary.arrived + summary.left)}` : ""}
       </p>
 

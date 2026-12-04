@@ -16,7 +16,7 @@ import { isUuid } from "../../../../../lib/uuid";
 import { resolveZone } from "../../../../../lib/zone/server";
 import { formatDeckDate } from "../../../../../lib/decks/format";
 import { Suspense } from "react";
-import { CommandersLine } from "../../../../../components/collection/commanders-line";
+import { CommandersLine, CommandersLineView } from "../../../../../components/collection/commanders-line";
 
 export default async function ImportSummaryPage({
   params,
@@ -44,7 +44,8 @@ export default async function ImportSummaryPage({
   return (
     <section>
       <ArrivalsSummary
-        commandersLine={firstImport ? <Suspense fallback={null}><CommandersLine userId={userId} /></Suspense> : null}
+        first={firstImport}
+        commandersLine={firstImport ? <Suspense fallback={<CommandersLineView count="counting" />}><CommandersLine userId={userId} /></Suspense> : null}
         summary={view.summary}
         contested={view.contested}
         addedCopy

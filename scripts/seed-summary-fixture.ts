@@ -37,7 +37,8 @@ const db = drizzle(pool);
 const userId = process.argv[2];
 const clean = process.argv.includes("--clean");
 const addedCopy = process.argv.includes("--added-copy");
-if (!userId) throw new Error("usage: pnpm seed:summary <userId> [--added-copy] [--clean]");
+const firstImport = process.argv.includes("--first");
+if (!userId) throw new Error("usage: pnpm seed:summary <userId> [--added-copy] [--first] [--clean]");
 
 /**
  * Ids derived FROM THE USER, so a re-run replaces its own fixture rather than accumulating
@@ -53,6 +54,8 @@ const fixtureId = (suffix: string) =>
   [digest.slice(0, 8), digest.slice(8, 12), `4${digest.slice(13, 16)}`,
    `8${digest.slice(17, 20)}`, `${digest.slice(20, 26)}${suffix}`].join("-");
 const UPLOAD_ID = fixtureId("f1cef0");
+// Upload confirmation R1b: a first import, totalBefore 0 with nothing to report (the commanders line and the first-import wording).
+const FIRST_UPLOAD_ID = fixtureId("f157a0");
 const DECK_A = fixtureId("dec001");
 const DECK_B = fixtureId("dec002");
 const FIXTURE_NAME = "Summary fixture";
@@ -66,6 +69,21 @@ async function main() {
     if (clean) {
       await removeFixture();
       console.log("fixture removed");
+      return;
+    }
+    if (firstImport) {
+      await db.execute(sql`delete from csv_uploads where id = ${FIRST_UPLOAD_ID} and user_id = ${userId}`);
+      await db.execute(sql`
+        insert into csv_uploads (id, user_id, filename, row_count, unmatched_count, preview_payload, confirmed_at, summary_payload)
+        values (${FIRST_UPLOAD_ID}, ${userId}, 'first-import.csv', 1890, 0,
+          ${JSON.stringify({ pendingItems: [], unmatched: [], parseErrors: [], skippedByDesignCount: 0 })}::jsonb,
+          now(), ${JSON.stringify({
+            version: 3, totalBefore: 0, totalAfter: 1890, arrived: 1890, left: 0,
+            issues: { unmatched: 0, parseErrors: 0 }, nowShort: [], cleared: [], still: [], contested: [],
+            names: { cards: {}, decks: {} },
+          })}::jsonb)
+      `);
+      console.log(`/collection/replace/summary/${FIRST_UPLOAD_ID}`);
       return;
     }
 
@@ -214,7 +232,7 @@ async function main() {
 async function removeFixture() {
   await db.execute(sql`
     delete from csv_uploads
-    where id in (${UPLOAD_ID}, ${US_UPLOADS.us1}, ${US_UPLOADS.us2}, ${US_UPLOADS.us3}, ${US_UPLOADS.us4})
+    where id in (${UPLOAD_ID}, ${FIRST_UPLOAD_ID}, ${US_UPLOADS.us1}, ${US_UPLOADS.us2}, ${US_UPLOADS.us3}, ${US_UPLOADS.us4})
       and user_id = ${userId}
   `);
   await db.execute(sql`
