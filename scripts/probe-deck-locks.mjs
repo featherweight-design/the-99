@@ -283,7 +283,7 @@ async function run() {
       await lockButton.waitFor({ state: "visible", timeout: 30_000 });
 
       // Deck toolbar width (R1, 2026-12-04): the toolbar fits by its own width (`@container/deckbar`).
-      //   >= 1320 one line with the draft note; 1180..1319 one line, note out; < 1180 two lines, the act cluster
+      //   >= 1320 one line with the draft note; 1180..1319 one line, note out; 710..1179 two lines, the act cluster
       //   (note back at its head) on line 2, the reading cluster with the tab well on line 1.
       if (label === 1300) {
         const bandOf = (w) => (w >= 1320 ? "note" : w >= 1180 ? "one" : w >= 710 ? "two" : "floor");
