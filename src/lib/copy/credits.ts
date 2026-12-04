@@ -193,4 +193,6 @@ export const creditsCopy = {
   /** Every reader: the app-wide model-call switch is off (`MODEL_CALLS_ENABLED`). Drawn where `ownerShare` is, and
    *  as the refusal of a press. Nothing is charged. Copy-reviewed 2026-11-01. */
   paused: "Anything that uses credits is paused right now. Try again later.",
+  /** The `What uses credits` phrase pressed and its list did not load. */
+  usesFailed: "Couldn’t load that. Press again.",
 } as const;

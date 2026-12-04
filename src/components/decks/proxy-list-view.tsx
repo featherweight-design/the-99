@@ -22,7 +22,8 @@ import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";
 import { ArtLayer } from "../ui/art-layer";
 import { ViewToggle } from "../ui/view-toggle";
 import { useStoredView } from "../ui/use-stored-view";
-import { DECK_VIEWS, isDeckView } from "./group-toggle";
+import { DECK_VIEWS, isDeckView, type DeckView } from "./group-toggle";
+import { PROXY_VIEW_COOKIE } from "../ui/view-cookie";
 
 /** The two states that carry a real amount. `soldOut` does not: its figure is a
  *  last-known price for something nobody is selling. */
@@ -61,6 +62,7 @@ export function ProxyListView({
   hasDecks,
   hasCollection,
   store = STORE_INFO.manapool,
+  storedView: cookieView = null,
 }: {
   rows: ProxyRow[];
   /** The store the figures are from (store preference). */
@@ -70,10 +72,12 @@ export function ProxyListView({
   newestAsOf: Date | null;
   hasDecks: boolean;
   hasCollection: boolean;
+  /** The view this browser stored, as the page read it from `PROXY_VIEW_COOKIE`: the server draws it, so no first-paint flash. */
+  storedView?: DeckView | null;
 }) {
   const deckCount = new Set(rows.flatMap((r) => r.decks.map((d) => d.id))).size;
   // 3.7: lines or tiles, the deck page's own two answers and toggle, remembered under this page's own key.
-  const [storedView, chooseView] = useStoredView(PROXY_VIEW_KEY, isDeckView);
+  const [storedView, chooseView] = useStoredView(PROXY_VIEW_KEY, isDeckView, { cookie: PROXY_VIEW_COOKIE, serverValue: cookieView });
   const view = storedView ?? "list";
   // Each row's STATE, via the app's own rule rather than a null check: a card
   // can be priced, foil-only at a different figure, sold out with a frozen
@@ -275,7 +279,7 @@ function Decks({ row }: { row: ProxyRow }) {
         </Link>
       ))}
       {rest.length > 0 && (
-        <span title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
+        <span role="img" aria-label={proxyCopy.row.moreDecksAria(rest.length, rest.map((d) => d.name).join(", "))} title={rest.map((d) => d.name).join(", ")} className={`${chip} border-dashed border-[color:var(--border-strong)] text-[color:var(--fg-faint)]`}>
           +{rest.length}
         </span>
       )}

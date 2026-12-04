@@ -338,9 +338,12 @@ async function walk(page, width, fixture) {
 
   // A name opens the card, which stacks ABOVE the sheet: what paints at the card's centre is the
   // card, not the sheet. Same z-index, so only document order decides it.
-  await panel.locator("button").first().click();
+  await panel.locator("[data-matched-scroll] li button").first().click();
   const card = page.locator('[role="dialog"][aria-labelledby="card-modal-title"]');
   await card.waitFor({ state: "visible", timeout: 30_000 });
+  // The phone's card slides up from below the fold: measured mid-slide its box sits at y=844 and nothing paints at the
+  // centre, which read as "under the sheet" (D1 of the close-out audit was this timing, not the stacking).
+  await card.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
   const onTop = await card.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 120));
@@ -422,8 +425,9 @@ async function main() {
       report(`review rows @${width.label}`, (await section.locator("> div > div").count()) === 2, "was and now");
     }
 
-    // Discard names the old commander back, then puts it back.
-    await page.goto(`${BASE}/decks/${fixture.deckId}`, { waitUntil: "domcontentloaded" });
+    // Discard names the old commander back, then puts it back. It lives on the Review page since the deck messages
+    // PR 1c (#2179: pending changes are a to-do row on the deck page, Review only), not on the deck page.
+    await page.goto(`${BASE}/decks/${fixture.deckId}/changes`, { waitUntil: "domcontentloaded" });
     await onPage(page, "button").filter({ hasText: /^Discard/ }).filter({ visible: true }).first().click();
     const why = onPage(page, "p").filter({ hasText: "leads it again." }).filter({ visible: true });
     report("discard names the old commander", (await why.count()) === 1, (await why.first().textContent().catch(() => "")) ?? "");

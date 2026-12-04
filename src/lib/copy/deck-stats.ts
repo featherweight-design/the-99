@@ -7,6 +7,8 @@
 
 export const deckStatsCopy = {
   segment: {
+    all: "All",
+    shopping: "Shopping",
     stats: "Stats",
     aria: "Show the deck as stats",
     groupAria: "What the deck panel shows",

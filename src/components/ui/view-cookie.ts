@@ -37,6 +37,14 @@ export function parsePreconsViewCookie(raw: string | undefined | null): "tiles" 
   return raw === "tiles" || raw === "rows" ? raw : null;
 }
 
+/** The view the reader last chose on `/collection/proxies` (lines or tiles), mirrored from localStorage, so the
+ *  server draws the one they will see and a tiles reader never meets the lines first. */
+export const PROXY_VIEW_COOKIE = "proxy_view";
+
+export function parseProxyViewCookie(raw: string | undefined | null): "list" | "card" | null {
+  return raw === "list" || raw === "card" ? raw : null;
+}
+
 /** The reader's last press on the Announced group's head on `/decks/precons` (upcoming precons), mirrored from
  *  localStorage (`the99:precons:announced`), so the server draws the group open or closed as the reader left it. */
 export const PRECONS_ANNOUNCED_COOKIE = "precons_announced";

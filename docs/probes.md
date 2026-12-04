@@ -4181,3 +4181,7 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 ## probe:play-pods
 
 `PROBE_BASE=<dev url> pnpm probe:play-pods` (the fixture's "Sunday league" pod) proves Who's playing offers a pod as a "Play as a pod" chip on /play at 390 (touch) and 1300: the chip draws, is at least 44px tall and starts unpressed; pressing it sets `aria-pressed`, shows the note naming the pod, swaps the footer's Next for "Next: the table" and seats the pod's friends on the tiles; pressing it again clears all three. It stops before Next, so it writes nothing and reruns on the same seed. It fails on main, where the sheet draws no pod row. `PROBE_SHOTS=<dir>` writes the contact-sheet shots. A pod of seven or eight cannot be seeded from the fixture; its chip going straight to the table is pinned in the sheet's test.
+
+## probe-builder-tabs-focus
+
+`PROBE_BASE=http://localhost:3713 node scripts/probe-builder-tabs-focus.mjs` (read-only; needs an account that owns a deck). On a phone the deck tabs bar slides away while the page scrolls down; Tabbing into it must bring it back (`data-scrolled-away` cleared, bar on screen), and at 1300 the bar stays pinned. Fails if `builder-tabs.tsx` loses its `onFocusCapture` reveal or its focus-inside guard in the scroll handler. Close-out D18.

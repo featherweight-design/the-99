@@ -7,10 +7,10 @@ import { ARROW_CLASS } from "../ui/chevron";
 import { useOpenHistory, useOpenLanding } from "./review-run";
 
 /**
- * 8.6: a tuning tool's Done state (Proposed cuts at the line; Suggested changes keeps its own applied bar with Undo), the success disc with its check, a figure when the head does not already say it, the tool's own head and line,
+ * 8.6: a tuning tool's Done state (Proposed cuts at the line; Suggested changes after an apply, with Undo as its `action`), the success disc with its check, a figure when the head does not already say it, the tool's own head and line,
  * and the two ways on (every tool, and History, where the run now lives). Each way is drawn only where the hub hands it.
  */
-export function ToolDone({ figure, head, body, testId }: { /** A figure the head does not already say; Proposed cuts gives none, its head names the line. */ figure?: string; head: ReactNode; body: ReactNode; testId?: string }) {
+export function ToolDone({ figure, head, body, testId, action }: { /** A figure the head does not already say; Proposed cuts gives none, its head names the line. */ figure?: string; head: ReactNode; body: ReactNode; testId?: string; /** A tool's own press beside the two ways on (Suggested changes' Undo). */ action?: ReactNode }) {
   const openLanding = useOpenLanding();
   const openHistory = useOpenHistory();
   return (
@@ -26,8 +26,9 @@ export function ToolDone({ figure, head, body, testId }: { /** A figure the head
         {head ? <span data-done="head" className="text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{head}</span> : null}
         <span data-done="body" className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>{body}</span>
       </span>
-      {openLanding || openHistory ? (
-        <span className="flex gap-[8px] md:flex-none">
+      {openLanding || openHistory || action ? (
+        <span className="flex flex-wrap gap-[8px] md:flex-none">
+          {action}
           {openHistory ? (
             <button type="button" onClick={openHistory} className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center gap-[6px] rounded-[8px] bg-transparent px-[14px] text-[13px] font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[34px] md:flex-none">
               {tuningHubCopy.tools.history.name}<span aria-hidden className={ARROW_CLASS}>→</span>

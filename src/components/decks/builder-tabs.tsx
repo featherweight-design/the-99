@@ -12,7 +12,7 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -113,13 +113,14 @@ const ALWAYS_SHOWN_PX = 120;
  * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
  * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
  */
-function useHiddenOnScrollDown(): boolean {
+function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      if (y < ALWAYS_SHOWN_PX) setHidden(false);
+      // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
+      if (y < ALWAYS_SHOWN_PX || bar.current?.contains(document.activeElement)) setHidden(false);
       else if (y > last + HIDE_SLACK_PX) setHidden(true);
       else if (y < last - HIDE_SLACK_PX) setHidden(false);
       else return;
@@ -127,18 +128,22 @@ function useHiddenOnScrollDown(): boolean {
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return hidden;
+  }, [bar]);
+  // Keyboard focus entering a bar that has slid away brings it back: a focused control must never sit off screen.
+  return [hidden, () => setHidden(false)];
 }
 
 export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {
-  const hidden = useHiddenOnScrollDown();
+  const barRef = useRef<HTMLDivElement>(null);
+  const [hidden, reveal] = useHiddenOnScrollDown(barRef);
   return (
     <div
+      ref={barRef}
       // Pinned at both widths on the page's own ground. On a phone it rides under the returned header (`--header-offset`,
       // the quick-return header's room) the way every sticky page head does.
       {...{ [DECK_TABS_BAR_ATTR]: "" }}
       data-scrolled-away={hidden ? "" : undefined}
+      onFocusCapture={reveal}
       className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] transition-transform duration-200 motion-reduce:transition-none md:top-0 md:translate-y-0 md:px-[30px] md:pt-[12px] ${hidden ? "-translate-y-full" : "translate-y-0"}`}
       style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
     >

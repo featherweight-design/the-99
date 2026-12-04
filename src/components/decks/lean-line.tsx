@@ -316,11 +316,12 @@ function ReasoningModal({
 function SeeCombo({ variantId, pieces, art }: { variantId: string; pieces: CardRef[]; art: FindingArt }) {
   const detail = useCardDetailIfAny();
   const piece = pieces[0];
-  if (!piece) return null;
+  // No card-detail provider (a surface that mounts the line outside the deck page) means no sheet to open: draw no dead press.
+  if (!piece || !detail) return null;
   return (
     <button
       type="button"
-      onClick={() => detail?.open(piece.oracleId, undefined, undefined, { ...comboOpenOpts(variantId), comboOnly: {} })}
+      onClick={() => detail.open(piece.oracleId, undefined, undefined, { ...comboOpenOpts(variantId), comboOnly: {} })}
       className="flex min-h-[56px] w-full cursor-pointer items-center gap-[14px] rounded-[10px] border border-solid border-[color:var(--accent)] bg-[color:var(--surface)] px-[14px] py-[8px] text-left hover:bg-[color:var(--elevated)] transition-colors"
     >
       <span aria-hidden className="flex flex-none items-center">
