@@ -81,3 +81,28 @@ describe("freeRun", () => {
     expect(freeRun(100, 400, [[0, 50], [150, 250], [200, 300]])).toEqual([300, 400]);
   });
 });
+
+// G1: nothing overlaps. One board (390x844 phone, panels as cutouts), one case per card form the guide tries in turn.
+describe("G1 per card form", () => {
+  const phone: Box = { x: 0, y: 0, w: 390, h: 844 };
+  const panels: Box[] = [
+    { x: 0, y: 0, w: 390, h: 280 },
+    { x: 0, y: 564, w: 390, h: 280 },
+  ];
+  const ideal = { x: 195, y: 422 };
+  const forms: Record<string, { w: number; h: number }[]> = {
+    "one card": [{ w: 340, h: 250 }],
+    split: [{ w: 340, h: 120 }, { w: 340, h: 120 }],
+    dense: [{ w: 340, h: 200 }],
+    flow: [{ w: 160, h: 90 }, { w: 160, h: 90 }, { w: 160, h: 90 }],
+    scroll: [{ w: 340, h: 270 }],
+  };
+  for (const [name, sizes] of Object.entries(forms)) {
+    it(`${name}: no card over a panel or another card`, () => {
+      const out = placeLabels(phone, panels, sizes.map((size, i) => ({ id: `c${i}`, size, ideal })));
+      const boxes = sizes.map((_, i) => out.get(`c${i}`)!);
+      for (const b of boxes) for (const p of panels) expect(hit(b, p)).toBe(false);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(hit(boxes[i], boxes[j])).toBe(false);
+    });
+  }
+});
