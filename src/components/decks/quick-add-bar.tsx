@@ -21,6 +21,9 @@ import { addCardToDeck } from "../../app/decks/actions";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny } from "../cards/card-detail-provider";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
+import { maybeCopy } from "../../lib/copy/maybe";
+import { MaybeMark } from "./maybe-mark";
+import { useDeckMaybe } from "./deck-maybe-context";
 import { colorLabel } from "../../lib/decks/format";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { SearchField } from "../ui/text-field";
@@ -163,7 +166,11 @@ export function QuickAddBar({
     trimmed, results, stale, open, noResults, activeIndex, setActiveIndex, move, activeColumn, setActiveColumn,
     failure, retry, dismissFailure, landings,
   } = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
-  const column: CardSearchColumn = detail ? activeColumn : "add";
+  // The cells a row offers, in the order → walks them: Add, the Maybeboard (a deck page of the reader's own), the name.
+  const maybe = useDeckMaybe();
+  const order: CardSearchColumn[] = ["add", ...(maybe ? (["maybe"] as const) : []), ...(detail ? (["name"] as const) : [])];
+  const column: CardSearchColumn = order.includes(activeColumn) ? activeColumn : "add";
+  const stepFrom = (by: 1 | -1) => order[order.indexOf(column) + by];
   // Try again hands focus back to the field, so the keyboard stays up on a phone and ↵ adds as usual.
   const fieldRef = useRef<HTMLInputElement>(null);
   const retrySearch = useCallback(() => {
@@ -314,14 +321,14 @@ export function QuickAddBar({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       move(-1);
-    } else if (e.key === "ArrowRight" && !modified(e) && open && column === "add" && detail) {
+    } else if (e.key === "ArrowRight" && !modified(e) && open && stepFrom(1)) {
       // Only while the list is open and the move is a real one; otherwise the caret moves in the text as usual. A
       // modified arrow (Shift to select, Ctrl/Alt/Meta to jump by word or line) is always the field's own.
       e.preventDefault();
-      setActiveColumn("name");
-    } else if (e.key === "ArrowLeft" && !modified(e) && open && column === "name") {
+      setActiveColumn(stepFrom(1)!);
+    } else if (e.key === "ArrowLeft" && !modified(e) && open && stepFrom(-1)) {
       e.preventDefault();
-      setActiveColumn("add");
+      setActiveColumn(stepFrom(-1)!);
     } else if (e.key === "Enter") {
       if (!open) return;
       e.preventDefault();
@@ -331,7 +338,9 @@ export function QuickAddBar({
       const active = results[activeIndex];
       if (!active) return;
       if (column === "name") openDetails(active);
-      else if (!inDeck(active)) addRef.current?.(active);
+      else if (column === "maybe") {
+        if (!inDeck(active)) maybeRef.current?.(active);
+      } else if (!inDeck(active)) addRef.current?.(active);
     } else if (detail && escapeDismisses(e, detail.pendingOracleId !== null, detail.close)) {
       // The card's read is in flight and nothing is drawn yet: Escape abandons that open, and the query
       // and list stay, as a close of the card would leave them.
@@ -343,8 +352,12 @@ export function QuickAddBar({
   // than the bar duplicating the add path. Stable, or the active row's
   // registration effect would re-run on every keystroke.
   const addRef = useRef<((r: SearchResult) => void) | null>(null);
+  const maybeRef = useRef<((r: SearchResult) => void) | null>(null);
   const registerAdd = useCallback((fn: (r: SearchResult) => void) => {
     addRef.current = fn;
+  }, []);
+  const registerMaybe = useCallback((fn: (r: SearchResult) => void) => {
+    maybeRef.current = fn;
   }, []);
 
   return (
@@ -494,6 +507,7 @@ export function QuickAddBar({
                 rowId={cellId(i, "row")}
                 nameCellId={cellId(i, "name")}
                 addCellId={cellId(i, "add")}
+                maybeCellId={cellId(i, "maybe")}
                 activeColumn={i === activeIndex ? column : null}
                 onOpenDetails={detail ? () => openDetails(r) : undefined}
                 result={r}
@@ -506,6 +520,7 @@ export function QuickAddBar({
                 noteCounts={noteCounts}
                 onActivate={() => setActiveIndex(i)}
                 registerAdd={i === activeIndex ? registerAdd : undefined}
+                registerMaybe={i === activeIndex ? registerMaybe : undefined}
                 beginAdd={beginAdd}
                 ringed={ringedIds?.has(r.oracleId) ?? false}
               />
@@ -516,21 +531,27 @@ export function QuickAddBar({
             className={`font-mono text-[10px] mt-[8px] [@media(pointer:coarse)]:hidden${detail ? " flex items-center gap-[12px]" : ""}`}
             style={{ color: "var(--fg-locked)" }}
           >
-            {detail ? (
+            {detail || maybe ? (
               // The board's hint (A1, A2, `.qp .hint`): three runs 12px apart, the middle one naming the other cell drawn
               // stronger, and swapping with it.
               <>
                 <span>{addPanelCopy.quickAdd.keyboardHintMove} ·</span>
                 <b className="font-medium" style={{ color: "var(--fg-muted)" }}>
                   {column === "name"
-                    ? addPanelCopy.quickAdd.keyboardHintBackToAdd
-                    : addPanelCopy.quickAdd.keyboardHintDetails}
+                    ? maybe
+                      ? maybeCopy.hint.back
+                      : addPanelCopy.quickAdd.keyboardHintBackToAdd
+                    : column === "maybe" || !maybe
+                      ? maybeCopy.hint.toDetails
+                      : maybeCopy.hint.toMaybe}
                 </b>
                 <span>
                   ·{" "}
                   {column === "name"
                     ? addPanelCopy.quickAdd.keyboardHintOpensDetails
-                    : addPanelCopy.quickAdd.keyboardHintAdd}{" "}
+                    : column === "maybe"
+                      ? maybeCopy.hint.send
+                      : addPanelCopy.quickAdd.keyboardHintAdd}{" "}
                   · {addPanelCopy.quickAdd.keyboardHintDismiss}
                 </span>
               </>
@@ -610,6 +631,7 @@ interface QuickAddRowProps {
   rowId: string;
   nameCellId: string;
   addCellId: string;
+  maybeCellId: string;
   /** The keyboard's cell on this row, or null when another row is active. */
   activeColumn: CardSearchColumn | null;
   /** Opens the card's details; absent with no card-detail provider, where the name is not a control. */
@@ -626,6 +648,8 @@ interface QuickAddRowProps {
   noteCounts: NoteCounts;
   onActivate: () => void;
   registerAdd?: (fn: (r: SearchResult) => void) => void;
+  /** Enter on the Maybeboard cell reaches the row's press the way Enter on Add reaches its add. */
+  registerMaybe?: (fn: (r: SearchResult) => void) => void;
   /** Called as the add starts; the function it returns is called once the add lands, and clears the
    *  bar's query unless the reader has edited it since. Not called on a refusal, which this row
    *  reports, so it has to stay on screen to say it. */
@@ -638,6 +662,7 @@ function QuickAddRow({
   rowId,
   nameCellId,
   addCellId,
+  maybeCellId,
   activeColumn,
   onOpenDetails,
   result,
@@ -650,9 +675,21 @@ function QuickAddRow({
   noteCounts,
   onActivate,
   registerAdd,
+  registerMaybe,
   beginAdd,
   ringed = false,
 }: QuickAddRowProps) {
+  const maybe = useDeckMaybe();
+  const onBoard = maybe?.holds(result.oracleId) ?? false;
+  // The cell never adds: a press sends the card to the box, or takes it off when it is already there.
+  const pressMaybe = useCallback(() => {
+    if (!maybe || maybe.pressing !== null) return;
+    if (maybe.holds(result.oracleId)) maybe.remove(result);
+    else maybe.park(result, "search");
+  }, [maybe, result]);
+  useLayoutEffect(() => {
+    if (registerMaybe) registerMaybe(() => pressMaybe());
+  }, [registerMaybe, pressMaybe]);
   const active = activeColumn !== null;
   // Hovering the name reads the card ahead of the press, as a decklist name's trigger does.
   const intent = useCardIntentIfAny(result.oracleId);
@@ -763,6 +800,7 @@ function QuickAddRow({
     // The words the phone row replaces with a glyph, so the ear gets the whole sentence.
     comboPartner ? comboClauseSpoken(comboPartner.name, "completes") : null,
     applied ? addPanelCopy.quickAdd.rowInDeck : null,
+    onBoard && !applied ? maybeCopy.onBoard : null,
     // The marks, then the note that elaborates them — the top-off row's order, and the
     // order they are drawn in. Both are drawn aria-hidden, so this is where they are heard.
     marks.length > 0 ? marks.map(cardFactName).join(", ") : null,
@@ -836,6 +874,43 @@ function QuickAddRow({
           </span>
         )}
         trailing={
+          <>
+          {maybe ? (
+            <span
+              id={maybeCellId}
+              role="gridcell"
+              aria-describedby={rowId}
+              aria-label={applied ? addPanelCopy.quickAdd.rowInDeck : onBoard ? maybeCopy.onBoardAria(result.name) : maybeCopy.sendAria(result.name)}
+              // An in-deck row has no Maybeboard press: the cell stays, empty, so Add keeps its place.
+              aria-disabled={applied || undefined}
+              onClick={
+                applied
+                  ? undefined
+                  : (e) => {
+                      // Its own press: never the row's add.
+                      e.stopPropagation();
+                      pressMaybe();
+                    }
+              }
+              className="flex-none flex items-center justify-center w-[44px] min-h-[44px] md:w-[36px] md:min-h-[36px]"
+            >
+              {applied ? null : (
+                <span
+                  aria-hidden
+                  className="flex items-center justify-center w-[44px] h-[44px] md:w-[36px] md:h-[36px] rounded-[7px] transition-colors"
+                  style={{
+                    opacity: maybe.pressing === result.oracleId ? 0.5 : undefined,
+                    color: onBoard ? "var(--accent-text)" : "var(--fg-muted)",
+                    background: onBoard ? "color-mix(in oklab, var(--accent) 18%, transparent)" : "transparent",
+                    border: `1px solid ${onBoard || activeColumn === "maybe" ? "var(--accent)" : "transparent"}`,
+                    ...(activeColumn === "maybe" ? { outline: "3px solid color-mix(in oklab, var(--accent) 22%, transparent)", outlineOffset: 2 } : {}),
+                  }}
+                >
+                  <MaybeMark size={16} />
+                </span>
+              )}
+            </span>
+          ) : null}
           <span
             id={addCellId}
             role="gridcell"
@@ -882,6 +957,7 @@ function QuickAddRow({
               </>
             )}
           </span>
+          </>
         }
       />
 

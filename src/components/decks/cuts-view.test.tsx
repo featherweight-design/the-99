@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { deckCutsCopy } from "../../lib/copy/deck-cuts";
+import { deckCutsCopy, cutsPickWords } from "../../lib/copy/deck-cuts";
+import { maybeCopy } from "../../lib/copy/maybe";
 import type { CutItem, CutsPanel } from "../../lib/tuning/cuts-state";
 import { CutRowView, CutsCountingView, CutsFailedView, CutsView, type CutsViewProps } from "./cuts-view";
 
@@ -132,5 +133,40 @@ describe("CutRowView", () => {
     render(row({ reviewing: true, item: { ...item("a"), inDeck: false } }));
     expect(screen.getByTestId("answered-broken")).toBeTruthy();
     expect(screen.queryByRole("button", { name: copy.cut })).toBeNull();
+  });
+});
+
+describe("CutRowView: the Maybeboard press (C7)", () => {
+  const row = (over: Partial<Parameters<typeof CutRowView>[0]> = {}) => (
+    <CutRowView item={item("a")} verdict="pending" reviewing={false} chipSet={panel.chips} busy={false}
+      onAnswer={vi.fn()} onOpen={vi.fn()} {...over} />
+  );
+
+  it("offers Send only where the deck has a box, and reports the press as send", () => {
+    render(row());
+    expect(screen.queryByRole("button", { name: maybeCopy.sendAria("Card a") })).toBeNull();
+    cleanup();
+    const onAnswer = vi.fn();
+    render(row({ canSend: true, onAnswer }));
+    fireEvent.click(screen.getByRole("button", { name: maybeCopy.sendAria("Card a") }));
+    expect(onAnswer).toHaveBeenCalledWith("send");
+  });
+
+  it("answers a sent cut with Sent and its Undo, never Cut", () => {
+    const onAnswer = vi.fn();
+    render(row({ verdict: "accepted", sent: true, onAnswer }));
+    const answered = screen.getByTestId("answered-sent");
+    expect(answered.textContent).toContain(maybeCopy.sentTag);
+    expect(screen.queryByTestId("answered-cut")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: copy.undo }));
+    expect(onAnswer).toHaveBeenCalledWith("undo");
+  });
+
+  it("counts sends apart from cuts in the lead", () => {
+    const state = { phase: "exact", chosen: 2, answered: 3, named: 3, open: 0 } as Parameters<typeof cutsPickWords>[0];
+    const words = cutsPickWords(state, { bodySize: 99, asked: 3, sent: 1 });
+    expect(words.lead).toContain(copy.leadPart(1, 1, 3, 0, 1));
+    expect(copy.leadPart(1, 1, 3, 0, 1)).toContain("one sent");
+    expect(copy.leadPart(1, 1, 3, 0)).not.toContain("sent");
   });
 });

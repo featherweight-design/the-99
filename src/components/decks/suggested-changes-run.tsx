@@ -34,6 +34,7 @@ import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";
 import { SuggestedChangesPickLine } from "./suggested-changes-pick-line";
+import { useDeckMaybe } from "./deck-maybe-context";
 import { historyDay } from "./tuning-history-day";
 import { DeckRefusalToast } from "./token-refusal-toast";
 import type { RunFigures } from "../../lib/decks/builder-figures";
@@ -206,7 +207,11 @@ export function SuggestedChangesRun({
 
   // Only an open line counts as picked: a saved pick the deck has moved past (its cut locked since) is not sent, so the
   // tally, the confirmation and Apply hold to what the server can make (`planPicks`, then `planSwap`).
-  const isPicked = (l: LineItem) => isOpen(l) && (overrides.get(l.id) ?? l.picked ?? false);
+  // A line sent to the Maybeboard is read off the box itself (it survives a re-read), and is no pick: it counts toward
+  // neither the tally nor Apply, so a sent card is never applied.
+  const maybe = useDeckMaybe();
+  const isSent = (l: LineItem) => maybe !== null && !readOnly && l.verdict === "pending" && maybe.holds(l.cardOracleId);
+  const isPicked = (l: LineItem) => isOpen(l) && !isSent(l) && (overrides.get(l.id) ?? l.picked ?? false);
   const adds = lines.filter((l) => l.side === "add");
   const cuts = lines.filter((l) => l.side === "cut");
   const cap = pickCap(n, lines, !waiting);
@@ -392,6 +397,10 @@ export function SuggestedChangesRun({
           fresh={fresh.has(l.id)}
           aim={ask?.bracket ?? null}
           readOnly={readOnly}
+          sent={isSent(l)}
+          sendBusy={maybe?.pressing === l.cardOracleId}
+          onSend={maybe && !waiting ? () => maybe.send({ oracleId: l.cardOracleId, name: l.cardName }, side) : undefined}
+          onUnsend={maybe ? () => (side === "add" ? maybe.remove({ oracleId: l.cardOracleId, name: l.cardName }) : maybe.add({ oracleId: l.cardOracleId, name: l.cardName })) : undefined}
         />
       </li>
     );

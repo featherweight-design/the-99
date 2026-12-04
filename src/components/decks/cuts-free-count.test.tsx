@@ -151,7 +151,7 @@ describe("CutsFrame and the panel's mount", () => {
     const { CutsPanelView } = await import("./cuts-panel");
     const read = vi.fn(async () => panel);
     const ok = vi.fn(async () => ({ ok: true as const }));
-    render(<CutsPanelView deckId="d1" deps={{ read, run: ok, cut: ok, undo: ok, keep: ok, restore: ok }} />);
+    render(<CutsPanelView deckId="d1" deps={{ read, run: ok, cut: ok, send: ok, undo: ok, keep: ok, restore: ok }} />);
     await screen.findByRole("heading", { name: copy.heading });
     expect(spy.calls).toBeGreaterThan(0);
     expect(screen.getByText(copy.neverCut("Zul Ashur, Lich Lord", 0, 8))).toBeTruthy();

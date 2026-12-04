@@ -50,7 +50,7 @@ const withResult = (n: number, asked: number, extra: Partial<CutsPanel> = {}) =>
 function deps(read: CutsPanel | null, over: Partial<CutsDeps> = {}): CutsDeps {
   return {
     read: vi.fn(async () => read), run: vi.fn(async () => ({ ok: true as const })),
-    cut: vi.fn(async () => ({ ok: true as const })), undo: vi.fn(async () => ({ ok: true as const })),
+    cut: vi.fn(async () => ({ ok: true as const })), send: vi.fn(async () => ({ ok: true as const })), undo: vi.fn(async () => ({ ok: true as const })),
     keep: vi.fn(async () => ({ ok: true as const })), restore: vi.fn(async () => ({ ok: true as const })), ...over,
   };
 }

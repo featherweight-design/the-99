@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
-import { deckCards, deckCutItems, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
+import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
 import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
 import { isLiveLocked, liveLockedIds, pruneOrphanLocks } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
@@ -23,7 +23,7 @@ import { PROPOSED_CUTS_TOOL } from "./limits";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export type CutRefusal = "cutGone" | "cutLocked" | "moved" | "stale";
+export type CutRefusal = "cutGone" | "cutLocked" | "moved" | "stale" | "stacked";
 export type CutOutcome = { ok: true; deckId: string; runId: string } | { ok: false; reason: CutRefusal | "gone" };
 
 const rowOf = (deckId: string, oracleId: string) =>
@@ -98,7 +98,12 @@ async function lockedCut(tx: Tx, itemId: string, userId: string) {
  * itself still is (in the list, not a commander, not locked, still pending; for Undo, its row exactly
  * as the cut left it), which is the same bar Suggested changes' Apply and Undo hold.
  */
-export type VerdictMode = { review?: boolean };
+export type VerdictMode = {
+  review?: boolean;
+  /** Send to Maybeboard: the card leaves the list as a Cut does, and lands in the box in the same transaction. Its Undo
+   *  is the cut's own (the card going back into the list drops its box row, `deck_cards_forget_maybe`). */
+  park?: boolean;
+};
 
 /** Cut one copy of the card, and remember the row exactly as it was. */
 export async function cutItem(itemId: string, userId: string, mode: VerdictMode = {}): Promise<CutOutcome> {
@@ -116,6 +121,8 @@ export async function cutItem(itemId: string, userId: string, mode: VerdictMode 
       .from(deckCards).where(rowOf(deckId, oracleId)).for("update");
     if (!row) return { ok: false, reason: "cutGone" };
     if (await isLiveLocked(tx, deckId, oracleId)) return { ok: false, reason: "cutLocked" };
+    // The box never holds a card the list holds, so a stacked basic (one copy out leaves it in) cannot be sent.
+    if (mode.park && row.quantity > 1) return { ok: false, reason: "stacked" };
     // A result is actionable only for the list it was made against. Another tab may still show one
     // after the deck moved, and a cut from it would remove a card the model never saw in this list.
     if (item.runStatus !== "ok" || before === null || (!mode.review && item.fingerprint !== before)) return { ok: false, reason: "stale" };
@@ -137,6 +144,7 @@ export async function cutItem(itemId: string, userId: string, mode: VerdictMode 
       await pruneOrphanProxies(tx, deckId);
       await pruneOrphanLocks(tx, deckId);
     }
+    if (mode.park) await tx.insert(deckMaybeCards).values({ deckId, oracleId, source: "cuts" }).onConflictDoNothing();
     await touchDeck(tx, deckId);
     await chainRun(tx, item.runId, before, await deckFingerprint(tx, deckId, userId, keys));
     return { ok: true, deckId, runId: item.runId };

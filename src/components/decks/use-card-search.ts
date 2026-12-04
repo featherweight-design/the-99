@@ -47,9 +47,9 @@ export interface CardSearchInput {
 
 /**
  * Which cell of the active row the keyboard is on, for a combobox whose popup is a grid (quick-add, small
- * items 2 item 6b): the card's name, which opens its details, or Add. A listbox caller never reads it.
+ * items 2 item 6b): the card's name, which opens its details, the Maybeboard cell (a deck page only), or Add. A listbox caller never reads it.
  */
-export type CardSearchColumn = "add" | "name";
+export type CardSearchColumn = "add" | "maybe" | "name";
 
 export function useCardSearch({
   query,

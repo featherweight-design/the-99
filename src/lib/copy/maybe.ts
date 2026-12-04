@@ -25,6 +25,8 @@ export const maybeCopy = {
   /** The press on Proposed cuts rows and Suggested changes lines. */
   send: "Send to Maybeboard",
   sendAria: (name: string) => `Send ${name} to Maybeboard`,
+  /** The quick-add hint line while the Maybeboard cell is on the row (the keyboard's middle stop). */
+  hint: { toMaybe: "→ Maybeboard", toDetails: "→ details", back: "← back", send: "↵ to send" },
   /** The quick-add row's lit cell (R3): its tooltip, and its name. */
   onBoard: "On the Maybeboard",
   onBoardAria: (name: string) => `${name} is on the Maybeboard`,

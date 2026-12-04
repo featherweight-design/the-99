@@ -6,6 +6,7 @@ import { cutsPickWords, deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { cutsAsk, LEGACY_MAX_CUTS_PER_RUN, MAX_CUTS_PER_RUN } from "../../lib/tuning/cuts-ask";
 import { cutChips, type Chip } from "../../lib/tuning/cuts-count";
 import { cutStands, type CutItem, type CutsPanel } from "../../lib/tuning/cuts-state";
@@ -17,6 +18,7 @@ import { FailMark } from "../ui/credit-button";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { ToolDone } from "./tool-done";
+import { MaybeMark } from "./maybe-mark";
 import { CutsBand, CutsFrame, CutsFreeCount, CutsOffer, cutsBlocked, cutsFootStanding, cutsStanding } from "./cuts-free-count";
 import { MutationError } from "./mutation-error";
 import { PickList } from "./pick-list";
@@ -80,6 +82,8 @@ export type CutsViewProps = {
   panel: CutsPanel;
   /** A row's verdict as the presses have left it (the optimistic flips over the stored one). */
   verdictOf: (item: CutItem) => CutItem["verdict"];
+  /** A cut row that went to the Maybeboard instead of out: counted apart in the lead, never as a cut. */
+  sentOf?: (item: CutItem) => boolean;
   running: boolean;
   /** The last run failed (and is not hidden as a prior visit's). */
   failed: boolean;
@@ -109,7 +113,7 @@ export type CutsViewProps = {
 };
 
 export function CutsView({
-  panel, verdictOf, running, failed, refusedRun, resultShown, priorResult, reviewing, elapsed, refused, announced,
+  panel, verdictOf, sentOf, running, failed, refusedRun, resultShown, priorResult, reviewing, elapsed, refused, announced,
   onPress, onSeeRoleCards, headingRef, renderRow, showStanding = true,
 }: CutsViewProps) {
   const { items, over } = panel;
@@ -135,7 +139,8 @@ export function CutsView({
     : liveOver > 0 ? { ...counted, phase: "choosing" as const }
     : liveOver === 0 ? { ...counted, phase: "enough" as const, past: 0 }
     : { ...counted, phase: "past" as const, past: -liveOver };
-  const words = cutsPickWords(pick, { bodySize: panel.bodySize, asked: panel.itemsReport !== null ? panel.asked : items.length });
+  const sent = sentOf ? items.filter((i) => verdictOf(i) === "accepted" && sentOf(i)).length : 0;
+  const words = cutsPickWords(pick, { sent, bodySize: panel.bodySize, asked: panel.itemsReport !== null ? panel.asked : items.length });
   // The lead: the over figure in --fg (never --warning), then what the state says next.
   const lead = (() => {
     if (running) return copy.deeper.pendingLead(cutsAsk(over));
@@ -258,6 +263,10 @@ export type CutRowViewProps = {
   item: CutItem;
   /** The row's verdict as the presses have left it. */
   verdict: CutItem["verdict"];
+  /** An accepted row whose card went to the Maybeboard: tagged `Sent`, not `Cut`. */
+  sent?: boolean;
+  /** The deck has a Maybeboard (its owner's page): the row's foot offers the Send press. */
+  canSend?: boolean;
   /** A past run History reopened: a cut the deck has moved past is drawn, never offered. */
   reviewing: boolean;
   /** The panel's chip vocabulary (`panel.chips`), for the evidence chips. */
@@ -266,7 +275,7 @@ export type CutRowViewProps = {
   busy: boolean;
   /** 8.6: the deck is back at its size, so Cut is held (aria-disabled) until an Undo frees one; Keep still answers. */
   atLimit?: boolean;
-  onAnswer: (kind: "cut" | "undo" | "keep" | "restore") => void;
+  onAnswer: (kind: "cut" | "send" | "undo" | "keep" | "restore") => void;
   /** The card's name or thumbnail pressed. */
   onOpen: (event: MouseEvent<HTMLElement>) => void;
   /** Hover preview on the thumbnail and the name only, never the row (Hugh, 2026-10-12). */
@@ -276,21 +285,23 @@ export type CutRowViewProps = {
 };
 
 /** One named cut, drawn from props: offered (Cut / Keep), answered (Cut or Kept, with its undo) or no longer applying. */
-export function CutRowView({ item, verdict, reviewing, chipSet, busy, atLimit = false, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
+export function CutRowView({ item, verdict, sent = false, canSend = false, reviewing, chipSet, busy, atLimit = false, onAnswer, onOpen, previewHandlers = {}, intent = {} }: CutRowViewProps) {
   if (verdict !== "pending") {
     const done = verdict === "accepted";
     return (
       <div>
         <div
-          data-testid={done ? "answered-cut" : "answered-kept"}
+          data-testid={sent ? "answered-sent" : done ? "answered-cut" : "answered-kept"}
           className="flex flex-wrap items-center gap-[9px] rounded-[9px] px-[12px] py-[9px]"
           style={{ background: done ? "var(--surface)" : "var(--surface-sunken)", border: `1px solid ${done ? "var(--success)" : "var(--border)"}` }}
         >
-          {done ? (
+          {sent ? (
+            <span aria-hidden className="flex size-[15px] items-center justify-center" style={{ color: "var(--success)" }}><MaybeMark size={13} /></span>
+          ) : done ? (
             <span aria-hidden className="flex size-[15px] items-center justify-center rounded-[4px] text-[9px]" style={{ border: "1px solid var(--success)", color: "var(--success)" }}>{"✓"}</span>
           ) : null}
           <span className="font-mono text-[9.5px] uppercase tracking-[0.1em]" style={{ color: done ? "var(--success)" : "var(--fg-locked)" }}>
-            {done ? copy.cutDone : copy.kept}
+            {sent ? maybeCopy.sentTag : done ? copy.cutDone : copy.kept}
           </span>
           <button type="button" onClick={onOpen} {...previewHandlers} {...intent} aria-label={item.cutName}
             className={`min-w-0 text-left text-[13px] [border-bottom:1px_dotted_var(--border-strong)] hover:[border-bottom-style:solid] focus-visible:[border-bottom-style:solid] ${done ? "line-through [text-decoration-color:var(--fg-locked)] text-[color:var(--fg-body)]" : "text-[color:var(--fg-faint)]"}`}>
@@ -360,6 +371,14 @@ export function CutRowView({ item, verdict, reviewing, chipSet, busy, atLimit = 
           </li>
         ))}
       </ul>
+      {canSend ? (
+        <div className="md:pl-[96px]">
+          <button type="button" disabled={busy} aria-disabled={atLimit || undefined} aria-label={maybeCopy.sendAria(item.cutName)} onClick={atLimit ? undefined : () => onAnswer("send")}
+            className={`inline-flex h-[44px] items-center gap-[7px] rounded-[8px] px-[12px] text-[12.5px] font-medium transition-colors md:h-auto md:rounded-[7px] md:px-[11px] md:py-[5px] ${atLimit ? "cursor-default text-[color:var(--fg-disabled)]" : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"} [border:1px_solid_var(--border-strong)]`}>
+            <MaybeMark size={14} />{maybeCopy.send}
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

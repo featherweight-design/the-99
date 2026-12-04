@@ -941,7 +941,7 @@ describe("the tab row and its panel", () => {
     resultCurrent: false, asked: over, ...extra,
   });
   const deps = (read: CutsDeps["read"]): CutsDeps => ({
-    read, run: vi.fn(async () => ({ ok: true as const })), cut: vi.fn(async () => ({ ok: true as const })),
+    read, run: vi.fn(async () => ({ ok: true as const })), cut: vi.fn(async () => ({ ok: true as const })), send: vi.fn(async () => ({ ok: true as const })),
     undo: vi.fn(async () => ({ ok: true as const })), keep: vi.fn(async () => ({ ok: true as const })),
     restore: vi.fn(async () => ({ ok: true as const })),
   });
