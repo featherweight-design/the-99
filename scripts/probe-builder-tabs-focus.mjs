@@ -4,7 +4,7 @@
 // then Tabs into it must not be focused on a control that sits off screen. That is focus plus scroll plus a transform,
 // none of which jsdom has.
 //
-// IT WRITES: nothing (it reads a deck page). Point it at `local-dev`, never production.
+// IT WRITES: only the sign-in's About-gate clear (`user_prefs.about_version_seen`, raised never lowered); it reads a deck page. Point it at `local-dev`, never production.
 //
 //   PROBE_BASE=http://localhost:3713 node scripts/probe-builder-tabs-focus.mjs
 import { readFileSync } from "node:fs";
