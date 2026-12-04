@@ -89,6 +89,7 @@ import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/dec
 import type { FlipDeck } from "../../lib/decks/flip";
 import type { OpenFacts } from "../../lib/decks/open-entry";
 import { DeckPanelContext } from "./deck-panel";
+import { PinnedDeckWell, useToolbarScrolledUnderBar } from "./deck-pinned-well";
 import { deckViewOf, usePublishBuilderScreen } from "./builder-screen";
 import { EmptyDeckNotes } from "./notes/empty-deck-notes";
 import type { DeckPanel } from "./group-toggle";
@@ -1009,6 +1010,26 @@ export function BuilderShell({
     [cards, deck.commander.oracleId, deck.partner],
   );
   const { built } = counts;
+  // 8.1: the pinned bar's mirror of the toolbar well, on the deck tab only and only once the toolbar is under the bar.
+  const toolbarUnderBar = useToolbarScrolledUnderBar(view === "deck");
+  const pinnedShoppingCount = useMemo(
+    () => cardCopies([...commanderShoppingRows(deck.commander, deck.partner, cards), ...cards.filter(isShoppingCard)]),
+    [deck.commander, deck.partner, cards],
+  );
+  const pinnedWell =
+    view === "deck" && toolbarUnderBar ? (
+      <PinnedDeckWell
+        value={deckPanel[0] === "list" ? filter : deckPanel[0]}
+        allCount={built}
+        shoppingCount={pinnedShoppingCount}
+        onChange={(v) => {
+          if (v === "all" || v === "shopping") {
+            deckPanel[1]("list");
+            changeFilter(v);
+          } else deckPanel[1](v);
+        }}
+      />
+    ) : undefined;
 
   // The ceiling this page measures against, derived once. A pair's commanders
   // take two of the hundred, so its body is 98 and every figure below counts
@@ -2084,6 +2105,8 @@ export function BuilderShell({
               onViewChange={changeView}
               anchor={{ view: "tuning", ref: tuningTabRef, describedBy: tuningTabDescribedBy }}
               targets={DECK_TOUR_TARGETS}
+              // 8.1: the toolbar's well mirrors into the pinned bar once the toolbar itself has scrolled under it.
+              pinned={pinnedWell}
             />
 
             {view === "analysis" ? (
@@ -2517,7 +2540,7 @@ export function BuilderShell({
                 open: two comboboxes on one narrow screen means the keyboard
                 covers one of them and `↵` is ambiguous. Desktop has room for
                 both, so it keeps the bar. */}
-            {(isDesktop || !unresolvedExpanded) && (
+            {view !== "versions" && (isDesktop || !unresolvedExpanded) && (
               <div
                 ref={setQuickAddDock}
                 data-testid="quick-add-dock"
