@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   TRADE_ROUND_MAX, TRADE_SIDE_MAX, authorOf, canAct, cleanSides, compareRows, offerHeld, roleOf, roundDiff, rowState,
-  sheetState, tradeDaysLeft, tradeFolded, tradeStatus, type TradeFacts,
+  foldFromOf, sheetState, tradeDaysLeft, tradeFolded, tradeStatus, type TradeFacts,
 } from "./trade-rules";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -82,7 +82,9 @@ describe("the Trades rows", () => {
     expect(rowState(trade({ status: "accepted" }), R, NOW, false)).toEqual({ state: "accepted", waitsOnYou: true, byYou: true });
     expect(rowState(trade({ status: "accepted" }), P, NOW, false)).toEqual({ state: "accepted", waitsOnYou: true, byYou: false });
     expect(rowState(trade({ status: "accepted", proposerMarkedAt: NOW }), R, NOW, false).state).toBe("themMarked");
-    expect(rowState(trade({ status: "accepted", proposerMarkedAt: NOW }), P, NOW, false)).toEqual({ state: "youMarked", waitsOnYou: false, byYou: true });
+    // One-sided confirm: after your own mark the row waits on you to update your collection (D3); confirmed, it does not (D2).
+    expect(rowState(trade({ status: "accepted", proposerMarkedAt: NOW }), P, NOW, false)).toEqual({ state: "youMarked", waitsOnYou: true, byYou: true });
+    expect(rowState(trade({ status: "accepted", proposerMarkedAt: NOW, proposerConfirmedAt: NOW }), P, NOW, false)).toEqual({ state: "youMarked", waitsOnYou: false, byYou: true });
     expect(rowState(trade({ status: "declined", endedByUserId: R }), R, NOW, false)).toEqual({ state: "declined", waitsOnYou: false, byYou: true });
     expect(rowState(trade({ status: "rescinded", endedByUserId: R }), P, NOW, false)).toEqual({ state: "rescinded", waitsOnYou: false, byYou: false });
     expect(rowState(trade({ createdAt: daysAgo(15) }), R, NOW, false)).toEqual({ state: "expired", waitsOnYou: false, byYou: true });
@@ -99,9 +101,12 @@ describe("the Trades rows", () => {
       { name: "offer", row: rowState(trade(), R, NOW, false), at: at(8) },
       { name: "look", row: rowState(trade(), R, NOW, true), at: at(3) },
       { name: "accepted", row: rowState(trade({ status: "accepted" }), P, NOW, false), at: at(2) },
+      { name: "marked by you", row: rowState(trade({ status: "accepted", proposerMarkedAt: NOW }), P, NOW, false), at: at(0) },
+      { name: "traded", row: rowState(trade({ status: "traded", proposerMarkedAt: NOW, recipientMarkedAt: NOW }), P, NOW, false), at: at(0) },
     ];
+    // `youMarked` ranks after `themMarked` and before `traded`: absent from the order it would sort above everything.
     expect([...rows].sort(compareRows).map((r) => r.name)).toEqual(
-      ["offer", "counter", "look", "accepted", "marked by them", "my offer", "old ended"],
+      ["offer", "counter", "look", "accepted", "marked by them", "marked by you", "traded", "my offer", "old ended"],
     );
   });
 });
@@ -152,6 +157,12 @@ describe("who may do what", () => {
     expect(canAct(trade(), R, "clear", NOW)).toBe(false);
   });
 
+  it("keeps a rescinded trade the reader confirmed on their list, so Undo stays reachable", () => {
+    const t = trade({ status: "rescinded", proposerMarkedAt: daysAgo(1), proposerConfirmedAt: daysAgo(1) });
+    expect(canAct(t, P, "clear", NOW)).toBe(false);
+    expect(canAct(t, R, "clear", NOW)).toBe(true);
+  });
+
   it("stops counters at the round cap", () => {
     // Round 19 is the proposer's, so the recipient counters with round 20; round 20 is the recipient's, and the
     // proposer may not counter past the cap.
@@ -167,6 +178,14 @@ describe("who may do what", () => {
     expect(canAct(a, R, "rescind", NOW)).toBe(true);
     expect(canAct(trade(), P, "mark", NOW)).toBe(false);
     expect(canAct(trade(), P, "rescind", NOW)).toBe(false);
+  });
+
+  it("keeps Rescind after one mark, from either side, until both have marked", () => {
+    const one = trade({ status: "accepted", proposerMarkedAt: NOW });
+    expect(canAct(one, P, "rescind", NOW)).toBe(true);
+    expect(canAct(one, R, "rescind", NOW)).toBe(true);
+    expect(canAct({ ...one, proposerConfirmedAt: NOW }, P, "rescind", NOW)).toBe(true);
+    expect(canAct(trade({ status: "traded", proposerMarkedAt: NOW, recipientMarkedAt: NOW }), P, "rescind", NOW)).toBe(false);
   });
 });
 
@@ -197,6 +216,26 @@ describe("a counter against the round it replaces", () => {
   it("names what it added and took out", () => {
     expect(roundDiff(["a", "c", "d"], ["a", "b"])).toEqual({ added: ["c", "d"], removed: ["b"] });
     expect(roundDiff(["a"], ["a"])).toEqual({ added: [], removed: [] });
+  });
+});
+
+describe("the fold clock (one-sided confirm ruling 2)", () => {
+  const traded = trade({ status: "traded", proposerMarkedAt: daysAgo(5), recipientMarkedAt: daysAgo(1) });
+
+  it("runs from the second mark for a Traded trade, the same for both sides", () => {
+    expect(foldFromOf(traded, P)).toEqual(daysAgo(1));
+    expect(foldFromOf(traded, R)).toEqual(daysAgo(1));
+  });
+
+  it("runs from the reader's own mark for an accepted trade they marked and have not confirmed", () => {
+    const one = trade({ status: "accepted", proposerMarkedAt: daysAgo(4) });
+    expect(foldFromOf(one, P)).toEqual(daysAgo(4));
+    expect(foldFromOf(one, R)).toBeNull();
+    expect(foldFromOf({ ...one, proposerConfirmedAt: daysAgo(4) }, P)).toBeNull();
+    expect(rowState(one, P, NOW, false)).toEqual({ state: "youMarked", waitsOnYou: false, byYou: true });
+    expect(rowState({ ...one, proposerMarkedAt: daysAgo(2.9) }, P, NOW, false).waitsOnYou).toBe(true);
+    // The friend's mark does not start the reader's clock: the row shows the friend marked, and waits.
+    expect(rowState(trade({ status: "accepted", recipientMarkedAt: daysAgo(9) }), P, NOW, false)).toEqual({ state: "themMarked", waitsOnYou: true, byYou: false });
   });
 });
 

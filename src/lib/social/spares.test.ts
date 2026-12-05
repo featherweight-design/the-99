@@ -161,6 +161,11 @@ describe("committedByTradeQuery (an accepted trade commits its cards)", () => {
     expect(q).not.toMatch(/'open'|'traded'|'rescinded'/);
   });
 
+  it("releases the holder's cards once the holder's own side has confirmed (one-sided confirm), so a giver with 2 spares who gave 1 and confirmed holds 0", () => {
+    expect(q).toContain("and (case when ttr.proposer_user_id = $");
+    expect(q).toMatch(/then ttr\.proposer_confirmed_at else ttr\.recipient_confirmed_at end\) is null group by/);
+  });
+
   it("joins the viewer's friendship to the holder and the holder's to the other party, in the same statement", () => {
     expect(q).toContain(`join "friend_links" tvl on tvl.user_id = $`);
     expect(q).toContain(`join "friend_links" tol on tol.user_id = $`);

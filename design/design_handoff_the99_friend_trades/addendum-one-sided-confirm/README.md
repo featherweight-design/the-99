@@ -22,11 +22,11 @@ your side. A player who traded in person should be able to make their cards matc
 | D2 | **Traded by you, confirmed:** kicker TRADED BY YOU, title `You marked the trade with Colin done`, line `Your collection is updated. Waiting on Colin to mark it too.`, Open ›. Not waiting on you; no ✕ (the trade is still live). |
 | D3 | **Traded by you, not confirmed** (Not now, or after Undo): same kicker and title, line `Update your collection to match.`, filled Update collection. Waits on you; no ✕. |
 | D4 | **The trade sheet after your mark** (Accepted band): not confirmed, Update collection above `You marked it traded. Your collection hasn’t changed yet.`; confirmed, no press, `You marked it traded. Your collection is updated. Waiting on Colin.` Update collection opens the confirm in the trade sheet's place (as C10). |
-| D5 | **Rescind leaves once either side has marked.** A mark says the cards changed hands, and a confirmed side may already have written its collection. Accepted with no marks keeps Rescind beside Mark traded; the other player's sheet after your mark shows Mark traded alone. |
+| D5 | **Rescind leaves once either side has marked.** *(Reversed, Hugh 2026-12-04: Rescind stays until BOTH have marked.)* A mark says the cards changed hands, and a confirmed side may already have written its collection. Accepted with no marks keeps Rescind beside Mark traded; the other player's sheet after your mark shows Mark traded alone. |
 | D6 | **The other player sees no change.** Their row and sheet read `Traded by Hugh` as shipped; nothing says you confirmed (C8). No notice. Their Mark traded opens their own confirm. |
 | D7 | **When the second mark lands,** a side that already confirmed goes straight to C8 (Traded, updated line, ✕); a side that hasn't goes to C7 (Update collection). Never a second confirm. |
 | D8 | **Undo reverses your collection only, never your mark.** Before the other mark the row returns to D3; after it, to C7. Either way the confirm can be done again. |
-| D9 | **Fold and history.** The fold counts from the trade reaching Traded (the second mark), the same day for both (Q1 unchanged); a row still waiting on the other mark never folds. Request history lists the trade from the first mark on, full height, in its current state (C11 unchanged). |
+| D9 | **Fold and history.** The fold counts from the trade reaching Traded (the second mark), the same day for both (Q1 unchanged); an unconfirmed "Traded by you" row folds 3 days after the reader's OWN mark and stops counting in Waiting on you (ruling 2 supersedes "never folds"). Request history already lists a trade from the offer (C11), full height, in its current state; Update collection stays reachable there. |
 
 ## Rulings this changes
 

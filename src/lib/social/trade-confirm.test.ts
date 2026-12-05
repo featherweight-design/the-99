@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { pickHolding, planConfirm, snapshotRoundQuery } from "./trade-confirm";
+import { claimQuery, pickHolding, planConfirm, settleQuery, snapshotRoundQuery } from "./trade-confirm";
 import { confirmedBy, rowState, tradedAtOf, TRADE_FOLD_DAYS, type TradeFacts } from "./trade-rules";
 import { tradeRowsQuery } from "./trade-reads";
 
@@ -77,8 +77,43 @@ describe("the trade confirm reads", () => {
   });
 });
 
+describe("one-sided confirm: a row after the reader's own mark", () => {
+  const one = (o: Partial<TradeFacts> = {}): TradeFacts => ({
+    status: "accepted", proposerUserId: P, recipientUserId: R, round: 1, createdAt: new Date("2026-11-20T00:00:00Z"), endedByUserId: null,
+    proposerMarkedAt: new Date("2026-12-04T00:00:00Z"), recipientMarkedAt: null, ...o,
+  });
+
+  it("waits on the marker until they confirm, then stops; the friend's row is the friend marking", () => {
+    expect(rowState(one(), P, NOW, false)).toEqual({ state: "youMarked", waitsOnYou: true, byYou: true });
+    expect(rowState(one({ proposerConfirmedAt: NOW }), P, NOW, false).waitsOnYou).toBe(false);
+    expect(rowState(one(), R, NOW, false).state).toBe("themMarked");
+  });
+
+  it("folds 3 days after the reader's own mark, not the friend's", () => {
+    const late = new Date(Date.parse("2026-12-04T00:00:00Z") + TRADE_FOLD_DAYS * 86_400_000 + 1);
+    expect(rowState(one(), P, late, false).waitsOnYou).toBe(false);
+    expect(rowState(one({ recipientMarkedAt: null }), R, late, false).waitsOnYou).toBe(true);
+  });
+});
+
 describe("SQL shapes", () => {
   const dialect = new PgDialect();
+  const flat = (q: ReturnType<typeof claimQuery>) => dialect.sqlToQuery(q).sql.replace(/\s+/g, " ");
+
+  it("a claim needs the reader's OWN mark on an accepted or traded trade, so a rescinded trade claims nothing", () => {
+    const q = flat(claimQuery("user_p", "t1", "c1"));
+    expect(q).toContain("ctr.status in ('accepted', 'traded')");
+    expect(q).toMatch(/ctr\.proposer_user_id = \$\d+ and ctr\.proposer_marked_at is not null and ctr\.proposer_confirmed_at is null/);
+    expect(q).toMatch(/ctr\.recipient_user_id = \$\d+ and ctr\.recipient_marked_at is not null and ctr\.recipient_confirmed_at is null/);
+    expect(q).not.toContain("'rescinded'");
+  });
+
+  it("the settle records a write that landed even when a rescind won the race after the claim", () => {
+    const q = flat(settleQuery("user_p", "t1", NOW, true, "c1"));
+    expect(q).toContain("str.status in ('accepted', 'traded', 'rescinded')");
+    expect(q).toMatch(/str\.proposer_marked_at is not null and str\.proposer_confirmed_at is null/);
+    expect(q).toMatch(/str\.recipient_marked_at is not null and str\.recipient_confirmed_at is null/);
+  });
   it("the snapshot reads the giver's own holdings by the card's side, with qualified aliases", () => {
     const { sql: text } = dialect.sqlToQuery(snapshotRoundQuery("t1", 2));
     expect(text).toContain("case when sc.side = 'proposer' then str.proposer_user_id else str.recipient_user_id end");

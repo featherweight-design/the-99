@@ -3,7 +3,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import { spareRequests } from "../../db/schema";
-import { acceptedOffersQuery, answerOfferQuery, incomingOffersQuery, offerCopies, offererQuery, offerRefusal, withdrawOfferQuery } from "./spare-offers";
+import { acceptedOffersQuery, acceptedTradeCardsQuery, answerOfferQuery, incomingOffersQuery, offerCopies, offererQuery, offerRefusal, withdrawOfferQuery } from "./spare-offers";
 import {
   answerAskerQuery, answerQuery, clearQuery, incomingAsksQuery, myAsksQuery, waitingAsksCountQuery, withdrawQuery,
   unseenAnswersCountQuery, markAnswerSeenQuery, withdrawForInsteadQuery,
@@ -101,5 +101,14 @@ describe("acceptedOffersQuery (the wanter's side of an accepted offer)", () => {
   it("joins the viewer's own friendship row to the holder in the same statement", () => {
     expect(q.sql).toContain('"friend_links"."user_id" = $');
     expect(q.sql).toContain('"friend_links"."friend_user_id" = "spare_requests"."holder_user_id"');
+  });
+});
+
+describe("acceptedTradeCardsQuery (one-sided confirm)", () => {
+  const q = new PgDialect().sqlToQuery(acceptedTradeCardsQuery("user_v", "4b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", ["5c7a1d3e-1111-4111-8111-111111111111"])).sql.replace(/\s+/g, " ");
+
+  it("holds the giver's cards on an accepted trade only until the giver's own side confirms", () => {
+    expect(q).toContain("atr.status = 'accepted'");
+    expect(q).toMatch(/and \(case when atr\.proposer_user_id = \$\d+ then atr\.proposer_confirmed_at else atr\.recipient_confirmed_at end\) is null/);
   });
 });

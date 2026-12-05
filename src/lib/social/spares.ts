@@ -658,7 +658,8 @@ export function readerShare(held: { copies: number; toReader: number } | undefin
 /**
  * The copies `holderId` has committed to ACCEPTED trades (accepted asks leave the trade, and so do accepted trades): per
  * card on the holder's side of every trade the holder is in with a current friend, status `accepted` only, so a trade that
- * is rescinded, declined, withdrawn, traded or still open holds nothing. An accepted trade never expires (`tradeStatus`
+ * is rescinded, declined, withdrawn, traded or still open holds nothing, and a side that has confirmed its trade (one-sided
+ * confirm) holds nothing either: its copies already left the holder's collection. An accepted trade never expires (`tradeStatus`
  * expires only `open`). Each card is one copy. Joins the viewer's friendship row to the holder and the holder's to the
  * other party in the same statement, and returns counts only, never who the trade is with; `to_reader` is the part in a
  * trade with the viewer themself. A trade is never counted against itself: every check that asks about an offer
@@ -674,6 +675,7 @@ export function committedByTradeQuery(viewerId: string, holderId: string) {
     join ${tradeCards} ttc on ttc.trade_id = ttr.id and ttc.round = ttr.round
       and ttc.side = (case when ttr.proposer_user_id = ${holderId} then 'proposer' else 'recipient' end)
     where ttr.status = 'accepted' and (ttr.proposer_user_id = ${holderId} or ttr.recipient_user_id = ${holderId})
+      and (case when ttr.proposer_user_id = ${holderId} then ttr.proposer_confirmed_at else ttr.recipient_confirmed_at end) is null
     group by ttc.oracle_id`;
 }
 

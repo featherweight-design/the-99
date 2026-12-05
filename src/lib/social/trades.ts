@@ -457,7 +457,7 @@ export function withdrawTradeQuery(viewerId: string, tradeId: string, seenRound:
 
 // ---- Accepted trades and clearing ----------------------------------------------------------------------------------
 
-/** Either side calls off an accepted trade. Accepted trades never expire, so there is no floor. */
+/** Either side calls off an accepted trade, after one mark as before any, until both have marked (`traded`). Accepted trades never expire, so there is no floor. A confirmed collection change stays unless Undone. */
 export function rescindTradeQuery(viewerId: string, tradeId: string, now: Date): SQL {
   const at = sql`${now.toISOString()}::timestamptz`;
   return sql`update ${trades} xtr set status = 'rescinded', ended_at = ${at}, ended_by_user_id = ${viewerId}
@@ -493,7 +493,9 @@ export function clearTradeQuery(viewerId: string, tradeId: string, now: Date): S
       status = case when ltr.status = 'open' then 'expired' else ltr.status end
     where ltr.id = ${tradeId} and ${isParty("ltr", viewerId)}
       and (case when ltr.proposer_user_id = ${viewerId} then ltr.proposer_cleared_at else ltr.recipient_cleared_at end) is null
-      and (ltr.status in ('traded', 'declined', 'withdrawn', 'rescinded', 'expired')
+      and (ltr.status in ('traded', 'declined', 'withdrawn', 'expired')
+        or (ltr.status = 'rescinded'
+          and (case when ltr.proposer_user_id = ${viewerId} then ltr.proposer_confirmed_at else ltr.recipient_confirmed_at end) is null)
         or (ltr.status = 'open' and ltr.created_at <= ${floor}))
       and ${friendsStill("ltr", "lfl", viewerId)}
     returning ltr.id`;
