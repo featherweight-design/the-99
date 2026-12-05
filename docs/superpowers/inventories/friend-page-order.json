@@ -1,5 +1,5 @@
 {
-  "feature": "A friend's page opens on Decks; the strip reads Decks, Wishlist, Spares (Hugh, 2026-10-30)",
+  "feature": "A friend's page opens on Decks; the strip reads Decks, Spares, Wishlist (Hugh, 2026-10-30)",
   "clearAbout": true,
   "note": "Needs SOCIAL_FRIENDS_ENABLED on, and a SCRATCH branch seeded with scripts/seed-r2-friend-fixture.mts (COLIN_PUBLIC_ID). The two redirect rows prove old links land: /decks on the bare page, and ?spare= on the Spares tab.",
   "shares": {
@@ -10,7 +10,7 @@
   "rows": [
     {
       "id": "default-decks",
-      "label": "/friends/Colin: opens on Decks, the strip reads Decks, Wishlist, Spares",
+      "label": "/friends/Colin: opens on Decks, the strip reads Decks, Spares, Wishlist",
       "view": "src/components/social/friend-strip.tsx",
       "steps": [
         { "goto": "/friends/${COLIN_PUBLIC_ID}", "wait": "[data-testid=friend-tab-decks][aria-current=page]", "settle": 2500 }
@@ -18,7 +18,7 @@
     },
     {
       "id": "wishlist",
-      "label": "/friends/Colin/wishlist: the middle tab",
+      "label": "/friends/Colin/wishlist: the last tab",
       "view": "src/components/social/friend-strip.tsx",
       "steps": [
         { "goto": "/friends/${COLIN_PUBLIC_ID}/wishlist", "wait": "[data-testid=friend-tab-wishlist][aria-current=page]", "settle": 2500 }
@@ -26,7 +26,7 @@
     },
     {
       "id": "spares",
-      "label": "/friends/Colin/spares: the last tab, its own address now",
+      "label": "/friends/Colin/spares: the middle tab, its own address now",
       "view": "src/components/social/friend-strip.tsx",
       "steps": [
         { "goto": "/friends/${COLIN_PUBLIC_ID}/spares", "wait": "[data-testid=friend-tab-spares][aria-current=page]", "settle": 2500 }
