@@ -1,0 +1,38 @@
+{
+ "v": 3,
+ "title": "Guided build \u00b7 typed direction (D8)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1700,
+   "h": 2400,
+   "title": "Main \u00b7 the calls"
+  },
+  "Phone.dc.html": {
+   "x": 1780,
+   "y": 0,
+   "w": 1900,
+   "h": 4100,
+   "title": "Phone 390"
+  },
+  "Desktop.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 1900,
+   "h": 2400,
+   "title": "Desktop 720 dialog"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phone.dc.html",
+  "Desktop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

@@ -1,0 +1,396 @@
+diff -ru a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
+--- a/src/components/decks/guided/guided-run-view.tsx	2026-12-04 23:56:13.548652916 +0000
++++ b/src/components/decks/guided/guided-run-view.tsx	2026-12-04 23:59:31.189717539 +0000
+@@ -21,6 +21,21 @@
+ import { StrategyIcon } from "../strategy-icon";
+ import { useClock } from "../precons/upgrade/wait-view";
+ import type { GuidedRun } from "./use-guided-run";
++import { directionShown } from "../../../lib/guided/sheet";
++
++/** D8: the run's words as drawn back, or null when it was given none. */
++const wordsOf = (run: GuidedState) => (run.direction ? directionShown(run.direction) || null : null);
++
++/** D8: Help me choose's *You wrote*: the mono label, then the words quoted whole (clamped where room is short). */
++function YouWrote({ text, clamp, className = "" }: { text: string; clamp?: 1 | 2 | 3; className?: string }) {
++  const lc = clamp === 1 ? "line-clamp-1" : clamp === 2 ? "line-clamp-2" : clamp === 3 ? "line-clamp-3" : "";
++  return (
++    <div data-testid="guided-you-wrote" className={`flex min-w-0 flex-col gap-[3px] ${className}`}>
++      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.wrote}</span>
++      <p className={`m-0 ${lc} text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]`}>{`\u201c${text}\u201d`}</p>
++    </div>
++  );
++}
+ 
+ const copy = guidedBuildCopy.run;
+ // The foot's presses are Upgrade's: the accent fill, dimmed and still when off, and the hairline ghost.
+@@ -41,10 +56,14 @@
+ function PicksLine({ run }: { run: GuidedState }) {
+   const p = runPicks(run);
+   const parts = [p.strategy, copy.bracket(p.bracket), p.pool];
++  const words = wordsOf(run);
+   return (
+-    <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
+-      {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
+-    </p>
++    <div className="flex flex-col gap-[10px]">
++      <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
++        {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
++      </p>
++      {words && <YouWrote text={words} clamp={2} />}
++    </div>
+   );
+ }
+ 
+@@ -144,6 +163,7 @@
+         <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
+         <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>
+         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
++        {wordsOf(run) && <YouWrote text={wordsOf(run)!} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
+       </div>
+       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
+     </div>
+@@ -204,7 +224,7 @@
+               <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
+             </div>
+             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
+-              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={copy.failed.retryLine} /></p>
++              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={wordsOf(run) ? copy.failed.retryLineWords : copy.failed.retryLine} /></p>
+               {g.refused && <p role="alert" className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--danger)" }}>{copy.failed.retryRefused}</p>}
+             </div>
+           </div>
+diff -ru a/src/components/decks/guided/guided-sheet.tsx b/src/components/decks/guided/guided-sheet.tsx
+--- a/src/components/decks/guided/guided-sheet.tsx	2026-12-04 23:56:13.548652916 +0000
++++ b/src/components/decks/guided/guided-sheet.tsx	2026-12-05 00:01:24.039950051 +0000
+@@ -3,7 +3,7 @@
+ // The guided build's picks sheet (handoff G1 to G5): Upgrade's chrome (a sheet on a phone, a 720 dialog from md), a tracker of Strategy,
+ // Bracket and Cards, and a confirm that starts the build. Nothing is pre-picked unless Help me choose carried an answer in, which says
+ // `from your answers` beside it. It holds picks only: the confirm hands them to `createDeck`, which re-checks every one.
+-import { useId, useRef, useState, type ReactNode } from "react";
++import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+ import { useDialogA11y } from "../../../lib/a11y/dialog";
+ import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
+ import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
+@@ -11,7 +11,14 @@
+ import type { CarryIn } from "../../../lib/guided/carry-in";
+ import type { GuidedStrategy } from "../../../lib/guided/inputs";
+ import type { GuidedPicks } from "../../../lib/guided/run";
+-import { initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
++import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
++import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
++import type { NoteCardHit } from "../../../lib/decks/notes-store";
++import { helpMeChooseCopy } from "../../../lib/copy/help-me-choose";
++import { CardTagList } from "../../cards/card-tag-picker";
++import { TaggedBox } from "../../cards/tagged-box";
++import { useTaggedField } from "../../cards/use-tagged-field";
++import { InfoTip } from "../../ui/info-tip";
+ import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
+ import { CreditsText } from "../../ui/credits-text";
+ import { useSheetDrag } from "../../ui/sheet-drag";
+@@ -52,6 +59,77 @@
+   return <span className="ml-[6px] font-mono text-[9.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.source}</span>;
+ }
+ 
++/** No `[[` lookup wired: the box still draws, and a tag finds nothing. */
++const noSearch = async (): Promise<NoteCardHit[] | null> => null;
++
++/**
++ * D8: the direction in the player's own words, under the strategies. Help me choose's *Anything else?* field as shipped: the label
++ * row with `optional` and the card-tag tip, the sunken TaggedBox with the `[[ ]]` key, its words and the `n / 800` counter, and the
++ * caption under it. Optional: an empty box steers nothing. The box refuses a keystroke or paste that would pass the cap, as there.
++ */
++function DirectionField({ value, onChange, carried, strategyName, search, id }: {
++  value: string;
++  onChange: (body: string) => void;
++  /** The words are Help me choose's, unchanged: `from your answers` beside the label. */
++  carried: boolean;
++  strategyName: string | null;
++  search: (query: string) => Promise<NoteCardHit[] | null>;
++  id: string;
++}) {
++  const ref = useRef<HTMLTextAreaElement>(null);
++  const { field, picker } = useTaggedField({ value, onChange, search, max: DIRECTION_MAX_CHARS, maxTags: DIRECTION_TAGS_MAX, field: ref });
++  const filled = field.text.trim() !== "";
++  // Grows with its words, as Help me choose's box does: never a scroll inside the sheet's own scroll.
++  useEffect(() => {
++    const el = ref.current;
++    if (!el) return;
++    el.style.height = "auto";
++    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
++  }, [field.text]);
++  return (
++    <div className="flex flex-col gap-[9px]">
++      <div className="relative flex min-h-[28px] items-center gap-[10px]">
++        <label htmlFor={id} className="inline-flex items-baseline gap-[8px] font-mono text-[10px] uppercase tracking-[.14em] text-[color:var(--fg-faint)]">
++          {copy.direction.label}
++          <span className="font-mono text-[9.5px] normal-case tracking-[.06em] text-[color:var(--fg-locked)]">{copy.direction.optional}</span>
++          {carried && <Source />}
++        </label>
++        <InfoTip id={`${id}-info`} lines={copy.direction.tagHelp} label={helpMeChooseCopy.intake.extra.tagHelp.infoAria} className="self-center" />
++      </div>
++      <div className="relative">
++        <TaggedBox onInsert={picker.insertTag} open={picker.open} count={picker.count} max={DIRECTION_MAX_CHARS} fill="sunken" accent={filled ? "always" : "focus"}>
++          <textarea
++            ref={ref}
++            id={id}
++            value={field.text}
++            placeholder={copy.direction.placeholder}
++            aria-describedby={`${id}-info ${id}-caption`}
++            {...picker.fieldProps}
++            onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
++            onKeyDown={(e) => { picker.onKeyDown(e); }}
++            className="block min-h-[96px] w-full resize-none overflow-hidden bg-transparent p-[12px_14px_4px] text-[16px] leading-[1.55] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-placeholder)] md:min-h-[84px] [@media(pointer:fine)]:md:text-[14px]"
++          />
++        </TaggedBox>
++        {picker.open && <CardTagList {...picker.list} />}
++      </div>
++      <p id={`${id}-caption`} className={`m-0 text-[12px] leading-[1.5] ${filled ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"}`}>{copy.direction.caption(strategyName)}</p>
++    </div>
++  );
++}
++
++/** D8: the words, quoted back on the confirm step: Help me choose's *You wrote* block, with a press back to the Strategy step. */
++function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
++  return (
++    <div data-testid="guided-wrote" className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
++      <span className="flex items-center justify-between gap-[10px]">
++        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.wrote}</span>
++        <button type="button" onClick={onEdit} aria-label={copy.cards.wroteEditLabel} className="relative -my-[6px] cursor-pointer border-0 bg-transparent p-[6px] font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px] pointer-coarse:after:content-['']">{copy.cards.wroteEdit}</button>
++      </span>
++      <p className="m-0 line-clamp-3 text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]">{`\u201c${text}\u201d`}</p>
++    </div>
++  );
++}
++
+ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: SheetStep; labels: Record<SheetStep, string | null>; onGo: (s: SheetStep) => void }) {
+   return (
+     <ol className="m-0 flex flex-none list-none gap-[4px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[4px]" aria-label={copy.steps.label}>
+@@ -81,7 +159,7 @@
+   );
+ }
+ 
+-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose }: {
++export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch }: {
+   /** The commander's short name, for the strategy line. */
+   commanderName: string;
+   deckName: string;
+@@ -96,6 +174,14 @@
+   pending: boolean;
+   onConfirm: (picks: GuidedPicks) => void;
+   onClose: () => void;
++  /**
++   * D8: the words, held by the new-deck screen rather than the sheet, so closing the sheet and opening it again keeps them (C9).
++   * Absent, the sheet holds them itself (seeded from the carry).
++   */
++  direction?: string;
++  onDirection?: (body: string) => void;
++  /** The `[[` lookup over the catalog. */
++  searchCards?: (query: string) => Promise<NoteCardHit[] | null>;
+ }) {
+   const [picks, setPicks] = useState(() => {
+     const p = initialPicks(carry);
+@@ -111,13 +197,17 @@
+   const inertRef = useInertWhileOpen(true);
+   const visible = useVisualViewportFrame();
+   const chosen = strategies.find((s) => s.key === picks.strategyKey) ?? null;
+-  const out = toGuidedPicks(picks);
+   const labels: Record<SheetStep, string | null> = {
+     strategy: chosen?.label ?? null,
+     bracket: picks.bracket === null ? null : `${picks.bracket} · ${BRACKET_NAMES[picks.bracket]}`,
+     cards: picks.poolMode === null ? null : picks.poolMode === "owned" ? copy.cards.own.name : picks.poolMode === "cap" ? copy.cards.buy.name : copy.cards.budget.name,
+   };
+   const set = (patch: Partial<SheetPicks>) => setPicks((p) => ({ ...p, ...patch }));
++  const words = direction ?? picks.direction;
++  const setWords = (body: string) => { if (onDirection) onDirection(body); else set({ direction: body }); };
++  const wordsCarried = carry.direction !== null && words === carry.direction;
++  const dirId = useId();
++  const out = (() => { const o = toGuidedPicks(picks); return o && { ...o, direction: words.trim() === "" ? null : words }; })();
+   const idx = SHEET_STEPS.indexOf(step);
+   const last = step === "cards";
+   const nextLabel = step === "strategy" ? copy.next.bracket : copy.next.cards;
+@@ -158,6 +248,7 @@
+                     );
+                   })}
+                 </div>
++                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} strategyName={chosen?.label ?? null} search={searchCards} />
+               </Step>
+             )}
+             {step === "bracket" && (
+@@ -214,6 +305,7 @@
+                     </span>
+                   </label>
+                 )}
++                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => setStep("strategy")} />}
+                 {keeps.length > 0 && (
+                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
+                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>
+diff -ru a/src/components/decks/guided/use-guided-run.ts b/src/components/decks/guided/use-guided-run.ts
+--- a/src/components/decks/guided/use-guided-run.ts	2026-12-04 23:56:13.548652916 +0000
++++ b/src/components/decks/guided/use-guided-run.ts	2026-12-04 23:58:36.329733596 +0000
+@@ -24,7 +24,7 @@
+ 
+ /** Pure: the pick a retry sends again, from the run's own row. */
+ export function picksOfRun(run: GuidedState) {
+-  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept };
++  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept, direction: run.direction ?? null };
+ }
+ 
+ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
+diff -ru a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+--- a/src/lib/copy/guided-build.ts	2026-12-04 23:56:13.634645822 +0000
++++ b/src/lib/copy/guided-build.ts	2026-12-04 23:59:31.187421926 +0000
+@@ -52,6 +52,20 @@
+       count: (cardCount: number) => `${cardCount} ${cardCount === 1 ? "card" : "cards"} back it`,
+       more: (moreCount: number) => `and ${moreCount} more`,
+     },
++    /** D8: the direction in the player's own words, under the strategies. Optional; it steers inside the strategy, never instead of it. */
++    direction: {
++      label: "In your own words",
++      optional: "optional",
++      placeholder: "e.g. sharks and pirates, or steal what the table plays",
++      /** The card-tag tip: Help me choose's first line, then what a tag does here. */
++      tagHelp: [
++        "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
++        "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
++      ],
++      caption: (strategyName: string | null) => strategyName === null
++        ? "Steers which cards the build picks inside the strategy you choose. Where the two disagree, the strategy wins."
++        : `Steers which cards the build picks inside ${strategyName}. Where the two disagree, ${strategyName} wins.`,
++    },
+     bracket: {
+       q: "How strong should it play?",
+       sub: "Pick the table you’ll bring it to.",
+@@ -73,6 +87,10 @@
+       around: (card: string) => `${card}, the card you built around`,
+       picks: (pickCount: number) => `${pickCount} ${pickCount === 1 ? "pick" : "picks"} from the commander page`,
+       keepsLine: "The sharpening never cuts these.",
++      /** D8: the player's words, quoted on the confirm step (Help me choose's *You wrote*). */
++      wrote: "You wrote",
++      wroteEdit: "Edit",
++      wroteEditLabel: "Edit your words on the Strategy step",
+     },
+     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
+     back: "Back",
+@@ -87,6 +105,8 @@
+     steps: { label: "Your picks", strategy: "Strategy", bracket: "Bracket", cards: "Cards" },
+     /** The picks line's words for the card pool, after the strategy and the bracket. */
+     pool: { owned: "only cards you own", cap: "buying some", budget: "buying within a budget" },
++    /** D8: the player's words under the picks line and on the result, quoted whole. */
++    wrote: "You wrote",
+     bracket: (bracket: number) => `bracket ${bracket}`,
+     wait: {
+       building: (strategyName: string) => `Sharpening toward ${strategyName}`,
+@@ -102,6 +122,8 @@
+       kept: (deck: string) => `${deck} keeps the free build, so nothing is lost.`,
+       retry: "Try again",
+       retryLine: "2 credits · same picks",
++      /** D8: with words, the retry says it sends them again. */
++      retryLineWords: "2 credits · same picks and words",
+       open: "Open the deck",
+       /** The retry itself was refused (credits gone, a run already going, the switch off): the window stays on the failed run. */
+       retryRefused: "That didn’t start. Nothing was spent.",
+diff -ru a/src/lib/guided/carry-in.ts b/src/lib/guided/carry-in.ts
+--- a/src/lib/guided/carry-in.ts	2026-12-04 23:56:13.674935946 +0000
++++ b/src/lib/guided/carry-in.ts	2026-12-04 23:58:33.652946304 +0000
+@@ -12,6 +12,8 @@
+   poolMode: PoolMode | null;
+   budgetCents: number | null;
+   kept: string[];
++  /** D8: *Anything else?*'s words, as typed (tags kept); null when the player wrote none. */
++  direction: string | null;
+ };
+ 
+ export type CarryAnswers = {
+@@ -20,9 +22,11 @@
+   card: { oracleId: string } | null;
+   budgetDollars: number | null;
+   bracket: number | null;
++  /** D8: the words the player wrote in *Anything else?*, if any. */
++  words?: string;
+ };
+ 
+-export const NO_CARRY: CarryIn = { strategyKey: null, bracket: null, poolMode: null, budgetCents: null, kept: [] };
++export const NO_CARRY: CarryIn = { strategyKey: null, bracket: null, poolMode: null, budgetCents: null, kept: [], direction: null };
+ 
+ /** The first answered theme the offer backs, by the index's slug or its label; the bracket only if it is one Guided offers (2 to 4). */
+ export function carryIn(answers: CarryAnswers | null, offered: readonly { key: string; label: string }[]): CarryIn {
+@@ -43,5 +47,6 @@
+     poolMode: answers.pool === "own" ? "owned" : budget !== null ? "budget" : null,
+     budgetCents: budget,
+     kept: answers.card ? [answers.card.oracleId] : [],
++    direction: answers.words && answers.words.trim() !== "" ? answers.words : null,
+   };
+ }
+diff -ru a/src/lib/guided/constants.ts b/src/lib/guided/constants.ts
+--- a/src/lib/guided/constants.ts	2026-12-04 23:56:13.674935946 +0000
++++ b/src/lib/guided/constants.ts	2026-12-04 23:58:33.646654144 +0000
+@@ -13,3 +13,9 @@
+ /** The total a budget run may be given, in cents: the sheet and the start both refuse outside it. */
+ export const BUDGET_MIN_CENTS = 100;
+ export const BUDGET_MAX_CENTS = 500_000;
++
++/**
++ * D8 (typed direction): the most the player's own words may run to, and the cards they may tag in them. The same caps as Help me
++ * choose's *Anything else?* (`READ_WORDS_MAX_CHARS`, `READ_TAGS_MAX`), so words carried in from there always fit.
++ */
++export { READ_WORDS_MAX_CHARS as DIRECTION_MAX_CHARS, READ_TAGS_MAX as DIRECTION_TAGS_MAX } from "../intake/limits";
+diff -ru a/src/lib/guided/run.ts b/src/lib/guided/run.ts
+--- a/src/lib/guided/run.ts	2026-12-04 23:56:13.674935946 +0000
++++ b/src/lib/guided/run.ts	2026-12-04 23:58:33.653258506 +0000
+@@ -31,6 +31,8 @@
+   budgetCents: number | null;
+   /** Oracle ids the player kept (G5). */
+   kept: readonly string[];
++  /** D8: the player's own words, or null. Free text: it reaches the prompt only through `playerText`. */
++  direction?: string | null;
+ };
+ 
+ /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
+diff -ru a/src/lib/guided/sheet.ts b/src/lib/guided/sheet.ts
+--- a/src/lib/guided/sheet.ts	2026-12-04 23:56:13.674935946 +0000
++++ b/src/lib/guided/sheet.ts	2026-12-04 23:58:50.459637078 +0000
+@@ -15,6 +15,8 @@
+   /** The budget as typed, in dollars: a string while it is being typed. */
+   budgetText: string;
+   kept: string[];
++  /** D8: the direction in the player's own words, as typed (a tag as `[[id|Name]]`). Optional: empty is no direction. */
++  direction: string;
+ };
+ 
+ export function initialPicks(carry: CarryIn = NO_CARRY): SheetPicks {
+@@ -24,6 +26,7 @@
+     poolMode: carry.poolMode,
+     budgetText: carry.budgetCents === null ? "" : String(carry.budgetCents / 100),
+     kept: carry.kept,
++    direction: carry.direction ?? "",
+   };
+ }
+ 
+@@ -51,6 +54,7 @@
+     poolMode: p.poolMode!,
+     budgetCents: p.poolMode === "budget" ? budgetCents(p.budgetText) : null,
+     kept: p.kept,
++    direction: p.direction.trim() === "" ? null : p.direction,
+   };
+ }
+ 
+@@ -68,3 +72,8 @@
+   const base = `/decks/${deckId}`;
+   return start === "none" || start === "started" ? base : `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_REFUSED_VALUE}`;
+ }
++
++/** D8: the words as drawn back to the player: a tag (`[[id|Name]]`) shows its name. */
++export function directionShown(text: string): string {
++  return text.replace(/\[\[[^|\]]*\|([^\]]+)\]\]/g, "$1").trim();
++}
+diff -ru a/src/lib/guided/store.ts b/src/lib/guided/store.ts
+--- a/src/lib/guided/store.ts	2026-12-04 23:56:13.674935946 +0000
++++ b/src/lib/guided/store.ts	2026-12-04 23:58:33.653324071 +0000
+@@ -143,6 +143,8 @@
+   /** The budget a `budget` run was given, in cents: what a retry sends again. */
+   budgetCents: number | null;
+   kept: string[];
++  /** D8: the words the run was given, tags resolved to names for display; null when none. What a retry sends again. */
++  direction?: string | null;
+   errorClass: string | null;
+ };
+ 
