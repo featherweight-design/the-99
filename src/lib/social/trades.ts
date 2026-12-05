@@ -493,7 +493,9 @@ export function clearTradeQuery(viewerId: string, tradeId: string, now: Date): S
       status = case when ltr.status = 'open' then 'expired' else ltr.status end
     where ltr.id = ${tradeId} and ${isParty("ltr", viewerId)}
       and (case when ltr.proposer_user_id = ${viewerId} then ltr.proposer_cleared_at else ltr.recipient_cleared_at end) is null
-      and (ltr.status in ('traded', 'declined', 'withdrawn', 'rescinded', 'expired')
+      and (ltr.status in ('traded', 'declined', 'withdrawn', 'expired')
+        or (ltr.status = 'rescinded'
+          and (case when ltr.proposer_user_id = ${viewerId} then ltr.proposer_confirmed_at else ltr.recipient_confirmed_at end) is null)
         or (ltr.status = 'open' and ltr.created_at <= ${floor}))
       and ${friendsStill("ltr", "lfl", viewerId)}
     returning ltr.id`;

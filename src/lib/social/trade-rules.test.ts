@@ -157,6 +157,12 @@ describe("who may do what", () => {
     expect(canAct(trade(), R, "clear", NOW)).toBe(false);
   });
 
+  it("keeps a rescinded trade the reader confirmed on their list, so Undo stays reachable", () => {
+    const t = trade({ status: "rescinded", proposerMarkedAt: daysAgo(1), proposerConfirmedAt: daysAgo(1) });
+    expect(canAct(t, P, "clear", NOW)).toBe(false);
+    expect(canAct(t, R, "clear", NOW)).toBe(true);
+  });
+
   it("stops counters at the round cap", () => {
     // Round 19 is the proposer's, so the recipient counters with round 20; round 20 is the recipient's, and the
     // proposer may not counter past the cap.

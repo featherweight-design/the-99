@@ -232,6 +232,8 @@ export function canAct(t: TradeFacts, viewerId: string, action: TradeAction, now
     case "mark":
       return status === "accepted" && !marks(t, viewerId).mine;
     case "clear":
+      // A rescinded trade the reader already confirmed stays on their list: its Undo is the only way back.
+      if (status === "rescinded" && confirmedBy(t, viewerId)) return false;
       return status !== "open" && status !== "accepted";
   }
 }

@@ -219,7 +219,7 @@ export async function loadAcceptedOfferStates(viewerId: string, oracleIds: reado
 }
 
 /**
- * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend, until the viewer confirms it (the cards already left their collection) (the viewer is the holder here, as in `loadOfferMarks`' own read). The friend is
+ * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend, until the viewer confirms it (the cards have already left their collection). The viewer is the holder here, as in `loadOfferMarks`' own read. The friend is
  * read through the viewer's own friendship row in the same statement; an accepted trade never expires.
  */
 export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string, oracleIds: readonly string[]): SQL {

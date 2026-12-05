@@ -31,7 +31,7 @@ import { addableCopies } from "./spare-rules";
 import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
 import { loadDeckNeed } from "../decks/deck-need";
 import {
-  canAct, compareRows, confirmedBy, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus, tradedAtOf,
+  canAct, compareRows, confirmedBy, foldFromOf, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
 } from "./trade-rules";
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
@@ -102,7 +102,7 @@ export type TradeListRow = {
   createdAt: Date;
   /** The reader has written their side of a Traded trade into their collection (trade confirm). */
   confirmed: boolean;
-  /** When the trade reached Traded; null before. The 3-day fold counts from it. */
+  /** Where the 3-day fold counts from: Traded's day, or the reader's own mark on an accepted, unconfirmed row (one-sided confirm); null otherwise. */
   tradedAt: Date | null;
   /** The latest move on the trade: the rows' newest-first order. */
   at: Date;
@@ -334,7 +334,7 @@ async function buildRows(rows: ListCols[], viewerId: string, now: Date): Promise
       daysLeft: tradeDaysLeft(facts.createdAt, now),
       createdAt: facts.createdAt,
       confirmed: confirmedBy(facts, viewerId),
-      tradedAt: tradedAtOf(facts),
+      tradedAt: foldFromOf(facts, viewerId),
       at: new Date(r.at),
     };
     return { row, facts };

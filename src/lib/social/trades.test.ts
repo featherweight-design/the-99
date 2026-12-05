@@ -142,7 +142,10 @@ describe("the statements, aliased and qualified", () => {
   it("a clear: an ended trade, a derived-expired open one included, written expired as it goes", () => {
     const { q, params } = render(clearTradeQuery("v", T, NOW));
     expect(q).toContain("status = case when ltr.status = 'open' then 'expired' else ltr.status end");
-    expect(q).toContain("ltr.status in ('traded', 'declined', 'withdrawn', 'rescinded', 'expired') or (ltr.status = 'open' and ltr.created_at <= $");
+    expect(q).toContain("ltr.status in ('traded', 'declined', 'withdrawn', 'expired')");
+    // A rescinded trade the viewer confirmed stays: Undo is its only way back.
+    expect(q).toMatch(/ltr\.status = 'rescinded' and \(case when ltr\.proposer_user_id = \$\d+ then ltr\.proposer_confirmed_at else ltr\.recipient_confirmed_at end\) is null/);
+    expect(q).toContain("(ltr.status = 'open' and ltr.created_at <= $");
     expect(q).not.toContain("'accepted'");
     expect(params).toContain(FLOOR);
     expectHeld(q, "ltr", "lfl");
