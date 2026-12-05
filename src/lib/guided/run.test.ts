@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   engineArgs: [] as unknown[],
   store: "manapool" as string,
   poolArgs: [] as unknown[][],
+  resolveOpts: [] as unknown[],
 }));
 
 const reval = vi.hoisted(() => vi.fn());
@@ -38,7 +39,8 @@ vi.mock("../precons/upgrade/run", () => ({
 }));
 vi.mock("../cards/tagged-text", () => ({
   // A tag resolves to `Name`; one with an id of "gone" degrades to its stored name as plain words, as the real resolver does.
-  resolveTaggedText: async (raw: string) => {
+  resolveTaggedText: async (raw: string, opts?: unknown) => {
+    h.resolveOpts.push(opts);
     const text = raw.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_m, id: string, name: string) => (id === "gone" ? name : `${name}`));
     const body = raw.replace(/\[\[gone\|([^\]]+)\]\]/g, "$1");
     return { text, body, tagged: [] };
@@ -87,6 +89,17 @@ describe("beginGuided", () => {
       await beginGuided("u", "d", { ...picks, direction: "more [[o1|Sol Ring]] please" }, env);
       expect((h.engineArgs[0] as { input: { direction: string | null } }).input.direction).toBe("more Sol Ring please");
       expect(startedDirection().direction).toBe("more [[o1|Sol Ring]] please");
+    });
+
+    it("resolves tags for Commander-legal cards only, since a tag here is a requirement", async () => {
+      h.resolveOpts.length = 0;
+      await beginGuided("u", "d", { ...picks, direction: "[[o1|Sol Ring]]" }, env);
+      expect(h.resolveOpts).toEqual([{ commanderLegalOnly: true }]);
+    });
+
+    it("stores the words trimmed, as the prompt sees them", async () => {
+      await beginGuided("u", "d", { ...picks, direction: "  more artifacts \n" }, env);
+      expect(startedDirection().direction).toBe("more artifacts");
     });
 
     it("is null for absent, blank and whitespace-only words, and a tag that no longer resolves becomes plain words", async () => {
