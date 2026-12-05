@@ -54,7 +54,7 @@ describe("diffRows", () => {
   it("writes a printing fixed by re-picking as the old holding to zero and the new one up, carrying the condition", () => {
     const lines = start();
     const foil = lines[1];
-    const rows = diffRows(OID, HELD, choosePrinting(lines, foil.id, CHOICES[3]).lines);
+    const rows = diffRows(OID, HELD, editChoosePrinting(lines, foil.id, CHOICES[3]).lines);
     expect(rows).toEqual(
       expect.arrayContaining([
         { oracleId: OID, setCode: "sld", collectorNumber: "1512", finish: "foil", quantity: 0, expected: 1 },
