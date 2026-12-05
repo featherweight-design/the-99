@@ -219,7 +219,7 @@ export async function loadAcceptedOfferStates(viewerId: string, oracleIds: reado
 }
 
 /**
- * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend (the viewer is the holder here, as in `loadOfferMarks`' own read). The friend is
+ * The viewer's cards, among `oracleIds`, on the viewer's (giving) side of an accepted trade with this one friend, until the viewer confirms it (the cards already left their collection) (the viewer is the holder here, as in `loadOfferMarks`' own read). The friend is
  * read through the viewer's own friendship row in the same statement; an accepted trade never expires.
  */
 export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string, oracleIds: readonly string[]): SQL {
@@ -230,6 +230,7 @@ export function acceptedTradeCardsQuery(viewerId: string, friendPublicId: string
     join ${tradeCards} atc on atc.trade_id = atr.id and atc.round = atr.round
       and atc.side = (case when atr.proposer_user_id = ${viewerId} then 'proposer' else 'recipient' end)
     where atr.status = 'accepted'
+      and (case when atr.proposer_user_id = ${viewerId} then atr.proposer_confirmed_at else atr.recipient_confirmed_at end) is null
       and ((atr.proposer_user_id = ${viewerId} and atr.recipient_user_id = afp.user_id) or (atr.recipient_user_id = ${viewerId} and atr.proposer_user_id = afp.user_id))
       and atc.oracle_id in (${sql.join(oracleIds.map((id) => sql`${id}::uuid`), sql`, `)})`;
 }

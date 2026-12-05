@@ -4777,7 +4777,7 @@ export const trades = pgTable("trades", {
   check("trades_ended_by_check", sql`${t.endedByUserId} is null or ${t.endedByUserId} in (${t.proposerUserId}, ${t.recipientUserId})`),
   check("trades_ended_check", sql`(${t.status} in ('declined', 'withdrawn', 'rescinded')) = (${t.endedAt} is not null) and (${t.endedAt} is null) = (${t.endedByUserId} is null)`),
   check("trades_traded_check", sql`(${t.status} = 'traded') = (${t.proposerMarkedAt} is not null and ${t.recipientMarkedAt} is not null)`),
-  check("trades_confirmed_check", sql`(${t.proposerConfirmedAt} is null and ${t.recipientConfirmedAt} is null) or ${t.status} = 'traded'`),
+  check("trades_confirmed_check", sql`(${t.proposerConfirmedAt} is null or (${t.proposerMarkedAt} is not null and ${t.status} in ('accepted', 'traded', 'rescinded'))) and (${t.recipientConfirmedAt} is null or (${t.recipientMarkedAt} is not null and ${t.status} in ('accepted', 'traded', 'rescinded')))`),
   check("trades_answered_check", sql`${t.status} not in ('accepted', 'traded', 'declined') or ${t.answeredAt} is not null`),
   // A mark is a promise kept: only an accepted trade takes one, and a rescinded one keeps whichever was set.
   check("trades_marks_check", sql`(${t.proposerMarkedAt} is null and ${t.recipientMarkedAt} is null) or ${t.status} in ('accepted', 'traded', 'rescinded')`),

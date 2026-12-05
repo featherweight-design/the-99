@@ -113,7 +113,13 @@ export function planConfirm(
   return { rows: [...next.values()], lines, added, removed, fallback, skipped };
 }
 
-type TradeFacts = { status: string; role: TradeRole; round: number; confirmedAt: Date | null; claim: string | null };
+type TradeFacts = { status: string; role: TradeRole; round: number; markedAt: Date | null; confirmedAt: Date | null; claim: string | null };
+
+/**
+ * A side confirms once its OWN mark is set, on an accepted trade (the friend may not have marked yet) or a traded one
+ * (one-sided confirm). A rescinded trade keeps a confirm that was already made, so only Undo reads it.
+ */
+const confirmable = (f: TradeFacts) => (f.status === "accepted" || f.status === "traded") && f.markedAt !== null;
 
 async function readFacts(viewerId: string, tradeId: string): Promise<TradeFacts | null> {
   const [t] = await db.select().from(trades).where(eq(trades.id, tradeId));
@@ -121,32 +127,34 @@ async function readFacts(viewerId: string, tradeId: string): Promise<TradeFacts 
   const role: TradeRole = t.proposerUserId === viewerId ? "proposer" : "recipient";
   return {
     status: t.status, role, round: t.round,
+    markedAt: role === "proposer" ? t.proposerMarkedAt : t.recipientMarkedAt,
     confirmedAt: role === "proposer" ? t.proposerConfirmedAt : t.recipientConfirmedAt,
     claim: role === "proposer" ? t.proposerConfirmHistoryId : t.recipientConfirmHistoryId,
   };
 }
 
 /** Stamp the claim: keep an earlier unconfirmed id, else this attempt's. Null when the trade is not the reader's to confirm. */
-function claimQuery(viewerId: string, tradeId: string, id: string): SQL {
+export function claimQuery(viewerId: string, tradeId: string, id: string): SQL {
   return sql`update ${trades} ctr set
       proposer_confirm_history_id = case when ctr.proposer_user_id = ${viewerId} then coalesce(ctr.proposer_confirm_history_id, ${id}::uuid) else ctr.proposer_confirm_history_id end,
       recipient_confirm_history_id = case when ctr.recipient_user_id = ${viewerId} then coalesce(ctr.recipient_confirm_history_id, ${id}::uuid) else ctr.recipient_confirm_history_id end
-    where ctr.id = ${tradeId} and ctr.status = 'traded'
-      and ((ctr.proposer_user_id = ${viewerId} and ctr.proposer_confirmed_at is null)
-        or (ctr.recipient_user_id = ${viewerId} and ctr.recipient_confirmed_at is null))
+    where ctr.id = ${tradeId} and ctr.status in ('accepted', 'traded')
+      and ((ctr.proposer_user_id = ${viewerId} and ctr.proposer_marked_at is not null and ctr.proposer_confirmed_at is null)
+        or (ctr.recipient_user_id = ${viewerId} and ctr.recipient_marked_at is not null and ctr.recipient_confirmed_at is null))
     returning case when ctr.proposer_user_id = ${viewerId} then ctr.proposer_confirm_history_id else ctr.recipient_confirm_history_id end as id`;
 }
 
-function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string): SQL {
+/** Records the write that landed. A rescind that wins the race after the claim still settles, so the collection change keeps its ledger link for Undo. */
+export function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string): SQL {
   const at = sql`${now.toISOString()}::timestamptz`;
   return sql`update ${trades} str set
       proposer_confirmed_at = case when str.proposer_user_id = ${viewerId} then ${at} else str.proposer_confirmed_at end,
       recipient_confirmed_at = case when str.recipient_user_id = ${viewerId} then ${at} else str.recipient_confirmed_at end,
       proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.proposer_confirm_history_id, case when str.proposer_user_id = ${viewerId} then ${claimId}::uuid end) end,
       recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.recipient_confirm_history_id, case when str.recipient_user_id = ${viewerId} then ${claimId}::uuid end) end
-    where str.id = ${tradeId} and str.status = 'traded'
-      and ((str.proposer_user_id = ${viewerId} and str.proposer_confirmed_at is null)
-        or (str.recipient_user_id = ${viewerId} and str.recipient_confirmed_at is null))
+    where str.id = ${tradeId} and str.status in ('accepted', 'traded', 'rescinded')
+      and ((str.proposer_user_id = ${viewerId} and str.proposer_marked_at is not null and str.proposer_confirmed_at is null)
+        or (str.recipient_user_id = ${viewerId} and str.recipient_marked_at is not null and str.recipient_confirmed_at is null))
     returning str.id`;
 }
 
@@ -160,11 +168,11 @@ function releaseQuery(viewerId: string, tradeId: string): SQL {
 const landed = (r: { rowCount?: number | null; rows: unknown[] }) => (r.rowCount ?? r.rows.length) > 0;
 const CONFIRM_ATTEMPTS = 3;
 
-/** The reader confirms their side of a `traded` trade: their collection is written once, at once. */
+/** The reader confirms their side once they have marked it traded, the friend's mark or not: their collection is written once, at once. */
 export async function confirmTrade(viewerId: string, tradeId: unknown, now = new Date()): Promise<ConfirmOutcome> {
   if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
   const facts = await readFacts(viewerId, tradeId);
-  if (!facts || facts.status !== "traded") return { ok: false, reason: "gone" };
+  if (!facts || !confirmable(facts)) return { ok: false, reason: "gone" };
   if (facts.confirmedAt) return { ok: false, reason: "already" };
   const [claimed] = (await db.execute<{ id: string }>(claimQuery(viewerId, tradeId, randomUUID()))).rows;
   if (!claimed) return { ok: false, reason: "gone" };
@@ -231,7 +239,7 @@ export type ConfirmPreview =
 export async function previewConfirm(viewerId: string, tradeId: unknown): Promise<ConfirmPreview> {
   if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
   const facts = await readFacts(viewerId, tradeId);
-  if (!facts || facts.status !== "traded") return { ok: false, reason: "gone" };
+  if (!facts || !confirmable(facts)) return { ok: false, reason: "gone" };
   if (facts.confirmedAt) return { ok: false, reason: "already" };
   const { snaps, oracleIds, names, defaults } = await loadPlanInputs(tradeId, facts);
   const held = oracleIds.length === 0 ? [] : await db.select().from(collectionItems)
@@ -277,7 +285,8 @@ async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: stri
 export async function undoTradeConfirm(viewerId: string, tradeId: unknown): Promise<UndoOutcome> {
   if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
   const facts = await readFacts(viewerId, tradeId);
-  if (!facts || facts.status !== "traded" || !facts.confirmedAt) return { ok: false, reason: "gone" };
+  // A rescinded trade keeps a confirmed change unless Undone (one-sided confirm ruling 1), so Undo reads it too.
+  if (!facts || !["accepted", "traded", "rescinded"].includes(facts.status) || !facts.confirmedAt) return { ok: false, reason: "gone" };
   if (facts.claim) {
     const out = await applyCollectionChange(viewerId, { kind: "revert", entryId: facts.claim }, { id: randomUUID() });
     if (out.status !== "applied" && out.status !== "alreadyReverted") return { ok: false, reason: "failed" };
@@ -287,7 +296,7 @@ export async function undoTradeConfirm(viewerId: string, tradeId: unknown): Prom
       recipient_confirmed_at = case when utr.recipient_user_id = ${viewerId} then null else utr.recipient_confirmed_at end,
       proposer_confirm_history_id = case when utr.proposer_user_id = ${viewerId} then null else utr.proposer_confirm_history_id end,
       recipient_confirm_history_id = case when utr.recipient_user_id = ${viewerId} then null else utr.recipient_confirm_history_id end
-    where utr.id = ${tradeId} and utr.status = 'traded'
+    where utr.id = ${tradeId} and utr.status in ('accepted', 'traded', 'rescinded')
       and ((utr.proposer_user_id = ${viewerId} and utr.proposer_confirmed_at is not null)
         or (utr.recipient_user_id = ${viewerId} and utr.recipient_confirmed_at is not null))
     returning utr.id`);

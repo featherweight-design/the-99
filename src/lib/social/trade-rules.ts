@@ -46,7 +46,19 @@ export const confirmedBy = (t: Pick<TradeFacts, "proposerUserId" | "proposerConf
 export const tradedAtOf = (t: Pick<TradeFacts, "proposerMarkedAt" | "recipientMarkedAt">): Date | null =>
   t.proposerMarkedAt && t.recipientMarkedAt ? new Date(Math.max(t.proposerMarkedAt.getTime(), t.recipientMarkedAt.getTime())) : null;
 
-/** A Traded trade folds to one line three days after it reached Traded. Only Friends pages draw the fold (`TradeRows`' `fold` prop). */
+/**
+ * The day an unconfirmed trade's fold clock starts for the viewer (trade confirm C7, one-sided confirm ruling 2): the
+ * second mark for a Traded trade, the same for both sides, and the viewer's OWN mark for an accepted trade they marked
+ * and have not confirmed. Null when the trade has nothing unconfirmed on the viewer's side to fold.
+ */
+export function foldFromOf(t: TradeFacts, viewerId: string): Date | null {
+  if (t.status === "traded") return tradedAtOf(t);
+  if (t.status !== "accepted") return null;
+  const mine = viewerId === t.proposerUserId ? t.proposerMarkedAt : t.recipientMarkedAt;
+  return mine !== null && !confirmedBy(t, viewerId) ? mine : null;
+}
+
+/** A trade folds to one line three days after its fold clock started (`foldFromOf`). Only Friends pages draw the fold (`TradeRows`' `fold` prop). */
 export const tradeFolded = (tradedAt: Date | null, now: Date): boolean => tradedAt !== null && now.getTime() >= tradedAt.getTime() + TRADE_FOLD_DAYS * DAY_MS;
 
 export type TradeRole = "proposer" | "recipient";
@@ -145,14 +157,19 @@ export function rowState(t: TradeFacts, viewerId: string, now: Date, gone: boole
       // The answerer accepted the current offer: the person who did not author it.
       const byYou = author !== viewerId;
       const m = marks(t, viewerId);
-      if (m.mine) return { state: "youMarked", waitsOnYou: false, byYou: true };
+      // One-sided confirm (D2, D3): after their own mark the reader may update their collection without waiting for the
+      // friend, so an unconfirmed row waits on them until it folds 3 days after that mark (ruling 2); a confirmed one does not.
+      if (m.mine) {
+        const from = foldFromOf(t, viewerId);
+        return { state: "youMarked", waitsOnYou: from !== null && !tradeFolded(from, now), byYou: true };
+      }
       if (m.theirs) return { state: "themMarked", waitsOnYou: true, byYou: false };
       return { state: "accepted", waitsOnYou: true, byYou };
     }
     case "traded": {
       // Unconfirmed Traded waits on the reader until the fold: 3 days after the trade reached Traded, the same for both.
-      const at = tradedAtOf(t);
-      const open = !confirmedBy(t, viewerId) && at !== null && !tradeFolded(at, now);
+      const from = foldFromOf(t, viewerId);
+      const open = !confirmedBy(t, viewerId) && from !== null && !tradeFolded(from, now);
       return { state: "traded", waitsOnYou: open, byYou: false };
     }
     case "declined":
@@ -168,7 +185,7 @@ export function rowState(t: TradeFacts, viewerId: string, now: Date, gone: boole
 }
 
 /** Waiting on you first, in this order; the rest after, newest first (`STATES.md`, Trades rows). */
-const WAITING_ORDER: readonly RowState[] = ["offer", "countered", "look", "accepted", "themMarked", "traded"];
+const WAITING_ORDER: readonly RowState[] = ["offer", "countered", "look", "accepted", "themMarked", "youMarked", "traded"];
 
 export function compareRows(a: { row: TradeRow; at: Date }, b: { row: TradeRow; at: Date }): number {
   const rank = (r: TradeRow) => (r.waitsOnYou ? WAITING_ORDER.indexOf(r.state) : WAITING_ORDER.length);
@@ -208,6 +225,9 @@ export function canAct(t: TradeFacts, viewerId: string, action: TradeAction, now
     case "withdraw":
       return status === "open" && mine;
     case "rescind":
+      // Until BOTH have marked (one-sided confirm ruling 1): `traded` is both marks (`trades_traded_check`), so an
+      // accepted trade is always one a side may still call off, after one mark as before any. A confirmed side keeps its
+      // collection change unless Undone.
       return status === "accepted";
     case "mark":
       return status === "accepted" && !marks(t, viewerId).mine;

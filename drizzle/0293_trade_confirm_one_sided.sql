@@ -1,0 +1,2 @@
+ALTER TABLE "trades" DROP CONSTRAINT "trades_confirmed_check";--> statement-breakpoint
+ALTER TABLE "trades" ADD CONSTRAINT "trades_confirmed_check" CHECK (("trades"."proposer_confirmed_at" is null or ("trades"."proposer_marked_at" is not null and "trades"."status" in ('accepted', 'traded', 'rescinded'))) and ("trades"."recipient_confirmed_at" is null or ("trades"."recipient_marked_at" is not null and "trades"."status" in ('accepted', 'traded', 'rescinded'))));

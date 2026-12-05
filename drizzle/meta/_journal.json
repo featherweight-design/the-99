@@ -2031,6 +2031,13 @@
       "when": 1796403259392,
       "tag": "0292_withdrawn_seen_at",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1796428899254,
+      "tag": "0293_trade_confirm_one_sided",
+      "breakpoints": true
     }
   ]
 }
