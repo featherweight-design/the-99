@@ -147,7 +147,7 @@ async function run() {
           }
           if (bad || (scrolled && y > barY + 900)) break;
         }
-        if (!scrolled) continue;
+        if (!scrolled && !bad) continue;
         report(`${label}px · scrolling down keeps the bar stuck to the top, never translated or hidden`, !bad, bad || "stuck at every step");
         // A slight scroll up and down must not move it either (the old 6px slack flipped it on a thumb's jitter).
         for (const dy of [-10, 14, -8, 12]) {
