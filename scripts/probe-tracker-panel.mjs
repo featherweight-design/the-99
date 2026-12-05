@@ -119,7 +119,7 @@ try {
     await minus.dispatchEvent("pointerup");
     await page.waitForTimeout(150);
     const after = await life.boundingBox();
-    const pend = panel.getByTestId("life-pending");
+    const pend = panel.getByTestId("life-pending-loss");
     check("pending delta shows", (await pend.count()) === 1);
     check("minus half is not held pressed while pending", (await minus.getAttribute("data-pressed")) === null);
     check("life number does not move for the delta", Math.abs((before?.x ?? 0) - (after?.x ?? 1)) < 12, `${before?.x} vs ${after?.x}`);

@@ -262,7 +262,7 @@ export function Panel({
   // T3: a counter chip opens a quick stepper on the panel itself, so the player whose rad ticks down never opens the sheet.
   const [quick, setQuick] = useState<CounterKey | null>(null);
   const closeQuick = () => setQuick(null);
-  if (quick && out) setQuick(null);
+  if (quick && (out || disabled)) setQuick(null);
   const closePeek = () => setPeek(false);
   if (peek && (chips.length === 0 || out)) setPeek(false);
   const figures = (n: number) => String(Math.abs(n)).length + (n < 0 ? 1 : 0);
@@ -408,7 +408,7 @@ export function Panel({
               }}
             />
           ) : null}
-          {quick && onCounter && !out ? (
+          {quick && onCounter && !out && !disabled ? (
             <QuickStep
               kind={quick}
               count={state.counters[quick]}
@@ -664,7 +664,7 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
   const quickFolded = quick !== null && left.some((c) => c.focus === quick);
   const shut = peek || quickFolded;
   const chip = (c: Chip) => (
-    <Badge key={c.key} foot={foot} text={c.text} figure={c.figure} accent={c.accent} dim={c.dim} lead={c.lead} open={c.focus !== undefined && c.focus === quick} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
+    <Badge key={c.key} foot={foot} text={c.text} figure={c.figure} accent={c.accent} dim={c.dim} lead={c.lead} open={c.focus !== undefined && c.focus === quick} quickToggle={c.focus !== undefined} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
       {c.icon}
     </Badge>
   );
@@ -718,8 +718,14 @@ function CloseIcon({ size }: { size: number }) {
  * (its chip, or +N) is left to toggle it; Escape closes it too.
  */
 function useTapOff(box: React.RefObject<HTMLDivElement | null>, toggle: string, onClose: () => void) {
+  // The listeners read the latest onClose, so a new function each render never re-registers them.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     let swallow: ((e: Event) => void) | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const off = (e: PointerEvent) => {
       const t = e.target as Element | null;
       // Its own toggle in this seat toggles it; any other seat's is a tap off this one, so only one card is ever open.
@@ -735,17 +741,19 @@ function useTapOff(box: React.RefObject<HTMLDivElement | null>, toggle: string, 
       document.addEventListener("click", swallow, { capture: true, once: true });
       // A press that never makes a click (a drag off) must not eat the next real tap.
       const s = swallow;
-      setTimeout(() => document.removeEventListener("click", s, true), 700);
-      onClose();
+      timer = setTimeout(() => document.removeEventListener("click", s, true), 700);
+      closeRef.current();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("pointerdown", off, true);
     document.addEventListener("keydown", esc);
     return () => {
       document.removeEventListener("pointerdown", off, true);
       document.removeEventListener("keydown", esc);
+      if (swallow) document.removeEventListener("click", swallow, true);
+      clearTimeout(timer);
     };
-  }, [box, toggle, onClose]);
+  }, [box, toggle]);
 }
 
 /**
@@ -800,14 +808,16 @@ function BadgePeek({ chips, foot, onClose, onPick }: { chips: Chip[]; foot: bool
 }
 
 /**
- * A panel badge (F10 `.bd`, F12 on the tablet): a pill with its icon or the commander's art, then its words. A count
- * opens the sheet where it is changed, over a hit area 10px taller each way; the monarch and initiative marks only show.
+ * A panel badge (F10 `.bd`, F12 on the tablet): a pill with its icon or the commander's art, then its words. A counter
+ * chip opens its quick stepper (damage and tax open the sheet), over a hit area 10px taller each way; the monarch and initiative marks only show.
  */
-function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon", open = false, onPress, children }: {
+function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon", open = false, quickToggle = false, onPress, children }: {
   text: string;
   dim?: boolean;
   /** Its quick stepper is open (T3): the chip takes the accent ring. */
   open?: boolean;
+  /** A tap on it opens or closes the quick stepper, so a tap-off leaves it to toggle. */
+  quickToggle?: boolean;
   /** The compact chip's figure; with none, the chip is its icon alone in a circle. */
   figure?: string;
   foot: boolean;
@@ -825,7 +835,7 @@ function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon",
     + (dim && !open ? "opacity-60 [&_svg]:opacity-80 " : "")
     + (open ? "bg-[color:var(--accent-dim)] text-[color:var(--fg)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : accent ? "text-[color:var(--accent-text)] shadow-[inset_0_0_0_1px_var(--accent)]" : "text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]");
   return onPress ? (
-    <button type="button" onClick={onPress} aria-expanded={open || undefined} data-quick-toggle="" aria-label={copy.badgeAria(text)} title={text} className={cls + " after:absolute after:inset-[-10px_-3px] after:content-['']"} data-testid="panel-badge">
+    <button type="button" onClick={onPress} aria-expanded={open || undefined} data-quick-toggle={quickToggle ? "" : undefined} aria-label={copy.badgeAria(text)} title={text} className={cls + " after:absolute after:inset-[-10px_-3px] after:content-['']"} data-testid="panel-badge">
       {children}
       {figure === undefined ? null : <span aria-hidden>{figure}</span>}
     </button>
@@ -852,6 +862,9 @@ function QuickStep({ kind, count, foot, onStep, onClose }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   useTapOff(box, "[data-quick-toggle]", onClose);
+  const more = useRef<HTMLButtonElement>(null);
+  // Keyboard: the stepper renders ahead of the chip in tab order, so land on its + when it opens.
+  useEffect(() => more.current?.focus({ preventScroll: true }), []);
   const name = trackerCopy.counters[kind].name;
   const hint = kind === "ring" ? trackerCopy.counters.ring.hint(count) : (trackerCopy.counters[kind] as { hint: string }).hint;
   const btn = "grid shrink-0 touch-manipulation place-items-center rounded-[10px] bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-40 motion-safe:active:scale-[.94] "
@@ -873,7 +886,7 @@ function QuickStep({ kind, count, foot, onStep, onClose }: {
       <span className="ml-1 flex items-center gap-1.5">
         <button type="button" className={btn} aria-label={trackerCopy.sheet.fewer(name)} disabled={count <= 0} onClick={() => onStep(-1)}>−</button>
         <span className={"text-center font-display font-bold leading-none tabular-nums text-[color:var(--accent-text)] " + (foot ? "min-w-[44px] text-[30px]" : "min-w-[30px] text-[24px]")} aria-live="polite" data-testid="quick-count">{count}</span>
-        <button type="button" className={btn} aria-label={trackerCopy.sheet.more(name)} disabled={kind === "speed" && count >= 4} onClick={() => onStep(1)}>+</button>
+        <button ref={more} type="button" className={btn} aria-label={trackerCopy.sheet.more(name)} disabled={kind === "speed" && count >= 4} onClick={() => onStep(1)}>+</button>
       </span>
     </div>
   );
