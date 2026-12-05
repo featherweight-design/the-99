@@ -74,7 +74,10 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
       const held = primed.current.get(friendPublicId);
       primed.current.delete(friendPublicId);
       // A primed read that failed or came back empty is read again for the press, as a press without a prime would have.
-      const spent = held && Date.now() - held.at < PRIME_FRESH_MS ? await held.read.catch(() => null) : null;
+      const spent = held && Date.now() - held.at < PRIME_FRESH_MS ? await held.read.catch(() => {
+        // silent-catch: expected: refusal: a failed prime is read again live for the press, which reports its own failure.
+        return null;
+      }) : null;
       const data = spent ?? (await openTradeSheetAction(friendPublicId));
       if (data) setSheet({ friendPublicId, data, open: next, from });
       else { toast.fail(); from?.back(); }
