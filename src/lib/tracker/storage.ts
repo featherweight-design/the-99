@@ -85,7 +85,9 @@ export function heldAnyGame(storage: Pick<Storage, "getItem" | "removeItem" | "k
   try {
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
-      if (k?.startsWith(PREFIX) && k.slice(PREFIX.length) !== own) ids.push(k.slice(PREFIX.length));
+      // A `play.` key is some account's /play game, never a table's: another account's is not this one's to show.
+      const id = k?.startsWith(PREFIX) ? k.slice(PREFIX.length) : null;
+      if (id && !id.startsWith("play.")) ids.push(id);
     }
   } catch {
     /* storage unavailable */
