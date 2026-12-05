@@ -104,7 +104,8 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   // The receipt is drawn at the press and the write runs behind it; a refusal takes the receipt back and says so.
   async function pressFriend(row: FriendRequestRow, a: FriendAnswer, index: number, from: Element) {
     if (anyBusy) return;
-    setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index }));
+    const mine = { row, answer: a, index };
+    setReceipts((prev) => new Map(prev).set(row.key, mine));
     land(`[data-receipt="${row.key}"] [data-testid="spare-receipt-status"]`, from);
     // A decline can be put back for a moment (H2): the shared toast's action, as an undo.
     if (a === "decline") say(friendLinkCopy.request.declinedTitle(row.request.requester.displayName), {
@@ -124,7 +125,13 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
     const done = await write;
     if (declining.current.get(row.key) === write) declining.current.delete(row.key);
     if (!done) {
-      dropReceipt(row.key);
+      // Only this press's own receipt: a later answer on the row (Decline, Put back, Accept) keeps its own.
+      setReceipts((prev) => {
+        if (prev.get(row.key) !== mine) return prev;
+        const next = new Map(prev);
+        next.delete(row.key);
+        return next;
+      });
       say(friendLinkCopy.request.failed);
     }
   }
@@ -136,15 +143,20 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
     // The section's heading takes focus, so the reader is not dropped to the page.
     requestAnimationFrame(() => document.getElementById("waiting-on-you")?.focus());
     const inFlight = declining.current.get(row.key);
-    if (inFlight && !(await inFlight)) {
-      puttingBack.current = false;
-      return;
-    }
-    const done = await undoDeclineAction(row.request.requester.publicId).catch((e) => {
-      captureClientError("waiting.put-back", e);
-      return false;
-    });
+    // The undo joins the row's chain, so an Accept pressed right after waits for it instead of racing it.
+    const undo = (async () => {
+      if (inFlight && !(await inFlight)) return null;
+      return undoDeclineAction(row.request.requester.publicId).catch((e) => {
+        captureClientError("waiting.put-back", e);
+        return false;
+      });
+    })();
+    declining.current.set(row.key, undo.then((r) => r === true));
+    const chained = declining.current.get(row.key);
+    const done = await undo;
+    if (declining.current.get(row.key) === chained) declining.current.delete(row.key);
     puttingBack.current = false;
+    if (done === null) return;
     if (!done) {
       setReceipts((prev) => new Map(prev).set(row.key, held));
       say(friendLinkCopy.request.putBackFailed);

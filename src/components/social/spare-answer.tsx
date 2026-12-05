@@ -67,12 +67,15 @@ export function useSpareToast() {
  */
 export function useSpareAnswer(shared?: SpareToast) {
   const [busy, setBusy] = useState<{ id: string; answer: Answer } | null>(null);
+  const inFlight = useRef(false);
   // A surface whose answering element can be swapped out mid-press (Home's lead) passes a toast owned above it, so a
   // failure still shows after that element is gone.
   const own = useSpareToast();
   const toast = shared ?? own;
   async function answer(requestId: string, a: Answer, offer = false, optimistic?: { apply: () => void; revert: () => void }): Promise<boolean> {
-    if (busy) return false;
+    // A ref, not `busy`: two presses in one tick both read the same stale render state.
+    if (busy || inFlight.current) return false;
+    inFlight.current = true;
     setBusy({ id: requestId, answer: a });
     optimistic?.apply();
     let ok = false;
@@ -82,6 +85,7 @@ export function useSpareAnswer(shared?: SpareToast) {
       captureClientError("spares.answer", e);
       ok = false;
     }
+    inFlight.current = false;
     setBusy(null);
     if (!ok) {
       optimistic?.revert();
