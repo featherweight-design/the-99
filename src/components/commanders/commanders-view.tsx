@@ -353,7 +353,7 @@ export function CommandersView({
     // after that move, holding the params that page's query seeded (Help me choose's `c=w`). Writing
     // them would carry another tool's answers onto this one's address. The store re-reads the moved
     // address and re-renders, and the effect runs again with params that match it.
-    if (new URLSearchParams(live).toString() !== liveQuery) return;
+    if (new URLSearchParams(live).toString() !== new URLSearchParams(liveQuery).toString()) return;
     // The mirror never re-decides `a=`: an address that names a mode keeps naming it, and a bare
     // one stays bare. Re-serializing against `savedAvail` did both wrong once the reader had
     // flipped in this visit (the baseline had moved on, the prop had not): a bare navigation

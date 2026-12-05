@@ -1,7 +1,7 @@
 // probe:choose-colour-scope: Help me choose's colour answers belong to that run only (#3738). Press a pip and run the
 // form, then open For you and Discover from the strip: neither carries the colour, in the address or on a pip. The
 // reverse: a For you colour filter does not pre-fill Help me choose. At phone and desktop width.
-// Needs a signed-in account (read-only: a free run writes no credit).
+// Needs a signed-in account. It submits Help me choose once per width, which spends the account's daily free run.
 //
 //   PROBE_BASE=http://localhost:3000 node scripts/probe-choose-colour-scope.mjs
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -44,8 +44,12 @@ const WIDTHS = [
   { label: "phone", width: 390, height: 844 },
   { label: "desktop", width: 1300, height: 900 },
 ];
-const lit = (page) =>
-  page.$$eval("main [role=group] [role=switch][aria-checked=true]", (els) => els.map((e) => e.getAttribute("aria-label")));
+// Zero pips on the page would make every "no pip lit" check pass vacuously, so that throws.
+const lit = async (page) => {
+  const pips = await page.$$("main [role=group] [role=switch]");
+  if (pips.length === 0) throw new Error("no colour pips on the page");
+  return page.$$eval("main [role=group] [role=switch][aria-checked=true]", (els) => els.map((e) => e.getAttribute("aria-label")));
+};
 const search = (page) => new URL(page.url()).search;
 
 await clerkSetup();
