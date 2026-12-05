@@ -15,8 +15,8 @@
 //
 // MOUNTED FROM A SHARED `layout.tsx` now, at `(list)/layout.tsx` — a route group holding
 // exactly the three routes that take the strip (`(list)/page.tsx`, `(list)/sets/page.tsx`,
-// `(list)/proxies/page.tsx`), with `/collection/replace` and `/collection/sets/[code]` as
-// plain siblings OUTSIDE the group, so neither one takes it. A layout persists across a
+// `(list)/proxies/page.tsx`), with `/collection/replace` as a plain sibling OUTSIDE the group, so it does not take it. A set's own page
+// (`(list)/sets/[code]`) is inside the group and keeps the strip with Sets lit. A layout persists across a
 // client-side navigation between its own children — only the page below it swaps — which is
 // what keeps this strip from unmounting and remounting on every tab press; mounting it inside
 // each page instead (the previous shape) could not do that, because three separate pages
@@ -95,14 +95,15 @@ export function visibleTabs(
 }
 
 /**
- * The three routes this head mounts on, and nothing past them: a trailing segment (the set
- * detail route's `[code]`, or anything under `/replace`) means the reader has left the place
- * this head describes, and the group's layout does not render on those routes at all — this
- * is a defensive match, not the one that keeps them out.
+ * The routes this head mounts on, and nothing past them: the five tabs, plus a set's own
+ * page (`/collection/sets/<code>`), which keeps the strip with Sets lit so a reader can
+ * hop to another tab without backing out first. Anything else (`/replace`) means the reader
+ * has left the place this head describes, and the group's layout does not render there at
+ * all, so this is a defensive match, not the one that keeps them out.
  */
 export function placeFromPathname(pathname: string): CollectionPlace | null {
   if (pathname === "/collection") return "cards";
-  if (pathname === "/collection/sets") return "sets";
+  if (pathname === "/collection/sets" || /^\/collection\/sets\/[^/]+$/.test(pathname)) return "sets";
   if (pathname === "/collection/proxies") return "proxies";
   if (pathname === "/collection/history") return "history";
   if (pathname === "/collection/wishlist") return "wishlist";

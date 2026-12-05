@@ -1,8 +1,8 @@
-// The shared ancestor of the three routes that take the place strip — `/collection`,
-// `/collection/sets` and `/collection/proxies` — and NOTHING else. `/collection/replace` and
-// `/collection/sets/[code]` are plain siblings outside this group, so this layout never
-// reaches them (`collection-place-head.tsx`'s own header explains the route-group shape and
-// why a bare `collection/layout.tsx` could not do this without also wrapping them).
+// The shared ancestor of the routes that take the place strip: the five tabs and a set's own
+// page, `/collection/sets/[code]`, where Sets stays lit. `/collection/replace` is a plain
+// sibling outside this group, so this layout never reaches it (`collection-place-head.tsx`'s
+// own header explains the route-group shape and why a bare `collection/layout.tsx` could not
+// do this without also wrapping it).
 //
 // A layout does not remount across a client-side navigation between its own children — only
 // the page below it swaps — which is the whole fix: the strip used to be mounted fresh inside

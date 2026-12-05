@@ -86,7 +86,8 @@ describe("placeFromPathname", () => {
   });
 
   it("names nothing past them", () => {
-    expect(placeFromPathname("/collection/sets/4ed")).toBeNull();
+    expect(placeFromPathname("/collection/sets/4ed")).toBe("sets");
+    expect(placeFromPathname("/collection/sets/4ed/extra")).toBeNull();
     expect(placeFromPathname("/collection/replace")).toBeNull();
     expect(placeFromPathname("/collection/replace/summary/u1")).toBeNull();
   });
