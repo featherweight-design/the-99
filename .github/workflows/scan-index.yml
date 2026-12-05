@@ -4,10 +4,13 @@ name: Scan index
 # (plan 2026-10-16-card-scan.md; docs/agents/collection-features.md). Chained on the daily `Catalog refresh`, like
 # `Commander index`: new printings reach the catalog there, and this appends their images to the index.
 #
-# Staging leg only. `plan` names the printings the index lacks (read-only), `embed` fetches and embeds just those
-# with the lab's embedder behind a parity gate, and `append` adds them with `db:scan-index:delta` (insert-only,
-# HNSW kept, one transaction, read back before it commits). Between set releases the plan is empty and the run ends
-# after `plan`. Production follows in a later leg.
+# One job, two targets, staging first. `plan` names the printings the index lacks (read-only), `embed` fetches and
+# embeds just those with the lab's embedder behind a parity gate, and `append` adds them with `db:scan-index:delta`
+# (insert-only, HNSW kept, one transaction, read back before it commits). Between set releases the plan is empty and
+# the run ends after `plan`. Staging goes first and is the canary: a staging failure cancels the production leg, which
+# only runs after a scheduled refresh (a dispatch runs staging alone unless `production` is set). Each leg writes only
+# the database its own `catalog-<target>` environment names, and refuses any other by `neon.branch_id`. A failed leg
+# turns the job red and sends one Sentry error (`scripts/scan-index-alert.mjs`).
 on:
   workflow_run:
     workflows: [Catalog refresh]
@@ -15,7 +18,11 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Plan, embed and check the delta against staging, but write nothing
+        description: Plan, embed and check the delta, but write nothing
+        type: boolean
+        default: false
+      production:
+        description: Run the production leg too, after staging (a scheduled run always does)
         type: boolean
         default: false
 
@@ -29,27 +36,44 @@ permissions:
   actions: read
 
 jobs:
-  staging:
+  scan:
     # A chained run only follows a scheduled Catalog refresh that succeeded.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'schedule')
+    name: scan (${{ matrix.target }})
+    strategy:
+      # Staging, then production, one at a time; a staging failure cancels the production leg.
+      max-parallel: 1
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'workflow_dispatch' && github.event.inputs.production != 'true' && '["staging"]' || '["staging","production"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    environment: catalog-staging
+    environment: catalog-${{ matrix.target }}
     defaults:
       run:
         shell: bash
     env:
-      SCAN_INDEX_TARGET_BRANCH: br-polished-pond-a6e63y0b
+      # The database each leg may write, by its Neon branch id; the delta publisher refuses any other (exit 2).
+      SCAN_INDEX_TARGET_BRANCH: ${{ matrix.target == 'production' && 'br-noisy-violet-a6vw4ess' || 'br-polished-pond-a6e63y0b' }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Each environment holds its own CATALOG_DATABASE_URL; without it a leg would plan against nothing.
+      - name: Fail loudly without the database secret
+        env:
+          HAS_SECRET: ${{ secrets.CATALOG_DATABASE_URL != '' }}
+        run: |
+          if [ "$HAS_SECRET" != "true" ]; then
+            echo "::error::CATALOG_DATABASE_URL is not set on the catalog-${{ matrix.target }} environment."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           # A staging leg runs the commit staging has deployed and migrated (`staging-deployed`, moved by `Staging
           # sync` only after that deploy succeeds), never code ahead of staging's database (docs/agents/ops.md).
-          ref: staging-deployed
+          # Production runs main, the code its own deploys build from.
+          ref: ${{ matrix.target == 'staging' && 'staging-deployed' || '' }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -111,7 +135,7 @@ jobs:
         if: steps.missing.outputs.missing != '0'
         run: python scripts/scan-index/embed_delta.py /tmp/scan-plan /tmp/scan-weights /tmp/scan-delta | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Append to staging's index
+      - name: Append to the index
         if: steps.missing.outputs.missing != '0'
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run }}
@@ -120,3 +144,12 @@ jobs:
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
           pnpm --silent db:scan-index:delta /tmp/scan-delta "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The job going red emails; this also files one Sentry error under the target's environment.
+      - name: Report the failure
+        if: failure()
+        env:
+          TARGET: ${{ matrix.target }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: node scripts/scan-index-alert.mjs

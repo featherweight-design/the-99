@@ -1,5 +1,6 @@
 // Card scanning's server index: reading the exporter's files and publishing them (plan `2026-10-16-card-scan.md`).
 // `pnpm db:seed:scan-index` and `pnpm probe:card-scan-match` share it, so the probe proves the publish the ingest runs.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PoolClient } from "@neondatabase/serverless";
@@ -160,6 +161,38 @@ export function scanDeltaRefusal(
 /** `inserted` rows are new; `skipped` keys were already held and left alone; `replaced` held keys a repair rewrote. */
 export type DeltaResult = { inserted: number; skipped: number; replaced: number; total: number; version: string };
 
+/** The text both sides hash for one row: key, face and oracle id, so a key that landed under the wrong card fails. */
+const keyLine = (sid: string, face: string, oracleId: string): string => `${sid} ${face} ${oracleId}`;
+
+/**
+ * The written rows' keys and oracle ids, as stored, against the ones sent: an md5 per chunk of `BATCH` rows (in key
+ * order, `C` collation, so both sides sort alike), never one string over the whole table. The cosine check above is
+ * about the fingerprint; this is about which card each row says it is.
+ */
+async function verifyKeyFigures(q: ScanQuery, r: ScanRows, sent: Map<string, number>, written: string[]): Promise<void> {
+  written.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  for (let start = 0; start < written.length; start += BATCH) {
+    const chunk = written.slice(start, start + BATCH);
+    const ids: string[] = [];
+    const faces: string[] = [];
+    const lines: string[] = [];
+    for (const k of chunk) {
+      const [sid, face] = k.split(" ");
+      ids.push(sid);
+      faces.push(face);
+      lines.push(keyLine(sid, face, r.keys[sent.get(k) as number][2]));
+    }
+    const want = createHash("md5").update(lines.join("\x1e")).digest("hex");
+    const got = ((await q(
+      `select md5(string_agg(scryfall_id::text || ' ' || face || ' ' || oracle_id::text, chr(30)
+                             order by scryfall_id::text collate "C", face collate "C")) as md5
+         from scan_index where (scryfall_id, face) in (select * from unnest($1::uuid[], $2::text[]))`,
+      [ids, faces],
+    )).rows[0] as { md5: string | null }).md5;
+    if (got !== want) throw new Error(`delta verification failed: the keys and oracle ids of rows ${start} to ${start + chunk.length} differ from the ones sent`);
+  }
+}
+
 /**
  * Appends `r`'s rows to the live index, inside a transaction the caller opened. The HNSW index stays (about a thousand
  * inserts into it take no exclusive lock, so lookups keep answering). A key the index already holds is left as it is,
@@ -229,6 +262,8 @@ export async function publishScanIndexDeltaIn(
     }
     if (!(dot / Math.sqrt(norm) >= READBACK_MIN_COSINE)) throw new Error(`delta verification failed: ${row.s} ${row.f} stored a different fingerprint`);
   }
+
+  await verifyKeyFigures(q, r, sent, [...written]);
 
   const [{ n: after }] = (await q("select count(*)::int as n from scan_index")).rows as { n: number }[];
   if (after < before || after > before + written.size || (!opts.repair && after !== before + written.size)) {

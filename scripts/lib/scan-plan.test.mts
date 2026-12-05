@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DFC_LAYOUTS, NON_GAME_LAYOUTS, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
+import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
 
 const oracle = (n: number, layout = "normal", imageUri: string | null = `https://img/o${n}`): PlanOracle => ({ oracleId: `o${n}`, layout, imageUri });
 const printing = (id: string, n: number, back: string | null = null, front: string | null = `https://img/${id}`): PlanPrinting =>
@@ -51,5 +51,26 @@ describe("missingScanKeys", () => {
     const planned = planScanKeys([oracle(1, "transform")], [printing("p1", 1, "https://img/p1b")], new Set(["p1"]));
     expect(missingScanKeys(planned, new Set(["p1 front"])).map((k) => k.face)).toEqual(["back"]);
     expect(missingScanKeys(planned, new Set(["p1 front", "p1 back"]))).toEqual([]);
+  });
+});
+
+describe("catalogShortfall", () => {
+  const key = (n: number) => ({ scryfallId: `p${n}`, face: "front" as const, oracleId: "o1", url: "u" });
+  const held = (n: number) => new Set(Array.from({ length: n }, (_, i) => `p${i} front`));
+
+  it("accepts a catalog that plans every held row", () => {
+    expect(catalogShortfall(Array.from({ length: 200 }, (_, i) => key(i)), held(200))).toBeNull();
+  });
+
+  it("accepts a handful of held rows the catalog no longer plans (under 1%)", () => {
+    expect(catalogShortfall(Array.from({ length: 195 }, (_, i) => key(i)), held(200))).toBeNull();
+  });
+
+  it("refuses a catalog that fails to plan more than 1% of the held rows", () => {
+    expect(catalogShortfall(Array.from({ length: 150 }, (_, i) => key(i)), held(200))).toMatch(/partial or wrong/);
+  });
+
+  it("refuses an empty catalog against a held index", () => {
+    expect(catalogShortfall([], held(200))).toMatch(/fails to plan 200/);
   });
 });
