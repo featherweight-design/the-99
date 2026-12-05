@@ -104,16 +104,16 @@ describe("on the list", () => {
     expect(set).toHaveBeenCalledWith(CARD, 2);
   });
 
-  it("a step writes the count and shows the server's answer, not its own guess", async () => {
+  it("a step shows its count at the press, then the server's answer", async () => {
     let answer!: (v: unknown) => void;
     set.mockReturnValue(new Promise((r) => { answer = r; }));
     const onWrite = mount(2, 1);
     fireEvent.click(screen.getByRole("button", { name: c.more }));
     expect(set).toHaveBeenCalledWith(CARD, 3);
-    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("2");
-    await act(async () => answer(wanted(3, 1)));
-    expect(onWrite).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("3");
+    await act(async () => answer(wanted(4, 1)));
+    expect(onWrite).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("4");
   });
 
   it("a failed step goes back to what stands and says so", async () => {
@@ -140,15 +140,18 @@ describe("on the list", () => {
     expect(screen.queryByTestId("want-stepper")).toBeNull();
   });
 
-  it("ignores a second step while one is out", async () => {
+  it("a second step while one is out shows at once and runs after the first", async () => {
     let answer!: (v: unknown) => void;
-    set.mockReturnValue(new Promise((r) => { answer = r; }));
+    set.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    set.mockResolvedValueOnce(wanted(4, 1));
     mount(2, 1);
     fireEvent.click(screen.getByRole("button", { name: c.more }));
     fireEvent.click(screen.getByRole("button", { name: c.more }));
+    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("4");
     expect(set).toHaveBeenCalledTimes(1);
     await act(async () => answer(wanted(3, 1)));
-    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("3");
+    await waitFor(() => expect(set).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("4");
   });
 
   it("Remove takes the card off the list and puts focus on the Add button", async () => {
@@ -170,53 +173,51 @@ describe("on the list", () => {
   });
 });
 
-describe("writes never overlap", () => {
-  it("ignores a second press of Add while the first is out, and draws the first's answer", async () => {
+describe("writes run in press order", () => {
+  it("Add shows the line at the press, one more than held, and a second press of Add writes nothing more", async () => {
     let answer: (v: unknown) => void = () => {};
     add.mockReturnValue(new Promise((r) => { answer = r; }));
-    const onWrite = mount(null);
-    const button = screen.getByRole("button", { name: c.add });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(add).toHaveBeenCalledTimes(1);
-    await act(async () => { answer(wanted(2, 1)); });
-    expect(await screen.findByTestId("want-stepper")).toBeInTheDocument();
-    expect(onWrite).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores a second press of Remove while the first is out, and draws the first's answer", async () => {
-    let answer: (v: unknown) => void = () => {};
-    remove.mockReturnValue(new Promise((r) => { answer = r; }));
-    const onWrite = mount(2);
-    const button = screen.getByRole("button", { name: c.remove });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(remove).toHaveBeenCalledTimes(1);
-    await act(async () => { answer({ ok: true, status: "removed", have: 1 }); });
-    expect(await screen.findByRole("button", { name: c.add })).toBeInTheDocument();
-    expect(onWrite).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores Remove while a step is out, so a failed step still goes back to what the server holds", async () => {
-    let answerStep: (v: unknown) => void = () => {};
-    set.mockReturnValue(new Promise((r) => { answerStep = r; }));
-    mount(2);
-    fireEvent.click(screen.getByRole("button", { name: c.more }));
-    fireEvent.click(screen.getByRole("button", { name: c.remove }));
-    expect(remove).not.toHaveBeenCalled();
-    await act(async () => { answerStep({ ok: false, reason: "invalid" }); });
+    const onWrite = mount(null, 1);
+    fireEvent.click(screen.getByRole("button", { name: c.add }));
     expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("2");
+    expect(screen.queryByRole("button", { name: c.add })).toBeNull();
+    await act(async () => { answer(wanted(2, 1)); });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(onWrite).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores a step while Remove is out", async () => {
+  it("a refused Add takes the line away again and says so", async () => {
+    add.mockResolvedValue({ ok: false, reason: "invalid" });
+    mount(null);
+    fireEvent.click(screen.getByRole("button", { name: c.add }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(c.failedAdd);
+    expect(screen.getByRole("button", { name: c.add })).toBeInTheDocument();
+    expect(screen.queryByTestId("want-stepper")).toBeNull();
+  });
+
+  it("Remove shows the Add button at the press, and a refusal brings the line back", async () => {
     let answer: (v: unknown) => void = () => {};
     remove.mockReturnValue(new Promise((r) => { answer = r; }));
     mount(2);
     fireEvent.click(screen.getByRole("button", { name: c.remove }));
+    expect(screen.getByRole("button", { name: c.add })).toBeInTheDocument();
+    await act(async () => { answer({ ok: false, reason: "invalid" }); });
+    expect(await screen.findByRole("alert")).toHaveTextContent(c.failedSet);
+    expect(screen.getByTestId("want-stepper")).toBeInTheDocument();
+  });
+
+  it("a refused step goes back to what the last saved step said, not to the first render", async () => {
+    let answerFirst: (v: unknown) => void = () => {};
+    set.mockReturnValueOnce(new Promise((r) => { answerFirst = r; }));
+    set.mockResolvedValueOnce({ ok: false, reason: "invalid" });
+    mount(2, 1);
     fireEvent.click(screen.getByRole("button", { name: c.more }));
-    expect(set).not.toHaveBeenCalled();
-    await act(async () => { answer({ ok: true, status: "removed", have: 1 }); });
-    expect(await screen.findByRole("button", { name: c.add })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
+    expect(set).toHaveBeenCalledTimes(1);
+    await act(async () => { answerFirst(wanted(3, 1)); });
+    expect(await screen.findByRole("alert")).toHaveTextContent(c.failedSet);
+    expect(set).toHaveBeenNthCalledWith(2, CARD, 4);
+    expect(screen.getByTestId("want-stepper")).toHaveTextContent("3");
   });
 });
 
@@ -268,7 +269,7 @@ describe("a refreshed snapshot", () => {
     fireEvent.click(screen.getByRole("button", { name: c.more }));
     rerender(view(2, 1));
     rerender(view(5, 1));
-    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("2");
+    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("3");
     await act(async () => { answer(wanted(3, 1)); });
     expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("3");
   });
@@ -282,40 +283,15 @@ describe("a refreshed snapshot", () => {
   });
 });
 
-describe("a press shows it is pending on the same frame", () => {
-  it("marks the stepper busy as soon as a step is pressed, and clears it when the answer lands", async () => {
-    let answer!: (v: unknown) => void;
-    set.mockReturnValue(new Promise((r) => { answer = r; }));
+describe("a light press never dims", () => {
+  it("draws no busy state or dimming on the stepper, Add or Remove while a write is out", async () => {
+    set.mockReturnValue(new Promise(() => {}));
     mount(2, 1);
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
     const stepper = screen.getByTestId("want-stepper").parentElement!;
     expect(stepper).not.toHaveAttribute("aria-busy");
-    fireEvent.click(screen.getByRole("button", { name: c.more }));
-    expect(stepper).toHaveAttribute("aria-busy", "true");
-    expect(stepper.className).toContain("opacity-60");
-    await act(async () => answer(wanted(3, 1)));
-    expect(stepper).not.toHaveAttribute("aria-busy");
-  });
-
-  it("marks the Add button busy while its write is out", async () => {
-    let answer!: (v: unknown) => void;
-    add.mockReturnValue(new Promise((r) => { answer = r; }));
-    mount(null);
-    const button = screen.getByRole("button", { name: c.add });
-    fireEvent.click(button);
-    expect(button).toHaveAttribute("aria-busy", "true");
-    await act(async () => answer({ ok: false, reason: "invalid" }));
-    expect(button).not.toHaveAttribute("aria-busy");
-  });
-
-  it("marks Remove busy while its write is out", async () => {
-    let answer!: (v: unknown) => void;
-    remove.mockReturnValue(new Promise((r) => { answer = r; }));
-    mount(2);
-    const button = screen.getByRole("button", { name: c.remove });
-    fireEvent.click(button);
-    expect(button).toHaveAttribute("aria-busy", "true");
-    await act(async () => answer({ ok: false, reason: "invalid" }));
-    expect(button).not.toHaveAttribute("aria-busy");
+    expect(stepper.className).not.toContain("opacity-60");
+    expect(screen.getByRole("button", { name: c.remove })).not.toHaveAttribute("aria-busy");
   });
 });
 
@@ -328,7 +304,7 @@ describe("a refresh that lands during a write", () => {
     const { rerender } = render(view(2, 1));
     fireEvent.click(screen.getByRole("button", { name: c.more }));
     rerender(view(5, 1));
-    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("2");
+    expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("3");
     await act(async () => answer({ ok: false, reason: "invalid" }));
     expect(screen.getByRole("status", { name: c.want })).toHaveTextContent("5");
     set.mockResolvedValueOnce(wanted(6, 1));
@@ -383,6 +359,18 @@ describe("Printing line (wishlist printing)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Want STA 10, Counterspell from Strixhaven Mystical Archive$/ }));
     await waitFor(() => expect(choosePrinting).toHaveBeenCalledWith(CARD, "b"));
     await waitFor(() => expect(onWantedChange).toHaveBeenCalledWith("b", true));
+  });
+
+  it("a refused printing goes back even when a later step answers last", async () => {
+    let refuse: (v: unknown) => void = () => {};
+    choosePrinting.mockReturnValue(new Promise((r) => { refuse = r; }));
+    set.mockResolvedValue({ ok: true, status: "wanted", want: 2, have: 0 });
+    const onWantedChange = mountLine(view());
+    fireEvent.click(screen.getByRole("button", { name: /^Want STA 10, Counterspell from Strixhaven Mystical Archive$/ }));
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
+    await act(async () => { refuse({ ok: false, reason: "invalid" }); });
+    await waitFor(() => expect(set).toHaveBeenCalledWith(CARD, 2));
+    await waitFor(() => expect(onWantedChange).toHaveBeenLastCalledWith(null));
   });
 
   it("shows the sold-out note and goes back to any printing", async () => {

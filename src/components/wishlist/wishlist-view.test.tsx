@@ -391,6 +391,13 @@ describe("cart on your wishlist", () => {
     expect(m.refresh).toHaveBeenCalled();
   });
 
+  it("Add them draws its answer at the press: the strip is gone before the write answers", () => {
+    m.accept.mockReturnValue(new Promise(() => {}));
+    view({ offer: 3 });
+    fireEvent.click(screen.getByRole("button", { name: wishlistCopy.page.offer.add }));
+    expect(offer()).toBeNull();
+  });
+
   it("a failed Add them keeps the offer and says so", async () => {
     m.accept.mockRejectedValue(new Error("down"));
     view({ offer: 3 });

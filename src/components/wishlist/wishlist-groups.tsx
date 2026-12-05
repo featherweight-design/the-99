@@ -2,7 +2,7 @@
 // Cart on your wishlist (handoff `design_handoff_the99_cart_wishlist`): the tab's one-time offer (W1, call 2) and, while
 // the sync is on, the tab split by source into deck boxes (W2, call 3).
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { wishlistCopy } from "../../lib/copy/wishlist";
 import { Bookmark } from "../card-search/search-row";
 import { ArrivalDismiss } from "../decks/arrival-strip";
@@ -60,20 +60,19 @@ export function groupTiles(
  */
 export function CartOffer({ cards, onAdded, onFailure }: { cards: number; onAdded: () => void; onFailure: (what: "add" | "dismiss") => void }) {
   const [gone, setGone] = useState(false);
-  const [pending, start] = useTransition();
   if (gone) return null;
 
-  function add() {
-    start(async () => {
-      try {
-        await acceptWishlistOfferAction();
-        setGone(true);
-        onAdded();
-      } catch (error) {
-        captureClientError("wishlist.offer-accept", error);
-        onFailure("add");
-      }
-    });
+  // Like Not now, the strip leaves at the press and the write runs behind it; a refusal brings it back under the failure toast.
+  async function add() {
+    setGone(true);
+    try {
+      await acceptWishlistOfferAction();
+      onAdded();
+    } catch (error) {
+      captureClientError("wishlist.offer-accept", error);
+      setGone(false);
+      onFailure("add");
+    }
   }
 
   // The strip leaves at the press; a refused write brings it back under the failure toast, never silently.
@@ -100,9 +99,8 @@ export function CartOffer({ cards, onAdded, onFailure }: { cards: number; onAdde
           <span className="text-[color:var(--fg-muted)]">{copy.offer.body}</span>
         </p>
         <GhostButton
-          onClick={add}
-          disabled={pending}
-          className="mt-[12px] h-[44px] min-h-0 flex-none rounded-[9px] px-[18px] text-[13.5px] font-semibold disabled:opacity-50 md:mt-0 md:h-[36px]"
+          onClick={() => void add()}
+          className="mt-[12px] h-[44px] min-h-0 flex-none rounded-[9px] px-[18px] text-[13.5px] font-semibold md:mt-0 md:h-[36px]"
         >
           {copy.offer.add}
         </GhostButton>

@@ -149,10 +149,10 @@ export function PrintingsPanel({
  * screen. Drawn only for a card on the wishlist. `Wanted: any printing` or `Wanted: SLD 2125`; another printing on screen
  * offers `Want STA 10`, and the wanted one on screen offers `Any printing` back.
  */
-export function PanelWishlistFoot({ view, busy, onChoose }: { view: WishlistPrintingView; busy: boolean; onChoose: (printingId: string | null) => void }) {
+export function PanelWishlistFoot({ view, onChoose }: { view: WishlistPrintingView; onChoose: (printingId: string | null) => void }) {
   const copy = wishlistPrintingCopy;
   const { wanted, preview } = view;
-  const press = "flex h-[44px] flex-none cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)]" + (busy ? " opacity-60 cursor-progress" : "");
+  const press = "flex h-[44px] flex-none cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)]";
   return (
     <div
       data-testid="panel-wishlist-foot"
@@ -166,7 +166,6 @@ export function PanelWishlistFoot({ view, busy, onChoose }: { view: WishlistPrin
       {preview ? (
         <button
           type="button"
-          aria-busy={busy || undefined}
           aria-label={copy.box.wantAria(preview.setCode.toUpperCase(), preview.collectorNumber, preview.setName, view.cardName)}
           onClick={() => onChoose(preview.id)}
           className={press}
@@ -174,7 +173,7 @@ export function PanelWishlistFoot({ view, busy, onChoose }: { view: WishlistPrin
           {copy.box.want(preview.setCode.toUpperCase(), preview.collectorNumber)}
         </button>
       ) : wanted ? (
-        <button type="button" aria-busy={busy || undefined} onClick={() => onChoose(null)} className={press}>
+        <button type="button" onClick={() => onChoose(null)} className={press}>
           {copy.box.any}
         </button>
       ) : null}

@@ -61,7 +61,6 @@ export function WishlistSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   // Rows whose Add press just turned into the stepper: theirs takes focus as it draws.
   const [fresh, setFresh] = useState<Set<string>>(new Set());
-  const [adding, setAdding] = useState<string | null>(null);
   const ticket = useRef(0);
   const trimmed = query.trim();
 
@@ -124,25 +123,45 @@ export function WishlistSearch({
 
   // The press that started an Add hands focus to the stepper that replaces it, and only while it still holds focus when
   // the write lands: a reader who typed on, closed the panel or moved anywhere else keeps their focus.
+  // The stepper that took focus at a press is gone when the write did not stand, so a later one for the row starts unclaimed.
+  const dropFresh = (id: string) =>
+    setFresh((prev) => {
+      if (!prev.has(id)) return prev;
+      const rest = new Set(prev);
+      rest.delete(id);
+      return rest;
+    });
   async function add(r: WishlistSearchResult, press: HTMLButtonElement) {
-    if (adding === r.oracleId || wantOf(r) !== null) return;
-    setAdding(r.oracleId);
+    const id = r.oracleId;
+    if (wantOf(r) !== null) return;
+    // The stepper shows at the press (one more than the collection holds, as the server will answer) and the write runs
+    // behind it; a refusal, or an answer that the collection already reaches the want, takes it away again.
+    const seq = (seqs.current.get(id) ?? 0) + 1;
+    seqs.current.set(id, seq);
+    setPending((prev) => new Map(prev).set(id, { seq, want: ownedOf(r) + 1 }));
+    if (document.activeElement === press) setFresh((prev) => new Set(prev).add(id));
     try {
-      const out = await addToWishlistAction(r.oracleId);
+      const out = await addToWishlistAction(id);
       if (!out.ok) throw new Error(out.reason);
-      heard(r.oracleId, out.have);
-      // `held`: the collection already reaches the want, so no line stands and the press stays as it was.
+      heard(id, out.have);
       if (out.status === "wanted") {
         captureEngagement("wishlist_added", {});
-        if (document.activeElement === press) setFresh((prev) => new Set(prev).add(r.oracleId));
-        confirm(r.oracleId, out.want);
+        confirm(id, out.want);
         onWant({ card: r, want: out.want, have: out.have });
+      } else {
+        dropFresh(id);
       }
     } catch (e) {
       captureClientError("wishlist.add", e);
+      dropFresh(id);
       onFailure("add");
     } finally {
-      setAdding(null);
+      setPending((prev) => {
+        if (prev.get(id)?.seq !== seq) return prev;
+        const rest = new Map(prev);
+        rest.delete(id);
+        return rest;
+      });
     }
   }
 
@@ -254,7 +273,6 @@ export function WishlistSearch({
                         onClick={(e) => void add(r, e.currentTarget)}
                         aria-label={copy.page.search.add}
                         aria-describedby={`${listId}-${i}`}
-                        aria-busy={adding === r.oracleId || undefined}
                         className="flex h-[44px] md:h-[36px] flex-none cursor-pointer items-center gap-[7px] rounded-[8px] border border-solid border-[color:var(--accent)] bg-transparent px-[13px] text-[13px] font-semibold text-[color:var(--accent-text)]"
                       >
                         <BookmarkIcon />

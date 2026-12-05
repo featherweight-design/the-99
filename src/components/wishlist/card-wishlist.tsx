@@ -9,10 +9,8 @@
 // list (R3 G5), so there is no collected state here: a want the collection reaches simply stops being a line.
 //
 // The caller (the modal) hands the card's want as it read it; every write goes through the PR 3 actions, which decide
-// the reader's switch again. Writes run ONE AT A TIME and the line shows what the server answered: a press made while a
-// write is out is ignored, and a failed one leaves the line as it was, with the toast. (Steps were once optimistic, with
-// a ticket and a rollback; three review rounds went to the ways two overlapping writes can answer, so there is only ever
-// one.)
+// the reader's switch again. A press shows its anticipated success at once and the write runs behind it, one at a time and
+// in press order; only the last answer draws, and a refusal rolls back to what the server last said, with the toast.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useRef, useState } from "react";
@@ -77,9 +75,10 @@ export function CardWishlist({
   const toasts = useRef(0);
   const fail = (text: string) => setToast({ id: ++toasts.current, text });
 
-  // One write at a time: the ref refuses a second press at once, the state tells a render whether a write is out.
-  const writing = useRef(false);
+  // Whether a write is out: a refreshed snapshot waits for it (below). It draws nothing: a press has already shown its state.
   const [busy, setBusy] = useState(false);
+  // What the server last said about this card: where a refused write falls back to.
+  const confirmed = useRef({ want: initial, have: owned, printing: printingView?.wanted?.id ?? null });
   // The provider paints a cached card and then refreshes it under the same key, so the props can move after mount. A
   // refreshed snapshot is adopted while no write is out; one that lands during a write is held, and applied when the
   // write ends without an answer to draw (a refusal or an exception). A write that succeeds answers for itself.
@@ -100,6 +99,21 @@ export function CardWishlist({
     setHave(held.owned);
   }
 
+  // A snapshot the server just drew (adopted, or held and applied) is what a refused write falls back to.
+  // Each snapshot is applied once, so a write that answered after it (and so knows better) is not undone when busy ends.
+  // One that landed during a write that then answered is older than the answer: it is dropped, not applied over it (a held
+  // snapshot is applied to the drawn line only when the writes end without an answer; the confirmed line follows the same rule).
+  const appliedSnap = useRef<typeof snap | null>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (busy) return;
+    const skip = answered.current;
+    answered.current = false;
+    if (appliedSnap.current === snap) return;
+    appliedSnap.current = snap;
+    if (!skip) confirmed.current = { ...confirmed.current, want: snap.want, have: snap.owned };
+  }, [snap, busy]);
+
   // When the line goes (Remove, or a write answering that the collection now holds the want) while the stepper held focus, the
   // button that replaces it takes focus; focus anywhere else stays where it is.
   const listed = useRef(initial !== null);
@@ -109,53 +123,86 @@ export function CardWishlist({
     if (was && want === null && document.activeElement === document.body) addRef.current?.focus();
   }, [want]);
 
-  async function write(run: () => Promise<WantOutcome>, failure: string, after?: () => void) {
-    if (writing.current) return;
-    writing.current = true;
+  // Every press shows its anticipated success at once and the write runs behind it. Writes run one after another (a press
+  // made while one is out shows its own state and waits its turn), and only the LAST answer draws: an earlier one settles the
+  // confirmed line, so a refusal rolls back to what the server last said, never to a state no write saved.
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const queued = useRef(0);
+  const printingPress = useRef(0);
+  function write(
+    shown: { want?: number | null; printing?: string | null },
+    run: () => Promise<WantOutcome>,
+    failure: string,
+    after?: () => void,
+  ) {
+    if (shown.want !== undefined) setWant(shown.want);
+    const press = shown.printing !== undefined ? ++printingPress.current : 0;
+    if (shown.printing !== undefined) onWantedChange?.(shown.printing, true);
+    queued.current += 1;
     setBusy(true);
-    try {
-      const out = await run();
-      if (!out.ok) return fail(failure);
-      setHave(out.have);
-      // `held`: the collection already holds what was wanted, so no line stands.
-      setWant(out.status === "wanted" ? out.want : null);
-      setHeld(null);
-      // A line that stands keeps its printing unless this write chose one; a line that is gone names none.
-      if (out.status !== "wanted") onWantedChange?.(null);
-      else after?.();
-      onWrite();
-    } catch (e) {
-      captureClientError("wishlist.card-write", e);
+    const settle = async () => {
+      let out: WantOutcome | null = null;
+      try {
+        out = await run();
+      } catch (e) {
+        captureClientError("wishlist.card-write", e);
+      }
+      queued.current -= 1;
+      const last = queued.current === 0;
+      if (last) setBusy(false);
+      if (out?.ok) {
+        // `held`: the collection already holds what was wanted, so no line stands.
+        const line = out.status === "wanted" ? out.want : null;
+        if (line === null) setArrived(false);
+        // A line that stands keeps its printing unless this write chose one; a line that is gone names none.
+        confirmed.current = { want: line, have: out.have, printing: line === null ? null : shown.printing !== undefined ? shown.printing : confirmed.current.printing };
+        if (last) {
+          answered.current = true;
+          setHeld(null);
+          setHave(out.have);
+          setWant(line);
+          if (line === null) onWantedChange?.(null);
+          else after?.();
+        }
+        onWrite();
+        return;
+      }
       fail(failure);
-    } finally {
-      writing.current = false;
-      setBusy(false);
-    }
+      // The stepper that took focus at the press is gone, so a later one is not claimed by it.
+      setArrived(false);
+      // A refused printing goes back unless a later press has since drawn its own.
+      if (shown.printing !== undefined && press === printingPress.current) onWantedChange?.(confirmed.current.printing);
+      if (last) {
+        setWant(confirmed.current.want);
+        setHave(confirmed.current.have);
+      }
+    };
+    // The first press starts its write in the press itself; one made while another is out waits its turn.
+    chain.current = queued.current === 1 ? settle() : chain.current.then(settle);
   }
 
-  const add = () =>
-    write(async () => {
+  // The stepper is drawn at the press, so a press that holds focus hands it over there and then; one made without focus never takes it.
+  const add = () => {
+    setArrived(document.activeElement === addRef.current);
+    write({ want: have + 1 }, async () => {
       const out = await addToWishlistAction(oracleId);
       if (out.ok && out.status === "wanted") captureEngagement("wishlist_added", {});
-      if (out.ok && out.status === "wanted" && document.activeElement === addRef.current) setArrived(true);
       return out;
     }, copy.failedAdd);
-  const step = (next: number) => write(() => setWishlistWantAction(oracleId, next), copy.failedSet);
+  };
+  const step = (next: number) => write({ want: next }, () => setWishlistWantAction(oracleId, next), copy.failedSet);
   // A removal answers with no count: it reads as the collection holding what was wanted, so no line stands, and
   // `have` is what the line already showed.
   const remove = () =>
-    write(async () => {
+    write({ want: null, printing: null }, async () => {
       const out = await removeFromWishlistAction(oracleId);
       return out.ok ? { ok: true as const, status: "held" as const, want: 0, have } : out;
     }, copy.failedSet);
 
   // Wanting a printing (or going back to any) is the same write the Want press makes: it never touches the collection's pick.
   const choose = (id: string | null) =>
-    write(() => setWishlistPrintingAction(oracleId, id), wishlistPrintingCopy.failed, () => onWantedChange?.(id, true));
+    write({ printing: id }, () => setWishlistPrintingAction(oracleId, id), wishlistPrintingCopy.failed);
 
-  // A press shows its pending state on the same frame: the control that was pressed (and the count) go busy and dim,
-  // and a press made meanwhile is ignored where the reader can see why. Never a spinner over the section.
-  const wait = busy ? " opacity-60 cursor-progress" : "";
   return (
     <section
       data-testid="card-wishlist"
@@ -169,7 +216,7 @@ export function CardWishlist({
           {want === null ? copy.section0 : copy.section}
         </div>
         {want === null ? null : (
-          <button type="button" aria-busy={busy || undefined} onClick={() => void remove()} className={RECEIPT_LINK_CLASS + wait}>
+          <button type="button" onClick={() => void remove()} className={RECEIPT_LINK_CLASS}>
             {copy.remove}
           </button>
         )}
@@ -179,9 +226,8 @@ export function CardWishlist({
           ref={addButtonRef}
           aria-describedby={wishMoment["aria-describedby"]}
           type="button"
-          aria-busy={busy || undefined}
           onClick={() => void add()}
-          className={"mt-[10px] flex h-[44px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[13.5px] font-medium text-[color:var(--fg)] md:h-[34px] md:w-auto md:px-[14px] md:pointer-coarse:h-[44px]" + wait}
+          className={"mt-[10px] flex h-[44px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[13.5px] font-medium text-[color:var(--fg)] md:h-[34px] md:w-auto md:px-[14px] md:pointer-coarse:h-[44px]"}
         >
           <Bookmark filled={false} />
           {copy.add}
@@ -189,7 +235,7 @@ export function CardWishlist({
       ) : (
         <div className="mt-[8px] flex items-center gap-[10px] text-[13px]" style={{ color: "var(--fg-body)" }}>
           <span>{copy.want}</span>
-          <span aria-busy={busy || undefined} className={"inline-flex" + wait}>
+          <span className="inline-flex">
             <WantStepper
               value={want}
               // The want is copies in ALL, so one more than the collection holds is the least a line can want: a
@@ -206,7 +252,7 @@ export function CardWishlist({
         </div>
       )}
       {want !== null && printingView && printingView.count >= 2 ? (
-        <PrintingLine view={printingView} wait={wait} busy={busy} onChoose={(id) => void choose(id)} store={store} />
+        <PrintingLine view={printingView} onChoose={(id) => void choose(id)} store={store} />
       ) : null}
       <SocialToast toast={toast} onDone={() => setToast(null)} />
     </section>
@@ -218,11 +264,9 @@ export function CardWishlist({
  * for a card with two or more printings. The wanted printing is the line's `SLD 2125 · $24.50` with its thumb; the
  * press offers the printing on screen when it is another one, and `Any printing` goes back.
  */
-function PrintingLine({ view, wait, busy, onChoose, store }: {
+function PrintingLine({ view, onChoose, store }: {
   view: WishlistPrintingView;
   store: StoreInfo;
-  wait: string;
-  busy: boolean;
   onChoose: (printingId: string | null) => void;
 }) {
   const copy = wishlistPrintingCopy;
@@ -230,16 +274,15 @@ function PrintingLine({ view, wait, busy, onChoose, store }: {
   const wantPress = preview ? (
     <button
       type="button"
-      aria-busy={busy || undefined}
       aria-label={copy.box.wantAria(preview.setCode.toUpperCase(), preview.collectorNumber, preview.setName, view.cardName)}
       onClick={() => onChoose(preview.id)}
-      className={"flex h-[32px] cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)] pointer-coarse:h-[44px]" + wait}
+      className={"flex h-[32px] cursor-pointer items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[12px] text-[12.5px] font-medium text-[color:var(--fg)] pointer-coarse:h-[44px]"}
     >
       {copy.box.want(preview.setCode.toUpperCase(), preview.collectorNumber)}
     </button>
   ) : null;
   const anyLink = (
-    <button type="button" aria-busy={busy || undefined} onClick={() => onChoose(null)} className={RECEIPT_LINK_CLASS + wait}>
+    <button type="button" onClick={() => onChoose(null)} className={RECEIPT_LINK_CLASS}>
       {copy.box.any}
     </button>
   );

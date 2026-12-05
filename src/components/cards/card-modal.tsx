@@ -542,27 +542,39 @@ export function CardModal({
     const p = id === null ? undefined : [...card.printings, ...(card.otherPrintings ?? [])].find((x) => x.scryfallId === id);
     setAnnouncement(p ? wishlistPrintingCopy.announce(p.setCode.toUpperCase(), p.collectorNumber) : wishlistPrintingCopy.announceAny);
   };
-  // The panel foot's own write (the box keeps its own): one at a time, the same action, and the box and strip follow `wantedId`.
-  const [footBusy, setFootBusy] = useState(false);
-  const footWriting = useRef(false);
-  const chooseFromFoot = async (id: string | null) => {
-    if (footWriting.current) return;
-    footWriting.current = true;
-    setFootBusy(true);
-    try {
-      const out = await setWishlistPrintingAction(card.oracleId, id);
-      if (!out.ok) return setAnnouncement(wishlistPrintingCopy.failed);
-      if (out.status === "wanted") onWantedChange(id, true);
-      else onWantedChange(null);
+  // The panel foot's own write (the box keeps its own): each pick shows at the press and the same action runs behind it. Picks
+  // run one after another; a refusal puts back what the server last said (unless a later pick has since drawn its own) and says
+  // so. The box and strip follow `wantedId`.
+  const footChain = useRef<Promise<void>>(Promise.resolve());
+  const footQueued = useRef(0);
+  const footPress = useRef(0);
+  const footConfirmed = useRef<string | null>(null);
+  const chooseFromFoot = (id: string | null) => {
+    if (footQueued.current === 0) footConfirmed.current = wantedId;
+    footQueued.current += 1;
+    const press = ++footPress.current;
+    onWantedChange(id, true);
+    const settle = async () => {
+      let out: Awaited<ReturnType<typeof setWishlistPrintingAction>> | null = null;
+      try {
+        out = await setWishlistPrintingAction(card.oracleId, id);
+      } catch (e) {
+        captureClientError("cards.wishlist-printing", e);
+      }
+      footQueued.current -= 1;
+      if (!out?.ok) {
+        if (press === footPress.current) onWantedChange(footConfirmed.current);
+        setAnnouncement(wishlistPrintingCopy.failed);
+        return;
+      }
+      // The line is gone when the collection already holds the want: no printing stands.
+      const gone = out.status !== "wanted";
+      footConfirmed.current = gone ? null : id;
+      if (gone && press === footPress.current) onWantedChange(null);
       onProxyWrite?.();
       onWishlistWrite?.();
-    } catch (e) {
-      captureClientError("cards.wishlist-printing", e);
-      setAnnouncement(wishlistPrintingCopy.failed);
-    } finally {
-      footWriting.current = false;
-      setFootBusy(false);
-    }
+    };
+    footChain.current = footQueued.current === 1 ? settle() : footChain.current.then(settle);
   };
   const onlyPrinting = browsePrintings && card.kind !== "token" && !deckScope && card.quantity === 0 && card.printings.length === 1;
   // An owned card from search: the catalog printings it holds none of, listed after the reader's own and previewed alike.
@@ -1106,7 +1118,7 @@ export function CardModal({
     ? wishlistPrintingView({ cardName: card.name, printings: [...card.printings, ...others], wantedId, previewId, prices: card.prices })
     : null;
   const panelFoot = footView && footView.count >= 2
-    ? <PanelWishlistFoot view={footView} busy={footBusy} onChoose={(id) => void chooseFromFoot(id)} />
+    ? <PanelWishlistFoot view={footView} onChoose={chooseFromFoot} />
     : null;
   const strip = hasStrip
     ? (paddles: boolean) => (

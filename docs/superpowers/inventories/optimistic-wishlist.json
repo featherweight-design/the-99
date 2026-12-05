@@ -1,0 +1,25 @@
+{
+  "feature": "Optimistic wishlist presses",
+  "note": "Restores the optimistic-press tenet on drawn controls: no new visual state, the dimming is gone. Rows show the surfaces the presses live on at rest; the presses themselves (state at the press, rollback plus toast, nothing dimmed) are proven by `pnpm probe:optimistic-wishlist`.",
+  "out": "contact-sheets/optimistic-wishlist",
+  "rows": [
+    {
+      "id": "wishlist",
+      "label": "/collection/wishlist, the list and the Cart offer at rest",
+      "view": "src/components/wishlist/wishlist-groups.tsx",
+      "steps": [
+        { "goto": "/collection/wishlist", "wait": "input[placeholder^='Add a card']", "settle": 1200 }
+      ]
+    },
+    {
+      "id": "wishlist-search",
+      "label": "/collection/wishlist, search results with their Add buttons",
+      "view": "src/components/wishlist/wishlist-search.tsx",
+      "steps": [
+        { "goto": "/collection/wishlist", "wait": "input[placeholder^='Add a card']", "settle": 1200 },
+        { "fill": "input[placeholder^='Add a card']", "text": "Counterspell" },
+        { "wait": "[data-testid=wishlist-results]", "settle": 1500 }
+      ]
+    }
+  ]
+}
