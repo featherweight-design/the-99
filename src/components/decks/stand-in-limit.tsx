@@ -56,14 +56,23 @@ export function StandInLimit({
     onClose?.();
   };
 
-  const save = (cents: number | null) =>
+  const save = (cents: number | null) => {
+    // The editor closes at once, outside the transition: state set inside an async action waits for the action to end.
+    stopEditing();
     startTransition(async () => {
+      // The figure and the over-count read the context, so every surface draws the new limit now.
+      tools.setLimitOptimistic(cents);
       const { ok } = await setShoppingLimitAction(tools.deckId, cents);
-      if (ok) {
-        stopEditing();
-        setAnnouncement(copy.announce.limitSaved(formatLimit(cents ?? DEFAULT_LIMIT_CENTS)));
+      if (ok) setAnnouncement(copy.announce.limitSaved(formatLimit(cents ?? DEFAULT_LIMIT_CENTS)));
+      // A refused save drops the figure back by itself and the editor comes back. The own-editor line keeps what was
+      // typed; the box's cell remounts the editor, which reads the stored limit.
+      else {
+        if (countInBox) onClose?.();
+        else setEditing(true);
+        setDraft(cents === null ? null : String(cents / 100));
       }
     });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
