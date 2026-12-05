@@ -1,0 +1,130 @@
+diff --git a/src/components/decks/precons/precon-overview.tsx b/src/components/decks/precons/precon-overview.tsx
+index 971ef34..be35032 100644
+--- a/src/components/decks/precons/precon-overview.tsx
++++ b/src/components/decks/precons/precon-overview.tsx
+@@ -17,11 +17,14 @@ import { ARROW_CLASS } from "../../ui/chevron";
+  * `View full overview →`, which opens the shipped Overview modal read only. No credit, no write press and
+  * no state but present: the page draws nothing at all for a precon with no Overview yet.
+  */
+-export function PreconOverview({ overview, preconName, commanderId = null, listArt }: {
++export function PreconOverview({ overview, preconName, commanderId = null, commanderArt = null, listArt }: {
+   overview: PreconOverviewData;
+   preconName: string;
+   /** The precon's face commander (the first of its commanders), drawn beside the Overview in the stages shape. */
+   commanderId?: string | null;
++  /** D5: the head band's art: the first head commander whose shown printing has an art crop (the box's printing, never the
++   *  reader's copy); null draws the head without a band. */
++  commanderArt?: string | null;
+   /** The precon's own cards' art, by oracle id: it wins over the catalog's for a card both cover. */
+   listArt: ReadonlyMap<string, { name: string; imageUri: string | null }>;
+ }) {
+@@ -64,6 +67,7 @@ export function PreconOverview({ overview, preconName, commanderId = null, listA
+           content={content}
+           contractVersion={overview.contractVersion}
+           commanderId={commanderId}
++          commanderArt={commanderArt}
+           art={art}
+           evidenceNames={overview.evidenceNames}
+           onClose={() => setOpen(false)}
+diff --git a/src/components/decks/synopsis-body.tsx b/src/components/decks/synopsis-body.tsx
+index cb2cdd9..16ae72d 100644
+--- a/src/components/decks/synopsis-body.tsx
++++ b/src/components/decks/synopsis-body.tsx
+@@ -121,10 +121,13 @@ export function VersionSynopsisModal({
+   content,
+   contractVersion,
+   commanderId,
++  commanderArt = null,
+   art,
+   evidenceNames,
+   onClose,
+ }: {
++  /** D5: the version's own commander's art crop (the one it was committed with), drawn as the Overview modal's head band. */
++  commanderArt?: string | null;
+   versionNumber: number;
+   committedAt: Date;
+   content: CheckedSynopsis;
+@@ -141,14 +144,14 @@ export function VersionSynopsisModal({
+   return (
+     <ModalChrome
+       title={synopsisCopy.modal.title}
+-      // Desktop only in the header, as the draft's sheet: the phone's 43px header holds the title.
+-      aside={<span className="hidden md:inline">{aside}</span>}
++      // D5: the Overview modal's head (8.5) at both widths: the version and its commit as the kicker.
++      eyebrow={aside}
+       closeLabel={synopsisCopy.modal.close}
+       onClose={onClose}
+       width={700}
+     >
+       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
+-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
++        {commanderArt ? <ArtBand src={commanderArt} /> : null}
+         <p data-testid="synopsis-version-record" className="m-0 border-b border-b-[color:var(--border)] border-[var(--border)] pb-[14px] text-[12.5px] leading-[1.55] text-[var(--fg-muted)]">
+           {synopsisCopy.version.record(versionNumber)}
+         </p>
+@@ -169,11 +172,14 @@ export function PreconSynopsisModal({
+   content,
+   contractVersion,
+   commanderId,
++  commanderArt = null,
+   art,
+   evidenceNames,
+   onClose,
+   footer = null,
+ }: {
++  /** D5: the box's face commander's art crop, from the precon's own printing (ownership plays no part). */
++  commanderArt?: string | null;
+   preconName: string;
+   content: CheckedSynopsis;
+   /** The contract the row was written at, which picks the stages shape (13 and later). */
+@@ -190,14 +196,14 @@ export function PreconSynopsisModal({
+   return (
+     <ModalChrome
+       title={synopsisCopy.modal.title}
+-      // Desktop only in the header, as the draft's sheet: the phone's 43px header holds the title.
+-      aside={<span className="hidden md:inline">{aside}</span>}
++      // D5: the Overview modal's head (8.5) at both widths: the precon as the kicker.
++      eyebrow={aside}
+       closeLabel={synopsisCopy.modal.close}
+       onClose={onClose}
+       width={700}
+     >
+       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
+-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
++        {commanderArt ? <ArtBand src={commanderArt} /> : null}
+         <SynopsisSections content={content} contractVersion={contractVersion} commanderId={commanderId} art={art} evidenceNames={evidenceNames} onRetry={null} busy={false} />
+         {footer}
+       </div>
+diff --git a/src/components/decks/synopsis-version.tsx b/src/components/decks/synopsis-version.tsx
+index 2656c1f..54b5c6a 100644
+--- a/src/components/decks/synopsis-version.tsx
++++ b/src/components/decks/synopsis-version.tsx
+@@ -10,7 +10,7 @@ import { HoverPreviewProvider } from "./hover-preview";
+ import type { FindingArt } from "./receipt-modal";
+ import { VersionSynopsisModal } from "./synopsis-body";
+ 
+-type Found = { versionNumber: number; committedAt: Date; content: CheckedSynopsis; contractVersion: number; commanderOracleId: string; art: Record<string, string | null>; evidenceNames: Record<string, string> };
++type Found = { versionNumber: number; committedAt: Date; content: CheckedSynopsis; contractVersion: number; commanderOracleId: string; /** D5 (engineering): the version's commander's art crop, read with the row. */ commanderArtCropUri: string | null; art: Record<string, string | null>; evidenceNames: Record<string, string> };
+ 
+ /**
+  * `Overview for this version →` (SYNOPSIS-modal.md §4, 6e): the entry to a version's overview, in
+@@ -73,6 +73,7 @@ export function VersionOverviewLink({ versionId }: { versionId: string }) {
+             content={found.content}
+             contractVersion={found.contractVersion}
+             commanderId={found.commanderOracleId}
++            commanderArt={found.commanderArtCropUri}
+             art={art}
+             evidenceNames={found.evidenceNames}
+             onClose={() => setOpen(false)}
+diff --git a/src/components/landing/precon-card.tsx b/src/components/landing/precon-card.tsx
+index 18fb623..01cd10f 100644
+--- a/src/components/landing/precon-card.tsx
++++ b/src/components/landing/precon-card.tsx
+@@ -68,6 +68,7 @@ export function PreconCard({ precon, n, className }: { precon: LandingPrecon; n:
+               content={precon.content}
+               contractVersion={precon.contractVersion}
+               commanderId={commander?.oracleId ?? null}
++              commanderArt={commander?.artCropUri ?? null}
+               art={findingArt}
+               evidenceNames={precon.evidenceNames}
+               onClose={() => {
