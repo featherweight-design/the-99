@@ -542,26 +542,30 @@ export function CardModal({
     const p = id === null ? undefined : [...card.printings, ...(card.otherPrintings ?? [])].find((x) => x.scryfallId === id);
     setAnnouncement(p ? wishlistPrintingCopy.announce(p.setCode.toUpperCase(), p.collectorNumber) : wishlistPrintingCopy.announceAny);
   };
-  // The panel foot's own write (the box keeps its own): one at a time, the same action, and the box and strip follow `wantedId`.
-  const [footBusy, setFootBusy] = useState(false);
+  // The panel foot's own write (the box keeps its own): the pick shows at the press and the same action runs behind it. One at
+  // a time; a refusal puts the printing back and says so. The box and strip follow `wantedId`.
   const footWriting = useRef(false);
   const chooseFromFoot = async (id: string | null) => {
     if (footWriting.current) return;
     footWriting.current = true;
-    setFootBusy(true);
+    const before = wantedId;
+    onWantedChange(id, true);
+    const rollBack = () => {
+      onWantedChange(before);
+      setAnnouncement(wishlistPrintingCopy.failed);
+    };
     try {
       const out = await setWishlistPrintingAction(card.oracleId, id);
-      if (!out.ok) return setAnnouncement(wishlistPrintingCopy.failed);
-      if (out.status === "wanted") onWantedChange(id, true);
-      else onWantedChange(null);
+      if (!out.ok) return rollBack();
+      // The line is gone when the collection already holds the want: no printing stands.
+      if (out.status !== "wanted") onWantedChange(null);
       onProxyWrite?.();
       onWishlistWrite?.();
     } catch (e) {
       captureClientError("cards.wishlist-printing", e);
-      setAnnouncement(wishlistPrintingCopy.failed);
+      rollBack();
     } finally {
       footWriting.current = false;
-      setFootBusy(false);
     }
   };
   const onlyPrinting = browsePrintings && card.kind !== "token" && !deckScope && card.quantity === 0 && card.printings.length === 1;
@@ -1106,7 +1110,7 @@ export function CardModal({
     ? wishlistPrintingView({ cardName: card.name, printings: [...card.printings, ...others], wantedId, previewId, prices: card.prices })
     : null;
   const panelFoot = footView && footView.count >= 2
-    ? <PanelWishlistFoot view={footView} busy={footBusy} onChoose={(id) => void chooseFromFoot(id)} />
+    ? <PanelWishlistFoot view={footView} onChoose={(id) => void chooseFromFoot(id)} />
     : null;
   const strip = hasStrip
     ? (paddles: boolean) => (
