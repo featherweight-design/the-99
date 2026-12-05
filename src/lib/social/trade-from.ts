@@ -2,7 +2,7 @@
  * Where a trade sheet opened from, carried to the friend's Spares tab by Open the trade (handoff
  * `design_handoff_the99_friend_trades`, FromDeck D4), so the friend head's way back names that place.
  *
- * The address's `from` is parsed against a closed set (`shopping`, `deck/<uuid>`) and anything else is ignored. Its text
+ * The address's `from` is parsed against a closed set (`shopping`, `deck/<uuid>`, `friend/<uuid>`, `wishlist/<uuid>`) and anything else is ignored. Its text
  * never reaches an href: a parsed origin is written back out from its parts, and the server checks a deck is the reader's
  * own before drawing it (`resolveTradeBack`). Client-safe: no database import.
  */
@@ -15,7 +15,9 @@ import { isUuid } from "../uuid";
 export const TRADE_PRESS_FRIENDS = 8;
 
 /** `friend`: another friend's Spares tab, whose spares sheet opened this trade (spare sheet decks R1, call 2). */
-export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string } | { kind: "friend"; publicId: string };
+export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string } | { kind: "friend"; publicId: string } | { kind: "wishlist"; publicId: string };
+
+/** `wishlist`: the same friend's Wishlist tab, whose Trade press (the call-out, or `You have this`) opened this trade. */
 
 /** The origin `raw` names, or null for anything outside the closed set. */
 export function parseTradeFrom(raw: unknown): TradeFrom | null {
@@ -24,6 +26,10 @@ export function parseTradeFrom(raw: unknown): TradeFrom | null {
     const publicId = raw.slice("friend/".length);
     return isUuid(publicId) ? { kind: "friend", publicId: publicId.toLowerCase() } : null;
   }
+  if (typeof raw === "string" && raw.startsWith("wishlist/")) {
+    const publicId = raw.slice("wishlist/".length);
+    return isUuid(publicId) ? { kind: "wishlist", publicId: publicId.toLowerCase() } : null;
+  }
   if (typeof raw !== "string" || !raw.startsWith("deck/")) return null;
   const id = raw.slice("deck/".length);
   return isUuid(id) ? { kind: "deck", deckId: id.toLowerCase() } : null;
@@ -31,7 +37,12 @@ export function parseTradeFrom(raw: unknown): TradeFrom | null {
 
 /** The `from` value for an origin, rebuilt from its parts. */
 export function tradeFromParam(from: TradeFrom): string {
-  return from.kind === "shopping" ? "shopping" : from.kind === "friend" ? `friend/${from.publicId}` : `deck/${from.deckId}`;
+  switch (from.kind) {
+    case "shopping": return "shopping";
+    case "friend": return `friend/${from.publicId}`;
+    case "wishlist": return `wishlist/${from.publicId}`;
+    case "deck": return `deck/${from.deckId}`;
+  }
 }
 
 /** The friend's Spares tab with `tradeId` open on landing, remembering where the sheet opened from. */
@@ -42,6 +53,10 @@ export function tradeHref(friendPublicId: string, tradeId: string, from: TradeFr
 
 /** Where the origin's back link goes: the deck page, or All shopping. */
 export function tradeFromHref(from: TradeFrom): string {
-  return from.kind === "shopping" ? "/decks/shopping"
-    : from.kind === "friend" ? `/friends/${encodeURIComponent(from.publicId)}/spares` : `/decks/${from.deckId}`;
+  switch (from.kind) {
+    case "shopping": return "/decks/shopping";
+    case "friend": return `/friends/${encodeURIComponent(from.publicId)}/spares`;
+    case "wishlist": return `/friends/${encodeURIComponent(from.publicId)}/wishlist`;
+    case "deck": return `/decks/${from.deckId}`;
+  }
 }

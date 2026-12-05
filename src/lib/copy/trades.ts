@@ -214,6 +214,8 @@ export const tradeCopy = {
     backAria: "Back to",
     /** The way back to another friend's Spares tab, whose spares sheet the trade opened from (spare sheet decks R1). */
     backTo: (friend: Name) => personText`${friend}’s spares`,
+    /** The way back to the same friend's Wishlist tab, whose Trade press opened the trade (wishlist trade). */
+    backToWishlist: (friend: Name) => personText`${friend}’s wishlist`,
   },
   /** Make it a trade, on the holder's Yes receipt. */
   askBack: "Make it a trade",

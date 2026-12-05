@@ -31,7 +31,7 @@ import { addableCopies } from "./spare-rules";
 import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
 import { loadDeckNeed } from "../decks/deck-need";
 import {
-  canAct, compareRows, confirmedBy, foldFromOf, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus,
+  canAct, compareRows, confirmedBy, foldFromOf, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus, TRADE_SIDE_MAX,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
 } from "./trade-rules";
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
@@ -546,6 +546,61 @@ export async function loadTradePresses(viewerId: string, friendPublicIds: readon
     };
   });
   return out;
+}
+
+/**
+ * The reader's live trades with one friend, one row per card the READER's side carries in the current round
+ * (`tradeMarksQuery` reads the friend's side): current friend only, not cleared by the reader, `traded` read too (the
+ * tick stays until I got it, as the marks do). Newest first, one page of rows (a friend holds few live trades, each
+ * side at most `TRADE_SIDE_MAX` cards).
+ */
+export function tradeYoursLiveQuery(viewerId: string, friendPublicId: string): SQL {
+  return sql`select ytr.id::text as id, ytr.status, ytr.created_at, ytc.oracle_id::text as oracle_id, yfp.public_id::text as public_id
+    from ${trades} ytr
+    join ${friendLinks} yfl on yfl.user_id = ${viewerId} and yfl.friend_user_id = ${otherParty("ytr", viewerId)}
+    join ${socialProfiles} yfp on yfp.user_id = yfl.friend_user_id
+    join ${tradeCards} ytc on ytc.trade_id = ytr.id and ytc.round = ytr.round
+      and ytc.side = (case when ytr.proposer_user_id = ${viewerId} then 'proposer' else 'recipient' end)
+    where ${isParty("ytr", viewerId)} and ytr.status in ('open', 'accepted', 'traded') and ${notCleared("ytr", viewerId)}
+      and yfp.public_id = ${friendPublicId}::uuid
+    order by ytr.created_at desc
+    limit ${YOURS_LIVE_ROWS}`;
+}
+
+/** The most card rows one friend's live trades list: `TRADE_SIDE_MAX` a side across the few trades two friends hold. */
+const YOURS_LIVE_ROWS = TRADE_SIDE_MAX * 10;
+
+/**
+ * What a friend's Wishlist tab needs to start a trade (wishlist trade W1, W2), read with the page: whether an offer of
+ * the reader's holds the cap (Q10), how many trades with this friend are live (the call-out's Trade hides while any is,
+ * as the Spares tab's does), and the reader's live trade with this friend that already carries each card on the
+ * READER's side, by oracle id (accepted before open). Null for anyone who is not a current friend.
+ */
+export type WishlistTradeFacts = { held: boolean; open: number; yoursLive: Readonly<Record<string, TradeMarkLine>> };
+
+export async function loadWishlistTrade(viewerId: string, friendPublicId: unknown, now = new Date()): Promise<WishlistTradeFacts | null> {
+  if (!isUuid(friendPublicId)) return null;
+  const id = friendPublicId.toLowerCase();
+  type CardRow = { id: string; status: TradeStatus; created_at: string | Date; oracle_id: string; public_id: string };
+  // Each read joins the friendship itself, so a stranger's id reads nothing; the friend check rides alongside, not before.
+  const [friend, rows, cardRows] = await Promise.all([
+    resolveFriend(viewerId, id),
+    db.execute<TradeRowCols & { public_id: string }>(tradePressQuery(viewerId, [id])).then((r) => r.rows),
+    db.execute<CardRow>(tradeYoursLiveQuery(viewerId, id)).then((r) => r.rows),
+  ]);
+  if (friend === null) return null;
+  const lines: TradeMarkLine[] = [];
+  for (const r of cardRows) {
+    const s = tradeStatus({ status: r.status, createdAt: new Date(r.created_at) }, now);
+    if (s !== "open" && s !== "accepted" && s !== "traded") continue;
+    lines.push({ oracleId: r.oracle_id, friendPublicId: r.public_id, tradeId: r.id, state: s === "open" ? "open" : "accepted" });
+  }
+  // Accepted first, then open (rows came newest first, so each state keeps that order); the first line per card wins.
+  const yoursLive: Record<string, TradeMarkLine> = {};
+  for (const l of [...lines.filter((t) => t.state === "accepted"), ...lines.filter((t) => t.state === "open")]) yoursLive[l.oracleId] ??= l;
+  const facts = rows.map(factsOf);
+  const open = facts.filter((f) => { const s = tradeStatus(f, now); return s === "open" || s === "accepted"; }).length;
+  return { held: offerHeld(facts, viewerId, now), open, yoursLive };
 }
 
 /**

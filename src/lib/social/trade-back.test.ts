@@ -54,6 +54,18 @@ describe("resolveTradeBack", () => {
     expect(requireDeck).not.toHaveBeenCalled();
   });
 
+  it("names the same friend's Wishlist tab, the name kept as a third-party name inside the copy", async () => {
+    const displayName = named("Colin");
+    vi.mocked(loadFriend).mockResolvedValue({ publicId: FRIEND, displayName } as never);
+    expect(await resolveTradeBack("v", `wishlist/${FRIEND}`)).toEqual({ href: `/friends/${FRIEND}/wishlist`, label: tradeCopy.from.backToWishlist(displayName) });
+    expect(loadFriend).toHaveBeenCalledWith("v", FRIEND);
+  });
+
+  it("draws the plain way back for a wishlist origin whose friend is gone", async () => {
+    vi.mocked(loadFriend).mockResolvedValue(null);
+    expect(await resolveTradeBack("v", `wishlist/${FRIEND}`)).toBeNull();
+  });
+
   it("draws the plain way back for someone who is not the reader's friend", async () => {
     vi.mocked(loadFriend).mockResolvedValue(null);
     expect(await resolveTradeBack("v", `friend/${FRIEND}`)).toBeNull();
