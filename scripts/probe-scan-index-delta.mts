@@ -22,7 +22,7 @@ import { spawnSync } from "node:child_process";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
-import { SCAN_FIGURE_SQL, publishScanIndex, publishScanIndexDelta, type ScanRows } from "./lib/scan-index";
+import { publishScanIndex, publishScanIndexDelta, type ScanRows } from "./lib/scan-index";
 import { EMBED_DIM, SCAN_MODEL, vectorLiteral } from "../src/lib/card-scan/match";
 
 neonConfig.webSocketConstructor = ws;
@@ -116,7 +116,7 @@ try {
   } finally {
     other.release();
   }
-  const figure = (await client.query(SCAN_FIGURE_SQL)).rows[0] as { rows: number };
+  const figure = (await client.query("select count(*)::int as rows from scan_index")).rows[0] as { rows: number };
   console.log(`finished at ${figure.rows} rows`);
 } finally {
   client.release();
