@@ -501,6 +501,7 @@
     "probe:maybe-box": "node scripts/probe-maybe-box.mjs",
     "probe:maybe-entry": "node scripts/probe-maybe-entry.mjs",
     "probe:tokens-group": "node scripts/probe-tokens-group.mjs",
+    "probe:tokens-optimistic": "node scripts/probe-tokens-optimistic.mjs",
     "probe:stats-press": "node scripts/probe-stats-press.mjs",
     "probe:card-view-radius": "node scripts/probe-card-view-radius.mjs",
     "probe:cuts-panel": "NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs tsx scripts/probe-cuts-panel.mts",
