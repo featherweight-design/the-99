@@ -63,7 +63,7 @@ for (const w of WIDTHS) {
       for (const a of document.querySelectorAll("a[href^='/']")) {
         const r = a.getBoundingClientRect();
         const h = a.getAttribute("href");
-        if (r.width > 20 && r.height > 10 && r.top > 0 && r.top < window.innerHeight && h !== "/collection") return { h, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        if (r.width > 20 && r.height > 10 && r.top > 0 && r.top < window.innerHeight && h !== "/collection" && !/[?#]/.test(h) && !h.startsWith("/api/")) return { h, x: r.x + r.width / 2, y: r.y + r.height / 2 };
       }
       return null;
     });

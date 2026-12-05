@@ -27,7 +27,11 @@ import {
 import { skewReloadHeld } from "../../lib/skew/hold";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
 
-/** When a skew reload was last started; this document is replaced by it within seconds, or the load failed. */
+/**
+ * When a skew reload was last started. The document is replaced by it within seconds; a load that never lands (aborted,
+ * offline) stops counting as in flight after RELOAD_INFLIGHT_MS. Keep that below SKEW_RELOAD_GAP_MS: a re-aim skips the
+ * loop guard because the reload it replaces already counted.
+ */
 let reloadStartedAt = 0;
 const RELOAD_INFLIGHT_MS = 30_000;
 
@@ -56,7 +60,7 @@ export function reloadForSkew(): boolean {
  * reader who navigates meanwhile is pulled back to that page when it lands. A new navigation to the current address
  * replaces the one in flight (the loop guard has already counted this reload, so it does not count again).
  */
-function retargetReload(): boolean {
+export function retargetReload(): boolean {
   if (Date.now() - reloadStartedAt > RELOAD_INFLIGHT_MS) return false;
   window.location.assign(window.location.pathname + window.location.search + window.location.hash);
   return true;
