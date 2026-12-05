@@ -28,7 +28,7 @@ describe("scrubEvent", () => {
     contexts: { nextjs: { request_path: "/friend/tok_SECRET?q=private", router_kind: "App Router", route_type: "render" } },
     request: {
       method: "POST",
-      url: "https://x.dev/api/stripe-webhook?sig=1",
+      url: "https://the-99.dev/api/stripe-webhook?sig=1",
       data: '{"customer_email":"player@example.com"}',
       cookies: { __session: "jwt" },
       headers: { "stripe-signature": "t=1,v1=abc", cookie: "__session=jwt" },
@@ -39,11 +39,11 @@ describe("scrubEvent", () => {
         {
           type: "Error",
           value: `no deck called Sol Ring for ${EMAIL}`,
-          stacktrace: { frames: [{ filename: "https://x.dev/friend/tok_SECRET?q=private", abs_path: "https://x.dev/join/QRTOKEN?a=1", function: "onClick", lineno: 7, colno: 3 }] },
+          stacktrace: { frames: [{ filename: "https://the-99.dev/friend/tok_SECRET?q=private", abs_path: "https://the-99.dev/join/QRTOKEN?a=1", function: "onClick", lineno: 7, colno: 3 }] },
         },
       ],
     },
-    threads: { values: [{ id: 1, stacktrace: { frames: [{ filename: "https://x.dev/friend/tok_SECRET#h" }] } }] },
+    threads: { values: [{ id: 1, stacktrace: { frames: [{ filename: "https://the-99.dev/friend/tok_SECRET#h" }] } }] },
     breadcrumbs: [
       { category: "console", message: `log ${EMAIL}` },
       { category: "fetch", data: { url: "/api/x?q=secret" } },
@@ -62,18 +62,63 @@ describe("scrubEvent", () => {
   });
   it("keeps the method, the path and the exception type", () => {
     const e = scrubEvent(event);
-    expect(e.request).toEqual({ method: "POST", url: "https://x.dev/api/stripe-webhook" });
+    expect(e.request).toEqual({ method: "POST", url: "https://the-99.dev/api/stripe-webhook" });
     expect(e.exception?.values?.[0].type).toBe("Error");
-    expect(e.exception?.values?.[0].stacktrace?.frames?.[0]).toEqual({ filename: "https://x.dev/friend/[redacted]", abs_path: "https://x.dev/join/[redacted]", function: "onClick", lineno: 7, colno: 3 });
-    expect(e.transaction).toBe("GET /friend/[redacted]");
+    expect(e.exception?.values?.[0].stacktrace?.frames?.[0]).toEqual({ filename: "https://the-99.dev/friend/[token]", abs_path: "https://the-99.dev/join/[token]", function: "onClick", lineno: 7, colno: 3 });
+    expect(e.transaction).toBe("GET /friend/[token]");
   });
   it("keeps only navigation and click breadcrumbs, scrubbed, with no click text", () => {
     expect(scrubEvent(event).breadcrumbs).toEqual([
-      { category: "navigation", data: { from: "/friend/[redacted]", to: "/decks" } },
-      { category: "navigation", data: { from: "/admin/accounts/[redacted]", to: "/decks" } },
+      { category: "navigation", data: { from: "/friend/[token]", to: "/decks" } },
+      { category: "navigation", data: { from: "/admin/accounts/[clerkId]", to: "/decks" } },
       { category: "ui.click", data: {} },
     ]);
-    expect(scrubEvent(event).contexts?.nextjs).toMatchObject({ request_path: "/friend/[redacted]", router_kind: "App Router" });
+    expect(scrubEvent(event).contexts?.nextjs).toMatchObject({ request_path: "/friend/[token]", router_kind: "App Router" });
+  });
+});
+
+describe("scrubEvent: every path or URL leaves as its route pattern", () => {
+  const FRIEND = "3f2a9c1e-7b4d-4e8a-9c55-0d1e2f3a4b5c";
+  const DECK = "9b1d7e42-5a60-4c3f-8e21-7a6b5c4d3e2f";
+  const full = {
+    transaction: `GET /decks/${DECK}`,
+    tags: { url: `https://the-99.dev/friends/${FRIEND}/spares?tab=1`, route: "x", note: `/decks/${DECK}` },
+    request: { method: "GET", url: `https://the-99.dev/decks/${DECK}?from=${FRIEND}` },
+    contexts: { nextjs: { request_path: `/friends/${FRIEND}/spares?x=1`, router_path: "/friends/[publicId]/spares/page", router_kind: "App Router" } },
+    breadcrumbs: [
+      { category: "navigation", data: { from: `/friends/${FRIEND}/spares`, to: `/decks/${DECK}?q=secret` } },
+      { category: "navigation", data: { from: `https://the-99.dev/decks/${DECK}`, to: `/nothing/${DECK}/here` } },
+    ],
+  } as unknown as ErrorEvent;
+  const out = scrubEvent(full);
+
+  it("reduces request.url, tags.url, request_path, the transaction and every breadcrumb url", () => {
+    expect(out.request?.url).toBe("https://the-99.dev/decks/[id]");
+    expect(out.tags?.url).toBe("https://the-99.dev/friends/[publicId]/spares");
+    expect(out.tags?.note).toBe("/decks/[id]");
+    expect(out.contexts?.nextjs).toMatchObject({ request_path: "/friends/[publicId]/spares" });
+    expect(out.transaction).toBe("GET /decks/[id]");
+    expect(out.breadcrumbs).toEqual([
+      { category: "navigation", data: { from: "/friends/[publicId]/spares", to: "/decks/[id]" } },
+      { category: "navigation", data: { from: "https://the-99.dev/decks/[id]", to: "/[unknown]" } },
+    ]);
+  });
+  it("leaves no uuid, no query and no raw segment anywhere in the event", () => {
+    const json = JSON.stringify(out);
+    for (const leak of [FRIEND, DECK, "tab=1", "q=secret", "from=", "x=1", "/nothing/"]) expect(json, leak).not.toContain(leak);
+  });
+  it("makes a path no route has, and a field that is not a path, /[unknown]", () => {
+    const e = scrubEvent({ request: { method: "GET", url: `/not-a-route/${DECK}` }, tags: { url: "plain words" } } as unknown as ErrorEvent);
+    expect(e.request?.url).toBe("/[unknown]");
+    expect(e.tags?.url).toBe("/[unknown]");
+  });
+  it("reduces an inline script's frame document but keeps a /_next/ bundle's name for source maps", () => {
+    const e = scrubEvent({
+      exception: { values: [{ type: "Error", stacktrace: { frames: [
+        { filename: `https://the-99.dev/decks/${DECK}?a=1`, abs_path: `https://the-99.dev/_next/static/chunks/app.js` },
+      ] } }] },
+    } as unknown as ErrorEvent);
+    expect(e.exception?.values?.[0].stacktrace?.frames?.[0]).toEqual({ filename: "https://the-99.dev/decks/[id]", abs_path: "https://the-99.dev/_next/static/chunks/app.js" });
   });
 });
 
