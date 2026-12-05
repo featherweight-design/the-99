@@ -123,3 +123,52 @@ describe("TradeSheetHost from a deck", () => {
     expect(screen.queryByTestId("sheet")).toBeNull();
   });
 });
+
+// The Wishlist tab primes the sheet's read on mount so a Trade press draws the sheet at once (friend trades addendum).
+describe("TradeSheetHost.prime", () => {
+  const data = { friend: {}, held: false, theirSpares: [], yours: [], offered: [], prices: {} };
+  function Probe() {
+    const host = useTradeSheet()!;
+    return (
+      <>
+        <button type="button" onClick={() => host.prime("pub-peter")}>prime</button>
+        <button type="button" onClick={() => host.open("pub-peter", { kind: "new" }, "new")}>open</button>
+        <span data-testid="pending">{String(host.pending)}</span>
+      </>
+    );
+  }
+  const draw = () => render(<TradeSheetHost><Probe /></TradeSheetHost>);
+
+  it("reads once for two primes, and a press spends the primed read without reading again", async () => {
+    actions.openTradeSheetAction.mockResolvedValue(data);
+    draw();
+    await act(async () => { fireEvent.click(screen.getByText("prime")); fireEvent.click(screen.getByText("prime")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
+    await act(async () => { fireEvent.click(screen.getByText("open")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sheet")).toBeTruthy();
+  });
+
+  it("a prime that fails is forgotten: the press reads for itself", async () => {
+    actions.openTradeSheetAction.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(data);
+    draw();
+    await act(async () => { fireEvent.click(screen.getByText("prime")); });
+    await act(async () => { fireEvent.click(screen.getByText("open")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("sheet")).toBeTruthy();
+  });
+
+  it("a stale prime (older than a minute) is not spent: the press reads again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      actions.openTradeSheetAction.mockResolvedValue(data);
+      draw();
+      await act(async () => { fireEvent.click(screen.getByText("prime")); });
+      vi.setSystemTime(Date.now() + 61_000);
+      await act(async () => { fireEvent.click(screen.getByText("open")); });
+      expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -1,5 +1,5 @@
 "use client";
-// The strip under a friend's head: Decks, Wishlist, Spares (Hugh, 2026-10-30; it was Spares first, menu and Home PR 7), the Collection place's own `PlaceStrip`
+// The strip under a friend's head: Decks, Spares, Wishlist (Hugh, 2026-12-05, the Wishlist tab now trades; it was Decks, Wishlist, Spares from 2026-10-30), the Collection place's own `PlaceStrip`
 // with each tab's figure after its label. Mounted once by the page group's layout, so a tab press swaps the page below
 // and never remounts it. A tab with no figure is absent (every tab follows Friends alone now the wishlist's switch is retired).
 
@@ -66,9 +66,9 @@ export function FriendStrip({
   const base = `/friends/${publicId}`;
   const all: (PlaceTab & { place: FriendTab })[] = [
     { place: "decks", href: base, label: p.tabs.decks, count: counts.decks },
-    { place: "wishlist", href: `${base}/wishlist`, label: p.tabs.wishlist, count: counts.wishlist },
     { place: "spares", href: `${base}/spares`, label: p.tabs.spares, count: counts.spares ?? (tradeWaits ? 0 : undefined),
       waits: tradeWaits ? tradeCopy.tabWaits : undefined },
+    { place: "wishlist", href: `${base}/wishlist`, label: p.tabs.wishlist, count: counts.wishlist },
   ];
   const tabs = all.filter((t) => t.count !== undefined || t.place === current || (t.place === "spares" && sparesUncounted));
   return <PlaceStrip tabs={tabs} current={current} ariaLabel={p.tabsAria} testIdPrefix="friend-tab" frame={FRIEND_STRIP_FRAME} fill targets={FRIEND_TAB_TARGETS} />;

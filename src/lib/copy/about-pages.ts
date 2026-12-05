@@ -870,11 +870,11 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "friend",
         region: "friends/friends/friend",
         lead: "A friend’s page",
-        rest: " shows what they share. It lists the decks they let you open. It shows their wishlist too. It also shows their spares.",
+        rest: " shows what they share. It lists the decks they let you open. It shows their spares. It also shows their wishlist.",
         flag: "SOCIAL_FRIENDS_ENABLED",
         sentences: {
           " It lists the decks they let you open.": "FRIEND_DECKS_ENABLED",
-          " It shows their wishlist too.": "SOCIAL_WISHLIST_ENABLED",
+          " It also shows their wishlist.": "SOCIAL_WISHLIST_ENABLED",
         },
         since: 16,
         legacy: ["friends", "friend-decks", "wishlist"],

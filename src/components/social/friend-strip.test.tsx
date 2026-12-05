@@ -40,6 +40,15 @@ describe("FriendStrip's trade diamond", () => {
   });
 });
 
+describe("FriendStrip's order", () => {
+  it("runs Decks, Spares, Wishlist (the Wishlist tab now trades)", () => {
+    const { container } = render(<FriendStrip publicId="p-colin" counts={{ decks: 2, wishlist: 1, spares: 3 }} />);
+    const ids = ["decks", "spares", "wishlist"].map((t) => container.innerHTML.indexOf(`data-testid="friend-tab-${t}"`));
+    expect(ids.every((i) => i >= 0)).toBe(true);
+    expect([...ids].sort((a, b) => a - b)).toEqual(ids);
+  });
+});
+
 // A friend's page tour lights each tab by its target (walkthroughs plan, PR F).
 describe("FriendStrip's tour targets", () => {
   it("draws each tab's target over that tab", () => {

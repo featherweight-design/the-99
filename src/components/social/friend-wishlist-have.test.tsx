@@ -4,7 +4,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ offer: vi.fn(), answerSpare: vi.fn(), answerOffer: vi.fn() }));
+const m = vi.hoisted(() => ({
+  offer: vi.fn(), answerSpare: vi.fn(), answerOffer: vi.fn(), open: vi.fn(), prime: vi.fn(), pending: null as string | null,
+}));
+vi.mock("./trade-sheet-host", () => ({
+  TradeSheetHost: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useTradeSheet: () => ({ open: m.open, prime: m.prime, pending: m.pending }),
+}));
 vi.mock("../../app/friends/spare-actions", () => ({ offerSpareAction: m.offer, answerSpareAction: m.answerSpare, answerOfferAction: m.answerOffer }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 vi.mock("../cards/card-detail-provider", () => ({
@@ -18,16 +24,21 @@ vi.mock("../cards/card-detail-provider", () => ({
 import { FriendWishlist } from "./friend-wishlist";
 import { haveItCopy as h } from "../../lib/copy/social";
 import { named } from "../../lib/person-name/mint";
+import { tradeCopy } from "../../lib/copy/trades";
 import type { HaveItCard } from "../../lib/social/spare-offers";
+import type { WishlistTradeFacts } from "../../lib/social/trade-reads";
 
 const COLIN = named("Colin");
 const line = (id: string, name: string) => ({ oracleId: id, quantity: 1, name, imageUri: null, layout: "normal", backImageUri: null });
 const LINES = [line("a", "Rhystic Study"), line("b", "Sol Ring")];
 const HAVE: HaveItCard = { oracleId: "a", spare: 2, mark: null, requestId: null, daysLeft: null, copies: null } as HaveItCard;
-const draw = (haves: HaveItCard[] = [HAVE]) =>
-  render(<FriendWishlist name={COLIN} friendPublicId="pub-1" lines={LINES} haves={haves} />);
+const FREE: WishlistTradeFacts = { held: false, open: 0, yoursLive: {} };
+const draw = (haves: HaveItCard[] = [HAVE], trade: WishlistTradeFacts | null = null) =>
+  render(<FriendWishlist name={COLIN} friendPublicId="pub-1" lines={LINES} haves={haves} trade={trade} />);
 
-beforeEach(() => { m.offer.mockReset(); m.answerSpare.mockReset(); m.answerOffer.mockReset(); });
+beforeEach(() => {
+  m.offer.mockReset(); m.answerSpare.mockReset(); m.answerOffer.mockReset(); m.open.mockReset(); m.prime.mockReset(); m.pending = null;
+});
 afterEach(cleanup);
 
 describe("You have it on a friend's wishlist", () => {
@@ -118,7 +129,7 @@ describe("You have it on a friend's wishlist", () => {
       draw([UNDER]);
       const c = screen.getByTestId("have-callout");
       expect(c.textContent).toContain(h.under.title(1));
-      expect(c.textContent).toContain(h.under.body("Sol Ring", 3));
+      expect(c.textContent).toContain(h.under.body(3));
       expect(screen.queryByRole("radio")).toBeNull();
       expect(screen.getByTestId("have-key").textContent).not.toContain(h.key.spare);
     });
@@ -134,6 +145,91 @@ describe("You have it on a friend's wishlist", () => {
       expect(link.getAttribute("href")).toBe("/settings#settings-spares");
       expect(link.textContent).toContain(h.under.settings);
       expect(m.offer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Trade from the Wishlist tab (friend trades addendum, W1 and W2)", () => {
+    it("W1: the call-out draws Trade, and a press opens the sheet on Your spares with no origin (in place)", () => {
+      draw([HAVE], FREE);
+      const callout = screen.getByTestId("have-callout");
+      fireEvent.click(within(callout).getByRole("button", { name: tradeCopy.sheet.press }));
+      expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
+    });
+
+    it("W1: no Trade on the call-out while an offer is held or a trade with this friend is live", () => {
+      draw([HAVE], { ...FREE, held: true });
+      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      cleanup();
+      draw([HAVE], { ...FREE, open: 1 });
+      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+    });
+
+    it("Q1: spares all under the threshold get no Trade on the call-out, and a failed read draws the tab as shipped", () => {
+      draw([{ ...HAVE, under: 3 } as HaveItCard], FREE);
+      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      cleanup();
+      draw([HAVE], null);
+      expect(within(screen.getByTestId("have-callout")).queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
+      expect(m.prime).not.toHaveBeenCalled();
+    });
+
+    it("the call-out body names no cards", () => {
+      draw([HAVE], FREE);
+      expect(screen.getByTestId("have-callout").textContent).toContain(h.callout.body);
+      expect(screen.getByTestId("have-callout").textContent).not.toContain("Rhystic Study");
+    });
+
+    it("primes the sheet's read once on mount, only when a Trade press can draw", () => {
+      const { rerender } = draw([HAVE], FREE);
+      expect(m.prime).toHaveBeenCalledTimes(1);
+      expect(m.prime).toHaveBeenCalledWith("pub-1");
+      rerender(<FriendWishlist name={COLIN} friendPublicId="pub-1" lines={LINES} haves={[HAVE]} trade={FREE} />);
+      expect(m.prime).toHaveBeenCalledTimes(1);
+      cleanup();
+      m.prime.mockClear();
+      draw([HAVE], { ...FREE, held: true });
+      draw([], FREE);
+      expect(m.prime).not.toHaveBeenCalled();
+    });
+
+    it("W2: the sheet draws Trade beside Offer, and Trade closes it and opens the trade with the card on the reader's side", () => {
+      draw([HAVE], FREE);
+      fireEvent.click(screen.getByTestId("have-press"));
+      const sheet = screen.getByTestId("have-sheet");
+      const trade = within(sheet).getByTestId("have-trade");
+      const offer = within(sheet).getByTestId("have-offer");
+      expect(trade.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(trade);
+      expect(m.open).toHaveBeenCalledTimes(1);
+      const [friend, open, key, opts] = m.open.mock.calls[0];
+      expect([friend, open, key]).toEqual(["pub-1", { kind: "new", mine: "a" }, "have:a"]);
+      expect(opts.from).toEqual({ kind: "wishlist", publicId: "pub-1" });
+      expect(opts.label).toEqual({ text: tradeCopy.sheet.backHave, aria: tradeCopy.sheet.backHaveAria });
+      expect(screen.queryByTestId("have-sheet")).toBeNull();
+      act(() => opts.back());
+      expect(screen.getByTestId("have-sheet")).toBeTruthy();
+    });
+
+    it("W2: while an offer waits the sheet reads Offer waiting and draws no Trade", () => {
+      draw([{ ...HAVE, mark: "offered", requestId: "req-9", daysLeft: 9, copies: 1 } as HaveItCard], { ...FREE, held: true });
+      fireEvent.click(screen.getByTestId("have-press"));
+      const sheet = screen.getByTestId("have-sheet");
+      expect(within(sheet).queryByTestId("have-trade")).toBeNull();
+    });
+
+    it("W2: a card in a live trade with this friend draws Open the trade, never Trade (Q9 only blocks THIS friend)", () => {
+      draw([HAVE], { ...FREE, open: 1, yoursLive: { a: { oracleId: "a", friendPublicId: "pub-1", tradeId: "t1", state: "open" } } });
+      fireEvent.click(screen.getByTestId("have-press"));
+      const sheet = screen.getByTestId("have-sheet");
+      expect(within(sheet).queryByTestId("have-trade")).toBeNull();
+      expect(within(sheet).getByText(tradeCopy.sheet.openTrade)).toBeTruthy();
+    });
+
+    it("an unprimed press keeps the host's loading: Trade is busy and the others are disabled", () => {
+      m.pending = "have:a";
+      draw([HAVE], FREE);
+      fireEvent.click(screen.getByTestId("have-press"));
+      expect(screen.getByTestId("have-trade").getAttribute("aria-busy")).toBe("true");
     });
   });
 });

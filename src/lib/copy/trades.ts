@@ -200,6 +200,9 @@ export const tradeCopy = {
     title: (f: Name) => personText`Trade with ${f}`,
     close: "Close",
     back: "Friends’ spares",
+    /** The way back to `You have this` on a friend's Wishlist tab. */
+    backHave: "You have this",
+    backHaveAria: "Back to You have this",
     backAria: "Back to your friends’ spares",
     sentTitle: (f: Name) => personText`Offer sent to ${f}`,
     sentBody: (f: Name) => personText`${f} has 14 days to answer. It’s on ${f}’s Spares tab and in Friends › Trades.`,

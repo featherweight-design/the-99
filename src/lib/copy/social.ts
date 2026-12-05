@@ -593,7 +593,7 @@ export const haveItCopy = {
     /** After the call-out's body when some spares can be offered; alone when none can. */
     more: (spareCount: number) => (spareCount === 1 ? "1 more is under your threshold." : `${spareCount} more are under your threshold.`),
     title: (spareCount: number) => (spareCount === 1 ? "You have 1 spare under your threshold" : `You have ${spareCount} spares under your threshold`),
-    body: (cardNames: string, min: number) => `${cardNames}. You offer a card from ${min} spare copies; change it in Settings › Spares.`,
+    body: (min: number) => `You offer a card from ${min} spare copies; change it in Settings › Spares.`,
   },
   /** The press's aria with its mark, as `spareCopy.request.markAria` does for the Wishlist tab's press. */
   markAria: (base: string, mark: "asked" | "offered" | "accepted") => `${base}, ${mark === "asked" ? "asked you" : mark}`,
@@ -611,7 +611,9 @@ export const haveItCopy = {
   accepted: "Accepted",
   daysLeft: (dayCount: number) => (dayCount === 1 ? "1 day left" : `${dayCount} days left`),
   foot: {
-    offer: (friend: ThirdPartyName) => personText`Offer, and ${friend} answers yes or no. The trade (or the goat) is between you.`,
+    offer: (friend: ThirdPartyName) => personText`Offer it and ${friend} answers yes or no. Trade to ask for one of ${friend}’s spares back.`,
+    /** The card sits in a live trade with this friend: the sheet's one action opens it. */
+    inTrade: (friend: ThirdPartyName) => personText`It’s in your trade with ${friend}. Open it to change what’s in it.`,
     offered: (friend: ThirdPartyName) => personText`${friend} has been told. You’ll hear when they answer.`,
     asked: (friend: ThirdPartyName) => personText`${friend} asked you for it. Yes tells them it’s theirs.`,
     accepted: (friend: ThirdPartyName) =>
@@ -620,7 +622,7 @@ export const haveItCopy = {
   callout: {
     eyebrow: "Your spares",
     title: (spareCount: number) => `You have ${spareCount} to spare`,
-    body: (cardNames: string) => `${cardNames}. Offer one from its tile.`,
+    body: "Offer one from its tile, or trade.",
     /** Up to four names read whole ("A, B, C and D"); past four, the first three and how many more. */
     names: (list: readonly string[]) => {
       const join = (l: readonly string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
