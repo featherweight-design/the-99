@@ -1,5 +1,4 @@
 import type { shellCopy } from "../copy/shell";
-import { parseChooseParams } from "../intake/params";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
@@ -49,10 +48,14 @@ export function pendingRouteFor(href: string, from?: string): PendingRoute {
   return route;
 }
 
-/** Whether a Help me choose address opens a read's results rather than the form (`ChooseLoading` draws by the same test). */
+/**
+ * Whether a Help me choose address opens a read's results rather than the form (`ChooseLoading` draws by the same test:
+ * `parseChooseParams` reads `v=results`). The parser is not imported: its module reaches the collection-reading graph,
+ * and the shell is imported by every route, which would make every route read the collection (`check:collection-routes`).
+ */
 function isResultsAddress(href: string): boolean {
   const query = href.split("#")[0].split("?")[1] ?? "";
-  return parseChooseParams(new URLSearchParams(query)).results;
+  return new URLSearchParams(query).get("v") === "results";
 }
 
 /** The four routes under `commanders/(list)/layout.tsx`: `/commanders/[slug]` is a sibling outside the group. */
