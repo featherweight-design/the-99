@@ -1,11 +1,13 @@
 import { holdSkewReload, skewReloadHeld, SKEW_HOLD_MAX_MS } from "./hold";
 import { describe, expect, it } from "vitest";
 import {
+  SKEW_COVERED_MS,
   SKEW_RELOAD_GAP_MS,
   deploymentsDiffer,
   isSkewError,
   mayReload,
   mayReloadNow,
+  skewCovered,
 } from "./skew";
 
 describe("isSkewError", () => {
@@ -48,18 +50,30 @@ describe("mayReload", () => {
   });
 });
 
+describe("skewCovered", () => {
+  it("covers a tab until eleven hours after load", () => {
+    expect(skewCovered(0, SKEW_COVERED_MS - 1)).toBe(true);
+    expect(skewCovered(0, SKEW_COVERED_MS)).toBe(false);
+  });
+});
+
 describe("mayReloadNow", () => {
   const idle = { editing: false, dirtyForm: false, held: false };
   it("always lets a route change through", () => {
-    expect(mayReloadNow({ editing: true, dirtyForm: true, held: true }, "route")).toBe(true);
+    expect(mayReloadNow({ editing: true, dirtyForm: true, held: true }, "route", "mismatch", true)).toBe(true);
   });
   it("holds a blur or detection while input is typed or a form is dirty", () => {
-    expect(mayReloadNow(idle, "blur")).toBe(true);
-    expect(mayReloadNow(idle, "detected")).toBe(true);
-    expect(mayReloadNow({ editing: true, dirtyForm: false, held: false }, "blur")).toBe(false);
-    expect(mayReloadNow({ editing: false, dirtyForm: true, held: false }, "detected")).toBe(false);
-    expect(mayReloadNow({ ...idle, held: true }, "blur")).toBe(false);
-    expect(mayReloadNow({ ...idle, held: true }, "detected")).toBe(false);
+    expect(mayReloadNow(idle, "blur", "error", false)).toBe(true);
+    expect(mayReloadNow(idle, "detected", "mismatch", false)).toBe(true);
+    expect(mayReloadNow({ editing: true, dirtyForm: false, held: false }, "blur", "error", false)).toBe(false);
+    expect(mayReloadNow({ editing: false, dirtyForm: true, held: false }, "detected", "error", false)).toBe(false);
+    expect(mayReloadNow({ ...idle, held: true }, "blur", "mismatch", false)).toBe(false);
+    expect(mayReloadNow({ ...idle, held: true }, "detected", "error", false)).toBe(false);
+  });
+  it("leaves a covered tab alone on a bare mismatch, but reloads at once after a failed chunk", () => {
+    expect(mayReloadNow(idle, "detected", "mismatch", true)).toBe(false);
+    expect(mayReloadNow(idle, "blur", "mismatch", true)).toBe(false);
+    expect(mayReloadNow(idle, "detected", "error", true)).toBe(true);
   });
 });
 

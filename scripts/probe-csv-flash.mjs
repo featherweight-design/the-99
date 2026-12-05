@@ -122,11 +122,11 @@ async function walk(browser, vp, csvPath) {
     let loads = 0;
     page.on("load", () => (loads += 1));
     if (process.env.PROBE_SKEW) {
-      // A deploy landed while the tab sat open: /api/live now answers another id, and the tab is past the check gap.
+      // A deploy landed while the tab sat open: /api/live now answers another id, and the tab is past the check gap and past Skew Protection's window (12h), where a mismatch reloads at detection.
       await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b" } }));
       await page.evaluate(() => {
         const real = Date.now.bind(Date);
-        window.__off = 6 * 60_000;
+        window.__off = 12 * 60 * 60_000;
         Date.now = () => real() + window.__off;
       });
     }
@@ -206,7 +206,7 @@ async function walkImport(browser, vp, csvPath) {
     await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b" } }));
     await page.evaluate(() => {
       const real = Date.now.bind(Date);
-      Date.now = () => real() + 6 * 60_000;
+      Date.now = () => real() + 12 * 60 * 60_000;
       window.__marker = "same-document";
     });
     await page.getByRole("tab", { name: /file/i }).click();

@@ -1,12 +1,14 @@
 "use client";
 
 // Reloads a tab whose code is a deployment behind the server (`lib/skew/skew.ts` holds the decisions).
-// Skew Protection covers 12 hours and a navigation; this covers the tab left open longer, or never
-// navigating, whose next Server Action or lazy chunk would fail. It draws nothing.
+// Skew Protection covers 12 hours and a navigation; this covers the tab left open longer, and the failure that
+// happens anyway (a chunk or Server Action of ours that no longer exists). It draws nothing.
 //
 // When a tab becomes visible it asks `/api/live` (no database read) which deployment answers. On a mismatch it holds a
-// pending reload and fires it at the first moment that loses nothing: a route change, or a blur with no
-// field holding typed text. Typed text in any field on the page keeps the tab where it is.
+// pending reload. While Skew Protection still covers the tab (`skewCovered`) the reload fires on a route change
+// only, so a deck's filter and open sheets are never reset mid-page. Past that window, or after a failed chunk or
+// Server Action, it fires at the first moment that loses nothing: a route change, or a blur with no field holding
+// typed text. Typed text in any field on the page keeps the tab where it is.
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -18,7 +20,9 @@ import {
   isSkewError,
   mayReload,
   mayReloadNow,
+  skewCovered,
   type Busy,
+  type SkewCause,
 } from "../../lib/skew/skew";
 import { skewReloadHeld } from "../../lib/skew/hold";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
@@ -71,7 +75,9 @@ function busy(): Busy {
 
 export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
   const pathname = usePathname();
-  const pending = useRef(false);
+  const pending = useRef<SkewCause | null>(null);
+  // When this document loaded: Skew Protection counts from here.
+  const loadedAt = useRef(0);
   // A freshly loaded document is current, so the first check waits out the gap rather than running on mount.
   const lastCheck = useRef(0);
   const firstPath = useRef(pathname);
@@ -80,17 +86,19 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
   useEffect(() => {
     if (pathname === firstPath.current) return;
     firstPath.current = pathname;
-    if (pending.current && mayReloadNow(busy(), "route")) reloadForSkew();
+    if (pending.current && mayReloadNow(busy(), "route", pending.current, skewCovered(loadedAt.current, Date.now()))) reloadForSkew();
   }, [pathname]);
 
   useEffect(() => {
     if (!deploymentId) return;
     lastCheck.current = Date.now();
+    if (!loadedAt.current) loadedAt.current = lastCheck.current;
     const settle = (trigger: "detected" | "blur") => {
-      if (!pending.current || !mayReloadNow(busy(), trigger)) return;
+      const cause = pending.current;
+      if (!cause || !mayReloadNow(busy(), trigger, cause, skewCovered(loadedAt.current, Date.now()))) return;
       // Refused by the loop guard: drop the verdict, so the next check re-reads the server instead of
       // reloading on every blur for a mismatch a reload did not clear.
-      if (!reloadForSkew()) pending.current = false;
+      if (!reloadForSkew()) pending.current = null;
     };
     const check = async () => {
       if (document.visibilityState !== "visible" || pending.current) return;
@@ -103,7 +111,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
         const body = (await res.json()) as { deploymentId?: string | null };
         lastCheck.current = now;
         if (deploymentsDiffer(deploymentId, body.deploymentId)) {
-          pending.current = true;
+          pending.current = "mismatch";
           settle("detected");
         }
       } catch (e) {
@@ -121,7 +129,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     // the same way a version mismatch does.
     const onSkewError = (error: unknown) => {
       if (!navigator.onLine || !isSkewError(error)) return;
-      pending.current = true;
+      pending.current = "error";
       settle("detected");
     };
     const onError = (e: ErrorEvent) => onSkewError(e.error ?? e.message);
