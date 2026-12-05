@@ -25,13 +25,29 @@ import { SPARE_PRESS_FADE } from "../wishlist/wishlist-spare-press";
 import { AnswerPresses, useSpareAnswer, useSpareToast } from "./spare-answer";
 import { MarkedSpareGlyph, SpareGlyph, type SpareMark } from "./spare-key-item";
 import { KEY_BOX, MarkKey } from "../decks/mark-key";
-import { ASK_INK, ASK_PRESS, ASK_SIZE, STATUS } from "./friend-spares";
+import { ASK_ALT_INK, ASK_INK, ASK_PRESS, ASK_SIZE, OpenTradeLink, STATUS } from "./friend-spares";
+import { tradeCopy } from "../../lib/copy/trades";
+import type { TradeMarkLine } from "../../lib/social/trade-reads";
 
 export type HaveFilter = "all" | "spare";
 export type HaveLine = { oracleId: string; name: string; imageUri: string | null; quantity: number };
 
 /** The Spares section of Settings: its heading carries this id (`SparesSection`). */
 const SETTINGS_SPARES = "/settings#settings-spares";
+
+/**
+ * What a friend's Wishlist tab can do about a trade (handoff `addendum-wishlist-trade`, W1 and W2). `held` is the reader's
+ * own open offer cap, `open` the live trades with this friend; `live` is the reader's live trade carrying a card on the
+ * reader's side. `pending` is the press whose sheet is being read (none, once the visit's prime has landed).
+ */
+export type HaveTrade = {
+  held: boolean;
+  open: number;
+  live: (oracleId: string) => TradeMarkLine | null;
+  onPropose: () => void;
+  onTrade: (oracleId: string) => void;
+  pending: string | null;
+};
 
 const glyphMark = (c: HaveItCard): SpareMark => (c.mark === "accepted" ? "accepted" : c.mark ? "requested" : null);
 
@@ -66,17 +82,18 @@ export function HaveTileFace({ tile, eager, press }: { tile: WishlistTileCard; e
 }
 
 /** The statement (the deck page's to-do row, no press), then the filter under it and the key. Nothing when there is no spare. */
-export function HaveCallout({ names, haves, total, filter, onFilter }: {
-  names: readonly string[]; haves: readonly HaveItCard[]; total: number; filter: HaveFilter; onFilter: (f: HaveFilter) => void;
+export function HaveCallout({ haves, total, filter, onFilter, trade }: {
+  haves: readonly HaveItCard[]; total: number; filter: HaveFilter; onFilter: (f: HaveFilter) => void; trade?: HaveTrade;
 }) {
   if (haves.length === 0) return null;
   // A spare under the reader's threshold draws and is keyed, but is not offerable: the title, filter and count speak of the offerable ones.
   const offerable = haves.filter((c) => !c.under);
   const under = haves.filter((c) => c.under);
   const min = under[0]?.under ?? 0;
-  const nameByCard = new Map(haves.map((c, i) => [c, names[i]] as const));
-  const nameOf = (c: HaveItCard) => nameByCard.get(c)!;
   const marks = new Set(offerable.map((c) => c.mark));
+  const press = trade && offerable.length > 0 && !trade.held && trade.open === 0
+    ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: trade.onPropose, disabled: trade.pending !== null }
+    : undefined;
   const key: Array<{ label: string; mark: SpareMark | "under" }> = [
     ...(offerable.length ? [{ label: h.key.spare, mark: null }] : []),
     ...(marks.has("asked") ? [{ label: h.key.asked, mark: "requested" as const }] : []),
@@ -97,8 +114,11 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
           mark={<SpareGlyph size={16} />}
           title={offerable.length ? h.callout.title(offerable.length) : h.under.title(under.length)}
           body={offerable.length
-            ? `${h.callout.body(h.callout.names(offerable.map(nameOf)))}${under.length ? ` ${h.under.more(under.length)}` : ""}`
-            : h.under.body(h.callout.names(under.map(nameOf)), min)}
+            ? `${h.callout.body}${under.length ? ` ${h.under.more(under.length)}` : ""}`
+            : h.under.body(min)}
+          // The Spares tab's rule: no Trade while an offer is held or any trade with this friend is live; none when every
+          // spare is under the reader's threshold (Q1).
+          press={press}
         />
       </div>
       <div className="flex flex-col items-start gap-[10px]">
@@ -136,10 +156,11 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
  * `Offered`, the friend's open ask carries Yes and No, a yes reads `Accepted`. A write that fails is the shared toast and
  * the row unchanged. `onChange` moves this card's mark for the visit.
  */
-export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChange }: {
+export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChange, trade }: {
   line: HaveLine; have: HaveItCard; friend: ThirdPartyName; friendPublicId: string; onClose: () => void;
-  onChange: (patch: Partial<HaveItCard>) => void;
+  onChange: (patch: Partial<HaveItCard>) => void; trade?: HaveTrade;
 }) {
+  const live = trade?.live(line.oracleId) ?? null;
   const toast = useSpareToast();
   const { busy, answer } = useSpareAnswer(toast);
   const [offering, setOffering] = useState(false);
@@ -174,7 +195,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
     });
   }
 
-  const foot = have.under ? h.under.foot(have.under) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);
+  const foot = live ? h.foot.inTrade(friend) : have.under ? h.under.foot(have.under) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);
   return (
     <HoverPreviewProvider waitForMove>
     <ModalChrome title={h.title} closeLabel={h.close} onClose={onClose} width={640}>
@@ -209,8 +230,29 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                   {have.under ? h.under.sub(have.under) : have.mark === "offered" && have.daysLeft !== null ? h.daysLeft(have.daysLeft) : have.mark === "asked" ? `${h.spare(have.spare)} · ${h.spareSub}` : h.spareSub}
                 </span>
               </span>
-              <span ref={cell} tabIndex={-1} className="flex flex-none items-center outline-none">
-                {have.under ? null : have.mark === null ? (
+              <span ref={cell} tabIndex={-1} className="flex flex-none items-center gap-[8px] outline-none">
+                {live ? (
+                  <OpenTradeLink friend={friendPublicId} trade={live} from={{ kind: "wishlist", publicId: friendPublicId }} size="sheet" />
+                ) : have.under ? null : have.mark === null ? (
+                  <>
+                  {trade ? (trade.held ? (
+                    <span data-testid="have-trade-held" className={`${STATUS} text-[color:var(--fg-body)]`}>{tradeCopy.capShort}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="have-trade"
+                      aria-haspopup="dialog"
+                      aria-busy={trade.pending === `have:${line.oracleId}` || undefined}
+                      disabled={trade.pending !== null}
+                      onClick={() => trade.onTrade(line.oracleId)}
+                      {...personAttrs(
+                        { "aria-label": tradeCopy.sheet.pressAria(friend, line.name) },
+                        `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK} disabled:opacity-60`,
+                      )}
+                    >
+                      {tradeCopy.sheet.press}
+                    </button>
+                  )) : null}
                   <button
                     type="button"
                     data-testid="have-offer"
@@ -223,6 +265,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                   >
                     {h.offer}
                   </button>
+                  </>
                 ) : have.mark === "offered" ? (
                   <span data-testid="have-offered" className={`${STATUS} text-[color:var(--fg-muted)]`}>
                     <MarkedSpareGlyph mark="requested" size={16} />

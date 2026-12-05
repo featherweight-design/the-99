@@ -4,7 +4,7 @@
 //   1. with the account's marks reset, the first visit to the friend's page opens the tour on stop 1, and its progress
 //      reads `Step 1 of N`, N the stops walked: Wishlist always, Decks only when the friend shares a deck, Spares only
 //      when the reader is shown a spare (decisions 19 and 20);
-//   2. it walks every stop with Next, in strip order (Decks, Wishlist, Spares), and at each: the lit tab's top is inside
+//   2. it walks every stop with Next, in strip order (Decks, Spares, Wishlist), and at each: the lit tab's top is inside
 //      the viewport and the card is clear of it (at 390 the card docks below the tab's top edge);
 //   3. at 1300 every card sits under its tab (18px under the ring, within 2px; boards P1 to P3 and Q1 to Q3);
 //   4. ✕ ends the tour (no scrim) and a reload does not reopen it;
@@ -30,7 +30,7 @@ import { tourCopy } from "../src/lib/copy/discovery";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, PROBE_DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "PROBE_DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const ORDER = ["decks", "wishlist", "spares"] as const;
+const ORDER = ["decks", "spares", "wishlist"] as const;
 type Stop = (typeof ORDER)[number];
 const TARGET: Record<Stop, string> = {
   decks: "tour:friend-decks",

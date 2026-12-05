@@ -24,13 +24,22 @@ import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
  * sheet closes first, so the two never stack), and `from` sends the receipt's Open the trade to the friend's Spares tab,
  * whose head names the place.
  */
-export type HostFrom = { back: () => void; from: TradeFrom };
+export type HostFrom = { back: () => void; from: TradeFrom; label?: { text: string; aria: string } };
+
+/** How long a primed read stays good for the press that spends it (a read older than this is made again at the press). */
+const PRIME_FRESH_MS = 60_000;
 
 type Host = {
   /** Opens `open` with the friend `friendPublicId`; `key` names the press, for its busy state. */
   open: (friendPublicId: string, open: TradeOpen, key: string, from?: HostFrom) => void;
   /** The press whose friend is being read. */
   pending: string | null;
+  /**
+   * Reads the sheet's data for `friendPublicId` ahead of a press, once, so the press opens the sheet with no wait. The read
+   * is the same pure read the press makes (`openTradeSheetAction`: no write, mail, counter or ledger row); a second call for
+   * the same friend while one is held does nothing.
+   */
+  prime: (friendPublicId: string) => void;
 };
 
 const HostContext = createContext<Host | null>(null);
@@ -47,12 +56,29 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
   const toast = useSpareToast();
   // The in-flight guard is a ref: two presses before React commits `pending` would both pass a state check.
   const reading = useRef(false);
+  const primed = useRef(new Map<string, { at: number; read: Promise<TradeSheetData | null> }>());
+  function prime(friendPublicId: string) {
+    if (primed.current.has(friendPublicId)) return;
+    const read = openTradeSheetAction(friendPublicId);
+    // A failed or empty prime is forgotten, so the press reads for itself (the loading it always had).
+    const forget = () => { if (primed.current.get(friendPublicId)?.read === read) primed.current.delete(friendPublicId); };
+    read.then((d) => { if (!d) forget(); }, (e) => { captureClientError("trades.prime", e); forget(); });
+    primed.current.set(friendPublicId, { at: Date.now(), read });
+  }
   async function open(friendPublicId: string, next: TradeOpen, key: string, from?: HostFrom) {
     if (reading.current) return;
     reading.current = true;
     setPending(key);
     try {
-      const data = await openTradeSheetAction(friendPublicId);
+      // A fresh primed read is spent once: the press draws it as soon as it resolves (already, when prime ran on mount).
+      const held = primed.current.get(friendPublicId);
+      primed.current.delete(friendPublicId);
+      // A primed read that failed or came back empty is read again for the press, as a press without a prime would have.
+      const spent = held && Date.now() - held.at < PRIME_FRESH_MS ? await held.read.catch(() => {
+        // silent-catch: expected: refusal: a failed prime is read again live for the press, which reports its own failure.
+        return null;
+      }) : null;
+      const data = spent ?? (await openTradeSheetAction(friendPublicId));
       if (data) setSheet({ friendPublicId, data, open: next, from });
       else { toast.fail(); from?.back(); }
     } catch (e) {
@@ -73,7 +99,7 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
       .catch((e) => captureClientError("trades.sheet", e));
   }
   return (
-    <HostContext.Provider value={{ open: (f, o, k, from) => void open(f, o, k, from), pending }}>
+    <HostContext.Provider value={{ open: (f, o, k, from) => void open(f, o, k, from), pending, prime }}>
       <TradeConfirmHost>{children}
       {sheet ? <HostSheet sheet={sheet} onSheet={setSheet} refresh={refresh} /> : null}
       {toast.node}
@@ -98,7 +124,7 @@ function HostSheet({ sheet, onSheet, refresh }: {
     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
       theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
       back={sheet.from && sheet.open.kind === "new"
-        ? { label: t.sheet.back, aria: t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
+        ? { label: sheet.from.label?.text ?? t.sheet.back, aria: sheet.from.label?.aria ?? t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
         : undefined}
       onClose={() => onSheet(null)}
       onOpen={(o) => {

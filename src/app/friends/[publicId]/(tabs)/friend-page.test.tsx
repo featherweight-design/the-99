@@ -181,11 +181,11 @@ describe("a friend's page group", () => {
     }
   });
 
-  // Hugh, 2026-10-30: the page opens on Decks, and the strip reads Decks, Wishlist, Spares.
-  it("opens on Decks: the bare page marks Decks and the strip runs Decks, Wishlist, Spares", async () => {
+  // Hugh, 2026-10-30: the page opens on Decks, and the strip read Decks, Wishlist, Spares; Spares moved before Wishlist 2026-12-05 (the Wishlist tab now trades).
+  it("opens on Decks: the bare page marks Decks and the strip runs Decks, Spares, Wishlist", async () => {
     const html = renderToString(await FriendPageLayout({ children: null, params: params() }));
     expect(html).toMatch(/aria-current="page"[^>]*data-testid="friend-tab-decks"/);
-    const order = ["decks", "wishlist", "spares"].map((t) => html.indexOf(`data-testid="friend-tab-${t}"`));
+    const order = ["decks", "spares", "wishlist"].map((t) => html.indexOf(`data-testid="friend-tab-${t}"`));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain(`href="/friends/${COLIN.publicId}"`);
@@ -361,7 +361,7 @@ describe("FriendHead and the wishlist tab", () => {
   const draw = (lines = [LINE]) => render(
     <>
       <FriendHead friend={COLIN} nowMs={Date.parse("2026-10-15T12:00:00Z")} />
-      <FriendWishlist name={COLIN.displayName} friendPublicId={COLIN.publicId} lines={lines} haves={[]} />
+      <FriendWishlist name={COLIN.displayName} friendPublicId={COLIN.publicId} lines={lines} haves={[]} trade={null} />
     </>,
   );
 

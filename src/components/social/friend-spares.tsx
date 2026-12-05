@@ -210,7 +210,7 @@ export const ASK_SIZE = {
 /** The status in a size's place: the cart's reads 12.5px on desktop (`.act .fst`), the rest 13. */
 const STATUS_SIZE: Record<keyof typeof ASK_SIZE, string> = { sheet: "", row: "", cart: "xl:text-[12.5px]" };
 export const ASK_INK = "font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)]";
-const ASK_ALT_INK = "font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)]";
+export const ASK_ALT_INK = "font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)]";
 export const STATUS = "inline-flex flex-none items-center gap-[6px] whitespace-nowrap font-sans text-[13px] font-medium";
 
 /**

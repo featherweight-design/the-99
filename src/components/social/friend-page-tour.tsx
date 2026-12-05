@@ -2,7 +2,7 @@
 
 // A friend's page tour and its Decks and Spares catch-ups (walkthroughs plan `2026-11-29-walkthroughs.md`, PR F;
 // handoff `design_handoff_the99_social_r3/addendum-tour/`, boards P1–P6 and Q1–Q6, and `CATCH-UP.md`). Three stops on
-// the friend strip: Decks, Wishlist, Spares, each lit under its tab and never entered (decision 2). The strip draws
+// the friend strip: Decks, Spares, Wishlist (the strip's order since 2026-12-05), each lit under its tab and never entered (decision 2). The strip draws
 // Decks and Spares at 0, so a stop whose figure is 0 (no decks shared; no spares shown to the reader) is left out by the
 // page, not by a missing target (decision 19), and the count follows. Wishlist always draws (decision 20): a friend
 // sharing only a wishlist gets a tour of one stop, the lone card (decision 22). An empty wishlist is lit anyway and
@@ -37,6 +37,7 @@ export type FriendPageHas = { decks: boolean; spares: boolean; wishlistEmpty: bo
 export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPageTourStop>[] {
   const stops: PageTourStop<FriendPageTourStop>[] = [];
   if (has.decks) stops.push({ key: "decks", target: FRIEND_TAB_TARGETS.decks, kind: "slot", place: "under", stamps: "friendDecks" });
+  if (has.spares) stops.push({ key: "spares", target: FRIEND_TAB_TARGETS.spares, kind: "slot", place: "under", stamps: "friendSpares" });
   stops.push({
     key: "wishlist",
     target: FRIEND_TAB_TARGETS.wishlist,
@@ -45,7 +46,6 @@ export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPage
     // An empty wishlist is lit with its picture filled: Torin's, from About (G2, decision 25).
     picture: has.wishlistEmpty ? "tour-wishlist" : undefined,
   });
-  if (has.spares) stops.push({ key: "spares", target: FRIEND_TAB_TARGETS.spares, kind: "slot", place: "under", stamps: "friendSpares" });
   return stops;
 }
 

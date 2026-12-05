@@ -54,7 +54,7 @@ import { COMPOSING, TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, 
  * reader's side as `YOUR YES`. The server puts that card on the offer whatever the sheet sends (`proposeTrade`).
  */
 export type TradeOpen =
-  | { kind: "new"; first?: string }
+  | { kind: "new"; first?: string; mine?: string; side?: "you" }
   | { kind: "askBack"; fromRequestId: string; yes: YesCard }
   | { kind: "trade"; id: string; view?: TradeView | null };
 
@@ -115,7 +115,10 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
   const [view, setView] = useState<TradeView | null>(open.kind === "trade" ? open.view ?? null : null);
   const [loaded, setLoaded] = useState(open.kind !== "trade" || open.view != null);
   const [compose, setCompose] = useState<Compose | null>(
-    open.kind === "new" ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: [], side: open.first ? "you" : "them", query: NO_QUERY }
+    open.kind === "new"
+      // From a friend's Wishlist tab the sheet opens on the reader's side (W1), or with the card the friend wants already
+      // there and the picker on the friend's side, for what to ask back (W2).
+      ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: open.mine ? [open.mine] : [], side: open.mine ? "them" : open.first || open.side === "you" ? "you" : "them", query: NO_QUERY }
       : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId, query: NO_QUERY }
       : null,
   );

@@ -61,8 +61,8 @@ function FriendPage({
   return (
     <TargetsProvider>
       <Lit id="tour:friend-decks" label="Decks" />
-      <Lit id="tour:friend-wishlist" label="Wishlist" />
       <Lit id="tour:friend-spares" label="Spares" />
+      <Lit id="tour:friend-wishlist" label="Wishlist" />
       <FriendPageTour due={due} name={COLIN} has={has} catchUp={catchUp} />
     </TargetsProvider>
   );
@@ -94,16 +94,16 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("friendPageTourStops", () => {
-  it("is Decks, Wishlist and Spares in strip order, each a slot lit under its tab, Decks and Spares stamping their catch-ups", () => {
+  it("is Decks, Spares and Wishlist in strip order, each a slot lit under its tab, Decks and Spares stamping their catch-ups", () => {
     expect(friendPageTourStops(ALL)).toEqual([
       { key: "decks", target: "tour:friend-decks", kind: "slot", place: "under", stamps: "friendDecks" },
-      { key: "wishlist", target: "tour:friend-wishlist", kind: "slot", place: "under", picture: undefined },
       { key: "spares", target: "tour:friend-spares", kind: "slot", place: "under", stamps: "friendSpares" },
+      { key: "wishlist", target: "tour:friend-wishlist", kind: "slot", place: "under", picture: undefined },
     ]);
   });
 
   it("leaves out Decks and Spares at 0, never Wishlist (decisions 19 and 20)", () => {
-    expect(friendPageTourStops({ decks: false, spares: true, wishlistEmpty: false }).map((s) => s.key)).toEqual(["wishlist", "spares"]);
+    expect(friendPageTourStops({ decks: false, spares: true, wishlistEmpty: false }).map((s) => s.key)).toEqual(["spares", "wishlist"]);
     expect(friendPageTourStops({ decks: true, spares: false, wishlistEmpty: false }).map((s) => s.key)).toEqual(["decks", "wishlist"]);
     expect(friendPageTourStops({ decks: false, spares: false, wishlistEmpty: true }).map((s) => s.key)).toEqual(["wishlist"]);
   });
@@ -133,9 +133,9 @@ describe("FriendPageTour", () => {
     await arrive();
     expect(card()).toHaveAccessibleName(TITLE.decks);
     next();
-    expect(card()).toHaveAccessibleName(TITLE.wishlist);
-    next();
     expect(card()).toHaveAccessibleName(TITLE.spares);
+    next();
+    expect(card()).toHaveAccessibleName(TITLE.wishlist);
   });
 
   it("draws the friend's name marked for PostHog, in the title and the body (decision 9)", async () => {
@@ -147,11 +147,11 @@ describe("FriendPageTour", () => {
     expect(body.closest(`.${NO_CAPTURE}`)).not.toBeNull();
   });
 
-  it("drops Decks with no deck shared: two stops, Wishlist first, Decks left unstamped (decision 19)", async () => {
+  it("drops Decks with no deck shared: two stops, Spares first, Decks left unstamped (decision 19)", async () => {
     render(<FriendPage has={{ decks: false, spares: true, wishlistEmpty: false }} />);
     await arrive();
     expect(spend).toHaveBeenCalledWith("friendPage", ["friendSpares"]);
-    expect(card()).toHaveAccessibleName(TITLE.wishlist);
+    expect(card()).toHaveAccessibleName(TITLE.spares);
   });
 
   it("is the lone card for a friend sharing only a wishlist (decision 22)", async () => {

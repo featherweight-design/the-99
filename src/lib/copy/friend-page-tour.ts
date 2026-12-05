@@ -1,7 +1,7 @@
 /**
  * A friend's page tour (walkthroughs plan `2026-11-29-walkthroughs.md`, PR F; handoff
  * `design_handoff_the99_social_r3/addendum-tour/README.md` and `CATCH-UP.md`, /copy-review 2026-11-28). Three stops on
- * the friend strip: Decks, Wishlist, Spares. Decks and Spares also play alone, as catch-ups. Each title and body names
+ * the friend strip: Decks, Spares, Wishlist. Decks and Spares also play alone, as catch-ups. Each title and body names
  * the friend, a `ThirdPartyName`, so they are `personText` parts drawn by `PersonText` and never strings (decision 9).
  * The kicker, ✕, Back, Next and Finish are `tourCopy`'s, and a catch-up's `New · Decks` kicker and `Close` are
  * `toursCopy.lone`'s.
@@ -25,7 +25,7 @@ export const friendPageTourCopy = {
     wishlist: {
       place: 'Wishlist',
       title: (name: ThirdPartyName) => personText`What ${name} is after`,
-      body: (name: ThirdPartyName) => personText`The cards ${name} wants. A mark shows the ones you can spare, so you can offer one.`,
+      body: (name: ThirdPartyName) => personText`The cards ${name} wants. A mark shows the ones you can spare, so you can offer one or trade it.`,
       // Under the picture the stop carries while the wishlist is empty (decision 25).
       picture: 'A wishlist, with the cards you can spare',
       pictureAlt: 'A wishlist, on a real account',

@@ -3,7 +3,7 @@
 // (`WishlistTileFace`), captioned `wants N` and never an owned count, with no stepper; a press opens card details as on the
 // tab. A collected card has left the list (round 3), so there is no collected state.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FriendWishlistLine } from "../../lib/social/wishlist";
 import type { HaveItCard } from "../../lib/social/spare-offers";
 import { PersonText, type ThirdPartyName } from "../../lib/person-name";
@@ -11,15 +11,62 @@ import { socialCopy } from "../../lib/copy/social";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { CardDetailProvider, CardDetailTrigger, cardDetailCopy, type SiblingCard } from "../cards/card-detail-provider";
 import { WISHLIST_TILE_SHELL, wishlistCaptionText, type WishlistTileCard } from "../wishlist/wishlist-tile";
-import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter } from "./friend-wishlist-have";
+import { tradeCopy } from "../../lib/copy/trades";
+import type { WishlistTradeFacts } from "../../lib/social/trade-reads";
+import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter, type HaveTrade } from "./friend-wishlist-have";
+import { TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
 
 const p = socialCopy.friendPage;
 
 /** How many tiles ask for their art in the server HTML: the first screen, as the collection grid does. */
 const EAGER_TILES = 4;
 
-export function FriendWishlist({ name, friendPublicId, lines, haves }: {
+export function FriendWishlist(props: {
   name: ThirdPartyName; friendPublicId: string; lines: FriendWishlistLine[]; haves: HaveItCard[];
+  /** The reader's trade facts with this friend, read with the page; null when the read failed (the tab draws as shipped). */
+  trade: WishlistTradeFacts | null;
+}) {
+  return <TradeSheetHost><FriendWishlistBody {...props} /></TradeSheetHost>;
+}
+
+/**
+ * The Trade presses (call-out W1, `You have this` W2) are drawn from the facts the page read, so the slot is there at first
+ * paint and Offer never moves under a thumb. The sheet's own data is read once on mount (`host.prime`: the same pure read the
+ * press would make) so a press opens the sheet at once; an unprimed press keeps the host's loading.
+ */
+function useHaveTrade({ friendPublicId, trade, canTrade, closeSheet, reopen }: {
+  friendPublicId: string; trade: WishlistTradeFacts | null; canTrade: boolean; closeSheet: () => void; reopen: (oracleId: string) => void;
+}): HaveTrade | undefined {
+  const host = useTradeSheet();
+  const primed = useRef(false);
+  // Only when a Trade press can draw: the viewer has an offerable spare, no offer is held and no read failed.
+  const ready = !!host && !!trade && canTrade && !trade.held;
+  useEffect(() => {
+    if (!ready || primed.current) return;
+    primed.current = true;
+    host.prime(friendPublicId);
+  }, [ready, host, friendPublicId]);
+  if (!host || !trade) return undefined;
+  const from = { kind: "wishlist" as const, publicId: friendPublicId };
+  return {
+    held: trade.held,
+    open: trade.open,
+    live: (oracleId) => trade.yoursLive[oracleId] ?? null,
+    pending: host.pending,
+    onPropose: () => host.open(friendPublicId, { kind: "new", side: "you" }, "new"),
+    onTrade: (oracleId) => {
+      closeSheet();
+      host.open(friendPublicId, { kind: "new", mine: oracleId }, `have:${oracleId}`, {
+        back: () => reopen(oracleId),
+        from,
+        label: { text: tradeCopy.sheet.backHave, aria: tradeCopy.sheet.backHaveAria },
+      });
+    },
+  };
+}
+
+function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
+  name: ThirdPartyName; friendPublicId: string; lines: FriendWishlistLine[]; haves: HaveItCard[]; trade: WishlistTradeFacts | null;
 }) {
   // The cards the reader can spare, as the read found them; a write's reply patches one card for the visit.
   const [patches, setPatches] = useState<Record<string, Partial<HaveItCard>>>({});
@@ -31,6 +78,10 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
   const shown = filter === "spare" ? spareLines.filter((l) => !have.get(l.oracleId)!.under) : lines;
   const openedLine = opened ? lines.find((l) => l.oracleId === opened) : undefined;
   const openedHave = opened ? have.get(opened) : undefined;
+  const haveTrade = useHaveTrade({
+    friendPublicId, trade, canTrade: spareLines.some((l) => !have.get(l.oracleId)!.under),
+    closeSheet: () => setOpened(null), reopen: setOpened,
+  });
   // The tiles in their order, so card details steps through the friend's list.
   const siblings: SiblingCard[] = lines.map((l) => ({ oracleId: l.oracleId, name: l.name, imageUri: l.imageUri }));
   return (
@@ -42,11 +93,11 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
       </h2>
 
       <HaveCallout
-        names={spareLines.map((l) => l.name)}
         haves={spareLines.map((l) => have.get(l.oracleId)!)}
         total={lines.length}
         filter={filter}
         onFilter={setFilter}
+        trade={haveTrade}
       />
 
       {lines.length === 0 ? (
@@ -91,6 +142,7 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
               friend={name}
               friendPublicId={friendPublicId}
               onClose={() => setOpened(null)}
+              trade={haveTrade}
               onChange={(patch) => setPatches((p) => ({ ...p, [openedLine.oracleId]: { ...p[openedLine.oracleId], ...patch } }))}
             />
           ) : null}

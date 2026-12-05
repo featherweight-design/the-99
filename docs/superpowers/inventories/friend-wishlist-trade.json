@@ -1,0 +1,65 @@
+{
+  "feature": "Friend trades addendum: trade from a friend's Wishlist tab (Trade on the call-out and on a You have this sheet, Open the trade, the strip reads Decks, Spares, Wishlist)",
+  "note": "Run on a SCRATCH branch seeded with `scripts/seed-trade-sheet-fixture.mts`. RIN_PUBLIC_ID has live trades (its first have is in one, its second draws Trade and Offer); VEE_PUBLIC_ID has none (the call-out carries Trade). Presses only open sheets; nothing is sent.",
+  "rows": [
+    {
+      "id": "vee-wishlist-callout",
+      "label": "/friends/Vee/wishlist: the call-out with Trade beside Offer, no live trade",
+      "view": "src/components/social/friend-wishlist-have.tsx",
+      "steps": [{ "goto": "/friends/${VEE_PUBLIC_ID}/wishlist", "wait": "[data-testid=have-callout]", "settle": 2500 }]
+    },
+    {
+      "id": "vee-callout-trade",
+      "label": "/friends/Vee/wishlist: Trade on the call-out opens the trade sheet in place",
+      "view": "src/components/social/friend-wishlist-have.tsx",
+      "steps": [
+        { "goto": "/friends/${VEE_PUBLIC_ID}/wishlist", "wait": "[data-testid=have-callout]", "settle": 2500 },
+        { "clickRole": "button", "name": "^Trade$" },
+        { "wait": "[data-testid=trade-sheet]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "rin-have-in-trade",
+      "label": "/friends/Rin/wishlist: a have already in a live trade draws Open the trade, no Trade",
+      "view": "src/components/social/friend-wishlist-have.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/wishlist", "wait": "[data-testid=have-callout]", "settle": 2500 },
+        { "click": "[data-testid=have-press] >> nth=0" },
+        { "wait": "[data-testid=have-sheet]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "rin-have-trade",
+      "label": "/friends/Rin/wishlist: a have with no live trade draws Trade and Offer",
+      "view": "src/components/social/friend-wishlist-have.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/wishlist", "wait": "[data-testid=have-callout]", "settle": 2500 },
+        { "click": "[data-testid=have-press] >> nth=1" },
+        { "wait": "[data-testid=have-trade]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "rin-have-trade-sheet",
+      "label": "/friends/Rin/wishlist: Trade on a You have this sheet opens the trade sheet with the card yours",
+      "view": "src/components/social/friend-wishlist-have.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/wishlist", "wait": "[data-testid=have-callout]", "settle": 2500 },
+        { "click": "[data-testid=have-press] >> nth=1" },
+        { "click": "[data-testid=have-trade]" },
+        { "wait": "[data-testid=trade-sheet]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "rin-spares",
+      "label": "/friends/Rin/spares: the strip reads Decks, Spares, Wishlist",
+      "view": "src/components/social/friend-strip.tsx",
+      "steps": [{ "goto": "/friends/${RIN_PUBLIC_ID}/spares", "wait": "[data-testid=friend-tab-spares][aria-current=page]", "settle": 2500 }]
+    },
+    {
+      "id": "rin-decks",
+      "label": "/friends/Rin: opens on Decks, the strip reads Decks, Spares, Wishlist",
+      "view": "src/components/social/friend-strip.tsx",
+      "steps": [{ "goto": "/friends/${RIN_PUBLIC_ID}", "wait": "[data-testid=friend-tab-decks][aria-current=page]", "settle": 2500 }]
+    }
+  ]
+}
