@@ -365,7 +365,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   writes one `deck_maybe_cards` row with source `search`, no `deck_cards` row, keeps the results open and shows the deck
   receipt; the pressed cell reads as on the Maybeboard; pressing it again takes the card off; Add still adds and leaves no
   box row. It also opens the card's details from the result row and proves the details' Maybeboard press (Q1): the same
-  height, a row with source `details`, the lit label, and the press again takes it off. Needs a server on `PROBE_BASE`
+  height, a row with source `details`, the lit label, and the press again takes it off. It also proves the mark itself (#3706): the search cell, the details press and the empty box plate each draw the handoff's dashed card with a plus (14 viewBox) and none draws the Wishlist bookmark path. Needs a server on `PROBE_BASE`
   on local-dev or a scratch branch with migration 0291; refuses staging and production by branch id.
 - `pnpm probe:tokens-group` proves the deck's Tokens group (2026-10-14) at 1300x900 and 390x844: open by default as rows in
   List view; the heading folds it and writes ONE preference (`the99:deck-tokens-fold`) that folds the group on another

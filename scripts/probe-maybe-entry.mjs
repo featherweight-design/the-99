@@ -68,6 +68,14 @@ let deckId = null;
 const boxRows = async () => await sql`select oracle_id, source from deck_maybe_cards where deck_id = ${deckId}`;
 const deckRows = async () => await sql`select oracle_id from deck_cards where deck_id = ${deckId}`;
 
+// The handoff's mark (call C11): a dashed card outline with a plus, never the Wishlist's bookmark path.
+const markOf = (locator) =>
+  locator.evaluate((el) => {
+    const svg = el.querySelector("svg");
+    return { found: !!svg, dashedRect: !!svg?.querySelector("rect[stroke-dasharray]"), viewBox: svg?.getAttribute("viewBox"), bookmark: !!svg?.querySelector('path[d^="M6 3h12v18"]') };
+  });
+const markIsHandoff = (m) => m.found && m.dashedRect && m.viewBox === "0 0 14 14" && !m.bookmark;
+
 const ROW = '[data-testid="quick-add-dock"] [role="row"]';
 const SEND = /^Send .* to Maybeboard$/;
 const LIT = /is on the Maybeboard$/;
@@ -88,11 +96,19 @@ async function leg(browser, size) {
     await bar.focus();
     const owned = page.getByRole("checkbox", { name: /only cards you own/i }).first();
     if ((await owned.count()) > 0 && (await owned.isChecked())) { await owned.evaluate((el) => el.click()); await page.waitForTimeout(400); }
+    // The empty box's plate (attached, not necessarily in view: a phone keeps it on the Deck tab).
+    const plate = page.locator("[data-maybe-empty]").first();
+    if ((await plate.count()) > 0) {
+      const plateMark = await markOf(plate);
+      report(`${tag}: the empty Maybeboard plate draws the handoff mark`, markIsHandoff(plateMark), JSON.stringify(plateMark));
+    }
     await bar.fill("sol ring");
     await page.locator(ROW).first().waitFor({ state: "attached", timeout: 15_000 });
     await page.waitForTimeout(600);
 
     const cell = page.locator(ROW).first().getByRole("gridcell", { name: SEND });
+    const searchMark = await markOf(cell);
+    report(`${tag}: the search row's Maybeboard cell draws the handoff mark, not the Wishlist bookmark`, markIsHandoff(searchMark), JSON.stringify(searchMark));
     const cellBox = await cell.boundingBox();
     const wantH = size.width >= 768 ? 36 : 44;
     report(`${tag}: the Maybeboard cell is ${wantH}px tall`, !!cellBox && Math.round(cellBox.height) === wantH, `height ${cellBox ? Math.round(cellBox.height) : "none"}`);
@@ -130,6 +146,8 @@ async function leg(browser, size) {
     const detailBox = (await detail.count()) > 0 ? await detail.boundingBox() : null;
     report(`${tag}: card details draw the Maybeboard press ${wantH}px tall`, !!detailBox && Math.round(detailBox.height) === wantH, `height ${detailBox ? Math.round(detailBox.height) : "none"}`);
     if (detailBox) {
+      const detailMark = await markOf(detail);
+      report(`${tag}: the details press draws the handoff mark`, markIsHandoff(detailMark), JSON.stringify(detailMark));
       await detail.click();
       await detail.and(page.locator('[aria-label$="is on the Maybeboard"]')).waitFor({ timeout: 15_000 }).catch(() => {});
       const sentBox = await boxRows();
