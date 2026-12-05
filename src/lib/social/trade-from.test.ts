@@ -17,6 +17,18 @@ describe("parseTradeFrom", () => {
     expect(parseTradeFrom(`friend/${FRIEND.toUpperCase()}`)).toEqual({ kind: "friend", publicId: FRIEND });
   });
 
+  it("takes the same friend's Wishlist tab by uuid, lowercased", () => {
+    expect(parseTradeFrom(`wishlist/${FRIEND}`)).toEqual({ kind: "wishlist", publicId: FRIEND });
+    expect(parseTradeFrom(`wishlist/${FRIEND.toUpperCase()}`)).toEqual({ kind: "wishlist", publicId: FRIEND });
+  });
+
+  it.each(["wishlist/", "wishlist/nope", `wishlist/${FRIEND}/x`, `wishlist/${FRIEND}?a=1`, `Wishlist/${FRIEND}`, `wishlist/../${FRIEND}`])(
+    "ignores a malformed wishlist origin: %j",
+    (raw) => {
+      expect(parseTradeFrom(raw)).toBeNull();
+    },
+  );
+
   it.each(["friend/", "friend/nope", `friend/${FRIEND}/x`, `friend/${FRIEND}?a=1`, `friends/${FRIEND}`, `Friend/${FRIEND}`, `friend/../${FRIEND}`])(
     "ignores a malformed friend origin: %j",
     (raw) => {
@@ -50,6 +62,18 @@ describe("the hrefs", () => {
     expect(tradeFromHref(from)).toBe(`/friends/${FRIEND}/spares`);
     expect(tradeFromParam(from)).toBe(`friend/${FRIEND}`);
     const href = tradeHref(DECK, "t1", from);
+    expect(parseTradeFrom(new URL(href, "https://x.test").searchParams.get("from"))).toEqual(from);
+  });
+});
+
+describe("the wishlist origin", () => {
+  it("goes back to the friend's Wishlist tab and round-trips through the landing address", () => {
+    const from = { kind: "wishlist", publicId: FRIEND } as const;
+    expect(tradeFromHref(from)).toBe(`/friends/${FRIEND}/wishlist`);
+    expect(tradeFromParam(from)).toBe(`wishlist/${FRIEND}`);
+    // The landing is still the friend's Spares tab, where the trade lives; only the way back names the Wishlist.
+    const href = tradeHref(FRIEND, "t1", from);
+    expect(href).toBe(`/friends/${FRIEND}/spares?trade=t1&from=wishlist%2F${FRIEND}`);
     expect(parseTradeFrom(new URL(href, "https://x.test").searchParams.get("from"))).toEqual(from);
   });
 });

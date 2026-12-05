@@ -72,7 +72,7 @@ export default async function FriendSparesPage({
     loadAskedOf(userId, friend.publicId, theirIds, now),
     tradeId ? loadTrade(userId, tradeId, store, now, friend.publicId) : null,
     // A failed read draws the plain Friends link rather than failing the page, and is reported.
-    resolveTradeBack(userId, query.from).catch((e: unknown) => { captureServerError("trades.back", e); return null; }),
+    resolveTradeBack(userId, query.from, publicId).catch((e: unknown) => { captureServerError("trades.back", e); return null; }),
   ]);
   // The count is the name list's length: each deck appears once per card.
   const deckNeed = Object.fromEntries(Object.entries(deckNames).map(([id, names]) => [id, names.length]));

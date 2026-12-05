@@ -21,7 +21,7 @@ import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./sp
 import { deriveMyAsks, readShownAsks } from "./spare-requests";
 import { MAX_SPARES_BATCH } from "./client-rules";
 import {
-  loadOfferedTo, loadOwnSparesFor, loadTradeMarks, tradeMarksQuery, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
+  loadOfferedTo, loadOwnSparesFor, loadTradeMarks, loadWishlistTrade, tradeMarksQuery, tradeYoursLiveQuery, loadPromisedTo, promisedToQuery, loadTrade, loadTradeSheet, loadTradeRows, loadTradesWith, offeredToQuery, tradeRowsQuery, tradesWaitingQuery, tradesWaitingWith,
   tradePrices, tradePricesOf, tradeViewCardsQuery, tradeViewQuery,
 } from "./trade-reads";
 import { tradeOpenFloor } from "./trade-rules";
@@ -445,5 +445,61 @@ describe("tradeMarksQuery / loadTradeMarks", () => {
     expect(await loadTradeMarks("v", ["not-a-uuid"])).toBeNull();
     expect(await loadTradeMarks("v", Array.from({ length: MAX_SPARES_BATCH + 1 }, () => A))).toBeNull();
     expect(exec).not.toHaveBeenCalled();
+  });
+});
+
+/** Wishlist trade: what the friend's Wishlist tab reads with the page. */
+describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
+  it("reads the current round's cards on the READER's side, for this friend only, through the friendship", () => {
+    const { q, params } = render(tradeYoursLiveQuery("v", PF));
+    expect(q).toContain("join \"friend_links\" yfl on yfl.user_id = $");
+    expect(q).toMatch(/\(ytr\.proposer_user_id = \$\d+ or ytr\.recipient_user_id = \$\d+\)/);
+    expect(q).toContain("join \"trade_cards\" ytc on ytc.trade_id = ytr.id and ytc.round = ytr.round");
+    // The reader's own side: the inverse of the marks' friend side.
+    expect(q).toMatch(/ytc\.side = \(case when ytr\.proposer_user_id = \$\d+ then 'proposer' else 'recipient' end\)/);
+    expect(q).toContain("ytr.status in ('open', 'accepted', 'traded')");
+    expect(q).toContain("proposer_cleared_at else ytr.recipient_cleared_at end) is null");
+    expect(q).toContain("yfp.public_id = $");
+    // A pile of traded trades must not push a live one past the limit.
+    expect(q).toContain("order by (ytr.status = 'traded'), ytr.created_at desc");
+    expect(q).toMatch(/limit \$\d+$/);
+    expect(params).toContain("v");
+    expect(params).toContain(PF);
+  });
+
+  it("answers null for anyone who is not a current friend, and for a malformed id without reading", async () => {
+    exec.mockClear();
+    expect(await loadWishlistTrade("v", "nope")).toBeNull();
+    expect(exec).not.toHaveBeenCalled();
+    vi.mocked(resolveFriend).mockResolvedValue(null);
+    exec.mockResolvedValue(rows([]));
+    expect(await loadWishlistTrade("v", PF)).toBeNull();
+  });
+
+  it("carries the cap, the live count and each card's live trade, accepted before open, expired dropped", async () => {
+    vi.mocked(resolveFriend).mockResolvedValue("f");
+    const fresh = new Date(NOW.getTime() - 86_400_000).toISOString();
+    exec
+      .mockResolvedValueOnce(rows([head({ id: "t-open", created_at: fresh }), head({ id: "t-acc", status: "accepted", created_at: "2026-11-01T00:00:00Z" })]))
+      .mockResolvedValueOnce(rows([
+        { id: "t-open", status: "open", created_at: fresh, oracle_id: A, public_id: PF },
+        { id: "t-acc", status: "accepted", created_at: "2026-11-01T00:00:00Z", oracle_id: A, public_id: PF },
+        { id: "t-expired", status: "open", created_at: tradeOpenFloor(NOW).toISOString(), oracle_id: B, public_id: PF },
+      ]));
+    const facts = await loadWishlistTrade("v", PF.toUpperCase(), NOW);
+    expect(facts?.open).toBe(2);
+    expect(facts?.yoursLive).toEqual({ [A]: { oracleId: A, friendPublicId: PF, tradeId: "t-acc", state: "accepted" } });
+    // The reader proposed the fresh open trade (round 1), so their offer is unanswered: the cap holds.
+    expect(facts?.held).toBe(true);
+  });
+
+  it("does not hold the cap when the friend's offer is the one waiting", async () => {
+    vi.mocked(resolveFriend).mockResolvedValue("f");
+    const fresh = new Date(NOW.getTime() - 86_400_000).toISOString();
+    exec
+      .mockResolvedValueOnce(rows([head({ id: "t-open", created_at: fresh, proposer_user_id: "f", recipient_user_id: "v" })]))
+      .mockResolvedValueOnce(rows([]));
+    const facts = await loadWishlistTrade("v", PF, NOW);
+    expect(facts).toEqual({ held: false, open: 1, yoursLive: {} });
   });
 });

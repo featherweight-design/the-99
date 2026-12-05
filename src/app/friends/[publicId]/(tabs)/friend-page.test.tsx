@@ -446,7 +446,7 @@ describe("FriendHead and the wishlist tab", () => {
     m.loadPrices.mockResolvedValue({ prices: new Map(), newestAsOf: null });
     m.resolveTradeBack.mockResolvedValueOnce({ href: "/decks/shopping", label: tradeCopy.from.shopping });
     const page = await FriendSparesPage({ params: params(), searchParams: Promise.resolve({ from: "shopping" }) });
-    expect(m.resolveTradeBack).toHaveBeenLastCalledWith("user_viewer", "shopping");
+    expect(m.resolveTradeBack).toHaveBeenLastCalledWith("user_viewer", "shopping", COLIN.publicId);
     expect((page as { props: { back: unknown } }).props.back).toEqual({ href: "/decks/shopping", label: tradeCopy.from.shopping });
     // A failed read draws the plain way back, never an error page.
     m.resolveTradeBack.mockRejectedValueOnce(new Error("db"));
