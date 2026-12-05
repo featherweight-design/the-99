@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Rule 0 from Home game start (D10)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Starting a game from Home with friends now runs the Rule 0 check the Friends table runs. Every frame is the app&#8217;s own components from main b847755 with the proposal patched in (scratch-gen/proposal.diff), Low Sun theme.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Yes: Home start runs Rule 0 whenever a friend is seated, on the table page you already know.</b> Who&#8217;s playing already sets a friends table when a friend is picked (life tracker entry, B2); today the sheet then skips past it into the tracker. Now the decks step&#8217;s <i>Next: the table</i> goes to that table&#8217;s Rule 0 check, the shipped page, and its shipped <i>Start the game</i> opens the tracker with the same seats and decks, guests included. No new step, no question, no toggle: the only new things drawn are a guest&#8217;s seat on the table and a <i>&#8249; Home</i> back row. With nobody from The 99 at the table (you alone, or you and guests) there is nothing to compare, so it stays quick play as shipped.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>When it runs.</b> A friend seated on Home&#8217;s Who&#8217;s playing (or deck details&#8217; Track a game, the same sheet) means a Rule 0 check, every time. You alone, or you plus guests: quick play, as shipped, since no other deck is on The 99. The <i>Play as a pod</i> chip is unchanged (its pod&#8217;s table). This revises game start Decisions row 1: Rule 0 is still not a question; it follows who is seated.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where it sits.</b> The existing table page, <code>/friends/table/[id]</code>, reached by the decks step&#8217;s <i>Next: the table</i> (its label already promises it). Nothing is added to the sheet. The move replaces <code>/play</code> in history, so the sheet is not behind it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Back.</b> A table set from Home draws its back row as <i>&#8249; Home</i> (DRAFT) and goes to Home; the browser&#8217;s Back lands there too. The table stays open until its 6 am, and Home&#8217;s shipped <i>Tonight&#8217;s table</i> card reopens it. To change who is playing, the setter uses the shipped <i>Seats</i>: on a friends table it reopens Who&#8217;s playing with the picks and guests kept and reseats through the same Done. (Today Seats has no setup for a pod-less table, so it only refreshes: build gap.)</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Guests.</b> They never block the check and are never in the read. Each is drawn after the table&#8217;s seats, on the setter&#8217;s device only (a guest&#8217;s name never leaves it): initials tile, the shipped <i>guest</i> tag and <i>No deck</i>, and a DRAFT sub line, <i>not on The 99, so not in the read</i>. The head&#8217;s <i>N seated</i> counts them on that device; friends&#8217; phones show the table&#8217;s seats alone. A guest does not count toward <i>N seats aren&#8217;t in the read yet</i>, since it never will be.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Missing decks.</b> All shipped seat states, nothing new: a friend left on <i>No deck</i> or <i>Leave it to</i> them reads <i>Picking their deck</i> and picks on their phone; a short, over-100 or unread deck shows its shipped box; fewer than two read decks gives <i>Nothing to compare yet.</i> A missing deck never stops <i>Start the game</i>: its shipped line says that seat plays on a plain panel. Your own seat still needs a deck before Next when a friend is seated (shipped ruling B).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Start hands back to the tracker.</b> The shipped <i>Start the game</i> opens <code>/friends/table/[id]/play</code>: the table&#8217;s seats and decks (a swap made on the table counts), then the guests after them in seating order. Setup, play, result and Log are shipped; the result saves to the table, so friends get Game to log. Over six with guests, Start is unavailable with its shipped <i>Clear a seat</i> reason.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Resume.</b> A game started from such a table lives under the table, so Home&#8217;s live card Resume opens the table&#8217;s play, not <code>/play</code>. <code>tracker_start{from:&quot;home&quot;}</code> keeps its source.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The flow, phone</h2>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">G2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1 &#183; Tonight&#8217;s decks (shipped)</p></div>
+<img src="art/rz-s-phone.webp" alt="1 &#183; Tonight&#8217;s decks (shipped)" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">A friend seated: Next: the table now goes to the table.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">G3 G4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">2 &#183; The table (new: guest, &#8249; Home)</p></div>
+<img src="art/rz-t-phone-a.webp" alt="2 &#183; The table (new: guest, &#8249; Home)" style="width:230px;height:1207px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The shipped Rule 0 check.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">G6</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">3 &#183; Tracker setup (shipped)</p></div>
+<img src="art/rz-p-phone.webp" alt="3 &#183; Tracker setup (shipped)" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Same seats and decks, guest after.</figcaption>
+</figure></div>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>QuickPlay.onDone</code>: when <code>seat()</code> returns a friends table, store the guests for that table id on the device (tracker storage, keyed like the held game) and <code>router.replace(`/friends/table/${id}?from=home`)</code> instead of opening setup.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>TableBody</code> takes <code>guests</code> (read after mount from that storage) and <code>fromHome</code> (the param, or the stored record); <code>GuestSeat</code> beside <code>TableSeat</code>; <code>BackLink</code> gains the Home target. StartGame&#8217;s seat count adds the guests.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The table&#8217;s play page appends the stored guests after the table&#8217;s seats, with the numbering rule <code>seatsFrom</code> uses today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Seats on a pod-less table: <code>loadTableSetupAction</code> answers the friends setup, and SeatsButton opens <code>WhoSheet</code> with <code>initial</code> picks; Done reseats via <code>setFriendsTableAction</code>. A reseat that drops every friend closes the table and returns to <code>/play</code> setup (shipped close rule).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>S1</b>: <code>SocialModal</code> gains <code>steady</code> (phone <code>h-[calc(var(--vv-h,100dvh)*0.86)]</code>, desktop <code>md:h-[min(640px,80dvh)]</code>); every <code>SocialModal</code> in <code>WhoSheet</code> and Rule 0&#8217;s <code>SetupSheet</code> passes it. No other modal changes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Copy: two DRAFT strings through /copy-review: <code>ruleZeroCopy.page.backHome</code> <i>&#8249; Home</i>, <code>ruleZeroCopy.seat.guestSub</code> <i>not on The 99, so not in the read</i>. Everything else on these boards is shipped copy.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy</h2>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#E8A25C">DRAFT</span><span style="flex:1;font-size:14px;color:#E6E8F0">&#8249; Home</span><code style="flex:none;font-size:12px;color:#959AAD">ruleZeroCopy.page.backHome</code></div>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#E8A25C">DRAFT</span><span style="flex:1;font-size:14px;color:#E6E8F0">not on The 99, so not in the read</span><code style="flex:none;font-size:12px;color:#959AAD">ruleZeroCopy.seat.guestSub</code></div>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#959AAD">shipped</span><span style="flex:1;font-size:14px;color:#E6E8F0">Next: the table</span><code style="flex:none;font-size:12px;color:#959AAD">trackerCopy.entry.set</code></div>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#959AAD">shipped</span><span style="flex:1;font-size:14px;color:#E6E8F0">guest &#183; No deck</span><code style="flex:none;font-size:12px;color:#959AAD">trackerCopy.entry.guestTag, noDeck</code></div>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#959AAD">shipped</span><span style="flex:1;font-size:14px;color:#E6E8F0">Start the game, and its waiting line</span><code style="flex:none;font-size:12px;color:#959AAD">trackerCopy.table.start, waiting</code></div>
+<div style="display:flex;gap:16px;align-items:baseline"><span style="flex:none;width:76px;font:600 11px 'IBM Plex Mono',monospace;color:#959AAD">shipped</span><span style="flex:1;font-size:14px;color:#E6E8F0">Picking their deck &#183; Nothing to compare yet.</span><code style="flex:none;font-size:12px;color:#959AAD">ruleZeroCopy.seat / read</code></div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Not drawn, covered by the calls: you plus guests only (shipped quick play, G1), the pod chip (unchanged), Seats reopening Who&#8217;s playing (the shipped sheet, G3), a closed or expired table (shipped pages), over six seats (shipped S1). Fixtures are the Rule 0 boards&#8217; own (T2 and T10), Low Sun theme, art from design/*/art.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

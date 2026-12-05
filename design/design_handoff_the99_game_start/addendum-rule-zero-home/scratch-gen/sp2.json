@@ -1,0 +1,6 @@
+[
+ {"out":"s-phone","w":390,"h":844,"js":"sheet.js","steps":["[...document.querySelectorAll('button')].find(b=>/Next: decks/.test(b.textContent)).click()"]},
+ {"out":"s-desk","w":1300,"h":900,"js":"sheet.js","steps":["[...document.querySelectorAll('button')].find(b=>/Next: decks/.test(b.textContent)).click()"]},
+ {"out":"p-phone","w":390,"h":844,"js":"setup.js"},
+ {"out":"p-desk","w":1300,"h":900,"js":"setup.js"}
+]
