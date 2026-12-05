@@ -34,7 +34,7 @@ export function AutoTag({ deckId, oracleId, name }: AutoTagProps) {
   function handleKeep() {
     // The prediction goes inside the transition, where the deck-wide list can
     // drop the auto flag in the same pass the tag commits. Without it the
-    // provenance line, the auto counter and "Clear auto" all keep counting this
+    // provenance line, the auto counter and "Clear all auto" all keep counting this
     // card as the fill's until revalidation — and a sweep in that window would
     // take the card the player has just kept.
     run(

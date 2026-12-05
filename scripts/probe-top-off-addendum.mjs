@@ -11,7 +11,7 @@
 //   5  the tick box's focus ring, which the base `:focus-visible` cannot draw
 //      because the checkbox it would draw on is `sr-only`
 //   6  the keep-all confirm: the question, focus landing on `Keep them`, and a
-//      cancel putting focus back on the trigger it replaced
+//      cancel putting focus back on the row it replaced
 //
 // Not walked: the confirm forgetting an unanswered question when the count
 // reaches 0. That needs a row's own keep to take the last auto card while the
@@ -202,11 +202,11 @@ async function walkConfirm(page, w) {
   await menu.waitFor({ timeout: 20_000 });
   await shot(page, `${w}-4-toolbar`);
   await menu.click();
-  const trigger = page.getByRole("button", { name: /^Keep all \d+ auto cards in this deck$/ });
+  const keepRow = page.getByRole("button", { name: /^Keep all \d+ auto cards in this deck$/ });
   const sweep = page.getByRole("button", { name: /^Clear all \d+ untouched auto cards$/ });
-  check("both bulk rows are in the open menu", (await trigger.count()) === 1 && (await sweep.count()) === 1);
+  check("both bulk rows are in the open menu", (await keepRow.count()) === 1 && (await sweep.count()) === 1);
 
-  await trigger.click();
+  await keepRow.click();
   await page.waitForTimeout(200);
   const yes = page.getByRole("button", { name: "Keep them" });
   check("the question replaces the pair", (await yes.count()) === 1 && (await sweep.count()) === 0);
@@ -230,18 +230,18 @@ async function walkConfirm(page, w) {
   await page.waitForTimeout(200);
   check("cancel restores the pair", (await sweep.count()) === 1);
   check(
-    "cancel puts focus back on the trigger",
-    await ask(trigger, (el) => el === document.activeElement, false),
+    "cancel puts focus back on the Keep all row",
+    await ask(keepRow, (el) => el === document.activeElement, false),
   );
 
-  await trigger.click();
+  await keepRow.click();
   await page.waitForTimeout(200);
   await page.getByRole("button", { name: "Keep them" }).click();
-  // Waited on the trigger's own removal rather than on a fixed sleep: the keep
+  // Waited on the keepRow's own removal rather than on a fixed sleep: the keep
   // is a server action, and how long it takes is the network's business. A
   // sleep long enough today is a flake on a slower run.
-  await trigger.waitFor({ state: "detached", timeout: 20_000 }).catch(() => {});
-  check("the keep takes both controls away", (await trigger.count()) === 0 && (await sweep.count()) === 0);
+  await keepRow.waitFor({ state: "detached", timeout: 20_000 }).catch(() => {});
+  check("the keep takes both controls away", (await keepRow.count()) === 0 && (await sweep.count()) === 0);
   // The kept note is desktop-only: the toolbar has no room for it at 390px,
   // and that stays true after a keep.
   // Counted visible, not present: the note is `hidden md:inline`, so at 390px it

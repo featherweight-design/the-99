@@ -401,6 +401,7 @@ async function repeat(page, w) {
   const keepAll = page.getByRole("button", { name: /Keep all/i }).first();
   if ((await keepAll.count()) > 0) {
     await keepAll.click();
+    await page.getByRole("button", { name: /^Keep them$/ }).click();
     await page.waitForTimeout(5000);
     await openDeck(page);
     const ledgerGone = (await page.locator("text=/came from/").count()) === 0;

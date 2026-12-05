@@ -234,12 +234,12 @@ export function GroupToggle({
         {!panelOpen && (
         <>
 
-        {/* The auto-lifecycle cluster — Keep all, Clear all auto.
+        {/* The auto-lifecycle menu: the `N auto` trigger that holds Keep all and Clear all auto.
             Absent at zero, disabled only while one of its own writes runs. Not
             gated on autoCount here: the component decides its own absence at
             zero. */}
         {/* CLUSTER 2 — act on the cards. One flex child, in both note forms.
-            `clear-auto.tsx` wraps the bulk pair; the
+            `clear-auto.tsx` draws the auto menu; the
             draft note used to sit outside that wrapper as a child of this row,
             which made the handoff's stated invariant — the row wraps between
             clusters and never inside one — false in exactly the variant nobody
@@ -253,8 +253,8 @@ export function GroupToggle({
                testing it kept an empty wrapper (and the row's gap) in the
                toolbar at every count of zero. The same predicate as the
                act cluster's gate, for the same reason.
-               The wrapper also takes its CONTENTS' breakpoint, exactly as
-               `clear-auto.tsx` makes its own. Below `md:`
+               The wrapper also takes its CONTENTS' breakpoint, for the same reason.
+               Below `md:`
                the draft note is hidden and a zero-count auto cluster renders
                nothing, so an unconditional wrapper would be an empty flex child
                collecting the toolbar's 7px gap and spacing the row for content

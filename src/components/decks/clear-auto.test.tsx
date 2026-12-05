@@ -168,6 +168,24 @@ describe("AutoMenu", () => {
     expect(autoTrigger()).toHaveFocus();
   });
 
+  it("moves focus into the question, and back to the first row on Cancel (desktop panel)", async () => {
+    stubDesktop(true);
+    render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoTrigger().click());
+    await act(async () => screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") }).click());
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmYes })).toHaveFocus();
+
+    await act(async () => screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo }).click());
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })).toHaveFocus();
+  });
+
+  it("returns focus to the trigger after Clear (desktop panel)", async () => {
+    stubDesktop(true);
+    render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoRow(recommendationsCopy.auto.clearAllAria("3")).click());
+    expect(autoTrigger()).toHaveFocus();
+  });
+
   it("forgets an open question once the count reaches 0", async () => {
     const { rerender } = render(<AutoMenu count={3} {...baseProps} />);
     await act(async () => autoRow(recommendationsCopy.auto.keepAllAria("3")).click());

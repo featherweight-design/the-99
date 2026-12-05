@@ -171,6 +171,7 @@ export function AutoMenu({
             onClick={() => {
               setOpen(false);
               setAsking(false);
+              triggerRef.current?.focus();
               onKeepAll();
             }}
             className={row}
@@ -209,6 +210,7 @@ export function AutoMenu({
             disabled={busy}
             onClick={() => {
               setOpen(false);
+              triggerRef.current?.focus();
               onClear();
             }}
             aria-label={

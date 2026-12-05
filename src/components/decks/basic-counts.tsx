@@ -59,7 +59,7 @@ type Deps = {
 /**
  * The basics stepper's save queue, ONE PER DECK (round 2 of #1752): a row and a tile are two views of one card,
  * and List ↔ Card swaps one for the other mid-burst, so the queue cannot live in either. It also has to be
- * reachable by the deck's other writers to the same row: Clear auto sweeps a fill-added basic the stepper has
+ * reachable by the deck's other writers to the same row: Clear all auto sweeps a fill-added basic the stepper has
  * just claimed, and the Add panel adds one copy to the count the stepper is about to overwrite, so both `flush`
  * first.
  *
@@ -67,7 +67,7 @@ type Deps = {
  * has revalidated. Each save is a COMPARE-AND-SET against the count the server last confirmed (round 6): every
  * other writer to the row on this page (an add, a trade, a swap, an undo, a commit, a restore) can only make it
  * refuse, never be overwritten by a figure computed from the count before it. The flushes below are for the
- * common case, so a plain Add or Clear auto never meets that refusal at all. A press during a save restarts the settle and the next save carries the newer figure. A
+ * common case, so a plain Add or Clear all auto never meets that refusal at all. A press during a save restarts the settle and the next save carries the newer figure. A
  * returned refusal and a thrown save are told apart, because only the first may say the deck is unchanged.
  */
 export function createBasicCounts(initial?: Deps): BasicCounts {

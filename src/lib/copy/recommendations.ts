@@ -135,7 +135,7 @@ export const recommendationsCopy = {
     // deck is also unchanged, which is why saying so would be useless: what the
     // player needs to know is that the tags are back.
     keepAllFailed: 'We couldn’t keep those. They are still marked auto.',
-    // The inline confirm. A keep cannot be undone — the inverse would write
+    // The confirm, asked inside the auto menu. A keep cannot be undone — the inverse would write
     // `auto = true` back across forty rows — so it asks first, while the sweep
     // beside it ships a receipt instead. Confirm where there is no undo,
     // receipt where there is. It names what is actually lost in the words the
