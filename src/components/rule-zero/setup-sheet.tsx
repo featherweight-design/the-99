@@ -114,6 +114,7 @@ export function SetupSheet({
     };
     return (
       <SocialModal
+        steady
         title={m.kind === "you" ? copy.yourDecksTitle : copy.friendDecksTitle(name)}
         closeLabel={copy.close}
         onClose={onClose}
@@ -160,6 +161,7 @@ export function SetupSheet({
   if (screen.kind === "decks") {
     return (
       <SocialModal
+        steady
         title={copy.decksTitle}
         sub={copy.decksSub}
         closeLabel={copy.close}
@@ -199,6 +201,7 @@ export function SetupSheet({
 
   return (
     <SocialModal
+      steady
       title={copy.whoTitle}
       sub={copy.whoSub(setup.podName)}
       closeLabel={copy.close}
