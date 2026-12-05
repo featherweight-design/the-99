@@ -8,6 +8,7 @@
 //  - C10: the Traded trade sheet's foot draws an Update collection press; it closes the trade sheet and opens the confirm.
 //  - C4/C6: Confirm writes the entry, closes the sheet and draws the receipt toast with Undo.
 //  - C6: Undo reverts the entry in place (Undone toast, no action), and the foot offers Update collection again.
+//  - a holding with no set or collector number (name-only import) draws the finish alone and the card's own art (seed: Y[2], R[2]).
 //  - nothing wider than the page with the sheet open.
 // On main none of this exists (no confirm sheet, no Update press), so every leg fails there.
 //
@@ -137,6 +138,13 @@ async function run(page, touch, tag) {
   const opened = await shown(page, CONFIRM, 30_000) && await shown(page, `${CONFIRM} [data-testid="trade-confirm-line"]`, 30_000);
   const adds = opened ? await lines(page, "plus") : 0, removes = opened ? await lines(page, "minus") : 0;
   report(`${tag}: the Mark traded that completes the trade opens the confirm`, opened && adds + removes > 0, `sheet ${opened}, +${adds} −${removes}`);
+  // A holding with no set or collector number (a name-only import) draws the finish alone and the card's own art, never "· # ·" or an empty box.
+  const subs = await page.locator(`${CONFIRM} [data-testid="trade-confirm-line"] span.font-mono`).allTextContents();
+  const bare = subs.filter((x) => /·\s*#\s*·/.test(x) || x.trim().startsWith("·"));
+  const noArt = await page.locator(`${CONFIRM} [data-testid="trade-confirm-line"]`).evaluateAll((els) => els.filter((e) => !e.querySelector("img")).length);
+  const finishOnly = subs.filter((x) => /^(Nonfoil|Foil|Etched)$/.test(x.trim())).length;
+  report(`${tag}: a blank-printing line draws the finish alone, no "· # ·"`, bare.length === 0 && finishOnly >= 2, `empty-printing lines ${bare.length}, finish-only lines ${finishOnly}`);
+  report(`${tag}: every line draws art, a blank printing falls back to the card's own`, noArt === 0, `lines with no art ${noArt}`);
   await shot(page, `${tag}-confirm-sheet`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   report(`${tag}: nothing wider than the page with the confirm open`, wide <= 0, `overflow ${wide}px`);

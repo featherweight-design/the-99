@@ -130,14 +130,20 @@ const rinPast: [string, "yes" | "no", ("you" | "them")[]][] = [
   ["TRADE_TRADED", "yes", ["you", "them"]],
   ["TRADE_DECLINED", "no", []],
 ];
+let themMarkedId = "";
 for (const [i, [key, answer, marks]] of rinPast.entries()) {
   const made = must("propose to Rin", await trades.proposeTrade(viewer, rin.publicId, { theirs: [R[i]], yours: [Y[i]] }));
   const h = await head(viewer, made.id);
   must("Rin answers", await trades.answerTrade(rin.id, made.id, h.round, h.at, answer));
   for (const m of marks) must("mark", await trades.markTraded(m === "you" ? viewer : rin.id, made.id));
   out(key, made.id);
+  if (key === "TRADE_THEM_MARKED") themMarkedId = made.id;
   await pause();
 }
+// A name-only import leaves a holding with no set or collector number: the reader's give (Y[2]) and Rin's give (R[2]) in the
+// THEM_MARKED trade are such rows, so its confirm sheet draws a line with no printing on both sides (the probe checks both).
+await db.execute(sql`update collection_items set set_code = '', collector_number = '' where user_id = ${viewer} and oracle_id = ${Y[2]}`);
+await db.execute(sql`update trade_cards set set_code = '', collector_number = '' where trade_id = ${themMarkedId} and oracle_id = ${R[2]}`);
 const rinOffer = must("Rin proposes", await trades.proposeTrade(rin.id, me.publicId, { theirs: [Y[6], Y[7]], yours: [R[5], R[6]] }));
 out("TRADE_THEIRS", rinOffer.id);
 await pause();

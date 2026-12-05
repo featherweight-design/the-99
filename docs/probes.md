@@ -4186,3 +4186,5 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 ## probe-builder-tabs-focus
 
 `PROBE_BASE=http://localhost:3713 node scripts/probe-builder-tabs-focus.mjs` (writes only the sign-in's About-gate clear; needs an account that owns a deck). On a phone the deck tabs bar slides away while the page scrolls down; Tabbing into it must bring it back (`data-scrolled-away` cleared, bar on screen), and at 1300 the bar stays pinned. Fails if `builder-tabs.tsx` loses its `onFocusCapture` reveal or its focus-inside guard in the scroll handler. Close-out D18.
+
+`probe:trade-confirm-sheet` also proves a holding with no set or collector number (a name-only import) draws the finish alone and the card's own art on the confirm sheet, at 390 and 1300. The seed blanks the reader's Y[2] give and Rin's R[2] give on the Rin-marked trade; with the `loadFaces` art fallback and the sheet's finish-only sub-line reverted, the two blank-printing checks fail (2 empty-printing lines, 2 lines with no art).
