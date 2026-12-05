@@ -68,6 +68,7 @@
     "db:restamp:prose": "tsx scripts/restamp-prose.ts",
     "push:keys": "node scripts/push-keys.mjs",
     "probe:credits-sheet": "node scripts/probe-credits-sheet.mjs",
+    "probe:skew-reload-retarget": "node scripts/probe-skew-reload-retarget.mjs",
     "probe:type-search": "node scripts/probe-type-search.mjs",
     "probe:upload-reading": "node scripts/probe-upload-reading.mjs",
     "probe:receipt-show-all": "node scripts/probe-receipt-show-all.mjs",
