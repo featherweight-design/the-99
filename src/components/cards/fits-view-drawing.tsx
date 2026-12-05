@@ -262,7 +262,7 @@ export function FitsViewDrawing({
       cardName={name}
       freeNow={freeNow}
       // A read row's write holds the folded list too: one mutation at a time across the view.
-      busy={list.busy ?? (busy || writing ? "read" : null)}
+      busy={busy || writing ? "read" : null}
       refused={list.refused}
       noteFor={list.noteFor}
       onAdd={onAddFree}

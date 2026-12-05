@@ -227,6 +227,31 @@ describe("FitsPicker", () => {
     expect(gishath).not.toHaveTextContent(copy.added);
   });
 
+  it("draws the Added row at the press, before the server answers", async () => {
+    actions.loadFitsAction.mockResolvedValue(read());
+    actions.addFromFits.mockReturnValue(new Promise(() => {}));
+    draw();
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
+    const [gishath, kinnan] = screen.getAllByTestId("fits-row");
+    expect(gishath).toHaveTextContent(copy.added);
+    expect(gishath).toHaveTextContent(copy.addedUsedLast);
+    expect(kinnan.querySelector("button[disabled]")).toBeNull();
+  });
+
+  it("does not block a second press while the first is pending", async () => {
+    actions.loadFitsAction.mockResolvedValue(read());
+    actions.addFromFits.mockReturnValue(new Promise(() => {}));
+    draw();
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Kinnan/ })[0]); });
+    expect(actions.addFromFits).toHaveBeenCalledTimes(2);
+    const [gishath, kinnan] = screen.getAllByTestId("fits-row");
+    expect(gishath).toHaveTextContent(copy.added);
+    expect(kinnan).toHaveTextContent(copy.added);
+  });
+
   it("says every deck holds it, with the copies line still drawn (F15)", async () => {
     actions.loadFitsAction.mockResolvedValue(read({ fits: [] }));
     draw();
@@ -312,15 +337,6 @@ describe("the picker's markup across the E1 extraction", () => {
     actions.loadFitsAction.mockResolvedValue(read());
     draw();
     await settle();
-    expect(body()).toMatchSnapshot();
-  });
-
-  it("is unchanged with an add in flight", async () => {
-    actions.loadFitsAction.mockResolvedValue(read());
-    actions.addFromFits.mockReturnValue(new Promise(() => {}));
-    draw();
-    await settle();
-    await act(async () => { fireEvent.click(firstAdd()); });
     expect(body()).toMatchSnapshot();
   });
 

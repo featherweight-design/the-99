@@ -255,20 +255,19 @@ export function FitsView({
     if (sawWriting.current && !writing && !busy && list.busy === null) void list.refresh(true);
     sawWriting.current = writing;
   });
+  // The folded list's Add is optimistic and holds no flag of its own here: another press never waits on it. A write
+  // beside the list holds `writing`, and the list's own claim refuses an Add while that write is in flight.
   async function addFree(deck: Parameters<typeof list.add>[0]) {
     if (writing) return;
-    setMemory((m) => ({ ...m, writing: true }));
-    try {
-      await list.add(deck);
-      // The deck may be one the stored read names: once it holds the card it is resolved, not changed, so the
-      // panel is read again and the note and the row say so now rather than at the next open.
-      const again = await readFitsReadAction(card.oracleId).catch((e) => {
-        if (mounted.current) captureClientError("cards.fits-reread-add", e);
-        return null;
-      });
-      // Not over a press of this visit's still in flight: that press settles the band itself.
-      if (again && mounted.current && !pressing.current) adopt(again);
-    } finally { setMemory((m) => ({ ...m, writing: false })); }
+    await list.add(deck);
+    // The deck may be one the stored read names: once it holds the card it is resolved, not changed, so the
+    // panel is read again and the note and the row say so now rather than at the next open.
+    const again = await readFitsReadAction(card.oracleId).catch((e) => {
+      if (mounted.current) captureClientError("cards.fits-reread-add", e);
+      return null;
+    });
+    // Not over a press of this visit's still in flight: that press settles the band itself.
+    if (again && mounted.current && !pressing.current) adopt(again);
   }
 
   async function onSwap(deckId: string, cut: string, cutName: string) {

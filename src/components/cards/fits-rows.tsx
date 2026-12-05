@@ -146,7 +146,7 @@ export function FitsRows({
   staple: boolean;
   cardName: string;
   freeNow: number;
-  /** The deck an add is in flight for: every Add waits for it. */
+  /** A write beside the list is in flight (a read row's Swap in or Add only): every Add waits for it. An add from the list never sets it, since a press draws its `Added` at once. */
   busy: string | null;
   /** The deck whose add was refused. */
   refused: string | null;

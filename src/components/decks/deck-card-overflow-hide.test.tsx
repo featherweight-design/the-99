@@ -151,4 +151,21 @@ describe("DeckCardOverflow — Hidden from friends", () => {
     fireEvent.click(row());
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(w.failed));
   });
+
+  it("reopened while the write is pending, the box is already ticked", async () => {
+    setDeckHiddenFromFriendsAction.mockReturnValue(new Promise(() => {}));
+    open({ hidden: false, statusPill: "Complete", prefs: DEFAULTS });
+    fireEvent.click(row());
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Atraxa" }));
+    expect(row().getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("a refusal puts the box back and says so in the toast", async () => {
+    setDeckHiddenFromFriendsAction.mockResolvedValue({ ok: false, reason: "invalid" });
+    open({ hidden: false, statusPill: "Complete", prefs: DEFAULTS });
+    fireEvent.click(row());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(w.failed));
+    fireEvent.click(screen.getByRole("button", { name: "Actions for Atraxa" }));
+    expect(row().getAttribute("aria-checked")).toBe("false");
+  });
 });
