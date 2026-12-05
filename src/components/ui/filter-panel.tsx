@@ -548,6 +548,9 @@ export function FilterPanel({
     })) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      // The panel's Escape is its own: a dialog around it (the Add sheet) listens on `window` and would otherwise close
+      // with it, or ask to discard its list, on the same key.
+      e.stopPropagation();
       close(); // dismiss, never undo — the selections are already applied
       return;
     }

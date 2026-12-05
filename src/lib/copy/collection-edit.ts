@@ -4,6 +4,7 @@
 // pinned to en-US like the place head, so a server render and a browser agree.
 
 import type { CopyPart } from "./wishlist";
+import { collectionFilterCopy, type FilterPanelCopy } from "./collection";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const decks = (x: number) => (x === 1 ? "a deck" : `${n(x)} decks`);
@@ -505,11 +506,12 @@ export const collectionEditCopy = {
     newestFirst: "newest first",
     choosePrinting: "Choose a printing",
     needsPrinting: (card: string) => `Choose ${card}’s printing first`,
-    afterPrinting: "Foil and how many come next, once it’s chosen.",
     printingChipAria: (card: string, printing: string) => `${card}, printing ${printing}. Change it.`,
     foil: "Foil",
     etched: "Etched",
     noFoil: "no foil printing",
+    /** (scan finish F3) The question Foil asks on a line of two or more copies; `finish` is the chip's own word, lower-cased. */
+    howManyFoil: (finish: string) => `How many are ${finish}?`,
     fewer: "Fewer",
     more: "More",
     countAria: (card: string) => `How many ${card}`,
@@ -725,3 +727,24 @@ export const collectionEditCopy = {
     },
   },
 } as const;
+
+/**
+ * (scan finish F3) The words of the `◆ Foil ▾` count dropdown: Sort ▾'s own block, with the trigger, the sheet's
+ * title and the rows' names put to the question. `finish` is the chip's own word (`add.foil`, `add.etched`).
+ */
+export function finishCountCopy(finish: string): FilterPanelCopy {
+  const ask = collectionEditCopy.add.howManyFoil(finish.toLowerCase());
+  return {
+    ...collectionFilterCopy.sort,
+    triggerLabel: `\u25c6 ${finish}`,
+    triggerOne: undefined,
+    triggerOnePrefix: undefined,
+    triggerAriaCollapsed: `${finish}: ${ask}`,
+    triggerAriaWithSelection: () => `${finish}: ${ask}`,
+    panelAriaLabel: ask,
+    sheetTitle: ask,
+    groupDefault: ask,
+    groupSelected: () => ask,
+    optionAria: (count: string) => `${count} ${finish.toLowerCase()}`,
+  };
+}

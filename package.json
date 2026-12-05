@@ -237,6 +237,7 @@
     "probe:card-scan-match": "tsx scripts/probe-card-scan-match.mts",
     "probe:scan-index-delta": "tsx scripts/probe-scan-index-delta.mts",
     "probe:scan-auto": "node scripts/probe-scan-auto.mjs",
+    "probe:scan-foil": "node scripts/probe-scan-foil.mjs",
     "probe:upcoming-precons": "tsx scripts/probe-upcoming-precons.mts",
     "probe:admin-switches": "tsx scripts/probe-admin-switches.mts",
     "probe:admin-groups": "tsx scripts/probe-admin-groups.mts",

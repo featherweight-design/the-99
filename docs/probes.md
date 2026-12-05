@@ -2911,6 +2911,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   printings action is still held in flight; the scanner never says it is adding; a failed printings read takes the card
   back off the list with the `view.removed` toast and is not taken again while it stays in view. Mutation-checked:
   drop the sheet's rollback and both widths fail. It writes nothing (the list is never saved). Needs a server at `PROBE_BASE`.
+- `pnpm probe:scan-foil` proves the Add sheet's foil picker (card-scan finish addendum, F1-F8) in Chromium at 390 and 1300: a
+  line of three copies draws its Foil chip as a dropdown offering 1 to 3 (a popover on desktop, the full-width "How many
+  are foil?" sheet on phone); Escape closes the picker without the Add sheet's discard question, and Back does the same on
+  phone; picking 1 of 3 leaves a nonfoil x2 line with a foil x1 line directly under it that draws the glint, and focus lands
+  on that foil line's Foil chip; picking all of a line folds it into its foil twin; Escape with no picker open still reaches
+  the discard question; Edit copies keeps its all-or-nothing buttons (no popup, no glint). Mutation-checked: drop the
+  panel's Escape `stopPropagation` and the discard-question check fails at both widths; drop the add sheet's focus handoff
+  and the focus check fails; revert the feature and the first picker open times out. It writes nothing (the list is never
+  saved) and needs a signed-in account that owns Sol Ring. Needs a server at `PROBE_BASE`; `ONLY=phone|desktop` runs one width.
 - `pnpm probe:scan-index-delta` proves the scan index's delta append (`pnpm db:scan-index:delta`) on a scratch branch: a
   synthetic 100,000-row index publishes with its HNSW index; the CLI exits 2 on a misnamed branch; a 200-row delta appends,
   moves the meta row to `<base>+d<stamp>`, keeps the HNSW index and leaves the 100,000 existing rows' md5 unchanged; the

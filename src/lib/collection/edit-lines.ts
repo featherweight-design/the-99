@@ -292,7 +292,7 @@ function carryOrigins(
 }
 
 export const editChoosePrinting = (lines: EditLineState[], id: string, p: PrintingChoice) =>
-  carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY), id);
+  carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY, false), id);
 
 export const editSetFinish = (lines: EditLineState[], id: string, f: Finish) =>
   carryOrigins(lines, setFinish(lines, id, f, EDIT_MAX_QUANTITY), id);

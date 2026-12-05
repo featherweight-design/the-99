@@ -1,0 +1,185 @@
+{
+  "feature": "Card-scan addendum: the Add sheet's foil picker (F1-F8). A line of two or more copies draws its unlit Foil chip as a single-choice dropdown (popover on desktop, 'How many are foil?' sheet on phone); picking fewer than all splits the line; Edit copies keeps its all-or-nothing toggle.",
+  "note": "Run on local-dev or a scratch branch for an account that owns Sol Ring. Rows write nothing: the list is never saved.",
+  "out": "contact-sheets/scan-foil",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "picker-open",
+      "label": "Add sheet: Sol Ring x3, the Foil chip opened. Desktop popover 180 wide under a 28px trigger; phone sheet titled 'How many are foil?' with rows 1 to 3",
+      "view": "src/components/collection/add-line.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "settle": 1500
+        },
+        {
+          "wait": "[role=dialog] input[role=combobox]"
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Sol Ring",
+          "settle": 1500
+        },
+        {
+          "click": "[role=dialog] [role=option]",
+          "settle": 3000
+        },
+        {
+          "wait": "[data-line-id] input[type=search]"
+        },
+        {
+          "fill": "[data-line-id] input[type=search]",
+          "text": "cmm",
+          "settle": 600
+        },
+        {
+          "click": "[data-line-id] [role=radio]",
+          "settle": 800
+        },
+        {
+          "fill": "[data-line-id] input:not([type=search])",
+          "text": "3",
+          "settle": 600
+        },
+        {
+          "click": "[data-line-id] [data-finish-chip=foil] button",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "split",
+      "label": "Add sheet after picking 1 of 3: a nonfoil x2 line with a Foil x1 line directly under it, the foil line drawing the glint",
+      "view": "src/components/collection/add-line.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "settle": 1500
+        },
+        {
+          "wait": "[role=dialog] input[role=combobox]"
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Sol Ring",
+          "settle": 1500
+        },
+        {
+          "click": "[role=dialog] [role=option]",
+          "settle": 3000
+        },
+        {
+          "wait": "[data-line-id] input[type=search]"
+        },
+        {
+          "fill": "[data-line-id] input[type=search]",
+          "text": "cmm",
+          "settle": 600
+        },
+        {
+          "click": "[data-line-id] [role=radio]",
+          "settle": 800
+        },
+        {
+          "fill": "[data-line-id] input:not([type=search])",
+          "text": "3",
+          "settle": 600
+        },
+        {
+          "click": "[data-line-id] [data-finish-chip=foil] button",
+          "settle": 900
+        },
+        {
+          "clickRole": "option",
+          "name": "^1 foil$",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "edit-unchanged",
+      "label": "Edit copies: the all-or-nothing Foil toggle, no dropdown, no glint",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?q=Sol+Ring",
+          "wait": "main, [role=main], h1",
+          "settle": 6000
+        },
+        {
+          "click": "button:has-text('Sol Ring'), a:has-text('Sol Ring'), [role=button]:has-text('Sol Ring')",
+          "wait": "[role=dialog]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid='edit-copies-link']",
+          "wait": "[role=dialog]",
+          "settle": 2500
+        },
+        {
+          "wait": "[data-finish-chip=foil] button"
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "edit-unchanged-phone",
+      "label": "Edit copies: the all-or-nothing Foil toggle, no dropdown, no glint",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?q=Sol+Ring",
+          "wait": "main, [role=main], h1",
+          "settle": 6000
+        },
+        {
+          "click": "button:has-text('Sol Ring'), a:has-text('Sol Ring'), [role=button]:has-text('Sol Ring')",
+          "wait": "[role=dialog]",
+          "settle": 1500
+        },
+        {
+          "clickDialog": "button:has-text('All details')",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid='edit-copies-link']",
+          "wait": "[role=dialog]",
+          "settle": 2500
+        },
+        {
+          "wait": "[data-finish-chip=foil] button"
+        }
+      ],
+      "widths": [
+        "phone"
+      ]
+    }
+  ]
+}
