@@ -56,6 +56,9 @@ const SEG = "h-[38px] cursor-pointer rounded-[8px] border-0 px-[16px] text-[14px
 const SEG_ON = "bg-[color:var(--elevated)] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--accent)]";
 const SEG_OFF = "bg-transparent text-[color:var(--fg-muted)]";
 
+// useSyncExternalStore subscribe for a value that only changes with a reload (the device setting): a stable no-op.
+const subscribeNothing = () => () => {};
+
 export function Setup({
   seats,
   layouts,
@@ -86,7 +89,7 @@ export function Setup({
   const [mode, setMode] = useState<"random" | "pick">("random");
   // Turn tracking (playtest addendum T2): on unless this device last chose Off. Read after mount, so the server and first client draw agree.
   const stored = useSyncExternalStore(
-    () => () => {},
+    subscribeNothing,
     () => turnsTracked(window.localStorage),
     () => true,
   );

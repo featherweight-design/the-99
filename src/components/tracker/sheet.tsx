@@ -449,7 +449,7 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
           rows.length === 0 ? <p className="py-2 text-[13px] text-[color:var(--fg-muted)]">{copy.sheet.historyEmpty}</p> : (
             <div className="mt-1 flex flex-col gap-2">
               {rounds.map((round) => (
-                <section key={round} aria-label={round === null ? undefined : copy.sheet.historyRound(round)}>
+                <section key={round ?? "all"} aria-label={round === null ? undefined : copy.sheet.historyRound(round)}>
                   {round === null ? null : <h3 className="font-mono text-[11.5px] uppercase text-[color:var(--fg-muted)]">{copy.sheet.historyRound(round)}</h3>}
                   <ol className="text-[13px] text-[color:var(--fg-body)]">
                     {rows.filter((r) => round === null || r.round === round).map((r, i) => (

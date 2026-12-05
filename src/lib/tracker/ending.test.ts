@@ -27,6 +27,12 @@ describe("endingLine", () => {
     expect(line(game([{ t: "life", seat: 1, delta: -39 }, { t: "life", seat: 1, delta: -3 }], two), two)).toBe("Colin −3 life, to -2 · round 1");
   });
 
+  it("drops the round from the line when turns are off", () => {
+    const g = game([{ t: "life", seat: 1, delta: -40 }], two);
+    g.config.turns = false;
+    expect(line(g, two)).toBe("Colin −40 life, to 0");
+  });
+
   it("opens with You when the viewer went out", () => {
     expect(line(game([{ t: "life", seat: 0, delta: -40 }], two), two)).toBe("You −40 life, to 0 · round 1");
   });

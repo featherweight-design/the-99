@@ -1,0 +1,55 @@
+{
+  "feature": "Life tracker Turns setting (playtest addendum T2)",
+  "note": "Solo /play with a guest writes no rows. Setup row, a game with turns on, a game with turns off (no round, no End turn, Menu switch).",
+  "rows": [
+    {
+      "id": "turns-setup",
+      "label": "Setup, Turns row: Track | Off, Track picked",
+      "view": "src/components/tracker/setup.tsx",
+      "steps": [
+        { "goto": "/play", "settle": 1500, "clearStore": true },
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "click": "[data-testid='who-guest-open']" },
+        { "fill": "[data-testid='who-guest-name']", "text": "Ada Lovelace" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 200 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']" },
+        { "click": "[data-testid='who-done']", "wait": "[data-testid='setup-turns']", "settle": 400 }
+      ]
+    },
+    {
+      "id": "turns-on",
+      "label": "Game with turns on: round in the strip, End turn on the panel",
+      "view": "src/components/tracker/spine.tsx",
+      "steps": [
+        { "goto": "/play", "settle": 1500, "clearStore": true },
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "click": "[data-testid='who-guest-open']" },
+        { "fill": "[data-testid='who-guest-name']", "text": "Ada Lovelace" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 200 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']" },
+        { "click": "[data-testid='who-done']", "wait": "[data-testid='setup-turns']", "settle": 300 },
+        { "click": "[data-testid='tracker-setup'] button:text-is('Random')", "settle": 200 },
+        { "click": "[data-testid='tracker-setup'] button:text-is('Start')", "waitPlay": "[data-testid='first-roll'] > button" },
+        { "clickPlay": "[data-testid='first-roll'] > button", "waitPlay": "[data-testid='strip-round']", "settle": 700 }
+      ]
+    },
+    {
+      "id": "turns-off",
+      "label": "Game with turns off: no round, no End turn",
+      "view": "src/components/tracker/spine.tsx",
+      "steps": [
+        { "goto": "/play", "settle": 1500, "clearStore": true },
+        { "goto": "/play", "wait": "[data-testid='who-tiles']", "settle": 600 },
+        { "click": "[data-testid='who-guest-open']" },
+        { "fill": "[data-testid='who-guest-name']", "text": "Ada Lovelace" },
+        { "click": "[data-testid='who-guest-seat']", "settle": 200 },
+        { "click": "[data-testid='who-next']", "wait": "[data-testid='who-decks']" },
+        { "click": "[data-testid='who-done']", "wait": "[data-testid='setup-turns']", "settle": 300 },
+        { "click": "[data-testid='setup-turns'] button:text-is('Off')", "settle": 200 },
+        { "click": "[data-testid='tracker-setup'] button:text-is('Random')", "settle": 200 },
+        { "click": "[data-testid='tracker-setup'] button:text-is('Start')", "waitPlay": "[data-testid='first-roll'] > button" },
+        { "clickPlay": "[data-testid='first-roll'] > button", "waitPlay": "[data-testid='strip-menu']", "settle": 700 }
+      ]
+    }
+  ]
+}

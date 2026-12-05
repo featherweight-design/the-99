@@ -115,9 +115,9 @@ export function Spine({
   }, [menu, onMenu]);
   // A strip along the top edge of the table (tablet three along one side) opens its Menu below it, into the table.
   const below = !column && rect.y + rect.h / 2 < canvas.h / 2;
-  // Down a column: the round (1.04 buttons), six buttons and eight gaps of a quarter button make 9.04 buttons, plus two
-  // 1px rules and 6px clear at each end. The buttons take what that leaves, up to 48px.
-  const size = column ? "min(48px, calc((100cqh - 14px) / 9.04))" : "min(48px, calc(100cqh - 12px))";
+  // Down a column: the round (1.04 buttons, absent with turns off), six buttons and eight gaps of a quarter button make
+  // 9.04 buttons, plus two 1px rules and 6px clear at each end. The buttons take what that leaves, up to 48px.
+  const size = column ? `min(48px, calc((100cqh - 14px) / ${turns ? "9.04" : "8"}))` : "min(48px, calc(100cqh - 12px))";
   const gap = `calc(${size} / 4)`;
 
   return (

@@ -65,7 +65,7 @@ export type SeatState = {
   counters: Record<CounterKey, number>;
   tax: [number, number];
   mana: Record<ManaColor, number>;
-  /** Counters this seat has held this game (playtest addendum R2): their chips stay on the panel at 0, since rad and the like come back. */
+  /** Counters this seat has held this game (playtest addendum R2): the panel keeps their chips at 0 once it reads this (the panel PR of the playtest addendum), since rad and the like come back. */
   seen: CounterKey[];
   /** Damage taken, keyed `${fromSeat}:${cmdr}`. */
   damage: Record<string, number>;
