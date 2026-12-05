@@ -99,6 +99,8 @@ export function Result({
   const length = startedAt !== undefined && endedAt !== undefined ? gameLength(endedAt - startedAt) : null;
   const win = winners[0];
   const winLife = state.seats.find((x) => x.seat === win.seat)!.life;
+  // A game with turns off names no round anywhere on the result.
+  const rnd = (n: number) => (state.turns ? n : null);
 
   // The dialog takes focus when it opens, so a keyboard is not left on a panel behind it.
   const dialog = useRef<HTMLDivElement>(null);
@@ -142,11 +144,11 @@ export function Result({
         <div className="flex h-11 items-center">
           <span className="font-mono text-[11.5px] text-[color:var(--fg-faint)]" data-testid="result-meta">
             {podName === null ? (
-              trackerCopy.entry.resultMeta(seats.length, state.round, length)
+              trackerCopy.entry.resultMeta(seats.length, rnd(state.round), length)
             ) : (
               <>
                 <PersonName n={podName} />
-                {copy.meta(state.round, length)}
+                {copy.meta(rnd(state.round), length)}
               </>
             )}
           </span>
@@ -173,7 +175,7 @@ export function Result({
               {draw ? copy.draw : win.you ? copy.youWin : <PersonText text={copy.wins(win.name)} />}
             </strong>
             <small className="block font-mono text-[11.5px] text-[color:var(--fg-body)]">
-              <PersonText text={draw ? (r.byHand ? copy.drawHand : copy.drawOut)(andList(winners), r.round) : win.deck === null ? copy.winSubNoDeck(winLife) : copy.winSub(win.deck, winLife)} />
+              <PersonText text={draw ? (r.byHand ? copy.drawHand : copy.drawOut)(andList(winners), rnd(r.round)) : win.deck === null ? copy.winSubNoDeck(winLife) : copy.winSub(win.deck, winLife)} />
             </small>
           </div>
         </div>
@@ -193,12 +195,12 @@ export function Result({
                 const s = bySeat.get(o.seat)!;
                 const from = o.reason?.kind === "commander" ? bySeat.get(o.reason.from) : undefined;
                 const how = !o.reason
-                  ? copy.outStillIn(o.round)
+                  ? copy.outStillIn(rnd(o.round))
                   : o.reason.kind === "life"
-                    ? copy.outLife(o.round)
+                    ? copy.outLife(rnd(o.round))
                     : o.reason.kind === "poison"
-                      ? copy.outPoison(o.round)
-                      : copy.outCommander(o.round, (o.reason.cmdr === 1 ? from?.partner : from?.commander) || trackerCopy.sheet.commanderFallback);
+                      ? copy.outPoison(rnd(o.round))
+                      : copy.outCommander(rnd(o.round), (o.reason.cmdr === 1 ? from?.partner : from?.commander) || trackerCopy.sheet.commanderFallback);
                 return (
                   <li key={o.seat} className={"flex items-center gap-3 px-3 " + (six ? "py-2 " : "py-[10px] ") + (i ? "border-t border-[color:var(--border)]" : "")}>
                     <Art seat={s} className={(six ? "h-[34px] w-[52px]" : "h-[38px] w-14") + " shrink-0 rounded-[7px] text-[14px] grayscale-[.7]"} />

@@ -11,6 +11,7 @@ const base: SeatState = {
   seat: 0,
   commanders: 1,
   life: 40,
+  seen: [],
   counters: {} as SeatState["counters"],
   tax: [0, 0],
   mana: {} as SeatState["mana"],

@@ -411,7 +411,7 @@ export function PlaySurface({
         initial={rematch ?? undefined}
         backHref={backHref}
         onPlayers={quick?.onPlayers}
-        onStart={({ layout, life, first, order, rolls }) => {
+        onStart={({ layout, life, first, order, rolls, turns }) => {
           setRematch(null);
           setFirstRoll(rolls ? { rounds: rolls, first } : null);
           setRollSettled(false);
@@ -430,6 +430,7 @@ export function PlaySurface({
             seats: seated.map((s) => ({ seat: s.seat, commanders: s.partnerArt ? 2 : 1 })),
             first,
             layout,
+            turns,
             startedAt: Date.now(),
             snapshot: { players: seated, roster, ...(quick?.table ? { table: quick.table } : {}) },
           };
@@ -500,8 +501,8 @@ export function PlaySurface({
               canvas={layout.canvas}
               seat={seat}
               state={s}
-              active={turnShown && state.active === seat.seat}
-              round={state.round}
+              active={state.turns && turnShown && state.active === seat.seat}
+              round={state.turns ? state.round : null}
               seats={bySeat}
               monarch={state.monarch === seat.seat}
               initiative={state.initiative === seat.seat}
@@ -530,6 +531,8 @@ export function PlaySurface({
           rect={spine}
           canvas={layout.canvas}
           round={state.round}
+          turns={state.turns}
+          onTurns={() => commit({ t: "turns", on: !state.turns })}
           roundLabel={activeName?.you ? copy.strip.roundAriaYou(state.round) : copy.strip.roundAria(state.round, activeName?.name ?? "")}
           monarch={holder("monarch")}
           initiative={holder("initiative")}
@@ -592,7 +595,7 @@ export function PlaySurface({
       ) : null}
 
       <p className="sr-only" aria-live="polite" role="status">
-        {activeName && turnShown ? (activeName.you ? copy.panel.yourTurn : <PersonName n={activeName.name} />) : null}
+        {state.turns && activeName && turnShown ? (activeName.you ? copy.panel.yourTurn : <PersonName n={activeName.name} />) : null}
       </p>
 
       {roll ? (

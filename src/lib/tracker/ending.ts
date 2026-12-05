@@ -23,7 +23,8 @@ export function endingLine(game: Game, seats: readonly PlaySeat[]): PersonParts 
   if (!isOver(after)) return null;
   const before = replay({ config: game.config, log: game.log.slice(0, -1) });
   const last = game.log[game.log.length - 1];
-  const round = after.rounds[after.rounds.length - 1] ?? after.round;
+  // A game with turns off has no round to name.
+  const round = after.turns ? (after.rounds[after.rounds.length - 1] ?? after.round) : null;
   const bySeat = new Map(seats.map((s) => [s.seat, s]));
   // The device owner is "You" when the line opens with them, "you" inside a list.
   const name = (seat: number, opens: boolean): Who => (bySeat.get(seat)?.you ? (opens ? "You" : "you") : (bySeat.get(seat)?.name ?? ""));
