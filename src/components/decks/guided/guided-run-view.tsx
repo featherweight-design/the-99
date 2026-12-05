@@ -21,6 +21,21 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { StrategyIcon } from "../strategy-icon";
 import { useClock } from "../precons/upgrade/wait-view";
 import type { GuidedRun } from "./use-guided-run";
+import { directionShown } from "../../../lib/guided/sheet";
+
+/** D8: the run's words as drawn back, or null when it was given none. */
+const wordsOf = (run: GuidedState) => (run.direction ? directionShown(run.direction) || null : null);
+
+/** D8: Help me choose's *You wrote*: the mono label, then the words quoted whole (clamped where room is short). */
+function YouWrote({ text, clamp, className = "" }: { text: string; clamp?: 1 | 2 | 3; className?: string }) {
+  const lc = clamp === 1 ? "line-clamp-1" : clamp === 2 ? "line-clamp-2" : clamp === 3 ? "line-clamp-3" : "";
+  return (
+    <div data-testid="guided-you-wrote" className={`flex min-w-0 flex-col gap-[3px] ${className}`}>
+      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.wrote}</span>
+      <p className={`m-0 ${lc} text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]`}>{`\u201c${text}\u201d`}</p>
+    </div>
+  );
+}
 
 const copy = guidedBuildCopy.run;
 // The foot's presses are Upgrade's: the accent fill, dimmed and still when off, and the hairline ghost.
@@ -41,10 +56,14 @@ export function runPicks(run: GuidedState) {
 function PicksLine({ run }: { run: GuidedState }) {
   const p = runPicks(run);
   const parts = [p.strategy, copy.bracket(p.bracket), p.pool];
+  const words = wordsOf(run);
   return (
-    <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
-      {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
-    </p>
+    <div className="flex flex-col gap-[10px]">
+      <p className="m-0 font-mono text-[11px] text-[color:var(--fg-faint)]">
+        {parts.map((part, i) => <span key={part}>{i > 0 ? " · " : ""}<b className="font-semibold text-[color:var(--fg-body)]">{part}</b></span>)}
+      </p>
+      {words && <YouWrote text={words} clamp={2} />}
+    </div>
   );
 }
 
@@ -137,6 +156,7 @@ function ResultView({ run }: { run: GuidedState }) {
   const p = runPicks(run);
   const short = run.state === "short";
   const buy = run.buyTotalCents ? dollars(run.buyTotalCents) : null;
+  const words = wordsOf(run);
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
@@ -144,6 +164,7 @@ function ResultView({ run }: { run: GuidedState }) {
         <Fact label={copy.result.facts.bracket}>{p.bracket} <span className={SUB}>{BRACKET_NAMES[p.bracket]}</span></Fact>
         <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
+        {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.result.short(run.pairs.length, p.bracket)}</p>}
     </div>
@@ -204,7 +225,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose }: {
               <Link href={openHref} className={`${GHOST_PRESS} flex-1 md:flex-none`}>{copy.failed.open}<PendingReporter href={openHref} /></Link>
             </div>
             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
-              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={copy.failed.retryLine} /></p>
+              <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={wordsOf(run) ? copy.failed.retryLineWords : copy.failed.retryLine} /></p>
               {g.refused && <p role="alert" className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--danger)" }}>{copy.failed.retryRefused}</p>}
             </div>
           </div>

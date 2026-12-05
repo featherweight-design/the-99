@@ -73,6 +73,7 @@ export default async function NewDeckPage({
         resultsHref: resultsHref(chooseAt, asked, pastFrom(searchParamsOf(raw))),
         changeHref: `${chooseAt}${serializeChooseParams({ ...asked, notUsed: [], readId: null, results: false })}`,
         drawBlock: hasAnswerRows(answers),
+        words: asked.words,
         // The Bracket row reads what the deck reaches (bracket reach PR 3b) from 3 up.
         readReach: answers.bracket !== null && answers.bracket >= 3,
       } : undefined;

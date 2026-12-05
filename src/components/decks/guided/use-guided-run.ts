@@ -24,7 +24,7 @@ export type GuidedRun = {
 
 /** Pure: the pick a retry sends again, from the run's own row. */
 export function picksOfRun(run: GuidedState) {
-  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept };
+  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept, direction: run.direction ?? null };
 }
 
 export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {

@@ -5,6 +5,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useState, useTransition } from "react";
+import { searchTagCards } from "../../app/cards/tag-actions";
 import Link from "next/link";
 import { commanderGradient } from "../../lib/cards/gradients";
 import { WUBRG_COLOR } from "../../lib/collection/browse";
@@ -72,6 +73,8 @@ interface CreatePreFilledProps {
     changeHref: string;
     /** False when nothing but colors or words was asked: the block has no row to draw. */
     drawBlock: boolean;
+    /** The words the player typed into Help me choose: they pre-fill the guided sheet's direction box. */
+    words?: string;
     /** Read the bracket reach for the Bracket row (bracket reach PR 3b): a bracket of 3 or more was
      *  asked. False draws the ceiling line. */
     readReach?: boolean;
@@ -83,6 +86,9 @@ const handOffCopy = helpMeChooseCopy.handOff;
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
+
+/** A stable lookup for the sheet's `[[` picker: a new function each render would reset the field's search. */
+const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 
 export function CreatePreFilled({
   oracleId,
@@ -103,6 +109,8 @@ export function CreatePreFilled({
   // A Guided pick whose row has since gone off (credits spent in another tab) reads as the free build, which is what the row then shows.
   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
   const [sheet, setSheet] = useState(false);
+  // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
+  const [direction, setDirection] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const readReach = handOff?.readReach === true && handOff.drawBlock;
@@ -191,7 +199,7 @@ export function CreatePreFilled({
     });
   }
   const guidedPick = guided
-    ? carryIn(handOff ? { themes: handOff.answers.themes, pool: handOff.answers.pool, card: handOff.answers.card, budgetDollars: handOff.answers.budgetDollars, bracket: handOff.answers.bracket } : null, guided.strategies)
+    ? carryIn(handOff ? { themes: handOff.answers.themes, pool: handOff.answers.pool, card: handOff.answers.card, budgetDollars: handOff.answers.budgetDollars, bracket: handOff.answers.bracket, words: handOff.words } : null, guided.strategies)
     : null;
   const guidedKeeps = [
     ...(handOff?.answers.card ? [guidedBuildCopy.sheet.cards.around(handOff.answers.card.name)] : []),
@@ -206,6 +214,9 @@ export function CreatePreFilled({
           deckName={deckName.trim()}
           strategies={guided.strategies}
           carry={guidedPick}
+          direction={direction}
+          onDirection={setDirection}
+          searchCards={searchGuidedCards}
           extraKept={selectedOracleIds ?? []}
           keeps={guidedKeeps}
           pending={isPending}

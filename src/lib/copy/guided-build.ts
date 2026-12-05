@@ -52,6 +52,20 @@ export const guidedBuildCopy = {
       count: (cardCount: number) => `${cardCount} ${cardCount === 1 ? "card" : "cards"} back it`,
       more: (moreCount: number) => `and ${moreCount} more`,
     },
+    /** D8: the direction in the player's own words, under the strategies. Optional; it steers inside the strategy, never instead of it. */
+    direction: {
+      label: "In your own words",
+      optional: "optional",
+      placeholder: "e.g. sharks and pirates, or steal what the table plays",
+      /** The card-tag tip: Help me choose's first line, then what a tag does here. */
+      tagHelp: [
+        "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
+        "A tagged card is wanted, not kept: the build adds it if it fits the strategy and the bracket.",
+      ],
+      caption: (strategyName: string | null) => strategyName === null
+        ? "Steers which cards the build picks inside the strategy you choose. Where the two disagree, the strategy wins."
+        : `Steers which cards the build picks inside ${strategyName}. Where the two disagree, ${strategyName} wins.`,
+    },
     bracket: {
       q: "How strong should it play?",
       sub: "Pick the table you’ll bring it to.",
@@ -73,6 +87,10 @@ export const guidedBuildCopy = {
       around: (card: string) => `${card}, the card you built around`,
       picks: (pickCount: number) => `${pickCount} ${pickCount === 1 ? "pick" : "picks"} from the commander page`,
       keepsLine: "The sharpening never cuts these.",
+      /** D8: the player's words, quoted on the confirm step (Help me choose's *You wrote*). */
+      wrote: "You wrote",
+      wroteEdit: "Edit",
+      wroteEditLabel: "Edit your words on the Strategy step",
     },
     next: { bracket: "Next · Bracket", cards: "Next · Cards" },
     back: "Back",
@@ -87,6 +105,8 @@ export const guidedBuildCopy = {
     steps: { label: "Your picks", strategy: "Strategy", bracket: "Bracket", cards: "Cards" },
     /** The picks line's words for the card pool, after the strategy and the bracket. */
     pool: { owned: "only cards you own", cap: "buying some", budget: "buying within a budget" },
+    /** D8: the player's words under the picks line and on the result, quoted whole. */
+    wrote: "You wrote",
     bracket: (bracket: number) => `bracket ${bracket}`,
     wait: {
       building: (strategyName: string) => `Sharpening toward ${strategyName}`,
@@ -102,6 +122,8 @@ export const guidedBuildCopy = {
       kept: (deck: string) => `${deck} keeps the free build, so nothing is lost.`,
       retry: "Try again",
       retryLine: "2 credits · same picks",
+      /** D8: with words, the retry says it sends them again. */
+      retryLineWords: "2 credits · same picks and words",
       open: "Open the deck",
       /** The retry itself was refused (credits gone, a run already going, the switch off): the window stays on the failed run. */
       retryRefused: "That didn’t start. Nothing was spent.",

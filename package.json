@@ -71,6 +71,7 @@
     "probe:upload-reading": "node scripts/probe-upload-reading.mjs",
     "probe:receipt-show-all": "node scripts/probe-receipt-show-all.mjs",
     "probe:help-me-choose-gap": "node scripts/probe-help-me-choose-gap.mjs",
+    "probe:guided-direction": "node scripts/probe-guided-direction.mjs",
     "probe:history-rows": "node scripts/probe-history-rows.mjs",
     "probe:demo-back": "node scripts/probe-demo-back.mjs",
     "probe:tour-picture": "node scripts/probe-tour-picture.mjs",

@@ -12,6 +12,8 @@ export type CarryIn = {
   poolMode: PoolMode | null;
   budgetCents: number | null;
   kept: string[];
+  /** D8: *Anything else?*'s words, as typed (tags kept); null when the player wrote none. */
+  direction: string | null;
 };
 
 export type CarryAnswers = {
@@ -20,9 +22,11 @@ export type CarryAnswers = {
   card: { oracleId: string } | null;
   budgetDollars: number | null;
   bracket: number | null;
+  /** D8: the words the player wrote in *Anything else?*, if any. */
+  words?: string;
 };
 
-export const NO_CARRY: CarryIn = { strategyKey: null, bracket: null, poolMode: null, budgetCents: null, kept: [] };
+export const NO_CARRY: CarryIn = { strategyKey: null, bracket: null, poolMode: null, budgetCents: null, kept: [], direction: null };
 
 /** The first answered theme the offer backs, by the index's slug or its label; the bracket only if it is one Guided offers (2 to 4). */
 export function carryIn(answers: CarryAnswers | null, offered: readonly { key: string; label: string }[]): CarryIn {
@@ -43,5 +47,6 @@ export function carryIn(answers: CarryAnswers | null, offered: readonly { key: s
     poolMode: answers.pool === "own" ? "owned" : budget !== null ? "budget" : null,
     budgetCents: budget,
     kept: answers.card ? [answers.card.oracleId] : [],
+    direction: answers.words && answers.words.trim() !== "" ? answers.words : null,
   };
 }

@@ -2,20 +2,20 @@ import { describe, expect, it } from "vitest";
 import { NO_CARRY } from "./carry-in";
 import { guidedChoice } from "./choice";
 import type { GuidedOffer } from "./offer";
-import { budgetCents, initialPicks, landingAfterCreate, stepDone, toGuidedPicks } from "./sheet";
+import { budgetCents, directionShown, initialPicks, landingAfterCreate, stepDone, toGuidedPicks } from "./sheet";
 
 describe("the sheet's picks", () => {
   it("opens with nothing picked unless Help me choose carried an answer", () => {
     const p = initialPicks(NO_CARRY);
     expect(p).toMatchObject({ strategyKey: null, bracket: null, poolMode: null, kept: [] });
     expect(toGuidedPicks(p)).toBeNull();
-    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"] });
+    const c = initialPicks({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetCents: 7500, kept: ["x"], direction: null });
     expect(c).toMatchObject({ strategyKey: "tokens", bracket: 3, poolMode: "budget", budgetText: "75", kept: ["x"] });
   });
 
   it("hands createDeck whole picks, with the budget only in budget mode", () => {
-    const base = { strategyKey: "tokens", bracket: 3 as const, budgetText: "50", kept: ["k"] };
-    expect(toGuidedPicks({ ...base, poolMode: "owned" })).toEqual({ strategyKey: "tokens", bracket: 3, poolMode: "owned", budgetCents: null, kept: ["k"] });
+    const base = { strategyKey: "tokens", bracket: 3 as const, budgetText: "50", kept: ["k"], direction: "" };
+    expect(toGuidedPicks({ ...base, poolMode: "owned" })).toEqual({ strategyKey: "tokens", bracket: 3, poolMode: "owned", budgetCents: null, kept: ["k"], direction: null });
     expect(toGuidedPicks({ ...base, poolMode: "budget" })?.budgetCents).toBe(5000);
     expect(toGuidedPicks({ ...base, poolMode: "budget", budgetText: "0" })).toBeNull();
   });
@@ -24,7 +24,23 @@ describe("the sheet's picks", () => {
     expect(budgetCents("1")).toBe(100);
     expect(budgetCents(" 5000 ")).toBe(500_000);
     for (const bad of ["", "0", "5001", "12.5", "-3", "1e3", "abc"]) expect(budgetCents(bad)).toBeNull();
-    expect(stepDone({ strategyKey: null, bracket: null, poolMode: "budget", budgetText: "", kept: [] }, "cards")).toBe(false);
+    expect(stepDone({ strategyKey: null, bracket: null, poolMode: "budget", budgetText: "", kept: [], direction: "" }, "cards")).toBe(false);
+  });
+});
+
+describe("the typed direction", () => {
+  const ID = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+  const base = { strategyKey: "tokens", bracket: 3 as const, poolMode: "owned" as const, budgetText: "", kept: [] };
+
+  it("seeds from the carried words and goes to the picks as null when blank", () => {
+    expect(initialPicks({ ...NO_CARRY, direction: "more goblins" }).direction).toBe("more goblins");
+    expect(toGuidedPicks({ ...base, direction: "more goblins" })?.direction).toBe("more goblins");
+    expect(toGuidedPicks({ ...base, direction: "  " })?.direction).toBeNull();
+  });
+
+  it("shows a tag as its card name", () => {
+    expect(directionShown(`lean on [[${ID}|Krenko, Mob Boss]] and goblins `)).toBe("lean on Krenko, Mob Boss and goblins");
+    expect(directionShown("plain words")).toBe("plain words");
   });
 });
 

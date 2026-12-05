@@ -15,6 +15,8 @@ export type SheetPicks = {
   /** The budget as typed, in dollars: a string while it is being typed. */
   budgetText: string;
   kept: string[];
+  /** D8: the direction in the player's own words, as typed (a tag as `[[id|Name]]`). Optional: empty is no direction. */
+  direction: string;
 };
 
 export function initialPicks(carry: CarryIn = NO_CARRY): SheetPicks {
@@ -24,6 +26,7 @@ export function initialPicks(carry: CarryIn = NO_CARRY): SheetPicks {
     poolMode: carry.poolMode,
     budgetText: carry.budgetCents === null ? "" : String(carry.budgetCents / 100),
     kept: carry.kept,
+    direction: carry.direction ?? "",
   };
 }
 
@@ -51,6 +54,7 @@ export function toGuidedPicks(p: SheetPicks): GuidedPicks | null {
     poolMode: p.poolMode!,
     budgetCents: p.poolMode === "budget" ? budgetCents(p.budgetText) : null,
     kept: p.kept,
+    direction: p.direction.trim() === "" ? null : p.direction,
   };
 }
 
@@ -67,4 +71,9 @@ export const GUIDED_REFUSED_VALUE = "refused";
 export function landingAfterCreate(deckId: string, start: GuidedStart): string {
   const base = `/decks/${deckId}`;
   return start === "none" || start === "started" ? base : `${base}?${GUIDED_REFUSED_PARAM}=${GUIDED_REFUSED_VALUE}`;
+}
+
+/** D8: the words as drawn back to the player: a tag (`[[id|Name]]`) shows its name. */
+export function directionShown(text: string): string {
+  return text.replace(/\[\[[^|\]]*\|([^\]]+)\]\]/g, "$1").trim();
 }
