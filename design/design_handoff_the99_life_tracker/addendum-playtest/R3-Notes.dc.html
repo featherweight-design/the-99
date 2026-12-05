@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R3 notes</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2500px;min-height:2600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">R3 · Hugh's prototype notes</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">All of this is live in the playable tracker: https://claude.ai/artifact/EsyeDMZZ8y9K9xfrCnukAL</p>
+</div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3a</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Counter icons at one size</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Energy had taken the commander art's 76% of the chip, and Poison kept a fixed 12 px on scaled tablet chips. The official art now sizes with the line icons, with Energy scaled to 82% and Poison to 118% inside their boxes so they read as the same size as Rad and Tax.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3b</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The quick stepper closes cleanly</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The › to the sheet is gone (it read as a close). A tap anywhere off the card only closes it: the life halves, chips and strip don't also act. Its chip closes it again, and when it was opened from a folded row, +N turns into its ✕, as it does for the quick look.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3c</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The ±N stays put</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The life number sits centred in a box at least two figures wide, so the ±N (R4: gains right, losses left) keeps one spot for any life from 0 to 99, and through a change that crosses 10.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3d</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The ±N looks like the life</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">No dark glow, no green or red: the ±N takes the life number's own ink and soft shadow, and its sign says which way. The tap flash still marks the half you tapped.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3e</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The Menu stays put</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Superseded by R4b: Track turns adds or drops the round at once, and the Menu stays pinned where it opened.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">R3f</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Hold on commander damage runs by one</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Hits are mostly 2 to 8, so a run by ten would overshoot nearly every one. Holding − or + runs by one about 9 times a second after the life's own hold delay, stops at 0 and at 21, and commits as one entry (one Undo) when you lift.</p></div>
+</div></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:720px;flex:none">
+<img src="art/r3-t4-pend.webp" alt="iPad · ±N" style="width:720px;height:500px;display:block;border-radius:18px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">iPad · ±N</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">27 to 7 with twenty taps: the −20 hasn't moved from where −1 sat. Life ink, no plate.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:720px;flex:none">
+<img src="art/r3-t6-step.webp" alt="iPad · stepper from a folded row" style="width:720px;height:500px;display:block;border-radius:18px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">iPad · stepper from a folded row</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">+N is now the ✕ that closes it; no › on the card.</p>
+</figcaption>
+</figure></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:720px;flex:none">
+<img src="art/r3-menu.webp" alt="iPad · Track turns switched off" style="width:720px;height:500px;display:block;border-radius:18px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">iPad · Track turns switched off</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The round dropped at once; the Menu stayed pinned where it opened.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:720px;flex:none">
+<img src="art/r3-hold.webp" alt="iPad · holding + on Ghalta" style="width:720px;height:500px;display:block;border-radius:18px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">iPad · holding + on Ghalta</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">6 to 13 in about a second, in the accent while it runs.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/r3-p4-step.webp" alt="Phone · Energy stepper" style="width:390px;height:844px;display:block;border-radius:18px;border:1px solid #262A35">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone · Energy stepper</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The phone's chips with the evened icons.</p>
+</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2500,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

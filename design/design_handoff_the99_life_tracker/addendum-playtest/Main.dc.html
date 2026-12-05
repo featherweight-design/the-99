@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Life tracker playtest fixes</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1600px;min-height:1240px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Life tracker playtest fixes</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Six notes from the first playtest. Every frame is the real tracker built from main with the proposed change applied (proposal.diff), mid-game: The Wise Mothman has given every player 3 rad, and you (Chris, Sai) also carry commander damage, poison, tax and energy. Before frames are main as shipped.</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start"><section style="width:1000px;box-sizing:border-box;flex:none;display:flex;flex-direction:column;gap:16px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T1</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Bigger End turn and sheet buttons</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">End turn draws 48 px tall on a phone (was 40), its icon-only circle 48 (was 44), and 56 px on a tablet's foot (was 48). The panel's sheet button and the sheet's close button draw 48 on a phone and 56 on a tablet (were 44 and 52; the close was a bare ×, now a ringed circle like the sheet button). Each takes presses 6 px past its edge.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T2</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Turns: Track or Off</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Setup gains a Turns row (Track | Off), the same segmented control as Who goes first. Off hides End turn, the turn ring and the strip's round; life, counters and everything else work as now. The Menu gains a Track turns row with the app's switch, so a table can change its mind mid-game (one Undo-able entry). The device remembers the last choice.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T3</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Counters at the panel, and for everyone</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A counter chip on a panel now opens a quick stepper on that panel (icon, name, − count +; R3 dropped its ›), turned to its seat. Each tap commits at once. The Rad and Poison rows on the Counters tab gain +1 everyone and +1 opponents, each one entry for the table (R1b, from the card research below). So the Mothman player gives the table rad once, and each player ticks their own down from their chip.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T4</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A bigger ±N</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The pending figure scales with the life number: 25% of it, never under 22 px (was 18 px on every board; R5 took it from 30%). About 30 px on a phone and 42 px on an iPad. R3/R4: life ink and shadow, no halo or colors; gains by +, losses by −.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T5</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A tap you can see</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Every step flashes the half it landed on: a 24% accent wash that fades over 360 ms, plus the + or − glyph lifts to 1.4× in the accent and settles. The shipped 10% press wash stays while a finger is down. The flash is color only, so it plays under reduced motion; the glyph lift doesn't.</p></div>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T6</span>
+<div style="display:flex;flex-direction:column;gap:4px"><p style="margin:0;font:600 15px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Chips scale with the screen</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">On a tablet or desktop, a chip's height is 12% of its panel's short side, from 28 px up to 46 px, and its type, icon, art and padding follow. An iPad four-seat panel gets 40 px chips (were 28). Phones keep 24 px. The badge row still fits whole chips and folds the rest into +N.</p></div>
+</div>
+</section><section style="width:480px;box-sizing:border-box;flex:none;display:flex;flex-direction:column;gap:16px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7"><b>Q1 settled.</b> Turns default to Track, and the device remembers the last choice.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7"><b>Q2 settled.</b> The quick stepper on every size.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7"><b>Q3, R1b.</b> Only rad and poison are ever handed to a whole table. Rad goes to each player (The Wise Mothman: each player gets a rad counter; Nuclear Fallout: each player gets X rad counters). Poison goes to each opponent (Phyresis Outbreak, Prologue to Phyresis: each opponent gets a poison counter). Energy, experience, tickets, speed and the Ring only ever go to their own player; storm is a count of spells, not a player's. So Rad and Poison each get +1 everyone and +1 opponents, and Energy and Experience lose theirs.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD">Engineering note: the badge row read a run that fits exactly as too long (clientWidth rounds down), which hid Max's last chips behind +2 once chips scaled. The proposal measures with 1 px of slack.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

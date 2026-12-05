@@ -1,0 +1,7 @@
+[
+ {"id":"r2-t4","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad0"},
+ {"id":"r2-t6-peek","seats":["you","colin","peter","max","dee","sam"],"layout":"tablet-6","w":1180,"h":820,"log":"rad0","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-badge-more]"}]},
+ {"id":"r2-t6-step","seats":["you","colin","peter","max","dee","sam"],"layout":"tablet-6","w":1180,"h":820,"log":"rad0","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-badge-more]"},{"click":"[data-seat=\"0\"] [data-testid=peek-row] button[aria-label=\"Change Rad\"]"}]},
+ {"id":"r2-p6-peek","seats":["you","colin","peter","max","dee","sam"],"layout":"phone-6-sides","w":390,"h":844,"log":"rad0","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-badge-more]"}]},
+ {"id":"r2-p4","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad0"}
+]
