@@ -157,17 +157,35 @@ async function run(page, touch, tag) {
   report(`${tag}: every tile draws its image or a named well`, noArt === 0, `tiles with neither ${noArt}`);
   const spokenOk = tiles.every((x) => /, (add|remove) one copy$/.test(x.spoken));
   report(`${tag}: each tile is spoken whole ("name, set, finish, add one copy")`, spokenOk, tiles.map((x) => x.spoken).slice(0, 2).join(" | "));
+  // A foil or etched tile draws the silent foil glint (and says its finish); a nonfoil tile draws none.
+  const foilTiles = tiles.filter((x) => /, (foil|etched foil|etched), /.test(x.spoken));
+  const plainFoil = tiles.filter((x) => !/, (foil|etched foil|etched), /.test(x.spoken) && x.foil);
+  report(`${tag}: foil and etched tiles draw the glint, nonfoil tiles none`, foilTiles.length >= 1 && foilTiles.every((x) => x.foil) && plainFoil.length === 0, `foil tiles ${foilTiles.length}, glint-less ${foilTiles.filter((x) => !x.foil).length}, stray glints ${plainFoil.length}`);
   const cols = await page.locator(`${CONFIRM} ul`).first().evaluate((u) => getComputedStyle(u).gridTemplateColumns.split(" ").length);
   report(`${tag}: ${touch ? "three" : "four"} columns`, cols === (touch ? 3 : 4), `columns ${cols}`);
-  const footText = await page.locator(`${CONFIRM} [data-testid="trade-confirm-not-now"]`).evaluate((b) => b.parentElement?.parentElement?.textContent ?? "");
+  const footText = await page.locator('[data-testid="trade-confirm-not-now"]').evaluate((b) => b.parentElement?.parentElement?.textContent ?? "");
   report(`${tag}: "Only your collection changes." sits in the pinned foot`, footText.includes("Only your collection changes."), `foot text ${footText.slice(0, 60)}`);
   // Pinned head and foot: with the body scrolled to its end the foot's Confirm stays inside the window and the head stays at the top.
+  await page.waitForTimeout(900); // the sheet slides in; measure it at rest
   const pin = await page.evaluate(() => {
-    const d = document.querySelector('[role="dialog"]'); if (!d) return null;
+    const d = document.querySelector('[data-testid="trade-confirm"]')?.closest('[role="dialog"]'); if (!d) return null;
     const body = [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY === "auto");
     const dr = d.getBoundingClientRect();
     return { scrolls: !!body, top: dr.top, bottom: dr.bottom, vh: innerHeight, vw: innerWidth };
   });
+  // Many cards: the body scrolls between the pinned head and foot; at the end the foot's Confirm is still inside the window.
+  const pinned = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="trade-confirm"]')?.closest('[role="dialog"]'); if (!d) return null;
+    const body = [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY === "auto");
+    if (!body) return { scrolls: false };
+    const head = d.querySelector("h2, [data-testid=\"modal-head\"]")?.getBoundingClientRect().top ?? 0;
+    body.scrollTop = body.scrollHeight;
+    const go = document.querySelector('[data-testid="trade-confirm-go"]').getBoundingClientRect();
+    const head2 = d.querySelector("h2, [data-testid=\"modal-head\"]")?.getBoundingClientRect().top ?? 0;
+    body.scrollTop = 0;
+    return { scrolls: true, goBottom: go.bottom, vh: innerHeight, headStill: Math.abs(head - head2) < 1 };
+  });
+  report(`${tag}: many cards scroll between a pinned head and foot`, !!pinned && pinned.scrolls && pinned.goBottom <= pinned.vh && pinned.headStill, JSON.stringify(pinned));
   report(`${tag}: the sheet stays inside the window (48px from the top phone, 64px desktop)`, !!pin && pin.top >= (touch ? 47 : 63) && pin.bottom <= pin.vh + 1, JSON.stringify(pin));
   await shot(page, `${tag}-confirm-sheet`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
