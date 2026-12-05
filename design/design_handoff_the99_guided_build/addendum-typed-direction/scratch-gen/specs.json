@@ -1,0 +1,204 @@
+[
+{
+"id": "p-empty",
+"w": 390,
+"h": 844,
+"fix": {},
+"scroll": "bottom"
+},
+{
+"id": "p-top",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag"
+},
+"click": [
+"text=Pirates"
+]
+},
+{
+"id": "p-typed",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag"
+},
+"click": [
+"text=Pirates"
+],
+"scroll": "bottom",
+"focus": true
+},
+{
+"id": "p-cap",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "long"
+},
+"click": [
+"text=Pirates"
+],
+"scroll": "bottom"
+},
+{
+"id": "p-hmc",
+"w": 390,
+"h": 844,
+"fix": {
+"carry": true
+},
+"scroll": "bottom"
+},
+{
+"id": "p-hmc-top",
+"w": 390,
+"h": 844,
+"fix": {
+"carry": true
+}
+},
+{
+"id": "p-confirm",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag"
+},
+"click": [
+"text=Pirates",
+"text=Next \u00b7 Bracket",
+"[data-bracket=\"3\"]",
+"text=Next \u00b7 Cards",
+"text=Only cards I own"
+]
+},
+{
+"id": "p-wait",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag",
+"run": "running"
+}
+},
+{
+"id": "p-ready",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag",
+"run": "done"
+}
+},
+{
+"id": "p-short",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag",
+"run": "short"
+}
+},
+{
+"id": "p-failed",
+"w": 390,
+"h": 844,
+"fix": {
+"words": "tag",
+"run": "failed"
+}
+},
+{
+"id": "p-ready-none",
+"w": 390,
+"h": 844,
+"fix": {
+"run": "done"
+}
+},
+{
+"id": "d-empty",
+"w": 1280,
+"h": 900,
+"fix": {},
+"scroll": "bottom"
+},
+{
+"id": "d-typed",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "tag"
+},
+"click": [
+"text=Pirates"
+],
+"scroll": "bottom",
+"focus": true
+},
+{
+"id": "d-cap",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "long"
+},
+"click": [
+"text=Pirates"
+],
+"scroll": "bottom"
+},
+{
+"id": "d-hmc",
+"w": 1280,
+"h": 900,
+"fix": {
+"carry": true
+},
+"scroll": "bottom"
+},
+{
+"id": "d-confirm",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "tag"
+},
+"click": [
+"text=Pirates",
+"text=Next \u00b7 Bracket",
+"[data-bracket=\"3\"]",
+"text=Next \u00b7 Cards",
+"text=Only cards I own"
+]
+},
+{
+"id": "d-wait",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "tag",
+"run": "running"
+}
+},
+{
+"id": "d-ready",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "tag",
+"run": "done"
+}
+},
+{
+"id": "d-failed",
+"w": 1280,
+"h": 900,
+"fix": {
+"words": "tag",
+"run": "failed"
+}
+}
+]

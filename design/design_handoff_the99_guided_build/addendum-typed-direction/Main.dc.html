@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Typed direction: the calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1700px;min-height:2400px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Guided build &#183; a typed direction (D8)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">A player types where the deck should go in their own words, for example sharks and pirates, and it steers the guided build. Every frame is the shipped GuidedSheet and run window built from main a637d46 with the proposal patched in (scratch-gen/proposal.diff), Amonkhet theme. Fixture: Don Andres, the Renegade; strategies Pirates, Theft, Treasure.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where: on the Strategy step, under the strategies.</b> Not its own step (a fourth tracker cell and one more press) and not the confirm (Cards is about which cards it may use). The words answer the step's own question, <i>Where should it go?</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The field is Help me choose's <i>Anything else?</i> as shipped.</b> Mono label <b>In your own words</b> with <i>optional</i>, the card-tag &#9432;, the sunken TaggedBox with the <b>[[ ]]</b> key, <i>tag a card</i> and the <b>n / 800</b> counter, growing with the words; the caption under it. Same caps: 800 characters, 3 tags.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Beside the strategy, never instead of it.</b> Shipped Strategy is ONE pick from up to three strategies your cards back. The pick stays required (<b>Next &#183; Bracket</b> stays off without one, words or not). The words steer which cards the sharpening picks inside it; where they disagree, the strategy wins. They add no theme: a direction no cards back can't promise 12 sharpened cards. The caption names the pick: <i>Steers which cards the build picks inside Pirates. Where the two disagree, Pirates wins.</i></p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>States.</b> Empty: placeholder <i>e.g. sharks and pirates, or steal what the table plays</i>, <b>0 / 800</b>, faint caption. Typed: accent edge, the count, caption in muted. At the cap: <b>800 / 800</b>; a keystroke or paste that would pass it is refused whole, as in Help me choose, so the box never holds more and the red over-cap frame cannot show.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Pre-filled from Help me choose.</b> The words written in <i>Anything else?</i> open in the box, tags included, with the shipped <b>from your answers</b> mark beside the label. The mark stays while the words are unchanged and goes on the first edit, as the carried picks' marks do. No words there: the box opens empty.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A tagged card is wanted, not kept.</b> The build adds it if it fits the strategy and the bracket; unlike the build-around card it is never locked. The &#9432; says so.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Confirm (Cards step) quotes the words</b> in Help me choose's <b>You wrote</b> block, 3 lines at most, with <b>Edit</b> back to Strategy. The press stays <b>Build toward Pirates</b>; the tracker's Strategy cell shows the strategy alone.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The run.</b> The wait's picks line gains <b>You wrote</b> under it (2 lines).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Ready.</b> Strategy, Bracket, Sharpened and To buy stay as they are; a <b>You wrote</b> row spans the facts card under them. It quotes the words and claims nothing about what they changed. Short: the same row. No words: Ready is unchanged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Failed: the words survive.</b> They are stored on the run with the other picks; <b>Try again</b> sends them again, and its line reads <b>2 credits &#183; same picks and words</b>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Closing the sheet before confirm keeps the words</b> while the new-deck screen is open: reopening Guided shows them. Leaving the screen drops them, like every other pick.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C12</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop 720 dialog:</b> the same field, full width under the two-column strategy grid. With short words the whole step fits at 900 tall; longer words scroll inside the dialog as shipped.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone, the three moments</h2>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:250px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Strategy</p></div>
+<img src="art/td-p-typed.webp" alt="Strategy" style="width:250px;height:541px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Pirates picked; the words under it, a card tagged.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:250px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Confirm</p></div>
+<img src="art/td-p-confirm.webp" alt="Confirm" style="width:250px;height:541px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">You wrote, with Edit.</figcaption>
+</figure></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:250px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ready</p></div>
+<img src="art/td-p-ready.webp" alt="Ready" style="width:250px;height:541px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">You wrote under the facts.</figcaption>
+</figure>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The words reach the upgrade prompt only through <b>playerText</b>, with <b>PLAYER_TEXT_SYSTEM_RULE</b> in its system prompt (AGENTS.md). run.ts's &quot;No player free text reaches the prompt&quot; note changes. The prompt says the strategy outranks the words.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">guided_builds gains a nullable direction column (the body, tags as [[id|Name]]); GuidedState and picksOfRun carry it, so a retry resends it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Tags resolve to catalog names server-side before the prompt, as Tuning's request does. A tagged card outside the pool is just words.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">CarryAnswers takes the hand-off's words (asked.words); CarryIn.direction pre-fills the box.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The sheet needs a [[ lookup over the catalog (the intake or Tuning notes search).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">800 characters sit well inside UPGRADE_INPUT_CEILING_TOKENS; the tooBig check stays as is.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open for Hugh</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Where the words and the strategy disagree, the strategy wins (drawn). Recommend keep: the strategy is what the cards back.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Tracker's Strategy cell shows the strategy alone, not &quot;Pirates + your words&quot;. Recommend keep: the cells truncate at 390.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Cap 800, Help me choose's, over Tuning's 500. Recommend 800 so carried words always fit.</p>
+</div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Not drawn, as shipped: the [[ tag list open (Help me choose's list); the phone keyboard up; the refused start (deck page line unchanged, words not shown); the deck tile and page run lines (unchanged, no words); the red over-cap frame (unreachable, C4).</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1700,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
