@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 describe("grantedDecksQuery", () => {
-  it("decides the grant on the viewer in one statement: own decks, a shared table's seats, or a pod friend's visible decks", () => {
+  it("decides the grant on the viewer in one statement: own decks, a shared table's seats, or a friend's visible decks", () => {
     const { sql, params } = new PgDialect().sqlToQuery(grantedDecksQuery(VIEWER, ["d1", "d2"]));
     const flat = sql.replace(/\s+/g, " ");
     expect(flat).toContain('where d.id in ($1, $2)');
@@ -36,10 +36,11 @@ describe("grantedDecksQuery", () => {
     expect(flat).not.toContain("sm.pod_id = t.pod_id");
     expect(flat).not.toContain("vm.pod_id = t.pod_id");
     expect(flat).toContain("where s.deck_id = d.id and s.user_id = d.user_id and (t.closed_at is null and t.expires_at > now())");
-    // The friend branch: a friend link FROM the viewer, a shared pod, and the owner's deck rules.
+    // The friend branch: a friend link FROM the viewer and the owner's deck rules, no shared pod (the Decks tab needs none).
+    expect(flat).not.toContain("pod_members");
     expect(flat).toContain("not d.hidden_from_friends and coalesce(up.friends_see_decks, true)");
     expect(flat).toMatch(/where fl\.user_id = \$\d+ and fl\.friend_user_id = d\.user_id/);
-    expect(params.filter((p) => p === VIEWER)).toHaveLength(7);
+    expect(params.filter((p) => p === VIEWER)).toHaveLength(6);
   });
 });
 

@@ -40,6 +40,7 @@ async function main() {
   const rz = await import("../src/lib/social/rule-zero");
   const { loadHomeTables } = await import("../src/lib/social/rule-zero-home");
   const { purgeAccount } = await import("../src/lib/account/purge");
+  const { ownedDeckArt } = await import("../src/lib/social/rule-zero-art");
   const { loadTable, readOnTheSpot } = await import("../src/lib/social/rule-zero-table");
   const { readCatalogGeneration } = await import("../src/lib/cache/catalog-generation");
   const { loadDeckProfile } = await import("../src/lib/profile/load");
@@ -369,6 +370,9 @@ async function main() {
     const fB = fSetup.find((f) => f.publicId === pub[B]);
     check("friends setup lists every friend of the setter", [B, C, D, E, X].every((u) => fSetup.some((f) => f.publicId === pub[u])) && fSetup.length === 5, String(fSetup.length));
     check("friends setup lists a friend's decks and starts on the one played last", fB?.decks.some((d) => d.deckId === deckB) === true && fB?.start === deckB);
+    // A friend who shares no pod with the viewer (A and B are friends, never pod-mates) still draws the printing in their box,
+    // as their Decks tab does: the art grant needs the friend link alone.
+    check("a friend in no shared pod is granted for their deck's art", (await ownedDeckArt(A, [deckB])).has(deckB));
     check("a friends table refuses a seat who is not the setter's friend",
       JSON.stringify(await rz.setFriendsTable(B, [you(), fr(C)], ZONE)) === JSON.stringify({ kind: "refused", reason: "notMember" }));
     check("a friends table refuses a friend's deck that is not theirs",

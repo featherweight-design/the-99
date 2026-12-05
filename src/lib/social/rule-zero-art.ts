@@ -5,12 +5,13 @@
 // The grant is re-checked on the viewer in ONE statement (`grantedDecksQuery`), whatever the caller passes: a deck is
 // drawn only when it is the viewer's own, sits at an OPEN Rule 0 table the viewer sits at (both players still in its pod; a table its host closed, or past its
 // morning, grants nothing),
-// or belongs to a friend who shares a pod with the viewer and lets friends see it. Only the owners of the decks that
+// or belongs to a friend of the viewer's who lets friends see it (the same rule as the friend's Decks tab and deck page,
+// which need the link alone: a friend in no shared pod still draws the printing in their box). Only the owners of the decks that
 // statement returns have their collection read, for those decks alone, and nothing but an image URL leaves. Fail-soft,
 // as the tiles are: a card its owner does not hold, or a read that fails, leaves the oracle art the caller holds.
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { decks, friendLinks, podMembers, ruleZeroSeats, ruleZeroTables, userPrefs } from "../../db/schema";
+import { decks, friendLinks, ruleZeroSeats, ruleZeroTables, userPrefs } from "../../db/schema";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { resolveCommanderPrintingsByDeck } from "../decks/printings";
 import { inTableCircleAs, tableOpenAs } from "./rule-zero-open";
@@ -35,8 +36,6 @@ export function grantedDecksQuery(viewerId: string, deckIds: readonly string[]) 
             and ${inTableCircleAs("t", sql`${viewerId}`)} and ${inTableCircleAs("t", sql.raw("s.user_id"))})
         or (not d.hidden_from_friends and coalesce(up.friends_see_decks, true) and exists (
           select 1 from ${friendLinks} fl
-          join ${podMembers} vm on vm.user_id = ${viewerId}
-          join ${podMembers} om on om.pod_id = vm.pod_id and om.user_id = fl.friend_user_id
           where fl.user_id = ${viewerId} and fl.friend_user_id = d.user_id)))`;
 }
 

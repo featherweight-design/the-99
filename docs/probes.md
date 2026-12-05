@@ -3206,7 +3206,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   setup the viewer does not sit in, a non-friend's deck, another player's deck on the viewer's seat, a friend's deck on
   the wrong seat) writes nothing; one open table per pod, answered `open` to a seated player and `occupied` to anyone
   else, and under three concurrent setups; what a seated non-friend, an unseated member, a player reseated off and a
-  member who left the pod read, with no account or deck id in the payload; a seat's own deck (`unchanged` writes
+  member who left the pod read, with no account or deck id in the payload; a friend in no shared pod is granted for their deck's art (`ownedDeckArt`; Tonight's decks draws the owner's printing), a seat's own deck (`unchanged` writes
   nothing); `markSeen` keeping a swap that landed after its snapshot, never moving back; `on delete set null`; the
   setter's reseat keeping a staying seat's deck and change time; Home's read listing a table expiring in 2 seconds and
   dropping it after, with no write between; the next setup deleting the pod's expired table; and the account purge
