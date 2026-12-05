@@ -303,12 +303,15 @@ describe("TableClosed", () => {
 
   it("draws the setter's guests after the seats, counts them in the head and leaves the read alone (D10 G4)", () => {
     const guests = [{ key: "guest-1", name: "Sam Reyes" }];
+    const bare = render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} />);
+    const spansBare = screen.queryAllByTestId("read-span").length;
+    bare.unmount();
     render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} guests={guests} />);
     const tile = screen.getByTestId("table-guest");
     expect(tile).toHaveTextContent("Sam Reyes");
     expect(tile).toHaveTextContent(copy.seat.guestSub);
     expect(meta()).toHaveTextContent(`${TABLES.T5.seats.length + 1} seated`);
-    expect(screen.getAllByTestId("read-span").length).toBeLessThanOrEqual(TABLES.T5.seats.length);
+    expect(screen.queryAllByTestId("read-span")).toHaveLength(spansBare);
   });
 
   it("a table set from Home draws its back row as Home (D10 G3)", () => {
