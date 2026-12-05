@@ -55,7 +55,6 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
 
   // One server action, with its refusal said. Null is a refusal or a lost answer; nothing moved.
   const run = useCallback(async (move: () => Promise<MaybeActionResult>, where: string): Promise<Move | null> => {
-    setRefusal(null);
     try {
       const r = await move();
       if (!r.ok) {
@@ -98,7 +97,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       // Answered but the deck never showed it: do not leave a state the page does not hold.
       else {
         clearTimeout(timers.current.get(card.oracleId));
-        timers.current.set(card.oracleId, setTimeout(() => forget(card.oracleId), 4000));
+        timers.current.set(card.oracleId, setTimeout(() => forget(card.oracleId), 10_000));
       }
     }).finally(() => {
       if (lane.get(card.oracleId) === next) lane.delete(card.oracleId);

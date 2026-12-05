@@ -151,7 +151,6 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
     <li className="list-none @container" data-maybe-id={card.oracleId}>
       <div
         data-maybe-row=""
-       
         className={`group ${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)]`}
       >
         <OwnershipDot owned={card.owned} className="h-[8px] w-[8px]" />
@@ -303,7 +302,7 @@ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
             type="button"
             onClick={onAdd}
             aria-label={copy.row.addAria(card.name)}
-            className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] disabled:opacity-60 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"
+            className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"
           >
             {copy.row.add}
           </button>
