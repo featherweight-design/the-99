@@ -61,7 +61,8 @@ export function MaybeBox() {
   const cards = liveCards.filter((x) => !spent.has(x.oracleId));
   const unspend = async (id: string) => {
     returned.current = id;
-    await undo(id);
+    // A refused or lost Undo leaves the slot drawn: nothing to give focus back to later.
+    if (!(await undo(id))) returned.current = null;
   };
   const open = fold !== "closed";
   const tiles = storedView === "card";

@@ -15,7 +15,7 @@ export type DeckMaybeValue = {
   /** The box's spent slots, by oracle id: drawn in the card's place at the press, before the server has answered. */
   spent: ReadonlyMap<string, MaybeSpent>;
   /** A spent slot's Undo. It waits for the move's own undo token, so a press before the answer still reverses the move. */
-  undo: (oracleId: string) => Promise<void>;
+  undo: (oracleId: string) => Promise<boolean>;
   /** The second press of the search cell, card details and a Tuning line: the card leaves the box, no slot. */
   unpark: (card: { oracleId: string; name: string }) => void;
   /** The oracle id whose press is in flight. */

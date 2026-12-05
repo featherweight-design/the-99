@@ -83,8 +83,13 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
 
   // The box's two presses: the slot first, then the action behind it. A refusal takes the slot back.
   const spend = useCallback((card: MaybeCard, kind: MaybeSpent["kind"], move: () => Promise<MaybeActionResult>) => {
-    const at = cards.findIndex((x) => x.oracleId === card.oracleId);
-    setSpent((m) => new Map(m).set(card.oracleId, { kind, card, at: Math.max(at, 0) }));
+    setSpent((m) => {
+      // Where the card sits in the drawn list: slots whose cards the revalidate already dropped still take a place.
+      let at = Math.max(cards.findIndex((x) => x.oracleId === card.oracleId), 0);
+      const gone = [...m.values()].filter((x) => !cards.some((y) => y.oracleId === x.card.oracleId)).sort((a, b) => a.at - b.at);
+      for (const x of gone) if (x.at <= at) at++;
+      return new Map(m).set(card.oracleId, { kind, card, at });
+    });
     const p = run(move, "maybe.move").then((r) => {
       if (!r) clearSlot(card.oracleId);
       return r;
@@ -95,19 +100,19 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   const undo = useCallback(async (oracleId: string) => {
     const done = await moves.current.get(oracleId);
     // A refusal already took the slot back. A move with no token had nothing to reverse (the card was not on the box):
-    // the slot clears and the card's own row, drawn from the slot's card, is all that is left to show.
-    if (!done) return;
+    // the slot clears and the box shows whatever the deck now holds.
+    if (!done) return false;
     if (!done.undo) {
       moves.current.delete(oracleId);
       clearSlot(oracleId);
-      return;
+      return true;
     }
     const token = done.undo;
     const r = await run(() => undoMaybeMove(deckId, token), "maybe.undo");
-    if (r) {
-      moves.current.delete(oracleId);
-      clearSlot(oracleId);
-    }
+    if (!r) return false;
+    moves.current.delete(oracleId);
+    clearSlot(oracleId);
+    return true;
   }, [deckId, run, clearSlot]);
 
   const add = useCallback((card: MaybeCard) => spend(card, "added", () => promoteMaybeCard(deckId, card.oracleId)), [spend, deckId]);
