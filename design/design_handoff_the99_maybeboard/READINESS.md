@@ -17,3 +17,6 @@
 - ✅ Reuses shipped parts only: DeckBox band (Tokens), one-line row pieces, ToastFrame deck stack, OwnershipDot, CostPips.
 - ✅ Mobile + desktop parity drawn for every state, List and Card view.
 - 🟡 Strip every `(globalThis as any).__X` line from the diff.
+
+## Addendum: play-test fixes (2026-12-05)
+🟢 Green, approved by Hugh. See `addendum-playtest/README.md` (P1 mark, P2 no toasts, P3 in-place undo, P4 optimistic). It supersedes C9's receipts.

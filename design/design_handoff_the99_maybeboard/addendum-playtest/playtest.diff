@@ -1,0 +1,577 @@
+diff --git a/src/components/cards/card-modal-maybe.tsx b/src/components/cards/card-modal-maybe.tsx
+index 2a375e0a..c930477f 100644
+--- a/src/components/cards/card-modal-maybe.tsx
++++ b/src/components/cards/card-modal-maybe.tsx
+@@ -22,7 +22,7 @@ export function CardModalMaybe({ oracleId, name }: { oracleId: string; name: str
+         aria-disabled={busy || undefined}
+         onClick={() => {
+           if (busy) return;
+-          if (onBoard) maybe.remove({ oracleId, name });
++          if (onBoard) maybe.unpark({ oracleId, name });
+           else maybe.park({ oracleId, name }, "details");
+         }}
+         className={`inline-flex items-center gap-2 min-h-[44px] md:min-h-[36px] px-3 rounded-[7px] text-[13px] transition-colors border ${
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index fe8cca22..5a864f15 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -539,7 +539,7 @@ export function BuilderShell({
+     ? versions.find((v) => v.number === committedClean.number - 1) ?? null
+     : null;
+   const [sort, setSort] = useState<SortKey>("gaps");
+-  const [exportOpen, setExportOpen] = useState(false);
++  const [exportOpen, setExportOpen] = useState((globalThis as any).__OPEN === "export");
+   const [unresolvedExpanded, setUnresolvedExpanded] = useState(false);
+   // The quick-add dock holds the page's foot: every deck toast stands 10px above it (small items 3, item 8). A state
+   // ref, since the dock comes and goes (a resolution open on a phone unmounts it).
+diff --git a/src/components/decks/change-commander-sheet.tsx b/src/components/decks/change-commander-sheet.tsx
+index 1a4541d0..8e3d1017 100644
+--- a/src/components/decks/change-commander-sheet.tsx
++++ b/src/components/decks/change-commander-sheet.tsx
+@@ -85,7 +85,7 @@ export function ChangeCommanderSheet({
+   hasVersion: boolean;
+   onClose: () => void;
+ }) {
+-  const [phase, setPhase] = useState<Phase>({ kind: "loading" });
++  const [phase, setPhase] = useState<Phase>((globalThis as any).__CC ? { kind: "ready", data: withShownNames((globalThis as any).__CC) } : { kind: "loading" });
+   const [attempt, setAttempt] = useState(0);
+   const [chosen, setChosen] = useState<Candidate | null>(null);
+   // A partner from outside the deck (#491): its own confirm, with the card that leaves.
+diff --git a/src/components/decks/cuts-panel.tsx b/src/components/decks/cuts-panel.tsx
+index f50b1ea1..d9ea0414 100644
+--- a/src/components/decks/cuts-panel.tsx
++++ b/src/components/decks/cuts-panel.tsx
+@@ -101,7 +101,7 @@ export function CutsPanelView({
+    *  declared bracket), so the panel reads again rather than showing a result for a list that has gone. */
+   revision?: string;
+ }) {
+-  const [panel, setPanel] = useState<CutsPanel | null>(null);
++  const [panel, setPanel] = useState<CutsPanel | null>((globalThis as any).__CUTS ?? null);
+   // The rows' flips, so the lead and the counts read each answer the moment its row does.
+   const overrides = useVerdictOverrides();
+   const maybe = useDeckMaybe();
+diff --git a/src/components/decks/deck-maybe-context.tsx b/src/components/decks/deck-maybe-context.tsx
+index c3124dc5..c768d886 100644
+--- a/src/components/decks/deck-maybe-context.tsx
++++ b/src/components/decks/deck-maybe-context.tsx
+@@ -1,21 +1,23 @@
+ "use client";
+ // The Maybeboard's cards, read on the server and handed to the box several layers down (the way `DeckTokensProvider`
+-// hands the tokens), plus the box's two presses and their one receipt. A page that is not the reader's deck passes
+-// nothing, and the box draws nothing. The server actions revalidate the deck, so the cards arrive again as props: no
+-// copy of the list is kept here, only the row whose press is in flight and the receipt the move left.
++// hands the tokens), plus the box's presses. A page that is not the reader's deck passes nothing, and the box draws nothing.
++//
++// PLAY TEST 2026-12-04 (Hugh): no receipt toast for any Maybeboard move. Each move answers where it happened:
++// - the box's ✕ and Add to deck leave a SPENT SLOT in the card's place, the deck list's own in-place undo
++//   (`UndoShell`, `{name} removed · Undo`), and they are OPTIMISTIC: the slot is drawn at the press, the action runs
++//   behind it, and a refusal puts the card back with the deck's refusal line;
++// - the quick-add cell, card details' press and the Tuning lines already show their state in place (lit cell, On the
++//   Maybeboard, Sent + Undo), and a second press is their undo.
+ 
+ import { useCallback, useMemo, useRef, useState } from "react";
+ import { maybeCopy } from "../../lib/copy/maybe";
+ import type { MaybeCard } from "../../lib/decks/maybe-read";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { parkCard, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, type MaybeActionResult } from "../../app/decks/maybe-actions";
+-import { ToastFrame, useToastClock } from "../collection/edit-toast";
+-import { SteadyLabel } from "../ui/steady-label";
+ import { DeckRefusalToast } from "./token-refusal-toast";
+-import { DeckMaybeCtx } from "./deck-maybe-handle";
++import { DeckMaybeCtx, type MaybeSpent } from "./deck-maybe-handle";
+ 
+ type Move = Extract<MaybeActionResult, { ok: true }>;
+-type Receipt = { key: number; title: string; detail: string; name: string; undo: NonNullable<Move["undo"]> };
+ 
+ const c = maybeCopy;
+ 
+@@ -27,105 +29,75 @@ export function DeckMaybeProvider({ deckId, cards, children }: { deckId: string;
+ 
+ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readonly MaybeCard[]; children: React.ReactNode }) {
+   const [pressing, setPressing] = useState<string | null>(null);
+-  const [receipt, setReceipt] = useState<Receipt | null>(null);
+   const [refusal, setRefusal] = useState<{ key: number; message: string } | null>(null);
+-  // A press is one at a time per deck: the ref answers before the state has rendered.
++  // The box's spent slots, keyed by card: drawn at the press (optimistic), kept in the card's place after the revalidate
++  // drops it from `cards`, and cleared by Undo or by the next visit, as the deck list's spent slots are.
++  const [spent, setSpent] = useState<ReadonlyMap<string, MaybeSpent>>(() => (globalThis as any).__MSPENT ?? new Map());
++  const moves = useRef(new Map<string, Promise<Move | null>>());
+   const busy = useRef(false);
+ 
+-  const run = useCallback(async (card: { oracleId: string; name: string }, move: () => Promise<MaybeActionResult>, words: { title: string; detail: string }) => {
+-    if (busy.current) return;
+-    busy.current = true;
+-    setPressing(card.oracleId);
++  const run = useCallback(async (card: { oracleId: string; name: string }, move: () => Promise<MaybeActionResult>): Promise<Move | null> => {
+     setRefusal(null);
+     try {
+       const r = await move();
+-      if (!r.ok) setRefusal({ key: Date.now(), message: r.message });
+-      else if (r.changed && r.undo) setReceipt({ key: Date.now(), name: card.name, undo: r.undo, ...words });
++      if (!r.ok) { setRefusal({ key: Date.now(), message: r.message }); return null; }
++      return r;
+     } catch (e) {
+       captureClientError("maybe.move", e);
+       setRefusal({ key: Date.now(), message: c.error.fallback });
+-    } finally {
+-      busy.current = false;
+-      setPressing(null);
++      return null;
+     }
+   }, []);
+ 
+-  const add = useCallback(
+-    (card: { oracleId: string; name: string }) => void run(card, () => promoteMaybeCard(deckId, card.oracleId), { title: c.toast.added(card.name), detail: c.toast.addedDetail }),
+-    [run, deckId],
+-  );
+-  const remove = useCallback(
+-    (card: { oracleId: string; name: string }) => void run(card, () => unparkCard(deckId, card.oracleId), { title: c.toast.removed(card.name), detail: c.toast.removedDetail }),
+-    [run, deckId],
+-  );
++  // A press that leaves no slot (the search cell, card details, Tuning): one at a time, its own place shows the state.
++  const press = useCallback(async (card: { oracleId: string; name: string }, move: () => Promise<MaybeActionResult>) => {
++    if (busy.current) return;
++    busy.current = true;
++    setPressing(card.oracleId);
++    try { await run(card, move); } finally { busy.current = false; setPressing(null); }
++  }, [run]);
++
++  // The box's two presses: the slot first, then the action. A refusal takes the slot back.
++  const spend = useCallback((card: MaybeCard, kind: MaybeSpent["kind"], move: () => Promise<MaybeActionResult>) => {
++    const at = cards.findIndex((x) => x.oracleId === card.oracleId);
++    setSpent((m) => new Map(m).set(card.oracleId, { kind, card, at }));
++    const p = run(card, move).then((r) => {
++      if (!r) setSpent((m) => { const n = new Map(m); n.delete(card.oracleId); return n; });
++      return r;
++    });
++    moves.current.set(card.oracleId, p);
++  }, [cards, run]);
++
++  const undo = useCallback(async (oracleId: string) => {
++    const done = await moves.current.get(oracleId);
++    if (!done?.undo) return;
++    const r = await run({ oracleId, name: "" }, () => undoMaybeMove(deckId, done.undo));
++    if (r) setSpent((m) => { const n = new Map(m); n.delete(oracleId); return n; });
++  }, [deckId, run]);
++
++  const add = useCallback((card: MaybeCard) => spend(card, "added", () => promoteMaybeCard(deckId, card.oracleId)), [spend, deckId]);
++  const remove = useCallback((card: MaybeCard) => spend(card, "removed", () => unparkCard(deckId, card.oracleId)), [spend, deckId]);
++  // The search cell and card details take a card off by a second press: no slot, the lit cell going dark is the answer.
++  const unpark = useCallback((card: { oracleId: string; name: string }) => void press(card, () => unparkCard(deckId, card.oracleId)), [press, deckId]);
+   const park = useCallback(
+-    (card: { oracleId: string; name: string }, source: "search" | "details") =>
+-      void run(card, () => parkCard(deckId, card.oracleId, source), { title: c.toast.parked(card.name), detail: c.toast.parkedDetail }),
+-    [run, deckId],
++    (card: { oracleId: string; name: string }, source: "search" | "details") => void press(card, () => parkCard(deckId, card.oracleId, source)),
++    [press, deckId],
+   );
+   const send = useCallback(
+     (card: { oracleId: string; name: string }, side: "add" | "cut") =>
+-      void (side === "add"
+-        ? run(card, () => parkCard(deckId, card.oracleId, "suggested"), { title: c.toast.parked(card.name), detail: c.toast.parkedDetail })
+-        : run(card, () => sendCardOut(deckId, card.oracleId, "suggested"), { title: c.toast.movedOut(card.name), detail: c.toast.movedOutDetail })),
+-    [run, deckId],
++      void press(card, () => (side === "add" ? parkCard(deckId, card.oracleId, "suggested") : sendCardOut(deckId, card.oracleId, "suggested"))),
++    [press, deckId],
+   );
+-  const held = useMemo(() => new Set(cards.map((x) => x.oracleId)), [cards]);
++  const held = useMemo(() => new Set(cards.map((x) => x.oracleId).filter((id) => !spent.has(id))), [cards, spent]);
+   const holds = useCallback((oracleId: string) => held.has(oracleId), [held]);
+-  const value = useMemo(() => ({ deckId, cards, pressing, add, remove, park, send, holds }), [deckId, cards, pressing, add, remove, park, send, holds]);
++  const value = useMemo(
++    () => ({ deckId, cards, spent, pressing, add, remove, unpark, undo, park, send, holds }),
++    [deckId, cards, spent, pressing, add, remove, unpark, undo, park, send, holds],
++  );
+   return (
+     <DeckMaybeCtx.Provider value={value}>
+       {children}
+-      {receipt ? <MaybeReceipt key={receipt.key} deckId={deckId} receipt={receipt} onDone={() => setReceipt(null)} onRefused={(message) => { setReceipt(null); setRefusal({ key: Date.now(), message }); }} /> : null}
+       {refusal ? <DeckRefusalToast key={refusal.key} kind="maybe-refused" title={refusal.message} onDone={() => setRefusal(null)} /> : null}
+     </DeckMaybeCtx.Provider>
+   );
+ }
+-
+-type Phase = "shown" | "undoing" | "undone";
+-
+-/** The deck receipt for a move: title, one line, Undo reversing the whole move. */
+-function MaybeReceipt({ deckId, receipt, onDone, onRefused }: { deckId: string; receipt: Receipt; onDone: () => void; onRefused: (message: string) => void }) {
+-  const ref = useRef<HTMLDivElement>(null);
+-  const [phase, setPhase] = useState<Phase>("shown");
+-  const [hover, setHover] = useState(false);
+-  const [focus, setFocus] = useState(false);
+-  useToastClock(ref, !hover && !focus && phase !== "undoing", onDone);
+-
+-  async function undo() {
+-    if (phase !== "shown") return;
+-    setPhase("undoing");
+-    try {
+-      const r = await undoMaybeMove(deckId, receipt.undo);
+-      if (r.ok) setPhase("undone");
+-      else onRefused(r.message);
+-    } catch (e) {
+-      captureClientError("maybe.undo", e);
+-      // The answer was lost: say it did not go through rather than claim the move is reversed.
+-      onRefused(c.error.fallback);
+-    }
+-  }
+-
+-  return (
+-    <ToastFrame
+-      onDismiss={onDone}
+-      frameRef={ref}
+-      role="status"
+-      placement="deck"
+-      kind="receipt"
+-      title={phase === "undone" ? c.toast.undone(receipt.name) : receipt.title}
+-      detail={phase === "undone" ? undefined : receipt.detail}
+-      onHold={(kind, on) => (kind === "hover" ? setHover : setFocus)(on)}
+-      actions={phase === "undone" ? undefined : (
+-        <button
+-          type="button"
+-          disabled={phase === "undoing"}
+-          onClick={undo}
+-          className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[12px] text-[13.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"
+-        >
+-          <SteadyLabel hold={[c.toast.undo, c.toast.undoing]}>{phase === "undoing" ? c.toast.undoing : c.toast.undo}</SteadyLabel>
+-        </button>
+-      )}
+-    />
+-  );
+-}
+diff --git a/src/components/decks/deck-maybe-handle.ts b/src/components/decks/deck-maybe-handle.ts
+index 62982f0f..80169919 100644
+--- a/src/components/decks/deck-maybe-handle.ts
++++ b/src/components/decks/deck-maybe-handle.ts
+@@ -6,15 +6,24 @@
+ import { createContext, useContext } from "react";
+ import type { MaybeCard } from "../../lib/decks/maybe-read";
+ 
++/** A card the box's ✕ or Add to deck just moved: its slot shows the in-place undo until Undo or the next visit. */
++export type MaybeSpent = { kind: "removed" | "added"; card: MaybeCard; at: number };
++
+ export type DeckMaybeValue = {
+   deckId: string;
+   cards: readonly MaybeCard[];
++  /** The box's spent slots (play test 2026-12-04), drawn in place of the card. */
++  spent: ReadonlyMap<string, MaybeSpent>;
++  /** The spent slot's Undo. */
++  undo: (oracleId: string) => void;
++  /** The search cell's and card details' second press: off the box, no slot. */
++  unpark: (card: { oracleId: string; name: string }) => void;
+   /** The oracle id whose press is in flight. */
+   pressing: string | null;
+   /** Add to deck: the card moves into the 99. */
+-  add: (card: { oracleId: string; name: string }) => void;
++  add: (card: MaybeCard) => void;
+   /** The row's ✕: the card leaves the box. */
+-  remove: (card: { oracleId: string; name: string }) => void;
++  remove: (card: MaybeCard) => void;
+   /** Send a card that is not in the deck to the box (the quick-add row's cell), with the deck receipt. */
+   park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
+   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. One receipt. */
+diff --git a/src/components/decks/maybe-box.tsx b/src/components/decks/maybe-box.tsx
+index ae8c5693..822d4156 100644
+--- a/src/components/decks/maybe-box.tsx
++++ b/src/components/decks/maybe-box.tsx
+@@ -28,6 +28,9 @@ import { useDeckMaybe } from "./deck-maybe-handle";
+ import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
+ import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
+ import { HoverPreviewProvider } from "./hover-preview";
++import { UndoShell } from "../ui/undo-row";
++import { CARD_TILE_CAPTION_H } from "../ui/card-tile-caption";
++import type { MaybeSpent } from "./deck-maybe-handle";
+ 
+ /** Whether the box is folded: one preference for every deck, as Tokens has it. Open until this browser says otherwise. */
+ export const MAYBE_FOLD_KEY = "the99:deck-maybe-fold";
+@@ -42,7 +45,11 @@ export function MaybeBox() {
+   const [fold, chooseFold] = useStoredView(MAYBE_FOLD_KEY, isFold);
+   const [storedView] = useStoredView(DECK_VIEW_KEY, isDeckView);
+   if (!ctx) return null;
+-  const { cards, pressing, add, remove } = ctx;
++  const { cards: live, spent, pressing, add, remove, undo } = ctx;
++  // The rows the box draws: its cards, with each spent slot kept at the place its card had (play test 2026-12-04).
++  const slots: Array<{ card: MaybeCard; spent?: MaybeSpent }> = live.map((card) => ({ card, spent: spent.get(card.oracleId) }));
++  for (const s of spent.values()) if (!live.some((c) => c.oracleId === s.card.oracleId)) slots.splice(Math.min(s.at, slots.length), 0, { card: s.card, spent: s });
++  const cards = live.filter((c) => !spent.has(c.oracleId));
+   const open = fold !== "closed";
+   const tiles = storedView === "card";
+   const name = `${copy.box.label} · ${cards.length}`;
+@@ -72,8 +79,8 @@ export function MaybeBox() {
+         </button>
+       </h3>
+       {open ? (
+-        <div id={PANEL} className={tiles && cards.length ? "px-[12px] py-[12px] md:px-[14px] md:py-[14px]" : "px-[8px] py-[10px] md:px-[14px] md:py-[14px]"}>
+-          {cards.length === 0 ? (
++        <div id={PANEL} className={tiles && slots.length ? "px-[12px] py-[12px] md:px-[14px] md:py-[14px]" : "px-[8px] py-[10px] md:px-[14px] md:py-[14px]"}>
++          {slots.length === 0 ? (
+             // The cart's small empty block, at one line: the dashed edge and the list's own mark on a soft plate.
+             <div data-maybe-empty="" className="flex items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] px-[14px] py-[12px]">
+               <span aria-hidden className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[9px] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)] text-[color:var(--accent-text)]">
+@@ -87,13 +94,29 @@ export function MaybeBox() {
+                 {tiles ? (
+                   // The deck's own Card view declaration (`DecklistGroup`), as Tokens has it.
+                   <ul className="m-0 grid list-none grid-cols-2 items-stretch gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
+-                    {cards.map((c) => (
++                    {slots.map(({ card: c, spent: s }) => s ? (
++                      <MaybeUndoTile key={c.oracleId} spent={s} onUndo={() => undo(c.oracleId)} />
++                    ) : (
+                       <MaybeTile key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
+                     ))}
+                   </ul>
+                 ) : (
+                   <ul className="m-0 flex list-none flex-col gap-[3px] p-0 md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
+-                    {cards.map((c) => (
++                    {slots.map(({ card: c, spent: s }) => s ? (
++                      <li key={c.oracleId} className="list-none">
++                        <UndoShell
++                          marks={{ "data-maybe-undo": s.kind }}
++                          shell={`${ROW_SHELL} min-h-[34px] px-[9px] py-[7px]`}
++                          lead={<span className="h-[8px] w-[8px] flex-none" aria-hidden />}
++                          label={s.kind === "removed" ? copy.undo.removed(c.name) : copy.undo.added(c.name)}
++                          action={copy.undo.action}
++                          actionAria={copy.undo.actionAria(c.name)}
++                          onUndo={() => undo(c.oracleId)}
++                          error={null}
++                          errorLine={() => null}
++                        />
++                      </li>
++                    ) : (
+                       <MaybeRow key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
+                     ))}
+                   </ul>
+@@ -172,6 +195,30 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
+   );
+ }
+ 
++/** A spent slot in Card view: the deck's `UndoTile` (dashed sunken plate at card shape, the line, Undo on the caption). */
++function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => void }) {
++  const name = spent.card.name;
++  return (
++    <li className={`flex min-w-0 flex-col ${TILE_FIELD}`} data-maybe-undo={spent.kind}>
++      <div className={`${TILE_SHELL_SCALED} flex-1 border border-dashed border-border-strong bg-surface-sunken`}>
++        <div className="flex aspect-[63/88] items-center justify-center px-[10px] text-center">
++          <span className="font-mono text-[11px] leading-[1.4] text-fg-locked">{spent.kind === "removed" ? copy.undo.removed(name) : copy.undo.added(name)}</span>
++        </div>
++        <div className={`flex items-center justify-center ${CARD_TILE_CAPTION_H} px-[9px] md:px-[11px]`}>
++          <button
++            type="button"
++            onClick={onUndo}
++            aria-label={copy.undo.actionAria(name)}
++            className="flex h-[44px] cursor-pointer items-center border-0 border-b border-b-accent-shadow bg-transparent px-[12px] text-[12.5px] font-semibold text-accent-text md:h-auto md:px-0"
++          >
++            {copy.undo.action}
++          </button>
++        </div>
++      </div>
++    </li>
++  );
++}
++
+ /** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
+ export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: PartProps) {
+   const detail = useCardDetailIfAny();
+diff --git a/src/components/decks/maybe-mark.tsx b/src/components/decks/maybe-mark.tsx
+index eda9bb17..8c44c453 100644
+--- a/src/components/decks/maybe-mark.tsx
++++ b/src/components/decks/maybe-mark.tsx
+@@ -1,11 +1,16 @@
+ // The Maybeboard's mark, apart from the box so a surface that only draws the mark (the quick-add cell, a Proposed cuts
+ // row) does not pull in the box and its server actions.
+ 
+-/** The list's mark: a bookmark outline, the one the Send press carries elsewhere. */
++/**
++ * The list's mark (play test 2026-12-04): a dashed card outline with a plus, as the handoff drew it. NEVER the bookmark:
++ * the bookmark is the wishlist's mark everywhere in the app, so a bookmark here read as "wishlist" and the Maybeboard
++ * looked missing from the search row. 14px stroke family, currentColor.
++ */
+ export function MaybeMark({ size = 14 }: { size?: number }) {
+   return (
+-    <svg aria-hidden width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+-      <path d="M6 3h12v18l-6-4-6 4z" />
++    <svg aria-hidden width={size} height={size} viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" className="flex-none">
++      <rect x="2.5" y="1.5" width="7.5" height="10.5" rx="1.2" strokeDasharray="2 1.6" />
++      <path d="M10.5 8.5v4M8.5 10.5h4" strokeLinecap="round" />
+     </svg>
+   );
+ }
+diff --git a/src/components/decks/quick-add-bar.tsx b/src/components/decks/quick-add-bar.tsx
+index 8a715db8..e4849dcf 100644
+--- a/src/components/decks/quick-add-bar.tsx
++++ b/src/components/decks/quick-add-bar.tsx
+@@ -114,8 +114,9 @@ export function QuickAddBar({
+   declaredBracket,
+   noteCounts,
+ }: QuickAddBarProps) {
+-  const [query, setQuery] = useState(initialQuery);
+-  const [ownedOnly, setOwnedOnly] = useState(initialOwnedOnly);
++  const QA = (globalThis as any).__QA;
++  const [query, setQuery] = useState(QA?.query ?? initialQuery);
++  const [ownedOnly, setOwnedOnly] = useState(QA?.ownedOnly ?? initialOwnedOnly);
+   const listId = useId();
+   // Moves on every edit of the field, so an add that lands clears only the search it was made from:
+   // text typed since, even the same text typed again, is a new search and survives.
+@@ -162,10 +163,11 @@ export function QuickAddBar({
+     },
+   );
+ 
++  const searched = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
+   const {
+     trimmed, results, stale, open, noResults, activeIndex, setActiveIndex, move, activeColumn, setActiveColumn,
+     failure, retry, dismissFailure, landings,
+-  } = useCardSearch({ query, colorIdentity: commanderIdentity, ownedOnly, deckId, search });
++  } = QA ? { ...searched, trimmed: QA.query, results: QA.results, open: true, noResults: false, stale: false, activeIndex: -1 } : searched;
+   // The cells a row offers, in the order → walks them: Add, the Maybeboard (a deck page of the reader's own), the name.
+   const maybe = useDeckMaybe();
+   const order: CardSearchColumn[] = ["add", ...(maybe ? (["maybe"] as const) : []), ...(detail ? (["name"] as const) : [])];
+@@ -688,7 +690,7 @@ function QuickAddRow({
+   // The cell never adds: a press sends the card to the box, or takes it off when it is already there.
+   const pressMaybe = useCallback(() => {
+     if (!maybe || maybe.pressing !== null) return;
+-    if (maybe.holds(result.oracleId)) maybe.remove(result);
++    if (maybe.holds(result.oracleId)) maybe.unpark(result);
+     else maybe.park(result, "search");
+   }, [maybe, result]);
+   useLayoutEffect(() => {
+@@ -906,7 +908,8 @@ function QuickAddRow({
+                     opacity: maybe.pressing === result.oracleId ? 0.5 : undefined,
+                     color: onBoard ? "var(--accent-text)" : "var(--fg-muted)",
+                     background: onBoard ? "color-mix(in oklab, var(--accent) 18%, transparent)" : "transparent",
+-                    border: `1px solid ${onBoard || activeColumn === "maybe" ? "var(--accent)" : "transparent"}`,
++                    // A ghost square at rest, as the handoff drew it (R3 C11): a bare glyph beside Add read as a decoration.
++                    border: `1px solid ${onBoard || activeColumn === "maybe" ? "var(--accent)" : "var(--border-strong)"}`,
+                     ...(activeColumn === "maybe" ? { outline: "3px solid color-mix(in oklab, var(--accent) 22%, transparent)", outlineOffset: 2 } : {}),
+                   }}
+                 >
+diff --git a/src/components/decks/tuning-hub.tsx b/src/components/decks/tuning-hub.tsx
+index 2e0fdc80..ae767f63 100644
+--- a/src/components/decks/tuning-hub.tsx
++++ b/src/components/decks/tuning-hub.tsx
+@@ -207,7 +207,7 @@ export function TuningHub({
+   // What is open, and how it was opened: a tile or a shortcut moves focus to the tool's heading,
+   // a shortcut also brings the Tuning heading to the top, and a tab keeps focus on the tab row so
+   // the arrow keys keep working. `seq` makes every opening its own event.
+-  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; seq: number } | null>(null);
++  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; seq: number } | null>((globalThis as any).__TOOL ? { tool: (globalThis as any).__TOOL, focus: false, scroll: false, seq: 0 } : null);
+   const openTool = opening?.tool ?? null;
+   const [tiles, setTiles] = useState<HubTiles | null>(null);
+   const [now, setNow] = useState(() => Date.now());
+@@ -224,7 +224,7 @@ export function TuningHub({
+   // a tile can be pressed while the status lines load) waits for it: the read records the visit's
+   // baseline, and a tool reading first would record its own, which can already hold a run that
+   // settled since arrival and would then be hidden as a prior one.
+-  const [baselineRead, setBaselineRead] = useState(false);
++  const [baselineRead, setBaselineRead] = useState(!!(globalThis as any).__EAGER);
+   const mountedRef = useRef(true);
+   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
+   const toolsRef = useRef<TuningTool[]>([]);
+diff --git a/src/components/decks/tuning-panel.tsx b/src/components/decks/tuning-panel.tsx
+index fa3bc898..e8d36a6b 100644
+--- a/src/components/decks/tuning-panel.tsx
++++ b/src/components/decks/tuning-panel.tsx
+@@ -237,7 +237,7 @@ export function TuningPanel({
+    *  carries the same heads as with it on. Absent: the run view falls back to `v2.noticed.roles` and no type counts. */
+   runFigures?: RunFigures;
+ }) {
+-  const [state, setState] = useState<TuningState | null>(null);
++  const [state, setState] = useState<TuningState | null>((globalThis as any).__TSTATE ?? null);
+   // The rows' flips, so the tally and the answered layout read each answer the moment its row does.
+   const overrides = useVerdictOverrides();
+   // A past run History reopened here: its lines are read in place of the newest run's, each still
+diff --git a/src/components/decks/version-diff.tsx b/src/components/decks/version-diff.tsx
+index 2eb81fdc..96a0bc9e 100644
+--- a/src/components/decks/version-diff.tsx
++++ b/src/components/decks/version-diff.tsx
+@@ -378,7 +378,7 @@ export function VersionDiff({
+   // failed read as that answer claims something about the version the app does not
+   // know.
+   const [diff, setDiff] = useState<VersionDiffPayload | "unavailable" | null>(
+-    initial ? { in: [], out: [], newestAsOf: null } : cache.get(key) ?? null,
++    initial ? { in: [], out: [], newestAsOf: null } : (globalThis as any).__DIFF ?? cache.get(key) ?? null,
+   );
+   // Phone only, and it decides which column is on screen rather than which one is
+   // drawn twice.
+diff --git a/src/components/decks/version-history.tsx b/src/components/decks/version-history.tsx
+index 3d584a6b..62e1e808 100644
+--- a/src/components/decks/version-history.tsx
++++ b/src/components/decks/version-history.tsx
+@@ -400,7 +400,7 @@ export function VersionRail({
+   pending?: { changes: number; version: number } | null;
+ }) {
+   const panelPrefix = useId();
+-  const [openId, setOpenId] = useState<string | null>(null);
++  const [openId, setOpenId] = useState<string | null>((globalThis as any).__VOPEN ?? null);
+   // Every diff this visit has read, keyed on version id. Held by the rail because
+   // closing a row unmounts the panel that fetched it, so A → B → A would
+   // otherwise read A twice; held here and not in a module so it dies with the
+diff --git a/src/components/ui/hydrated-art.tsx b/src/components/ui/hydrated-art.tsx
+index 94e276b0..8382a8f2 100644
+--- a/src/components/ui/hydrated-art.tsx
++++ b/src/components/ui/hydrated-art.tsx
+@@ -32,7 +32,7 @@ export function useHydrated(): boolean {
+   return useSyncExternalStore(
+     subscribe,
+     () => true,
+-    () => false,
++    () => !!(globalThis as any).__EAGER,
+   );
+ }
+ 
+diff --git a/src/components/ui/sheet.tsx b/src/components/ui/sheet.tsx
+index 6ae3c495..e93f035d 100644
+--- a/src/components/ui/sheet.tsx
++++ b/src/components/ui/sheet.tsx
+@@ -266,7 +266,7 @@ export function Sheet({
+   ) : (
+     body
+   );
+-  if (!portal) return node;
++  if (!portal || (globalThis as any).__EAGER) return node;
+   // The host exists on the client from the first render; it is null only on the server,
+   // which never opens a sheet.
+   return host ? createPortal(node, host) : null;
+diff --git a/src/components/ui/use-min-width.ts b/src/components/ui/use-min-width.ts
+index f5278b1f..20747ec8 100644
+--- a/src/components/ui/use-min-width.ts
++++ b/src/components/ui/use-min-width.ts
+@@ -27,7 +27,7 @@ export function useMinWidth(query: string): boolean {
+   return useSyncExternalStore(
+     subscribe,
+     () => window.matchMedia(query).matches,
+-    () => false,
++    () => !!(globalThis as any).__WIDE,
+   );
+ }
+ 
+diff --git a/src/components/ui/use-stored-view.ts b/src/components/ui/use-stored-view.ts
+index 9bb450bf..ea72b5f3 100644
+--- a/src/components/ui/use-stored-view.ts
++++ b/src/components/ui/use-stored-view.ts
+@@ -64,7 +64,7 @@ export function useStoredView<T extends string>(
+       const raw = readRaw(key);
+       return raw !== null && isValid(raw) ? raw : serverValue;
+     },
+-    () => serverValue,
++    () => ((globalThis as any).__LS?.[key] as T) ?? serverValue,
+   );
+ 
+   // A reader who chose before the mirror existed holds the choice in storage and no cookie, so
+diff --git a/src/lib/copy/maybe.ts b/src/lib/copy/maybe.ts
+index ccd430bd..98104b40 100644
+--- a/src/lib/copy/maybe.ts
++++ b/src/lib/copy/maybe.ts
+@@ -39,7 +39,14 @@ export const maybeCopy = {
+     sentAdd: "On the Maybeboard, not in the deck.",
+     sentCut: "Left the deck for the Maybeboard.",
+   },
+-  /** The receipt toasts: title, then the line under it. Each carries Undo. */
++  /** The box's spent slot (play test 2026-12-04): the deck list's in-place undo, in its words. No toast. */
++  undo: {
++    removed: (name: string) => `${name} removed`,
++    added: (name: string) => `${name} added`,
++    action: "Undo",
++    actionAria: (name: string) => `Undo moving ${name}`,
++  },
++  /** RETIRED by the play test (no Maybeboard toast). Kept until the build drops its last reader. */
+   toast: {
+     added: (name: string) => `${name} is in your deck`,
+     addedDetail: "Off the Maybeboard.",
