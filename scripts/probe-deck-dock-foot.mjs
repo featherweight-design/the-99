@@ -4,7 +4,8 @@
 // (a copy of the template, no versions), deleted in a `finally`:
 //   - a scroll down mid-page still steps the dock behind the app tab bar, and a first scroll up brings it back;
 //   - scrolled to the very bottom the dock sits in its own slot, above the Fan Content notice: it overlaps no part of
-//     the notice, and no empty band is left between the last list content and the notice besides the dock's own box.
+//     the notice, and the notice is whole on screen. (The dead band was the dock's own emptied slot, so a dock in its slot
+//     leaves none; no check measures list content directly.)
 // Writes only its own deck on the database the dev server uses: local-dev or a scratch branch, never staging or prod.
 //   PROBE_BASE=http://localhost:3711 node scripts/probe-deck-dock-foot.mjs
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
