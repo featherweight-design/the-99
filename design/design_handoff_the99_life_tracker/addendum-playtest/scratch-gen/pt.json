@@ -1,0 +1,15 @@
+[
+ {"id":"p4","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad"},
+ {"id":"t4","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad"},
+ {"id":"t6","seats":["you","colin","peter","max","dee","sam"],"layout":"tablet-6","w":1180,"h":820,"log":"rad"},
+ {"id":"p4-pend","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad","motion":true,"act":[{"taps":{"sel":"[data-seat=\"0\"] [data-testid=half-minus]","n":3}},{"freeze":90}]},
+ {"id":"t4-pend","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad","motion":true,"act":[{"taps":{"sel":"[data-seat=\"0\"] [data-testid=half-minus]","n":3}},{"freeze":90}]},
+ {"id":"t4-quick","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-badges] > [data-testid=panel-badge][aria-label^=\"Rad\"]"}]},
+ {"id":"p4-quick","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-badges] > [data-testid=panel-badge][aria-label^=\"Rad\"]"}]},
+ {"id":"t4-sheet","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-sheet]"},{"click":"#sheet-tab-counters"}]},
+ {"id":"p4-sheet","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad","act":[{"click":"[data-seat=\"0\"] [data-testid=panel-sheet]"},{"click":"#sheet-tab-counters"}]},
+ {"id":"p-setup","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"nogame":true},
+ {"id":"t4-off","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad","turns":false},
+ {"id":"p4-off","seats":["you","colin","peter","max"],"layout":"phone-4-sides","w":390,"h":844,"log":"rad","turns":false},
+ {"id":"t4-menu","seats":["you","colin","peter","max"],"layout":"tablet-4","w":1180,"h":820,"log":"rad","turns":false,"act":[{"click":"[data-testid=strip-menu]"}]}
+]
