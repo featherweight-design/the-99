@@ -96,6 +96,8 @@ States and strings: `STATES.md`. Verdict: `READINESS.md`. Re-rendering: `scratch
   history's Trades tab keeps every trade, cleared or not.
 - `addendum-one-sided-confirm/` (approved 2026-12-04, D7): either player's Mark traded opens their own confirm, so the first to
   mark can update their collection without waiting; Rescind leaves once either side has marked.
+- `addendum-confirm-previews/` (approved 2026-12-05): the confirm sheet's lists become grids of whole card images (3 to a row
+  on phone, 4 in the desktop dialog) with set code · number, the foil glint and ±1 under each; head and foot pin while many cards scroll.
 
 ## Files the plan touches (from `proposal.diff`)
 
