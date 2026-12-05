@@ -14,10 +14,11 @@ import { isUuid } from "../uuid";
  */
 export const TRADE_PRESS_FRIENDS = 8;
 
-/** `friend`: another friend's Spares tab, whose spares sheet opened this trade (spare sheet decks R1, call 2). */
+/**
+ * `friend`: another friend's Spares tab, whose spares sheet opened this trade (spare sheet decks R1, call 2).
+ * `wishlist`: the same friend's Wishlist tab, whose Trade press (the call-out, or `You have this`) opened it.
+ */
 export type TradeFrom = { kind: "shopping" } | { kind: "deck"; deckId: string } | { kind: "friend"; publicId: string } | { kind: "wishlist"; publicId: string };
-
-/** `wishlist`: the same friend's Wishlist tab, whose Trade press (the call-out, or `You have this`) opened this trade. */
 
 /** The origin `raw` names, or null for anything outside the closed set. */
 export function parseTradeFrom(raw: unknown): TradeFrom | null {
