@@ -4196,6 +4196,15 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 - `probe:not-found-fan` (walkthrough 12.7): on the 404 (`/no-such-page-12-7`), at 390 and 1300px, three fan cards are `<img>`s of card files served from `public/not-found/` (no Scryfall hotlink), the fan's bottom edge falls inside the numeral's box, the numeral is the top layer at its own centre, and neither the fan nor the page scrolls sideways. The app's own 404 sits behind sign-in, so it signs in as the audit account (the `+clerk_test` pattern) and writes only the account's About row: local-dev only, never production. `PROBE_BASE` picks the server, `PROBE_SHOTS` a screenshot folder.
 - `pnpm probe:set-fold-add-undo` (`PROBE_BASE`; walkthrough 3.6 and 3.10) at 390 and 1300: the Set page's "$X to finish" fold keeps one toggle that flips `aria-expanded`, animates its grid rows open, leaves the tab order while folded and is always open on desktop; unowned cells draw at .5 opacity; in the Add cards review the remove press is a drawn bin, a removed card leaves an Undo row, Undo restores it and the next add clears it. Never presses Save; run on local-dev.
 
+## probe:deck-dock-foot
+
+`pnpm probe:deck-dock-foot` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck, no versions) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. It proves #3739, the phone's Add a card dock at the very foot of the deck page:
+
+- at 390x844 a scroll down mid-page still steps the dock away (its `translate` reads a positive offset) and a first scroll up brings it back;
+- scrolled to the very bottom the dock is in its own slot (no offset), overlaps no part of the Fan Content notice, and the notice is whole above the tab bar; at 1300x900 the same foot checks hold.
+
+Fails with the fix reverted (two foot checks at 390): a hidden dock kept its layout box, so the slot stayed empty and the translated bar drew over the legal line.
+
 ## probe:deck-tabs-versions
 
 `pnpm probe:deck-tabs-versions` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck with two committed versions, one set of cards in and out) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. At 390x844 and 1300x900 it checks walkthrough follow-ups 8.1 and 8.9:
