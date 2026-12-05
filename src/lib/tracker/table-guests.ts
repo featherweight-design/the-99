@@ -40,6 +40,9 @@ export function readTableGuests(tableId: string, now = Date.now()): TableGuest[]
   }
 }
 
+/** Fired on the window after a write, so a table already drawn re-reads its guests (a reseat keeps the table id). */
+export const TABLE_GUESTS_EVENT = "the99:table-guests";
+
 /** Keep the table's guests until `expiresAt`; none removes the entry. */
 export function writeTableGuests(tableId: string, guests: readonly TableGuest[], expiresAt: number): void {
   const s = store();
@@ -50,4 +53,5 @@ export function writeTableGuests(tableId: string, guests: readonly TableGuest[],
   } catch {
     // silent-catch: expected: refusal: storage full or blocked; the guests are simply not kept.
   }
+  window.dispatchEvent(new Event(TABLE_GUESTS_EVENT));
 }
