@@ -62,8 +62,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   stamp replaces an earlier one, never stacks) in one transaction. It refuses an index of another model (a new embedder is
   a full re-embed plus `db:copy:scan-index`), an index under the 100,000-row floor, and more than 20,000 rows. Full and delta
   publishers take one advisory lock (`scan-index-publish`), so they never interleave. `pnpm probe:scan-index-delta` proves it on a scratch branch.
-  A new set's printings may lack a hi-res scan for a few days; the delta skips a low-res image until Scryfall's
-  `highres_scan` is set and retries it every run, so a spoiler-week card missing from the scanner is expected, not a bug. Where the camera is blocked or
+  A new set's printings may lack a hi-res scan for a few days; the exporter that builds the delta (the embed job, a later PR) skips a low-res image until Scryfall's
+  `highres_scan` is set and retries it every run, so a spoiler-week card missing from the scanner is expected, not a bug. The publisher appends whatever rows it is handed. Where the camera is blocked or
   absent, the scanner offers Choose photos (PR 5): each photo is read ONCE, in order, through the camera's own
   detector and embedder and one lookup (`usePhotoReader`), and nothing is added until the player presses. A photo
   row names the card and never a printing: the index matches the card, and the printing added is the sheet's (Auto

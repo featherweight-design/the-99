@@ -22,7 +22,7 @@ const delta = (n: number, from = 1_000_000, model = SCAN_MODEL): ScanRows & { di
 };
 
 /** An in-memory scan_index: just the statements the delta publisher sends. */
-function fakeIndex(opts: { held?: number; model?: string; version?: string; readBack?: (e: string) => string } = {}) {
+function fakeIndex(opts: { held?: number; model?: string; version?: string; indexed?: boolean; readBack?: (e: string) => string } = {}) {
   const table = new Map<string, string>();
   for (let i = 0; i < (opts.held ?? MIN_ROWS); i++) table.set(`${uuid(i + 1)} front`, i === 0 ? vectorLiteral(unit(0)) : "");
   const meta = { version: opts.version ?? "all-20261015", model: opts.model ?? SCAN_MODEL, rows: table.size };
@@ -30,6 +30,7 @@ function fakeIndex(opts: { held?: number; model?: string; version?: string; read
   const q = async (text: string, p: unknown[] = []) => {
     log.push(text.trim().split(/\s+/).slice(0, 3).join(" "));
     if (text.includes("pg_advisory_xact_lock")) return { rows: [] };
+    if (text.includes("to_regclass")) return { rows: [{ ok: opts.indexed ?? true }] };
     if (text.startsWith("select version, model")) return { rows: [{ ...meta }] };
     if (text.startsWith("select count")) return { rows: [{ n: table.size }] };
     if (text.startsWith("insert into scan_index ")) {
@@ -62,17 +63,29 @@ describe("scan index delta", () => {
   it("appends only new rows, keeps the existing ones, and moves the meta row", async () => {
     const f = fakeIndex();
     const out = await publishScanIndexDeltaIn(f.q, delta(50), { stamp: "20261205" });
-    expect(out).toEqual({ inserted: 50, skipped: 0, total: MIN_ROWS + 50, version: "all-20261015+d20261205" });
+    expect(out).toEqual({ inserted: 50, skipped: 0, replaced: 0, total: MIN_ROWS + 50, version: "all-20261015+d20261205" });
     expect(f.meta).toMatchObject({ rows: MIN_ROWS + 50, version: "all-20261015+d20261205", model: SCAN_MODEL });
     expect(f.log.some((l) => l.startsWith("delete") || l.startsWith("drop"))).toBe(false);
     expect(f.log[0]).toMatch(/^select pg_advisory_xact_lock/);
   });
 
-  it("is idempotent: a second run over the same rows writes nothing and still verifies", async () => {
+  it("is idempotent: a second run over the same rows writes nothing and leaves the version alone", async () => {
     const f = fakeIndex();
     await publishScanIndexDeltaIn(f.q, delta(20), { stamp: "20261205" });
     const again = await publishScanIndexDeltaIn(f.q, delta(20), { stamp: "20261206" });
-    expect(again).toMatchObject({ inserted: 0, skipped: 20, total: MIN_ROWS + 20, version: "all-20261015+d20261206" });
+    expect(again).toMatchObject({ inserted: 0, skipped: 20, replaced: 0, total: MIN_ROWS + 20, version: "all-20261015+d20261205" });
+    expect(f.meta.version).toBe("all-20261015+d20261205");
+  });
+
+  it("refuses a target without its HNSW index, writing nothing", async () => {
+    const f = fakeIndex({ indexed: false });
+    await expect(publishScanIndexDeltaIn(f.q, delta(5))).rejects.toThrow(/no HNSW index/);
+    expect(f.log.some((l) => l.startsWith("insert"))).toBe(false);
+  });
+
+  it("refuses a read-back of a zero vector (NaN cosine)", async () => {
+    const f = fakeIndex({ readBack: () => vectorLiteral(new Float32Array(EMBED_DIM)) });
+    await expect(publishScanIndexDeltaIn(f.q, delta(3))).rejects.toThrow(/stored a different fingerprint/);
   });
 
   it("leaves a key the index holds as it is, and replaces it only under repair", async () => {
@@ -83,7 +96,7 @@ describe("scan index delta", () => {
     expect(kept.skipped).toBe(1);
     expect(f.table.get(`${uuid(1)} front`)).toBe(before);
     const fixed = await publishScanIndexDeltaIn(f.q, { ...clash, vectors: unit(7) }, { repair: true });
-    expect(fixed).toMatchObject({ inserted: 0, skipped: 0, total: MIN_ROWS });
+    expect(fixed).toMatchObject({ inserted: 0, skipped: 0, replaced: 1, total: MIN_ROWS });
     expect(f.table.get(`${uuid(1)} front`)).toBe(vectorLiteral(unit(7)));
   });
 

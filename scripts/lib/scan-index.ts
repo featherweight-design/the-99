@@ -69,6 +69,19 @@ export function scanRowsRefusal(r: ScanRows & { dim: number; rows: number }, min
   return null;
 }
 
+/** The `values` list and its parameters for rows `start` to `end`: one `($1::uuid, $2, $3::uuid, $4::halfvec)` tuple a row. */
+function rowBatch(r: ScanRows, start: number, end: number): { values: string; params: string[] } {
+  const params: string[] = [];
+  const values: string[] = [];
+  for (let i = start; i < end; i++) {
+    const [sid, face, oid] = r.keys[i];
+    const p = params.length;
+    params.push(sid, face, oid, r.literals?.[i] ?? vectorLiteral(r.vectors.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM)));
+    values.push(`($${p + 1}::uuid, $${p + 2}, $${p + 3}::uuid, $${p + 4}::halfvec(${EMBED_DIM}))`);
+  }
+  return { values: values.join(","), params };
+}
+
 /** One parameterised statement against the target: a `PoolClient`'s `query`, shaped down to what the publish uses. */
 export type ScanQuery = (text: string, params?: unknown[]) => Promise<{ rows: unknown[] }>;
 
@@ -90,15 +103,8 @@ export async function publishScanIndexIn(
   await q("delete from scan_index");
   for (let start = 0; start < rows; start += BATCH) {
     const end = Math.min(rows, start + BATCH);
-    const params: string[] = [];
-    const values: string[] = [];
-    for (let i = start; i < end; i++) {
-      const [sid, face, oid] = r.keys[i];
-      const p = params.length;
-      params.push(sid, face, oid, r.literals?.[i] ?? vectorLiteral(r.vectors.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM)));
-      values.push(`($${p + 1}::uuid, $${p + 2}, $${p + 3}::uuid, $${p + 4}::halfvec(${EMBED_DIM}))`);
-    }
-    await q(`insert into scan_index (scryfall_id, face, oracle_id, embedding) values ${values.join(",")}`, params);
+    const { values, params } = rowBatch(r, start, end);
+    await q(`insert into scan_index (scryfall_id, face, oracle_id, embedding) values ${values}`, params);
     if ((start / BATCH) % 40 === 0) log(`  ${end} of ${rows} rows`);
   }
   log("  building the HNSW index");
@@ -151,7 +157,8 @@ export function scanDeltaRefusal(
   return scanRowsRefusal(r, 0);
 }
 
-export type DeltaResult = { inserted: number; skipped: number; total: number; version: string };
+/** `inserted` rows are new; `skipped` keys were already held and left alone; `replaced` held keys a repair rewrote. */
+export type DeltaResult = { inserted: number; skipped: number; replaced: number; total: number; version: string };
 
 /**
  * Appends `r`'s rows to the live index, inside a transaction the caller opened. The HNSW index stays (about a thousand
@@ -175,20 +182,16 @@ export async function publishScanIndexDeltaIn(
   const refusal = scanDeltaRefusal({ ...r, dim: EMBED_DIM, rows: r.keys.length }, meta ? { model: meta.model, rows: before } : null);
   if (refusal || !meta) throw new Error(`delta refused: ${refusal}`);
 
+  const [{ ok: indexed }] = (await q("select to_regclass('scan_index_embedding_idx') is not null as ok")).rows as { ok: boolean }[];
+  if (!indexed) throw new Error("delta refused: the target has no HNSW index (scan_index_embedding_idx): publish a full index");
+
   const conflict = opts.repair ? "do update set oracle_id = excluded.oracle_id, embedding = excluded.embedding" : "do nothing";
   const written = new Set<string>();
   for (let start = 0; start < r.keys.length; start += BATCH) {
     const end = Math.min(r.keys.length, start + BATCH);
-    const params: string[] = [];
-    const values: string[] = [];
-    for (let i = start; i < end; i++) {
-      const [sid, face, oid] = r.keys[i];
-      const p = params.length;
-      params.push(sid, face, oid, r.literals?.[i] ?? vectorLiteral(r.vectors.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM)));
-      values.push(`($${p + 1}::uuid, $${p + 2}, $${p + 3}::uuid, $${p + 4}::halfvec(${EMBED_DIM}))`);
-    }
+    const { values, params } = rowBatch(r, start, end);
     const out = (await q(
-      `insert into scan_index (scryfall_id, face, oracle_id, embedding) values ${values.join(",")}
+      `insert into scan_index (scryfall_id, face, oracle_id, embedding) values ${values}
        on conflict (scryfall_id, face) ${conflict} returning scryfall_id::text as s, face as f`,
       params,
     )).rows as { s: string; f: string }[];
@@ -224,17 +227,19 @@ export async function publishScanIndexDeltaIn(
       dot += stored[d] * r.vectors[at * EMBED_DIM + d];
       norm += stored[d] * stored[d];
     }
-    if (dot / Math.sqrt(norm) < READBACK_MIN_COSINE) throw new Error(`delta verification failed: ${row.s} ${row.f} stored a different fingerprint`);
+    if (!(dot / Math.sqrt(norm) >= READBACK_MIN_COSINE)) throw new Error(`delta verification failed: ${row.s} ${row.f} stored a different fingerprint`);
   }
 
   const [{ n: after }] = (await q("select count(*)::int as n from scan_index")).rows as { n: number }[];
   if (after < before || after > before + written.size || (!opts.repair && after !== before + written.size)) {
     throw new Error(`delta verification failed: ${before} rows before, ${after} after, ${written.size} written`);
   }
-  const version = deltaVersion(meta.version, opts.stamp ?? deltaStamp());
-  await q("update scan_index_meta set version = $1, rows = $2, published_at = now() where id = 1", [version, after]);
+  // A run that wrote nothing leaves the meta row as it was: a rerun on a later day is not a new version.
+  const version = written.size === 0 ? meta.version : deltaVersion(meta.version, opts.stamp ?? deltaStamp());
+  if (written.size > 0) await q("update scan_index_meta set version = $1, rows = $2, published_at = now() where id = 1", [version, after]);
   await (opts.beforeCommit ?? (async () => {}))();
-  return { inserted: after - before, skipped: r.keys.length - written.size, total: after, version };
+  const inserted = after - before;
+  return { inserted, skipped: r.keys.length - written.size, replaced: written.size - inserted, total: after, version };
 }
 
 /** `publishScanIndexDeltaIn` in a transaction of its own on `client`. */

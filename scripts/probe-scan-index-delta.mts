@@ -61,7 +61,8 @@ try {
   const hasIndex = async () => ((await client.query("select count(*)::int as n from pg_indexes where indexname = 'scan_index_embedding_idx'")).rows[0] as { n: number }).n === 1;
   check("a. the base publishes and keeps its HNSW index", (await hasIndex()) && ((await client.query("select rows from scan_index_meta")).rows[0] as { rows: number }).rows === 100_000);
   const baseFigure = async () =>
-    (await client.query(`select md5(string_agg(scryfall_id::text || embedding::text, chr(30) order by scryfall_id)) as m from scan_index where oracle_id < '00000000-0000-4000-8000-0000007a1200'`)).rows[0] as { m: string };
+    // The first 5,000 base rows (ids 1 to 5000): a whole-table string_agg overruns a 0.25 CU scratch compute.
+    (await client.query(`select md5(string_agg(scryfall_id::text || embedding::text, chr(30) order by scryfall_id)) as m, count(*)::int as n from scan_index where scryfall_id <= '${uuid(5000)}'`)).rows[0] as { m: string | null; n: number };
   const before = await baseFigure();
 
   // b. a misnamed branch
@@ -82,7 +83,7 @@ try {
   const after = await baseFigure();
   check("c. 200 rows appended, meta moved", out.inserted === 200 && meta.rows === 100_200 && meta.version === "all-20261015+d20261205", JSON.stringify({ out, meta }));
   check("c. the HNSW index is still there", await hasIndex());
-  check("c. the base rows read the same md5", before.m === after.m, `${before.m} vs ${after.m}`);
+  check("c. the base rows read the same md5", before.n === 5000 && before.m !== null && before.m === after.m, `${before.n} rows, ${before.m} vs ${after.m}`);
 
   // d. the index answers for a delta row
   const probeAt = 17;

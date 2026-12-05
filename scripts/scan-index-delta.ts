@@ -32,7 +32,7 @@ async function main(): Promise<number> {
     return 2;
   }
   const rows = readScanRows(dir);
-  if (rows.rows === 0) {
+  if (rows.rows === 0 && rows.keys.length === 0) {
     console.log("the delta holds no rows; nothing to do.");
     return 0;
   }
@@ -52,19 +52,21 @@ async function main(): Promise<number> {
     const meta = (await client.query("select version, model, rows from scan_index_meta where id = 1")).rows[0] as
       | { version: string; model: string; rows: number }
       | undefined;
-    const refusal = scanDeltaRefusal({ ...rows, dim: rows.dim ?? EMBED_DIM }, meta ?? null);
+    // The size the publisher itself checks: the table's count, not the meta row's.
+    const held = ((await client.query("select count(*)::int as n from scan_index")).rows[0] as { n: number }).n;
+    const refusal = scanDeltaRefusal({ ...rows, dim: rows.dim ?? EMBED_DIM }, meta ? { model: meta.model, rows: held } : null);
     if (refusal) {
       console.error(`refusing: ${refusal}. Nothing was written.`);
       return 2;
     }
-    console.log(`${named}: index ${meta?.version}, ${meta?.rows} rows; delta ${rows.rows} rows, ${rows.model}`);
+    console.log(`${named}: index ${meta?.version}, ${held} rows; delta ${rows.rows} rows, ${rows.model}`);
     if (dryRun) {
       console.log("dry run: the delta and the target check out; nothing written.");
       return 0;
     }
     const t0 = Date.now();
     const out = await publishScanIndexDelta(client, rows, { repair, log: (s) => console.log(s) });
-    console.log(`appended ${out.inserted} rows (${out.skipped} already held): ${out.total} rows, version ${out.version}, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    console.log(`appended ${out.inserted} rows (${out.skipped} already held, ${out.replaced} replaced): ${out.total} rows, version ${out.version}, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     return 0;
   } finally {
     client.release();
