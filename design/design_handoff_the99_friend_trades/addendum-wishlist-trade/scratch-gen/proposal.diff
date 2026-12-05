@@ -1,0 +1,396 @@
+diff --git a/src/components/social/friend-page-tour.tsx b/src/components/social/friend-page-tour.tsx
+index 3236b45..d538429 100644
+--- a/src/components/social/friend-page-tour.tsx
++++ b/src/components/social/friend-page-tour.tsx
+@@ -37,6 +37,7 @@ export type FriendPageHas = { decks: boolean; spares: boolean; wishlistEmpty: bo
+ export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPageTourStop>[] {
+   const stops: PageTourStop<FriendPageTourStop>[] = [];
+   if (has.decks) stops.push({ key: "decks", target: FRIEND_TAB_TARGETS.decks, kind: "slot", place: "under", stamps: "friendDecks" });
++  if (has.spares) stops.push({ key: "spares", target: FRIEND_TAB_TARGETS.spares, kind: "slot", place: "under", stamps: "friendSpares" });
+   stops.push({
+     key: "wishlist",
+     target: FRIEND_TAB_TARGETS.wishlist,
+@@ -45,7 +46,6 @@ export function friendPageTourStops(has: FriendPageHas): PageTourStop<FriendPage
+     // An empty wishlist is lit with its picture filled: Torin's, from About (G2, decision 25).
+     picture: has.wishlistEmpty ? "tour-wishlist" : undefined,
+   });
+-  if (has.spares) stops.push({ key: "spares", target: FRIEND_TAB_TARGETS.spares, kind: "slot", place: "under", stamps: "friendSpares" });
+   return stops;
+ }
+ 
+diff --git a/src/components/social/friend-spares.tsx b/src/components/social/friend-spares.tsx
+index 4958e19..08dfae1 100644
+--- a/src/components/social/friend-spares.tsx
++++ b/src/components/social/friend-spares.tsx
+@@ -210,7 +210,7 @@ export const ASK_SIZE = {
+ /** The status in a size's place: the cart's reads 12.5px on desktop (`.act .fst`), the rest 13. */
+ const STATUS_SIZE: Record<keyof typeof ASK_SIZE, string> = { sheet: "", row: "", cart: "xl:text-[12.5px]" };
+ export const ASK_INK = "font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)]";
+-const ASK_ALT_INK = "font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)]";
++export const ASK_ALT_INK = "font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)]";
+ export const STATUS = "inline-flex flex-none items-center gap-[6px] whitespace-nowrap font-sans text-[13px] font-medium";
+ 
+ /**
+diff --git a/src/components/social/friend-strip.tsx b/src/components/social/friend-strip.tsx
+index 6ba6986..5cf3eaa 100644
+--- a/src/components/social/friend-strip.tsx
++++ b/src/components/social/friend-strip.tsx
+@@ -1,5 +1,5 @@
+ "use client";
+-// The strip under a friend's head: Decks, Wishlist, Spares (Hugh, 2026-10-30; it was Spares first, menu and Home PR 7), the Collection place's own `PlaceStrip`
++// The strip under a friend's head: Decks, Spares, Wishlist (Hugh, 2026-12-05; Decks, Wishlist, Spares from 2026-10-30; it was Spares first, menu and Home PR 7), the Collection place's own `PlaceStrip`
+ // with each tab's figure after its label. Mounted once by the page group's layout, so a tab press swaps the page below
+ // and never remounts it. A tab with no figure is absent (every tab follows Friends alone now the wishlist's switch is retired).
+ 
+@@ -66,9 +66,9 @@ export function FriendStrip({
+   const base = `/friends/${publicId}`;
+   const all: (PlaceTab & { place: FriendTab })[] = [
+     { place: "decks", href: base, label: p.tabs.decks, count: counts.decks },
+-    { place: "wishlist", href: `${base}/wishlist`, label: p.tabs.wishlist, count: counts.wishlist },
+     { place: "spares", href: `${base}/spares`, label: p.tabs.spares, count: counts.spares ?? (tradeWaits ? 0 : undefined),
+       waits: tradeWaits ? tradeCopy.tabWaits : undefined },
++    { place: "wishlist", href: `${base}/wishlist`, label: p.tabs.wishlist, count: counts.wishlist },
+   ];
+   const tabs = all.filter((t) => t.count !== undefined || t.place === current || (t.place === "spares" && sparesUncounted));
+   return <PlaceStrip tabs={tabs} current={current} ariaLabel={p.tabsAria} testIdPrefix="friend-tab" frame={FRIEND_STRIP_FRAME} fill targets={FRIEND_TAB_TARGETS} />;
+diff --git a/src/components/social/friend-wishlist-have.tsx b/src/components/social/friend-wishlist-have.tsx
+index fe64454..f2015ae 100644
+--- a/src/components/social/friend-wishlist-have.tsx
++++ b/src/components/social/friend-wishlist-have.tsx
+@@ -25,9 +25,26 @@ import { SPARE_PRESS_FADE } from "../wishlist/wishlist-spare-press";
+ import { AnswerPresses, useSpareAnswer, useSpareToast } from "./spare-answer";
+ import { MarkedSpareGlyph, SpareGlyph, type SpareMark } from "./spare-key-item";
+ import { KEY_BOX, MarkKey } from "../decks/mark-key";
+-import { ASK_INK, ASK_PRESS, ASK_SIZE, STATUS } from "./friend-spares";
++import { ASK_ALT_INK, ASK_INK, ASK_PRESS, ASK_SIZE, OpenTradeLink, STATUS } from "./friend-spares";
++import { tradeCopy } from "../../lib/copy/trades";
++import type { TradeMarkLine } from "../../lib/social/trade-reads";
+ 
+ export type HaveFilter = "all" | "spare";
++/**
++ * Trade from the Wishlist tab (wishlist trade W1, W2): this friend's trade facts, read once per visit
++ * (`tradePressesAction`, as the spares sheet's friend rows are). `held` is Q10 (an offer of the reader's waits
++ * unanswered): no new trade, `Offer waiting` in its place. `live` is the reader's live trade with this friend that
++ * already carries a card, by oracle id. Absent until read: the tab draws as shipped.
++ */
++export type HaveTrade = {
++  held: boolean;
++  live: (oracleId: string) => TradeMarkLine | null;
++  /** A blank new trade, on the reader's side (W1). */
++  onPropose: () => void;
++  /** A new trade with this card on the reader's side; the sheet's back reopens `You have this` (W2). */
++  onTrade: (oracleId: string) => void;
++};
++
+ export type HaveLine = { oracleId: string; name: string; imageUri: string | null; quantity: number };
+ 
+ /** The Spares section of Settings: its heading carries this id (`SparesSection`). */
+@@ -66,16 +83,15 @@ export function HaveTileFace({ tile, eager, press }: { tile: WishlistTileCard; e
+ }
+ 
+ /** The statement (the deck page's to-do row, no press), then the filter under it and the key. Nothing when there is no spare. */
+-export function HaveCallout({ names, haves, total, filter, onFilter }: {
+-  names: readonly string[]; haves: readonly HaveItCard[]; total: number; filter: HaveFilter; onFilter: (f: HaveFilter) => void;
++export function HaveCallout({ haves, total, filter, onFilter, trade }: {
++  haves: readonly HaveItCard[]; total: number; filter: HaveFilter; onFilter: (f: HaveFilter) => void;
++  trade?: HaveTrade | null;
+ }) {
+   if (haves.length === 0) return null;
+   // A spare under the reader's threshold draws and is keyed, but is not offerable: the title, filter and count speak of the offerable ones.
+   const offerable = haves.filter((c) => !c.under);
+   const under = haves.filter((c) => c.under);
+   const min = under[0]?.under ?? 0;
+-  const nameByCard = new Map(haves.map((c, i) => [c, names[i]] as const));
+-  const nameOf = (c: HaveItCard) => nameByCard.get(c)!;
+   const marks = new Set(offerable.map((c) => c.mark));
+   const key: Array<{ label: string; mark: SpareMark | "under" }> = [
+     ...(offerable.length ? [{ label: h.key.spare, mark: null }] : []),
+@@ -96,9 +112,10 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
+           next={false}
+           mark={<SpareGlyph size={16} />}
+           title={offerable.length ? h.callout.title(offerable.length) : h.under.title(under.length)}
+-          body={offerable.length
+-            ? `${h.callout.body(h.callout.names(offerable.map(nameOf)))}${under.length ? ` ${h.under.more(under.length)}` : ""}`
+-            : h.under.body(h.callout.names(under.map(nameOf)), min)}
++          // W1: the Spares tab call-out's Trade press (addendum-agreed C7), here too; none while the reader's offer waits (Q10).
++          press={trade && !trade.held ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: trade.onPropose } : undefined}
++          // W4: the body names no cards, so it holds two lines at any count; the tiles and the filter list them.
++          body={offerable.length ? `${h.callout.body}${under.length ? ` ${h.under.more(under.length)}` : ""}` : h.under.body(min)}
+         />
+       </div>
+       <div className="flex flex-col items-start gap-[10px]">
+@@ -136,10 +153,13 @@ export function HaveCallout({ names, haves, total, filter, onFilter }: {
+  * `Offered`, the friend's open ask carries Yes and No, a yes reads `Accepted`. A write that fails is the shared toast and
+  * the row unchanged. `onChange` moves this card's mark for the visit.
+  */
+-export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChange }: {
++export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChange, trade }: {
+   line: HaveLine; have: HaveItCard; friend: ThirdPartyName; friendPublicId: string; onClose: () => void;
+   onChange: (patch: Partial<HaveItCard>) => void;
++  trade?: HaveTrade | null;
+ }) {
++  // W2: a live trade with this friend that already carries the card: Open the trade › is the row's one action (Shopping marks C5).
++  const live = trade?.live(line.oracleId) ?? null;
+   const toast = useSpareToast();
+   const { busy, answer } = useSpareAnswer(toast);
+   const [offering, setOffering] = useState(false);
+@@ -170,7 +190,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
+     }
+   }
+ 
+-  const foot = have.under ? h.under.foot(have.under) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);
++  const foot = have.under ? h.under.foot(have.under) : live ? h.foot.inTrade(friend) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);
+   return (
+     <HoverPreviewProvider waitForMove>
+     <ModalChrome title={h.title} closeLabel={h.close} onClose={onClose} width={640}>
+@@ -206,7 +226,20 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
+                 </span>
+               </span>
+               <span ref={cell} tabIndex={-1} className="flex flex-none items-center outline-none">
+-                {have.under ? null : have.mark === null ? (
++                {have.under ? null : live ? (
++                  <OpenTradeLink friend={friendPublicId} trade={live} from={{ kind: "friend", publicId: friendPublicId }} size="sheet" />
++                ) : have.mark === null ? (
++                  <span className="flex items-center gap-[8px]">
++                  {/* W2: Trade beside Offer, as Trade beside Ask on the spares sheet: the quiet press first, Offer last. */}
++                  {trade ? (trade.held ? (
++                    <span data-testid="have-trade-held" className={`${STATUS} text-[color:var(--fg-body)]`}>{tradeCopy.capShort}</span>
++                  ) : (
++                    <button type="button" data-testid="have-trade" aria-haspopup="dialog" disabled={offering}
++                      onClick={() => trade.onTrade(line.oracleId)}
++                      {...personAttrs({ "aria-label": tradeCopy.sheet.pressAria(friend, line.name) }, `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK} disabled:opacity-60`)}>
++                      {tradeCopy.sheet.press}
++                    </button>
++                  )) : null}
+                   <button
+                     type="button"
+                     data-testid="have-offer"
+@@ -219,6 +252,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
+                   >
+                     {h.offer}
+                   </button>
++                  </span>
+                 ) : have.mark === "offered" ? (
+                   <span data-testid="have-offered" className={`${STATUS} text-[color:var(--fg-muted)]`}>
+                     <MarkedSpareGlyph mark="requested" size={16} />
+diff --git a/src/components/social/friend-wishlist.tsx b/src/components/social/friend-wishlist.tsx
+index 4ef56d8..2fdbc8f 100644
+--- a/src/components/social/friend-wishlist.tsx
++++ b/src/components/social/friend-wishlist.tsx
+@@ -3,7 +3,12 @@
+ // (`WishlistTileFace`), captioned `wants N` and never an owned count, with no stepper; a press opens card details as on the
+ // tab. A collected card has left the list (round 3), so there is no collected state.
+ 
+-import { useState } from "react";
++import { useEffect, useState } from "react";
++import { tradeCopy } from "../../lib/copy/trades";
++import { tradePressesAction } from "../../app/friends/trade-actions";
++import { captureClientError } from "../../lib/sentry/capture-client";
++import type { TradePressFacts } from "../../lib/social/trade-reads";
++import { TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
+ import type { FriendWishlistLine } from "../../lib/social/wishlist";
+ import type { HaveItCard } from "../../lib/social/spare-offers";
+ import { PersonText, type ThirdPartyName } from "../../lib/person-name";
+@@ -11,20 +16,54 @@ import { socialCopy } from "../../lib/copy/social";
+ import { CARD_GRID_TRACKS } from "../ui/card-grid";
+ import { CardDetailProvider, CardDetailTrigger, cardDetailCopy, type SiblingCard } from "../cards/card-detail-provider";
+ import { WISHLIST_TILE_SHELL, wishlistCaptionText, type WishlistTileCard } from "../wishlist/wishlist-tile";
+-import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter } from "./friend-wishlist-have";
++import { HaveCallout, HavePress, HaveSheet, HaveTileFace, type HaveFilter, type HaveTrade } from "./friend-wishlist-have";
+ 
+ const p = socialCopy.friendPage;
+ 
+ /** How many tiles ask for their art in the server HTML: the first screen, as the collection grid does. */
+ const EAGER_TILES = 4;
+ 
+-export function FriendWishlist({ name, friendPublicId, lines, haves }: {
++/** Wishlist trade W1, W2: the tab hosts the trade sheet in place, as a deck page does (`TradeSheetHost`). */
++export function FriendWishlist(props: { name: ThirdPartyName; friendPublicId: string; lines: FriendWishlistLine[]; haves: HaveItCard[] }) {
++  return <TradeSheetHost><FriendWishlistBody {...props} /></TradeSheetHost>;
++}
++
++/**
++ * This friend's trade facts for the visit (`tradePressesAction`, the spares sheet's read). Until they land, or if the read
++ * fails, the tab draws as shipped: no Trade press. ENG: `live` needs the reader's live trades carrying a card on the
++ * READER's side (`loadTradeMarks` reads the friend's side only).
++ */
++function useHaveTrade(friendPublicId: string, reopen: (oracleId: string) => void, close: () => void): HaveTrade | null {
++  const host = useTradeSheet();
++  const [facts, setFacts] = useState<TradePressFacts | null>(null);
++  useEffect(() => {
++    let on = true;
++    tradePressesAction([friendPublicId])
++      .then((read) => { if (on) setFacts(read[friendPublicId] ?? null); })
++      .catch((e) => captureClientError("trades.presses", e));
++    return () => { on = false; };
++  }, [friendPublicId]);
++  if (!host || !facts) return null;
++  const from = { kind: "friend" as const, publicId: friendPublicId };
++  return {
++    held: facts.held,
++    live: (oracleId) => facts.yoursLive?.[oracleId] ?? null,
++    onPropose: () => host.open(friendPublicId, { kind: "new", side: "you" }, "new"),
++    onTrade: (oracleId) => {
++      close();
++      host.open(friendPublicId, { kind: "new", mine: oracleId }, `have:${oracleId}`, { back: () => reopen(oracleId), from, label: { text: tradeCopy.sheet.backHave, aria: tradeCopy.sheet.backHaveAria } });
++    },
++  };
++}
++
++function FriendWishlistBody({ name, friendPublicId, lines, haves }: {
+   name: ThirdPartyName; friendPublicId: string; lines: FriendWishlistLine[]; haves: HaveItCard[];
+ }) {
+   // The cards the reader can spare, as the read found them; a write's reply patches one card for the visit.
+   const [patches, setPatches] = useState<Record<string, Partial<HaveItCard>>>({});
+   const [filter, setFilter] = useState<HaveFilter>("all");
+   const [opened, setOpened] = useState<string | null>(null);
++  const trade = useHaveTrade(friendPublicId, setOpened, () => setOpened(null));
+   const have = new Map(haves.map((c) => [c.oracleId, { ...c, ...patches[c.oracleId] }]));
+   const spareLines = lines.filter((l) => have.has(l.oracleId));
+   // A spare under the reader's Offer threshold draws its muted press but stays out of the filter.
+@@ -42,11 +81,11 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
+       </h2>
+ 
+       <HaveCallout
+-        names={spareLines.map((l) => l.name)}
+         haves={spareLines.map((l) => have.get(l.oracleId)!)}
+         total={lines.length}
+         filter={filter}
+         onFilter={setFilter}
++        trade={trade}
+       />
+ 
+       {lines.length === 0 ? (
+@@ -91,6 +130,7 @@ export function FriendWishlist({ name, friendPublicId, lines, haves }: {
+               friend={name}
+               friendPublicId={friendPublicId}
+               onClose={() => setOpened(null)}
++              trade={trade}
+               onChange={(patch) => setPatches((p) => ({ ...p, [openedLine.oracleId]: { ...p[openedLine.oracleId], ...patch } }))}
+             />
+           ) : null}
+diff --git a/src/components/social/trade-sheet-host.tsx b/src/components/social/trade-sheet-host.tsx
+index 85dcda6..ec77279 100644
+--- a/src/components/social/trade-sheet-host.tsx
++++ b/src/components/social/trade-sheet-host.tsx
+@@ -24,7 +24,7 @@ import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+  * sheet closes first, so the two never stack), and `from` sends the receipt's Open the trade to the friend's Spares tab,
+  * whose head names the place.
+  */
+-export type HostFrom = { back: () => void; from: TradeFrom };
++export type HostFrom = { back: () => void; from: TradeFrom; /** The back's words, when not the spares sheet (wishlist trade W2: `You have this`). */ label?: { text: string; aria: string } };
+ 
+ type Host = {
+   /** Opens `open` with the friend `friendPublicId`; `key` names the press, for its busy state. */
+@@ -98,7 +98,7 @@ function HostSheet({ sheet, onSheet, refresh }: {
+     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
+       theirSpares={sheet.data.theirSpares} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
+       back={sheet.from && sheet.open.kind === "new"
+-        ? { label: t.sheet.back, aria: t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
++        ? { label: sheet.from.label?.text ?? t.sheet.back, aria: sheet.from.label?.aria ?? t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
+         : undefined}
+       onClose={() => onSheet(null)}
+       onOpen={(o) => {
+diff --git a/src/components/social/trade-sheet.tsx b/src/components/social/trade-sheet.tsx
+index dfeb2a9..d8f198c 100644
+--- a/src/components/social/trade-sheet.tsx
++++ b/src/components/social/trade-sheet.tsx
+@@ -54,7 +54,7 @@ import { COMPOSING, TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy,
+  * reader's side as `YOUR YES`. The server puts that card on the offer whatever the sheet sends (`proposeTrade`).
+  */
+ export type TradeOpen =
+-  | { kind: "new"; first?: string }
++  | { kind: "new"; first?: string; mine?: string; side?: "you" }
+   | { kind: "askBack"; fromRequestId: string; yes: YesCard }
+   | { kind: "trade"; id: string; view?: TradeView | null };
+ 
+@@ -115,7 +115,10 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
+   const [view, setView] = useState<TradeView | null>(open.kind === "trade" ? open.view ?? null : null);
+   const [loaded, setLoaded] = useState(open.kind !== "trade" || open.view != null);
+   const [compose, setCompose] = useState<Compose | null>(
+-    open.kind === "new" ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: [], side: open.first ? "you" : "them", query: NO_QUERY }
++    open.kind === "new"
++      // Wishlist trade W1/W2: from a friend's Wishlist tab the sheet opens on the reader's side (W1), or with the card
++      // the friend wants already there and the picker on the friend's side, for what to ask back (W2).
++      ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: open.mine ? [open.mine] : [], side: open.mine ? "them" : open.first || open.side === "you" ? "you" : "them", query: NO_QUERY }
+       : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId, query: NO_QUERY }
+       : null,
+   );
+diff --git a/src/lib/copy/friend-page-tour.ts b/src/lib/copy/friend-page-tour.ts
+index e04f554..19f0412 100644
+--- a/src/lib/copy/friend-page-tour.ts
++++ b/src/lib/copy/friend-page-tour.ts
+@@ -25,7 +25,7 @@ export const friendPageTourCopy = {
+     wishlist: {
+       place: 'Wishlist',
+       title: (name: ThirdPartyName) => personText`What ${name} is after`,
+-      body: (name: ThirdPartyName) => personText`The cards ${name} wants. A mark shows the ones you can spare, so you can offer one.`,
++      body: (name: ThirdPartyName) => personText`The cards ${name} wants. A mark shows the ones you can spare, so you can offer one or trade it.`,
+       // Under the picture the stop carries while the wishlist is empty (decision 25).
+       picture: 'A wishlist, with the cards you can spare',
+       pictureAlt: 'A wishlist, on a real account',
+diff --git a/src/lib/copy/social.ts b/src/lib/copy/social.ts
+index a6fd24d..14c3e12 100644
+--- a/src/lib/copy/social.ts
++++ b/src/lib/copy/social.ts
+@@ -593,7 +593,7 @@ export const haveItCopy = {
+     /** After the call-out's body when some spares can be offered; alone when none can. */
+     more: (spareCount: number) => (spareCount === 1 ? "1 more is under your threshold." : `${spareCount} more are under your threshold.`),
+     title: (spareCount: number) => (spareCount === 1 ? "You have 1 spare under your threshold" : `You have ${spareCount} spares under your threshold`),
+-    body: (cardNames: string, min: number) => `${cardNames}. You offer a card from ${min} spare copies; change it in Settings › Spares.`,
++    body: (min: number) => `You offer a card from ${min} spare copies; change it in Settings › Spares.`,
+   },
+   /** The press's aria with its mark, as `spareCopy.request.markAria` does for the Wishlist tab's press. */
+   markAria: (base: string, mark: "asked" | "offered" | "accepted") => `${base}, ${mark === "asked" ? "asked you" : mark}`,
+@@ -611,7 +611,9 @@ export const haveItCopy = {
+   accepted: "Accepted",
+   daysLeft: (dayCount: number) => (dayCount === 1 ? "1 day left" : `${dayCount} days left`),
+   foot: {
+-    offer: (friend: ThirdPartyName) => personText`Offer, and ${friend} answers yes or no. The trade (or the goat) is between you.`,
++    offer: (friend: ThirdPartyName) => personText`Offer it and ${friend} answers yes or no. Trade to ask for one of ${friend}’s spares back.`,
++    /** Wishlist trade W2: the card is already in a live trade of the reader's with this friend. */
++    inTrade: (friend: ThirdPartyName) => personText`It’s in your trade with ${friend}. Open it to change what’s in it.`,
+     offered: (friend: ThirdPartyName) => personText`${friend} has been told. You’ll hear when they answer.`,
+     asked: (friend: ThirdPartyName) => personText`${friend} asked you for it. Yes tells them it’s theirs.`,
+     accepted: (friend: ThirdPartyName) =>
+@@ -620,7 +622,8 @@ export const haveItCopy = {
+   callout: {
+     eyebrow: "Your spares",
+     title: (spareCount: number) => `You have ${spareCount} to spare`,
+-    body: (cardNames: string) => `${cardNames}. Offer one from its tile.`,
++    /** Wishlist trade W4: no card names at any count (the tiles carry the mark, the filter counts them). */
++    body: "Offer one from its tile, or trade.",
+     /** Up to four names read whole ("A, B, C and D"); past four, the first three and how many more. */
+     names: (list: readonly string[]) => {
+       const join = (l: readonly string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
+diff --git a/src/lib/copy/trades.ts b/src/lib/copy/trades.ts
+index e3e5435..a45bab5 100644
+--- a/src/lib/copy/trades.ts
++++ b/src/lib/copy/trades.ts
+@@ -200,6 +200,9 @@ export const tradeCopy = {
+     title: (f: Name) => personText`Trade with ${f}`,
+     close: "Close",
+     back: "Friends’ spares",
++    /** The way back to `You have this` on a friend's Wishlist tab (wishlist trade W2). */
++    backHave: "You have this",
++    backHaveAria: "Back to You have this",
+     backAria: "Back to your friends’ spares",
+     sentTitle: (f: Name) => personText`Offer sent to ${f}`,
+     sentBody: (f: Name) => personText`${f} has 14 days to answer. It’s on ${f}’s Spares tab and in Friends › Trades.`,
+diff --git a/src/lib/social/trade-reads.ts b/src/lib/social/trade-reads.ts
+index 0562896..c52b5ed 100644
+--- a/src/lib/social/trade-reads.ts
++++ b/src/lib/social/trade-reads.ts
+@@ -506,7 +506,11 @@ export async function loadTradeMarks(viewerId: string, oracleIds: readonly unkno
+ export { TRADE_PRESS_FRIENDS } from "./trade-from";
+ 
+ /** What the spares sheet's Trade press draws for one friend (Ask D1): the cap (Q10), the Wants line, `N trades open`. */
+-export type TradePressFacts = { held: boolean; wants: readonly string[]; open: number };
++export type TradePressFacts = {
++  held: boolean; wants: readonly string[]; open: number;
++  /** Wishlist trade W2 (ENG: a new read): the reader's live trade with this friend carrying each card on the READER's side. */
++  yoursLive?: Readonly<Record<string, TradeMarkLine>>;
++};
+ 
+ /** The live trades (open or accepted) with each of `friendPublicIds`, by the friend's public id. */
+ export function tradePressQuery(viewerId: string, friendPublicIds: readonly string[]): SQL {
