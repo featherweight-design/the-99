@@ -38,7 +38,7 @@ describe("assembleDeckChoices", () => {
 describe("assembleCollector", () => {
   const line = (oracleId: string, over: Record<string, unknown> = {}) => ({
     oracleId, quantity: 1, foilQuantity: 1, isCommander: false, name: oracleId, typeLine: "Artifact", manaCost: null, layout: "normal",
-    colorIdentity: [], imageUri: `art-${oracleId}`, legal: true, scryfallId: `ce-${oracleId}`, setCode: "cmc", collectorNumber: "9",
+    colorIdentity: [], imageUri: `art-${oracleId}`, artCropUri: `crop-${oracleId}`, legal: true, scryfallId: `ce-${oracleId}`, setCode: "cmc", collectorNumber: "9",
     printingImage: `ce-art-${oracleId}`, printingBack: null, imageUriSmall: `small-${oracleId}`, ...over,
   });
 
@@ -50,13 +50,15 @@ describe("assembleCollector", () => {
       ["sol", 1, true, false, "CMC 9"],
       ["plains", 10, false, true, "CMC 9"],
     ]);
+    // D5: the Collector's Edition's band is its own printing's crop, carried per line.
+    expect(ce.cards.map((c) => c.artCropUri)).toEqual(["crop-sol", "crop-plains"]);
   });
 });
 
 describe("sourceCard", () => {
   it("keeps the small render beside the full one, for the Start dialog's thumb", () => {
     const l = { oracleId: "k", quantity: 1, foilQuantity: 0, isCommander: true, name: "K", typeLine: "Legendary Creature", manaCost: null, layout: "normal",
-      colorIdentity: ["G"], imageUri: "full", legal: true, scryfallId: "s", setCode: "x", collectorNumber: "1", printingImage: "p", printingBack: null, imageUriSmall: "small" };
+      colorIdentity: ["G"], imageUri: "full", artCropUri: null, legal: true, scryfallId: "s", setCode: "x", collectorNumber: "1", printingImage: "p", printingBack: null, imageUriSmall: "small" };
     expect(sourceCard(l)).toMatchObject({ imageUri: "full", imageUriSmall: "small", isCommander: true });
   });
 });

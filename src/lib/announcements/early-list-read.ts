@@ -365,6 +365,8 @@ export function assembleEarlyList(input: {
     manaCost: f.manaCost,
     layout: f.layout,
     imageUri: f.imageUri,
+    // An early list opens no Overview modal (the page passes no overview), so no head band reads this.
+    artCropUri: null,
     quantity: count,
     foil: 0,
     isCommander: commanderIds.has(f.oracleId),

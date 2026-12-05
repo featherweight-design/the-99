@@ -17,11 +17,13 @@ import { ARROW_CLASS } from "../../ui/chevron";
  * `View full overview →`, which opens the shipped Overview modal read only. No credit, no write press and
  * no state but present: the page draws nothing at all for a precon with no Overview yet.
  */
-export function PreconOverview({ overview, preconName, commanderId = null, listArt }: {
+export function PreconOverview({ overview, preconName, commanderId = null, commanderArt = null, listArt }: {
   overview: PreconOverviewData;
   preconName: string;
   /** The precon's face commander (the first of its commanders), drawn beside the Overview in the stages shape. */
   commanderId?: string | null;
+  /** The modal head's band: the first head commander with an art crop, in the shown edition's printing (never the reader's copy). */
+  commanderArt?: string | null;
   /** The precon's own cards' art, by oracle id: it wins over the catalog's for a card both cover. */
   listArt: ReadonlyMap<string, { name: string; imageUri: string | null }>;
 }) {
@@ -64,6 +66,7 @@ export function PreconOverview({ overview, preconName, commanderId = null, listA
           content={content}
           contractVersion={overview.contractVersion}
           commanderId={commanderId}
+          commanderArt={commanderArt}
           art={art}
           evidenceNames={overview.evidenceNames}
           onClose={() => setOpen(false)}

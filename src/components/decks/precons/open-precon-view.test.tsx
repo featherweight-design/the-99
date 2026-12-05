@@ -65,7 +65,7 @@ import { foilMarkCopy } from "../../../lib/copy/foil-mark";
 import { viewToggleCopy } from "../../../lib/copy/card-surfaces";
 
 const card = (name: string, over: Partial<OpenPreconCard> = {}): OpenPreconCard => ({
-  oracleId: name, name, typeLine: "Creature — Eldrazi", manaCost: null, layout: "normal", imageUri: null, quantity: 1, foil: 0,
+  oracleId: name, name, typeLine: "Creature — Eldrazi", manaCost: null, layout: "normal", imageUri: null, artCropUri: null, quantity: 1, foil: 0,
   isCommander: false, basic: false, owned: true, legal: true, printing: { scryfallId: `p-${name}`, setCode: "cmm", collectorNumber: "1", label: "CMM 1", imageUri: null, backImageUri: null }, ...over,
 });
 

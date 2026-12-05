@@ -142,6 +142,8 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
   // The head's thumbs follow the edition too: a commander's art is its chosen edition's printing.
   const editionArt = new Map(commanders.map((c) => [c.oracleId, c.imageUri]));
   const headCommanders = row.commanders.map((c) => ({ ...c, imageUri: editionArt.get(c.oracleId) ?? c.imageUri }));
+  // D5: the Overview modal's band is the first head commander with a crop, in the shown edition's printing.
+  const headBand = row.commanders.map((c) => commanders.find((k) => k.oracleId === c.oracleId)?.artCropUri ?? null).find((u) => u !== null) ?? null;
   const body = cards.filter((c) => !c.isCommander);
   const basics = body.filter((c) => c.basic);
   const listed = body.filter((c) => !c.basic);
@@ -293,6 +295,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
               overview={overview}
               preconName={row.name}
               commanderId={row.commanders[0]?.oracleId ?? null}
+              commanderArt={headBand}
               listArt={new Map(cards.map((c) => [c.oracleId, { name: c.name, imageUri: c.imageUri }]))}
             />
           ) : null}

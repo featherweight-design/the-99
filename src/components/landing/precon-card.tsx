@@ -68,6 +68,7 @@ export function PreconCard({ precon, n, className }: { precon: LandingPrecon; n:
               content={precon.content}
               contractVersion={precon.contractVersion}
               commanderId={commander?.oracleId ?? null}
+              commanderArt={commander?.artCropUri ?? null}
               art={findingArt}
               evidenceNames={precon.evidenceNames}
               onClose={() => {
