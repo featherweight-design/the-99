@@ -212,6 +212,8 @@ describe("splitting a line's finish (scan finish F3)", () => {
     const lines = foilLine.map((l) => (l.id === "a" ? { ...l, choices: [c, withFoil, noFoil] } : l));
     expect(choosePrinting(lines, "a", withFoil).lines.find((l) => l.id === "a")?.finish).toBe("foil");
     expect(choosePrinting(lines, "a", noFoil).lines.find((l) => l.id === "a")?.finish).toBe("nonfoil");
+    // Edit mode passes keepFinish false and takes the printing's default finish.
+    expect(choosePrinting(lines, "a", withFoil, undefined, false).lines.find((l) => l.id === "a")?.finish).toBe("nonfoil");
   });
   it("keeps split ids unique and never splits onto nonfoil", () => {
     const split = setFinish(three(), "a", "foil", undefined, 1).lines;

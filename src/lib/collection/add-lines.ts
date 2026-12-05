@@ -80,10 +80,13 @@ export function openLine(lines: AddLineState[], line: Omit<AddLineState, "printi
 }
 
 /** Chooses (or re-chooses) a line's printing: nonfoil where it exists, else its only finish, at the line's count. */
-export function choosePrinting<L extends AddLineState>(lines: L[], id: string, printing: PrintingChoice, cap = MAX_LINE_QUANTITY) {
+export function choosePrinting<L extends AddLineState>(lines: L[], id: string, printing: PrintingChoice, cap = MAX_LINE_QUANTITY, keepFinish = true) {
   const next = lines.map((l) =>
-    // (scan finish F6) A re-chosen printing keeps the line's finish where the new printing has it.
-    l.id === id ? { ...l, printing, finish: l.printing !== null && printing.finishes.includes(l.finish) ? l.finish : defaultFinish(printing) } : l,
+    // (scan finish F6) A re-chosen printing keeps the line's finish where the new printing has it. Edit mode keeps its
+    // older rule (the finish follows the default) and passes `keepFinish` false.
+    l.id === id
+      ? { ...l, printing, finish: keepFinish && l.printing !== null && printing.finishes.includes(l.finish) ? l.finish : defaultFinish(printing) }
+      : l,
   );
   return fold(next, id, cap);
 }
