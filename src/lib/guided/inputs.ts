@@ -10,9 +10,10 @@ import { loadSupportMeta } from "../edhrec/support-read";
 import type { DeckLine, PoolRow } from "../precons/upgrade/inputs";
 import { assembleDeck, assemblePool, mergeLines } from "../precons/upgrade/inputs";
 import type { BracketTarget } from "../precons/upgrade/hold";
-import { readGameChangers, readPool } from "../precons/upgrade/load";
+import { readGameChangers, readPool, readThemeCards } from "../precons/upgrade/load";
 import { detectStrategies, type Strategy } from "../precons/upgrade/detect";
 import type { PoolMode } from "./constants";
+import { isOfTypes } from "./note-themes";
 
 /**
  * Guided build's reads (model-free). SERVER-ONLY. The deck is the player's own, read live: the free fill the build just placed, with
@@ -77,11 +78,17 @@ export async function guidedStrategies(userId: string, commanderIds: string[], l
  * (the per-card cap is `poolForPrompt`'s; a budget is enforced on the answer's total, `validateUpgrade`).
  */
 /** `store` is the reader's store (store preference): the pool and the deck are priced there, the budget with them. */
-export async function loadGuidedPool(userId: string, deckId: string, deck: GuidedDeck, bracket: BracketTarget, mode: PoolMode, store: Store) {
+export async function loadGuidedPool(userId: string, deckId: string, deck: GuidedDeck, bracket: BracketTarget, mode: PoolMode, store: Store, themeTypes: readonly string[] = []) {
   const deckIds = new Set(deck.lines.map((l) => l.oracleId));
   const identity = [...new Set(deck.lines.filter((l) => l.isCommander).flatMap((l) => l.colorIdentity))];
   let rows: PoolRow[] = await readPool(deck.commanderIds, [...deckIds], bracket < 3);
   if (bracket >= 3) rows.push(...(await readGameChangers(deck.commanderIds, [...deckIds], identity, rows)));
+  // A theme the player's note names: the support list's own cards of that type are marked, and the catalog's other cards of it
+  // (legal, in the commander's colors, not in the deck) join. Both pass through the same owned-mode spare-copy filter below.
+  if (themeTypes.length > 0) {
+    rows = rows.map((r) => (isOfTypes(r, themeTypes) ? { ...r, theme: true } : r));
+    rows.push(...(await readThemeCards(deck.commanderIds, [...deckIds], identity, themeTypes, bracket < 3, rows, mode === "owned" ? userId : null)));
+  }
   if (mode === "owned") {
     // Only SPARE copies: the availability read lists owned cards alone, and `free` leaves out copies another
     // deck holds (this deck excluded, so its own placements do not count against it).

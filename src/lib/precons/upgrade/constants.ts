@@ -28,6 +28,11 @@ export const MAX_STRATEGIES = 3;
 /** Game changers in the pool's own block when the pick is 3 or 4 (affordable, in the lead's colors, even when EDHREC does not list them), so a run can land the bracket. */
 export const GC_BLOCK_MAX = 12;
 
+/** Cards of a theme the player's note names, injected into the pool in their own block (guided build): at most this many, inside `POOL_MAX`. */
+export const THEME_BLOCK_MAX = 20;
+/** Catalog rows read per run to pick those from, before pricing. */
+export const THEME_READ_MAX = 120;
+
 /** Candidate cards sent, after the cap filter, by EDHREC inclusion. 80 measured at about 16.4k input tokens a call. */
 export const POOL_MAX = 80;
 
