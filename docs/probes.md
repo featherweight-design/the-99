@@ -2895,6 +2895,12 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   printings action is still held in flight; the scanner never says it is adding; a failed printings read takes the card
   back off the list with the `view.removed` toast and is not taken again while it stays in view. Mutation-checked:
   drop the sheet's rollback and both widths fail. It writes nothing (the list is never saved). Needs a server at `PROBE_BASE`.
+- `pnpm probe:scan-index-delta` proves the scan index's delta append (`pnpm db:scan-index:delta`) on a scratch branch: a
+  synthetic 100,000-row index publishes with its HNSW index; the CLI exits 2 on a misnamed branch; a 200-row delta appends,
+  moves the meta row to `<base>+d<stamp>`, keeps the HNSW index and leaves the 100,000 existing rows' md5 unchanged; the
+  nearest row to a delta row's fingerprint is itself; the same delta again writes nothing; another model refuses and writes
+  nothing; a second writer waits on the publish lock. It REPLACES `scan_index`, so `assertScratchBranch` refuses production,
+  staging and local-dev. Mutation: take the lock out of `publishScanIndexDeltaIn` and check g fails.
 - `pnpm probe:card-scan-match` proves card scanning's server match (plan `2026-10-16-card-scan.md` PR 1) against the
   real every-printing index: the file checks refuse a wrong model, a row off unit length and a short file; the ingest
   CLI exits 2 on a target that is not the branch it names; `publishScanIndex` replaces the rows and the meta row in one
