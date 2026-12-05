@@ -230,11 +230,11 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                   {have.under ? h.under.sub(have.under) : have.mark === "offered" && have.daysLeft !== null ? h.daysLeft(have.daysLeft) : have.mark === "asked" ? `${h.spare(have.spare)} · ${h.spareSub}` : h.spareSub}
                 </span>
               </span>
-              <span ref={cell} tabIndex={-1} className="flex flex-none items-center outline-none">
+              <span ref={cell} tabIndex={-1} className="flex flex-none items-center gap-[8px] outline-none">
                 {live ? (
                   <OpenTradeLink friend={friendPublicId} trade={live} from={{ kind: "wishlist", publicId: friendPublicId }} size="sheet" />
                 ) : have.under ? null : have.mark === null ? (
-                  <span className="flex items-center gap-[8px]">
+                  <>
                   {trade ? (trade.held ? (
                     <span data-testid="have-trade-held" className={`${STATUS} text-[color:var(--fg-body)]`}>{tradeCopy.capShort}</span>
                   ) : (
@@ -265,7 +265,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                   >
                     {h.offer}
                   </button>
-                  </span>
+                  </>
                 ) : have.mark === "offered" ? (
                   <span data-testid="have-offered" className={`${STATUS} text-[color:var(--fg-muted)]`}>
                     <MarkedSpareGlyph mark="requested" size={16} />

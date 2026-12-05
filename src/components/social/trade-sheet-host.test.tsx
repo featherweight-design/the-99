@@ -158,6 +158,19 @@ describe("TradeSheetHost.prime", () => {
     expect(screen.getByTestId("sheet")).toBeTruthy();
   });
 
+  it("a press made while the prime is in flight reads again when that prime fails", async () => {
+    let fail: (e: Error) => void = () => {};
+    actions.openTradeSheetAction
+      .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
+      .mockResolvedValueOnce(data);
+    draw();
+    await act(async () => { fireEvent.click(screen.getByText("prime")); });
+    await act(async () => { fireEvent.click(screen.getByText("open")); });
+    await act(async () => { fail(new Error("down")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("sheet")).toBeTruthy();
+  });
+
   it("a stale prime (older than a minute) is not spent: the press reads again", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

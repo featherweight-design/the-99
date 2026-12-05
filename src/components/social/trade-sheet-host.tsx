@@ -73,7 +73,9 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
       // A fresh primed read is spent once: the press draws it as soon as it resolves (already, when prime ran on mount).
       const held = primed.current.get(friendPublicId);
       primed.current.delete(friendPublicId);
-      const data = await (held && Date.now() - held.at < PRIME_FRESH_MS ? held.read : openTradeSheetAction(friendPublicId));
+      // A primed read that failed or came back empty is read again for the press, as a press without a prime would have.
+      const spent = held && Date.now() - held.at < PRIME_FRESH_MS ? await held.read.catch(() => null) : null;
+      const data = spent ?? (await openTradeSheetAction(friendPublicId));
       if (data) setSheet({ friendPublicId, data, open: next, from });
       else { toast.fail(); from?.back(); }
     } catch (e) {
