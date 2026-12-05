@@ -132,6 +132,10 @@ export function NavigationPendingProvider({ children, stall = null }: { children
       if (route.kind === "overlay" && (due.current || route.atPress)) {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, last));
+      } else if (!due.current) {
+        // A press-time screen belongs to its own target: a run that moves on to one owing nothing yet drops it.
+        setShown(null);
+        setOverlayBox(null);
       }
       return;
     }
