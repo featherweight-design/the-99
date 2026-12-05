@@ -152,6 +152,8 @@ export const welcomeFreeCopy = {
   line: 'No credit needed',
   rows: [
     { id: 'consider', name: 'Consider', where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
+    // One credits modal (D9, C7): Mana Balance is the second free Tuning tool, its name the hub's own.
+    { id: 'mana-balance', name: showcaseCopy.tools['mana-balance'].name, where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
     { id: 'find-a-deck', name: 'Find a deck', where: 'A card in no deck', short: 'free', cost: 'free' },
   ],
 } as const;

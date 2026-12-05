@@ -91,7 +91,7 @@ const settle = () => act(async () => { for (let i = 0; i < 6; i++) await Promise
 async function draw(p: FitsReadPanel, l: FitsRead = list()) {
   actions.loadFitsAction.mockResolvedValue(l);
   readActions.readFitsReadAction.mockResolvedValue(p);
-  render(<CreditUsesContext.Provider value={async () => ({ suggestedTwo: false, upgradeUnits: null })}><Harness /></CreditUsesContext.Provider>);
+  render(<CreditUsesContext.Provider value={async () => ({ suggestedTwo: false, upgradeUnits: null, lot: null, standing: null, payments: false, sheet: null })}><Harness /></CreditUsesContext.Provider>);
   await settle();
 }
 

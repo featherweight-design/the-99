@@ -48,7 +48,7 @@ describe("WhereCreditsWork", () => {
       const d = open(cards, decks);
       expect(d.querySelectorAll("[data-welcome-free]")).toHaveLength(1);
       expect(within(d).getByText(welcomeFreeCopy.line)).toBeTruthy();
-      for (const id of ["consider", "find-a-deck"]) {
+      for (const id of welcomeFreeCopy.rows.map((r) => r.id)) {
         expect(d.querySelector(`[data-welcome-row="${id}"]`)!.textContent).toContain("free");
       }
       cleanup();
@@ -73,10 +73,10 @@ describe("WhereCreditsWork", () => {
   it("with a deck: About's order and Try it on the four tools with a landing", () => {
     const d = open(12, 2);
     const ids = [...d.querySelectorAll("[data-welcome-row]")].map((e) => e.getAttribute("data-welcome-row"));
-    expect(ids).toEqual([...writtenForYouCopy.rows.map((r) => r.id), "consider", "find-a-deck"]);
+    expect(ids).toEqual([...writtenForYouCopy.rows.map((r) => r.id), ...welcomeFreeCopy.rows.map((r) => r.id)]);
     expect(d.querySelector("[data-welcome-line]")).toBeNull();
     expect(tries(d).map((a) => a.getAttribute("data-welcome-try"))).toEqual([
-      "overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "consider", "find-a-deck",
+      "overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "consider", "mana-balance", "find-a-deck",
     ]);
     expect(tries(d).map((a) => a.getAttribute("href"))).toContain("/decks/d1?tab=analysis");
     expect(tries(d).map((a) => a.getAttribute("href"))).toContain("/collection?avail=free");

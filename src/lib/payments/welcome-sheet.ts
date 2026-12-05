@@ -77,7 +77,7 @@ const ROW_TOOL: Partial<Record<WrittenRow["id"], ToolId>> = {
 };
 
 /** The people-facing landing of a deck tool on the first deck of the reader's list, from the shared landing table. */
-function deckLanding(id: "overview" | "consider", deckId: string | null): string | null {
+function deckLanding(id: "overview" | "consider" | "mana-balance", deckId: string | null): string | null {
   const spot = landingSpotFor(id);
   if (!deckId || spot?.lands.kind !== "deck") return null;
   // Consider is a Tuning tool (tool discovery B2): its address opens the tab with Consider open, not the tab's tiles.
@@ -103,7 +103,7 @@ export function welcomeSheet(input: {
   const free = (live: boolean): SheetRow[] =>
     welcomeFreeCopy.rows.map((r) => ({
       ...r,
-      tryHref: !live ? null : r.id === "consider" ? deckLanding("consider", input.firstDeckId ?? null) : FIND_A_DECK_HREF,
+      tryHref: !live ? null : r.id === "find-a-deck" ? FIND_A_DECK_HREF : deckLanding(r.id, input.firstDeckId ?? null),
     }));
   const freeLine = welcomeFreeCopy.line;
   const states = new Map(input.groups.flatMap((g) => g.cards).map((c) => [c.id, c.state]));

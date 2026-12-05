@@ -44,7 +44,7 @@ const tree = (state: SynopsisState, over: Over = {}) => (
     </CardDetailProvider>
   </CreditUsesContext.Provider>
 );
-const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2, lot: null, standing: null, payments: false, sheet: null });
 const draw = (state: SynopsisState, over: Over = {}) => render(tree(state, over));
 
 beforeEach(() => {
