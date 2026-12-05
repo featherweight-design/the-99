@@ -3,7 +3,7 @@ import { z } from "zod";
 import { PLAYER_TEXT_SYSTEM_RULE, playerText } from "../../model/player-text";
 import { READ_WORDS_MAX_CHARS } from "../../intake/limits";
 
-import { CARD_CAP_CENTS, CARD_PREFER_CENTS, GC_BLOCK_MAX, MAX_SWAPS, MIN_SWAPS, POOL_MAX } from "./constants";
+import { CARD_CAP_CENTS, CARD_PREFER_CENTS, GC_BLOCK_MAX, MAX_SWAPS, MIN_SWAPS, POOL_MAX, THEME_BLOCK_MAX } from "./constants";
 import type { BracketTarget } from "./hold";
 import type { UpgradeDrop, UpgradePair } from "./validate";
 
@@ -15,7 +15,7 @@ import type { UpgradeDrop, UpgradePair } from "./validate";
  */
 
 export type PromptCard = { name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; oracle: string; isCommander: boolean; basic: boolean; qty: number };
-export type PoolCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; inclusion: number | null; oracle: string; /** A Game Changer: the lever that moves a deck to bracket 3 or 4. */ gameChanger?: boolean };
+export type PoolCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; inclusion: number | null; oracle: string; /** A Game Changer: the lever that moves a deck to bracket 3 or 4. */ gameChanger?: boolean; /** A card of a theme the player's note names. */ theme?: boolean };
 
 export type UpgradeInput = {
   /** The catalog precon's name, never a player-chosen deck name: the only player-typed text this prompt may carry is `direction`. */
@@ -41,6 +41,8 @@ export type UpgradeInput = {
    * with no words; then the prompt is exactly the one without this field.
    */
   direction?: string | null;
+  /** Guided build only: creature types the note names (catalog names, from `note-themes.ts`), and the deck cards of them, which the run never cuts. Empty or absent: the note only breaks ties. */
+  themeTypes?: readonly string[];
 };
 
 /** The reply: pairs with a reason each. The bracket and every total are computed in code, never asked for. */
@@ -67,10 +69,11 @@ export type UpgradeReply = z.infer<typeof upgradeReplySchema>;
 export function poolForPrompt(pool: readonly PoolCard[], deckIds: ReadonlySet<string>): PoolCard[] {
   const fits = pool.filter((p) => !deckIds.has(p.oracleId) && p.cents !== null && p.cents <= CARD_CAP_CENTS);
   const byInclusion = (a: PoolCard, b: PoolCard) => (b.inclusion ?? -1) - (a.inclusion ?? -1) || a.name.localeCompare(b.name);
-  const gcs = fits.filter((p) => p.gameChanger).sort(byInclusion).slice(0, GC_BLOCK_MAX);
-  const keep = new Set(gcs.map((g) => g.oracleId));
-  const rest = fits.filter((p) => !keep.has(p.oracleId) && !p.gameChanger).sort(byInclusion).slice(0, POOL_MAX - gcs.length);
-  return [...gcs, ...rest].sort(byInclusion);
+  const themed = fits.filter((p) => p.theme).sort(byInclusion).slice(0, THEME_BLOCK_MAX);
+  const gcs = fits.filter((p) => p.gameChanger && !p.theme).sort(byInclusion).slice(0, GC_BLOCK_MAX);
+  const keep = new Set([...themed, ...gcs].map((g) => g.oracleId));
+  const rest = fits.filter((p) => !keep.has(p.oracleId) && !p.gameChanger && !p.theme).sort(byInclusion).slice(0, POOL_MAX - keep.size);
+  return [...themed, ...gcs, ...rest].sort(byInclusion);
 }
 
 const money = (c: number | null) => (c === null ? "n/a" : `$${(c / 100).toFixed(2)}`);
@@ -92,9 +95,19 @@ const DIRECTION_SYSTEM = `
 ${PLAYER_TEXT_SYSTEM_RULE}
 - The player may also describe, in their own words, the deck they want. Use it to choose between swaps that serve the chosen strategy equally. The chosen strategy and bracket outrank the words wherever they disagree.`;
 
+/** Replaces the last line when the words name a theme: the theme then outranks the strategy, but never the bracket, the price cap or the pool. */
+const THEME_SYSTEM = `
+- The player may also describe, in their own words, the deck they want. The NAMED THEME line below says which creature type those words name. That theme outranks the chosen strategy: never cut a card of it, and add cards marked THEME from the pool wherever they fit, even at the strategy's expense. The chosen bracket, the price cap and the candidate pool outrank the theme: never break them for it. Otherwise use the words to choose between swaps that serve the chosen strategy equally.`;
+
 const directionOf = (i: UpgradeInput): string => i.direction?.trim() ?? "";
 
-const systemFor = (i: UpgradeInput): string => (directionOf(i) ? UPGRADE_SYSTEM + DIRECTION_SYSTEM : UPGRADE_SYSTEM);
+const themesOf = (i: UpgradeInput): readonly string[] => (directionOf(i) ? i.themeTypes ?? [] : []);
+
+const systemFor = (i: UpgradeInput): string => {
+  if (!directionOf(i)) return UPGRADE_SYSTEM;
+  if (themesOf(i).length === 0) return UPGRADE_SYSTEM + DIRECTION_SYSTEM;
+  return `${UPGRADE_SYSTEM}\n\n${PLAYER_TEXT_SYSTEM_RULE}${THEME_SYSTEM}`;
+};
 
 const SHAPE = `{"swaps": [{"out": "<exact deck card name>", "in": "<exact pool card name>", "reason": "<short reason>", "cutReason": "<short cut reason>"}]}`;
 
@@ -109,7 +122,7 @@ function deckBlock(deck: readonly PromptCard[]): string {
 }
 
 function poolBlock(pool: readonly PoolCard[]): string {
-  return pool.map((p) => [p.name, p.manaCost ?? "", p.typeLine, p.gameChanger ? "GAME CHANGER" : "", p.roles ? `roles: ${p.roles}` : "", money(p.cents), `EDHREC inclusion ${p.inclusion ?? "n/a"}%`, p.oracle].filter((s) => s !== "").join(" | ")).join("\n");
+  return pool.map((p) => [p.name, p.manaCost ?? "", p.typeLine, p.gameChanger ? "GAME CHANGER" : "", p.theme ? "THEME" : "", p.roles ? `roles: ${p.roles}` : "", money(p.cents), `EDHREC inclusion ${p.inclusion ?? "n/a"}%`, p.oracle].filter((s) => s !== "").join(" | ")).join("\n");
 }
 
 const BRACKET_RULE: Record<BracketTarget, string> = {
@@ -125,7 +138,9 @@ function head(i: UpgradeInput): string {
   const keep = i.keptNames?.length ? `\nKEPT CARDS (never cut these): ${i.keptNames.join("; ")}.` : "";
   const budget = i.budgetCents != null ? `\nBUDGET: the added cards may cost ${money(i.budgetCents)} in all, by the prices shown in the pool.` : "";
   const dir = directionOf(i);
-  const direction = dir ? `\n\n${playerText("WHAT THE PLAYER WANTS, in their own words", dir, READ_WORDS_MAX_CHARS)}` : "";
+  const themes = themesOf(i);
+  const named = themes.length ? `\nNAMED THEME: ${themes.join(", ")} creatures. Cards marked THEME in the pool are of it; the deck cards of it are listed as kept.` : "";
+  const direction = dir ? `\n\n${playerText("WHAT THE PLAYER WANTS, in their own words", dir, READ_WORDS_MAX_CHARS)}${named}` : "";
   return `Deck: ${i.deckName}. Cards in list: ${i.deck.reduce((n, d) => n + d.qty, 0)}.${bracket}${swap}${keep}${budget}
 
 CHOSEN BRACKET: ${BRACKET_RULE[i.bracketTarget]}

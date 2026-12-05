@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // loadGuidedPool's owned mode counts SPARE copies only: a card whose every copy another deck holds is
 // out of the pool, and the availability read excludes the deck being built. Buy some and Budget keep the index's rows.
-const m = vi.hoisted(() => ({ availability: vi.fn(), readPool: vi.fn() }));
+const m = vi.hoisted(() => ({ availability: vi.fn(), readPool: vi.fn(), readTheme: vi.fn() }));
 
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../decks/availability-query", () => ({ loadAvailability: m.availability }));
 vi.mock("../decks/tuning-read", () => ({ readOwnedOracleIds: vi.fn(async () => new Set(["spare", "taken", "unowned-never"])) }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn(async () => new Map()), cheapestNow: () => null }));
 vi.mock("../edhrec/support-read", () => ({ loadSupportMeta: vi.fn(async () => new Map()) }));
-vi.mock("../precons/upgrade/load", () => ({ readPool: m.readPool, readGameChangers: vi.fn(async () => []) }));
+vi.mock("../precons/upgrade/load", () => ({ readPool: m.readPool, readGameChangers: vi.fn(async () => []), readThemeCards: m.readTheme }));
 vi.mock("../precons/upgrade/inputs", () => ({
   assembleDeck: () => ({ prompt: [], entries: [] }),
   assemblePool: (rows: { oracleId: string }[]) => ({ prompt: [], entries: rows.map((r) => ({ oracleId: r.oracleId })) }),
@@ -24,6 +24,7 @@ const ids = (pool: { entries: { oracleId: string }[] }) => pool.entries.map((e) 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.readTheme.mockResolvedValue([]);
   m.readPool.mockResolvedValue([row("spare"), row("taken"), row("unowned")]);
   m.availability.mockResolvedValue(new Map([
     ["spare", { owned: 1, free: 1, soft: 0 }],
@@ -44,5 +45,23 @@ describe("loadGuidedPool", () => {
       expect(ids(pool)).toEqual(["spare", "taken", "unowned"]);
     }
     expect(m.availability).not.toHaveBeenCalled();
+  });
+
+  it("a named theme adds the catalog's cards of that type, marks the support list's own, and owned mode still keeps spare copies only", async () => {
+    const shark = (id: string) => ({ ...row(id), typeLine: "Creature — Shark", keywords: [], theme: true });
+    m.readPool.mockResolvedValue([{ ...row("spare"), typeLine: "Creature — Shark", keywords: [] }, { ...row("taken"), typeLine: "Instant", keywords: [] }]);
+    m.readTheme.mockResolvedValue([shark("catalog-spare"), shark("catalog-taken")]);
+    m.availability.mockResolvedValue(new Map([["spare", { owned: 1, free: 1, soft: 0 }], ["catalog-spare", { owned: 1, free: 1, soft: 0 }], ["catalog-taken", { owned: 1, free: 0, soft: 0 }]]));
+    const owned = await loadGuidedPool("u", "deck-1", deck, 2, "owned", "manapool", ["Shark"]);
+    expect(ids(owned.pool)).toEqual(["spare", "catalog-spare"]);
+    expect(m.readTheme).toHaveBeenCalledWith(["cmd"], [], [], ["Shark"], true, expect.any(Array));
+    const cap = await loadGuidedPool("u", "deck-1", deck, 3, "cap", "manapool", ["Shark"]);
+    expect(ids(cap.pool)).toEqual(["spare", "taken", "catalog-spare", "catalog-taken"]);
+    expect(m.readTheme).toHaveBeenLastCalledWith(["cmd"], [], [], ["Shark"], false, expect.any(Array));
+  });
+
+  it("no named theme reads no theme cards", async () => {
+    await loadGuidedPool("u", "deck-1", deck, 2, "cap", "manapool");
+    expect(m.readTheme).not.toHaveBeenCalled();
   });
 });

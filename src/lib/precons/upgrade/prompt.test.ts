@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CARD_CAP_CENTS, MAX_SWAPS, MIN_SWAPS, POOL_MAX } from "./constants";
+import { CARD_CAP_CENTS, MAX_SWAPS, MIN_SWAPS, POOL_MAX, THEME_BLOCK_MAX } from "./constants";
 import { PLAYER_TEXT_SYSTEM_RULE } from "../../model/player-text";
 import { buildRepairPrompt, buildUpgradePrompt, poolForPrompt, upgradeReplySchema, UPGRADE_SYSTEM, type PoolCard, type UpgradeInput } from "./prompt";
 
@@ -28,6 +28,38 @@ describe("poolForPrompt", () => {
 
   it("leaves out a card already in the deck, so no pool slot is spent on a swap the validator would reject", () => {
     expect(poolForPrompt([pc("Sol Ring", 100, 90), pc("Skullclamp", 300, 60)], new Set(["o-Sol Ring"])).map((p) => p.name)).toEqual(["Skullclamp"]);
+  });
+});
+
+describe("poolForPrompt, theme cards", () => {
+  it("keeps at most THEME_BLOCK_MAX theme cards whatever their inclusion, inside POOL_MAX, and still applies the cap and the deck filter", () => {
+    const themed = Array.from({ length: THEME_BLOCK_MAX + 5 }, (_, i) => ({ ...pc(`Shark ${i}`, 100, null), theme: true }));
+    const many = Array.from({ length: POOL_MAX + 20 }, (_, i) => pc(`Card ${i}`, 100, 50 + (i % 40)));
+    const over = { ...pc("Pricey Shark", CARD_CAP_CENTS + 1, null), theme: true };
+    const held = { ...pc("Held Shark", 100, null), theme: true };
+    const out = poolForPrompt([...many, ...themed, over, held], new Set([held.oracleId]));
+    expect(out).toHaveLength(POOL_MAX);
+    expect(out.filter((p) => p.theme)).toHaveLength(THEME_BLOCK_MAX);
+    expect(out.map((p) => p.name)).not.toContain("Pricey Shark");
+    expect(out.map((p) => p.name)).not.toContain("Held Shark");
+  });
+});
+
+describe("buildUpgradePrompt, a named theme", () => {
+  const themed = { ...input, direction: "a shark deck", themeTypes: ["Shark"], pool: [{ ...pc("Great White", 100, null), theme: true }], keptNames: ["Weak Card"] };
+  it("lets the theme outrank the strategy but not the bracket, the cap or the pool, and marks the theme cards", () => {
+    for (const { system, user } of [buildUpgradePrompt(themed), buildRepairPrompt(themed, [], [])]) {
+      expect(system).toContain("outranks the chosen strategy");
+      expect(system).toContain("The chosen bracket, the price cap and the candidate pool outrank the theme");
+      expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
+      expect(system).not.toContain("The chosen strategy and bracket outrank the words wherever they disagree");
+      expect(user).toContain("NAMED THEME: Shark creatures");
+      expect(user).toMatch(/Great White \|[^\n]*THEME/);
+    }
+  });
+  it("is the plain direction prompt when no theme is named, and ignores a theme when there are no words", () => {
+    expect(buildUpgradePrompt({ ...themed, themeTypes: [] })).toEqual(buildUpgradePrompt({ ...themed, themeTypes: undefined }));
+    expect(buildUpgradePrompt({ ...themed, direction: null })).toEqual(buildUpgradePrompt({ ...input, direction: null, pool: themed.pool, keptNames: themed.keptNames }));
   });
 });
 

@@ -149,6 +149,33 @@ describe("beginGuided", () => {
     expect([...(h.engineArgs[0] as { kept: Set<string> }).kept]).toEqual(["k1"]);
   });
 
+  describe("a creature type the note names", () => {
+    const shark = { oracleId: "s1", name: "Great White", isCommander: false, quantity: 1, typeLine: "Creature — Shark", keywords: [] };
+    const other = { oracleId: "o1", name: "Plain Elf", isCommander: false, quantity: 1, typeLine: "Creature — Elf", keywords: [] };
+    beforeEach(() => { h.deck = { ...deck, lines: [...deck.lines, shark, other] }; h.report = report({}); });
+
+    it("is looked up from the typed words, reaches the pool read and the prompt input, and holds the deck's cards of the type like kept ones", async () => {
+      const b = await beginGuided("u", "d", { ...picks, direction: "I want a shark deck" }, env);
+      if (!b.ok) throw new Error("not started");
+      expect(h.poolArgs[0][6]).toEqual(["Shark"]);
+      await b.run();
+      const run = h.engineArgs[0] as { kept: Set<string>; input: { themeTypes: string[]; keptNames: string[] } };
+      expect([...run.kept].sort()).toEqual(["k1", "s1"]);
+      expect(run.input.themeTypes).toEqual(["Shark"]);
+      expect(run.input.keptNames).toContain("Great White");
+      // The stored kept list stays the player's own picks.
+      expect((h.startArgs[0] as unknown[][])[2]).toMatchObject({ kept: ["k1"] });
+    });
+
+    it("names no type for a note without one, or no note at all", async () => {
+      for (const direction of ["more card draw", undefined]) {
+        h.poolArgs.length = 0;
+        await beginGuided("u", "d", { ...picks, direction }, env);
+        expect(h.poolArgs[0][6]).toEqual([]);
+      }
+    });
+  });
+
   it("settles a 12-pair run as spent and writes no Overview", async () => {
     h.report = report({});
     const b = await beginGuided("u", "d", picks, env);
