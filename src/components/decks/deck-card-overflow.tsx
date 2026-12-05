@@ -418,6 +418,9 @@ export function DeckCardOverflow({
   // press started from, so the redraw's own answer wins and a refusal (cleared below) leaves the tick where it was.
   const [anticipatedHidden, setAnticipatedHidden] = useState<{ to: boolean; from: boolean } | null>(null);
   const [anticipatedKept, setAnticipatedKept] = useState<{ to: boolean; from: boolean } | null>(null);
+  // Once the redraw agrees with the anticipation, it is spent: a later change from another surface must never revive it.
+  if (anticipatedHidden && friends && friends.hidden === anticipatedHidden.to) setAnticipatedHidden(null);
+  if (anticipatedKept && wishlist && wishlist.kept === anticipatedKept.to) setAnticipatedKept(null);
   const hiddenNow = friends ? (anticipatedHidden && anticipatedHidden.from === friends.hidden ? anticipatedHidden.to : friends.hidden) : false;
   const keptNow = wishlist ? (anticipatedKept && anticipatedKept.from === wishlist.kept ? anticipatedKept.to : wishlist.kept) : false;
   const hideLocked = friends ? !friends.hidden && settingsHideDeck(friends.statusPill, friends.prefs) : false;
