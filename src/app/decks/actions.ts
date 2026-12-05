@@ -279,6 +279,11 @@ export async function createDeck(
           // Nothing is bought for it, so the budget has only the placed card to charge.
           ...(asked.pool === "own" ? { pool: "sleeveable" as const, failClosed: true } : {}),
         }),
+        // A guided build's start fill places only spare copies (a copy another deck holds is never this deck's):
+        // Only cards I own fails closed to the sleeveable pool, Buy some and Budget skip the committed cards and leave them to the run as buys.
+        ...(build === "guided" && guided !== null
+          ? guided.poolMode === "owned" ? { pool: "sleeveable" as const, failClosed: true } : { spareOnly: true }
+          : {}),
         env,
         store,
       },

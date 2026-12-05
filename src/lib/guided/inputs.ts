@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
 import { readOwnedOracleIds } from "../decks/tuning-read";
+import { loadAvailability } from "../decks/availability-query";
 import { cheapestNow, loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { loadSupportMeta } from "../edhrec/support-read";
@@ -76,14 +77,16 @@ export async function guidedStrategies(userId: string, commanderIds: string[], l
  * (the per-card cap is `poolForPrompt`'s; a budget is enforced on the answer's total, `validateUpgrade`).
  */
 /** `store` is the reader's store (store preference): the pool and the deck are priced there, the budget with them. */
-export async function loadGuidedPool(userId: string, deck: GuidedDeck, bracket: BracketTarget, mode: PoolMode, store: Store) {
+export async function loadGuidedPool(userId: string, deckId: string, deck: GuidedDeck, bracket: BracketTarget, mode: PoolMode, store: Store) {
   const deckIds = new Set(deck.lines.map((l) => l.oracleId));
   const identity = [...new Set(deck.lines.filter((l) => l.isCommander).flatMap((l) => l.colorIdentity))];
   let rows: PoolRow[] = await readPool(deck.commanderIds, [...deckIds], bracket < 3);
   if (bracket >= 3) rows.push(...(await readGameChangers(deck.commanderIds, [...deckIds], identity, rows)));
   if (mode === "owned") {
-    const owned = await readOwnedOracleIds(userId, rows.map((r) => r.oracleId));
-    rows = rows.filter((r) => owned.has(r.oracleId));
+    // Only SPARE copies: the availability read lists owned cards alone, and `free` leaves out copies another
+    // deck holds (this deck excluded, so its own placements do not count against it).
+    const seen = await loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
+    rows = rows.filter((r) => (seen.get(r.oracleId)?.free ?? 0) > 0);
   }
   const ids = [...deckIds, ...rows.map((r) => r.oracleId)];
   const read = await loadPrices(ids, [], [], store);

@@ -89,6 +89,11 @@ export async function buildFillPlan(
      *  read throws rather than widening the pool to copies another deck may hold. The create reads
      *  that throw as a failed fill and leaves its retry. Every other sleeveable caller degrades. */
     failClosed?: boolean;
+    /** Narrow the owned pool to cards with a FREE copy (not every copy committed to another deck)
+     *  without the rest of `pool: "sleeveable"`: buys, synergy and the answers stay as they were.
+     *  A guided build's Buy some and Budget modes (a card whose copies are all committed elsewhere
+     *  is a buy for the model, not a free placement). Degrades without the read, as sleeveable does. */
+    spareOnly?: boolean;
     /** The cards the CALLER will put in the deck itself, beside the plan.
      *
      * `createDeck` inserts its selection beside the plan's rows, and every selected card is in
@@ -221,7 +226,7 @@ export async function buildFillPlan(
   /** Owned cards the sleeveable narrowing dropped, every copy claimed: never this fill's to place,
    *  but a card the reach's buying half can offer, since a claimed copy is bought like any other. */
   let claimed: typeof pool = [];
-  if (sleeveableOnly && pool.length > 0) {
+  if ((sleeveableOnly || options.spareOnly) && pool.length > 0) {
     const read = loadAvailability(userId, {
       oracleIds: pool.map((c) => c.oracleId),
       excludeDeckId: options.excludeDeckId,
@@ -295,7 +300,7 @@ export async function buildFillPlan(
       ).filter((c) => !onlyOracleIdsMiss(options.onlyOracleIds, c.oracleId))
     : [];
 
-  const { answers, selected, onlyOracleIds, store, ...fillOptions } = options;
+  const { answers, selected, onlyOracleIds, store, spareOnly: _spareOnly, ...fillOptions } = options;
   // THE ASKED SETS (Help me choose's Sets answer, or a set the words named): which owned cards,
   // claimed ones included, have a printing in them. A basic land is skipped (its printings span
   // every set and say nothing about the deck). A decoration of the order, so a failed read fills

@@ -130,7 +130,7 @@ describe("beginGuided", () => {
   it("prices the pool at the reader's store", async () => {
     h.store = "tcgplayer";
     await beginGuided("u", "d", picks, env);
-    expect(h.poolArgs[0][4]).toBe("tcgplayer");
+    expect(h.poolArgs[0][5]).toBe("tcgplayer");
   });
 
   it("passes the store's refusals through, mapping in_flight", async () => {
