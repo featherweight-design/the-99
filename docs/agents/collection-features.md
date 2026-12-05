@@ -54,7 +54,16 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   whose catalog lacks over 1% of the index's cards, and publishes through the seed's own `publishScanIndexIn` in one
   transaction, verified by count and md5 against the source before it commits. Each embedding is written as the source
   printed it: read into floats and printed again, a halfvec does not always land on the same fp16 value, and the first
-  run's verify caught exactly that. Measured on two scratch branches of local-dev: 103,823 rows in 121s at 1.5GB resident. `pnpm probe:card-scan-match` proves it on a scratch branch. Where the camera is blocked or
+  run's verify caught exactly that. Measured on two scratch branches of local-dev: 103,823 rows in 121s at 1.5GB resident. `pnpm probe:card-scan-match` proves it on a scratch branch.
+  **New printings are appended, not re-embedded** (`pnpm db:scan-index:delta <dir> [--dry-run] [--repair]`, same named-target
+  rules as the seed; a dispatched workflow writes staging, never a local shell). `publishScanIndexDelta` inserts only the keys
+  the index lacks (`on conflict do nothing`), keeps the HNSW index (no exclusive lock), reads every written row back and
+  checks its cosine to the sent fingerprint is at least 0.999, counts, and moves the meta row to `<base>+d<YYYYMMDD>` (the
+  stamp replaces an earlier one, never stacks) in one transaction. It refuses an index of another model (a new embedder is
+  a full re-embed plus `db:copy:scan-index`), an index under the 100,000-row floor, and more than 20,000 rows. Full and delta
+  publishers take one advisory lock (`scan-index-publish`), so they never interleave. `pnpm probe:scan-index-delta` proves it on a scratch branch.
+  A new set's printings may lack a hi-res scan for a few days; the delta skips a low-res image until Scryfall's
+  `highres_scan` is set and retries it every run, so a spoiler-week card missing from the scanner is expected, not a bug. Where the camera is blocked or
   absent, the scanner offers Choose photos (PR 5): each photo is read ONCE, in order, through the camera's own
   detector and embedder and one lookup (`usePhotoReader`), and nothing is added until the player presses. A photo
   row names the card and never a printing: the index matches the card, and the printing added is the sheet's (Auto

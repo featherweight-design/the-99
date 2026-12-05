@@ -23,6 +23,15 @@ export const MIN_ROWS = 100_000;
 /** How far from unit length a row may be. */
 const NORM_TOLERANCE = 1e-3;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** The most rows a delta appends: past this a new embedder run belongs in a full publish, not an append. */
+export const MAX_DELTA_ROWS = 20_000;
+/** How close a stored fingerprint must sit to the one sent (cosine): fp16 rounding is far inside this. */
+const READBACK_MIN_COSINE = 0.999;
+/**
+ * One lock for every writer of the index: a full publish and a delta never interleave. A transaction-scoped
+ * advisory lock, so a commit, a rollback or a dropped connection releases it.
+ */
+const PUBLISH_LOCK_SQL = "select pg_advisory_xact_lock(hashtextextended('scan-index-publish', 0))";
 /** Rows per insert statement: a row's text form is about 2.5KB, so a statement is about 1.3MB. */
 const BATCH = 500;
 
@@ -75,6 +84,7 @@ export async function publishScanIndexIn(
   beforeCommit: () => Promise<void> = async () => {},
 ): Promise<void> {
   const rows = r.keys.length;
+  await q(PUBLISH_LOCK_SQL);
   await q("set local maintenance_work_mem = '256MB'");
   await q("drop index if exists scan_index_embedding_idx");
   await q("delete from scan_index");
@@ -114,6 +124,130 @@ export async function publishScanIndex(client: PoolClient, r: ScanRows, log: (s:
   try {
     await publishScanIndexIn((text, params) => client.query(text, params), r, log);
     await client.query("commit");
+  } catch (err) {
+    await client.query("rollback");
+    throw err;
+  }
+}
+
+/** The stamp a delta writes into the version: today, `YYYYMMDD`, UTC. */
+export const deltaStamp = (now = new Date()): string => now.toISOString().slice(0, 10).replaceAll("-", "");
+
+/** The version after a delta: the base the index was published under, plus `+d<stamp>` (never stacked). */
+export const deltaVersion = (current: string, stamp: string): string => `${current.replace(/\+d\d{8}$/, "")}+d${stamp}`;
+
+/**
+ * Why these rows must not be appended to an index of this model and size, or null. The same guards as a full
+ * publish (model, dimension, keys, unit length) with the floor moved from the delta to the index under it.
+ */
+export function scanDeltaRefusal(
+  r: ScanRows & { dim: number; rows: number },
+  index: { model: string; rows: number } | null,
+): string | null {
+  if (!index) return "the target holds no scan index to append to (scan_index_meta is empty)";
+  if (index.model !== r.model) return `the target's index was made by ${index.model}, not ${r.model}: a new embedder is a full re-embed`;
+  if (r.rows > MAX_DELTA_ROWS) return `${r.rows} rows is over the delta cap of ${MAX_DELTA_ROWS}: publish a full index`;
+  if (index.rows < MIN_ROWS) return `the target's index holds ${index.rows} rows, under the floor of ${MIN_ROWS}: publish a full index first`;
+  return scanRowsRefusal(r, 0);
+}
+
+export type DeltaResult = { inserted: number; skipped: number; total: number; version: string };
+
+/**
+ * Appends `r`'s rows to the live index, inside a transaction the caller opened. The HNSW index stays (about a thousand
+ * inserts into it take no exclusive lock, so lookups keep answering). A key the index already holds is left as it is,
+ * or replaced when `repair` is set. The meta row's version moves to `<base>+d<stamp>` and its count to the table's.
+ * Before it returns, every row it wrote is read back and compared with the fingerprint sent, and the table's count
+ * must be the old count plus the rows that were new; `beforeCommit` runs last, and throwing from anything rolls it
+ * all back.
+ */
+export async function publishScanIndexDeltaIn(
+  q: ScanQuery,
+  r: ScanRows,
+  opts: { stamp?: string; repair?: boolean; log?: (s: string) => void; beforeCommit?: () => Promise<void> } = {},
+): Promise<DeltaResult> {
+  const log = opts.log ?? (() => {});
+  await q(PUBLISH_LOCK_SQL);
+  const meta = (await q("select version, model, rows from scan_index_meta where id = 1")).rows[0] as
+    | { version: string; model: string; rows: number }
+    | undefined;
+  const [{ n: before }] = (await q("select count(*)::int as n from scan_index")).rows as { n: number }[];
+  const refusal = scanDeltaRefusal({ ...r, dim: EMBED_DIM, rows: r.keys.length }, meta ? { model: meta.model, rows: before } : null);
+  if (refusal || !meta) throw new Error(`delta refused: ${refusal}`);
+
+  const conflict = opts.repair ? "do update set oracle_id = excluded.oracle_id, embedding = excluded.embedding" : "do nothing";
+  const written = new Set<string>();
+  for (let start = 0; start < r.keys.length; start += BATCH) {
+    const end = Math.min(r.keys.length, start + BATCH);
+    const params: string[] = [];
+    const values: string[] = [];
+    for (let i = start; i < end; i++) {
+      const [sid, face, oid] = r.keys[i];
+      const p = params.length;
+      params.push(sid, face, oid, r.literals?.[i] ?? vectorLiteral(r.vectors.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM)));
+      values.push(`($${p + 1}::uuid, $${p + 2}, $${p + 3}::uuid, $${p + 4}::halfvec(${EMBED_DIM}))`);
+    }
+    const out = (await q(
+      `insert into scan_index (scryfall_id, face, oracle_id, embedding) values ${values.join(",")}
+       on conflict (scryfall_id, face) ${conflict} returning scryfall_id::text as s, face as f`,
+      params,
+    )).rows as { s: string; f: string }[];
+    for (const row of out) written.add(`${row.s} ${row.f}`);
+  }
+  log(`  ${written.size} of ${r.keys.length} rows written, ${r.keys.length - written.size} already held`);
+
+  // Read every written row back: the stored fingerprint must be the one sent for that key.
+  const sent = new Map(r.keys.map(([sid, face], i) => [`${sid} ${face}`, i]));
+  const ids: string[] = [];
+  const faces: string[] = [];
+  for (const k of written) {
+    const [sid, face] = k.split(" ");
+    ids.push(sid);
+    faces.push(face);
+  }
+  const back = written.size
+    ? (await q(
+        `select scryfall_id::text as s, face as f, embedding::text as e from scan_index
+         where (scryfall_id, face) in (select * from unnest($1::uuid[], $2::text[]))`,
+        [ids, faces],
+      )).rows as { s: string; f: string; e: string }[]
+    : [];
+  if (back.length !== written.size) throw new Error(`delta verification failed: wrote ${written.size} rows, read back ${back.length}`);
+  const stored = new Float32Array(EMBED_DIM);
+  for (const row of back) {
+    const at = sent.get(`${row.s} ${row.f}`);
+    if (at === undefined) throw new Error(`delta verification failed: read back ${row.s} ${row.f}, which was not sent`);
+    parseHalfvec(row.e, stored, 0);
+    let dot = 0;
+    let norm = 0;
+    for (let d = 0; d < EMBED_DIM; d++) {
+      dot += stored[d] * r.vectors[at * EMBED_DIM + d];
+      norm += stored[d] * stored[d];
+    }
+    if (dot / Math.sqrt(norm) < READBACK_MIN_COSINE) throw new Error(`delta verification failed: ${row.s} ${row.f} stored a different fingerprint`);
+  }
+
+  const [{ n: after }] = (await q("select count(*)::int as n from scan_index")).rows as { n: number }[];
+  if (after < before || after > before + written.size || (!opts.repair && after !== before + written.size)) {
+    throw new Error(`delta verification failed: ${before} rows before, ${after} after, ${written.size} written`);
+  }
+  const version = deltaVersion(meta.version, opts.stamp ?? deltaStamp());
+  await q("update scan_index_meta set version = $1, rows = $2, published_at = now() where id = 1", [version, after]);
+  await (opts.beforeCommit ?? (async () => {}))();
+  return { inserted: after - before, skipped: r.keys.length - written.size, total: after, version };
+}
+
+/** `publishScanIndexDeltaIn` in a transaction of its own on `client`. */
+export async function publishScanIndexDelta(
+  client: PoolClient,
+  r: ScanRows,
+  opts: Parameters<typeof publishScanIndexDeltaIn>[2] = {},
+): Promise<DeltaResult> {
+  await client.query("begin");
+  try {
+    const out = await publishScanIndexDeltaIn((text, params) => client.query(text, params), r, opts);
+    await client.query("commit");
+    return out;
   } catch (err) {
     await client.query("rollback");
     throw err;
