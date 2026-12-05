@@ -72,7 +72,7 @@ try {
   writeFileSync(join(dir, "scan-rows.json"), JSON.stringify({ version: "d", model: delta.model, dim: EMBED_DIM, rows: 200, keys: delta.keys }));
   writeFileSync(join(dir, "scan-rows.f32"), Buffer.from(delta.vectors.buffer));
   const wrong = spawnSync("pnpm", ["-s", "db:scan-index:delta", dir, "--dry-run"], {
-    env: { ...process.env, SCAN_INDEX_TARGET_URL: DATABASE_URL, SCAN_INDEX_TARGET_BRANCH: "br-not-this-one" },
+    env: { NODE_ENV: "test", PATH: process.env.PATH, HOME: process.env.HOME, SCAN_INDEX_TARGET_URL: DATABASE_URL, SCAN_INDEX_TARGET_BRANCH: "br-not-this-one" },
     encoding: "utf8",
   });
   check("b. a misnamed branch exits 2 and says why", wrong.status === 2 && /reports branch/.test(wrong.stderr), `${wrong.status} ${wrong.stderr}`);
