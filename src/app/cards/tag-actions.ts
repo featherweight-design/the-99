@@ -8,11 +8,11 @@ import { searchNoteCards } from "../../lib/decks/notes-store";
  * The boxes that can name a card. None is behind a switch any more (the reader still has to be signed in): `tuning` is
  * Suggested changes' boxes, on the Tuning tab, whose switch and Suggested changes' are retired (always on). `intake`
  * is Help me choose's box, its switch retired too. `description` is a deck's description box, and `gameNote` is the
- * log-a-game form's note.
+ * log-a-game form's note. `guided` is the guided build's "anything else?" words box on its Strategy step.
  */
-export type TagSurface = "intake" | "tuning" | "description" | "gameNote";
+export type TagSurface = "intake" | "tuning" | "description" | "gameNote" | "guided";
 
-const SURFACES: ReadonlySet<string> = new Set<TagSurface>(["intake", "tuning", "description", "gameNote"]);
+const SURFACES: ReadonlySet<string> = new Set<TagSurface>(["intake", "tuning", "description", "gameNote", "guided"]);
 
 /**
  * The `[[` picker's "any card" lookup for a box outside a deck's notes (the same lookup the notes

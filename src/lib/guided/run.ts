@@ -12,6 +12,9 @@ import { readSwapPartners } from "../precons/upgrade/swap-partners";
 import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
 import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
+import { plainText, tagCount } from "../decks/notes-body";
+import { resolveTaggedText } from "../cards/tagged-text";
+import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
 import { readerStoreForPage } from "../stores/preference";
 import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "./store";
 
@@ -19,7 +22,9 @@ import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "./stor
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
  * (`actions.ts`, `createDeck`) re-apply the switch and the session, then call `beginGuided`. The credits are reserved with the
  * pending row before any model call (`startGuided`); the run itself is `handle.run()`, which the caller runs in `after()`, so the
- * response is not held for the model. No player free text reaches the prompt: every field is a catalog name or a bounded number.
+ * response is not held for the model. The one player-typed field is the optional `direction` (the "anything else?" words): it is
+ * length- and tag-checked here, resolved to catalog names, and reaches the prompt only through `playerText` (`prompt.ts`). Every
+ * other field is a catalog name or a bounded number.
  */
 
 /** The player's picks, as the client sends them: untrusted until `beginGuided` has checked each. */
@@ -31,6 +36,8 @@ export type GuidedPicks = {
   budgetCents: number | null;
   /** Oracle ids the player kept (G5). */
   kept: readonly string[];
+  /** What the player typed about the deck they want, card tags in the `[[id|name]]` wire form. Absent or blank means none. */
+  direction?: string | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
@@ -50,6 +57,9 @@ const liveCall: UpgradeCallModel = (req) =>
 export async function beginGuided(userId: string, deckId: string, picks: GuidedPicks, env: NodeJS.ProcessEnv, deps?: Partial<GuidedDeps>): Promise<GuidedBegin> {
   // A wire argument whatever its type says: a crafted shape is refused, never thrown on, and the kept list is bounded.
   if (typeof picks !== "object" || picks === null || typeof picks.strategyKey !== "string" || !Array.isArray(picks.kept) || picks.kept.length > KEPT_MAX || !picks.kept.every((k) => typeof k === "string")) return { ok: false, reason: "notOffered" };
+  // The words, when sent: a string within Help me choose's caps, else refused. The cheap shape and length checks run before any read; the length is checked again after tag resolution, which needs the catalog.
+  const rawWords = picks.direction ?? "";
+  if (typeof rawWords !== "string" || rawWords.length > READ_WORDS_URL_MAX || wordsLength(plainText(rawWords)) > READ_WORDS_MAX_CHARS || tagCount(rawWords) > READ_TAGS_MAX) return { ok: false, reason: "notOffered" };
   const call = deps?.call ?? liveCall;
   const now = deps?.now?.() ?? new Date();
   await reapGuided(userId, deckId, now);
@@ -72,19 +82,26 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   // A pool-less run would pay for calls that can only come back empty.
   if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
 
+  // A tag the catalog no longer resolves (or a banned card) degrades to plain words; a blank box is no direction at all.
+  const resolved = rawWords.trim() === "" ? null : await resolveTaggedText(rawWords, { commanderLegalOnly: true });
+  if (resolved && wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { ok: false, reason: "notOffered" };
+  // One value per side, trimmed alike: the prompt gets the names, the row keeps the tags for a retry to re-show.
+  const direction = resolved && resolved.text.trim() !== "" ? { text: resolved.text.trim(), body: resolved.body.trim() } : null;
+
   const keptNames = deck.lines.filter((l) => kept.includes(l.oracleId)).map((l) => l.name);
   const input: UpgradeInput = {
     deckName: deck.deckName, deck: made.prompt, pool: pool.prompt,
     strategy: { label: pick.label, blurb: pick.blurb, backingNames: pick.backing.map((b) => b.name) },
     otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracketBefore, bracketTarget: bracket, keptNames, budgetCents,
+    direction: direction?.text ?? null,
   };
   const prompt = buildUpgradePrompt(input);
   if (Math.ceil((prompt.system.length + prompt.user.length) / 3) > UPGRADE_INPUT_CEILING_TOKENS) return { ok: false, reason: "tooBig" };
 
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: bracket, poolMode: picks.poolMode,
-    poolCapCents: picks.poolMode === "cap" ? pool.entries.reduce((m, e) => Math.max(m, e.cents ?? 0), 0) : null, budgetCents, kept,
+    poolCapCents: picks.poolMode === "cap" ? pool.entries.reduce((m, e) => Math.max(m, e.cents ?? 0), 0) : null, budgetCents, kept, direction: direction?.body ?? null,
   }, UPGRADE_MODEL, now);
   if (started.kind === "in_flight") return { ok: false, reason: "inFlight" };
   if (started.kind !== "started") return { ok: false, reason: started.kind };

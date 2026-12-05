@@ -27,6 +27,8 @@ export type GuidedParams = {
   budgetCents: number | null;
   /** Oracle ids the player kept (G5). */
   kept: readonly string[];
+  /** The player's words, card tags kept in the `[[id|name]]` form with catalog names; null when none. */
+  direction: string | null;
 };
 
 export type StartedGuided =
@@ -60,7 +62,7 @@ export async function startGuided(userId: string, deckId: string, params: Guided
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused);
       const [row] = await tx.insert(guidedBuilds).values({
         userId, deckId, strategyKey: params.strategy.key, strategyLabel: params.strategy.label, bracketTarget: params.bracketTarget,
-        poolMode: params.poolMode, poolCapCents: params.poolCapCents, budgetCents: params.budgetCents, kept: [...params.kept],
+        poolMode: params.poolMode, poolCapCents: params.poolCapCents, budgetCents: params.budgetCents, kept: [...params.kept], direction: params.direction,
         status: "pending", modelCallId: unit.id, model, createdAt: now,
       }).returning({ id: guidedBuilds.id });
       return { runId: row.id, callId: unit.id };
@@ -143,6 +145,8 @@ export type GuidedState = {
   /** The budget a `budget` run was given, in cents: what a retry sends again. */
   budgetCents: number | null;
   kept: string[];
+  /** The words the run was given (tags in the wire form), what a retry sends again; null when none. */
+  direction: string | null;
   errorClass: string | null;
 };
 
@@ -155,7 +159,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     id: guidedBuilds.id, status: guidedBuilds.status, refunded: guidedBuilds.refunded, strategyKey: guidedBuilds.strategyKey,
     strategyLabel: guidedBuilds.strategyLabel, createdAt: guidedBuilds.createdAt, pairs: guidedBuilds.pairs, buyTotalCents: guidedBuilds.buyTotalCents,
     bracketBefore: guidedBuilds.bracketBefore, bracketAfter: guidedBuilds.bracketAfter, bracketTarget: guidedBuilds.bracketTarget,
-    poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, errorClass: guidedBuilds.errorClass,
+    poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, direction: guidedBuilds.direction, errorClass: guidedBuilds.errorClass,
   })
     .from(guidedBuilds)
     .innerJoin(decks, eq(decks.id, guidedBuilds.deckId))
@@ -168,6 +172,6 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     id: r.id, state, strategyKey: r.strategyKey, strategyLabel: r.strategyLabel, createdAt: new Date(r.createdAt),
     pairs: r.pairs.map((p) => ({ ...p, cutReason: p.cutReason ?? null })), buyTotalCents: r.buyTotalCents,
     bracketBefore: r.bracketBefore, bracketAfter: r.bracketAfter, bracketTarget: r.bracketTarget, poolMode: r.poolMode as PoolMode, budgetCents: r.budgetCents,
-    kept: r.kept, errorClass: r.errorClass,
+    kept: r.kept, direction: r.direction, errorClass: r.errorClass,
   };
 }

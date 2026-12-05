@@ -4128,6 +4128,8 @@ export const guidedBuilds = pgTable("guided_builds", {
   budgetCents: integer("budget_cents"),
   /** Oracle ids of the picks the player kept: a swap that cuts one is dropped (rule `kept`). */
   kept: jsonb("kept").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  /** What the player typed about the deck they want (migration 0294), tags as `[[id|name]]`; null when none. */
+  direction: text("direction"),
   /** When this run's Overview was claimed (migration 0234). No longer written (Hugh, 2026-11-21): neither run writes an Overview. Kept so the column and its history stay. */
   overviewAt: timestamp("overview_at"),
 }, (t) => [
