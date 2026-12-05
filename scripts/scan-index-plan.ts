@@ -70,7 +70,7 @@ async function main(): Promise<number> {
       `select case when s.face = 'back' then p.back_image_uri else p.image_uri end as url, s.embedding::text as vector
          from scan_index s join printings p on p.scryfall_id = s.scryfall_id
         where case when s.face = 'back' then p.back_image_uri else p.image_uri end is not null
-        order by s.scryfall_id, s.face limit 64`,
+        order by md5(s.scryfall_id::text || s.face || current_date::text) limit 64`,
     )).rows as { url: string; vector: string }[];
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "parity.json"), JSON.stringify(sample.map((r) => ({ url: r.url, vector: JSON.parse(r.vector) as number[] }))));
