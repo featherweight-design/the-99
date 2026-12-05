@@ -375,6 +375,7 @@ async function main() {
     const deckE = await deck(E, "Ed's deck");
     check("E shares no pod with A", (await count(sql`select count(*)::int as n from pod_members a join pod_members b on b.pod_id = a.pod_id where a.user_id = ${A} and b.user_id = ${E}`)) === 0);
     check("a friend in no shared pod is granted for their deck's art", (await ownedDeckArt(A, [deckE])).has(deckE));
+    await db.execute(sql`delete from decks where id = ${deckE}`);
     check("a friends table refuses a seat who is not the setter's friend",
       JSON.stringify(await rz.setFriendsTable(B, [you(), fr(C)], ZONE)) === JSON.stringify({ kind: "refused", reason: "notMember" }));
     check("a friends table refuses a friend's deck that is not theirs",

@@ -2,13 +2,16 @@
 // never `cards.art_crop_uri` alone, which is one arbitrary printing's crop. Resolved per owner, never per viewer: a
 // friend's seat draws the printing in the friend's box.
 //
-// The grant is re-checked on the viewer in ONE statement (`grantedDecksQuery`), whatever the caller passes: a deck is
-// drawn only when it is the viewer's own, sits at an OPEN Rule 0 table the viewer sits at (both players still in its pod; a table its host closed, or past its
-// morning, grants nothing),
-// or belongs to a friend of the viewer's who lets friends see it (the same rule as the friend's Decks tab and deck page,
-// which need the link alone: a friend in no shared pod still draws the printing in their box). Only the owners of the decks that
-// statement returns have their collection read, for those decks alone, and nothing but an image URL leaves. Fail-soft,
-// as the tiles are: a card its owner does not hold, or a read that fails, leaves the oracle art the caller holds.
+// The grant is re-checked on the viewer in ONE statement (`grantedDecksQuery`), whatever the caller passes. A deck is
+// drawn only when it is:
+//   - the viewer's own;
+//   - a seat at an OPEN Rule 0 table the viewer also sits at (both players still in its circle; a table its host closed,
+//     or past its morning, grants nothing);
+//   - a friend's deck the viewer is linked to, that the friend lets friends see. This branch needs the link alone, no
+//     shared pod: it is the rule Tonight's decks lists a friend's decks by (`friendsSetup`).
+// Only the owners of the decks that statement returns have their collection read, for those decks alone, and nothing
+// but an image URL leaves. Fail-soft, as the tiles are: a card its owner does not hold, or a read that fails, leaves
+// the oracle art the caller holds.
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { decks, friendLinks, ruleZeroSeats, ruleZeroTables, userPrefs } from "../../db/schema";
