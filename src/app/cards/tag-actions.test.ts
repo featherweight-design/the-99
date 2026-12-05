@@ -12,7 +12,7 @@ beforeEach(() => { stub.search.mockReset().mockResolvedValue([{ oracleId: "a", n
 
 describe("searchTagCards", () => {
   it("searches every surface for a signed-in reader", async () => {
-    for (const surface of ["intake", "tuning", "description", "gameNote"] as const) {
+    for (const surface of ["intake", "tuning", "description", "gameNote", "guided"] as const) {
       expect(await searchTagCards(surface, "sol"), surface).toEqual([{ oracleId: "a", name: "Sol Ring", commanderLegal: true }]);
     }
     expect(stub.signedIn).toHaveBeenCalled();
