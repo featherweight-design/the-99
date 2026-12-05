@@ -29,6 +29,7 @@ import type { TheReadState } from "../../lib/intake/run-store";
 import { useHydrated } from "../ui/hydrated-art";
 import { bareStanding, closedBy, standingLine, type Standing } from "../../lib/intake/standing";
 import { CreditsText } from "../ui/credits-text";
+import { RESULTS_GAP } from "./choose-header";
 
 
 /** What a settled read is announced as, by its phase. */
@@ -102,7 +103,7 @@ export function DimWhileReading({ children, hold = false }: { children: ReactNod
   // `hold`: the page is drawing the results' loading state instead of the free list (the player came
   // from the form), and a loading state is not dimmed.
   const reading = useReadPhase() === "reading" && !hold;
-  return <div data-testid="results-dim" data-reading={reading || undefined}>{children}</div>;
+  return <div data-testid="results-dim" data-reading={reading || undefined} className={`flex flex-col ${RESULTS_GAP}`}>{children}</div>;
 }
 
 const fmt = (n: number) => n.toLocaleString("en-US");

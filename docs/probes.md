@@ -3417,6 +3417,13 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   (the spend guard checks), on `local-dev`, and delete the reads and their `model_calls` rows
   afterwards. **Never production.**
 
+- `pnpm probe:results-note-gap` opens a settled run as a past run (`h=1`) on Help me choose's results
+  at 1300x900 and 390x844 and measures two gaps from the DOM boxes: the "Your answers" card to the
+  dashed "A past run, read-only" note, and the note to the order line below it. They must match
+  (within 1px). The note and the results are siblings in `DimWhileReading`, whose wrapper once drew no
+  gap, so the note touched the heading; the wrapper now takes `RESULTS_GAP`, the column's own gap.
+  It makes one read on the stub model (the spend guard refuses a real one) and deletes it: run it
+  against `next dev` with a dummy key, on `local-dev` or a scratch branch. **Never production or staging.**
 - `pnpm probe:help-me-choose-one-loading` presses Help me choose's credit press in a real browser at
   1300x900 and 390x844, down BOTH entry paths, sampling the page every 40ms.
   **The press answers at once.** On Chrome's Slow 4G with a 4x slower CPU, the form's press must
