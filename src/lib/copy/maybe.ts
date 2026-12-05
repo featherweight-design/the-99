@@ -39,21 +39,12 @@ export const maybeCopy = {
     sentAdd: "On the Maybeboard, not in the deck.",
     sentCut: "Left the deck for the Maybeboard.",
   },
-  /** The receipt toasts: title, then the line under it. Each carries Undo. */
-  toast: {
-    added: (name: string) => `${name} is in your deck`,
-    addedDetail: "Off the Maybeboard.",
-    removed: (name: string) => `Removed ${name}`,
-    removedDetail: "From the Maybeboard.",
-    /** A card from the 99 (a Proposed cut, a Suggested changes cut). */
-    movedOut: (name: string) => `${name} left the deck`,
-    movedOutDetail: "It’s on the Maybeboard.",
-    /** A Suggested changes addition: never in the deck. */
-    parked: (name: string) => `${name} is on the Maybeboard`,
-    parkedDetail: "Not in the deck.",
-    undo: "Undo",
-    undoing: "Undoing…",
-    undone: (name: string) => `${name} is back`,
+  /** The box's spent slot: the deck list's in-place undo, in its words. No Maybeboard move leaves a toast. */
+  undo: {
+    removed: (name: string) => `${name} removed`,
+    added: (name: string) => `${name} added`,
+    action: "Undo",
+    actionAria: (name: string) => `Undo moving ${name}`,
   },
   count: (x: number) => cards(x),
   error: {

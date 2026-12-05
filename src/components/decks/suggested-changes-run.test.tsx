@@ -1128,7 +1128,8 @@ describe("the Maybeboard press (C8)", () => {
     expect(maybeStub.out).not.toHaveBeenCalled();
     await press(send("c0"));
     expect(maybeStub.out).toHaveBeenCalledWith(DECK, "o-c0", "suggested");
-    expect(screen.getByText(maybeCopy.toast.movedOut("Card c0"))).toBeTruthy();
+    // No toast: the line itself reads Sent. (The draft announcer is a status region of its own and stays empty.)
+    expect(screen.queryAllByRole("status").filter((el) => el.textContent)).toEqual([]);
   });
 
   it("reads Sent in the Pick's place with its own Undo, and counts toward no pick", () => {
@@ -1138,7 +1139,7 @@ describe("the Maybeboard press (C8)", () => {
     expect(line.textContent).toContain(maybeCopy.line.sentAdd);
     expect(line.querySelector("[data-sc-pick]")).toBeNull();
     expect(line.querySelector("[data-sc-send]")).toBeNull();
-    expect(within(line).getByRole("button", { name: `${maybeCopy.toast.undo} Card a0` })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: `${maybeCopy.undo.action} Card a0` })).toBeTruthy();
   });
 
   it("holds a sent line out of the picks even when it was picked", () => {

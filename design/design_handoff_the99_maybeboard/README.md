@@ -30,6 +30,8 @@ and must not ship.
   leaves the 99 now. A sent line reads `Sent` in the Pick's place with its own Undo, and counts toward neither picks nor Apply.
 - C9 Every move (Add to deck, ✕, three sends) shows the shared deck receipt (`ToastFrame`, deck stack): title, one line,
   Undo reversing the whole move.
+  Superseded by `addendum-playtest/README.md` (P2, P3): no Maybeboard move leaves a toast; Add to deck and ✕ leave an in-place
+  spent slot with Undo, and C6's "plain receipt" is the same slot.
 - C10 Card view (R2): the box follows `DECK_VIEW_KEY` as `TokensGroup` does. Card view draws `MaybeTile`: the deck tile's
   shell, art and caption (dot, name, the ✕ column, hover-revealed on desktop as a deck tile's), and `Add to deck` across the
   tile's foot (the token tile's Shopping foot), in the deck's grid declaration.

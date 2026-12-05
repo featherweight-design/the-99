@@ -6,20 +6,31 @@
 import { createContext, useContext } from "react";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 
+/** A card the box's ✕ or Add to deck just moved: its slot shows the in-place undo until Undo or the next visit. `at` is the place the card held. */
+export type MaybeSpent = { kind: "removed" | "added"; card: MaybeCard; at: number };
+
 export type DeckMaybeValue = {
   deckId: string;
   cards: readonly MaybeCard[];
+  /** The box's spent slots, by oracle id: drawn in the card's place at the press, before the server has answered. */
+  spent: ReadonlyMap<string, MaybeSpent>;
+  /** A spent slot's Undo. It waits for the move's own undo token, so a press before the answer still reverses the move. */
+  undo: (oracleId: string) => Promise<boolean>;
+  /** The second press of the search cell, card details and a Tuning line: the card leaves the box, no slot. */
+  unpark: (card: { oracleId: string; name: string }) => void;
   /** The oracle id whose press is in flight. */
   pressing: string | null;
-  /** Add to deck: the card moves into the 99. */
-  add: (card: { oracleId: string; name: string }) => void;
-  /** The row's ✕: the card leaves the box. */
-  remove: (card: { oracleId: string; name: string }) => void;
-  /** Send a card that is not in the deck to the box (the quick-add row's cell), with the deck receipt. */
+  /** A Tuning cut line's Unsend: the card goes back into the 99, no slot. */
+  restore: (card: { oracleId: string; name: string }) => void;
+  /** Add to deck: the card moves into the 99 and its slot reads Undo. */
+  add: (card: MaybeCard) => void;
+  /** The row's ✕: the card leaves the box and its slot reads Undo. */
+  remove: (card: MaybeCard) => void;
+  /** Send a card that is not in the deck to the box (the quick-add row's cell). The lit cell is the answer. */
   park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
-  /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. One receipt. */
+  /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
-  /** Whether the box already holds this card. */
+  /** Whether the box holds this card now: a card with a spent slot is not held. */
   holds: (oracleId: string) => boolean;
 } | null;
 

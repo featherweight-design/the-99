@@ -2,7 +2,7 @@
 //
 // WHAT IT PROVES, per width, on a throwaway deck of the signed-in account with an empty box:
 //  - SEND: pressing a result row's Maybeboard cell writes one `deck_maybe_cards` row (source `search`), writes no
-//    `deck_cards` row, keeps the results open and shows the deck receipt.
+//    `deck_cards` row, keeps the results open and shows no toast.
 //  - LIT: the pressed cell reads as on the Maybeboard (its label), and the cell is 44px tall on a phone, 36px at md up.
 //  - UNPRESS: pressing the lit cell takes the card off the box again.
 //  - DETAILS (Q1): the card details' Maybeboard press is the same height, writes a `details` row, lights, and unpresses.
@@ -117,12 +117,12 @@ async function leg(browser, size) {
     const [target] = await sql`select oracle_id from cards where name = ${name} limit 1`;
 
     await cell.click();
-    const receipt = await page.getByRole("status").filter({ hasText: name }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(1500);
+    const toast = await page.getByRole("status").filter({ hasText: name }).count();
     const box = await boxRows();
     const sent = box.length === 1 && box[0].oracle_id === target.oracle_id && box[0].source === "search" && (await deckRows()).length === 0;
     const open = (await page.locator(ROW).count()) > 0;
-    report(`${tag}: the press parks the card, adds nothing, keeps results open, shows the receipt`, sent && open && receipt, `box ${box.length}, results open ${open}, receipt ${receipt}`);
+    report(`${tag}: the press parks the card, adds nothing, keeps results open, shows no toast`, sent && open && toast === 0, `box ${box.length}, results open ${open}, toasts ${toast}`);
 
     await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).waitFor({ timeout: 10_000 }).catch(() => {});
     const lit = await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).count();

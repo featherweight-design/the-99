@@ -9,12 +9,12 @@
 // fixed column. Card: the deck's own tile in the deck's own grid, the ✕ in the caption's column, and Add to deck across
 // the tile's foot as a token tile's Shopping press.
 
-import { useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { ArrivalOrder } from "../ui/arrival-queue";
-import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
+import { CARD_TILE_CAPTION_H, CardTileCaption, TILE_ART_CLIP_SCALED, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { Chevron } from "../ui/chevron";
 import { CostPips, COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK } from "../ui/cost-pips";
 import { FadingImg } from "../ui/hydrated-art";
@@ -22,9 +22,10 @@ import { OwnershipDot } from "../ui/ownership-dot";
 import { PreviewButton } from "../ui/preview-button";
 import { ROW_SHELL } from "../ui/row-shell";
 import { TOUCH_HIT } from "../ui/touch-hit";
+import { UndoShell } from "../ui/undo-row";
 import { MaybeMark } from "./maybe-mark";
 import { useStoredView } from "../ui/use-stored-view";
-import { useDeckMaybe } from "./deck-maybe-handle";
+import { useDeckMaybe, type MaybeSpent } from "./deck-maybe-handle";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
 import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
 import { HoverPreviewProvider } from "./hover-preview";
@@ -41,8 +42,28 @@ export function MaybeBox() {
   const ctx = useDeckMaybe();
   const [fold, chooseFold] = useStoredView(MAYBE_FOLD_KEY, isFold);
   const [storedView] = useStoredView(DECK_VIEW_KEY, isDeckView);
+  // The card whose Undo was just pressed: focus goes back to its row once the card is drawn again.
+  const returned = useRef<string | null>(null);
+  useEffect(() => {
+    const id = returned.current;
+    if (!id) return;
+    const row = document.querySelector<HTMLElement>(`[data-maybe-id="${CSS.escape(id)}"] button`);
+    if (!row) return;
+    row.focus();
+    returned.current = null;
+  }, [ctx]);
   if (!ctx) return null;
-  const { cards, pressing, add, remove } = ctx;
+  const { cards: liveCards, spent, pressing, add, remove, undo } = ctx;
+  // The slots the box draws: its cards, each spent slot kept at the place its card held once the revalidate drops it.
+  const slots: Array<{ card: MaybeCard; spent?: MaybeSpent }> = liveCards.map((card) => ({ card, spent: spent.get(card.oracleId) }));
+  for (const sp of spent.values()) if (!liveCards.some((x) => x.oracleId === sp.card.oracleId)) slots.splice(Math.min(sp.at, slots.length), 0, { card: sp.card, spent: sp });
+  // The count and the empty state read the cards that are still here: a spent slot is not one.
+  const cards = liveCards.filter((x) => !spent.has(x.oracleId));
+  const unspend = async (id: string) => {
+    returned.current = id;
+    // A refused or lost Undo leaves the slot drawn: nothing to give focus back to later.
+    if (!(await undo(id))) returned.current = null;
+  };
   const open = fold !== "closed";
   const tiles = storedView === "card";
   const name = `${copy.box.label} · ${cards.length}`;
@@ -72,8 +93,8 @@ export function MaybeBox() {
         </button>
       </h3>
       {open ? (
-        <div id={PANEL} className={tiles && cards.length ? "px-[12px] py-[12px] md:px-[14px] md:py-[14px]" : "px-[8px] py-[10px] md:px-[14px] md:py-[14px]"}>
-          {cards.length === 0 ? (
+        <div id={PANEL} className={tiles && slots.length ? "px-[12px] py-[12px] md:px-[14px] md:py-[14px]" : "px-[8px] py-[10px] md:px-[14px] md:py-[14px]"}>
+          {slots.length === 0 ? (
             // The cart's small empty block, at one line: the dashed edge and the list's own mark on a soft plate.
             <div data-maybe-empty="" className="flex items-center gap-[12px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] px-[14px] py-[12px]">
               <span aria-hidden className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[9px] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)] text-[color:var(--accent-text)]">
@@ -87,13 +108,17 @@ export function MaybeBox() {
                 {tiles ? (
                   // The deck's own Card view declaration (`DecklistGroup`), as Tokens has it.
                   <ul className="m-0 grid list-none grid-cols-2 items-stretch gap-[12px] p-0 md:grid-cols-[repeat(auto-fill,minmax(178px,1fr))] md:gap-[20px]">
-                    {cards.map((c) => (
+                    {slots.map(({ card: c, spent: sp }) => sp ? (
+                      <MaybeUndoTile key={c.oracleId} spent={sp} onUndo={() => unspend(c.oracleId)} />
+                    ) : (
                       <MaybeTile key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
                     ))}
                   </ul>
                 ) : (
                   <ul className="m-0 flex list-none flex-col gap-[3px] p-0 md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
-                    {cards.map((c) => (
+                    {slots.map(({ card: c, spent: sp }) => sp ? (
+                      <MaybeUndoRow key={c.oracleId} spent={sp} onUndo={() => unspend(c.oracleId)} />
+                    ) : (
                       <MaybeRow key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
                     ))}
                   </ul>
@@ -122,7 +147,7 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
   const intent = useCardIntentIfAny(card.oracleId);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: e.currentTarget });
   return (
-    <li className="list-none @container">
+    <li className="list-none @container" data-maybe-id={card.oracleId}>
       <div
         data-maybe-row=""
         aria-busy={busy}
@@ -172,6 +197,72 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
   );
 }
 
+const undoWords = (spent: MaybeSpent) => (spent.kind === "removed" ? copy.undo.removed(spent.card.name) : copy.undo.added(spent.card.name));
+
+/** The Undo press of a spent slot: focus lands on it when the slot is drawn (the deck row's `undoRef`), and it holds while the undo runs. */
+function useSpentUndo(onUndo: () => Promise<void> | void) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => ref.current?.focus(), []);
+  const press = async () => {
+    setPending(true);
+    try {
+      await onUndo();
+    } finally {
+      setPending(false);
+    }
+  };
+  return { ref, pending, press };
+}
+
+/** A spent slot in List view: the deck list's in-place undo on the row's own shell. */
+function MaybeUndoRow({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Promise<void> | void }) {
+  const { ref, pending, press } = useSpentUndo(onUndo);
+  return (
+    <li className="list-none">
+      <UndoShell
+        marks={{ "data-maybe-undo": spent.kind }}
+        shell={`${ROW_SHELL} min-h-[34px] px-[9px] py-[7px]`}
+        lead={<span className="h-[8px] w-[8px] flex-none" aria-hidden />}
+        label={undoWords(spent)}
+        action={copy.undo.action}
+        actionAria={copy.undo.actionAria(spent.card.name)}
+        onUndo={press}
+        pending={pending}
+        undoRef={ref}
+        error={null}
+        errorLine={() => null}
+      />
+    </li>
+  );
+}
+
+/** A spent slot in Card view: the deck's `UndoTile` shell (dashed sunken plate at card shape, the line, Undo in the caption's place). */
+function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Promise<void> | void }) {
+  const { ref, pending, press } = useSpentUndo(onUndo);
+  return (
+    <li className={`flex min-w-0 flex-col ${TILE_FIELD}`} data-maybe-undo={spent.kind}>
+      <div className={`${TILE_SHELL_SCALED} flex-1 border border-dashed border-border-strong bg-surface-sunken`}>
+        <div className="flex aspect-[63/88] items-center justify-center px-[10px] text-center">
+          <span className="font-mono text-[11px] leading-[1.4] text-fg-locked">{undoWords(spent)}</span>
+        </div>
+        <div className={`flex items-center justify-center ${CARD_TILE_CAPTION_H} px-[9px] md:px-[11px]`}>
+          <button
+            ref={ref}
+            type="button"
+            onClick={press}
+            disabled={pending}
+            aria-label={copy.undo.actionAria(spent.card.name)}
+            className="flex h-[44px] cursor-pointer items-center border-0 border-b border-b-accent-shadow bg-transparent px-[12px] text-[12.5px] font-semibold text-accent-text disabled:cursor-default disabled:opacity-50 md:h-auto md:px-0"
+          >
+            {copy.undo.action}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
 export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
@@ -179,7 +270,7 @@ export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: Par
   const artRef = useRef<HTMLButtonElement>(null);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: artRef.current ?? e.currentTarget });
   return (
-    <li className={`flex min-w-0 flex-col ${TILE_FIELD} ${busy ? "opacity-60" : ""}`} data-maybe-tile="" aria-busy={busy}>
+    <li className={`flex min-w-0 flex-col ${TILE_FIELD} ${busy ? "opacity-60" : ""}`} data-maybe-tile="" data-maybe-id={card.oracleId} aria-busy={busy}>
       <div className={`${TILE_SHELL_SCALED} relative flex-1 bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]`}>
         <button
           ref={artRef}

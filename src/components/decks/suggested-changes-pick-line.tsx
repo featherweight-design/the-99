@@ -69,10 +69,10 @@ export function SuggestedChangesPickLine({
           type="button"
           disabled={sendBusy}
           onClick={onUnsend}
-          aria-label={`${maybeCopy.toast.undo} ${item.cardName}`}
+          aria-label={`${maybeCopy.undo.action} ${item.cardName}`}
           className="min-h-[44px] cursor-pointer border-0 bg-transparent px-[6px] text-[12.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[32px]"
         >
-          {maybeCopy.toast.undo}
+          {maybeCopy.undo.action}
         </button>
       ) : null}
     </span>
