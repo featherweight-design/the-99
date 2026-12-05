@@ -50,6 +50,7 @@ export const CALLERS = {
   "src/lib/tuning/v2/engine.ts": { builders: ["src/lib/tuning/prompt.ts", "src/lib/tuning/v2/why.ts"], note: "sends through the callModel its caller injects" },
   "src/lib/precons/upgrade/engine.ts": { builders: ["src/lib/precons/upgrade/prompt.ts"], note: "sends through the callModel its caller injects" },
   "scripts/measure-precon-upgrade.mts": { builders: ["src/lib/precons/upgrade/prompt.ts"], note: "measures the shipped engine on real precons; no run row, no credit" },
+  "scripts/measure-note-themes.mts": { note: "measure-only: sends a fixed system prompt plus the player note through playerText; no identity input, nothing ships" },
   "src/lib/precons/upgrade/run.ts": { builders: ["src/lib/precons/upgrade/prompt.ts"], note: "sends what runUpgrade built through callModel, and builds the prompt once more to check the input ceiling" },
   "src/lib/guided/run.ts": { builders: ["src/lib/precons/upgrade/prompt.ts"], note: "guided build: builds the prompt once to check the input ceiling and sends what runUpgrade built through callModel; the deck name is the commanders' names" },
   "src/lib/tuning/v2/run.ts": { builders: ["src/lib/tuning/prompt.ts"], note: "streams what runV2 built through streamModel" },
