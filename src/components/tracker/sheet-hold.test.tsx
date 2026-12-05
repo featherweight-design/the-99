@@ -20,6 +20,9 @@ function open(damage: number) {
   return { onCommit, more: screen.getByRole("button", { name: /^More / }), fewer: screen.getByRole("button", { name: /^Fewer / }) };
 }
 
+// A real primary press carries button 0 and isPrimary true; jsdom defaults isPrimary to false.
+const press = (el: HTMLElement, init: PointerEventInit = {}) => fireEvent.pointerDown(el, { button: 0, isPrimary: true, ...init });
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   cleanup();
@@ -29,7 +32,7 @@ afterEach(() => {
 describe("commander damage hold", () => {
   it("a tap steps by one", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     fireEvent.pointerUp(more);
     fireEvent.click(more);
     expect(onCommit).toHaveBeenCalledTimes(1);
@@ -38,7 +41,7 @@ describe("commander damage hold", () => {
 
   it("a hold runs the count up and commits once on release; its trailing click adds nothing", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     act(() => void vi.advanceTimersByTime(480 + 110 * 4));
     expect(onCommit).not.toHaveBeenCalled();
     fireEvent.pointerUp(more);
@@ -49,7 +52,7 @@ describe("commander damage hold", () => {
 
   it("stops at 21", () => {
     const { onCommit, more } = open(20);
-    fireEvent.pointerDown(more);
+    press(more);
     act(() => void vi.advanceTimersByTime(480 + 110 * 10));
     expect(screen.getAllByText("21").length).toBeGreaterThan(0);
     expect(screen.queryByText("22")).toBeNull();
@@ -59,7 +62,7 @@ describe("commander damage hold", () => {
 
   it("stops at 0", () => {
     const { onCommit, fewer } = open(2);
-    fireEvent.pointerDown(fewer);
+    press(fewer);
     act(() => void vi.advanceTimersByTime(480 + 110 * 10));
     expect(screen.queryByText("-1")).toBeNull();
     fireEvent.pointerUp(fewer);
@@ -68,7 +71,7 @@ describe("commander damage hold", () => {
 
   it("leaving the button before the delay commits nothing", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     fireEvent.pointerLeave(more);
     act(() => void vi.advanceTimersByTime(2000));
     expect(onCommit).not.toHaveBeenCalled();
@@ -76,7 +79,7 @@ describe("commander damage hold", () => {
 
   it("leaving the button mid-hold commits the run once", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     act(() => void vi.advanceTimersByTime(480 + 110 * 2));
     fireEvent.pointerLeave(more);
     fireEvent.pointerUp(more);
@@ -86,7 +89,15 @@ describe("commander damage hold", () => {
 
   it("a right press never starts a run", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more, { button: 2 });
+    press(more, { button: 2 });
+    act(() => void vi.advanceTimersByTime(2000));
+    fireEvent.pointerUp(more);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("a second finger (not primary) never starts a run", () => {
+    const { onCommit, more } = open(0);
+    press(more, { isPrimary: false });
     act(() => void vi.advanceTimersByTime(2000));
     fireEvent.pointerUp(more);
     expect(onCommit).not.toHaveBeenCalled();
@@ -94,7 +105,7 @@ describe("commander damage hold", () => {
 
   it("closing mid-hold keeps the run", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     act(() => void vi.advanceTimersByTime(480 + 110 * 2));
     cleanup();
     expect(onCommit.mock.calls[0][0]).toMatchObject({ delta: 3 });
@@ -102,7 +113,7 @@ describe("commander damage hold", () => {
 
   it("a key press after a hold still steps by one", () => {
     const { onCommit, more } = open(0);
-    fireEvent.pointerDown(more);
+    press(more);
     act(() => void vi.advanceTimersByTime(480 + 110));
     fireEvent.pointerLeave(more);
     onCommit.mockClear();
