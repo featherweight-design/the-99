@@ -93,7 +93,8 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   const placed = placeReceipts(waiting, receipts);
   // Five shown, then Home's "Show all N" (Hugh, 2026-10-27): the cut keeps the list's order, so a receipt keeps its place.
   const shown = expanded ? placed : placed.slice(0, FEED_SHOWN);
-  // One answer at a time across the section: a friend request's and a spare ask's answers both move rows and focus.
+  // One spare answer at a time across the section (they move rows and focus). A friend request's receipt stands in for its
+  // lock: rows answer independently, and one row's decline, Put back and next answer run in order (`declining`).
   const anyBusy = busy !== null;
   const dropReceipt = (key: string) => setReceipts((prev) => {
     const next = new Map(prev);
@@ -110,10 +111,15 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
       label: friendLinkCopy.request.putBack,
       run: () => void putBack(row, { row, answer: a, index }),
     });
-    const write = answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
-      captureClientError("waiting.friend-answer", e);
-      return false;
-    });
+    // An answer pressed while this row's earlier write is still out (Decline, Put back, Accept) goes after it.
+    const earlier = declining.current.get(row.key);
+    const write = (async () => {
+      if (earlier) await earlier;
+      return answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
+        captureClientError("waiting.friend-answer", e);
+        return false;
+      });
+    })();
     declining.current.set(row.key, write);
     const done = await write;
     if (declining.current.get(row.key) === write) declining.current.delete(row.key);

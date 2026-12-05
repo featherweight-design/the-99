@@ -83,6 +83,17 @@ describe("You have it on a friend's wishlist", () => {
     expect(m.answerSpare).toHaveBeenCalledWith("req-2", "yes");
     await waitFor(() => expect(screen.getByTestId("have-accepted")).toBeTruthy());
   });
+  it("a Yes draws Accepted at the press, before the reply, and a refusal puts the ask back", async () => {
+    let settle: (v: { ok: boolean }) => void = () => {};
+    m.answerSpare.mockReturnValue(new Promise((r) => { settle = r; }));
+    draw([{ ...HAVE, mark: "asked", requestId: "req-3", daysLeft: 9, copies: 1 } as HaveItCard]);
+    fireEvent.click(screen.getByTestId("have-press"));
+    await act(async () => { fireEvent.click(screen.getByTestId("spare-yes")); });
+    expect(screen.getByTestId("have-accepted")).toBeTruthy();
+    await act(async () => { settle({ ok: false }); });
+    expect(screen.queryByTestId("have-accepted")).toBeNull();
+  });
+
   describe("a spare under the reader's threshold (You have it R2)", () => {
     const UNDER: HaveItCard = { oracleId: "b", spare: 1, mark: null, requestId: null, daysLeft: null, copies: null, under: 3 };
 

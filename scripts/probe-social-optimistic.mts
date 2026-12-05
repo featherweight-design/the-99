@@ -2,12 +2,16 @@
 // (walkthrough group E, the optimistic-press tenet). Pressed for real at 390 (touch) and 1300, with the server's reply held 2 s:
 //  - Accept draws the FRIENDS receipt within a frame or two of the press, while the action is still in flight;
 //  - Decline draws the DECLINED receipt at once, with its Put back, and a Put back pressed right away restores the row
-//    (it waits for the in-flight decline to land first, so it never beats it);
+//    at the press (only the server undo waits for the in-flight decline to land, so it never beats it);
+//  - a spare ask's Yes and No (a friend asks the signed-in account for a spare it already offers) draw the receipt at the
+//    press, and a refused Yes (the ask withdrawn under the reader) rolls back to the buttons;
 //  - a forced refusal (the request was withdrawn under the reader) rolls the receipt back to the buttons and shows the
 //    failed toast.
 // On main every one of these waits the 2 s, so the "within one frame" legs fail there.
 //
-// FIXTURE: its own per-run accounts (a waiting request to the signed-in account from each), purged in a `finally`.
+// FIXTURE: its own per-run accounts (a waiting request, or an ask for a spare the signed-in account already offers, from each),
+// purged in a `finally`. The spare legs only READ the signed-in account's collection (and skip with a note when it offers
+// fewer than three spare cards); the one write on that account is a per-user FRIEND_LINKS_ENABLED override, removed in the `finally`.
 // Writes only those rows, through the dev server's database: local-dev or a scratch branch, never staging or production.
 //   PROBE_BASE=http://localhost:3611 E2E_AUDIT_USER_EMAIL=...+clerk_test@... pnpm probe:social-optimistic
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -49,6 +53,8 @@ if (!branch || branch === PRODUCTION_BRANCH || branch === STAGING_BRANCH) {
 }
 const { requestOnSignUpIn } = await import("../src/lib/social/friend-requests");
 const { purgeAccount } = await import("../src/lib/account/purge");
+const { ensureProfile, befriendIn } = await import("../src/lib/social/friends");
+const { loadOwnOffered } = await import("../src/lib/social/spares");
 
 const run = Date.now().toString(36);
 const created: string[] = [];
@@ -59,6 +65,19 @@ async function seedRequest(ownerId: string, name: string) {
   await db.transaction((tx) => requestOnSignUpIn(tx, ownerId, id, name));
   return { id, name };
 }
+
+/** A friend who has asked the signed-in account (the holder) for a spare of `card`: an open ask over a standing friendship. */
+async function seedSpareAsk(holderId: string, name: string, card: string) {
+  const id = `probe-so-${name.toLowerCase()}-${run}-${created.length}`;
+  created.push(id);
+  await ensureProfile(id, name);
+  await db.transaction((tx) => befriendIn(tx, holderId, id));
+  const { rows } = await db.execute<{ id: string }>(sql`insert into spare_requests (asker_user_id, holder_user_id, oracle_id)
+    values (${id}, ${holderId}, ${card}) returning id`);
+  return { id, name, requestId: rows[0].id };
+}
+const askRowFor = (page: Page, name: string) => page.locator('[data-testid="waiting-row"][data-kind="spare-request"]', { hasText: name });
+const askReceiptFor = (page: Page, name: string) => page.locator('[data-testid="waiting-receipt"]:not([data-kind="friend-request"])', { hasText: name });
 
 async function signIn(page: Page) {
   await setupClerkTestingToken({ page });
@@ -140,6 +159,7 @@ try {
       if (await rowFor(page, acc.name).waitFor({ timeout: 8_000 }).then(() => true, () => false)) break;
     }
     await rowFor(page, acc.name).waitFor({ timeout: 5_000 });
+    await page.waitForTimeout(1500); // hydration: a press before it is lost
     const hold = await holdActions(page);
 
     // Accept: the receipt shows inside FAST_MS while the action is still held.
@@ -176,6 +196,36 @@ try {
     });
     check(w.name, "the refusal rolls the receipt back to the buttons", await rowFor(page, ref.name).isVisible() && !(await receiptFor(page, ref.name).isVisible()));
     check(w.name, "the refusal shows the failed toast", await page.locator('[role="alert"]').first().isVisible());
+
+    // Spare Yes / No (a holder answering an ask): the receipt at the press while the action is held; a refusal rolls it back.
+    // The holder must already offer the card (read only: this probe never writes the signed-in account's collection).
+    const { rows: held } = await db.execute<{ oracle_id: string }>(sql`select distinct oracle_id from collection_items where user_id = ${userId} and quantity >= 2 limit 400`);
+    const offeredMap = await loadOwnOffered(userId, held.map((h) => h.oracle_id));
+    const cardRows = [...offeredMap.keys()].slice(0, 3).map((oracle_id) => ({ oracle_id }));
+    if (cardRows.length < 3) { console.log(`SKIP [${w.name}] spare Yes/No: the signed-in account offers ${cardRows.length} spare cards, 3 needed`); await context.close(); continue; }
+    const yes = await seedSpareAsk(userId, `Yes${w.name}`, cardRows[0].oracle_id);
+    const no = await seedSpareAsk(userId, `No${w.name}`, cardRows[1].oracle_id);
+    const gone = await seedSpareAsk(userId, `Gone${w.name}`, cardRows[2].oracle_id);
+    await page.goto(`${BASE}/friends`, { waitUntil: "domcontentloaded" });
+    await askRowFor(page, yes.name).waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(1500); // hydration
+    t = Date.now();
+    await askRowFor(page, yes.name).getByTestId("spare-yes").click();
+    await askReceiptFor(page, yes.name).waitFor({ timeout: FAST_MS + 1500 }).catch(() => {});
+    took = Date.now() - t;
+    check(w.name, "spare Yes draws the receipt at the press, server still held", took < FAST_MS, `${took} ms`);
+    await page.waitForTimeout(5000); // the held Yes lands; the section answers one at a time
+    t = Date.now();
+    await askRowFor(page, no.name).getByTestId("spare-no").click();
+    await askReceiptFor(page, no.name).waitFor({ timeout: FAST_MS + 1500 }).catch(() => {});
+    took = Date.now() - t;
+    check(w.name, "spare No draws the receipt at the press, server still held", took < FAST_MS, `${took} ms`);
+    await db.execute(sql`update spare_requests set status = 'withdrawn' where id = ${gone.requestId}`);
+    await askRowFor(page, gone.name).getByTestId("spare-yes").click();
+    await askReceiptFor(page, gone.name).waitFor({ timeout: FAST_MS + 1500 }).catch(() => {});
+    check(w.name, "a refused spare Yes still draws the receipt at the press", await askReceiptFor(page, gone.name).isVisible());
+    await askRowFor(page, gone.name).waitFor({ timeout: 30_000 }).catch(() => {});
+    check(w.name, "the refusal rolls the spare receipt back to the buttons", await askRowFor(page, gone.name).isVisible() && !(await askReceiptFor(page, gone.name).isVisible()));
     await context.close();
   }
 } finally {
