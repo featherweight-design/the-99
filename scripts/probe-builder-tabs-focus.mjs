@@ -1,8 +1,8 @@
-// Keyboard focus brings the phone's pinned deck-tabs bar back (walkthrough close-out D18), at 390x844 and 1300x900.
+// The deck tabs bar stays stuck to the top while the page scrolls, at 390x844 and 1300x900 (Hugh, 2026-12-05).
 //
-// WHY A BROWSER. On a phone the bar slides away while the reader scrolls down (`data-scrolled-away`); a keyboard user who
-// then Tabs into it must not be focused on a control that sits off screen. That is focus plus scroll plus a transform,
-// none of which jsdom has.
+// WHY A BROWSER. The bar used to slide away on a scroll down on a phone (walkthrough 8.1). Before it stuck it drew over the
+// header chips, once stuck it left an empty band under the status bar, and a few px of scroll up brought it back. Sticky
+// position, a transform and a real wheel scroll are none of them in jsdom. Fails with the hide-on-scroll restored.
 //
 // IT WRITES: only the sign-in's About-gate clear (`user_prefs.about_version_seen`, raised never lowered); it reads a deck page. Point it at `local-dev`, never production.
 //
@@ -122,28 +122,40 @@ async function run() {
         const bar = page.locator("[data-deck-tabs-bar]").first();
         await bar.waitFor({ state: "attached", timeout: 20_000 }).catch(() => {});
         if ((await bar.count()) === 0) continue;
-        // Scroll down in steps until the bar steps away (phone) or the page runs out.
-        let away = false;
-        // Past the bar's own place in the page, where it is stuck to the top: only there does "away" take it off screen.
-        for (let i = 0; i < 24; i++) {
-          await page.mouse.wheel(0, 420);
-          await page.waitForTimeout(120);
-          away = (await bar.getAttribute("data-scrolled-away")) !== null;
-          if (away && (await bar.evaluate((el) => el.getBoundingClientRect().bottom)) <= 4) break;
-          if (i > 3 && !away) break;
+        // The bar is never hidden, at either width: after every wheel step down it carries no transform, and once the page has
+        // scrolled past its own place it sits at the top (under the returned header's room, `--header-offset`) with no gap.
+        const state = () =>
+          bar.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const offset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-offset")) || 0;
+            return { top: Math.round(r.top), bottom: Math.round(r.bottom), offset, transform: getComputedStyle(el).transform, hidden: el.hasAttribute("data-scrolled-away") };
+          });
+        // Where the bar sits in the page before anything scrolls: it is stuck only once the page has passed that.
+        const barY = await bar.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+        let scrolled = false;
+        let bad = "";
+        for (let i = 0; i < 30; i++) {
+          await page.mouse.wheel(0, 260);
+          await page.waitForTimeout(450);
+          const st = await state();
+          const y = await page.evaluate(() => window.scrollY);
+          // Never translated or hidden, stuck or not: the old hide drew the unstuck bar up over the header's content.
+          if (st.transform !== "none" || st.hidden) bad = `step ${i} at ${y}px: ${JSON.stringify(st)}`;
+          else if (y > barY + 40) {
+            scrolled = true;
+            if (st.bottom <= 4 || st.top > st.offset + 1) bad = `step ${i} at ${y}px: ${JSON.stringify(st)}`;
+          }
+          if (bad || (scrolled && y > barY + 900)) break;
         }
-        if (label === 1300) {
-          // The hook runs at every width; `md:translate-y-0` is what keeps the desktop bar on screen.
-          const y = await bar.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-          report(`${label}px · the desktop bar stays pinned after scrolling down`, y > 4, `bar bottom at ${y}px`);
-          done = true;
-          break;
+        if (!scrolled) continue;
+        report(`${label}px · scrolling down keeps the bar stuck to the top, never translated or hidden`, !bad, bad || "stuck at every step");
+        // A slight scroll up and down must not move it either (the old 6px slack flipped it on a thumb's jitter).
+        for (const dy of [-10, 14, -8, 12]) {
+          await page.mouse.wheel(0, dy);
+          await page.waitForTimeout(250);
         }
-        if (!away) continue;
-        await page.waitForTimeout(450);
-        const top = async () => bar.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-        const hiddenBottom = await top();
-        report(`${label}px · scrolling down slides the bar away`, hiddenBottom <= 4, `bar bottom at ${hiddenBottom}px`);
+        const jitter = await state();
+        report(`${label}px · a few px of scroll up or down leaves the bar in place`, jitter.transform === "none" && jitter.bottom > 4 && jitter.top <= jitter.offset + 1, JSON.stringify(jitter));
         // Tab until focus lands in the bar, as a keyboard user reaches it.
         await page.evaluate(() => { document.activeElement?.blur?.(); window.getSelection()?.removeAllRanges(); });
         let inBar = false;
@@ -152,14 +164,13 @@ async function run() {
           inBar = await bar.evaluate((el) => el.contains(document.activeElement));
         }
         await page.waitForTimeout(400);
-        const shown = (await bar.getAttribute("data-scrolled-away")) === null;
-        const bottom = await top();
+        const focused = await state();
         report(`${label}px · focus reached a control in the bar`, inBar, inBar ? "focused" : "never reached");
-        report(`${label}px · focus brings the bar back`, inBar && shown && bottom > 4, `scrolled-away ${shown ? "cleared" : "still set"}, bar bottom at ${bottom}px`);
+        report(`${label}px · the focused bar is on screen`, inBar && focused.bottom > 4, `bar bottom at ${focused.bottom}px`);
         done = true;
         break;
       }
-      report(`${label}px · a deck with the tabs bar`, done, done ? "walked" : "none of the first 6 decks slid its bar away");
+      report(`${label}px · a deck with the tabs bar`, done, done ? "walked" : "none of the first 6 decks scrolled far enough");
       await ctx.close();
     }
   } finally {

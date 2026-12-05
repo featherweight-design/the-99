@@ -4,8 +4,8 @@
 // (a copy of the template with two committed versions), deleted in a `finally`:
 //   8.1  The tab bar pins under the phone header (`--header-offset`) and at the top on desktop. The
 //        All / Shopping / Stats / Notes switch lives in the bar at all times (R4 D1; right end of the tab row on
-//        desktop, its own row on phone) and its presses drive the deck's filter. On a phone the bar slides
-//        away on a scroll down past 120px and returns on a scroll up; desktop never hides it.
+//        desktop, its own row on phone) and its presses drive the deck's filter. The bar never hides at either width
+//        (Hugh, 2026-12-05); on a phone the Add a card dock steps away on a scroll down and returns on a scroll up.
 //   8.9  Versions: a List / Card toggle on an opened version; Card draws read-only tiles in bordered In and Out
 //        boxes, List draws the rows again; the quick-add dock is not drawn on the tab.
 //
@@ -120,7 +120,7 @@ const bar = (page) =>
     const tl = el.querySelector('[role="tablist"]').getBoundingClientRect();
     const pin = [...el.querySelectorAll("[data-pinned-toolbar-group]")].map((g) => g.getBoundingClientRect()).find((r) => r.width > 0) ?? null;
     return {
-      top: Math.round(r.top), bottom: Math.round(r.bottom), away: el.hasAttribute("data-scrolled-away"),
+      top: Math.round(r.top), bottom: Math.round(r.bottom), hiddenAway: el.hasAttribute("data-scrolled-away") || getComputedStyle(el).transform !== "none",
       pinned: pin !== null, pinTop: pin ? Math.round(pin.top) : null, pinLeft: pin ? Math.round(pin.left) : null,
       tabsTop: Math.round(tl.top), tabsRight: Math.round(tl.right),
       offset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-offset")) || 0,
@@ -166,9 +166,9 @@ try {
     const barY = await page.evaluate(() => document.querySelector("[data-deck-tabs-bar]").getBoundingClientRect().top + window.scrollY);
     await scrollTo(page, barY + 500);
     const down = await bar(page);
-    check(w.name, "scrolled down the list: the switch is still in the bar", down?.pinned === true || (w.phone && down?.away === true), JSON.stringify(down));
+    check(w.name, "scrolled down the list: the switch is still in the bar", down?.pinned === true, JSON.stringify(down));
     if (w.phone) {
-      check(w.name, "phone: a scroll down past 120px slides the bar away", down.away && down.bottom <= 1, JSON.stringify(down));
+      check(w.name, "phone: a scroll down leaves the bar stuck under the header offset, not slid away", !down.hiddenAway && down.top === down.offset && down.bottom > 4, JSON.stringify(down));
       const dockDown = await dock(page);
       check(w.name, "phone: a scroll down also steps the Add a card dock behind the app tab bar", dockDown !== null && dockDown.top >= dockDown.vh - 80, JSON.stringify(dockDown));
       check(w.name, "phone: the foot clearance drops to 0 with the dock away", dockDown !== null && dockDown.foot === 0, JSON.stringify(dockDown));
@@ -177,7 +177,7 @@ try {
       const dockUp = await dock(page);
       check(w.name, "phone: a scroll up brings the dock back above the app tab bar", dockUp !== null && dockUp.top < dockUp.vh - 80 && dockUp.foot > 0, JSON.stringify(dockUp));
       const up = await bar(page);
-      check(w.name, "phone: a scroll up brings it back, pinned under the header offset", !up.away && up.top === up.offset, JSON.stringify(up));
+      check(w.name, "phone: after a scroll up the bar is still pinned under the header offset", !up.hiddenAway && up.top === up.offset, JSON.stringify(up));
       check(w.name, "phone: the switch is its own row below the tab row", up.pinned && up.pinTop > up.tabsTop, JSON.stringify(up));
     } else {
       check(w.name, "desktop: the bar stays pinned at the top and never slides away", down.top === 0, JSON.stringify(down));
