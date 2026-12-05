@@ -109,7 +109,12 @@ try {
     if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/choose-first-loader-${vp.label}.png` });
     report(`${vp.label} the loading screen is up within ${FRAMES_MS}ms of the press`, lag !== null && lag <= FRAMES_MS, `lag ${lag}ms, held ${held}`);
     report(`${vp.label} it draws before the server answers (still on For you, no form yet)`, seen.overlay && seen.path === "/commanders" && !seen.form, JSON.stringify({ overlay: seen.overlay, path: seen.path, form: seen.form }));
-    report(`${vp.label} the strip stays on screen above it`, await tab.isVisible());
+    const tabHit = await tab.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(top) && el.contains(top);
+    });
+    report(`${vp.label} the strip stays above it (the tab is the topmost thing at its own centre)`, tabHit);
 
     await onPage(page, "textarea").waitFor({ timeout: HOLD_MS + 30_000 });
     await page.waitForTimeout(800);
