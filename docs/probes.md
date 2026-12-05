@@ -600,6 +600,14 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   ✕; a Traded row three days on folds to a 44px line (cards on desktop only) and keeps Update collection ›; both presses open
   the confirm; a confirmed row says the collection is updated and carries ✕, folded or not. Mutation: edit the `TRADE_FOLD_DAYS` constant
   to 30 (the fold checks fail) or drop the update press from `rowText`'s traded case (the Update checks fail).
+- `pnpm probe:trade-one-sided` proves the one-sided trade confirm on the friend page's Trades box (plan `2026-12-05-trade-confirm-one-sided`,
+  PR 2; handoff `addendum-one-sided-confirm` D1 to D3, F1), one width per run (`PROBE_WIDTH=phone|desktop`). Same SCRATCH fixture and env
+  as `probe:trade-rows` (`assertScratchBranch`, migration 0293 applied) but with `TRADE_A` (the seed's `TRADE_YOU_MARKED`) and
+  `TRADE_ACCEPTED`; it rewrites their mark and confirm stamps itself, so no reseed between widths. Checks: the first Mark traded on an
+  Accepted row opens the confirm and writes one side only; a marked, unconfirmed row is full with Update collection and no ✕; three days
+  after the reader's own mark it folds to a 44px line and keeps Update collection ›, whose press opens the confirm; a confirmed marked
+  row waits on the friend (Open only, never folds); nothing overflows. Mutation: restore `trade-rows.tsx` from `main` (the
+  mark, the Update and the fold checks fail).
 - `pnpm probe:trade-history` proves Request history's Trades tab (plan `2026-12-04-trade-confirm`, PR 4; handoff `addendum-trade-confirm`
   C11) on `/friends/requests`, one width per run (`PROBE_WIDTH=phone|desktop`). Same SCRATCH fixture and env as `probe:trade-rows`
   (`assertScratchBranch`); it also copies `TRADE_A` into thirty extra trade rows for the paging leg and deletes them in a `finally`.

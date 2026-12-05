@@ -396,7 +396,16 @@ export function TradeBox(props: TradeBoxProps) {
       );
       break;
     case "youMarked":
-      foot = <p className={`${LINE} py-[10px]`}><PersonText text={t.youMarked(friend)} /></p>;
+      // D4: not confirmed, Update collection above the line; confirmed, the line alone. Rescind stays until both have marked (ruling 1).
+      foot = (
+        <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-nowrap items-center gap-[10px]">
+            {!props.confirmed && props.onUpdate ? <PrimaryButton data-testid="trade-update" disabled={held} onClick={props.onUpdate} className={`${ACTION_SIZE} font-medium`}>{t.confirm.update}</PrimaryButton> : null}
+            <GhostButton data-testid="trade-rescind" disabled={held} aria-busy={busy === "rescind" || undefined} onClick={props.onRescind} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
+          </div>
+          <p className={LINE}><PersonText text={t.youMarked(friend, Boolean(props.confirmed))} /></p>
+        </div>
+      );
       break;
     case "traded":
       foot = (

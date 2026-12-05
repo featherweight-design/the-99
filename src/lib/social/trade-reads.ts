@@ -62,6 +62,8 @@ export type TradeView = {
   previousAt: Date | null;
   /** Both marks are in: the later one, the trade's day. */
   tradedAt: Date | null;
+  /** The reader's own mark, set on an Accepted or Traded trade they marked: the day on their confirm. */
+  markedAt: Date | null;
   /** The reader has written their side of a Traded trade into their collection (trade confirm). */
   confirmed: boolean;
   /** The first offer, the trade's whole clock (D6). */
@@ -250,6 +252,7 @@ export async function loadTrade(
     tradedAt: status === "traded" && facts.proposerMarkedAt && facts.recipientMarkedAt
       ? new Date(Math.max(facts.proposerMarkedAt.getTime(), facts.recipientMarkedAt.getTime()))
       : null,
+    markedAt: viewerId === facts.proposerUserId ? facts.proposerMarkedAt : facts.recipientMarkedAt,
     confirmed: confirmedBy(facts, viewerId),
     createdAt: facts.createdAt,
     daysLeft: tradeDaysLeft(facts.createdAt, now),
@@ -450,7 +453,7 @@ export function tradesWaitingQuery(viewerId: string): SQL {
     from ${trades} wtr
     join ${friendLinks} wfl on wfl.user_id = ${viewerId} and wfl.friend_user_id = ${otherParty("wtr", viewerId)}
     join ${socialProfiles} wfp on wfp.user_id = wfl.friend_user_id
-    where ${isParty("wtr", viewerId)} and wtr.status in ('open', 'accepted')`;
+    where ${isParty("wtr", viewerId)} and wtr.status in ('open', 'accepted', 'traded')`;
 }
 
 /** The friends (by public id) a trade waits on the reader with: the strip's Spares dot (PR 6). Gone is not read. */

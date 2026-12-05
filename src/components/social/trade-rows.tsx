@@ -57,7 +57,10 @@ export function rowText(r: TradeListRow, now: Date, timeZone?: string): RowText 
     case "themMarked":
       return { kind: k.themMarked(f), ink: "success", title: t.row.themMarked(f), line: t.row.themMarkedLine, press: mark, clear: false };
     case "youMarked":
-      return { kind: k.youMarked, ink: "success", title: t.row.youMarked(f), line: t.row.youMarkedLine(f), press: open(t.row.open), clear: false };
+      // One-sided confirm: confirmed it waits on the friend (D2, Open ›); unconfirmed it waits on the reader (D3, Update collection). No ✕ either way, the trade is still live.
+      return r.confirmed
+        ? { kind: k.youMarked, ink: "success", title: t.row.youMarked(f), line: t.row.youMarkedLine(f), press: open(t.row.open), clear: false }
+        : { kind: k.youMarked, ink: "success", title: t.row.youMarked(f), line: t.row.updateLine, press: { label: t.confirm.update, kind: "update" }, clear: false };
     case "traded":
       // C7/C8: before the reader confirms the row waits on them (Update collection, no ✕); after, the line says it is done and ✕ clears it.
       return r.confirmed
@@ -113,16 +116,16 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
   const toast = useSpareToast();
   const [busy, setBusy] = useState<string | null>(null);
   const confirm = useTradeConfirm();
-  async function write(id: string, act: (id: string) => Promise<{ ok: boolean; completed?: boolean }>) {
+  async function write(id: string, act: (id: string) => Promise<{ ok: boolean }>, opensConfirm = false) {
     if (busy) return;
     setBusy(id);
     try {
       const out = await act(id);
       if (out.ok) {
         router.refresh();
-        // The second mark made it Traded: the marker's confirm opens at once (C1).
+        // Either mark opens the marker's confirm at once (D1): the first mark writes their side without waiting on the friend.
         const row = rows.find((x) => x.id === id);
-        if (out.completed === true && confirm && row) confirm.open({ tradeId: id, friend: row.friend.displayName, day: tradeDay(new Date(), timeZone) });
+        if (opensConfirm && confirm && row) confirm.open({ tradeId: id, friend: row.friend.displayName, day: tradeDay(new Date(), timeZone) });
       }
       else toast.fail();
     } catch (e) {
@@ -133,13 +136,14 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
     }
   }
   const update = (r: TradeListRow) => {
+    // The fold clock's start is the day: Traded's, or the reader's own mark on an accepted trade they marked (D3).
     if (confirm) confirm.open({ tradeId: r.id, friend: r.friend.displayName, day: tradeDay(r.tradedAt ?? r.at, timeZone) });
   };
   return (
     <>
       <ul data-testid="trades" className="m-0 flex list-none flex-col p-0">
         {rows.map((r) => {
-          if (fold && r.row.state === "traded" && tradeFolded(r.tradedAt, now)) {
+          if (fold && (r.row.state === "traded" || r.row.state === "youMarked") && tradeFolded(r.tradedAt, now)) {
             return <FoldedRow key={r.id} r={r} day={tradeDay(r.tradedAt ?? r.at, timeZone)} busy={busy !== null} onClear={() => void write(r.id, clearTradeAction)} onUpdate={confirm ? () => update(r) : null} />;
           }
           const x = rowText(r, now, timeZone);
@@ -171,7 +175,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
                       <button type="button" data-testid="trade-row-open" aria-haspopup="dialog" onClick={(e) => onOpen(r.id, e.currentTarget)}
                         {...personAttrs({ "aria-label": t.sheet.openAria(r.friend.displayName) }, "absolute inset-0 cursor-pointer border-0 bg-transparent p-0")} />
                       <button type="button" data-testid="trade-row-mark" className={FILLED} disabled={busy !== null} aria-busy={busy === r.id || undefined}
-                        onClick={() => void write(r.id, markTradedAction)}>
+                        onClick={() => void write(r.id, markTradedAction, true)}>
                         {x.press.label}
                       </button>
                     </>
@@ -202,7 +206,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
 function FoldedRow({ r, day, busy, onClear, onUpdate }: { r: TradeListRow; day: string; busy: boolean; onClear: () => void; onUpdate: (() => void) | null }) {
   const title = t.row.folded(r.friend.displayName);
   return (
-    <li data-testid="trade-row" data-row-state="traded" data-folded="" className="flex min-h-[44px] items-center gap-[10px] px-[14px] md:gap-[12px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]">
+    <li data-testid="trade-row" data-row-state={r.row.state} data-folded="" className="flex min-h-[44px] items-center gap-[10px] px-[14px] md:gap-[12px] md:px-[16px] [&+&]:[border-top:1px_solid_var(--border)]">
       <span aria-hidden className="flex-none text-[13px] text-[color:var(--fg-muted)]">✓</span>
       <p className="m-0 min-w-0 truncate text-[13.5px] font-medium text-[color:var(--fg)]"><PersonText text={title} /></p>
       <span className="hidden min-w-0 flex-1 truncate text-[12px] text-[color:var(--fg-muted)] md:block">{t.row.pair(cardList(r.theirs), cardList(r.yours))}</span>

@@ -267,10 +267,10 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}
               confirmed={view?.confirmed}
-              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
-              onMark={() => view && void press("mark", () => markTradedAction(view.id), (out) => {
-                if (out.completed !== true || !confirm) return;
-                // The trade is Traded: this sheet gives way to the confirm, as the foot's Update collection does.
+              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? view.markedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
+              onMark={() => view && void press("mark", () => markTradedAction(view.id), () => {
+                if (!confirm) return;
+                // Either mark opens the confirm (D1): this sheet gives way to it, as the foot's Update collection does.
                 const day = tradeDay(new Date(), timeZone);
                 onClose();
                 confirm.open({ tradeId: view.id, friend: name, day });

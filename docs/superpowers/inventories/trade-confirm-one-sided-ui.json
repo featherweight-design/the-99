@@ -1,0 +1,57 @@
+{
+  "feature": "One-sided trade confirm UI (PR 2): a marked, unconfirmed Accepted trade is a full Update collection row, folds three days after the reader's own mark, and waits on the friend once confirmed",
+  "note": "Run on a SCRATCH branch seeded by `scripts/seed-trade-sheet-fixture.mts` with migration 0293 applied. Read-only: nothing is pressed. The seed's marked-by-you trade is unconfirmed.",
+  "out": "contact-sheets/trade-confirm-one-sided-ui",
+  "rows": [
+    {
+      "id": "friend-trades-box",
+      "label": "/friends: the Requests box Trades tab, the reader-marked trade as an Update collection row",
+      "view": "src/components/social/requests-box.tsx",
+      "steps": [
+        {
+          "goto": "/friends",
+          "wait": "[data-testid=\"requests-box\"]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=\"requests-tab-trades\"]"
+        },
+        {
+          "wait": "[data-testid=\"trade-row\"]",
+          "settle": 500
+        }
+      ]
+    },
+    {
+      "id": "request-history",
+      "label": "Request history, Trades tab: the same trade, never folded",
+      "view": "src/components/social/trade-rows.tsx",
+      "steps": [
+        {
+          "goto": "/friends/requests",
+          "wait": "[data-testid=\"rh-tab-trades\"]",
+          "settle": 1500
+        },
+        {
+          "click": "[data-testid=\"rh-tab-trades\"]"
+        },
+        {
+          "wait": "[data-testid=\"rh-trades\"] [data-testid=\"trade-row\"]",
+          "settle": 500
+        }
+      ]
+    }
+  ],
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ]
+}

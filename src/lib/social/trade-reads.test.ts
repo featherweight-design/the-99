@@ -124,7 +124,8 @@ describe("the statements", () => {
   it("reads the strip's waiting facts through the friendship", () => {
     const { q } = render(tradesWaitingQuery("v"));
     expectScoped(q, "wtr", "wfl");
-    expect(q).toContain("wtr.status in ('open', 'accepted')");
+    // Traded counts too: a reader's own unconfirmed Traded row waits on them (one-sided confirm).
+    expect(q).toContain("wtr.status in ('open', 'accepted', 'traded')");
   });
 });
 
@@ -168,6 +169,14 @@ describe("loadTrade", () => {
     expect(view?.friend.publicId).toBe(PF);
     expect(isThirdPartyName(view?.friend.displayName)).toBe(true);
     expect(JSON.stringify(view)).not.toContain('"f"');
+  });
+
+  it("hands the reader's own mark time as markedAt and no tradedAt while the friend has not marked", async () => {
+    exec.mockResolvedValueOnce(rows([head({ status: "accepted", proposer_user_id: "v", recipient_user_id: "f", proposer_marked_at: "2026-11-25T08:00:00Z" })]));
+    exec.mockResolvedValueOnce(rows([{ round: 1, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: null }]));
+    const view = await loadTrade("v", T, "manapool", NOW);
+    expect(view?.markedAt?.toISOString()).toBe("2026-11-25T08:00:00.000Z");
+    expect(view?.tradedAt).toBeNull();
   });
 
   it("marks the cards no longer spare, each as its receiver sees it, and holds Yes", async () => {

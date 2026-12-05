@@ -2,7 +2,7 @@
 // The trade confirm (handoff `design_handoff_the99_friend_trades/addendum-trade-confirm`, C1 to C6, C10): the sheet that
 // writes the reader's side of a Traded trade into their collection, and the receipt toast that follows. One host mounts
 // under `TradeSheetHost`; a press anywhere under it (the Traded sheet's foot, the Mark
-// traded press that just made the trade Traded) opens it with `useTradeConfirm().open`.
+// traded press, the first mark as much as the second) opens it with `useTradeConfirm().open`.
 //
 // The sheet lists what Confirm would write (`previewConfirmAction`: the plan the write starts from; a card the write
 // later refuses, as a deck would be left short, is named on the receipt). Escape, the ✕, Not
