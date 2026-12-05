@@ -12,7 +12,7 @@ import { readSwapPartners } from "../precons/upgrade/swap-partners";
 import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
 import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
-import { creatureTypesNamed, isOfTypes } from "./note-themes";
+import { creatureTypesNamed, isOfTypes, THEME_HOLD_MAX } from "./note-themes";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
@@ -79,20 +79,20 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   // "Before" is the free fill as placed; a pick below it is not offered, as Upgrade's.
   const bracketBefore = await bracketOf(list, []);
   if (bracketBefore !== null && bracket < bracketBefore) return { ok: false, reason: "notOffered" };
-  // A creature type the note's own typed words name: a catalog lookup, no model call. Those cards are never cut and the pool carries cards of the type.
-  const themeTypes = creatureTypesNamed(rawWords);
-  const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env), themeTypes);
-  // A pool-less run would pay for calls that can only come back empty.
-  if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
-
   // A tag the catalog no longer resolves (or a banned card) degrades to plain words; a blank box is no direction at all.
   const resolved = rawWords.trim() === "" ? null : await resolveTaggedText(rawWords, { commanderLegalOnly: true });
   if (resolved && wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { ok: false, reason: "notOffered" };
   // One value per side, trimmed alike: the prompt gets the names, the row keeps the tags for a retry to re-show.
   const direction = resolved && resolved.text.trim() !== "" ? { text: resolved.text.trim(), body: resolved.body.trim() } : null;
 
+  // A creature type the note's own typed words name: a catalog lookup, no model call. Those cards are never cut and the pool carries cards of the type.
+  const themeTypes = direction ? creatureTypesNamed(rawWords) : [];
+  const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env), themeTypes);
+  // A pool-less run would pay for calls that can only come back empty.
+  if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
+
   // The theme's deck cards are held like kept ones (never cut) for this run; the stored `kept` stays the player's own picks.
-  const themed = direction ? deck.lines.filter((l) => !l.isCommander && isOfTypes(l, themeTypes)).map((l) => l.oracleId) : [];
+  const themed = direction ? deck.lines.filter((l) => !l.isCommander && isOfTypes(l, themeTypes)).map((l) => l.oracleId).slice(0, THEME_HOLD_MAX) : [];
   const held = new Set([...kept, ...themed]);
   const keptNames = deck.lines.filter((l) => held.has(l.oracleId)).map((l) => l.name);
   const input: UpgradeInput = {
@@ -100,7 +100,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
     strategy: { label: pick.label, blurb: pick.blurb, backingNames: pick.backing.map((b) => b.name) },
     otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracketBefore, bracketTarget: bracket, keptNames, budgetCents,
-    direction: direction?.text ?? null, themeTypes: direction ? themeTypes : [],
+    direction: direction?.text ?? null, themeTypes,
   };
   const prompt = buildUpgradePrompt(input);
   if (Math.ceil((prompt.system.length + prompt.user.length) / 3) > UPGRADE_INPUT_CEILING_TOKENS) return { ok: false, reason: "tooBig" };

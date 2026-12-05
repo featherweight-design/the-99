@@ -1,7 +1,7 @@
 import { and, arrayContained, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { cards, commanderSupportCards, preconCards, precons } from "../../../db/schema";
+import { cards, collectionItems, commanderSupportCards, preconCards, precons } from "../../../db/schema";
 import { cheapestNow, loadPrices } from "../../decks/price-query";
 import type { Store } from "../../stores/rows";
 import { loadSupportMeta } from "../../edhrec/support-read";
@@ -132,9 +132,9 @@ export async function readGameChangers(commanderIds: string[], deckIds: string[]
  * (guided build: a theme the player's note names). `types` are catalog names from `note-themes.ts`, matched as whole words in
  * the front face's subtypes; a Changeling is every type and is skipped here (its rows come through the support list). Ranked by the
  * commander's own inclusion, then name; the price cap and `THEME_BLOCK_MAX` apply in `poolForPrompt`, and a card the pool already
- * holds is skipped. At most `THEME_READ_MAX` rows are read.
+ * holds is skipped. `ownedBy` restricts to that player's collection. At most `THEME_READ_MAX` rows are read.
  */
-export async function readThemeCards(commanderIds: string[], deckIds: string[], identity: string[], types: readonly string[], noGameChangers: boolean, have: readonly PoolRow[]): Promise<PoolRow[]> {
+export async function readThemeCards(commanderIds: string[], deckIds: string[], identity: string[], types: readonly string[], noGameChangers: boolean, have: readonly PoolRow[], ownedBy: string | null = null): Promise<PoolRow[]> {
   if (types.length === 0) return [];
   const escape = (t: string) => t.replace(/[^A-Za-z' -]/g, "");
   const named = sql.join(types.map((t) => sql`split_part(${cards.typeLine}, ' // ', 1) ~ ${`—.*\\y${escape(t)}\\y`}`), sql` or `);
@@ -147,6 +147,8 @@ export async function readThemeCards(commanderIds: string[], deckIds: string[], 
       eq(cards.commanderLegal, true), sql`split_part(${cards.typeLine}, ' // ', 1) ~ '^[^—]*(Creature|Kindred)'`, sql`(${named})`,
       identity.length > 0 ? arrayContained(cards.colorIdentity, identity) : sql`${cards.colorIdentity} = '{}'`,
       notInArray(cards.oracleId, deckIds), noGameChangers ? sql`${cards.gameChanger} is not true` : undefined,
+      // Owned mode: only cards the player owns, in SQL, so the row cap below never spends its slots on cards they cannot use.
+      ownedBy ? inArray(cards.oracleId, db.select({ id: collectionItems.oracleId }).from(collectionItems).where(eq(collectionItems.userId, ownedBy))) : undefined,
     ))
     .groupBy(cards.oracleId)
     .orderBy(sql`max(${commanderSupportCards.inclusion}) desc nulls last`, cards.name)

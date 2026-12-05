@@ -139,7 +139,7 @@ function head(i: UpgradeInput): string {
   const budget = i.budgetCents != null ? `\nBUDGET: the added cards may cost ${money(i.budgetCents)} in all, by the prices shown in the pool.` : "";
   const dir = directionOf(i);
   const themes = themesOf(i);
-  const named = themes.length ? `\nNAMED THEME: ${themes.join(", ")} creatures. Cards marked THEME in the pool are of it; the deck cards of it are listed as kept.` : "";
+  const named = themes.length ? `\nNAMED THEME: ${themes.join(", ")} creatures. Cards marked THEME in the pool are of it; the deck cards of it that are listed as kept are never cut, and any other card of it is a poor cut.` : "";
   const direction = dir ? `\n\n${playerText("WHAT THE PLAYER WANTS, in their own words", dir, READ_WORDS_MAX_CHARS)}${named}` : "";
   return `Deck: ${i.deckName}. Cards in list: ${i.deck.reduce((n, d) => n + d.qty, 0)}.${bracket}${swap}${keep}${budget}
 

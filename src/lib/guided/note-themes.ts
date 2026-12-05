@@ -14,6 +14,15 @@ import { CREATURE_TYPES } from "../strategy/creature-types.generated";
 /** Types a note can name at most: more than two would crowd the pool's theme block. */
 export const NOTE_TYPES_MAX = 2;
 
+/** The deck's own cards of a named type held as never-cut: at most this many, so a deck full of the type still has cuts to make. */
+export const THEME_HOLD_MAX = 25;
+
+/** A word before a type that turns it down ("no humans"). */
+const NEGATORS = ["no", "not", "without", "avoid", "never", "less", "fewer", "except"];
+/** Types that are also everyday words: named only when the note says it means a deck of them. */
+const EVERYDAY = new Set(["Wall", "Spirit", "Mount", "Pest", "Shade", "Army", "Construct", "Illusion", "Nightmare", "Plant", "Rogue", "Horror", "Advisor", "Scout", "Assassin", "Archer", "Pilot", "Citizen"]);
+const DECK_WORDS = [" deck ", " tribal ", " typal ", " tribe ", " theme ", " themed ", " creatures "];
+
 const typedWords = (note: string): string => {
   const typed = parseBody(note).map((s) => (s.kind === "text" ? s.text : " ")).join("");
   return ` ${typed.toLowerCase().replace(/[^a-z0-9'-]+/g, " ").replace(/\s+/g, " ").trim()} `;
@@ -25,9 +34,10 @@ export function creatureTypesNamed(note: string | null | undefined): string[] {
   const hay = typedWords(note);
   const hits: { type: string; at: number }[] = [];
   for (const type of CREATURE_TYPES) {
+    if (EVERYDAY.has(type) && !DECK_WORDS.some((w) => hay.includes(w))) continue;
     const at = [type, creatureTypePlural(type)]
       .map((form) => hay.indexOf(` ${form.toLowerCase()} `))
-      .filter((i) => i >= 0);
+      .filter((i) => i >= 0 && !NEGATORS.some((n) => hay.slice(0, i + 1).endsWith(` ${n} `)));
     if (at.length > 0) hits.push({ type, at: Math.min(...at) });
   }
   return hits.sort((a, b) => a.at - b.at || a.type.localeCompare(b.type)).slice(0, NOTE_TYPES_MAX).map((h) => h.type);

@@ -19,6 +19,14 @@ describe("creatureTypesNamed", () => {
     expect(creatureTypesNamed(`like ${formatTag(ID, "Cat Burglar")} please`)).toEqual([]);
     expect(creatureTypesNamed(`more like ${formatTag(ID, "Shark Typhoon")} but with cats`)).toEqual(["Cat"]);
   });
+  it("skips a type the note turns down", () => {
+    expect(creatureTypesNamed("no sharks, more elves")).toEqual(["Elf"]);
+    expect(creatureTypesNamed("without dragons")).toEqual([]);
+  });
+  it("names an everyday-word type only when the note says it means a deck of them", () => {
+    expect(creatureTypesNamed("a wall of removal")).toEqual([]);
+    expect(creatureTypesNamed("a wall deck")).toEqual(["Wall"]);
+  });
   it("finds nothing in a note with no type, a blank one, or a partial word", () => {
     expect(creatureTypesNamed("lots of card draw and ramp")).toEqual([]);
     expect(creatureTypesNamed("")).toEqual([]);

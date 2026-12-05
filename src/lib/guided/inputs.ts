@@ -87,7 +87,7 @@ export async function loadGuidedPool(userId: string, deckId: string, deck: Guide
   // (legal, in the commander's colors, not in the deck) join. Both pass through the same owned-mode spare-copy filter below.
   if (themeTypes.length > 0) {
     rows = rows.map((r) => (isOfTypes(r, themeTypes) ? { ...r, theme: true } : r));
-    rows.push(...(await readThemeCards(deck.commanderIds, [...deckIds], identity, themeTypes, bracket < 3, rows)));
+    rows.push(...(await readThemeCards(deck.commanderIds, [...deckIds], identity, themeTypes, bracket < 3, rows, mode === "owned" ? userId : null)));
   }
   if (mode === "owned") {
     // Only SPARE copies: the availability read lists owned cards alone, and `free` leaves out copies another

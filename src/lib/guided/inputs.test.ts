@@ -54,10 +54,10 @@ describe("loadGuidedPool", () => {
     m.availability.mockResolvedValue(new Map([["spare", { owned: 1, free: 1, soft: 0 }], ["catalog-spare", { owned: 1, free: 1, soft: 0 }], ["catalog-taken", { owned: 1, free: 0, soft: 0 }]]));
     const owned = await loadGuidedPool("u", "deck-1", deck, 2, "owned", "manapool", ["Shark"]);
     expect(ids(owned.pool)).toEqual(["spare", "catalog-spare"]);
-    expect(m.readTheme).toHaveBeenCalledWith(["cmd"], [], [], ["Shark"], true, expect.any(Array));
+    expect(m.readTheme).toHaveBeenCalledWith(["cmd"], [], [], ["Shark"], true, expect.any(Array), "u");
     const cap = await loadGuidedPool("u", "deck-1", deck, 3, "cap", "manapool", ["Shark"]);
     expect(ids(cap.pool)).toEqual(["spare", "taken", "catalog-spare", "catalog-taken"]);
-    expect(m.readTheme).toHaveBeenLastCalledWith(["cmd"], [], [], ["Shark"], false, expect.any(Array));
+    expect(m.readTheme).toHaveBeenLastCalledWith(["cmd"], [], [], ["Shark"], false, expect.any(Array), null);
   });
 
   it("no named theme reads no theme cards", async () => {
