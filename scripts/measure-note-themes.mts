@@ -2,8 +2,8 @@
  * Note to themes, measured (guided build PR 3, MEASURE ONLY): would a small model turning a long player note into creature
  * types beat the shipped lookup (`creatureTypesNamed`, PR 2) on fuzzy notes ("sea creatures", "things from the deep")?
  *
- * Nothing here ships. The script reads no database and writes nothing: its notes are the fixture below (SYNTHETIC unless
- * `--notes-file` supplies real ones), so no production or staging row is touched. The cap is enforced in code: before every
+ * Nothing here ships. The script reads no database and writes nothing: its notes are the fixtures below (SYNTHETIC ones plus
+ * one labelled real gist; `--notes-file` supplies others), so no production or staging row is touched. The cap is enforced in code: before every
  * call, spend so far plus that call's worst case must stay under `--max-usd` (default 3), else the script stops.
  *
  * DRY RUN BY DEFAULT: builds every prompt, prints token estimates and the projected cost, calls nothing.
