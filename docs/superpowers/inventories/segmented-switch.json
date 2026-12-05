@@ -11,7 +11,7 @@
       "steps": [
         { "goto": "/decks/${SWITCH_DECK}", "wait": "[role=radiogroup]", "settle": 2500 },
         { "clickRole": "radio", "name": "By type", "settle": 400 },
-        { "scrollTo": "[role=tablist][data-toolbar-group]", "settle": 500 }
+        { "scrollTo": "[role=tablist][data-pinned-toolbar-group]", "settle": 500 }
       ]
     },
     {
@@ -29,9 +29,9 @@
       "label": "/decks/[id]: Stats chosen in the bar",
       "view": "src/components/decks/group-toggle.tsx",
       "steps": [
-        { "goto": "/decks/${SWITCH_DECK}", "wait": "[role=tablist][data-toolbar-group]", "settle": 2500 },
+        { "goto": "/decks/${SWITCH_DECK}", "wait": "[role=tablist][data-pinned-toolbar-group]", "settle": 2500 },
         { "clickRole": "tab", "name": "Show the deck as stats", "settle": 800 },
-        { "scrollTo": "[role=tablist][data-toolbar-group]", "settle": 500 }
+        { "scrollTo": "[role=tablist][data-pinned-toolbar-group]", "settle": 500 }
       ]
     }
   ]

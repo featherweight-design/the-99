@@ -15,10 +15,8 @@ const provenance: ProvenanceForm = { behind: false, when: "Monday" };
 const summary: PriceSummary = { totalCents: 1240, pricedCopies: 6, totalCopies: 8 };
 
 const props = {
-  allCount: 42,
   shoppingCount: 8,
   grouping: "type" as const,
-  onFilterChange: () => {},
   onGroupingChange: () => {},
   view: "list" as const,
   onViewChange: () => {},
@@ -119,7 +117,6 @@ describe("GroupToggle denominator", () => {
       />,
     );
 
-    expect(screen.getByRole("tab", { name: `Shopping ${count}` })).toBeInTheDocument();
     expect(
       screen.getByText(priceCopy.strip.pricedClause(1, count)),
     ).toBeInTheDocument();
@@ -200,19 +197,6 @@ describe("GroupToggle's auto cluster at zero", () => {
   });
 });
 
-// Small items 2 (`Draft-Note-Phone`, 2026-10-27): the toolbar's draft note stays off the phone. The
-// list's caption, directly under the toolbar, already says it there, and the phone's three toolbar rows
-// are full. Pinned so the question is not asked again.
-describe("GroupToggle's draft note on a phone", () => {
-  it("is desktop only: hidden below md, inline from it", () => {
-    render(<GroupToggle {...props} filter="all" draftNote="6 rows differ from v3" />);
-    const note = screen.getByText("6 rows differ from v3");
-    expect(note.tagName).toBe("SPAN");
-    expect(note.classList.contains("hidden")).toBe(true);
-    expect(note.classList.contains("md:inline")).toBe(true);
-  });
-});
-
 // `Lock cards` / `Done` is exported for the About page's Locked cards figure. The export is only
 // honest while the toolbar draws exactly what a standalone mount draws, in both states.
 describe("LockModeButton", () => {
@@ -230,94 +214,53 @@ describe("LockModeButton", () => {
   });
 });
 
-describe("GroupToggle's Stats segment", () => {
-  it("is absent without the stats prop", () => {
-    render(<GroupToggle {...props} filter="all" />);
-    expect(screen.queryByRole("tab", { name: deckStatsCopy.segment.aria })).toBeNull();
-  });
-
-  it("is drawn with it, reports a press, and shows the provenance line only when open", () => {
-    const onChange = vi.fn();
-    const { rerender } = render(
-      <GroupToggle {...props} filter="all" stats={{ open: false, onChange }} />,
+// R4 D1: the All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`), so the toolbar draws no
+// tablist of its own and only the open panel's provenance line.
+describe("GroupToggle without the switch", () => {
+  it("draws no tablist, whatever the panels", () => {
+    render(
+      <GroupToggle {...props} filter="all" stats={{ open: false, onChange: vi.fn() }} notes={{ open: false, count: 2, onChange: vi.fn() }} />,
     );
-    expect(screen.queryByText(deckStatsCopy.segment.provenance)).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: deckStatsCopy.segment.aria }));
-    expect(onChange).toHaveBeenCalledWith(true);
-
-    rerender(<GroupToggle {...props} filter="all" stats={{ open: true, onChange }} />);
-    expect(screen.getByText(deckStatsCopy.segment.provenance)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: deckStatsCopy.segment.aria })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
-
-  it("draws All, Shopping and Stats as ONE group with one divider, and marks the selected segment", () => {
-    const { container, rerender } = render(
-      <GroupToggle {...props} filter="shopping" stats={{ open: false, onChange: vi.fn() }} />,
-    );
-    const groups = container.querySelectorAll("[data-toolbar-group]");
-    expect(groups).toHaveLength(1);
-    const group = groups[0] as HTMLElement;
-    // A tablist: the bar swaps which panel shows (d9's ruling 2, 2026-10-15).
-    expect(group).toHaveAttribute("role", "tablist");
-    const buttons = Array.from(group.querySelectorAll("button"));
-    expect(buttons.map((b) => b.textContent)).toEqual([
-      expect.stringMatching(/^All \d+$/),
-      expect.stringMatching(/^Shopping \d+$/),
-      "Stats",
-    ]);
-    // The divider sits between Shopping and Stats, inside the same container.
-    const divider = group.querySelector("[data-switch-divider]") as HTMLElement;
-    expect(group.children[2]).toBe(divider);
-    expect(group.children[3]).toBe(buttons[2]);
-    expect(buttons.map((b) => b.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
-    // Shopping keeps its warm ink while selected.
-    expect(buttons[1].style.getPropertyValue("--seg-ink")).toBe("var(--warning)");
-    expect(buttons[1].className).toContain("text-[color:var(--seg-ink)]");
-    expect(buttons[1].className).toContain("bg-[color:var(--elevated)]");
-
-    rerender(<GroupToggle {...props} filter="shopping" stats={{ open: true, onChange: vi.fn() }} />);
-    expect(
-      Array.from(container.querySelectorAll("[data-toolbar-group] button")).map((b) => b.getAttribute("aria-selected")),
-    ).toEqual(["false", "false", "true"]);
-    expect(screen.getByText(deckStatsCopy.segment.provenance)).toBeInTheDocument();
-  });
-
-  // With Stats and Notes off the bar is the same well, holding All and Shopping alone: no hairline, and a tablist
-  // either way, so a probe meets one role whatever the switches say.
-  it("is the same well with All and Shopping alone when the switches are off", () => {
-    const { container } = render(<GroupToggle {...props} filter="all" />);
-    const group = container.querySelector("[data-toolbar-group]")!;
-    expect(group).toHaveAttribute("role", "tablist");
-    expect(Array.from(group.querySelectorAll("[role=tab]")).map((t) => t.textContent)).toEqual([
-      expect.stringMatching(/^All \d+$/),
-      expect.stringMatching(/^Shopping \d+$/),
-    ]);
-    expect(container.querySelector("[data-switch-divider]")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 });
 
-// Bug batch 2026-10-12: with no notes the open Notes view carries no provenance line (the
-// `yours only · on this deck, not a version` line is gone); with notes it still counts them.
+describe("GroupToggle's Stats provenance line", () => {
+  it("shows only when Stats is open, left-aligned (addendum G1)", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<GroupToggle {...props} filter="all" stats={{ open: false, onChange }} />);
+    expect(screen.queryByText(deckStatsCopy.segment.provenance)).toBeNull();
+    rerender(<GroupToggle {...props} filter="all" stats={{ open: true, onChange }} />);
+    const line = screen.getByText(deckStatsCopy.segment.provenance);
+    expect(line.classList.contains("md:ml-auto")).toBe(false);
+  });
+});
+
+// Bug batch 2026-10-12: with no notes the open Notes view carries no provenance line; with notes it counts them.
+// Addendum G1: with no line to draw the row is not drawn at all, and the line is left-aligned when it is.
 describe("GroupToggle's Notes provenance line", () => {
-  it("draws nothing at zero open notes, and `N open · newest first` above it", () => {
+  it("draws no row at zero open notes, and `N open · newest first` above it", () => {
     const onChange = vi.fn();
     const { container, rerender } = render(<GroupToggle {...props} filter="all" notes={{ open: true, count: 0, onChange }} />);
-    expect(container.textContent).not.toMatch(/newest first|yours only|not a version/);
+    expect(container.firstChild).toBeNull();
     rerender(<GroupToggle {...props} filter="all" notes={{ open: true, count: 3, onChange }} />);
-    expect(screen.getByText(deckNotesCopy.head.provenance("3"))).toBeInTheDocument();
+    const line = screen.getByText(deckNotesCopy.head.provenance("3"));
+    expect(line).toBeInTheDocument();
+    expect(line.classList.contains("md:ml-auto")).toBe(false);
+  });
+
+  it("keeps the toolbar with Notes closed, however many notes there are", () => {
+    const { container } = render(<GroupToggle {...props} filter="all" notes={{ open: false, count: 0, onChange: vi.fn() }} />);
+    expect(container.firstChild).not.toBeNull();
   });
 });
 
-describe("GroupToggle panels", () => {
-  // About's specimen draws the bar alone: its tabs control nothing on the page, so they name no panel.
-  it("names no panel unless the caller draws them", () => {
-    const { unmount } = render(<GroupToggle {...props} filter="all" />);
-    expect(screen.getByRole("tab", { name: /^All/ }).getAttribute("aria-controls")).toBeNull();
-    unmount();
-    render(<GroupToggle {...props} filter="all" panels />);
-    expect(screen.getByRole("tab", { name: /^All/ }).getAttribute("aria-controls")).toBe("deck-bar-panel-all");
+describe("GroupToggle's one-line toolbar (R4 D2)", () => {
+  it("carries no width-band class", () => {
+    const { container } = render(
+      <GroupToggle {...props} filter="all" autoCount={3} autoControls={{ onClear: () => {}, onKeepAll: () => {} }} onLockModeChange={() => {}} />,
+    );
+    expect(container.innerHTML).not.toMatch(/@max-\[|@min-\[/);
   });
 });

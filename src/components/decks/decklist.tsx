@@ -733,12 +733,9 @@ export function Decklist({
       <div className="flex flex-col">
         <GroupToggle
           key="deck-bar"
-          panels
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -763,12 +760,9 @@ export function Decklist({
       <div className="flex flex-col">
         <GroupToggle
           key="deck-bar"
-          panels
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -998,12 +992,9 @@ export function Decklist({
         <div className="flex flex-col">
           <GroupToggle
             key="deck-bar"
-            panels
-            allCount={built}
             shoppingCount={shoppingCount}
             filter={filter}
             grouping={grouping}
-            onFilterChange={onFilterChange}
             onGroupingChange={onGroupingChange}
             view={view}
             onViewChange={chooseView}
@@ -1018,7 +1009,6 @@ export function Decklist({
             sort={sort}
             onSortChange={setSort}
             onSortAnnounce={onAnnounce}
-            draftNote={draftNote}
             stats={stats}
             notes={notes}
             {...lockProps}
@@ -1098,12 +1088,9 @@ export function Decklist({
         {commanderBox}
         <GroupToggle
           key="deck-bar"
-          panels
-          allCount={built}
           shoppingCount={shoppingCount}
           filter={filter}
           grouping={grouping}
-          onFilterChange={onFilterChange}
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
@@ -1118,7 +1105,6 @@ export function Decklist({
           sort={sort}
           onSortChange={setSort}
           onSortAnnounce={onAnnounce}
-          draftNote={draftNote}
           stats={stats}
           notes={notes}
             {...lockProps}
@@ -1156,10 +1142,19 @@ export function Decklist({
                   )}
           </p>
 
+          {/* Addendum G2: on Shopping the draft note rides this caption line, right-aligned, counting only the
+              changed rows Shopping shows; on a phone it wraps under the caption. No marked rows, no line. */}
           {markedOnScreen > 0 && (
-            <p className="m-0 mb-[14px] font-mono text-[10px] text-[color:var(--fg-faint)]">
-              {deckVersioningCopy.pending.changeListCaption(markedOnScreen)}
-            </p>
+            <div className="mb-[14px] flex flex-wrap items-baseline justify-between gap-x-[16px] gap-y-[4px]">
+              <p className="m-0 font-mono text-[10px] text-[color:var(--fg-faint)]">
+                {deckVersioningCopy.pending.changeListCaption(markedOnScreen)}
+              </p>
+              {pendingVersion !== null && (
+                <span className="font-mono text-[11.5px] text-fg-locked">
+                  {deckVersioningCopy.pending.toolbarNote(markedOnScreen, pendingVersion)}
+                </span>
+              )}
+            </div>
           )}
 
           {/* The list's sections — role groups under `By role`, card types under
@@ -1250,12 +1245,9 @@ export function Decklist({
       {/* Toggle bar */}
       <GroupToggle
         key="deck-bar"
-        panels
-        allCount={built}
         shoppingCount={shoppingCount}
         filter={filter}
         grouping={grouping}
-        onFilterChange={onFilterChange}
         onGroupingChange={onGroupingChange}
         view={view}
         onViewChange={chooseView}
@@ -1270,7 +1262,6 @@ export function Decklist({
         sort={sort}
         onSortChange={setSort}
         onSortAnnounce={onAnnounce}
-        draftNote={draftNote}
         stats={stats}
         notes={notes}
             {...lockProps}
@@ -1322,10 +1313,17 @@ export function Decklist({
             tiles carry the mark now — a 2px accent edge on the caption, and the
             draft's figure in the count's position — so the caption describes
             something the reader can find on either view. */}
-        {markedPendingCount > 0 && (
-          <p className="m-0 mb-[8px] font-mono text-[10px] text-[color:var(--fg-faint)]">
-            {deckVersioningCopy.pending.changeListCaption(markedPendingCount)}
-          </p>
+        {(markedPendingCount > 0 || draftNote) && (
+          // R4: the draft note leaves the toolbar for this line at every width, so vN is always on screen
+          // beside the caption that explains the rule (phone wraps it under).
+          <div className="mb-[8px] flex flex-wrap items-baseline justify-between gap-x-[16px] gap-y-[4px]">
+            {markedPendingCount > 0 && (
+              <p className="m-0 font-mono text-[10px] text-[color:var(--fg-faint)]">
+                {deckVersioningCopy.pending.changeListCaption(markedPendingCount)}
+              </p>
+            )}
+            {draftNote && <span className="font-mono text-[11.5px] text-fg-locked">{draftNote}</span>}
+          </div>
         )}
         {groups.map(([label, groupCards]) => {
           // Omitted at zero rather than printed as `0 changed in this draft`: a

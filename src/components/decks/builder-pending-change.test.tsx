@@ -117,6 +117,14 @@ describe("BuilderShell — the rows a pending draft rules", () => {
     expect(screen.queryAllByText(copy.toolbarNote(2, 2)).length).toBeGreaterThan(0);
   });
 
+  // R4 D4: the note rides the list's caption line, never the toolbar row (a one-line toolbar has no room for it).
+  it("draws the note in the list caption, outside the toolbar", async () => {
+    await mount(DRAFT);
+    const notes = screen.queryAllByText(copy.toolbarNote(2, 2));
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) expect(note.closest("[class~='@container/deckbar']")).toBeNull();
+  });
+
   // The map decides whether any of it draws, so a draft holding nothing but a
   // full removal has no ruled row and no note above the list.
   it("says nothing above the list when every change cut its row away", async () => {

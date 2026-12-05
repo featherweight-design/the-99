@@ -208,11 +208,14 @@ const MEASURE = (trigger) => {
   const clusterBox = cluster.getBoundingClientRect();
   // The INNERMOST span carrying it: the cluster wrapper contains the note's
   // text too, and matching that would report the whole cluster as the note.
-  const draftNote = [...row.querySelectorAll("span")]
+  // R4 D4: the note lives in the list caption, not the toolbar, so search the page and report whether it landed in the row.
+  const draftNote = [...document.querySelectorAll("span")]
     .filter((s) => s.children.length === 0)
     .find((s) => /differs? from v\d+/.test(s.textContent ?? ""));
+  const noteInRow = !!draftNote && row.contains(draftNote);
 
   return {
+    noteInRow,
     lines: tops.length,
     children: kids.length,
     rowWidth: Math.round(rowBox.width),
@@ -290,7 +293,7 @@ async function run() {
       if (width === 1300) {
         failures += !report(
           "the desktop row is one line with a DRAFT note present",
-          all.lines === 1 && all.draftNote !== null,
+          all.lines === 1 && all.draftNote !== null && !all.noteInRow,
           all.draftNote === null
             ? "no draft note on the fixture — this run measured the kept-note state, which R1 already measured"
             : `${all.lines} line(s), ${all.children} children, note ${JSON.stringify(all.draftNote)}`,

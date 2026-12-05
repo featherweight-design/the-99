@@ -210,33 +210,29 @@ async function until(check, ms = 15_000) {
 const visible = (locator) => locator.filter({ visible: true }).first();
 
 
-/** The deck toolbar's pieces: tab well, reading cluster (grouping well), act cluster, the draft note and the hairline. */
+/** The deck toolbar's pieces (R4: the tab switch lives in the tab bar now): reading cluster (grouping well) and act cluster. */
 async function measureBar(page) {
   return page.evaluate(() => {
-    // `@container/deckbar` is the fix's own marker; on main the root is the tab well's parent, so the same run can measure main.
-    const root = document.querySelector('[class~="@container/deckbar"]') ?? document.querySelector("[data-toolbar-group]")?.parentElement;
+    const root = document.querySelector('[class~="@container/deckbar"]');
     if (!root) return null;
     const shown = (el) => el && el.getBoundingClientRect().width > 0;
     const R = (el) => el.getBoundingClientRect();
-    const tabs = root.querySelector("[data-toolbar-group]");
     const reading = [...root.querySelectorAll('[role="radiogroup"]')].find(shown);
     const lock = [...root.querySelectorAll("button")].find((b) => /^(Lock cards|Done)$/.test(b.innerText.trim()) && shown(b));
     if (lock?.parentElement) lock.parentElement.setAttribute("data-probe-act", "1");
     const act = root.querySelector("[data-probe-act]");
-    // The note is the mono span in the act cluster; the caption and the group notes also say "differs from".
-    const note = act ? [...act.querySelectorAll("span")].find((x) => /differs? from v\d+/.test(x.textContent ?? "")) : null;
-    const hair = [...root.querySelectorAll("span[aria-hidden]")].find((x) => x.className.includes("w-px") && x.className.includes("h-[22px]"));
-    if (!tabs || !reading || !act) return null;
+    if (!reading || !act) return null;
     const actKids = [...act.children].filter((e) => shown(e) && e.tagName !== "SPAN");
     const edge = R(root);
-    const rightmost = Math.max(...[tabs, reading, ...actKids].map((e) => R(e).right));
+    const rightmost = Math.max(...[reading, ...actKids].map((e) => R(e).right));
     const cs = getComputedStyle(root);
     return {
-      height: Math.round(tabs.parentElement.getBoundingClientRect().height),
       width: Math.round(edge.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)),
       right: Math.round(edge.right - parseFloat(cs.paddingRight)), maxRight: Math.round(rightmost),
-      tops: { tabs: Math.round(R(tabs).top), read: Math.round(R(reading).top), act: actKids.map((e) => Math.round(R(e).top)) },
-      kids: [...act.children].map((e) => `${e.tagName}:${Math.round(R(e).left)}-${Math.round(R(e).right)}@${Math.round(R(e).top)}`), readRect: `${Math.round(R(reading).left)}-${Math.round(R(reading).right)}`, tabsRect: `${Math.round(R(tabs).left)}-${Math.round(R(tabs).right)}`, noteShown: shown(note), noteTop: shown(note) ? Math.round(R(note).top) : null, hairShown: shown(hair),
+      tops: { read: Math.round(R(reading).top), act: actKids.map((e) => Math.round(R(e).top)) },
+      kids: [...act.children].map((e) => `${e.tagName}:${Math.round(R(e).left)}-${Math.round(R(e).right)}@${Math.round(R(e).top)}`),
+      // R4 D4: the draft note left the toolbar for the list caption.
+      noteInToolbar: [...root.querySelectorAll("span")].some((x) => /differs? from v\d+/.test(x.textContent ?? "") && shown(x)),
     };
   });
 }
@@ -246,23 +242,17 @@ async function clickIfThere(page, name) {
   if (await b.count()) await b.click();
 }
 
-/** #3661: scroll the toolbar under the pinned bar; its tabs and the mirrored well must sit inside the bar. */
-async function pinnedFit(page) {
-  const barY = await page.evaluate(() => { const b = document.querySelector("[data-deck-tabs-bar]"); return b ? b.getBoundingClientRect().top + window.scrollY : null; });
-  if (barY === null) return null;
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), barY + 500);
-  await page.waitForTimeout(500);
-  const r = await page.evaluate(() => {
+/** R4 D1: the switch is always in the tab bar. It sits inside the bar, beside the tabs from 1024 up, and the bar never scrolls sideways. */
+async function tabBarFit(page) {
+  return page.evaluate(() => {
     const el = document.querySelector("[data-deck-tabs-bar]");
-    const pin = [...el.querySelectorAll("[data-pinned-toolbar-group]")].find((g) => g.getBoundingClientRect().width > 0);
-    const tl = el.querySelector('[role="tablist"]');
+    const pin = [...(el?.querySelectorAll("[data-pinned-toolbar-group]") ?? [])].find((g) => g.getBoundingClientRect().width > 0);
+    const tl = el?.querySelector('[role="tablist"]');
     if (!pin || !tl) return { fits: false, pinned: !!pin };
     const e = el.getBoundingClientRect(), p = pin.getBoundingClientRect(), t = tl.getBoundingClientRect();
-    return { fits: p.right <= e.right + 1 && p.left >= t.right - 1 && el.scrollWidth <= el.clientWidth + 1, tabsRight: Math.round(t.right), pinLeft: Math.round(p.left), pinRight: Math.round(p.right), edge: Math.round(e.right) };
+    const beside = Math.abs(p.top + p.height / 2 - (t.top + t.height / 2)) < 30 && p.left >= t.right - 1;
+    return { fits: p.right <= e.right + 1 && p.left >= e.left - 1 && el.scrollWidth <= el.clientWidth + 1, beside, barHeight: Math.round(e.height), tabsRight: Math.round(t.right), pinLeft: Math.round(p.left), pinRight: Math.round(p.right), edge: Math.round(e.right) };
   });
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await page.waitForTimeout(300);
-  return r;
 }
 
 async function run() {
@@ -282,68 +272,29 @@ async function run() {
       const lockButton = visible(onPageRole(page, "button", /^Lock cards$/));
       await lockButton.waitFor({ state: "visible", timeout: 30_000 });
 
-      // Deck toolbar width (R1, 2026-12-04): the toolbar fits by its own width (`@container/deckbar`).
-      //   >= 1320 one line with the draft note; 1180..1319 one line, note out; 710..1179 two lines, the act cluster
-      //   (note back at its head) on line 2, the reading cluster with the tab well on line 1.
+      // Deck toolbar (R4, 2026-12-04): no width bands. The toolbar is one 40px line of two clusters at every desktop width,
+      // the switch lives in the tab bar, and the draft note is in the list caption.
       if (label === 1300) {
-        const bandOf = (w) => (w >= 1320 ? "note" : w >= 1180 ? "one" : w >= 710 ? "two" : "floor");
-        // 824 is a 710px bar and 815 a 701px bar: the edge of the two-line floor (Hugh's 325px well needs about 706 beside the reading cluster; the handoff's 692 assumed 311px), asserted on both sides, not only at 768 and 880.
-        for (const win of [1440, 1434, 1300, 1294, 1280, 1024, 880, 825, 824, 815, 814, 768]) {
+        for (const win of [1440, 1300, 1024, 820, 768]) {
           await page.setViewportSize({ width: win, height: 900 });
           await page.waitForTimeout(250);
           const m = await measureBar(page);
           if (!m) { report(`${win}px · toolbar measured`, false, "no toolbar"); continue; }
           const tag2 = `${win}px (bar ${m.width})`;
-          if (win === 1440) console.log(`  note 1440px · band ${bandOf(m.width)}, bar ${m.width}px, note ${m.noteShown ? "shown" : "hidden"}, tops ${JSON.stringify(m.tops)}`);
-          const band = bandOf(m.width);
-          if (band === "two") {
-            const line1 = Math.abs(m.tops.tabs - m.tops.read);
-            const actSpread = Math.max(...m.tops.act) - Math.min(...m.tops.act);
-            report(`${tag2} · T1b: the tabs and the reading cluster share line 1`, line1 <= 6, `tops ${m.tops.tabs}/${m.tops.read}, well ${m.tabsRect}, reading ${m.readRect}`);
-            report(`${tag2} · T1b: the act cluster shares line 2, below line 1`, actSpread <= 6 && Math.min(...m.tops.act) > m.tops.read + 10, `act ${m.tops.act.join("/")} vs reading ${m.tops.read}`);
-            report(`${tag2} · T1b: the draft note heads line 2`, m.noteShown && m.noteTop !== null && Math.abs(m.noteTop - Math.min(...m.tops.act)) <= 8, `note top ${m.noteTop}`);
-            report(`${tag2} · T1b: the hairline is not drawn`, !m.hairShown, "");
-          } else if (band === "floor") {
-            // T1c (R2, bar 654 to 701 asserted): three lines. Line 1 the tab well, line 2 the reading cluster (it cannot sit beside
-            // the 325px well below a bar of about 706), line 3 the act cluster with the note at its head; no hairline; 133px tall.
-            const lastTop = Math.min(...m.tops.act);
-            report(`${tag2} · T1c: the reading cluster wraps under the tab well`, m.tops.read > m.tops.tabs + 10, `tabs ${m.tops.tabs}, reading ${m.tops.read}`);
-            report(`${tag2} · T1c: the act cluster is the last line, below the reading cluster`, Math.max(...m.tops.act) - lastTop <= 6 && lastTop > m.tops.read + 10, `act ${m.tops.act.join("/")} vs reading ${m.tops.read}`);
-            report(`${tag2} · T1c: the draft note heads the last line`, m.noteShown && m.noteTop !== null && Math.abs(m.noteTop - lastTop) <= 8, `note top ${m.noteTop} vs ${lastTop}`);
-            report(`${tag2} · T1c: the hairline is not drawn`, !m.hairShown, "");
-            report(`${tag2} · T1c: three lines, 133px tall`, new Set([m.tops.tabs, m.tops.read, lastTop]).size === 3 && Math.abs(m.height - 133) <= 4, `height ${m.height}`);
-          } else {
-            const all = [m.tops.tabs, m.tops.read, ...m.tops.act];
-            const spread = Math.max(...all) - Math.min(...all);
-            report(`${tag2} · T1: the toolbar is one line`, spread <= 6, `top spread ${spread}px`);
-            report(`${tag2} · ${band === "note" ? "the draft note shows" : "the draft note steps out"}`, m.noteShown === (band === "note"), `note ${m.noteShown ? "shown" : "hidden"}`);
-          }
-          if (SHOTS) await page.locator('[class~="@container/deckbar"]').first().screenshot({ path: `${SHOTS}/deck-toolbar-${win}.png` });
+          const all = [m.tops.read, ...m.tops.act];
+          const spread = Math.max(...all) - Math.min(...all);
+          // Under 1024 the Keep all / Clear all pair is still two buttons (PR B folds it into "12 auto"), so the row wraps BETWEEN
+          // clusters: the act cluster stays whole on one line, the reading cluster on the other.
+          const actSpread = m.tops.act.length ? Math.max(...m.tops.act) - Math.min(...m.tops.act) : 0;
+          if (win >= 1024) report(`${tag2} · T1: the toolbar is one line`, spread <= 6, `top spread ${spread}px`);
+          else report(`${tag2} · T1: the row wraps between the clusters, never inside one`, actSpread <= 6, `act spread ${actSpread}px, all ${spread}px`);
           report(`${tag2} · nothing in the toolbar leaves its edge`, m.maxRight <= m.right + 1, `rightmost ${m.maxRight} vs edge ${m.right}`);
-          // #3661: the pinned bar's tabs and mirrored well fit at the same width with the note hidden.
-          if (win === 768 || win === 1024 || win === 1300) {
-            const pin = await pinnedFit(page);
-            if (win === 768) console.log(`  note 768px · pinned bar (undrawn at 768, reported to the orchestrator): ${JSON.stringify(pin)}`);
-            else report(`${tag2} · the pinned bar (tabs + mirrored well) fits`, pin !== null && pin.fits, JSON.stringify(pin));
-          }
-        }
-        // T1c, asking (R2 N3): while Keep all asks, the note stands down under 700 (the question keeps its margin at
-        // the 654 floor), and nothing leaves the edge at 768, 813, 814 and 815 (bars 654, 699, 700 and 701).
-        for (const win of [768, 813, 814, 815]) {
-          await page.setViewportSize({ width: win, height: 900 });
-          await page.waitForTimeout(250);
-          const keepAt = visible(onPageRole(page, "button", /^Keep all/));
-          if (!(await keepAt.count())) { report(`${win}px · T1c asking: Keep all present`, false, "no Keep all"); continue; }
-          await keepAt.click();
-          await page.waitForTimeout(250);
-          const q = await measureBar(page);
-          if (!q) { report(`${win}px · T1c asking: toolbar measured`, false, "no toolbar"); } else {
-            const t = `${win}px (bar ${q.width})`;
-            report(`${t} · T1c asking: nothing leaves the edge`, q.maxRight <= q.right + 1, `rightmost ${q.maxRight} vs edge ${q.right}`);
-            report(`${t} · T1c asking: the note ${q.width < 700 ? "stands down" : "stays"}`, q.noteShown === (q.width >= 700), `note ${q.noteShown ? "shown" : "hidden"}`);
-          }
-          await clickIfThere(page, /^Cancel$/);
-          await visible(onPageRole(page, "button", /^Lock cards$/)).waitFor({ timeout: 10000 }).catch(() => {});
+          report(`${tag2} · the draft note is not in the toolbar`, !m.noteInToolbar, "");
+          if (SHOTS) await page.locator('[class~="@container/deckbar"]').first().screenshot({ path: `${SHOTS}/deck-toolbar-${win}.png` });
+          const fit = await tabBarFit(page);
+          report(`${tag2} · the switch sits inside the tab bar and the bar does not scroll sideways`, fit.fits, JSON.stringify(fit));
+          if (win >= 1024) report(`${tag2} · the switch sits beside the tabs`, fit.beside === true, JSON.stringify(fit));
+          else console.log(`  note ${win}px · tab bar ${JSON.stringify(fit)}`);
         }
         // Keep all's question replaces the pair and Lock cards, and fits one line at 1300 (13px spare at 1186).
         await page.setViewportSize(viewport);
@@ -353,11 +304,11 @@ async function run() {
           await keep.click();
           await page.waitForTimeout(250);
           const q = await measureBar(page);
-          // While asking, the question replaces the bulk pair; the question and the tab well share a line.
+          // While asking, the question replaces the bulk pair; the question and the reading cluster share a line.
           const askTops = q ? q.kids.map((k) => k.match(/^(\w+):(\d+)-(\d+)@(\d+)$/)).filter((m) => m && m[2] !== m[3]).map((m) => Number(m[4])) : [];
           const askRight = q ? Math.max(q.maxRight, ...q.kids.map((k) => Number(k.split(":")[1].split("@")[0].split("-")[1]))) : 0;
-          const lineOk = q !== null && askTops.length > 0 && Math.max(...askTops, q.tops.tabs) - Math.min(...askTops, q.tops.tabs) <= 12;
-          report(`${tag} · Keep all asking stays on one line`, lineOk && askRight <= q.right + 1, `tab well ${q?.tops.tabs}, question ${askTops.join("/")}, rightmost ${askRight} vs edge ${q?.right}`);
+          const lineOk = q !== null && askTops.length > 0 && Math.max(...askTops, q.tops.read) - Math.min(...askTops, q.tops.read) <= 12;
+          report(`${tag} · Keep all asking stays on one line`, lineOk && askRight <= q.right + 1, `reading ${q?.tops.read}, question ${askTops.join("/")}, rightmost ${askRight} vs edge ${q?.right}`);
           await clickIfThere(page, /^Cancel$/);
           await visible(onPageRole(page, "button", /^Lock cards$/)).waitFor({ timeout: 10000 }).catch(() => {});
         }
@@ -366,12 +317,11 @@ async function run() {
         // Phone untouched: every new class is md-scoped.
         if (SHOTS) await page.locator('[class~="@container/deckbar"]').first().screenshot({ path: `${SHOTS}/deck-toolbar-390.png` });
         const ph = await page.evaluate(() => {
-          const note = [...document.querySelectorAll("main span")].find((x) => x.className.includes("text-fg-locked") && /differs? from v\d+/.test(x.textContent ?? ""));
           const lock = [...document.querySelectorAll("main button")].find((x) => /^Lock cards$/.test(x.innerText.trim()));
           const act = lock?.parentElement;
-          return { noteDisplay: note ? getComputedStyle(note).display : "absent", basis: act ? getComputedStyle(act).flexBasis : "none" };
+          return { basis: act ? getComputedStyle(act).flexBasis : "none" };
         });
-        report(`${tag} · phone: the draft note stays out and the act cluster keeps its own basis`, ph.noteDisplay === "none" && ph.basis !== "100%", JSON.stringify(ph));
+        report(`${tag} · phone: the act cluster keeps its own basis`, ph.basis !== "100%", JSON.stringify(ph));
       }
 
       // The mode.

@@ -30,6 +30,9 @@ import { deckStatsCopy } from "../../lib/copy/deck-stats";
 import { recommendedMix } from "../../lib/decks/mix";
 import { reveal } from "../../lib/ui/reveal";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
+import { DeckSwitchHarness } from "../../test-utils/deck-switch";
+import { cardCopies } from "../../lib/decks/grouping";
+import { commanderShoppingRows, isShoppingCard } from "../../lib/decks/shopping";
 
 /** The asserted baseline, through the real function rather than restated — a hand-built
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
@@ -150,6 +153,7 @@ function renderDecklist(
   // same map out of context — which `BuilderShell` provides in the app and this
   // helper did not. Without it every tile saw a null context, so a card-view
   // assertion could pass with the tile's edge and figure missing entirely.
+  const filterChange = vi.fn();
   const withDraft = (node: React.ReactNode) =>
     opts.pendingChanges
       ? <PendingChangeProvider value={{ moves: new Map(opts.pendingChanges) }}>{node}</PendingChangeProvider>
@@ -180,6 +184,13 @@ function renderDecklist(
       fetchCard={(opts.fetchCard ?? vi.fn().mockResolvedValue(null)) as never}
     >
       <AddOptimisticCardProvider value={deckEdits}><LabelRowsProvider value={opts.labelRows ?? null}>{withSiblings(withTokens(withSwaps(withDraft(
+        <DeckSwitchHarness
+          filter={opts.filter ?? "shopping"}
+          onFilterChange={filterChange}
+          allCount={cards.reduce((s, c) => s + c.quantity, 0)}
+          shoppingCount={cardCopies([...(opts.commander ? commanderShoppingRows(opts.commander, opts.partner ?? null, cards) : []), ...cards.filter(isShoppingCard)])}
+          notesCount={opts.notesData?.open.length ?? 0}
+        >
         <Decklist mix={TEST_MIX}
           deckId="deck-1"
           cards={cards}
@@ -194,7 +205,7 @@ function renderDecklist(
           spentSlots={opts.spentSlots ?? []}
           filter={opts.filter ?? "shopping"}
           grouping={opts.grouping ?? "role"}
-          onFilterChange={vi.fn()}
+          onFilterChange={filterChange}
           onGroupingChange={vi.fn()}
           pendingChanges={opts.pendingChanges}
           shoppingFigures={opts.shoppingFigures === undefined ? {} : opts.shoppingFigures}
@@ -209,6 +220,7 @@ function renderDecklist(
           versions={opts.versions}
           onLogGame={opts.onLogGame}
         />
+        </DeckSwitchHarness>
       ))))}</LabelRowsProvider></AddOptimisticCardProvider>
     </CardDetailProvider>,
   );

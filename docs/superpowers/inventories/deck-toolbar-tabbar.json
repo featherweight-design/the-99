@@ -1,0 +1,103 @@
+{
+  "feature": "Deck toolbar R4, PR A: the switch in the tab bar, one-line toolbar",
+  "clearAbout": true,
+  "note": "Needs GA_DECK (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev). Behavior is proved by scripts/probe-deck-locks.mjs and probe-deck-tabs-versions.mjs.",
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844,
+      "touch": true
+    },
+    {
+      "label": "w767",
+      "width": 767,
+      "height": 900
+    },
+    {
+      "label": "w768",
+      "width": 768,
+      "height": 900
+    },
+    {
+      "label": "w820",
+      "width": 820,
+      "height": 900
+    },
+    {
+      "label": "w1024",
+      "width": 1024,
+      "height": 800
+    },
+    {
+      "label": "w1440",
+      "width": 1440,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "deck-all",
+      "label": "All view: switch in the tab bar, one-line toolbar, draft note in the caption",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GA_DECK}",
+          "wait": "[data-pinned-toolbar-group]",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "deck-shopping",
+      "label": "Shopping view: caption with the draft note on its line",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GA_DECK}",
+          "wait": "[data-pinned-toolbar-group]",
+          "settle": 1200
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Shopping",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "deck-stats",
+      "label": "Stats view: provenance line left-aligned",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GA_DECK}",
+          "wait": "[data-pinned-toolbar-group]",
+          "settle": 1200
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Show the deck as stats",
+          "settle": 700
+        }
+      ]
+    },
+    {
+      "id": "deck-notes",
+      "label": "Notes view",
+      "view": "src/components/decks/deck-pinned-well.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GA_DECK}",
+          "wait": "[data-pinned-toolbar-group]",
+          "settle": 1200
+        },
+        {
+          "clickRole": "tab",
+          "name": "^Notes",
+          "settle": 700
+        }
+      ]
+    }
+  ]
+}

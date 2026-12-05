@@ -2,9 +2,9 @@
 //
 // Measured in a real browser at 390x844 and 1300x900, against a deck this script writes for the signed-in account
 // (a copy of the template with two committed versions), deleted in a `finally`:
-//   8.1  The tab bar pins under the phone header (`--header-offset`) and at the top on desktop. Once the in-page
-//        toolbar well has scrolled under it, the All / Shopping / Stats / Notes well mirrors into the bar (right end
-//        of the tab row on desktop, its own row on phone) and presses drive the same state. On a phone the bar slides
+//   8.1  The tab bar pins under the phone header (`--header-offset`) and at the top on desktop. The
+//        All / Shopping / Stats / Notes switch lives in the bar at all times (R4 D1; right end of the tab row on
+//        desktop, its own row on phone) and its presses drive the deck's filter. On a phone the bar slides
 //        away on a scroll down past 120px and returns on a scroll up; desktop never hides it.
 //   8.9  Versions: a List / Card toggle on an opened version; Card draws read-only tiles in bordered In and Out
 //        boxes, List draws the rows again; the quick-add dock is not drawn on the tab.
@@ -156,17 +156,17 @@ try {
     await signIn(page);
     await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "domcontentloaded" });
     await page.locator("[data-deck-tabs-bar]").waitFor({ timeout: 60_000 });
-    await page.locator("[data-toolbar-group]").first().waitFor({ timeout: 30_000 });
+    await page.locator("[data-pinned-toolbar-group]").first().waitFor({ timeout: 30_000 });
     await page.waitForTimeout(800);
 
     if (process.env.PROBE_DEBUG) console.log(JSON.stringify(await page.evaluate(() => { const o = []; let el = document.querySelector("[data-deck-tabs-bar]"); while (el && el !== document.documentElement) { const s = getComputedStyle(el); o.push([el.tagName, String(el.className).slice(0, 50), s.overflowX, s.overflowY, s.position, Math.round(el.getBoundingClientRect().height)].join("|")); el = el.parentElement; } return o; }), null, 1));
     // ── 8.1 ──
     const top = await bar(page);
-    check(w.name, "at rest the bar draws and the mirror is absent", top !== null && !top.pinned);
+    check(w.name, "at rest the bar draws with the switch in it (R4 D1)", top !== null && top.pinned);
     const barY = await page.evaluate(() => document.querySelector("[data-deck-tabs-bar]").getBoundingClientRect().top + window.scrollY);
     await scrollTo(page, barY + 500);
     const down = await bar(page);
-    check(w.name, "toolbar scrolled under the bar: the mirror draws", down?.pinned === true, JSON.stringify(down));
+    check(w.name, "scrolled down the list: the switch is still in the bar", down?.pinned === true || (w.phone && down?.away === true), JSON.stringify(down));
     if (w.phone) {
       check(w.name, "phone: a scroll down past 120px slides the bar away", down.away && down.bottom <= 1, JSON.stringify(down));
       const dockDown = await dock(page);
@@ -178,21 +178,21 @@ try {
       check(w.name, "phone: a scroll up brings the dock back above the app tab bar", dockUp !== null && dockUp.top < dockUp.vh - 80 && dockUp.foot > 0, JSON.stringify(dockUp));
       const up = await bar(page);
       check(w.name, "phone: a scroll up brings it back, pinned under the header offset", !up.away && up.top === up.offset, JSON.stringify(up));
-      check(w.name, "phone: the mirror is its own row below the tab row", up.pinned && up.pinTop > up.tabsTop, JSON.stringify(up));
+      check(w.name, "phone: the switch is its own row below the tab row", up.pinned && up.pinTop > up.tabsTop, JSON.stringify(up));
     } else {
       check(w.name, "desktop: the bar stays pinned at the top and never slides away", down.top === 0, JSON.stringify(down));
       const dockD = await dock(page);
       check(w.name, "desktop: the Add a card dock stays on screen", dockD !== null && dockD.top < dockD.vh, JSON.stringify(dockD));
-      check(w.name, "desktop: the mirror sits at the right end of the tab row", down.pinned && Math.abs(down.pinTop - down.tabsTop) < 40 && down.pinLeft > down.tabsRight, JSON.stringify(down));
+      check(w.name, "desktop: the switch sits at the right end of the tab row", down.pinned && Math.abs(down.pinTop - down.tabsTop) < 40 && down.pinLeft > down.tabsRight, JSON.stringify(down));
     }
     const well = page.locator("[data-pinned-toolbar-group]:visible");
     await well.getByRole("tab", { name: /^Shopping/ }).click();
     await page.waitForTimeout(300);
     const real = await page.evaluate(() => {
-      const t = [...document.querySelectorAll("[data-toolbar-group] [role=tab]")].find((b) => /^Shopping/.test(b.innerText.trim()));
+      const t = document.querySelector("[data-shopping-filter]");
       return t?.getAttribute("aria-selected");
     });
-    check(w.name, "pressing Shopping in the mirror presses the toolbar's own Shopping", real === "true", `selected=${real}`);
+    check(w.name, "pressing Shopping in the bar selects the Shopping filter (the marked segment)", real === "true", `selected=${real}`);
     await well.getByRole("tab", { name: /^All/ }).click();
     await page.waitForTimeout(300);
 

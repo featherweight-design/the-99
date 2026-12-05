@@ -10,7 +10,7 @@ import type { DeckCardOption } from "./note-field";
 
 /**
  * Notes on a deck whose list is empty (a commander and no cards, or the last card just removed). The
- * deck list is not drawn then, so its All / Shopping / Notes control is not either, and Notes would be
+ * deck list is not drawn then, so the toolbar is not either, and Notes would be
  * out of reach: a commander-only deck could not take a note, and notes already kept would hide until a
  * card came back. This draws the SAME `GroupToggle`, at zero, above the empty state; choosing Notes
  * swaps the empty state for the panel, and All swaps it back. The panel's choice is the builder's
@@ -31,12 +31,9 @@ export function EmptyDeckNotes({
   return (
     <>
       <GroupToggle
-        allCount={0}
         shoppingCount={0}
         filter="all"
         grouping="type"
-        // All and Shopping both mean "the list" here: nothing is shopped for at zero, so the filter stays at All.
-        onFilterChange={() => choose("list")}
         onGroupingChange={() => {}}
         view="list"
         onViewChange={() => {}}
@@ -44,7 +41,6 @@ export function EmptyDeckNotes({
         sort={{ key: "name", direction: "asc" }}
         onSortChange={() => {}}
         notes={{ open, count: notes?.open.length ?? 0, onChange: (next) => choose(next ? "notes" : "list") }}
-        panels
       />
       <DeckBarPanel value={open ? "notes" : "all"}>
         {open ? (
