@@ -4,7 +4,7 @@
 // and End turn on the active seat, and the flipped Out face. The panel is laid out in its own upright frame and turned
 // to face its seat (`Cell.rot`), so every control lives where that player's hand is.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { lifeSize, type Cell } from "../../lib/tracker/layouts";
 import { commanderArt, commanderOf, TAX_PER_CAST, type PlaySeat } from "../../lib/tracker/seat";
@@ -382,7 +382,7 @@ export function Panel({
         height: `${(cell.h / canvas.h) * 100}%`,
         containerType: "size",
         zIndex: peek || quick ? 40 : undefined,
-        ["--chip" as string]: chipVar(tablet),
+        ...({ "--chip": chipVar(tablet) } as CSSProperties),
       }}
     >
       {/* The seat's turn sits on this box, which is laid out unturned (a sideways seat's box is the cell's height wide).

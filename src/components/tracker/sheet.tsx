@@ -75,9 +75,9 @@ function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, ho
     },
     [],
   );
-  const down = (sign: 1 | -1, e: { button: number; isPrimary: boolean }) => {
+  const down = (sign: 1 | -1, e: { button: number; isPrimary?: boolean }) => {
     // A right or middle press, or a second finger, never starts a run.
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (e.button > 0 || e.isPrimary === false) return;
     stop();
     held.current = false;
     runRef.current = 0;
