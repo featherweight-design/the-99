@@ -83,7 +83,7 @@ export function TableBody({
             {copy.metaOpen(closes)}
           </p>
           {view.setByYou ? (
-            <SeatsButton tableId={view.tableId} friendsTable={view.podName === null} className="col-start-2 row-start-1 self-start xl:row-span-3 xl:self-end" />
+            <SeatsButton tableId={view.tableId} friendsTable={view.podName === null} closesAt={view.closesAt.getTime()} className="col-start-2 row-start-1 self-start xl:row-span-3 xl:self-end" />
           ) : null}
         </header>
         {/* One mount of each part, placed by the grid: desktop's right column is the read over Log this game (14px

@@ -20,7 +20,7 @@ import { SetupSheet, type SetupData } from "./setup-sheet";
 
 type Who = FriendsTableSeatsSetup & { guests: SeatPick[] };
 
-export function SeatsButton({ tableId, className, friendsTable = false }: { tableId: string; className?: string; friendsTable?: boolean }) {
+export function SeatsButton({ tableId, className, friendsTable = false, closesAt }: { tableId: string; className?: string; friendsTable?: boolean; closesAt?: number }) {
   const router = useRouter();
   const [open, setOpen] = useState<{ setup: SetupData; invites: boolean } | null>(null);
   const [who, setWho] = useState<Who | null>(null);
@@ -65,8 +65,11 @@ export function SeatsButton({ tableId, className, friendsTable = false }: { tabl
             const seated = await seatTable(next, { table: tableId, roster: "" });
             if (seated.kind !== "done") return seated.kind;
             const guests = next.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
-            // No friend left closed the table (the shipped rule), so its guests go with it.
-            writeTableGuests(tableId, seated.table ? guests : [], tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC").getTime());
+            // No friend left closed the table (the shipped rule), so its guests go with it. They are kept until the table's
+            // own close, under the id the reseat answered.
+            const until = closesAt ?? tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC").getTime();
+            writeTableGuests(tableId, [], until);
+            if (seated.table) writeTableGuests(seated.table.id, guests, until);
             setWho(null);
             router.refresh();
             return "done";

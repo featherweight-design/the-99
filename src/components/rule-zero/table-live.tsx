@@ -38,6 +38,7 @@ import { reviveClosedTable, reviveTableView } from "../../lib/rule-zero/live";
 import type { TableView } from "../../lib/rule-zero/table-view";
 import { TableBody } from "./table-body";
 import { TableClosed } from "./table-closed";
+import { writeTableGuests } from "../../lib/tracker/table-guests";
 import { useTableGuests } from "./use-table-guests";
 
 export const POLL_MS = 20_000;
@@ -178,6 +179,8 @@ export function TableLive({
         refused = true;
         throw new Error("refused");
       }
+      // The setter's guests lived only for this table (D10 G4).
+      writeTableGuests(tableId, [], 0);
     } catch (e) {
       // The refusal below is this function's own throw: only a real failure reports.
       if (!refused) captureClientError("rule-zero.table-close", e);
