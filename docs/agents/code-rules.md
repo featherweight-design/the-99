@@ -120,7 +120,18 @@ in one payload when the set of parameters is small enough to precompute.
 
 Hugh's tenet: if an interaction can have an optimistic response, draw the anticipated success state at the press and run the request behind it. A light action (adding a card to a list, parking or unparking a card, a tick) never shows a loading state and never waits on the request. A refusal rolls the state back and shows the refusal toast the surface already has. Several shipped features missed this (the Maybeboard presses, #3740 and #3741, were fixed in #3748), so every new press is checked against it.
 
-The test: can the press's success state be drawn from what the client already knows, and does the surface already draw a refusal? If so it is a light press and is optimistic. Heavy operations keep a loading state: Start this deck from a precon, and presses whose result the server answers (I got it). A press whose success state needs a server-minted result, or whose refusal has no drawn state, is a Design question: stop and report it rather than inventing a state.
+The rule behind the rules: the app must always respond to a press, so the reader feels it is acting as they intend. An optimistic success state (a high chance of success) and a loading state (work in progress, or it could fail) are both acceptable; silence is not. The classes and numbers below exist to make that predictable, not to replace judgement. Where a case fits no class, choose the response that makes the press feel heard, record it in the press registry with the reason, and flag it in the PR.
+
+Every press falls in exactly one class, tested in this order (Hugh's rulings of 2026-12-05). The first class that fits wins.
+
+1. **Instant.** The success state is knowable from data already on screen, the surface already draws a refusal and a rollback place, and the server refuses rarely (a network failure or a race), never by rule in normal use. Draw the success at the press and run the request behind it.
+2. **Design.** It could be instant, but no refusal or rollback place is drawn. That is Design's call, never engineering's: stop and report it rather than inventing a state.
+3. **Waits.** The result needs a server-minted id (no client-generated-id rework is done to avoid that) or a computed value, or the server refuses in normal use by rule. It still acknowledges within one frame (a pressed or busy state, never a dead button); only the success state waits.
+4. **Heavy.** Server p95 over 1 s on staging (measured, the figure recorded in the press registry), or the press spends credits, or makes a model call. It keeps a loading state and is never instant. Heavy is measured, not felt: record the figure.
+
+A press that reaches another player is optimistic on the presser's screen only. The other player sees it when the server delivers.
+
+Every press is recorded in `docs/agents/press-registry.md`, one row per press, with its class and what proves it. A UI PR that adds or changes a press cites its registry row and adds or updates it.
 
 Patterns to follow:
 
@@ -128,4 +139,4 @@ Patterns to follow:
 - `src/components/decks/deck-maybe-context.tsx`: an `anticipated` map keyed by card, read by `holds` only while the deck still holds the state the press started from, so the deck's own answer wins once it revalidates. A per-card serialized lane keeps presses on one card in order while presses on other cards never wait. A refusal forgets the anticipated entry and sets the refusal toast; a later press does not clear an earlier refusal. Derive the shown state during render, never in an effect.
 - `src/components/settings/spares-section.tsx`: a `released` set drawn at the press for a list the reader edits in place.
 
-The probe: hold the Server Action reply for 2 s (`page.route` on the request carrying the `next-action` header), press, and assert the anticipated state within one frame, with no loading state drawn. Then force a refusal and assert the state rolls back and the refusal toast shows. The probe must fail with the fix reverted; run it at phone and desktop width. `scripts/probe-maybe-entry.mjs` is the reference.
+The probe, one per press: hold the Server Action reply for 2 s (`page.route` on the request carrying the `next-action` header) and press. An instant press asserts the lit state within one frame, with no loading state drawn, then forces a refusal and asserts the state rolls back and the refusal toast shows. A waits press asserts the acknowledged (pressed or busy) state within one frame. Each probe must fail with the fix reverted; run it at phone and desktop width. `scripts/probe-maybe-entry.mjs` is the reference.
