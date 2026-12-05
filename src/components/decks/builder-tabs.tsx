@@ -113,7 +113,7 @@ const FOOT_SHOWN_PX = 8;
 
 /**
  * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
- * (or at the top). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
+ * (or at the top, or within FOOT_SHOWN_PX of the page's foot, where hiding it would cover the legal line). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
  */
 export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);

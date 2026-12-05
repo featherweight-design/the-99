@@ -134,6 +134,9 @@ try {
     await page.waitForTimeout(800);
 
     if (w.phone) {
+      // The mid-page step needs room below it: a short fixture would put y=900 at the foot and blame the hook.
+      const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      check(w.name, "fixture deck is tall enough for a mid-page scroll", room > 900 + 120, `scrollable ${room}px`);
       await scrollSteps(page, 900);
       const mid = await measure(page);
       check(w.name, "mid-page scroll down still steps the dock away", mid !== null && mid.slide > 0, JSON.stringify(mid));
