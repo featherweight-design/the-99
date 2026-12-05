@@ -41,8 +41,8 @@ vi.mock("../cards/tagged-text", () => ({
   // A tag resolves to `Name`; one with an id of "gone" degrades to its stored name as plain words, as the real resolver does.
   resolveTaggedText: async (raw: string, opts?: unknown) => {
     h.resolveOpts.push(opts);
-    const text = raw.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_m, id: string, name: string) => (id === "gone" ? name : `${name}`));
-    const body = raw.replace(/\[\[gone\|([^\]]+)\]\]/g, "$1");
+    const text = raw.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_m, id: string, name: string) => (id.endsWith("000000000009") ? name : `${name}`));
+    const body = raw.replace(/\[\[[0-9a-f-]+9\|([^\]]+)\]\]/g, "$1");
     return { text, body, tagged: [] };
   },
 }));
@@ -51,6 +51,8 @@ vi.mock("../precons/upgrade/swap-partners", () => ({ readSwapPartners: async () 
 import { beginGuided, type GuidedPicks } from "./run";
 
 const env = {} as NodeJS.ProcessEnv;
+/** Tags are stored with an oracle uuid id; anything else is not a tag. */
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const picks: GuidedPicks = { strategyKey: "s1", bracket: 3, poolMode: "owned", budgetCents: null, kept: ["k1", "nope"] };
 const deck = { deckName: "Atraxa", commanderIds: ["c"], lines: [{ oracleId: "c", name: "C", isCommander: true, quantity: 1 }, { oracleId: "k1", name: "K1", isCommander: false, quantity: 1 }] };
 const pairs = (n: number) => Array.from({ length: n }, (_, i) => ({ cutId: `c${i}`, cut: "c", addId: `a${i}`, add: "a", addCents: 1, reason: "r", cutReason: null, position: i }));
@@ -86,14 +88,16 @@ describe("beginGuided", () => {
     const startedDirection = () => (h.startArgs[0] as unknown[])[2] as unknown as { direction: string | null };
 
     it("reaches the prompt input resolved to names and is stored with its tags, once the run starts", async () => {
-      await beginGuided("u", "d", { ...picks, direction: "more [[o1|Sol Ring]] please" }, env);
+      const b = await beginGuided("u", "d", { ...picks, direction: `more [[${uuid(1)}|Sol Ring]] please` }, env);
+      if (!b.ok) throw new Error("not started");
+      await b.run();
       expect((h.engineArgs[0] as { input: { direction: string | null } }).input.direction).toBe("more Sol Ring please");
-      expect(startedDirection().direction).toBe("more [[o1|Sol Ring]] please");
+      expect(startedDirection().direction).toBe(`more [[${uuid(1)}|Sol Ring]] please`);
     });
 
     it("resolves tags for Commander-legal cards only, since a tag here is a requirement", async () => {
       h.resolveOpts.length = 0;
-      await beginGuided("u", "d", { ...picks, direction: "[[o1|Sol Ring]]" }, env);
+      await beginGuided("u", "d", { ...picks, direction: `[[${uuid(1)}|Sol Ring]]` }, env);
       expect(h.resolveOpts).toEqual([{ commanderLegalOnly: true }]);
     });
 
@@ -109,12 +113,12 @@ describe("beginGuided", () => {
         expect(startedDirection().direction).toBeNull();
       }
       h.startArgs.length = 0;
-      await beginGuided("u", "d", { ...picks, direction: "no [[gone|Old Card]]" }, env);
+      await beginGuided("u", "d", { ...picks, direction: `no [[${uuid(9)}|Old Card]]` }, env);
       expect(startedDirection().direction).toBe("no Old Card");
     });
 
     it("is refused before any read when it is not a string, over the cap, or carries too many tags", async () => {
-      const tag = (n: number) => `[[o${n}|Card ${n}]]`;
+      const tag = (n: number) => `[[${uuid(n)}|Card ${n}]]`;
       for (const direction of [5 as never, "x".repeat(801), [1, 2, 3, 4].map(tag).join(" ")]) {
         expect(await beginGuided("u", "d", { ...picks, direction }, env)).toEqual({ ok: false, reason: "notOffered" });
       }
