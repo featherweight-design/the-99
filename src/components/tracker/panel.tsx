@@ -28,12 +28,6 @@ export const COMMIT_MS = 2000;
 const SHORT_ROW = 240;
 
 const copy = trackerCopy.panel;
-/** The ±N's halo: a soft --bg pool under the figure, flat over the glyphs and feathered past them, a child of the figure so it
-    rises, fades and clears with it. It holds the figure at 3:1 or better over any art, white included. */
-export const HALO =
-  "isolate before:pointer-events-none before:absolute before:inset-y-[1px] before:-inset-x-[3px] before:-z-10 before:rounded-full " +
-  "before:bg-[color:color-mix(in_srgb,var(--bg)_60%,transparent)] before:shadow-[0_0_10px_7px_color-mix(in_srgb,var(--bg)_60%,transparent)] ";
-
 /** The pending life change of one panel: taps and holds add to it, and it commits as one entry after COMMIT_MS idle. */
 function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
   const [pending, setPending] = useState(0);
@@ -42,8 +36,12 @@ function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
   /** Counts every step, taps and each hold repeat alike, with its direction: the number ticks and nudges on each one, and the commit changes neither. */
   const [step, setStep] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 });
   /** The last pending change at its commit, kept so its fade-out can play after the live one unmounts; a new step replaces it at once. */
-  const [ghost, setGhost] = useState<{ n: number; sign: 1 | -1; text: string } | null>(null);
+  const [ghost, setGhost] = useState<{ n: number; gain: number; loss: number } | null>(null);
   const total = useRef(0);
+  /** R4: the gains and the losses of the pending change, kept apart so each shows on its own half (+3 by +, −2 by −); the
+      commit is still their sum, one entry. */
+  const parts = useRef({ gain: 0, loss: 0 });
+  const [split, setSplit] = useState({ gain: 0, loss: 0 });
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -59,18 +57,21 @@ function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
     if (commitTimer.current) clearTimeout(commitTimer.current);
     commitTimer.current = null;
     const delta = total.current;
+    const { gain, loss } = parts.current;
     total.current = 0;
+    parts.current = { gain: 0, loss: 0 };
     setPending(0);
-    if (delta !== 0) {
-      setGhost({ n: Date.now(), sign: delta > 0 ? 1 : -1, text: copy.pending(delta) });
-      commitRef.current(delta);
-    }
+    setSplit(parts.current);
+    if (gain !== 0 || loss !== 0) setGhost({ n: Date.now(), gain, loss });
+    if (delta !== 0) commitRef.current(delta);
   }, []);
 
   const add = useCallback(
     (delta: number) => {
       total.current += delta;
+      parts.current = delta > 0 ? { ...parts.current, gain: parts.current.gain + delta } : { ...parts.current, loss: parts.current.loss + delta };
       setPending(total.current);
+      setSplit(parts.current);
       setStep((st) => ({ n: st.n + 1, dir: delta > 0 ? 1 : -1 }));
       setGhost(null);
       if (commitTimer.current) clearTimeout(commitTimer.current);
@@ -131,7 +132,9 @@ function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
     commitTimer.current = null;
     const delta = total.current;
     total.current = 0;
+    parts.current = { gain: 0, loss: 0 };
     setPending(0);
+    setSplit(parts.current);
     return delta;
   }, [stop]);
 
@@ -140,7 +143,7 @@ function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
 
   const clearGhost = useCallback(() => setGhost(null), []);
 
-  return { pending, pressedHalf, step, ghost, clearGhost, down, up, cancel, take };
+  return { pending, split, pressedHalf, step, ghost, clearGhost, down, up, cancel, take };
 }
 
 export function Panel({
@@ -156,6 +159,7 @@ export function Panel({
   disabled,
   pick,
   onSheet,
+  onCounter,
   onLife,
   onEndTurn,
   onUndo,
@@ -178,6 +182,8 @@ export function Panel({
   pick?: SeatPick | null;
   /** Open this seat's sheet: on its tab, or on one counter. */
   onSheet: (tab?: "damage" | "tax" | "counters", focus?: CounterKey) => void;
+  /** Step one counter from its chip's quick stepper (playtest addendum T3). */
+  onCounter?: (key: CounterKey, delta: 1 | -1) => void;
   onLife: (delta: number) => void;
   onEndTurn: () => void;
   onUndo: () => void;
@@ -189,7 +195,7 @@ export function Panel({
   foot?: boolean;
 }) {
   const out = state.out !== null;
-  const { pending, pressedHalf, step, ghost, clearGhost, down, up, cancel, take } = usePendingLife(onLife, disabled || out);
+  const { pending, split, pressedHalf, step, ghost, clearGhost, down, up, cancel, take } = usePendingLife(onLife, disabled || out);
   useEffect(() => {
     const map = pendingFrom?.current;
     if (!map) return;
@@ -197,6 +203,7 @@ export function Panel({
     return () => void map.delete(seat.seat);
   }, [pendingFrom, seat.seat, take]);
   const sideways = cell.rot === 90 || cell.rot === -90;
+  const lifeFont = `calc(${lifeSize(tablet ? "tablet" : "phone", cell)} * 100cqw / ${cell.w})`;
   const label = seat.you ? copy.ariaYou : copy.aria(seat.name);
   const sheetLabel = seat.you ? trackerCopy.sheet.ariaYou : trackerCopy.sheet.aria(seat.name);
   // The badges (F10, F12, F14): commander damage taken (that commander's art and the count), the top tax, each counter
@@ -211,6 +218,9 @@ export function Panel({
     .sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
   const topTax = Math.max(...state.tax.slice(0, state.commanders)) * TAX_PER_CAST;
   const setCounters = COUNTER_KEYS.filter((k) => state.counters[k] > 0);
+  // R2: a stepped counter this seat has held keeps its chip at 0, dimmed and last, so the next rad lands on the same chip. The two
+  // toggles (City's blessing, dungeon) are on or off, so off is simply gone.
+  const zeroed = (state.seen ?? []).filter((k) => state.counters[k] === 0 && k !== "blessing" && k !== "dungeon");
   // Every badge as a compact chip. Each is a compact chip (art or icon and a figure; its words live in its aria-label), and the row keeps as many as
   // fit, whole, with a "+N" chip that opens the sheet on the first one left out (fit addendum).
   // Damage and poison are the two that end a game, so they lead, the nearest to lethal first (21 damage from one
@@ -241,14 +251,31 @@ export function Panel({
     ...setCounters.filter((k) => k !== "poison").map((k) => counterChip(k)),
     ...(monarch ? [{ key: "monarch", short: copy.monarch, text: copy.monarch, icon: <MonarchIcon size={12} />, accent: true }] : []),
     ...(initiative ? [{ key: "initiative", short: copy.initiative, text: copy.initiative, icon: <InitiativeIcon size={12} />, accent: true }] : []),
+    ...zeroed.map((k) => ({ ...counterChip(k), dim: true })),
   ];
   function counterChip(k: CounterKey): Chip {
-    return { key: k, short: trackerCopy.counters[k].name, text: copy.badge(trackerCopy.counters[k].name, state.counters[k]), figure: copy.badgeFigure(state.counters[k]), icon: <CounterIcon kind={k} size={12} />, tab: "counters", focus: k };
+    return { key: k, short: trackerCopy.counters[k].name, text: copy.badge(trackerCopy.counters[k].name, state.counters[k]), figure: copy.badgeFigure(state.counters[k]), icon: <CounterIcon kind={k} size={12} />, tab: "counters", focus: k === "blessing" || k === "dungeon" ? undefined : k };
   }
   const [peek, setPeek] = useState(false);
-  const closePeek = useCallback(() => setPeek(false), []);
+  // T3: a counter chip opens a quick stepper on the panel itself, so the player whose rad ticks down never opens the sheet.
+  const [quick, setQuick] = useState<CounterKey | null>(null);
+  const closeQuick = () => setQuick(null);
+  if (quick && out) setQuick(null);
+  const closePeek = () => setPeek(false);
   if (peek && (chips.length === 0 || out)) setPeek(false);
-  const badges = chips.length > 0 ? <BadgeRow chips={chips} foot={foot} onSheet={onSheet} peek={peek} onPeek={() => setPeek((v) => !v)} /> : null;
+  const figures = (n: number) => String(Math.abs(n)).length + (n < 0 ? 1 : 0);
+  const lifeWidth = Math.max(2, figures(state.life), figures(state.life + pending));
+  const badges = chips.length > 0 ? (
+    <BadgeRow
+      chips={chips}
+      foot={foot}
+      onSheet={(tab, focus) => (focus && onCounter ? setQuick((q) => (q === focus ? null : focus)) : onSheet(tab, focus))}
+      quick={quick}
+      onQuickClose={closeQuick}
+      peek={peek}
+      onPeek={() => setPeek((v) => !v)}
+    />
+  ) : null;
   // End turn and the sheet button (F04, F12): in the name row on a phone and the tablet's ends, in the foot on the tablet's grids.
   // A name row under 240 px long (phone 6 Ends' sides) has no room for the label, so End turn keeps only its arrow in a 44 px
   // circle, named by its aria-label (addendum R2, decision 4).
@@ -347,7 +374,7 @@ export function Panel({
         width: `${(cell.w / canvas.w) * 100}%`,
         height: `${(cell.h / canvas.h) * 100}%`,
         containerType: "size",
-        zIndex: peek ? 40 : undefined,
+        zIndex: peek || quick ? 40 : undefined,
       }}
     >
       {/* The seat's turn sits on this box, which is laid out unturned (a sideways seat's box is the cell's height wide).
@@ -366,7 +393,28 @@ export function Panel({
           data-pane={foot ? "foot" : "who"}
           {...personAttrs({ "aria-label": label }, "relative h-full w-full [perspective:1200px]")}
         >
-          {peek && chips.length > 0 ? <BadgePeek chips={chips} foot={foot} onClose={closePeek} /> : null}
+          {peek && chips.length > 0 ? (
+            <BadgePeek
+              chips={chips}
+              foot={foot}
+              onClose={closePeek}
+              onPick={(c) => {
+                // R2: a row does what its chip does. A counter swaps the quick look for its quick stepper; damage and tax open the sheet there.
+                setPeek(false);
+                if (c.focus && onCounter) setQuick(c.focus);
+                else if (c.tab) onSheet(c.tab, c.focus);
+              }}
+            />
+          ) : null}
+          {quick && onCounter && !out ? (
+            <QuickStep
+              kind={quick}
+              count={state.counters[quick]}
+              foot={foot}
+              onStep={(d) => onCounter(quick, d)}
+              onClose={closeQuick}
+            />
+          ) : null}
           {/* The flip (F10): the panel turns over to its out face in 0.45s, and back on Undo; under reduced motion it simply changes. */}
           <div
             className="relative h-full w-full [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-[450ms] motion-safe:ease-[cubic-bezier(.4,.1,.2,1)]"
@@ -388,41 +436,48 @@ export function Panel({
                     <span className="sr-only">{copy.lifeLabel}</span>
                     <span
                       className="relative font-display font-bold tabular-nums text-[color:var(--fg)] [line-height:1]"
-                      style={{ fontSize: `calc(${lifeSize(tablet ? "tablet" : "phone", cell)} * 100cqw / ${cell.w})`, textShadow: `0 2px ${foot ? 14 : 12}px rgba(0,0,0,.6)` }}
+                      style={{ fontSize: lifeFont, textShadow: `0 2px ${foot ? 14 : 12}px rgba(0,0,0,.6)`, ["--pend" as string]: `max(22px, calc(${lifeFont} * .25))` }}
                       data-testid="life-number"
                     >
-                      {/* Keyed on the step, not on the life: every tap and hold step ticks and nudges, and the commit replays nothing. */}
+                      {/* Keyed on the step, not on the life: every tap and hold step ticks and nudges, and the commit replays nothing.
+                          R3: the number sits centred in a box at least two figures wide (wider only past 99), so the figures hung off its
+                          edges stay in one spot whatever the life reads, from 0 to 99 and through a change that crosses 10. */}
                       <span
                         key={step.n}
-                        className={"inline-block " + (step.n === 0 ? "" : step.dir === 1 ? "motion-safe:animate-[life-tick_.12s_ease-out,life-nudge-up_.18s_ease-out]" : "motion-safe:animate-[life-tick_.12s_ease-out,life-nudge-down_.18s_ease-out]")}
+                        style={{ minWidth: `${lifeWidth}ch` }}
+                        className={"inline-block text-center " + (step.n === 0 ? "" : step.dir === 1 ? "motion-safe:animate-[life-tick_.12s_ease-out,life-nudge-up_.18s_ease-out]" : "motion-safe:animate-[life-tick_.12s_ease-out,life-nudge-down_.18s_ease-out]")}
                       >
                         {state.life + pending}
                       </span>
-                      {pending !== 0 ? (
-                        // The loss figure is 18px text, so it takes --critical-fg (4.6:1 or better on every ground), not --danger (3.0 to 4.4).
-                        // The pending change hangs off the number's right edge (F04), so the number never moves. It sits outside the keyed
-                        // number so a later step changes its text in place instead of restarting its fade-in.
-                        <span
-                          className={"absolute left-full top-2 ml-[6px] font-mono text-[18px] font-medium tabular-nums [text-shadow:none] " + HALO + "motion-safe:animate-[life-pending-in_.15s_ease-out] "
-                            + (pending > 0 ? "text-[color:var(--success)]" : "text-[color:var(--critical-fg)]")}
-                          data-testid="life-pending"
-                        >
-                          {copy.pending(pending)}
-                        </span>
-                      ) : null}
-                      {ghost && pending === 0 ? (
-                        // The committed change fades out over 400 ms; screen readers already heard it, and reduced motion just clears it.
-                        <span
-                          key={ghost.n}
-                          aria-hidden
-                          onAnimationEnd={clearGhost}
-                          className={"absolute left-full top-2 ml-[6px] hidden font-mono text-[18px] font-medium tabular-nums [text-shadow:none] " + HALO + "motion-safe:block motion-safe:animate-[life-pending-out_.4s_ease-out_forwards] "
-                            + (ghost.sign > 0 ? "text-[color:var(--success)]" : "text-[color:var(--critical-fg)]")}
-                          data-testid="life-pending-fade"
-                        >
-                          {ghost.text}
-                        </span>
-                      ) : null}
+                      {/* R4: gains hang off the number's right edge, by +, and losses off its left, by −, so a mix of taps shows a
+                          count on each side (+3 and −2) while the life reads their sum. Each takes the life number's own ink and shadow
+                          (R3: no halo, no green or red); its sign says which way. Both sit outside the keyed number, so a later step
+                          changes their text in place instead of restarting their fade-in. */}
+                      {([1, -1] as const).map((sign) => {
+                        const n = sign === 1 ? split.gain : split.loss;
+                        const was = ghost && pending === 0 && split.gain === 0 && split.loss === 0 ? (sign === 1 ? ghost.gain : ghost.loss) : 0;
+                        const at = sign === 1 ? "left-full ml-[.22em] " : "right-full mr-[.22em] ";
+                        return n !== 0 ? (
+                          <span
+                            key={sign}
+                            className={"absolute top-[.12em] font-mono text-[length:var(--pend)] font-semibold tabular-nums text-[color:var(--fg)] motion-safe:animate-[life-pending-in_.15s_ease-out] " + at}
+                            data-testid={sign === 1 ? "life-pending" : "life-pending-loss"}
+                          >
+                            {copy.pending(n)}
+                          </span>
+                        ) : was !== 0 && ghost ? (
+                          // The committed change fades out over 250 ms (R5, was 400); screen readers already heard it, and reduced motion just clears it.
+                          <span
+                            key={ghost.n + ":" + sign}
+                            aria-hidden
+                            onAnimationEnd={clearGhost}
+                            className={"absolute top-[.12em] hidden font-mono text-[length:var(--pend)] font-semibold tabular-nums text-[color:var(--fg)] motion-safe:block motion-safe:animate-[life-pending-out_.25s_ease-out_forwards] " + at}
+                            data-testid={sign === 1 ? "life-pending-fade" : "life-pending-loss-fade"}
+                          >
+                            {copy.pending(was)}
+                          </span>
+                        ) : null;
+                      })}
                     </span>
                   </div>
                   {([-1, 1] as const).map((sign) => {
@@ -464,7 +519,11 @@ export function Panel({
                           className={"pointer-events-none absolute inset-0 bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] "
                             + (pressed ? "opacity-100 motion-safe:transition-opacity motion-safe:duration-[80ms]" : "opacity-0 motion-safe:transition-opacity motion-safe:duration-200")}
                         />
-                        <span aria-hidden className="relative">{sign === 1 ? "+" : "−"}</span>
+                        {step.n > 0 && step.dir === sign ? (
+                          // T5: each step's flash, keyed so the next tap restarts it. Colour only, so it plays under reduced motion too.
+                          <span key={step.n} aria-hidden data-testid="half-flash" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[color:color-mix(in_srgb,var(--accent)_24%,transparent)] opacity-0 animate-[tap-flash_.36s_ease-out]" />
+                        ) : null}
+                        <span key={step.dir === sign ? step.n : 0} aria-hidden className={"relative inline-block " + (step.n > 0 && step.dir === sign ? "motion-safe:animate-[tap-glyph_.3s_ease-out]" : "")}>{sign === 1 ? "+" : "−"}</span>
                       </button>
                     );
                   })}
@@ -541,6 +600,8 @@ type Chip = {
   icon: ReactNode;
   lead?: "icon" | "img" | "none";
   accent?: boolean;
+  /** A counter at 0 that this seat has held (R2): drawn faint, last in the row. */
+  dim?: boolean;
   tab?: "damage" | "tax" | "counters";
   focus?: CounterKey;
 };
@@ -550,9 +611,11 @@ type Chip = {
  * longest run that fits beside a "+N" chip; with room for all, there is no "+N". Its flex basis is the full run, so the
  * deck name gives way before any chip does, and the name never does.
  */
-function BadgeRow({ chips, foot, onSheet, peek, onPeek }: {
+function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
   chips: Chip[];
   foot: boolean;
+  quick: CounterKey | null;
+  onQuickClose: () => void;
   onSheet: (tab?: "damage" | "tax" | "counters", focus?: CounterKey) => void;
   peek: boolean;
   onPeek: () => void;
@@ -593,8 +656,11 @@ function BadgeRow({ chips, foot, onSheet, peek, onPeek }: {
   }, [sig, foot]);
   const shown = chips.slice(0, fit);
   const left = chips.slice(fit);
+  // R3: a quick stepper opened from a folded chip's row has no chip on show to close it, so +N turns into its ✕, as it does for the quick look.
+  const quickFolded = quick !== null && left.some((c) => c.focus === quick);
+  const shut = peek || quickFolded;
   const chip = (c: Chip) => (
-    <Badge key={c.key} foot={foot} text={c.text} figure={c.figure} accent={c.accent} lead={c.lead} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
+    <Badge key={c.key} foot={foot} text={c.text} figure={c.figure} accent={c.accent} dim={c.dim} lead={c.lead} open={c.focus !== undefined && c.focus === quick} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
       {c.icon}
     </Badge>
   );
@@ -611,15 +677,16 @@ function BadgeRow({ chips, foot, onSheet, peek, onPeek }: {
       {left.length > 0 ? (
         <button
           type="button"
-          onClick={onPeek}
-          aria-expanded={peek}
-          aria-label={peek ? copy.peekClose : copy.badgeMoreAria(left.length)}
+          onClick={quickFolded ? onQuickClose : onPeek}
+          aria-expanded={shut}
+          aria-label={shut ? copy.peekClose : copy.badgeMoreAria(left.length)}
           className={"relative inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--elevated)] font-mono font-semibold tabular-nums text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] after:absolute after:inset-[-10px_-3px] after:content-[''] "
             + (foot ? "h-7 px-[10px] text-[12.5px]" : "h-6 px-[8px] text-[11.5px]")}
           data-peek-toggle=""
+          data-quick-toggle={quickFolded ? "" : undefined}
           data-testid="panel-badge-more"
         >
-          {peek ? <CloseIcon size={foot ? 13 : 12} /> : copy.badgeMore(left.length)}
+          {shut ? <CloseIcon size={foot ? 13 : 12} /> : copy.badgeMore(left.length)}
         </button>
       ) : null}
       {/* The ruler: every chip and a "+N" at their own widths, unseen and out of the flow, for the fit above. */}
@@ -642,19 +709,29 @@ function CloseIcon({ size }: { size: number }) {
 }
 
 /**
- * The peek (fit addendum R2): +N turns into a ✕ and a card opens from the seat's inner edge toward the middle of the table,
- * turned to face the seat like its panel, listing every badge with its words and, for damage and poison, how far it is from lethal. A quick look only: it changes nothing and
- * holds no buttons. The ✕, a tap anywhere off it, or Escape closes it; the sheet button stays the way to change a count.
+ * Playtest R3: a tap off an open card (the quick look, the quick stepper) only closes it. The press is stopped before the table
+ * sees it, and so is the click it makes, so a tap on a life half, a chip or the strip never also counts. The card's own toggle
+ * (its chip, or +N) is left to toggle it; Escape closes it too.
  */
-function BadgePeek({ chips, foot, onClose }: { chips: Chip[]; foot: boolean; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
+function useTapOff(box: React.RefObject<HTMLDivElement | null>, toggle: string, onClose: () => void) {
   useEffect(() => {
+    let swallow: ((e: Event) => void) | null = null;
     const off = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      // Its own +N toggles it; any other seat's +N is a tap off this one, so only one quick look is ever open.
+      // Its own toggle in this seat toggles it; any other seat's is a tap off this one, so only one card is ever open.
       const seat = box.current?.closest('[data-testid="tracker-panel"]');
-      const own = t?.closest("[data-peek-toggle]");
+      const own = t?.closest(toggle);
       if (box.current?.contains(t) || (own && seat?.contains(own))) return;
+      e.stopPropagation();
+      e.preventDefault();
+      swallow = (c: Event) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      // A press that never makes a click (a drag off) must not eat the next real tap.
+      const s = swallow;
+      setTimeout(() => document.removeEventListener("click", s, true), 700);
       onClose();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -664,7 +741,17 @@ function BadgePeek({ chips, foot, onClose }: { chips: Chip[]; foot: boolean; onC
       document.removeEventListener("pointerdown", off, true);
       document.removeEventListener("keydown", esc);
     };
-  }, [onClose]);
+  }, [box, toggle, onClose]);
+}
+
+/**
+ * The peek (fit addendum R2): +N turns into a ✕ and a card opens from the seat's inner edge toward the middle of the table,
+ * turned to face the seat like its panel, listing every badge with its words and, for damage and poison, how far it is from lethal. Each row does what its chip does (R2):
+ * a counter swaps the card for its quick stepper, damage and tax open the sheet there; the marks only show. The ✕, a tap anywhere off it, or Escape closes it.
+ */
+function BadgePeek({ chips, foot, onClose, onPick }: { chips: Chip[]; foot: boolean; onClose: () => void; onPick: (c: Chip) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useTapOff(box, "[data-peek-toggle]", onClose);
   return (
     <div
       ref={box}
@@ -674,19 +761,35 @@ function BadgePeek({ chips, foot, onClose }: { chips: Chip[]; foot: boolean; onC
         + (foot ? "p-3" : "px-[10px] py-2")}
       data-testid="panel-peek"
     >
-      <ul className={"grid content-start gap-x-4 " + (foot ? "grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-y-1" : "grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-y-[2px]")}>
-        {chips.map((c) => (
-          <li key={c.key} className={"flex min-w-0 items-center gap-2 font-mono tabular-nums " + (foot ? "h-8 text-[13px]" : "h-[26px] text-[12px]")} data-testid="peek-row">
-            <span className={"grid shrink-0 place-items-center " + (c.accent ? "text-[color:var(--accent-text)] " : "text-[color:var(--fg-body)] ") + (foot ? "size-5" : "size-[18px]")}>{c.icon}</span>
-            <span className={"min-w-0 flex-1 truncate " + (c.accent ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-body)]")}>{c.short}</span>
-            {c.figure === undefined ? null : (
-              <span className="shrink-0 font-semibold text-[color:var(--fg)]">
-                {c.figure}
-                {c.of ? <span className="font-normal text-[color:var(--fg-muted)]">{copy.peekOf(c.of)}</span> : null}
-              </span>
-            )}
-          </li>
-        ))}
+      <ul className={"grid content-start gap-x-4 " + (foot ? "grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-y-1" : "grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-y-[2px]")}>
+        {chips.map((c) => {
+          const body = (
+            <>
+              <span className={"grid shrink-0 place-items-center " + (c.accent ? "text-[color:var(--accent-text)] " : "text-[color:var(--fg-body)] ") + (foot ? "size-5" : "size-[18px]")}>{c.icon}</span>
+              <span className={"min-w-0 flex-1 truncate text-left " + (c.accent ? "text-[color:var(--accent-text)]" : c.dim ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-body)]")}>{c.short}</span>
+              {c.figure === undefined ? null : (
+                <span className={"shrink-0 font-semibold " + (c.dim ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg)]")}>
+                  {c.figure}
+                  {c.of ? <span className="font-normal text-[color:var(--fg-muted)]">{copy.peekOf(c.of)}</span> : null}
+                </span>
+              )}
+            </>
+          );
+          const row = "flex w-full min-w-0 items-center gap-2 font-mono tabular-nums " + (foot ? "h-10 text-[13px]" : "h-9 text-[12px]");
+          return (
+            <li key={c.key} data-testid="peek-row">
+              {c.tab ? (
+                // R2: each row with a chip that acts is a button: a counter opens its quick stepper, damage and tax the sheet.
+                <button type="button" onClick={() => onPick(c)} aria-label={c.focus ? trackerCopy.strip.stepAria(c.short) : copy.badgeAria(c.text)} className={row + " -mx-2 rounded-[8px] px-2 hover:bg-[color:var(--elevated)] active:bg-[color:var(--elevated)]"}>
+                  {body}
+                  <span aria-hidden className="shrink-0 text-[color:var(--fg-muted)]">›</span>
+                </button>
+              ) : (
+                <span className={row}>{body}</span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -696,8 +799,11 @@ function BadgePeek({ chips, foot, onClose }: { chips: Chip[]; foot: boolean; onC
  * A panel badge (F10 `.bd`, F12 on the tablet): a pill with its icon or the commander's art, then its words. A count
  * opens the sheet where it is changed, over a hit area 10px taller each way; the monarch and initiative marks only show.
  */
-function Badge({ text, figure, foot, accent = false, lead = "icon", onPress, children }: {
+function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon", open = false, onPress, children }: {
   text: string;
+  dim?: boolean;
+  /** Its quick stepper is open (T3): the chip takes the accent ring. */
+  open?: boolean;
   /** The compact chip's figure; with none, the chip is its icon alone in a circle. */
   figure?: string;
   foot: boolean;
@@ -712,9 +818,10 @@ function Badge({ text, figure, foot, accent = false, lead = "icon", onPress, chi
       ? (foot ? "size-7 justify-center " : "size-6 justify-center ")
       : (foot ? "h-7 gap-[5px] pr-[10px] text-[12.5px] " : "h-6 gap-[4px] pr-[8px] text-[11.5px] ")
         + (lead === "none" ? (foot ? "pl-[10px] " : "pl-[8px] ") : lead === "img" ? (foot ? "pl-1 " : "pl-[3px] ") : foot ? "pl-[9px] " : "pl-[7px] "))
-    + (accent ? "text-[color:var(--accent-text)] shadow-[inset_0_0_0_1px_var(--accent)]" : "text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]");
+    + (dim && !open ? "opacity-60 [&_svg]:opacity-80 " : "")
+    + (open ? "bg-[color:var(--accent-dim)] text-[color:var(--fg)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : accent ? "text-[color:var(--accent-text)] shadow-[inset_0_0_0_1px_var(--accent)]" : "text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]");
   return onPress ? (
-    <button type="button" onClick={onPress} aria-label={copy.badgeAria(text)} title={text} className={cls + " after:absolute after:inset-[-10px_-3px] after:content-['']"} data-testid="panel-badge">
+    <button type="button" onClick={onPress} aria-expanded={open || undefined} data-quick-toggle="" aria-label={copy.badgeAria(text)} title={text} className={cls + " after:absolute after:inset-[-10px_-3px] after:content-['']"} data-testid="panel-badge">
       {children}
       {figure === undefined ? null : <span aria-hidden>{figure}</span>}
     </button>
@@ -723,5 +830,47 @@ function Badge({ text, figure, foot, accent = false, lead = "icon", onPress, chi
       {children}
       {figure === undefined ? null : <span aria-hidden>{figure}</span>}
     </span>
+  );
+}
+
+/**
+ * The quick stepper (playtest addendum T3): a counter chip opens this card just under the panel's controls row, turned with the
+ * panel, so the seat that holds the counter steps it where they sit. Each tap commits at once, like the sheet's steppers. Its chip
+ * again (or +N turned ✕, when the chip is folded), a tap anywhere off the card, or Escape closes it (R3: no › to the sheet, which
+ * read as a close; the sheet button is right there).
+ */
+function QuickStep({ kind, count, foot, onStep, onClose }: {
+  kind: CounterKey;
+  count: number;
+  foot: boolean;
+  onStep: (d: 1 | -1) => void;
+  onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  useTapOff(box, "[data-quick-toggle]", onClose);
+  const name = trackerCopy.counters[kind].name;
+  const hint = kind === "ring" ? trackerCopy.counters.ring.hint(count) : (trackerCopy.counters[kind] as { hint: string }).hint;
+  const btn = "grid shrink-0 touch-manipulation place-items-center rounded-[10px] bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-40 motion-safe:active:scale-[.94] "
+    + (foot ? "size-[52px] text-[26px]" : "size-11 text-[22px]");
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={trackerCopy.strip.stepAria(name)}
+      className={"absolute z-50 flex max-w-[calc(100%-16px)] items-center gap-2 rounded-[14px] bg-[color:var(--surface)] shadow-[inset_0_0_0_1px_var(--border-strong),0_10px_30px_rgba(0,0,0,.55)] motion-safe:animate-[life-pending-in_.15s_ease-out] "
+        + (foot ? "left-[18px] top-[76px] p-2 pl-3" : "left-[10px] top-[58px] p-1.5 pl-2.5")}
+      data-testid="panel-quick-step"
+    >
+      <span className={"grid shrink-0 place-items-center text-[color:var(--fg-body)] " + (foot ? "[&_svg]:size-6" : "")}><CounterIcon kind={kind} size={22} /></span>
+      <span className={"min-w-0 " + (foot ? "max-w-[220px]" : "max-w-[120px]")}>
+        <b className={"block truncate font-semibold text-[color:var(--fg)] " + (foot ? "text-[15px]" : "text-[13.5px]")}>{name}</b>
+        <small className={"block truncate text-[color:var(--fg-muted)] " + (foot ? "text-[13px]" : "text-[12px]")}>{hint}</small>
+      </span>
+      <span className="ml-1 flex items-center gap-1.5">
+        <button type="button" className={btn} aria-label={trackerCopy.sheet.fewer(name)} disabled={count <= 0} onClick={() => onStep(-1)}>−</button>
+        <span className={"text-center font-display font-bold leading-none tabular-nums text-[color:var(--accent-text)] " + (foot ? "min-w-[44px] text-[30px]" : "min-w-[30px] text-[24px]")} aria-live="polite" data-testid="quick-count">{count}</span>
+        <button type="button" className={btn} aria-label={trackerCopy.sheet.more(name)} disabled={kind === "speed" && count >= 4} onClick={() => onStep(1)}>+</button>
+      </span>
+    </div>
   );
 }

@@ -1,0 +1,306 @@
+{
+  "feature": "Life tracker panel and sheet counters (playtest addendum T3/R2/T4/T5)",
+  "note": "Solo /play with a guest writes no rows. Rad and Poison added through the sheet, then the panel's chips, quick stepper and pending figure.",
+  "rows": [
+    {
+      "id": "counters-sheet",
+      "label": "Sheet Counters tab: +1 everyone and +1 opponents under Rad and Poison",
+      "view": "src/components/tracker/sheet.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-turns']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "settle": 500,
+          "waitPlay": "[data-testid='whats-what']"
+        },
+        {
+          "clickPlay": "button[aria-label='Close the guide']",
+          "waitPlay": "[data-testid='panel-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='panel-sheet']",
+          "waitPlay": "[data-testid='tracker-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='tracker-sheet'] [role='tab']:text-is('Counters')",
+          "settle": 300
+        },
+        {
+          "waitPlay": "[data-testid='counter-everyone']",
+          "settle": 300
+        }
+      ]
+    },
+    {
+      "id": "counters-chips",
+      "label": "Panel with Rad and Poison chips at rest",
+      "view": "src/components/tracker/panel.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-turns']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "settle": 500,
+          "waitPlay": "[data-testid='whats-what']"
+        },
+        {
+          "clickPlay": "button[aria-label='Close the guide']",
+          "waitPlay": "[data-testid='panel-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='panel-sheet']",
+          "waitPlay": "[data-testid='tracker-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='tracker-sheet'] [role='tab']:text-is('Counters')",
+          "settle": 300
+        },
+        {
+          "clickPlay": "button[aria-label='More Rad']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "button[aria-label='More Rad']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "button[aria-label='More Poison']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "[data-testid='sheet-veil']",
+          "settle": 500
+        },
+        {
+          "waitPlay": "[data-testid='panel-badge']",
+          "settle": 300
+        }
+      ]
+    },
+    {
+      "id": "counters-quick",
+      "label": "Chip tapped: quick stepper open on the panel",
+      "view": "src/components/tracker/panel.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-turns']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "settle": 500,
+          "waitPlay": "[data-testid='whats-what']"
+        },
+        {
+          "clickPlay": "button[aria-label='Close the guide']",
+          "waitPlay": "[data-testid='panel-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='panel-sheet']",
+          "waitPlay": "[data-testid='tracker-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='tracker-sheet'] [role='tab']:text-is('Counters')",
+          "settle": 300
+        },
+        {
+          "clickPlay": "button[aria-label='More Rad']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "button[aria-label='More Rad']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "button[aria-label='More Poison']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "[data-testid='sheet-veil']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "[data-testid='panel-badge']",
+          "waitPlay": "[data-testid='panel-quick-step']",
+          "settle": 400
+        }
+      ]
+    },
+    {
+      "id": "counters-pending",
+      "label": "Life +1 pending: the figure beside the number",
+      "view": "src/components/tracker/panel.tsx",
+      "steps": [
+        {
+          "goto": "/play",
+          "settle": 1500,
+          "clearStore": true
+        },
+        {
+          "goto": "/play",
+          "wait": "[data-testid='who-tiles']",
+          "settle": 600
+        },
+        {
+          "click": "[data-testid='who-guest-open']"
+        },
+        {
+          "fill": "[data-testid='who-guest-name']",
+          "text": "Ada Lovelace"
+        },
+        {
+          "click": "[data-testid='who-guest-seat']",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='who-next']",
+          "wait": "[data-testid='who-decks']"
+        },
+        {
+          "click": "[data-testid='who-done']",
+          "wait": "[data-testid='setup-turns']",
+          "settle": 300
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Random')",
+          "settle": 200
+        },
+        {
+          "click": "[data-testid='tracker-setup'] button:text-is('Start')",
+          "waitPlay": "[data-testid='first-roll'] > button"
+        },
+        {
+          "clickPlay": "[data-testid='first-roll'] > button",
+          "settle": 500,
+          "waitPlay": "[data-testid='whats-what']"
+        },
+        {
+          "clickPlay": "button[aria-label='Close the guide']",
+          "waitPlay": "[data-testid='panel-sheet']",
+          "settle": 500
+        },
+        {
+          "clickPlay": "button[aria-label='You gain 1 life']",
+          "settle": 150
+        },
+        {
+          "clickPlay": "button[aria-label='You gain 1 life']",
+          "settle": 120
+        }
+      ]
+    }
+  ]
+}

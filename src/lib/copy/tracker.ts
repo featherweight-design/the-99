@@ -96,6 +96,10 @@ export const trackerCopy = {
     taxCast: "Times cast from the command zone",
     taxNext: "Next cast costs",
     taxAria: (commanderName: string) => `${commanderName} casts`,
+    everyone: "+1 everyone",
+    everyoneAria: (what: string) => `Give everyone still in 1 ${what}`,
+    opponents: "+1 opponents",
+    opponentsAria: (what: string) => `Give each opponent still in 1 ${what}`,
     manaHint: "Mana you have floating right now.",
     manaClear: "Clear all",
     historyTitle: "History",
@@ -168,6 +172,7 @@ export const trackerCopy = {
     life: ["Life", "Tap − or + for 1. Hold for 10 at a time. It settles after 2 seconds.", "Tap − or + for 1. Hold for 10."],
   },
   strip: {
+    stepAria: (counter: string) => `Change ${counter}`,
     round: (roundNumber: number) => `Round ${roundNumber}`,
     roundAria: (roundNumber: number, who: Name): PersonParts => personText`Round ${roundNumber}, ${who}’s turn`,
     roundAriaYou: (roundNumber: number) => `Round ${roundNumber}, your turn`,

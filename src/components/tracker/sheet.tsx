@@ -12,6 +12,7 @@ import type { Cell } from "../../lib/tracker/layouts";
 import { ManaPip } from "../cards/mana-pips";
 import { FadingImg } from "../ui/hydrated-art";
 import { CounterIcon } from "./icons";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import type { PlaySeat } from "./panel";
 import { damageCommanders } from "../../lib/tracker/seat";
 
@@ -25,6 +26,9 @@ export type SheetView = { seat: number; tab: SheetTab; focus?: CounterKey };
 const TOGGLES: readonly CounterKey[] = ["blessing", "dungeon"];
 /** The counters F05 draws as steppers, in its order. */
 const STEPPED: readonly CounterKey[] = ["poison", "energy", "experience", "rad", "ring", "speed", "storm", "tickets"];
+/** The counters cards hand out to a whole table (playtest addendum T3): rad to each player (The Wise Mothman, Nuclear Fallout) and poison
+    to each opponent (Phyresis Outbreak, Prologue to Phyresis). Energy, experience, tickets and the rest only ever go to their own player. */
+const SHARED: ReadonlySet<CounterKey> = new Set(["rad", "poison"]);
 /** Each cast from the command zone adds this much to the next cast. */
 const TAX_PER_CAST = 2;
 
@@ -113,7 +117,7 @@ export function Sheet({
 
   const body: Record<SheetTab, ReactNode> = {
     damage: <DamageTab seat={mine} seats={seats} state={state} tablet={tablet} onCommit={onCommit} />,
-    counters: <CountersTab seat={mine} focus={view.focus} onCommit={onCommit} />,
+    counters: <CountersTab seat={mine} state={state} focus={view.focus} onCommit={onCommit} />,
     tax: <TaxTab seat={mine} player={seat} onCommit={onCommit} />,
     mana: <ManaTab seat={mine} onCommit={onCommit} />,
     table: ending ? (
@@ -270,7 +274,10 @@ function DamageArt({ seat, foes, seats, onCommit }: { seat: SeatState; foes: rea
   );
 }
 
-function CountersTab({ seat, focus, onCommit }: { seat: SeatState; focus?: CounterKey; onCommit: (a: Action) => void }) {
+function CountersTab({ seat, state, focus, onCommit }: { seat: SeatState; state: GameState; focus?: CounterKey; onCommit: (a: Action) => void }) {
+  // One entry for the table: everyone still in, or everyone still in but this seat (its opponents).
+  const give = (key: CounterKey, others: boolean) =>
+    onCommit({ t: "batch", actions: alive(state).filter((x) => !others || x.seat !== seat.seat).map((x) => ({ t: "counter" as const, seat: x.seat, key, delta: 1 })) });
   const focused = useRef<HTMLElement>(null);
   useEffect(() => {
     noteAppScroll();
@@ -307,7 +314,7 @@ function CountersTab({ seat, focus, onCommit }: { seat: SeatState; focus?: Count
           const meta = copy.counters[key];
           const n = seat.counters[key];
           return (
-            <div key={key} ref={focus === key ? (focused as React.RefObject<HTMLDivElement>) : undefined} data-focused={focus === key ? "" : undefined} className={"flex min-h-[54px] items-center justify-between gap-2 rounded-[10px] bg-[color:var(--surface)] py-1 pl-3 pr-1.5 " + (n > 0 ? "shadow-[inset_0_0_0_1px_var(--accent)]" : "shadow-[inset_0_0_0_1px_var(--border)]") + ring(key)}>
+            <div key={key} ref={focus === key ? (focused as React.RefObject<HTMLDivElement>) : undefined} data-focused={focus === key ? "" : undefined} className={"flex min-h-[54px] flex-wrap items-center justify-between gap-x-2 rounded-[10px] bg-[color:var(--surface)] py-1 pl-3 pr-1.5 " + (n > 0 ? "shadow-[inset_0_0_0_1px_var(--accent)]" : "shadow-[inset_0_0_0_1px_var(--border)]") + ring(key)}>
               <span className="flex min-w-0 items-center gap-2">
                 <CounterIcon kind={key} size={22} />
                 <span className="min-w-0">
@@ -316,6 +323,16 @@ function CountersTab({ seat, focus, onCommit }: { seat: SeatState; focus?: Count
                 </span>
               </span>
               <Stepper count={n} tone={n > 0 ? "set" : undefined} what={meta.name} max={key === "speed" ? 4 : undefined} onStep={(d) => onCommit({ t: "counter", seat: seat.seat, key, delta: d })} />
+              {SHARED.has(key) ? (
+                <span className="-mt-1 flex w-full gap-1 pl-[22px] whitespace-nowrap">
+                  <button type="button" onClick={() => give(key, false)} aria-label={copy.sheet.everyoneAria(meta.name)} className={"h-6 rounded-full px-2 text-[12.5px] font-semibold text-[color:var(--accent-text)] " + TOUCH_HIT_INLINE} data-testid="counter-everyone">
+                    {copy.sheet.everyone}
+                  </button>
+                  <button type="button" onClick={() => give(key, true)} aria-label={copy.sheet.opponentsAria(meta.name)} className={"h-6 rounded-full px-2 text-[12.5px] font-semibold text-[color:var(--accent-text)] " + TOUCH_HIT_INLINE} data-testid="counter-opponents">
+                    {copy.sheet.opponents}
+                  </button>
+                </span>
+              ) : null}
             </div>
           );
         })}
