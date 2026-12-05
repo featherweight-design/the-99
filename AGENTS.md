@@ -63,7 +63,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - **Stripe**: the account is SHARED with Concert Crawl, so every Session this app creates MUST carry `metadata.app = "the-99"`; `stripe` imports stay in `src/lib/payments/` (`pnpm check:payments-reads`). `docs/agents/payments.md`.
 - **"Paid" is `PAID_SOURCES` (plan, pack) everywhere**, never "not welcome"; **"out of credits" is decided only in `allowance-rule.ts`** (`credit-gates.test.ts` fails on any other `used`/`limit` comparison). `docs/agents/payments.md`.
 - **`pnpm.overrides`**: an override can force a version its parent never tested, so exercise it (`brace-expansion@5` broke ESLint). `docs/agents/ci.md`.
-- **A light press is optimistic: show the anticipated success at the press, run the request behind it, never a loading state.** Adding a card to a list, parking, unparking: the lit or spent state draws within a frame, a refusal rolls it back and shows the existing refusal toast, and no press blocks another. Heavy operations (Start this deck from a precon, I got it) may load. Every new press is checked for this in UI PR review; the probe holds the Server Action reply 2 s, asserts the state within one frame, asserts rollback plus toast on a forced refusal, and fails with the fix reverted. `docs/agents/code-rules.md`.
+- **Every press is classed Instant, Design, Waits or Heavy, tested in that order; an Instant press is optimistic** (lit state within a frame, refusal rolls back with the existing toast, never a loading state), a Waits press still acknowledges within one frame, a Heavy one (p95 over 1 s on staging, credits, or a model call) loads, and a press reaching another player is optimistic on the presser's screen only. Every UI PR that adds or changes a press cites its row in `docs/agents/press-registry.md`; the probe holds the Server Action reply 2 s and must fail with the fix reverted. `docs/agents/code-rules.md`.
 - **Design pipeline**: no UI until its `design/design_handoff_the99_*` handoff exists and has a READINESS verdict (backend/API/DB work may proceed). Every UI PR passes the design-review skill before `gh pr create`; mobile + desktop parity ships in the same PR. An About label only at Hugh's discretion. `design/` is reference material, never shipped code: never import from it or copy its assets into `public/`. `docs/agents/design-pipeline.md`.
 
 ## Where the rest lives (`docs/agents/`)
@@ -94,6 +94,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `ops.md` — migrations and `MIGRATE_DATABASE_URL`, Vercel skips, staging sync, cost check, nav-stall, security headers, Costs page, Sentry, PostHog.
 - `payments.md` — credits ledger, Stripe webhook, refunds, the plan.
 - `precheck.md` — the §10b pre-open review grant.
+- `press-registry.md` — one row per press: class, reason, measured p95, proof.
 - `pull-staging.md` — `pull:staging`.
 - `push.md` — push notifications.
 - `service-worker.md` — `public/sw.js`.
