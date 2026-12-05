@@ -7,7 +7,13 @@ import { createContext, useContext } from "react";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 
 /** A card the box's ✕ or Add to deck just moved: its slot shows the in-place undo until Undo or the next visit. `at` is the place the card held. */
-export type MaybeSpent = { kind: "removed" | "added"; card: MaybeCard; at: number };
+export type MaybeSpent = {
+  kind: "removed" | "added";
+  card: MaybeCard;
+  at: number;
+  /** Undo answered: the card is drawn back in this very slot, with nothing else moving, until `cards` holds it again. */
+  restored?: boolean;
+};
 
 export type DeckMaybeValue = {
   deckId: string;
@@ -18,8 +24,6 @@ export type DeckMaybeValue = {
   undo: (oracleId: string) => Promise<boolean>;
   /** The second press of the search cell, card details and a Tuning line: the card leaves the box, no slot. */
   unpark: (card: { oracleId: string; name: string }) => void;
-  /** The oracle id whose press is in flight. */
-  pressing: string | null;
   /** A Tuning cut line's Unsend: the card goes back into the 99, no slot. */
   restore: (card: { oracleId: string; name: string }) => void;
   /** Add to deck: the card moves into the 99 and its slot reads Undo. */
@@ -30,7 +34,7 @@ export type DeckMaybeValue = {
   park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
-  /** Whether the box holds this card now: a card with a spent slot is not held. */
+  /** Whether the box holds this card now, as the press has already drawn it: a pressed card reads its anticipated state until the deck answers. */
   holds: (oracleId: string) => boolean;
 } | null;
 

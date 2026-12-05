@@ -7,6 +7,8 @@
 //    before the server has answered, with no toast and the count already down; it keeps the card's place afterwards.
 //  - UNDO: puts the card back on the box and the row returns; an Undo pressed before the action answers waits for its
 //    token and reverses the move.
+//  - UNDO DOES NOT REFLOW (#3741): while Undo runs (the answer held 2s) and after it, every frame draws the same number of
+//    items at the same tops, the card back in the slot's own place with nothing else moving.
 //  - REMOVE: the row's ✕ deletes the box row, leaves `deck_cards` alone and keeps a removed slot.
 //  - REFUSAL: a lost answer takes the slot back, returns the row and says why.
 //  - CARD VIEW: with the deck's stored view on Card the box draws tiles, the ✕ draws the spent tile, and nothing is wider
@@ -141,10 +143,25 @@ async function leg(browser, size) {
     const kept = await page.locator(`${SLOT}[data-maybe-undo="added"]`).count();
     report(`${tag}: the slot keeps the card's place after the server drops it`, moved && kept === 1, `moved ${moved}, slot ${kept}`);
 
-    // UNDO: puts the card back on the box and the row returns.
-    hold = 0;
+    // UNDO: puts the card back on the box and the row returns. A frame sampler records the items' tops from the press until
+    // the answer and the revalidate have landed: none may differ from the first sample (no frame with the slot gone and
+    // the card not yet back, no item moving).
+    hold = 2000;
+    const ITEMS = `${BOX} [data-maybe-row], ${BOX} [data-maybe-undo]`;
+    await page.evaluate((sel) => {
+      const top = () => [...document.querySelectorAll(sel)].map((el) => Math.round(el.getBoundingClientRect().top));
+      window.__samples = [top()];
+      const tick = () => { window.__samples.push(top()); window.__raf = requestAnimationFrame(tick); };
+      window.__raf = requestAnimationFrame(tick);
+    }, ITEMS);
     await page.locator(SLOT).getByRole("button", { name: /^Undo moving / }).click();
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(5000);
+    const samples = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return window.__samples; });
+    const base = JSON.stringify(samples[0]);
+    const shifted = samples.filter((x) => JSON.stringify(x) !== base).length;
+    report(`${tag}: Undo swaps the slot back to the card in place, nothing moves in any frame`, samples[0].length === 3 && shifted === 0, `${samples.length} frames, ${shifted} differ from the first (${base})`);
+    hold = 0;
+    await page.waitForTimeout(500);
     const back = !(await deckHas(target)) && (await boxIds()).includes(target);
     report(`${tag}: Undo puts the card back on the box and its row returns`, back && (await page.locator(SLOT).count()) === 0 && (await rowCount(page)) === 3, `back ${back}, slots ${await page.locator(SLOT).count()}, rows ${await rowCount(page)}`);
 

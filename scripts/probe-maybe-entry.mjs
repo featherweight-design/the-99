@@ -7,6 +7,10 @@
 //  - UNPRESS: pressing the lit cell takes the card off the box again.
 //  - DETAILS (Q1): the card details' Maybeboard press is the same height, writes a `details` row, lights, and unpresses.
 //  - ADD STILL ADDS: a row's Add writes `deck_cards` and leaves no box row.
+//  - OPTIMISTIC (the tenet: a light press shows its success at the press): with every Server Action held 2s on the wire,
+//    the cell reads as on the Maybeboard two frames after the press while the table still has no row, pressing it again
+//    reads as off at once while the row still stands, the details press does the same, and a refused press (the answer
+//    lost) lights, then rolls back to unlit and says why. A second card's press is never blocked by the first's.
 //
 // The fixture is one deck row owned by the account (cascade-deleted in a `finally`). Needs a server on local-dev or a
 // scratch branch that has migration 0291. Refuses staging and production by `neon.branch_id`.
@@ -77,6 +81,7 @@ const markOf = (locator) =>
 const markIsHandoff = (m) => m.found && m.dashedRect && m.viewBox === "0 0 14 14" && !m.bookmark;
 
 const ROW = '[data-testid="quick-add-dock"] [role="row"]';
+const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
 const SEND = /^Send .* to Maybeboard$/;
 const LIT = /is on the Maybeboard$/;
 
@@ -106,6 +111,18 @@ async function leg(browser, size) {
     await page.locator(ROW).first().waitFor({ state: "attached", timeout: 15_000 });
     await page.waitForTimeout(600);
 
+    // Every Server Action is held `hold` ms on the wire (or lost, with `refuse`), so what shows before the answer is the optimistic part.
+    let hold = 0;
+    let refuse = false;
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      if (req.method() === "POST" && req.headers()["next-action"]) {
+        if (refuse) return route.abort();
+        if (hold) await new Promise((r) => setTimeout(r, hold));
+      }
+      return route.continue();
+    });
+
     const cell = page.locator(ROW).first().getByRole("gridcell", { name: SEND });
     const searchMark = await markOf(cell);
     report(`${tag}: the search row's Maybeboard cell draws the handoff mark, not the Wishlist bookmark`, markIsHandoff(searchMark), JSON.stringify(searchMark));
@@ -116,8 +133,14 @@ async function leg(browser, size) {
     const name = label.replace(/^Send /, "").replace(/ to Maybeboard$/, "");
     const [target] = await sql`select oracle_id from cards where name = ${name} limit 1`;
 
+    // OPTIMISTIC SEND: lit two frames after the press, the table still empty (the action is held 2s).
+    hold = 2000;
     await cell.click();
-    await page.waitForTimeout(1500);
+    await frames(page);
+    const litEarly = await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).count();
+    const earlyRows = (await boxRows()).length;
+    report(`${tag}: the press lights the cell at once, before the server has answered`, litEarly === 1 && earlyRows === 0, `lit ${litEarly}, box rows ${earlyRows}`);
+    await page.waitForTimeout(2800);
     const toast = await page.getByRole("status").filter({ hasText: name }).count();
     const box = await boxRows();
     const sent = box.length === 1 && box[0].oracle_id === target.oracle_id && box[0].source === "search" && (await deckRows()).length === 0;
@@ -130,9 +153,49 @@ async function leg(browser, size) {
     // PROBE_SHOTS=<dir> keeps the lit row's picture for the PR's contact sheet.
     if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/maybe-entry-quick-add-${size.width}.png` });
 
+    // OPTIMISTIC UNPRESS: unlit two frames after the press while the row still stands.
     await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).click();
-    await page.waitForTimeout(1200);
+    await frames(page);
+    const unlitEarly = await page.locator(ROW).first().getByRole("gridcell", { name: SEND }).count();
+    const standing = (await boxRows()).length;
+    report(`${tag}: pressing the lit cell reads as off at once, before the server has answered`, unlitEarly === 1 && standing === 1, `unlit ${unlitEarly}, box rows ${standing}`);
+    await page.waitForTimeout(2800);
     report(`${tag}: pressing the lit cell takes the card off the box`, (await boxRows()).length === 0, `box ${(await boxRows()).length}`);
+
+    // REFUSED PRESS: lights at once, then rolls back to unlit with the refusal line; the box stays empty.
+    hold = 0;
+    refuse = true;
+    await page.locator(ROW).first().getByRole("gridcell", { name: SEND }).click();
+    await frames(page);
+    const litRefused = await page.locator(ROW).first().getByRole("gridcell", { name: LIT }).count();
+    const said = await page.getByText("We couldn’t move that card.").first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    const rolled = await page.locator(ROW).first().getByRole("gridcell", { name: SEND }).count();
+    report(`${tag}: a refused press lights, then rolls back to unlit and says why`, litRefused === 1 && said && rolled === 1 && (await boxRows()).length === 0, `lit at the press ${litRefused}, said ${said}, unlit after ${rolled}, box ${(await boxRows()).length}`);
+    refuse = false;
+
+    // A SECOND CARD IS NEVER BLOCKED: two rows pressed back to back with the action held, both lit before either answers.
+    await bar.fill("sol");
+    await page.waitForTimeout(800);
+    hold = 2000;
+    const cells = page.locator(ROW).getByRole("gridcell", { name: SEND });
+    if ((await cells.count()) >= 2) {
+      await cells.nth(0).click();
+      await page.locator(ROW).getByRole("gridcell", { name: SEND }).first().click();
+      await frames(page);
+      const both = await page.locator(ROW).getByRole("gridcell", { name: LIT }).count();
+      report(`${tag}: a second card's press is not blocked by the first's`, both >= 2, `lit ${both}`);
+      await page.waitForTimeout(3000);
+      hold = 0;
+      // Put both back through the page, so what it holds and what the table holds agree for the legs below.
+      for (let i = 0; i < 2; i += 1) {
+        await page.locator(ROW).getByRole("gridcell", { name: LIT }).first().click();
+        await page.waitForTimeout(1500);
+      }
+    }
+    hold = 0;
+    await bar.fill("sol ring");
+    await page.locator(ROW).first().getByRole("gridcell", { name: /^Send Sol Ring to Maybeboard$/ }).waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(600);
 
     // CARD DETAILS (Q1): the name opens the details; its Maybeboard press sends with source `details`, lights, and takes off.
     const nameCell = page.locator(ROW).first().getByRole("gridcell", { name: /^(?!Send |Add)(?!.*is on the Maybeboard$)/ }).first();
@@ -148,7 +211,13 @@ async function leg(browser, size) {
     if (detailBox) {
       const detailMark = await markOf(detail);
       report(`${tag}: the details press draws the handoff mark`, markIsHandoff(detailMark), JSON.stringify(detailMark));
+      hold = 2000;
       await detail.click();
+      await frames(page);
+      const detailLitEarly = ((await detail.getAttribute("aria-label")) ?? "").endsWith("is on the Maybeboard");
+      report(`${tag}: the details press lights at once, before the server has answered`, detailLitEarly && (await boxRows()).length === 0, `lit ${detailLitEarly}, box rows ${(await boxRows()).length}`);
+      await page.waitForTimeout(2800);
+      hold = 0;
       await detail.and(page.locator('[aria-label$="is on the Maybeboard"]')).waitFor({ timeout: 15_000 }).catch(() => {});
       const sentBox = await boxRows();
       report(`${tag}: the details press parks the card with source details`, sentBox.length === 1 && sentBox[0].oracle_id === target.oracle_id && sentBox[0].source === "details" && (await deckRows()).length === 0, `box ${sentBox.length} ${sentBox[0]?.source ?? ""}`);

@@ -12,16 +12,13 @@ export function CardModalMaybe({ oracleId, name }: { oracleId: string; name: str
   const maybe = useDeckMaybe();
   if (!maybe) return null;
   const onBoard = maybe.holds(oracleId);
-  const busy = maybe.pressing === oracleId;
   return (
-    <div className="px-5 md:px-0 py-2">
+    <div className="py-2">
       <button
         type="button"
         data-maybe-detail
         aria-label={onBoard ? maybeCopy.onBoardAria(name) : maybeCopy.sendAria(name)}
-        aria-disabled={busy || undefined}
         onClick={() => {
-          if (busy) return;
           if (onBoard) maybe.unpark({ oracleId, name });
           else maybe.park({ oracleId, name }, "details");
         }}
@@ -29,7 +26,7 @@ export function CardModalMaybe({ oracleId, name }: { oracleId: string; name: str
           onBoard
             ? "text-[var(--accent-text)] bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[var(--accent)]"
             : "text-[var(--fg-muted)] bg-transparent border-[var(--border)]"
-        } ${busy ? "opacity-50" : ""}`}
+        }`}
       >
         <MaybeMark size={16} />
         <span>{onBoard ? maybeCopy.onBoard : maybeCopy.send}</span>

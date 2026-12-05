@@ -53,12 +53,14 @@ export function MaybeBox() {
     returned.current = null;
   }, [ctx]);
   if (!ctx) return null;
-  const { cards: liveCards, spent, pressing, add, remove, undo } = ctx;
+  // An undone slot (`restored`) draws its card back in place: it is a card again, not a placeholder.
+  const openSlot = (sp: MaybeSpent | undefined) => (sp?.restored ? undefined : sp);
+  const { cards: liveCards, spent, add, remove, undo } = ctx;
   // The slots the box draws: its cards, each spent slot kept at the place its card held once the revalidate drops it.
-  const slots: Array<{ card: MaybeCard; spent?: MaybeSpent }> = liveCards.map((card) => ({ card, spent: spent.get(card.oracleId) }));
-  for (const sp of spent.values()) if (!liveCards.some((x) => x.oracleId === sp.card.oracleId)) slots.splice(Math.min(sp.at, slots.length), 0, { card: sp.card, spent: sp });
+  const slots: Array<{ card: MaybeCard; spent?: MaybeSpent }> = liveCards.map((card) => ({ card, spent: openSlot(spent.get(card.oracleId)) }));
+  for (const sp of spent.values()) if (!liveCards.some((x) => x.oracleId === sp.card.oracleId)) slots.splice(Math.min(sp.at, slots.length), 0, { card: sp.card, spent: openSlot(sp) });
   // The count and the empty state read the cards that are still here: a spent slot is not one.
-  const cards = liveCards.filter((x) => !spent.has(x.oracleId));
+  const cards = liveCards.filter((x) => !spent.get(x.oracleId) || spent.get(x.oracleId)?.restored);
   const unspend = async (id: string) => {
     returned.current = id;
     // A refused or lost Undo leaves the slot drawn: nothing to give focus back to later.
@@ -111,7 +113,7 @@ export function MaybeBox() {
                     {slots.map(({ card: c, spent: sp }) => sp ? (
                       <MaybeUndoTile key={c.oracleId} spent={sp} onUndo={() => unspend(c.oracleId)} />
                     ) : (
-                      <MaybeTile key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
+                      <MaybeTile key={c.oracleId} card={c} siblings={siblings} onAdd={() => add(c)} onRemove={() => remove(c)} />
                     ))}
                   </ul>
                 ) : (
@@ -119,7 +121,7 @@ export function MaybeBox() {
                     {slots.map(({ card: c, spent: sp }) => sp ? (
                       <MaybeUndoRow key={c.oracleId} spent={sp} onUndo={() => unspend(c.oracleId)} />
                     ) : (
-                      <MaybeRow key={c.oracleId} card={c} siblings={siblings} busy={pressing === c.oracleId} onAdd={() => add(c)} onRemove={() => remove(c)} />
+                      <MaybeRow key={c.oracleId} card={c} siblings={siblings} onAdd={() => add(c)} onRemove={() => remove(c)} />
                     ))}
                   </ul>
                 )}
