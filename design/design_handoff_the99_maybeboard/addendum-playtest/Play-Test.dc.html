@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Play-test fixes</title>
+<script src="../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Cinzel:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:3100px;min-height:3300px;box-sizing:border-box;padding:48px 56px 64px;background:#0F0D0B;font-family:'IBM Plex Sans',sans-serif;color:#EDE6DC;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 34px 'Cinzel',serif;color:#EDE6DC">Play-test fixes · Maybeboard</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B9AFA2;max-width:1200px">TODAY frames are Hugh’s play-test screenshots; PROPOSED frames are the shipped page with the fixes applied. Supersedes C9 and the Moves board’s receipts.</p>
+</div><section style="width:2860px;box-sizing:border-box;flex:none;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #2E2923;border-radius:14px;background:#17140F">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#EDE6DC">Play-test fixes (2026-12-05), over the shipped page</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0F0D0B;background:#D98A45;border-radius:6px;padding:3px 7px;min-width:22px;text-align:center">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#D6CEC3"><b>The Maybeboard’s own mark, never the bookmark.</b> The build drew the Maybeboard as a bookmark, which is the wishlist’s mark everywhere else, so the search row read as wishlist + Add with no Maybeboard. The mark goes back to the handoff’s dashed card with a plus, in a ghost square at rest (C11); lit on an accent plate once the card is on the board. Applies everywhere the mark is drawn: search cell, card details, Tuning sends, the empty box.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0F0D0B;background:#D98A45;border-radius:6px;padding:3px 7px;min-width:22px;text-align:center">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#D6CEC3"><b>No Maybeboard toasts.</b> Every receipt toast goes (Add to deck, ✕, the search cell, card details, Tuning sends). Each move answers in place: the search cell and card details light or go dark (a second press is the undo); Tuning rows already show Sent with Undo.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0F0D0B;background:#D98A45;border-radius:6px;padding:3px 7px;min-width:22px;text-align:center">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#D6CEC3"><b>The box uses the deck’s in-place undo.</b> ✕ and Add to deck turn the row into the deck list’s spent slot (UndoShell: dashed sunken row, “{card} removed” / “{card} added”, Undo) in the card’s place; in Card view, the deck’s UndoTile. The count drops at once. The slot stays until Undo or the next visit, as the deck list’s does.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0F0D0B;background:#D98A45;border-radius:6px;padding:3px 7px;min-width:22px;text-align:center">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#D6CEC3"><b>Optimistic.</b> The slot is drawn at the press and the action runs behind it; a refusal puts the card back and shows the deck’s refusal line. (Engineering side logged as a GitHub issue.)</p>
+</div>
+</section><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-TODAY-search.webp" alt="Today · search row" style="width:390px;height:502px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">TODAY</span>Today · search row</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">The Maybeboard drawn as the wishlist bookmark, bare beside Add.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-TODAY-toast.webp" alt="Today · send toast" style="width:390px;height:867px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">TODAY</span>Today · send toast</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">The receipt toast sits over the page top.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-SEARCH-phone.webp" alt="Search row" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Search row</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Dashed-card mark in a ghost square; Tam lit (on the board). No toast.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-REMOVED-phone.webp" alt="✕ in the box" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>✕ in the box</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Beorn’s row becomes the deck’s in-place undo.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-ADDED-phone.webp" alt="Add to deck" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Add to deck</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">Tam’s row: “added” with Undo; the deck reads 97.</p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<img src="art/PT-TILE-phone.webp" alt="Card view · ✕" style="width:390px;height:960px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Card view · ✕</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E">The deck’s UndoTile in Beorn’s place.</p>
+</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/PT-SEARCH-desk.webp" alt="Desktop · search row" style="width:975px;height:645px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · search row</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E"></p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/PT-REMOVED-desk.webp" alt="Desktop · ✕" style="width:975px;height:645px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · ✕</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E"></p>
+</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/PT-ADDED-desk.webp" alt="Desktop · Add to deck" style="width:975px;height:645px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · Add to deck</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E"></p>
+</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:975px;flex:none">
+<img src="art/PT-TILE-desk.webp" alt="Desktop · Card view ✕" style="width:975px;height:458px;display:block;border-radius:14px;border:1px solid #2E2923">
+<figcaption style="display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;display:flex;gap:10px;align-items:center;font:600 15px 'IBM Plex Sans',sans-serif;color:#EDE6DC"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:#D98A45;border:1px solid #D98A45;border-radius:4px;padding:2px 6px">PROPOSED</span>Desktop · Card view ✕</p>
+<p style="margin:0;font-size:13px;line-height:1.55;color:#A39A8E"></p>
+</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3100,"height":3300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
