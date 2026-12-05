@@ -14,9 +14,14 @@ const DECK_NOT_FOUND = "deck not found";
 /** `label` is plain for a deck or All shopping, and copy that names a third party (`‹ Colin’s spares`) for a friend's tab. */
 export type FriendBack = { href: string; label: string | PersonParts };
 
-export async function resolveTradeBack(userId: string, raw: unknown): Promise<FriendBack | null> {
+/**
+ * `pageFriend` is the friend whose tab the head draws on: a `wishlist` origin is that friend's own Wishlist tab, so one
+ * naming anyone else reads as no origin (a hand-edited address never points the way back at another friend's page).
+ */
+export async function resolveTradeBack(userId: string, raw: unknown, pageFriend?: string): Promise<FriendBack | null> {
   const from = parseTradeFrom(raw);
   if (from === null) return null;
+  if (from.kind === "wishlist" && from.publicId !== pageFriend?.toLowerCase()) return null;
   if (from.kind === "shopping") return { href: tradeFromHref(from), label: tradeCopy.from.shopping };
   if (from.kind === "friend" || from.kind === "wishlist") {
     // Another friend's Spares tab (spare sheet decks R1, call 2): `‹ Colin’s spares`. The name stays a `ThirdPartyName`

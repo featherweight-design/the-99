@@ -460,6 +460,8 @@ describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
     expect(q).toContain("ytr.status in ('open', 'accepted', 'traded')");
     expect(q).toContain("proposer_cleared_at else ytr.recipient_cleared_at end) is null");
     expect(q).toContain("yfp.public_id = $");
+    // A pile of traded trades must not push a live one past the limit.
+    expect(q).toContain("order by (ytr.status = 'traded'), ytr.created_at desc");
     expect(q).toMatch(/limit \$\d+$/);
     expect(params).toContain("v");
     expect(params).toContain(PF);
