@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   finish: vi.fn(),
   overview: vi.fn(),
   startArgs: [] as unknown[],
+  blocked: null as null | "in_flight" | "current",
   engineArgs: [] as unknown[],
   store: "manapool" as string,
   poolArgs: [] as unknown[][],
@@ -28,6 +29,7 @@ vi.mock("./inputs", () => ({
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => h.store }));
 vi.mock("./store", () => ({
   reapGuided: async () => 0,
+  guidedStartBlocked: async () => h.blocked,
   startGuided: async (...a: unknown[]) => { h.startArgs.push(a); return h.started; },
   finishGuided: (...a: unknown[]) => { h.finish(...a); return Promise.resolve(true); },
 }));
@@ -66,7 +68,7 @@ describe("beginGuided", () => {
     h.strategies = [{ key: "s1", label: "S1", blurb: "b", backing: [{ oracleId: "x", name: "X" }] }];
     h.started = { kind: "started", runId: "run-1", callId: "call-1" };
     reval.mockReset(); h.finish.mockReset(); h.overview.mockReset(); h.startArgs.length = 0; h.engineArgs.length = 0;
-    h.store = "manapool"; h.poolArgs.length = 0;
+    h.store = "manapool"; h.poolArgs.length = 0; h.blocked = null;
     h.pool = { entries: [{ oracleId: "p1", name: "P1", cents: 100 }], prompt: [] };
   });
 
@@ -182,6 +184,16 @@ describe("beginGuided", () => {
       expect([...run.kept].sort()).toEqual(["k1", "s1"]);
       const billed = h.finish.mock.calls[0][2] as { step?: string }[];
       expect(billed.some((x) => x.step === "note_themes")).toBe(true);
+    });
+
+    it("makes no note call when a run is already pending or current on the deck", async () => {
+      const notes = vi.fn(async () => ({ types: ["Shark"], source: "model" as const }));
+      for (const [blocked, reason] of [["in_flight", "inFlight"], ["current", "current"]] as const) {
+        h.blocked = blocked;
+        expect(await beginGuided("u", "d", { ...picks, direction: "something with teeth" }, env, { notes })).toEqual({ ok: false, reason });
+      }
+      expect(notes).not.toHaveBeenCalled();
+      expect(h.startArgs).toHaveLength(0);
     });
 
     it("makes no note call without a note", async () => {

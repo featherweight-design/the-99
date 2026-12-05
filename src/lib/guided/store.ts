@@ -40,6 +40,19 @@ class InFlightError extends Error {}
 class DeckNotFoundError extends Error {}
 
 /**
+ * The refusals a start would reach before it reserves anything, read without the lock: a run already pending on the deck, or a
+ * current done one. The caller asks this BEFORE the note call, so a refused or repeated press makes no paid call. Advisory only:
+ * `startGuided` re-reads under the lock and stays the authority (a race past this read costs one unbilled note call at worst).
+ */
+export async function guidedStartBlocked(userId: string, deckId: string): Promise<"in_flight" | "current" | null> {
+  const { rows: [seen] } = await db.execute<{ pending: boolean; current: boolean }>(sql`
+    select
+      exists (select 1 from guided_builds g where g.deck_id = ${deckId} and g.user_id = ${userId} and g.status = 'pending') as pending,
+      exists (select 1 from guided_builds g where g.deck_id = ${deckId} and g.user_id = ${userId} and g.status = 'done' and not g.refunded) as current`);
+  return seen?.pending ? "in_flight" : seen?.current ? "current" : null;
+}
+
+/**
  * ONE transaction: reserve the run's credits and insert the pending row. Starts for one deck are SERIALIZED by an advisory lock,
  * and inside it the press is re-checked: a pending run is `in_flight`, a run already done that kept its charge is `current`
  * (a second press that lost the race to a first that has since finished; nothing is reserved). The partial unique index on

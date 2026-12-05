@@ -18,7 +18,7 @@ import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
 import { readerStoreForPage } from "../stores/preference";
-import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "./store";
+import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedHandle } from "./store";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -88,6 +88,10 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   if (resolved && wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { ok: false, reason: "notOffered" };
   // One value per side, trimmed alike: the prompt gets the names, the row keeps the tags for a retry to re-show.
   const direction = resolved && resolved.text.trim() !== "" ? { text: resolved.text.trim(), body: resolved.body.trim() } : null;
+
+  // A run already pending or current on the deck refuses the start below; ask first so that press makes no paid note call.
+  const blocked = direction ? await guidedStartBlocked(userId, deckId) : null;
+  if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
 
   // The creature types the note asks for: a small model reads them, the catalog lookup stands in when it cannot. Those cards are never cut and the pool carries cards of the type.
   const named = direction ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
