@@ -2,15 +2,19 @@
 // never `cards.art_crop_uri` alone, which is one arbitrary printing's crop. Resolved per owner, never per viewer: a
 // friend's seat draws the printing in the friend's box.
 //
-// The grant is re-checked on the viewer in ONE statement (`grantedDecksQuery`), whatever the caller passes: a deck is
-// drawn only when it is the viewer's own, sits at an OPEN Rule 0 table the viewer sits at (both players still in its pod; a table its host closed, or past its
-// morning, grants nothing),
-// or belongs to a friend who shares a pod with the viewer and lets friends see it. Only the owners of the decks that
-// statement returns have their collection read, for those decks alone, and nothing but an image URL leaves. Fail-soft,
-// as the tiles are: a card its owner does not hold, or a read that fails, leaves the oracle art the caller holds.
+// The grant is re-checked on the viewer in ONE statement (`grantedDecksQuery`), whatever the caller passes. A deck is
+// drawn only when it is:
+//   - the viewer's own;
+//   - a seat at an OPEN Rule 0 table the viewer also sits at (both players still in its circle; a table its host closed,
+//     or past its morning, grants nothing);
+//   - a friend's deck the viewer is linked to, that the friend lets friends see. This branch needs the link alone, no
+//     shared pod: it is the rule Tonight's decks lists a friend's decks by (`friendsSetup`).
+// Only the owners of the decks that statement returns have their collection read, for those decks alone, and nothing
+// but an image URL leaves. Fail-soft, as the tiles are: a card its owner does not hold, or a read that fails, leaves
+// the oracle art the caller holds.
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
-import { decks, friendLinks, podMembers, ruleZeroSeats, ruleZeroTables, userPrefs } from "../../db/schema";
+import { decks, friendLinks, ruleZeroSeats, ruleZeroTables, userPrefs } from "../../db/schema";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { resolveCommanderPrintingsByDeck } from "../decks/printings";
 import { inTableCircleAs, tableOpenAs } from "./rule-zero-open";
@@ -35,8 +39,6 @@ export function grantedDecksQuery(viewerId: string, deckIds: readonly string[]) 
             and ${inTableCircleAs("t", sql`${viewerId}`)} and ${inTableCircleAs("t", sql.raw("s.user_id"))})
         or (not d.hidden_from_friends and coalesce(up.friends_see_decks, true) and exists (
           select 1 from ${friendLinks} fl
-          join ${podMembers} vm on vm.user_id = ${viewerId}
-          join ${podMembers} om on om.pod_id = vm.pod_id and om.user_id = fl.friend_user_id
           where fl.user_id = ${viewerId} and fl.friend_user_id = d.user_id)))`;
 }
 
