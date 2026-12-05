@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
@@ -241,15 +241,22 @@ describe("FitsPicker", () => {
 
   it("does not block a second press while the first is pending", async () => {
     actions.loadFitsAction.mockResolvedValue(read());
-    actions.addFromFits.mockReturnValue(new Promise(() => {}));
+    let answerFirst: (r: { ok: true }) => void = () => {};
+    actions.addFromFits
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }))
+      .mockResolvedValue({ ok: true });
     draw();
     await settle();
     await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
     await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Kinnan/ })[0]); });
-    expect(actions.addFromFits).toHaveBeenCalledTimes(2);
+    // Both rows are stamped while the first answer is still out: the second press never waits to draw.
     const [gishath, kinnan] = screen.getAllByTestId("fits-row");
     expect(gishath).toHaveTextContent(copy.added);
     expect(kinnan).toHaveTextContent(copy.added);
+    // The writes run in order behind the stamps: the second reaches the server once the first has answered.
+    expect(actions.addFromFits).toHaveBeenCalledTimes(1);
+    await act(async () => { answerFirst({ ok: true }); });
+    await waitFor(() => expect(actions.addFromFits).toHaveBeenCalledTimes(2));
   });
 
   it("says every deck holds it, with the copies line still drawn (F15)", async () => {
