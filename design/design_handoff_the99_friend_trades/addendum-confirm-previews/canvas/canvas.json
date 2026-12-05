@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T15:00:00Z"
+ },
+ "title": "Card previews in the trade confirm",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1800,
+   "h": 1250,
+   "title": "Main · calls, copy, question · R1"
+  },
+  "S1-Phone.dc.html": {
+   "x": 0,
+   "y": 1350,
+   "w": 1418,
+   "h": 1120,
+   "title": "S1 · Phone: card previews in the confirm sheet"
+  },
+  "S2-Desktop.dc.html": {
+   "x": 0,
+   "y": 2570,
+   "w": 2788,
+   "h": 1160,
+   "title": "S2 · Desktop: card previews in the confirm dialog"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "S1-Phone.dc.html",
+  "S2-Desktop.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
