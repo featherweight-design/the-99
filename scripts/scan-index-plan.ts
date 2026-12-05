@@ -1,0 +1,91 @@
+// Names the images card scanning's server index lacks (plan `2026-10-16-card-scan.md`), so the embedder only
+// fetches and embeds those:
+//
+//   DATABASE_URL=<url> pnpm db:scan-index:plan <catalog-fetch dir> <out dir>
+//
+// READ-ONLY. It reads the catalog (`cards`, `printings`), the index's keys (`scan_index`) and the day's Scryfall
+// `default_cards` bulk from the catalog-fetch directory (for the facts the catalog does not keep: paper, oversized and
+// image quality), and writes `<out dir>/plan.json`:
+//
+//   { version, planned, held, missing: [{ scryfallId, face, oracleId, url }] }
+//
+// The rule is `planScanKeys` (`scripts/lib/scan-plan.ts`), the research lab's gallery rule. An empty `missing` is
+// the steady state between sets; the workflow stops there.
+import "./lib/env.mjs";
+import { createReadStream, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { createGunzip } from "node:zlib";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
+import { fetchedPath } from "../src/lib/catalog/fetch-dir";
+import { MAX_DELTA_ROWS } from "./lib/scan-index";
+import { missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./lib/scan-plan";
+
+neonConfig.webSocketConstructor = ws;
+
+/** Scryfall ids whose bulk entry is a paper printing, not oversized, with a high-resolution scan (a lowres or placeholder image waits, and is picked up by the run after Scryfall replaces it). */
+async function paperIds(file: string): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const lines = createInterface({ input: createReadStream(file).pipe(createGunzip()), crlfDelay: Infinity });
+  for await (const line of lines) {
+    if (!line) continue;
+    const raw = JSON.parse(line) as { id?: string; games?: string[]; oversized?: boolean; image_status?: string };
+    if (raw.id && Array.isArray(raw.games) && raw.games.includes("paper") && !raw.oversized && raw.image_status === "highres_scan") ids.add(raw.id);
+  }
+  return ids;
+}
+
+async function main(): Promise<number> {
+  const [fetchDirArg, outDir] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  const url = process.env.DATABASE_URL;
+  if (!fetchDirArg || !outDir || !url) {
+    console.error("usage: DATABASE_URL=... db:scan-index:plan <catalog-fetch dir> <out dir>");
+    return 2;
+  }
+  const paper = await paperIds(fetchedPath(fetchDirArg, "bulk-default_cards.jsonl.gz"));
+  if (paper.size < 50_000) {
+    console.error(`refusing: the bulk names only ${paper.size} paper printings; the file is not the default_cards bulk.`);
+    return 2;
+  }
+  const pool = new Pool({ connectionString: url, max: 1 });
+  try {
+    const oracles = (await pool.query(
+      "select oracle_id as \"oracleId\", layout, image_uri as \"imageUri\" from cards",
+    )).rows as PlanOracle[];
+    const printings = (await pool.query(
+      "select scryfall_id as \"scryfallId\", oracle_id as \"oracleId\", image_uri as \"imageUri\", back_image_uri as \"backImageUri\" from printings",
+    )).rows as PlanPrinting[];
+    const meta = (await pool.query("select version from scan_index_meta where id = 1")).rows[0] as { version: string } | undefined;
+    const held = new Set(
+      ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
+    );
+    const planned = planScanKeys(oracles, printings, paper);
+    const allMissing = missingScanKeys(planned, held);
+    // The publisher refuses a delta over MAX_DELTA_ROWS, so a larger gap is worked down one capped run at a time.
+    const missing = allMissing.slice(0, MAX_DELTA_ROWS);
+    // 64 rows the index already holds, with their images: the embedder re-embeds them and must land on the
+    // stored vectors before it is trusted with a new one (a changed model, library or preprocessing fails here).
+    const sample = missing.length === 0 ? [] : (await pool.query(
+      `select case when s.face = 'back' then p.back_image_uri else p.image_uri end as url, s.embedding::text as vector
+         from scan_index s join printings p on p.scryfall_id = s.scryfall_id
+        where case when s.face = 'back' then p.back_image_uri else p.image_uri end is not null
+        order by md5(s.scryfall_id::text || s.face || current_date::text) limit 64`,
+    )).rows as { url: string; vector: string }[];
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "parity.json"), JSON.stringify(sample.map((r) => ({ url: r.url, vector: JSON.parse(r.vector) as number[] }))));
+    writeFileSync(join(outDir, "plan.json"), JSON.stringify({ version: meta?.version ?? null, planned: planned.length, held: held.size, behind: allMissing.length, missing }));
+    console.log(`index ${meta?.version ?? "(none)"}: ${held.size} rows held, ${planned.length} planned, ${allMissing.length} missing${allMissing.length > missing.length ? ` (this run takes ${missing.length})` : ""}`);
+    return 0;
+  } finally {
+    await pool.end();
+  }
+}
+
+main().then(
+  (code) => process.exit(code),
+  (err) => {
+    console.error(err);
+    process.exit(1);
+  },
+);

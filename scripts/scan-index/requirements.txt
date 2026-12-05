@@ -1,0 +1,7 @@
+# The scan-index delta embedder (embed_delta.py), run by .github/workflows/scan-index.yml on Python 3.12.
+# Versions match the research lab's (scripts/research/card-scan/requirements.txt) so the vectors agree; the
+# parity gate in embed_delta.py fails the run if they ever stop agreeing.
+numpy==2.0.2
+onnxruntime==1.19.2
+opencv-python-headless==5.0.0.93
+requests==2.32.5
