@@ -111,7 +111,8 @@ export const tradeCopy = {
   waiting: (f: Name) => personText`Waiting on ${f}.`,
   acceptedFoot: "Hand them over when you meet, then mark it traded.",
   themMarked: (f: Name) => personText`${f} marked it traded. Mark it once you have yours.`,
-  youMarked: (f: Name) => personText`You marked it traded. Waiting on ${f}.`,
+  /** Accepted foot after the reader's mark (one-sided confirm D4): whether their collection has been updated yet. */
+  youMarked: (f: Name, updated: boolean) => (updated ? personText`You marked it traded. Your collection is updated. Waiting on ${f}.` : personText`You marked it traded. Your collection hasn’t changed yet.`),
   /** Traded foot (addendum-trade-confirm C10): the day, and whether the reader's collection has been updated yet. */
   tradedFoot: (day: string, updated: boolean) => (updated ? `Traded ${day}. Your collection is updated.` : `Traded ${day}. Your collection hasn’t changed yet.`),
   lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so Yes waits until the trade changes.`,
@@ -244,7 +245,7 @@ export const tradeCopy = {
     themMarked: (f: Name) => personText`${f} marked the trade done`,
     themMarkedLine: "Mark it too once yours are in hand.",
     youMarked: (f: Name) => personText`You marked the trade with ${f} done`,
-    youMarkedLine: (f: Name) => personText`Waiting on ${f} to mark it too.`,
+    youMarkedLine: (f: Name) => personText`Your collection is updated. Waiting on ${f} to mark it too.`,
     traded: (f: Name) => personText`You and ${f} traded`,
     tradedLine: (theirs: string, yours: string, day: string) => `${theirs} for ${yours} · ${day}. Your collection is updated.`,
     updateLine: "Update your collection to match.",

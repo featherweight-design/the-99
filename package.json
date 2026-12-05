@@ -85,6 +85,7 @@
     "probe:trade-confirm-sheet": "node scripts/probe-trade-confirm-sheet.mjs",
     "probe:set-detail-strip": "node scripts/probe-set-detail-strip.mjs",
     "probe:trade-rows": "node scripts/probe-trade-rows.mjs",
+    "probe:trade-one-sided": "node scripts/probe-trade-one-sided.mjs",
     "probe:trade-history": "node scripts/probe-trade-history.mjs",
     "probe:friend-trades-picker": "node scripts/probe-friend-trades-picker.mjs",
     "probe:trade-many-cards": "node scripts/probe-trade-many-cards.mjs",

@@ -124,7 +124,8 @@ describe("the statements", () => {
   it("reads the strip's waiting facts through the friendship", () => {
     const { q } = render(tradesWaitingQuery("v"));
     expectScoped(q, "wtr", "wfl");
-    expect(q).toContain("wtr.status in ('open', 'accepted')");
+    // Traded counts too: a reader's own unconfirmed Traded row waits on them (one-sided confirm).
+    expect(q).toContain("wtr.status in ('open', 'accepted', 'traded')");
   });
 });
 

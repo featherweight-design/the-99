@@ -71,4 +71,26 @@ describe("TradeRows", () => {
     rerender(<TradeRows rows={[traded(true, 4)]} now={NOW} onOpen={() => {}} record />);
     expect(screen.queryByRole("button", { name: new RegExp(t.row.clearAria, "i") })).toBeNull();
   });
+
+  const marked = (confirmed: boolean, daysAgo: number): TradeListRow =>
+    ({ ...row("youMarked", !confirmed && daysAgo < 3), confirmed, tradedAt: new Date(NOW.getTime() - daysAgo * 86_400_000) });
+
+  it("an accepted trade the reader marked but has not confirmed waits on them: Update collection, no ✕ (D3)", () => {
+    render(<TradeRows rows={[marked(false, 1)]} now={NOW} onOpen={() => {}} fold />);
+    expect(screen.getByRole("button", { name: t.confirm.update })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: new RegExp(t.row.clearAria, "i") })).toBeNull();
+  });
+
+  it("once confirmed, the marked row waits on the friend: Open, no Update collection (D2)", () => {
+    render(<TradeRows rows={[marked(true, 1)]} now={NOW} onOpen={() => {}} fold />);
+    expect(screen.queryByRole("button", { name: t.confirm.update })).toBeNull();
+  });
+
+  it("an unconfirmed marked row folds three days after the reader's own mark and keeps Update collection (F1)", () => {
+    render(<TradeRows rows={[marked(false, 4)]} now={NOW} onOpen={() => {}} fold />);
+    const li = screen.getByTestId("trade-row");
+    expect(li.hasAttribute("data-folded")).toBe(true);
+    expect(li.dataset.rowState).toBe("youMarked");
+    expect(li.textContent).toContain(t.row.updateFolded);
+  });
 });

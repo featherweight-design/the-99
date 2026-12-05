@@ -85,7 +85,7 @@ export async function rescindTradeAction(tradeId: unknown): Promise<TradeOutcome
   return revalidateIfLanded(await rescindTrade(userId, tradeId));
 }
 
-/** Mark traded; `completed` is true when this press made the trade Traded, so the reader's confirm opens at once. */
+/** Mark traded; `completed` is true when this press made the trade Traded. Either mark opens the marker's confirm (one-sided confirm D1), so callers do not read it. */
 export async function markTradedAction(tradeId: unknown): Promise<MarkOutcome> {
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
