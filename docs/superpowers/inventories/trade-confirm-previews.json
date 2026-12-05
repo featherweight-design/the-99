@@ -1,0 +1,31 @@
+{
+  "feature": "Trade confirm previews: the Update your collection sheet draws each card as a 63:88 tile in a 3 / 4 column grid, the foot note pinned, the sheet capped to the window edges",
+  "note": "Run on a SCRATCH branch seeded by `scripts/seed-trade-sheet-fixture.mts`, with TRADE_THEM_MARKED set to `traded` and marked by the reader (unconfirmed) and extra cards added to it so the list scrolls. Read-only: only the Update collection press opens the sheet; nothing is confirmed.",
+  "out": "contact-sheets/trade-confirm-previews",
+  "rows": [
+    {
+      "id": "confirm-many",
+      "label": "Update your collection, 24 cards: foil glint, a name-only holding, a card with no image, the list scrolling under pinned head and foot",
+      "view": "src/components/social/trade-confirm.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares?trade=${TRADE_THEM_MARKED}", "wait": "[data-testid=\"trade-sheet\"]", "settle": 1000 },
+        { "click": "[data-testid=\"trade-update\"]" },
+        { "wait": "[data-testid=\"trade-confirm\"] [data-testid=\"trade-confirm-line\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "confirm-short",
+      "label": "Update your collection, a short list: no scroll, no fade needed",
+      "view": "src/components/social/trade-confirm.tsx",
+      "steps": [
+        { "goto": "/friends/${RIN_PUBLIC_ID}/spares?trade=${TRADE_YOU_MARKED}", "wait": "[data-testid=\"trade-sheet\"]", "settle": 1000 },
+        { "click": "[data-testid=\"trade-update\"]" },
+        { "wait": "[data-testid=\"trade-confirm\"] [data-testid=\"trade-confirm-line\"]", "settle": 1500 }
+      ]
+    }
+  ],
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ]
+}
