@@ -126,7 +126,9 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
   // The sheet decides which rows this reader sees and in what order; with none (every row off) the landing's own list stands.
   const all = uses.upgradeUnits ? [...landingCopy.tools, landingCopy.upgradeTool] : landingCopy.tools;
   const tools = sheet ? [...sheet.lead, ...sheet.rows].flatMap((r) => all.filter((t) => t.id === TOOL_OF_ROW[r.id])) : all;
-  const lineBefore = sheet?.line ? (sheet.shape === "locked" ? tools[0]?.id : TOOL_OF_ROW[sheet.rows[0]?.id as SheetRow["id"]]) : undefined;
+  // The line sits over the first row it speaks for, taken from the rows drawn (a row the landing list drops cannot host it).
+  const firstRow = sheet?.shape === "locked" ? tools[0] : tools.find((t) => sheet?.rows.some((r) => TOOL_OF_ROW[r.id] === t.id));
+  const lineBefore = sheet?.line ? firstRow?.id : undefined;
   return (
     <ModalChrome title={s.title} closeLabel={s.close} onClose={onClose} width={520} fit returnFocusRef={returnFocusRef}>
       <div data-credits-modal={sheet?.shape ?? "plain"} className="flex flex-col gap-[14px] px-[18px] pb-[18px] pt-[16px] text-left">

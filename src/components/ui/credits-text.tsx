@@ -34,8 +34,6 @@ export function splitGetMore(text: string): { rest: string; more: boolean } {
   return text.endsWith(more) ? { rest: text.slice(0, -more.length), more: true } : { rest: text, more: false };
 }
 
-export { GetMoreLink, BUY_HREF } from "./get-more-link";
-
 /**
  * L7: an expiry at the end of the line, in `--warning` (the words carry it; the colour only agrees). Two can stand on
  * one line (G5: the welcome lot's, then a cancelled plan's), so the welcome tail is taken out first. Its date is the

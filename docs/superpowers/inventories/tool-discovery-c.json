@@ -7,26 +7,26 @@
     { "label": "phone", "width": 390, "height": 844 },
     { "label": "desktop", "width": 1300, "height": 900 }
   ],
-  "shares": { "binding": "WhereCreditsWork", "module": "src/components/welcome/where-credits-work" },
+  "shares": { "binding": "useCreditsModal", "module": "src/components/credits/credits-modal" },
   "rows": [
     {
       "id": "home-strip-sheet",
-      "label": "Home: the strip's Where they work sheet, free block before the teaser",
+      "label": "Home: the strip's Where they work sheet, Free, always group before the foot",
       "view": "src/components/welcome/welcome-strip.tsx",
       "steps": [
         { "goto": "/", "wait": "[data-welcome-where]", "settle": 1500 },
         { "click": "[data-welcome-where]" },
-        { "wait": "[data-welcome-free]", "settle": 800 }
+        { "wait": "[data-credits-free]", "settle": 800 }
       ]
     },
     {
       "id": "credits-cell-sheet",
-      "label": "/credits: the Welcome cell's sheet, no teaser",
+      "label": "/credits: the Welcome cell's modal, no foot",
       "view": "src/components/credits/balance.tsx",
       "steps": [
         { "goto": "/credits", "wait": "[data-cell=welcome] [data-welcome-where]", "settle": 1500 },
         { "clickRole": "button", "name": "^Where they work" },
-        { "wait": "[data-welcome-free]", "settle": 800 }
+        { "wait": "[data-credits-free]", "settle": 800 }
       ]
     }
   ]

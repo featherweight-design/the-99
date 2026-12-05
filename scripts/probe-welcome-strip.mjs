@@ -22,11 +22,13 @@
 //   PAYMENTS_ENABLED and PRECON_UPGRADE_ENABLED on (flag_overrides rows; the sheet lists six rows with the second)
 //
 //   PROBE_BASE=http://localhost:3311 pnpm probe:welcome-strip
+import { mkdir } from "node:fs/promises";
 import { neon } from "@neondatabase/serverless";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { onPage, onPageRole } from "./lib/surface.mjs";
+import { waitOutSwitchMemo } from "./lib/switch-memo.mjs";
 
 const { CLERK_SECRET_KEY, DATABASE_URL } = requireEnv(["CLERK_SECRET_KEY", "DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -123,23 +125,33 @@ async function homeStrip(page, w, label) {
   return strip;
 }
 
-async function openSheetFrom(page, scope) {
+// WELCOME_PROBE_SHOTS=<dir> photographs each open modal there (`<label>-<width>.png`) for the PR's contact sheet.
+const SHOTS = process.env.WELCOME_PROBE_SHOTS;
+async function openSheetFrom(page, scope, label) {
   await scope.getByRole("button", { name: "Where they work" }).click();
-  const dialog = onPage(page, DIALOG);
-  await dialog.waitFor({ timeout: 10_000 });
+  // The modal is portaled to <body> (its openers sit in a <p>), so it is found on the page, not inside <main>.
+  const dialog = page.locator(DIALOG);
+  await dialog.waitFor({ timeout: 15_000 });
   await page.waitForTimeout(250);
+  if (SHOTS && label) {
+    await mkdir(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/${label}-${page.viewportSize()?.width}.png` });
+  }
   return dialog;
 }
 
+let memoWaited = false;
 async function firstRun(browser, w, email) {
   const ctx = await browser.newContext({ viewport: { width: w.width, height: w.height } });
   const page = await ctx.newPage();
   try {
     await signIn(page, email);
+    // The user rows were written straight to the database: the server's switch snapshot has to refresh before they count.
+    if (!memoWaited) { memoWaited = true; await waitOutSwitchMemo(page, BASE); }
     const strip = await homeStrip(page, w, "first-run Home");
     const text = (await strip.textContent()) ?? "";
     check(text.includes("15 welcome credits to try the tools, until"), `${w.name} first-run: the held line`, text.slice(0, 80));
-    const dialog = await openSheetFrom(page, strip);
+    const dialog = await openSheetFrom(page, strip, "first-run");
     check((await dialog.getAttribute("aria-labelledby")) !== null && (await dialog.textContent()).includes("Where credits work"), `${w.name} first-run: Where they work opens the sheet`, "dialog");
     check(await dialog.locator("[data-credits-line=lock]").count() === 1, `${w.name} first-run: the lock line once`, `${await dialog.locator("[data-credits-line]").count()} line(s)`);
     check(await dialog.locator("[data-credits-try]").count() === 0, `${w.name} first-run: no Try it before a collection`, `${await dialog.locator("[data-credits-try]").count()}`);
@@ -163,7 +175,7 @@ async function dashboard(browser, w, email) {
     const greeting = await onPage(page, "h1").first().boundingBox();
     const box = await strip.boundingBox();
     check(Boolean(greeting && box && box.y > greeting.y), `${w.name} dashboard: the strip sits under the page head`, `${Math.round(box?.y ?? -1)} > ${Math.round(greeting?.y ?? -1)}`);
-    const dialog = await openSheetFrom(page, strip);
+    const dialog = await openSheetFrom(page, strip, "dashboard-no-deck");
     const first = await dialog.locator("[data-credits-try]").first().getAttribute("data-credits-try");
     check(first === "help-me-choose", `${w.name} dashboard, no deck: Help me choose leads`, String(first));
     check(await dialog.locator("[data-credits-try=help-me-choose]").count() === 1, `${w.name} dashboard, no deck: Help me choose has Try it`, "try");
@@ -184,7 +196,7 @@ async function dashboard(browser, w, email) {
     }, null, { timeout: 30_000 });
     const line = (await cell.locator("[data-welcome-expires]").textContent()) ?? "";
     check(/^expire [A-Z][a-z]{2} \d{1,2}$/.test(line), `${w.name} /credits: the Welcome cell names the date`, line);
-    const fromCell = await openSheetFrom(page, cell);
+    const fromCell = await openSheetFrom(page, cell, "credits-cell");
     check(await fromCell.locator("[data-credits-more]").count() === 0, `${w.name} /credits: the modal has no Get more credits foot`, "no foot");
     await page.keyboard.press("Escape");
     await fromCell.waitFor({ state: "detached", timeout: 5_000 });
@@ -218,7 +230,7 @@ async function withDeck(browser, w, email, deckId) {
   try {
     await signIn(page, email);
     const strip = await homeStrip(page, w, "with a deck");
-    const dialog = await openSheetFrom(page, strip);
+    const dialog = await openSheetFrom(page, strip, "with-deck");
     const tries = await dialog.locator("[data-credits-try]").evaluateAll((els) => els.map((e) => e.getAttribute("data-credits-try")));
     check(["overview", "find-a-deck-read", "consider", "find-a-deck"].every((id) => tries.includes(id)), `${w.name} with a deck: Try it on Overview, Which deck needs it most?, Consider and Find a deck`, tries.join(","));
     const hrefOf = (id) => dialog.locator(`[data-credits-try=${id}]`).getAttribute("href");
@@ -266,6 +278,10 @@ ids.set(email, userId);
 try {
   // The lot as `grantWelcome` writes it: 15 credits, expiring 30 days out. Clerk's webhook does not reach a local server.
   await sql`insert into credit_grants (user_id, source, units, expires_at) values (${userId}, 'welcome', 15, ${new Date(Date.now() + 30 * DAY)})`;
+  // Buying and the Upgrade row are per-reader switches: on for this run's account only (its rows go with `removeUser`).
+  for (const sw of ["PAYMENTS_ENABLED", "PRECON_UPGRADE_ENABLED"]) {
+    await sql`insert into flag_overrides ("switch", scope, user_id, value, updated_by) values (${sw}, 'user', ${userId}, 'on', 'probe:welcome-strip')`;
+  }
   for (const w of WIDTHS) await firstRun(browser, w, email);
   if (STAGE !== "first-run") {
     // Cards in, no deck: the dashboard. Twelve catalog cards with a printing, owned once each.
