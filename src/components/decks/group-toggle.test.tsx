@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GroupToggle, LockModeButton } from "./group-toggle";
+import { autoRow, autoTrigger } from "../../test-utils/auto-menu";
 import { priceCopy } from "../../lib/copy/price";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
@@ -180,7 +181,7 @@ describe("GroupToggle's auto cluster at zero", () => {
         autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
       />,
     );
-    expect(screen.queryByRole("button", { name: /Keep all/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^\d+ auto$/ })).not.toBeInTheDocument();
     expect(emptyChildren()).toHaveLength(0);
   });
 
@@ -193,7 +194,8 @@ describe("GroupToggle's auto cluster at zero", () => {
         autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
       />,
     );
-    expect(screen.getByRole("button", { name: /Keep all 3/ })).toBeInTheDocument();
+    expect(autoTrigger()).toBeInTheDocument();
+    expect(autoRow(/Keep all 3/)).toBeInTheDocument();
   });
 });
 

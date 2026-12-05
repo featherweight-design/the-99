@@ -111,7 +111,6 @@ export const recommendationsCopy = {
     groupCount: (cardCountText: string) => `${cardCountText} auto`,
     // Toolbar sweep. Absent at zero — never rendered disabled.
     clearAll: (cardCountText: string) => `Clear all auto · ${cardCountText}`,
-    clearAllMobile: (cardCountText: string) => `Clear auto · ${cardCountText}`,
     clearAllAria: (cardCountText: string) => `Clear all ${cardCountText} untouched auto cards`,
     // Locked (L3): `clearAll(n)` counts only the copies a sweep can take, auto less locked auto,
     // and this is the name when some stay. Both figures count COPIES (audit T3).
@@ -122,9 +121,6 @@ export const recommendationsCopy = {
     // `keepAll` and a deliberately separate key: there it rescues removals,
     // here it accepts the fill's picks.
     keepAll: (cardCountText: string) => `Keep all ${cardCountText}`,
-    // The phone drops "all" — the 390px toolbar already carries four pills and
-    // the sweep. `clearAllMobile` is not reworded to match.
-    keepAllMobile: (cardCountText: string) => `Keep ${cardCountText}`,
     // Says "auto cards" out loud, the way clearAllAria does: the visible
     // label's noun is carried by the tags on screen, and a reader has none.
     // Not pluralised: the aria-label has to open with the visible label, which
@@ -139,7 +135,7 @@ export const recommendationsCopy = {
     // deck is also unchanged, which is why saying so would be useless: what the
     // player needs to know is that the tags are back.
     keepAllFailed: 'We couldn’t keep those. They are still marked auto.',
-    // The inline confirm. A keep cannot be undone — the inverse would write
+    // The confirm, asked inside the auto menu. A keep cannot be undone — the inverse would write
     // `auto = true` back across forty rows — so it asks first, while the sweep
     // beside it ships a receipt instead. Confirm where there is no undo,
     // receipt where there is. It names what is actually lost in the words the
@@ -147,10 +143,6 @@ export const recommendationsCopy = {
     // screen.
     keepAllConfirm: (cardCountText: string) =>
       `Keep all ${cardCountText}? You’ll lose the record of where they came from.`,
-    // Phone shortens rather than wrapping to three lines in a toolbar. "The
-    // record" alone, because the full phrase has just been established by the
-    // ledger sitting a few rows up the same page.
-    keepAllConfirmMobile: (cardCountText: string) => `Keep all ${cardCountText}? The record goes too.`,
     // "Keep them" rather than repeating "Keep all N": the count is in the
     // question one element away, and an answer that restates the question reads
     // as a second trigger rather than a confirmation.

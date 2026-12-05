@@ -23,8 +23,8 @@ T1, T2, T3, T5, T6. Orchestrator approvals 2026-09-25: T6's two announcements.
 | icon | closed LockMark, `--fg-muted` | same | screenshot |
 | Done | label `Done`, text, border and icon `--accent`, no fill | same | probe, screenshot |
 | name | its visible label; no `aria-label`, no `aria-pressed` (T6) | same | unit |
-| mode on | Keep all and Clear all auto stay in place, disabled at 50% | same | probe |
-| Keep all's question open | Lock cards stands down | same | unit (mutation) |
+| mode on | the `N auto` trigger stays in place, disabled at 50% | same | probe |
+| Keep all's question open | Lock cards stays in place (R4: the question opens inside the menu) | same | unit, probe |
 | Shopping filter | absent; switching to Shopping ends the mode | same | probe, unit |
 | List ↔ Card | keeps the mode | same | unit |
 | T1 | n/a | one line at 1300 with two-digit auto/kept counts and a v10 draft note; 1280 recorded | probe (spread 5px at both) |
@@ -56,7 +56,7 @@ T1, T2, T3, T5, T6. Orchestrator approvals 2026-09-25: T6's two announcements.
 | Property | Mobile | Desktop | Verified |
 |---|---|---|---|
 | Keep all | counts every auto copy | same | unit |
-| Clear label | `clearAllMobile(auto − lockedAuto)` | `clearAll(auto − lockedAuto)` | probe (`· 11` with one locked) |
+| Clear label | `clearAll(auto − lockedAuto)` | `clearAll(auto − lockedAuto)` | probe (`· 11` with one locked) |
 | Clear at 0 clearable | absent; Keep all stays | same | screenshot, unit |
 | sweep | skips locked cards (server) and the client prediction skips them too | same | probe (DB), unit (mutation) |
 | receipt | `… removed · {n} locked card(s) stayed`, clauses `whitespace-nowrap`, middot in the second | same | probe, unit (mutation) |

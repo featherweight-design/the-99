@@ -12,7 +12,7 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -110,8 +110,8 @@ const HIDE_SLACK_PX = 6;
 const ALWAYS_SHOWN_PX = 120;
 
 /**
- * 8.1: on a phone the pinned bar steps out of the way while the reader scrolls down the list and comes back on the first
- * scroll up (or at the top), so it costs no height while reading. Desktop keeps it pinned (`md:translate-y-0`).
+ * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
+ * (or at the top). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
  */
 export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
@@ -135,17 +135,14 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
 }
 
 export function BuilderTabs({ tabs, view, onViewChange, children, anchor, targets, pinned }: BuilderTabsProps) {
-  const barRef = useRef<HTMLDivElement>(null);
-  const [hidden, reveal] = useHiddenOnScrollDown(barRef);
   return (
     <div
-      ref={barRef}
-      // Pinned at both widths on the page's own ground. On a phone it rides under the returned header (`--header-offset`,
-      // the quick-return header's room) the way every sticky page head does.
+      // Pinned at both widths on the page's own ground, and never hidden (Hugh, 2026-12-05: a bar that slid away on a
+      // scroll down drew over the header before it stuck, left an empty band once it had, and came back on a thumb's
+      // jitter). On a phone it rides under the returned header (`--header-offset`, the quick-return header's room)
+      // the way every sticky page head does.
       {...{ [DECK_TABS_BAR_ATTR]: "" }}
-      data-scrolled-away={hidden ? "" : undefined}
-      onFocusCapture={reveal}
-      className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] transition-transform duration-200 motion-reduce:transition-none md:top-0 md:translate-y-0 md:px-[30px] md:pt-[12px] ${hidden ? "-translate-y-full" : "translate-y-0"}`}
+      className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] md:top-0 md:px-[30px] md:pt-[12px]`}
       style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
     >
       {/* The row, of which the tablist is one part: the version link and the

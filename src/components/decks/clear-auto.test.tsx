@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { builtFragment } from "../../lib/copy/decks-builder";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
+import { autoRow, autoTrigger } from "../../test-utils/auto-menu";
 
 const { clearAutoCards, restoreAutoCards, keepAllAutoCards } = vi.hoisted(() => ({
   clearAutoCards: vi.fn(),
   restoreAutoCards: vi.fn(),
   keepAllAutoCards: vi.fn(),
 }));
-const { ClearAutoButton, SweepReceipt } = await import("./clear-auto");
+const { AutoMenu, SweepReceipt } = await import("./clear-auto");
 
 afterEach(() => {
   clearAutoCards.mockReset();
@@ -48,285 +49,170 @@ const unownedAutoCard = (id: string, name: string): DeckDetailCard => ({
  *  no path to the write skips the question. */
 const keepAllAnswered = async (count: string) => {
   await act(async () => {
-    screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria(count) }).click();
+    autoRow(recommendationsCopy.auto.keepAllAria(count)).click();
   });
   await act(async () => {
     screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmYes }).click();
   });
 };
 
-// ── ClearAutoButton ────────────────────────────────────────────────────────────
+// ── AutoMenu ───────────────────────────────────────────────────────────────────
 
-describe("ClearAutoButton", () => {
-  it("is absent entirely at a count of 0 — not disabled, not hidden", () => {
-    render(
-      <ClearAutoButton
-        count={0}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
+const baseProps = {
+  onClear: vi.fn(),
+  pending: false,
+  onKeepAll: vi.fn(),
+  keepAllPending: false,
+};
 
-  it("prints the count on its face (desktop label)", () => {
-    render(
-      <ClearAutoButton
-        count={5}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    // The desktop span carries the full clearAll label
-    expect(
-      screen.getByText(recommendationsCopy.auto.clearAll("5")),
-    ).toBeInTheDocument();
-  });
+/** Draws the menu as the desktop panel (min-width 768px) or, by default, the phone sheet. */
+const stubDesktop = (matches: boolean) =>
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
 
-  // With no button to show, the wrapper is an empty flex child that
-  // still collects the toolbar's gap. Nothing to say means nothing rendered.
-  it("renders no element at all when there is no count", () => {
-    const { container } = render(
-      <ClearAutoButton
-        count={0}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
+describe("AutoMenu", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is absent entirely at a count of 0, not disabled, not hidden", () => {
+    const { container } = render(<AutoMenu count={0} {...baseProps} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  // Both bulk controls read the same count, so a toolbar showing one and not
-  // the other would say that count means two things.
-  it("offers Keep all beside the sweep, and neither at a count of 0", () => {
-    const { rerender } = render(
-      <ClearAutoButton
-        count={5}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(screen.getByText(recommendationsCopy.auto.keepAll("5"))).toBeInTheDocument();
-
-    rerender(
-      <ClearAutoButton
-        count={0}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  it("reads the count on its face, and shows no rows until it is opened", () => {
+    render(<AutoMenu count={12} {...baseProps} />);
+    const trigger = autoTrigger();
+    expect(trigger).toHaveTextContent(recommendationsCopy.auto.groupCount("12"));
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(recommendationsCopy.auto.keepAll("12"))).not.toBeInTheDocument();
   });
 
-  // Keep leads, so the cluster reads from the safe answer to the destructive
-  // one and the sweep is not the first bulk control the eye lands on.
-  it("puts Keep all left of the sweep", () => {
-    render(
-      <ClearAutoButton
-        count={5}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
+  it.each([
+    ["phone sheet", false],
+    ["desktop panel", true],
+  ])("offers Keep all above Clear all auto in the %s, with the full labels", async (_name, desktop) => {
+    stubDesktop(desktop);
+    render(<AutoMenu count={12} {...baseProps} />);
+    await act(async () => autoTrigger().click());
 
-    const [first, second] = screen.getAllByRole("button");
-    expect(first).toHaveAccessibleName(recommendationsCopy.auto.keepAllAria("5"));
-    expect(second).toHaveAccessibleName(recommendationsCopy.auto.clearAllAria("5"));
+    expect(autoTrigger()).toHaveAttribute("aria-expanded", "true");
+    const rows = screen.getAllByRole("button").filter((b) => b !== autoTrigger());
+    const names = rows.map((b) => b.textContent);
+    expect(names).toContain(recommendationsCopy.auto.keepAll("12"));
+    expect(names).toContain(recommendationsCopy.auto.clearAll("12"));
+    expect(names.indexOf(recommendationsCopy.auto.keepAll("12"))).toBeLessThan(
+      names.indexOf(recommendationsCopy.auto.clearAll("12")),
+    );
   });
 
-  // Either write in flight disables both: they act on the same rows, so the
-  // second one clicked would decide the fate of cards the first has claimed.
+  it("clears at once, with no question, and closes", async () => {
+    const onClear = vi.fn();
+    render(<AutoMenu count={3} {...baseProps} onClear={onClear} />);
+    await act(async () => autoRow(recommendationsCopy.auto.clearAllAria("3")).click());
+
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(autoTrigger()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("asks before keeping, inside the menu, and only writes once answered", async () => {
+    const onKeepAll = vi.fn();
+    render(<AutoMenu count={3} {...baseProps} onKeepAll={onKeepAll} />);
+    await act(async () => autoRow(recommendationsCopy.auto.keepAllAria("3")).click());
+
+    expect(onKeepAll).not.toHaveBeenCalled();
+    const question = screen.getByText(recommendationsCopy.auto.keepAllConfirm("3"));
+    const questionId = question.closest("[id]")?.id;
+    expect(questionId).toBeTruthy();
+    // The rows are gone while the question is up, and both answers point back at it.
+    expect(screen.queryByRole("button", { name: recommendationsCopy.auto.clearAllAria("3") })).not.toBeInTheDocument();
+    const yes = screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmYes });
+    expect(yes).toHaveAttribute("aria-describedby", questionId);
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo })).toHaveAttribute(
+      "aria-describedby",
+      questionId,
+    );
+
+    await act(async () => yes.click());
+    expect(onKeepAll).toHaveBeenCalledOnce();
+    expect(autoTrigger()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("writes nothing on Cancel and returns to the rows", async () => {
+    const onKeepAll = vi.fn();
+    render(<AutoMenu count={3} {...baseProps} onKeepAll={onKeepAll} />);
+    await act(async () => autoRow(recommendationsCopy.auto.keepAllAria("3")).click());
+    await act(async () =>
+      screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo }).click(),
+    );
+
+    expect(onKeepAll).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAria("3") })).toBeInTheDocument();
+  });
+
+  it("closes on Escape and returns focus to the trigger (desktop panel)", async () => {
+    stubDesktop(true);
+    render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoTrigger().click());
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+
+    expect(autoTrigger()).toHaveAttribute("aria-expanded", "false");
+    expect(autoTrigger()).toHaveFocus();
+  });
+
+  it("moves focus into the question, and back to the first row on Cancel (desktop panel)", async () => {
+    stubDesktop(true);
+    render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoTrigger().click());
+    await act(async () => screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") }).click());
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmYes })).toHaveFocus();
+
+    await act(async () => screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo }).click());
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })).toHaveFocus();
+  });
+
+  it("returns focus to the trigger after Clear (desktop panel)", async () => {
+    stubDesktop(true);
+    render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoRow(recommendationsCopy.auto.clearAllAria("3")).click());
+    expect(autoTrigger()).toHaveFocus();
+  });
+
+  it("forgets an open question once the count reaches 0", async () => {
+    const { rerender } = render(<AutoMenu count={3} {...baseProps} />);
+    await act(async () => autoRow(recommendationsCopy.auto.keepAllAria("3")).click());
+    expect(screen.getByText(recommendationsCopy.auto.keepAllConfirm("3"))).toBeInTheDocument();
+
+    await act(async () => rerender(<AutoMenu count={0} {...baseProps} />));
+    await act(async () => rerender(<AutoMenu count={2} {...baseProps} />));
+
+    expect(screen.queryByText(recommendationsCopy.auto.keepAllConfirm("2"))).not.toBeInTheDocument();
+    expect(autoTrigger()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // Both answers act on the same rows, so either write in flight takes the trigger away.
   it.each([
     ["the sweep", { pending: true, keepAllPending: false }],
     ["the keep", { pending: false, keepAllPending: true }],
-  ])("disables both controls while %s is in flight", (_name, flags) => {
-    render(
-      <ClearAutoButton
-        count={5}
-        onClear={vi.fn()}
-        onKeepAll={vi.fn()}
-        {...flags}
-      />,
-    );
-
-    for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+    ["Lock cards mode", { pending: false, keepAllPending: false, lockMode: true }],
+  ])("disables the trigger while %s is in flight", (_name, flags) => {
+    render(<AutoMenu count={5} onClear={vi.fn()} onKeepAll={vi.fn()} {...flags} />);
+    expect(autoTrigger()).toBeDisabled();
   });
 
-  // The keep asks first, because it has no undo. The sweep beside it does not,
-  // because it ships a receipt with one.
-  it("asks before keeping, and only writes once the question is answered", async () => {
-    const onKeepAll = vi.fn();
-    render(
-      <ClearAutoButton
-        count={3}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={onKeepAll}
-        keepAllPending={false}
-      />,
-    );
-
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })
-        .click();
-    });
-
-    expect(onKeepAll).not.toHaveBeenCalled();
-    const question = screen.getByText(
-      recommendationsCopy.auto.keepAllConfirm("3"),
-    );
-    expect(question).toBeInTheDocument();
-
-    const yes = screen.getByRole("button", {
-      name: recommendationsCopy.auto.keepAllConfirmYes,
-    });
-    expect(yes).toHaveFocus();
-    // Focus lands on a button whose own label names nothing, so both answers
-    // point back at the question and a reader hears what it is answering.
-    const questionId = question.closest("[id]")?.id;
-    expect(questionId).toBeTruthy();
-    expect(yes).toHaveAttribute("aria-describedby", questionId);
-    expect(
-      screen.getByRole("button", {
-        name: recommendationsCopy.auto.keepAllConfirmNo,
-      }),
-    ).toHaveAttribute("aria-describedby", questionId);
-
-    await act(async () => {
-      yes.click();
-    });
-
-    expect(onKeepAll).toHaveBeenCalledOnce();
-  });
-
-  // The question replaces both bulk controls, so the sweep cannot be offered on
-  // cards an unanswered keep has already spoken for.
-  it("takes both bulk controls away while the question is up", async () => {
-    render(
-      <ClearAutoButton
-        count={3}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })
-        .click();
-    });
-
-    expect(
-      screen.queryByRole("button", { name: recommendationsCopy.auto.clearAllAria("3") }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") }),
-    ).not.toBeInTheDocument();
-  });
-
-  // A row's own keep can take the last auto card while the question is up. The
-  // question goes with the count; the flag must go with it, or the next fill
-  // pass reopens a question nobody asked for.
-  it("forgets an unanswered question once the count reaches 0", async () => {
-    const props = {
-      onClear: vi.fn(),
-      pending: false,
-      onKeepAll: vi.fn(),
-      keepAllPending: false,
-    };
-    const { rerender } = render(<ClearAutoButton count={3} {...props} />);
-
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })
-        .click();
-    });
-    expect(
-      screen.getByText(recommendationsCopy.auto.keepAllConfirm("3")),
-    ).toBeInTheDocument();
-
-    await act(async () => {
-      rerender(<ClearAutoButton count={0} {...props} />);
-    });
-    await act(async () => {
-      rerender(<ClearAutoButton count={2} {...props} />);
-    });
-
-    expect(
-      screen.queryByText(recommendationsCopy.auto.keepAllConfirm("2")),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("2") }),
-    ).toBeInTheDocument();
-  });
-
-  // The trigger unmounts while the question is up, so a cancel that did not
-  // carry focus back would drop a keyboard reader at the top of the document.
-  it("writes nothing on cancel, and returns focus to the trigger", async () => {
-    const onKeepAll = vi.fn();
-    render(
-      <ClearAutoButton
-        count={3}
-        onClear={vi.fn()}
-        pending={false}
-        onKeepAll={onKeepAll}
-        keepAllPending={false}
-      />,
-    );
-
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })
-        .click();
-    });
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo })
-        .click();
-    });
-
-    expect(onKeepAll).not.toHaveBeenCalled();
-    const trigger = screen.getByRole("button", {
-      name: recommendationsCopy.auto.keepAllAria("3"),
-    });
-    expect(trigger).toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it("calls onClear once when clicked", async () => {
-    const onClear = vi.fn();
-    render(
-      <ClearAutoButton
-        count={3}
-        onClear={onClear}
-        pending={false}
-        onKeepAll={vi.fn()}
-        keepAllPending={false}
-      />,
-    );
-
-    await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("3") })
-        .click();
-    });
-
-    expect(onClear).toHaveBeenCalledOnce();
+  it("drops Clear when every auto card left is locked, and keeps Keep all", async () => {
+    render(<AutoMenu count={3} lockedCount={3} {...baseProps} />);
+    await act(async () => autoTrigger().click());
+    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })).toBeInTheDocument();
+    expect(screen.queryByText(/Clear all/)).not.toBeInTheDocument();
   });
 });
 
@@ -485,9 +371,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
 
     renderBuilder([card1, card2]);
 
-    const btn = screen.getByRole("button", {
-      name: recommendationsCopy.auto.clearAllAria("2"),
-    });
+    const btn = autoRow(recommendationsCopy.auto.clearAllAria("2"));
 
     await act(async () => {
       btn.click();
@@ -513,8 +397,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 
@@ -541,8 +424,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     const { revalidate } = renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 
@@ -570,8 +452,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     });
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("1") })
+      autoRow(recommendationsCopy.auto.clearAllAria("1"))
         .click();
     });
 
@@ -598,9 +479,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     renderBuilder([card1, card3]);
 
     // With one auto card and one kept, the count is 1
-    const btn = screen.getByRole("button", {
-      name: recommendationsCopy.auto.clearAllAria("1"),
-    });
+    const btn = autoRow(recommendationsCopy.auto.clearAllAria("1"));
 
     await act(async () => {
       btn.click();
@@ -618,9 +497,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
 
     renderBuilder([card1, card2]);
 
-    const btn = screen.getByRole("button", {
-      name: recommendationsCopy.auto.clearAllAria("2"),
-    });
+    const btn = autoRow(recommendationsCopy.auto.clearAllAria("2"));
 
     await act(async () => {
       btn.click();
@@ -656,8 +533,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     const { revalidate } = renderBuilder([card1, basics]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("38") })
+      autoRow(recommendationsCopy.auto.clearAllAria("38"))
         .click();
     });
 
@@ -682,10 +558,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
 
     // Trigger sweep
     await act(async () => {
-      screen
-        .getByRole("button", {
-          name: recommendationsCopy.auto.clearAllAria("2"),
-        })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 
@@ -713,8 +586,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     const { revalidate } = renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
     // The server list settles without the swept rows before Undo is offered.
@@ -743,8 +615,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     const { revalidate } = renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
     await revalidate([]);
@@ -766,10 +637,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", {
-          name: recommendationsCopy.auto.clearAllAria("2"),
-        })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 
@@ -800,8 +668,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 
@@ -872,7 +739,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     // The transition ended, so React dropped the prediction: the sweep is on
     // offer again at its original count.
     expect(
-      screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") }),
+      autoRow(recommendationsCopy.auto.clearAllAria("2")),
     ).toBeInTheDocument();
   });
 
@@ -889,8 +756,7 @@ describe("sweep + undo lifecycle (through BuilderShell)", () => {
     renderBuilder([card1, card2]);
 
     await act(async () => {
-      screen
-        .getByRole("button", { name: recommendationsCopy.auto.clearAllAria("2") })
+      autoRow(recommendationsCopy.auto.clearAllAria("2"))
         .click();
     });
 

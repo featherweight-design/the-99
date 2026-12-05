@@ -5,7 +5,7 @@
 // not only off the screen, because the toggle is optimistic: a row can draw a lock the server
 // refused, and only the database says whether it held.
 //   - Lock cards enters the mode: its label reads Done, the mode's line replaces the key line, and
-//     Keep all and Clear all auto stay in place, disabled.
+//     the `N auto` menu stays in place, disabled.
 //   - A row's toggle locks its card (aria-pressed, then a live `deck_locks` row), including an auto
 //     card; Done leaves the mode and the locked row keeps its mark.
 //   - Clear all auto counts only the copies it can take, sweeps every auto card but the locked one,
@@ -26,8 +26,8 @@
 //     and reading cluster on line 1, the act cluster with the note on line 2). R2 (2026-12-04) moved the floor from 880 to
 //     710 (the handoff said 700; Hugh's 325px tab well needs about 706) and drew 654 to 709 (768 to 823 windows; the natural wrap edge measures between 701 and 709, so 710 is the asserted floor) as three lines (T1c, at 815, 814 and 768: the well, the reading cluster, then
 //     the act cluster with the note at its head, no hairline, 133px). While Keep all asks the note stands down under 700
-//     (T1c, the same two windows). The 1440 band is printed. The pinned bar fits at 1024 and 1300 (768 is printed, undrawn), Keep all
-//     asking stays on one line at 1300, and the phone is untouched (390).
+//     (T1c, the same two windows). The 1440 band is printed. The pinned bar fits at 1024 and 1300 (768 is printed, undrawn), the auto menu
+//     asks inside the menu without moving the toolbar, and the phone is untouched (390).
 //
 // Fixture, built per width under the signed-in account and deleted in a `finally` (cards, versions
 // and locks cascade): a committed copy of the template at version 10, twelve of its cards marked
@@ -283,8 +283,8 @@ async function run() {
           const tag2 = `${win}px (bar ${m.width})`;
           const all = [m.tops.read, ...m.tops.act];
           const spread = Math.max(...all) - Math.min(...all);
-          // Under 1024 the Keep all / Clear all pair is still two buttons (PR B folds it into "12 auto"), so the row wraps BETWEEN
-          // clusters: the act cluster stays whole on one line, the reading cluster on the other.
+          // Under 1024 the row may still wrap BETWEEN clusters: the act cluster stays whole on one line,
+          // the reading cluster on the other.
           const actSpread = m.tops.act.length ? Math.max(...m.tops.act) - Math.min(...m.tops.act) : 0;
           if (win >= 1024) report(`${tag2} · T1: the toolbar is one line`, spread <= 6, `top spread ${spread}px`);
           else report(`${tag2} · T1: the row wraps between the clusters, never inside one`, actSpread <= 6, `act spread ${actSpread}px, all ${spread}px`);
@@ -296,19 +296,20 @@ async function run() {
           if (win >= 1024) report(`${tag2} · the switch sits beside the tabs`, fit.beside === true, JSON.stringify(fit));
           else console.log(`  note ${win}px · tab bar ${JSON.stringify(fit)}`);
         }
-        // Keep all's question replaces the pair and Lock cards, and fits one line at 1300 (13px spare at 1186).
+        // Keep all's question opens inside the menu (R4 D3): the toolbar does not move and Lock cards stays in place.
         await page.setViewportSize(viewport);
         await page.waitForTimeout(250);
-        const keep = visible(onPageRole(page, "button", /^Keep all/));
-        if (await keep.count()) {
-          await keep.click();
+        const autoTrigger = visible(onPageRole(page, "button", /^\d+ auto$/));
+        if (await autoTrigger.count()) {
+          const before = await measureBar(page);
+          await autoTrigger.click();
+          await visible(onPageRole(page, "button", /^Keep all/)).click();
           await page.waitForTimeout(250);
-          const q = await measureBar(page);
-          // While asking, the question replaces the bulk pair; the question and the reading cluster share a line.
-          const askTops = q ? q.kids.map((k) => k.match(/^(\w+):(\d+)-(\d+)@(\d+)$/)).filter((m) => m && m[2] !== m[3]).map((m) => Number(m[4])) : [];
-          const askRight = q ? Math.max(q.maxRight, ...q.kids.map((k) => Number(k.split(":")[1].split("@")[0].split("-")[1]))) : 0;
-          const lineOk = q !== null && askTops.length > 0 && Math.max(...askTops, q.tops.read) - Math.min(...askTops, q.tops.read) <= 12;
-          report(`${tag} · Keep all asking stays on one line`, lineOk && askRight <= q.right + 1, `reading ${q?.tops.read}, question ${askTops.join("/")}, rightmost ${askRight} vs edge ${q?.right}`);
+          const asked = await visible(onPageRole(page, "button", /^Keep them$/)).isVisible().catch(() => false);
+          const lockStays = await visible(onPageRole(page, "button", /^Lock cards$/)).isVisible().catch(() => false);
+          const after = await measureBar(page);
+          const still = before !== null && after !== null && Math.abs(after.tops.read - before.tops.read) <= 2 && after.maxRight <= after.right + 1;
+          report(`${tag} · Keep all asks inside the menu, Lock cards stays, the toolbar does not move`, asked && lockStays && still, `asked ${asked}, lock ${lockStays}, read top ${before?.tops.read} -> ${after?.tops.read}`);
           await clickIfThere(page, /^Cancel$/);
           await visible(onPageRole(page, "button", /^Lock cards$/)).waitFor({ timeout: 10000 }).catch(() => {});
         }
@@ -331,9 +332,9 @@ async function run() {
       const line = await onPage(page, "text=Locked cards are never suggested as cuts.").count();
       report(`${tag} · the mode's line is drawn`, line > 0, `${line}`);
       const clearDisabled = await page.evaluate(() => [...document.querySelectorAll("main button")]
-        .filter((b) => /^Clear (all )?auto/.test(b.innerText.trim()) && b.getBoundingClientRect().width > 0)
+        .filter((b) => /^\d+ auto/.test(b.innerText.trim()) && b.getBoundingClientRect().width > 0)
         .every((b) => b.disabled));
-      report(`${tag} · Clear all auto stays in place, disabled`, clearDisabled, "");
+      report(`${tag} · the auto menu stays in place, disabled`, clearDisabled, "");
 
       // Lock an auto card and a plain one through their toggles.
       for (const card of [fx.autoLocked, fx.plain]) {
@@ -377,6 +378,7 @@ async function run() {
       report(`${tag} · the decklist does not scroll sideways`, ...(await sideways(page)));
 
       // Clear all auto: counts the copies it can take, sweeps all but the locked one.
+      await visible(onPageRole(page, "button", /^\d+ auto$/)).click();
       const clear = visible(onPageRole(page, "button", /^Clear all \d+ untouched auto cards/));
       const clearText = (await clear.innerText()).trim();
       report(`${tag} · Clear counts only the clearable copies`, /· 11$/.test(clearText), clearText);

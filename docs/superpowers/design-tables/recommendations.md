@@ -360,7 +360,7 @@ from the prose files; nothing is inferred from the codebase.
 | Segment labels | `All 68` / `Shopping 7`; state 12 draws `Shopping 0` | `All 68` / `Shopping 7` |
 | Sweep button | `GhostButton`, §404 secondary contract — **not** a danger button | same |
 | Sweep geometry | mono 12px, #C6B79A, `background: transparent`, `1px solid #3A3229`, `border-radius:8px`, `padding:6px 12px` (state 8) / `padding:6px 11px`, mono 11.5px (state 9) | mono 11px, #C6B79A, `1px solid #3A3229`, `border-radius:8px`, `padding:7px 10px`, `margin-left:auto` |
-| Sweep copy | `Clear all auto · {n}` (`auto.clearAll`) — drawn `Clear all auto · 68`, `Clear all auto · 58` | `Clear auto · {n}` (`auto.clearAllMobile`) — drawn `Clear auto · 68` |
+| Sweep copy | `Clear all auto · {n}` (`auto.clearAll`) — drawn `Clear all auto · 68`, `Clear all auto · 58` | `Clear all auto · {n}` (R4: the phone sheet row uses the same key) |
 | Sweep accessible name | `Clear all {n} untouched auto cards` | same |
 | Sweep position | right-aligned in the toolbar, beside the All / Shopping filter — not the spine, not floating, not per group | same |
 | **Disabled** | **never rendered disabled** — absent entirely at `0 auto` | same |

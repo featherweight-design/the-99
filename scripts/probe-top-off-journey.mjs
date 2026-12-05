@@ -397,13 +397,15 @@ async function repeat(page, w) {
   await shot(page, `${w}-12-third-pass`);
 
   // Step 13: Keep all empties every pass, and the ledger goes with the sweep.
+  await page.getByRole("button", { name: /^\d+ auto$/ }).click().catch(() => {});
   const keepAll = page.getByRole("button", { name: /Keep all/i }).first();
   if ((await keepAll.count()) > 0) {
     await keepAll.click();
+    await page.getByRole("button", { name: /^Keep them$/ }).click();
     await page.waitForTimeout(5000);
     await openDeck(page);
     const ledgerGone = (await page.locator("text=/came from/").count()) === 0;
-    const sweepGone = (await page.getByRole("button", { name: /Clear all auto/i }).count()) === 0;
+    const sweepGone = (await page.getByRole("button", { name: /^\d+ auto$/ }).count()) === 0;
     check(scope, "step 13: Keep all empties the ledger", ledgerGone);
     check(scope, "step 13: the sweep goes in the same act", sweepGone);
     await shot(page, `${w}-13-kept-all`);

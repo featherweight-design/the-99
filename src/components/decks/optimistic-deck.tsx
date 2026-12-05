@@ -68,13 +68,13 @@ type UndoSpentSlot = {
 /**
  * Keeping a card the fill added. The server clears the row's `auto` flag, and
  * until that revalidation lands the deck-wide list still calls the card the
- * fill's — so "Clear auto", which reads that flag, would offer to sweep a card
+ * fill's — so "Clear all auto", which reads that flag, would offer to sweep a card
  * the player has just told us to keep, and would predict its removal.
  */
 type KeepOptimisticCard = (oracleId: string) => void;
 
 /**
- * "Clear auto", which deletes whole rows rather than decrementing copies. A
+ * "Clear all auto", which deletes whole rows rather than decrementing copies. A
  * loop of `remove` would take one copy off each row, leaving 36 of a fill's 37
  * basics on screen until revalidation — so the sweep is its own edit, matching
  * the server's delete-where-auto in a single dispatch.
