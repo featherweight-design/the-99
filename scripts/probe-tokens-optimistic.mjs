@@ -64,7 +64,9 @@ async function signIn(page) {
     [EMAIL, PASSWORD ?? ""],
   );
   if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
-  return page.evaluate(() => window.Clerk.user?.id ?? null);
+  const id = await page.evaluate(() => window.Clerk.user?.id ?? null);
+  if (!id) throw new Error("Clerk sign-in finished with no user id");
+  return id;
 }
 
 const made = { tokens: [], reads: false };
@@ -123,8 +125,6 @@ async function cleanup() {
   if (made.reads) await tidy("read marker", () => sql`delete from token_reads where user_id = ${userId}`);
 }
 
-
-const PROBE = /Probe (Goblin|Soldier|Treasure)/;
 const row = (page, name) => page.locator("main li[data-token-state]:not([data-token-tile])").filter({ hasText: name }).first();
 
 /** Hold every server-action POST until `release`, or abort them on `fail`. */
@@ -144,6 +144,46 @@ async function holdActions(page) {
 
 /** Two animation frames: "within one frame of the press", read while the held request is still out. */
 const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+const tile = (page, name) => page.locator("main li[data-token-tile]").filter({ hasText: name }).first();
+
+/** Card view: the tile's Join, held 2 s and refused, answers at the press the same way the row's does. */
+async function tileLeg(browser, size, deck) {
+  const tag = `@${size.width} tile`;
+  const context = await browser.newContext({ viewport: size });
+  await context.addInitScript(() => { try { localStorage.setItem("the99:deck-view", "card"); } catch {} });
+  const page = await context.newPage();
+  try {
+    await signIn(page);
+    await page.goto(`${BASE}/decks/${deck}`, { waitUntil: "domcontentloaded" });
+    await tile(page, "Probe Soldier").waitFor({ timeout: 60_000 });
+    const jb = tile(page, "Probe Soldier").getByRole("button", { name: /Add the Probe Soldier token|Take the Probe Soldier token off/ });
+    const alerts = () => page.locator("[role=alert]").filter({ hasText: /couldn.t save that/i }).count();
+    for (const refused of [false, true]) {
+      const mode = refused ? "refused" : "held 2 s";
+      const gate = await holdActions(page);
+      await jb.click();
+      await frame(page);
+      const j = { pressed: await jb.getAttribute("aria-pressed"), disabled: await jb.isDisabled(), busy: await jb.getAttribute("aria-busy") };
+      report(`${tag} join (${mode}): pressed within a frame, never disabled or busy`, j.pressed === "true" && !j.disabled && j.busy === null, JSON.stringify(j));
+      if (refused) {
+        await gate.fail();
+        await page.waitForTimeout(1500);
+        const back = await jb.getAttribute("aria-pressed");
+        report(`${tag} join (refused): rolled back, with the refusal toast`, back === "false" && (await alerts()) >= 1, `pressed ${back}, alerts ${await alerts()}`);
+      } else {
+        await page.waitForTimeout(2000);
+        await gate.release();
+        await page.waitForTimeout(2500);
+        report(`${tag} join (held 2 s): stays joined once answered`, (await jb.getAttribute("aria-pressed")) === "true", `pressed ${await jb.getAttribute("aria-pressed")}`);
+        await jb.click();
+        await page.waitForTimeout(2500);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+}
 
 async function leg(browser, size, deck) {
   const tag = `@${size.width}`;
@@ -215,14 +255,13 @@ async function leg(browser, size, deck) {
 
 const browser = await chromium.launch();
 try {
-  userId = null;
   const ctx0 = await browser.newContext();
   const page0 = await ctx0.newPage();
   userId = await signIn(page0);
   await ctx0.close();
   const { a, makers, art } = await pickDecks();
   await seed(makers, art, a);
-  for (const size of WIDTHS) await leg(browser, size, a);
+  for (const size of WIDTHS) { await leg(browser, size, a); await tileLeg(browser, size, a); }
 } finally {
   await browser.close();
   await cleanup();

@@ -72,6 +72,7 @@ export function useTokenPress() {
   const [own, setOwn] = useState<{ name: string; key: number } | null>(null);
   const [ownHeld, setOwnHeld] = useState<{ name: string; undo: () => Promise<{ ok: boolean }>; key: number } | null>(null);
   const [pending, start] = useTransition();
+  const latest = useRef(0);
   const refuse = (token: { oracleId: string; name: string }) => (ctx ? ctx.refuse(token) : setOwn({ name: token.name, key: Date.now() }));
   /**
    * `undo`, when the press is one worth taking back (the hand mark going on): its receipt shows with the press and goes
@@ -86,18 +87,26 @@ export function useTokenPress() {
     setOwn(null);
     setOwnHeld(null);
     ctx?.clear(token.oracleId);
+    const mine = ++latest.current;
+    // The receipt's Undo goes after this press's own write: a tap on it while the write is out must not overtake it.
+    let landed!: () => void;
+    const written = new Promise<void>((resolve) => { landed = resolve; });
     // Outside the transition: a state change inside an async transition commits only when it ends, and the receipt is
     // meant to be up with the press.
     if (undo) {
-      if (ctx) ctx.receive(token, undo);
-      else setOwnHeld({ name: token.name, undo, key: Date.now() });
+      const after = async () => { await written; return undo(); };
+      if (ctx) ctx.receive(token, after);
+      else setOwnHeld({ name: token.name, undo: after, key: Date.now() });
     }
     start(async () => {
       optimistic?.();
       const fail = () => {
-        // The receipt promised a write that did not land: it goes, and the refusal takes its place.
-        setOwnHeld(null);
-        ctx?.clear(token.oracleId);
+        // The receipt promised a write that did not land: it goes, unless a newer press has put up its own, and the
+        // refusal takes its place.
+        if (latest.current === mine) {
+          setOwnHeld(null);
+          ctx?.clear(token.oracleId);
+        }
         refuse(token);
       };
       try {
@@ -106,6 +115,8 @@ export function useTokenPress() {
       } catch (e) {
         captureClientError("token.press", e);
         fail();
+      } finally {
+        landed();
       }
     });
   };
