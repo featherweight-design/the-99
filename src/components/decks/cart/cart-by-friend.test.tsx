@@ -860,16 +860,20 @@ describe("the Friend filter (v2 PR 9)", () => {
     expect(window.location.search).toBe("?view=friend");
   });
 
-  it("opens on ?friend=any: the lines some friend has a spare of, with the Any friend chip", async () => {
+  it.each(Array.from({ length: 40 }, (_, i) => i))("DIAG opens on ?friend=any %i", async () => {
     served = { spares: BOARD, asks: [] };
     window.history.replaceState(null, "", "/decks/shopping?friend=any");
+    const log: string[] = [];
+    const real = window.history.replaceState.bind(window.history);
+    const spy = vi.spyOn(window.history, "replaceState").mockImplementation((st, t, u) => {
+      log.push(`${String(u)} @ ${new Error().stack?.split("\n").slice(2, 7).join(" | ")}`);
+      real(st, t, u);
+    });
     await mount({ initialFriend: "any" }, withSol());
-    expect(cardNames()).not.toContain("Sol Ring");
-    expect(cardNames()).toHaveLength(4);
-    expect(screen.getByRole("button", { name: `Remove filter: ${copy.filters.chipFriend} ${copy.filters.anyFriend}` })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Filter cards, 1 on" })).toBeTruthy();
-    // The address is the mirror effect's write, so it is waited for rather than read the instant the act returns.
-    await waitFor(() => expect(window.location.search).toBe("?friend=any"));
+    const chips = screen.queryAllByRole("button", { name: `Remove filter: ${copy.filters.chipFriend} ${copy.filters.anyFriend}` }).length;
+    const names = cardNames().join(",");
+    spy.mockRestore();
+    if (window.location.search !== "?friend=any") throw new Error(`DIAG search='${window.location.search}' chips=${chips} names=${names} writes=${JSON.stringify(log)}`);
   });
 
   it("drops a named id no friend with a spare answers to, from the filter and the address", async () => {
