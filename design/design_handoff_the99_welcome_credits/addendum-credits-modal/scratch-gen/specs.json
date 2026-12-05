@@ -1,0 +1,127 @@
+[
+{
+"id": "held-390",
+"w": 390,
+"h": 1560,
+"fix": {
+"kind": "prop",
+"state": "held"
+}
+},
+{
+"id": "held-390-fold",
+"w": 390,
+"h": 844,
+"fix": {
+"kind": "prop",
+"state": "held"
+}
+},
+{
+"id": "held-1300",
+"w": 1300,
+"h": 1400,
+"fix": {
+"kind": "prop",
+"state": "held"
+}
+},
+{
+"id": "out-390",
+"w": 390,
+"h": 1500,
+"fix": {
+"kind": "prop",
+"state": "out"
+}
+},
+{
+"id": "out-1300",
+"w": 1300,
+"h": 1400,
+"fix": {
+"kind": "prop",
+"state": "out"
+}
+},
+{
+"id": "locked-390",
+"w": 390,
+"h": 1500,
+"fix": {
+"kind": "prop",
+"state": "locked"
+}
+},
+{
+"id": "nodeck-390",
+"w": 390,
+"h": 1500,
+"fix": {
+"kind": "prop",
+"state": "nodeck"
+}
+},
+{
+"id": "tip-1300",
+"w": 1300,
+"h": 1400,
+"fix": {
+"kind": "prop",
+"state": "held",
+"tip": "suggested"
+}
+},
+{
+"id": "tip-390",
+"w": 390,
+"h": 1700,
+"fix": {
+"kind": "prop",
+"state": "held",
+"tip": "suggested"
+}
+},
+{
+"id": "expiring-1300",
+"w": 1300,
+"h": 1400,
+"fix": {
+"kind": "prop",
+"state": "expiring",
+"foot": false
+}
+},
+{
+"id": "bwhere-390",
+"w": 390,
+"h": 1500,
+"fix": {
+"kind": "base-where"
+}
+},
+{
+"id": "bwhat-390",
+"w": 390,
+"h": 1500,
+"fix": {
+"kind": "base-what"
+}
+},
+{
+"id": "bwhere-1300",
+"w": 1300,
+"h": 1300,
+"fix": {
+"kind": "base-where"
+}
+},
+{
+"id": "bwhat-1300",
+"w": 1300,
+"h": 1300,
+"fix": {
+"kind": "base-what"
+}
+}
+]

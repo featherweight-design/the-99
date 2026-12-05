@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2500px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Where credits work &#183; one modal (D9)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The Home sheet and the What uses credits? sheet, reconciled. Every frame is the app's own components built from main 4d8b6fa with the proposal patched in (scratch-gen/credits-modal.tsx), Amonkhet theme.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>One modal, not two.</b> Nothing about the two jobs needs a second surface: both say what spends a credit and what doesn't. The reconciled modal takes the cleaner sheet's frame (the 520 ModalChrome sheet, the bordered <i>With credits</i> card with its chip, the &#9432; on each row, one cost column, a <i>Free, always</i> group) and carries the older sheet's places into it: every row keeps its where-it-lives line, and that line is now the press (option B, picked by Hugh 2026-12-05). Every entry point opens it, with the same content; only the reader's facts change it.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One component replaces both.</b> <code>WhereCreditsWork</code> (SocialModal 440) and <code>WhatUsesCreditsSheet</code> (ModalChrome 520) become one modal on ModalChrome, width 520, <code>fit</code>: a phone sheet sized to its rows, a 520 dialog on desktop.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Title: Where credits work.</b> The shipped welcome title, since the rows now say where. The link phrases stay as shipped: <i>What uses credits?</i> on every credit line, <i>Where they work</i> on the Home strip and the Welcome cell.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Order:</b> the status line (C8), the <i>With credits</i> card, the <i>Free, always</i> group, then the foot (C9).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A row is two lines (option B, Hugh 2026-12-05).</b> Line 1: the name with its &#9432;, and the cost at the right, as the cleaner sheet draws it, so costs read as one column. Line 2: the where line, and it IS the Try it: <i>A deck&#8217;s Tuning tab &#8250;</i> in accent mono with an --accent-dim underline, a 24px-tall target (44px on a phone by its padded hit area), linking to the tool's landing. No separate Try it word and nothing stacked at the right. A row with no landing keeps a plain faint where line. Accessible name of the link: Try {tool name}, {where}. Reading order: name, cost, where. This supersedes the welcome sheet's Try-it-above-the-pill layout (R1b 2026-11-12).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Words.</b> Names and where lines are the in-app rows' (<code>writtenForYouCopy</code>); each &#9432; opens the landing's tip for that tool, as today. Costs are full units in Hugh's form: <i>1 credit</i>, <i>1&#8211;2 credits</i> (Suggested changes), <i>2 credits</i> (Upgrade this precon); the card's chip stays <i>1&#8211;2 per run</i>. The public landing keeps its own column (it has no places to send a reader).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Try it follows the reader's decks, from every entry point</b> (the shipped welcome-sheet rule). Before a collection: no where line is a link, the lock line <i>Opens once your cards are in</i> once. Cards, no deck: Help me choose and Upgrade this precon lead with their where lines as links, then the needs-a-deck line once over the rest. With a deck: the where line links wherever a tool has a landing; Which deck needs it most? has none, so its where line stays plain.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Free, always</b> (heading, with <i>No credits needed.</i> beside it) replaces both the <i>No credit needed</i> line and the one-line footer. Its rows are the free tools with a landing: Consider, Mana Balance (new row) and Find a deck, each with its where line as the link and no cost text, since the heading already says free. The shipped list of everything else that is free follows as one quiet line.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The status line</b>, at the top, says where the reader stands. A live welcome lot: the shipped grant line (<i>You have 15 welcome credits until January 4. Your free credit each day is spent first.</i>), in --warning when expiring. No credits left: the shipped standing line, <i>0 of 1 left &#183; reset at 2:01 AM</i>. Otherwise none. The long <i>Managing your collection and decks&#8230;</i> line leaves this modal; /credits and the landing keep it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Foot: Get more credits &#8594;</b> (the shipped L4 link) while payments are on, from every entry point except /credits, where the reader already is. It replaces the teaser <i>See packs and the monthly plan</i> here. Payments off: no foot.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Entry points, all one modal:</b> Home's strip (<i>Where they work</i>), the /credits Welcome cell (<i>Where they work</i>), and every <i>What uses credits?</i> link (the credit lines under each press, the Analysis note, the Credits page head). Same rows, same order everywhere. Signed out (the public landing, a public precon) the phrase stays plain text, as shipped.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C11</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No credits left changes only the top and foot.</b> The rows keep their costs and links: looking at a tool is free, and the tool's own press already says it is out and when it comes back.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C12</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The &#9432; behaves as shipped</b> (CreditTips): a tooltip floating over the rows below from 768, opening in the list's flow under its row on a phone (A4). It sits right after the name, so it never meets the cost.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, for reference: the two that drifted</h2>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Where credits work (Home)</p></div>
+<img src="art/cm-bwhere-390.webp" alt="Where credits work (Home)" style="width:300px;height:689px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Try it, where lines, cost pills, two free groups.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What uses credits? (any credit line)</p></div>
+<img src="art/cm-bwhat-390.webp" alt="What uses credits? (any credit line)" style="width:300px;height:437px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Bordered card, &#9432;, one cost column, Free, always footer.</figcaption>
+</figure></div>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The credit-uses loader (<code>CreditUsesContext</code>) returns what the modal needs beyond <code>suggestedTwo</code>/<code>upgradeUnits</code>: the welcome-sheet shape and rows (<code>welcomeSheet</code>), the welcome facts, the standing line, and whether payments are on, so a credit line opens the full modal.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">One component in <code>src/components/credits/</code>; welcome-strip, balance and credits-text open it. The rows reuse CreditTips' &#9432; and tip with one new slot (the where line, a link when the row has a landing) rather than a second copy.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Copy: <code>welcomeFreeCopy</code> gains Mana Balance (<code>tuningHubCopy.mana.name</code>, where <i>A deck&#8217;s Tuning tab</i>, lands on Tuning) and its <i>free</i> pills and line retire; the sheet teaser string leaves this surface; <code>landingCopy.credits.suggestedV2</code> reads <i>1&#8211;2 credits</i>. Through /copy-review.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The first-run tour's Credits stop (<code>tourCreditsFor</code>) and its chips are unchanged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Tests that read <code>data-welcome-*</code> on the old sheet move to the new one; <code>credit-gates.test.ts</code> is untouched (the modal reads standing, never compares used and limit).</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Not drawn</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Not drawn, covered by the calls: partly spent (C8, the shipped partly line), a paid reader with credits (no status line), payments off (no foot, C9), Upgrade off or Suggested changes v2 off (row gone, chip and cost fall back to <i>1 per run</i> / <i>1 credit</i>), the Low Sun and First Frost themes (tokens only). Fixtures: one deck, Upgrade on, v2 on. Prices, buying and the allowance rule are out of scope.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
