@@ -37,7 +37,7 @@ export function creatureTypesNamed(note: string | null | undefined): string[] {
 export function isOfTypes(card: { typeLine: string; keywords: readonly string[] }, types: readonly string[]): boolean {
   if (types.length === 0) return false;
   const front = frontFaceTypeLine(card.typeLine);
-  if (!/\bCreature\b|\bKindred\b|\bTribal\b/.test(front.split("—")[0])) return false;
+  if (!/\bCreature\b|\bKindred\b/.test(front.split("—")[0])) return false;
   if (card.keywords.some((k) => k.toLowerCase() === "changeling")) return true;
   const subs = front.split("—")[1];
   if (!subs) return false;

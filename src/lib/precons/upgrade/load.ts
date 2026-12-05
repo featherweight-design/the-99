@@ -149,7 +149,7 @@ export async function readThemeCards(commanderIds: string[], deckIds: string[], 
       notInArray(cards.oracleId, deckIds), noGameChangers ? sql`${cards.gameChanger} is not true` : undefined,
     ))
     .groupBy(cards.oracleId)
-    .orderBy(sql`max(${commanderSupportCards.inclusion}) desc nulls last`, desc(cards.name))
+    .orderBy(sql`max(${commanderSupportCards.inclusion}) desc nulls last`, cards.name)
     .limit(THEME_READ_MAX);
   const seen = new Set(have.map((r) => r.oracleId));
   return rows.filter((r) => !seen.has(r.oracleId)).map((r) => ({ ...r, gameChanger: r.gameChanger === true, theme: true }));
