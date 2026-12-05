@@ -65,6 +65,7 @@ function measure() {
 }
 
 const readIds = new Set();
+const startedAt = new Date();
 
 async function run() {
   const [{ branch }] = await sql`select current_setting('neon.branch_id', true) as branch`;
@@ -113,6 +114,10 @@ async function run() {
     }
   } finally {
     await browser.close();
+    // A press whose URL never took the read id still wrote a row: sweep this user's reads made since the probe began.
+    if (userId) {
+      for (const x of await sql`select id from intake_reads where user_id = ${userId} and created_at >= ${startedAt.toISOString()}`) readIds.add(x.id);
+    }
     const ids = [...readIds];
     if (userId && ids.length > 0) {
       const calls = (await sql`select model_call_id from intake_reads where user_id = ${userId} and id = any(${ids}::uuid[])`).map((x) => x.model_call_id);
