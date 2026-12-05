@@ -10,9 +10,9 @@ import { searchNoteCards } from "../../lib/decks/notes-store";
  * is Help me choose's box, its switch retired too. `description` is a deck's description box, and `gameNote` is the
  * log-a-game form's note.
  */
-export type TagSurface = "intake" | "tuning" | "description" | "gameNote";
+export type TagSurface = "intake" | "tuning" | "description" | "gameNote" | "guided";
 
-const SURFACES: ReadonlySet<string> = new Set<TagSurface>(["intake", "tuning", "description", "gameNote"]);
+const SURFACES: ReadonlySet<string> = new Set<TagSurface>(["intake", "tuning", "description", "gameNote", "guided"]);
 
 /**
  * The `[[` picker's "any card" lookup for a box outside a deck's notes (the same lookup the notes

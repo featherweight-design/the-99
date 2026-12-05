@@ -36,6 +36,14 @@ vi.mock("../precons/upgrade/run", () => ({
   bracketOf: async () => 2, bracketsOf: async () => ({}), lineBrackets: async () => new Map(), lineBracketsOrNone: async () => new Map(),
   partnersOrBare: async (_f: unknown, _l: unknown, pairs: unknown[]) => pairs,
 }));
+vi.mock("../cards/tagged-text", () => ({
+  // A tag resolves to `Name`; one with an id of "gone" degrades to its stored name as plain words, as the real resolver does.
+  resolveTaggedText: async (raw: string) => {
+    const text = raw.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_m, id: string, name: string) => (id === "gone" ? name : `${name}`));
+    const body = raw.replace(/\[\[gone\|([^\]]+)\]\]/g, "$1");
+    return { text, body, tagged: [] };
+  },
+}));
 vi.mock("../precons/upgrade/swap-partners", () => ({ readSwapPartners: async () => new Map() }));
 
 import { beginGuided, type GuidedPicks } from "./run";
@@ -70,6 +78,36 @@ describe("beginGuided", () => {
     h.pool = { entries: [], prompt: [] };
     expect(await beginGuided("u", "d", picks, env)).toEqual({ ok: false, reason: "noPool" });
     expect(h.startArgs).toHaveLength(0);
+  });
+
+  describe("direction (the player's words)", () => {
+    const startedDirection = () => (h.startArgs[0] as unknown[])[2] as unknown as { direction: string | null };
+
+    it("reaches the prompt input resolved to names and is stored with its tags, once the run starts", async () => {
+      await beginGuided("u", "d", { ...picks, direction: "more [[o1|Sol Ring]] please" }, env);
+      expect((h.engineArgs[0] as { input: { direction: string | null } }).input.direction).toBe("more Sol Ring please");
+      expect(startedDirection().direction).toBe("more [[o1|Sol Ring]] please");
+    });
+
+    it("is null for absent, blank and whitespace-only words, and a tag that no longer resolves becomes plain words", async () => {
+      for (const direction of [undefined, null, "", "   "]) {
+        h.startArgs.length = 0;
+        await beginGuided("u", "d", { ...picks, direction }, env);
+        expect(startedDirection().direction).toBeNull();
+      }
+      h.startArgs.length = 0;
+      await beginGuided("u", "d", { ...picks, direction: "no [[gone|Old Card]]" }, env);
+      expect(startedDirection().direction).toBe("no Old Card");
+    });
+
+    it("is refused before any read when it is not a string, over the cap, or carries too many tags", async () => {
+      const tag = (n: number) => `[[o${n}|Card ${n}]]`;
+      for (const direction of [5 as never, "x".repeat(801), [1, 2, 3, 4].map(tag).join(" ")]) {
+        expect(await beginGuided("u", "d", { ...picks, direction }, env)).toEqual({ ok: false, reason: "notOffered" });
+      }
+      expect(h.startArgs).toHaveLength(0);
+      expect(await beginGuided("u", "d", { ...picks, direction: "x".repeat(800) }, env)).toMatchObject({ ok: true });
+    });
   });
 
   it("prices the pool at the reader's store", async () => {

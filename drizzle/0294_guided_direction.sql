@@ -1,0 +1,1 @@
+ALTER TABLE "guided_builds" ADD COLUMN "direction" text;

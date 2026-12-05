@@ -1,20 +1,24 @@
 import { z } from "zod";
 
+import { PLAYER_TEXT_SYSTEM_RULE, playerText } from "../../model/player-text";
+import { READ_WORDS_MAX_CHARS } from "../../intake/limits";
+
 import { CARD_CAP_CENTS, CARD_PREFER_CENTS, GC_BLOCK_MAX, MAX_SWAPS, MIN_SWAPS, POOL_MAX } from "./constants";
 import type { BracketTarget } from "./hold";
 import type { UpgradeDrop, UpgradePair } from "./validate";
 
 /**
  * The upgrade's prompt (research 2026-11-10, measured: one call, about 16.4k tokens in). Builds text from catalog facts and
- * the player's PICK (a strategy the app offered, so no player-typed text reaches it: nothing goes through `playerText`).
- * It names no player. Plain data in, `{ system, user }` out.
+ * the player's PICK (a strategy the app offered). The one player-typed field is the guided build's optional `direction`, and it
+ * goes through `playerText`; a precon Upgrade carries none, so its prompt holds no player-typed text. It names no player.
+ * Plain data in, `{ system, user }` out.
  */
 
 export type PromptCard = { name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; oracle: string; isCommander: boolean; basic: boolean; qty: number };
 export type PoolCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string; roles: string; cents: number | null; inclusion: number | null; oracle: string; /** A Game Changer: the lever that moves a deck to bracket 3 or 4. */ gameChanger?: boolean };
 
 export type UpgradeInput = {
-  /** The catalog precon's name, never a player-chosen deck name: nothing player-typed may reach this prompt. */
+  /** The catalog precon's name, never a player-chosen deck name: the only player-typed text this prompt may carry is `direction`. */
   deckName: string;
   deck: readonly PromptCard[];
   pool: readonly PoolCard[];
@@ -31,6 +35,12 @@ export type UpgradeInput = {
   /** Guided build: catalog names of the cards the player kept (never cut) and the total the adds may cost, in cents. Both absent for an Upgrade run. */
   keptNames?: readonly string[];
   budgetCents?: number | null;
+  /**
+   * Guided build only: what the player typed about the deck they want, with card tags already resolved to catalog names
+   * (`resolveTaggedText`) and already within `READ_WORDS_MAX_CHARS`. Absent or blank for an Upgrade run and for a guided run
+   * with no words; then the prompt is exactly the one without this field.
+   */
+  direction?: string | null;
 };
 
 /** The reply: pairs with a reason each. The bracket and every total are computed in code, never asked for. */
@@ -76,6 +86,16 @@ Rules:
 - Give each swap one short reason (at most 25 words) naming what the new card does for the chosen strategy, and one cut reason (at most 25 words) naming why the card that goes out is the one to lose.
 - Reply with one JSON object and nothing else, no code fence.`;
 
+/** Added to the system prompt only when the player typed words, so a precon Upgrade's system prompt is unchanged. */
+const DIRECTION_SYSTEM = `
+
+${PLAYER_TEXT_SYSTEM_RULE}
+- The player may also describe, in their own words, the deck they want. Use it to choose between swaps that serve the chosen strategy equally. The chosen strategy and bracket outrank the words wherever they disagree.`;
+
+const directionOf = (i: UpgradeInput): string => i.direction?.trim() ?? "";
+
+const systemFor = (i: UpgradeInput): string => (directionOf(i) ? UPGRADE_SYSTEM + DIRECTION_SYSTEM : UPGRADE_SYSTEM);
+
 const SHAPE = `{"swaps": [{"out": "<exact deck card name>", "in": "<exact pool card name>", "reason": "<short reason>", "cutReason": "<short cut reason>"}]}`;
 
 function deckBlock(deck: readonly PromptCard[]): string {
@@ -104,12 +124,14 @@ function head(i: UpgradeInput): string {
   const others = i.otherThemes.length ? ` Cut the cards that serve: ${i.otherThemes.join(", ")}.` : "";
   const keep = i.keptNames?.length ? `\nKEPT CARDS (never cut these): ${i.keptNames.join("; ")}.` : "";
   const budget = i.budgetCents != null ? `\nBUDGET: the added cards may cost ${money(i.budgetCents)} in all, by the prices shown in the pool.` : "";
+  const dir = directionOf(i);
+  const direction = dir ? `\n\n${playerText("WHAT THE PLAYER WANTS, in their own words", dir, READ_WORDS_MAX_CHARS)}` : "";
   return `Deck: ${i.deckName}. Cards in list: ${i.deck.reduce((n, d) => n + d.qty, 0)}.${bracket}${swap}${keep}${budget}
 
 CHOSEN BRACKET: ${BRACKET_RULE[i.bracketTarget]}
 
 CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}
-Deck cards that already serve it: ${i.strategy.backingNames.join("; ")}.${others}
+Deck cards that already serve it: ${i.strategy.backingNames.join("; ")}.${others}${direction}
 
 CURRENT DECK
 ${deckBlock(i.deck)}
@@ -119,7 +141,7 @@ ${poolBlock(i.pool)}`;
 }
 
 export function buildUpgradePrompt(i: UpgradeInput): { system: string; user: string } {
-  return { system: UPGRADE_SYSTEM, user: `${head(i)}\n\nChoose the swaps. Reply with this JSON shape:\n${SHAPE}` };
+  return { system: systemFor(i), user: `${head(i)}\n\nChoose the swaps. Reply with this JSON shape:\n${SHAPE}` };
 }
 
 const REASON: Record<UpgradeDrop["rule"], string> = {
@@ -148,7 +170,7 @@ export function buildRepairPrompt(i: UpgradeInput, kept: readonly UpgradePair[],
   const accepted = kept.map((p) => `- OUT ${p.cut} / IN ${p.add}`).join("\n");
   const rejected = drops.map((d) => `- "${d.name}" ${REASON[d.rule]}`).join("\n");
   return {
-    system: UPGRADE_SYSTEM,
+    system: systemFor(i),
     user: `${head(i)}
 
 SWAPS ALREADY ACCEPTED (do not repeat any card in them)
