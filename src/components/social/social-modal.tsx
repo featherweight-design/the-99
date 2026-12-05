@@ -50,7 +50,7 @@ export function SocialModal({
   initialFocusRef?: RefObject<HTMLElement | null>;
   returnFocusRef?: RefObject<HTMLElement | null>;
   tall?: boolean;
-  /** One size on every screen of a multi-screen sheet (Who's playing, Rule 0's setup): the phone's tall height, and a fixed desktop height of min(640px, 80dvh), so a short list leaves room and a long one scrolls inside. Implies `tall`. */
+  /** One size on every screen of a multi-screen sheet (Who's playing, Rule 0's setup): the phone's tall height, and a fixed desktop height of min(640px, 80dvh), so a short list leaves room and a long one scrolls inside. The phone height matches `tall`; the desktop height is fixed where `tall` only caps it. */
   steady?: boolean;
   /** The desktop dialog's width: 420 for a pod's Add friends, 440 for Add a friend, 520 for the picker, 640 for Rule 0's setup. */
   width?: 420 | 440 | 520 | 640;

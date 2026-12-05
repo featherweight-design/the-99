@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { named } from "../../lib/person-name/mint";
+import { ruleZeroCopy } from "../../lib/copy/rule-zero";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { WhoSheet, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
 
@@ -121,7 +122,7 @@ describe("WhoSheet · one steady size", () => {
   const STEADY = "md:h-[min(640px,80dvh)]";
   const dialog = () => screen.getByRole("dialog").className;
 
-  it("draws the players screen and the decks screen at the steady height", () => {
+  it("draws the players, decks and deck-list screens at the steady height", () => {
     const onDone = vi.fn(async () => "done" as const);
     render(<WhoSheet decks={[MINE]} start={null} friends={[FRIEND]} initial={[{ kind: "you", deck: null }, { kind: "friend", publicId: "f-1", deck: null }]} onClose={() => {}} onDone={onDone} />);
     expect(dialog()).toContain(STEADY);
@@ -129,5 +130,10 @@ describe("WhoSheet · one steady size", () => {
     fireEvent.click(screen.getByTestId("who-next"));
     expect(screen.getByTestId("who-decks")).toBeTruthy();
     expect(dialog()).toContain(STEADY);
+    // A seat's own deck list is the third screen: one tap on the first seat's row opens it.
+    fireEvent.click(screen.getByTestId("who-decks").querySelector("button")!);
+    expect(screen.getByRole("heading", { name: ruleZeroCopy.setup.yourDecksTitle })).toBeTruthy();
+    expect(dialog()).toContain(STEADY);
+    expect(dialog()).toContain("max-md:h-[calc(var(--vv-h,100dvh)*0.86)]");
   });
 });

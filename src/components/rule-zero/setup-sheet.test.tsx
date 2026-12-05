@@ -271,10 +271,20 @@ describe("Seats: the setter reopens setup with the seats kept", () => {
 });
 
 describe("SetupSheet · one steady size", () => {
-  it("draws the setup dialog at the steady height", () => {
-    open();
-    const dialog = screen.getByRole("dialog").className;
-    expect(dialog).toContain("md:h-[min(640px,80dvh)]");
-    expect(dialog).toContain("max-md:h-[calc(var(--vv-h,100dvh)*0.86)]");
+  const STEADY = "md:h-[min(640px,80dvh)]";
+  const PHONE = "max-md:h-[calc(var(--vv-h,100dvh)*0.86)]";
+  it("draws the players, decks and a member's deck-list screens at the steady height", () => {
+    const colin = member("p-colin", "Colin", "hasDecks", [], { decks: [deck("d-c1", "Zimone Combo")], start: "d-c1" });
+    render(<SetupSheet setup={{ ...SETUP, members: [YOU, colin] }} onClose={() => {}} onSave={vi.fn()} onDone={vi.fn()} />);
+    const dialog = () => screen.getByRole("dialog").className;
+    expect(dialog()).toContain(STEADY);
+    expect(dialog()).toContain(PHONE);
+    fireEvent.click(tile(/^Colin/));
+    fireEvent.click(screen.getByRole("button", { name: c.next }));
+    expect(dialog()).toContain(STEADY);
+    expect(dialog()).toContain(PHONE);
+    fireEvent.click(screen.getByText("Zimone Combo").closest("button")!);
+    expect(dialog()).toContain(STEADY);
+    expect(dialog()).toContain(PHONE);
   });
 });
