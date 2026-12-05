@@ -103,7 +103,7 @@ export function welcomeSheet(input: {
   const free = (live: boolean): SheetRow[] =>
     welcomeFreeCopy.rows.map((r) => ({
       ...r,
-      tryHref: !live ? null : r.id === "consider" || r.id === "mana-balance" ? deckLanding(r.id, input.firstDeckId ?? null) : FIND_A_DECK_HREF,
+      tryHref: !live ? null : r.id === "find-a-deck" ? FIND_A_DECK_HREF : deckLanding(r.id, input.firstDeckId ?? null),
     }));
   const freeLine = welcomeFreeCopy.line;
   const states = new Map(input.groups.flatMap((g) => g.cards).map((c) => [c.id, c.state]));
