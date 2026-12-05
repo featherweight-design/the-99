@@ -94,9 +94,10 @@ describe("CreditsModal", () => {
     expect(open(12, 2, { payments: false }).querySelector("[data-credits-more]")).toBeNull();
   });
 
-  it("the old teaser and the long free-credits line are gone", () => {
+  it("the old teaser (the strip's more link) is not in the modal; the Get more credits foot is", () => {
     const d = open(12, 2);
-    expect(d.textContent).not.toContain("See packs and the monthly plan");
+    expect(d.textContent).not.toContain(welcomeCreditsCopy.strip.more);
+    expect(d.querySelector("[data-credits-more]")).not.toBeNull();
   });
 
   it("status: a live lot says what is left, expiring turns --warning, never --danger", () => {
