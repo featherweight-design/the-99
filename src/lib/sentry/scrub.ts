@@ -2,9 +2,11 @@
 // cookies, no headers, no request body (a webhook's body and signature included), no query string,
 // no exception message beyond a closed list of exact framework strings (`KEPT_EXCEPTION_MESSAGES`) and, for the rest, its skeleton
 // in a closed vocabulary of error words (`message-skeleton.ts`). A client error's message is the original and can carry a card
-// name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports nothing from the app, so every runtime and the tests load it.
+// name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports only this folder's own pure modules (the route patterns and the span scrubber), so every runtime and the tests load it.
 import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
 import { messageSkeleton } from "./message-skeleton";
+import { routePattern } from "./route-pattern";
+import { reduceUrls, scrubUrlish } from "./span-scrub";
 
 const REDACTED = "[redacted]";
 
@@ -63,6 +65,44 @@ export function scrubUrl(value: string): string {
   return redactLinkTokens(value.split(/[?#]/, 1)[0]);
 }
 
+/**
+ * A field that IS a URL or path (`request.url`, the `url` tag, a navigation breadcrumb's `from` and `to`), reduced to its
+ * route pattern by the span scrubber's default-deny rule (`scrubUrlish`): `/decks/<uuid>?q=x` leaves as `/decks/[id]`, a path
+ * no route has as `/[unknown]`, and no query or raw dynamic segment ever leaves. Anything that is not a path or a URL is
+ * `/[unknown]` too: this field never carries free text.
+ */
+export function scrubUrlField(value: unknown): string {
+  if (typeof value !== "string") return "/[unknown]";
+  if (value.startsWith("/")) return scrubUrlish(value);
+  if (!/^https?:\/\//i.test(value)) return "/[unknown]";
+  try {
+    // The request's own host is kept whatever it is (a staging or preview host included): it names no reader.
+    const url = new URL(value);
+    return `${url.origin}${scrubUrlish(url.pathname)}`;
+  } catch {
+    return "/[unknown]";
+  }
+}
+
+/** A frame's file: the app's own page (an inline script's document) reduced to its pattern. Any other file (a bundle, a server file, another host's script) is kept, since a source map and grouping need its name. */
+function scrubFrameFile(value: string): string {
+  let path = value;
+  try {
+    if (/^https?:\/\//i.test(value)) path = new URL(value).pathname;
+  } catch {
+    return scrubUrl(value);
+  }
+  return !path.startsWith("/_next/") && routePattern(path.split(/[?#]/, 1)[0]) !== "[unknown]" ? scrubUrlField(value) : scrubUrl(value);
+}
+
+/** Every string in a value (a context, a tag, a mechanism) that may hold a path or URL: every path in it reduced, any email or Clerk id replaced. */
+function scrubTree(value: unknown): unknown {
+  if (typeof value === "string") return reduceUrls(value);
+  if (Array.isArray(value)) return value.map(scrubTree);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scrubTree(v)]));
+  return value;
+}
+
 // Navigation and clicks say how a reader got to the error. Console, fetch and XHR breadcrumbs carry
 // the app's own log lines and request URLs, and nothing else is worth the risk.
 const KEPT_BREADCRUMBS = new Set(["navigation", "ui.click"]);
@@ -71,7 +111,7 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
   if (!crumb.category || !KEPT_BREADCRUMBS.has(crumb.category)) return null;
   const data: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(crumb.data ?? {})) {
-    if (key === "from" || key === "to") data[key] = typeof value === "string" ? scrubUrl(value) : REDACTED;
+    if (key === "from" || key === "to") data[key] = scrubUrlField(value);
   }
   // No `message`: a click's is the element's selector, which carries its `aria-label` and `title`, and those
   // hold a member's name, a pod's name or a deck's name.
@@ -81,10 +121,10 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
 // An inline script's frame names the DOCUMENT it ran in, query and link token included.
 function scrubStacktrace<T extends { frames?: { filename?: string; abs_path?: string }[] }>(trace: T | undefined): T | undefined {
   if (!trace?.frames) return trace;
-  const frames = trace.frames.map((f) => ({
-    ...f,
-    ...(f.filename && { filename: scrubUrl(f.filename) }),
-    ...(f.abs_path && { abs_path: scrubUrl(f.abs_path) }),
+  const frames = trace.frames.map(({ vars: _vars, ...f }: { vars?: unknown; filename?: string; abs_path?: string }) => ({
+    ...f, // local variables (`vars`) hold whatever the code held: never sent
+    ...(f.filename && { filename: scrubFrameFile(f.filename) }),
+    ...(f.abs_path && { abs_path: scrubFrameFile(f.abs_path) }),
   }));
   return { ...trace, frames };
 }
@@ -97,22 +137,34 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   delete next.message;
   delete next.logentry;
   delete next.modules;
-  if (typeof next.transaction === "string") next.transaction = scrubUrl(next.transaction);
+  delete (next as { culprit?: string }).culprit; // a path-and-function label Sentry derives; the stack and route tag say the same
+  if (typeof next.transaction === "string") next.transaction = reduceUrls(next.transaction);
   if (next.request) {
     // Method and the path only: no data, cookies, headers, query string or env.
-    next.request = { method: next.request.method, ...(next.request.url && { url: scrubUrl(next.request.url) }) };
+    next.request = { method: next.request.method, ...(next.request.url && { url: scrubUrlField(next.request.url) }) };
   }
-  if (next.contexts?.nextjs) {
-    // `onRequestError` records the original path, query included, beside the (scrubbed) request.
-    const nextjs = Object.fromEntries(
-      Object.entries(next.contexts.nextjs).map(([k, v]) => [k, typeof v === "string" ? scrubUrl(v) : v]),
-    );
-    next.contexts = { ...next.contexts, nextjs };
+  // Every context string (`onRequestError`'s `request_path` and `router_path`, a trace's data) goes through the same reducer.
+  if (next.contexts) {
+    // Only the contexts that carry a request or a path; device, os and runtime strings are not ours to rewrite.
+    const contexts = { ...next.contexts };
+    for (const key of ["nextjs", "trace", "response"] as const) if (contexts[key]) contexts[key] = scrubTree(contexts[key]) as never;
+    next.contexts = contexts;
+  }
+  if (next.tags) {
+    // The browser SDK's `url` tag is the page's full address; any other tag that holds a path is reduced the same way.
+    next.tags = Object.fromEntries(
+      Object.entries(next.tags).map(([k, v]) => [k, k === "url" ? scrubUrlField(v) : scrubTree(v)]),
+    ) as typeof next.tags;
   }
   if (next.exception?.values) {
     next.exception = {
       ...next.exception,
-      values: next.exception.values.map((v) => ({ ...v, value: scrubExceptionValue(v.value), stacktrace: scrubStacktrace(v.stacktrace) })),
+      values: next.exception.values.map((v) => ({
+        ...v,
+        value: scrubExceptionValue(v.value),
+        stacktrace: scrubStacktrace(v.stacktrace),
+        ...(v.mechanism && { mechanism: scrubTree(v.mechanism) as typeof v.mechanism }),
+      })),
     };
   }
   if (next.threads?.values) {
