@@ -370,9 +370,11 @@ async function main() {
     const fB = fSetup.find((f) => f.publicId === pub[B]);
     check("friends setup lists every friend of the setter", [B, C, D, E, X].every((u) => fSetup.some((f) => f.publicId === pub[u])) && fSetup.length === 5, String(fSetup.length));
     check("friends setup lists a friend's decks and starts on the one played last", fB?.decks.some((d) => d.deckId === deckB) === true && fB?.start === deckB);
-    // A friend who shares no pod with the viewer (A and B are friends, never pod-mates) still draws the printing in their box,
-    // as their Decks tab does: the art grant needs the friend link alone.
-    check("a friend in no shared pod is granted for their deck's art", (await ownedDeckArt(A, [deckB])).has(deckB));
+    // A friend who shares no pod with the viewer (E is A's friend and in none of A's pods yet) still draws the printing in
+    // their box, as their Decks tab does: the art grant needs the friend link alone.
+    const deckE = await deck(E, "Ed's deck");
+    check("E shares no pod with A", (await count(sql`select count(*)::int as n from pod_members a join pod_members b on b.pod_id = a.pod_id where a.user_id = ${A} and b.user_id = ${E}`)) === 0);
+    check("a friend in no shared pod is granted for their deck's art", (await ownedDeckArt(A, [deckE])).has(deckE));
     check("a friends table refuses a seat who is not the setter's friend",
       JSON.stringify(await rz.setFriendsTable(B, [you(), fr(C)], ZONE)) === JSON.stringify({ kind: "refused", reason: "notMember" }));
     check("a friends table refuses a friend's deck that is not theirs",
