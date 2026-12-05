@@ -13,7 +13,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { closeTableAction, loadFriendsTableAction, setFriendsTableAction, setTableAction, type FriendsTableSeats } from "../../app/friends/table/setup-actions";
-import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { afterDialogsReleased, leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import type { PlayPod } from "../../lib/social/play-pods";
 import type { TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { socialCopy } from "../../lib/copy/social";
@@ -75,6 +75,8 @@ export function QuickPlay({
   const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null; server: Server | null } | null>(null);
   const [picks, setPicks] = useState<SeatPick[] | null>(null);
   const [asking, setAsking] = useState(false);
+  // A Rule 0 table to open once Who's playing has given its history entry back (D10 G2).
+  const [tableTo, setTableTo] = useState<string | null>(null);
   const [toast, setToast] = useState<SocialToastState | null>(null);
   // `?from=` is read once, as the page opened. The strip below makes Next adopt the bare address, which hands this
   // component `from="direct"`; the mount read must not run again on it, or it would reseat a sheet already in use.
@@ -99,6 +101,13 @@ export function QuickPlay({
       mirrorUrl(url);
     }
   }, [marker, tableId]);
+
+  // The sheet's own entry comes off first, so the table's replace lands on /play's entry and Back from the table goes to
+  // where Start was pressed, not to a fresh Who's playing.
+  useEffect(() => {
+    if (!tableTo || asking) return;
+    return afterDialogsReleased(() => router.replace(tableTo));
+  }, [tableTo, asking, router]);
 
   if (!opened) return null;
 
@@ -141,8 +150,8 @@ export function QuickPlay({
         if (seated.table) {
           const guests = next.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
           writeTableGuests(seated.table.id, guests, tableClosesAt(new Date(), zone() ?? "UTC").getTime());
-          leaveDialogsForNavigation();
-          router.replace(`/friends/table/${seated.table.id}?from=home`);
+          setTableTo(`/friends/table/${seated.table.id}?from=home`);
+          setAsking(false);
           return "done";
         }
         setPicks(next);

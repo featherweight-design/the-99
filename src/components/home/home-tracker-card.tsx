@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { replay, isOver } from "../../lib/tracker/engine";
 import { gameLength } from "../../lib/tracker/result";
-import { heldGame } from "../../lib/tracker/storage";
+import { heldAnyGame } from "../../lib/tracker/storage";
 import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
 import { GhostButton } from "../ui/button";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -22,7 +22,7 @@ const copy = trackerCopy.entry;
 const KICKER = "font-mono text-[10.5px] leading-[14px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]";
 const TITLE = "m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]";
 
-type Live = { players: number; round: number; length: string; art: string[]; readAt: number; startedAt: number };
+type Live = { href: string; players: number; round: number; length: string; art: string[]; readAt: number; startedAt: number };
 
 /** The device's held game for this account while it is still being played, read after mount. A finished one reads as none (C3). */
 function useLiveGame(marker: string): { read: boolean; live: Live | null } {
@@ -31,7 +31,7 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
     const read = () => {
       const s = local();
       const now = Date.now();
-      const held = s ? heldGame(s, marker, now) : null;
+      const held = s ? heldAnyGame(s, marker, now) : null;
       const players = held?.game.config.snapshot?.players;
       if (!held || !players) return setState({ read: true, live: null });
       const game = replay(held.game);
@@ -41,6 +41,7 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
       setState({
         read: true,
         live: {
+          href: held.own ? "/play?from=resume" : `/friends/table/${held.tableId}/play`,
           players: players.length,
           round: game.round,
           length: gameLength(now - startedAt),
@@ -118,9 +119,9 @@ export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = fals
           <span className={KICKER}>{trackerCopy.table.inProgress}</span>
           <h3 className={TITLE}>{trackerCopy.table.meta(live.round, live.length)}</h3>
         </div>
-        <Link href="/play?from=resume" className={`${ACCENT_BUTTON} relative no-underline`} data-testid="home-tracker-resume">
+        <Link href={live.href} className={`${ACCENT_BUTTON} relative no-underline`} data-testid="home-tracker-resume">
           {copy.resume}
-          <PendingReporter href="/play?from=resume" />
+          <PendingReporter href={live.href} />
         </Link>
       </section>
     );

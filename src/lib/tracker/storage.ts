@@ -75,6 +75,30 @@ export function discardGame(storage: Pick<Storage, "removeItem">, tableId: strin
   }
 }
 
+/**
+ * The game this device holds for the account: its own /play game, else a Rule 0 friends table's, which lives under that
+ * table (D10 G7). `tableId` says which, so Resume opens the right play.
+ */
+export function heldAnyGame(storage: Pick<Storage, "getItem" | "removeItem" | "key" | "length">, marker: string, now: number) {
+  const own = playTableId(marker);
+  const ids = [own];
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      // A `play.` key is some account's /play game, never a table's: another account's is not this one's to show.
+      const id = k?.startsWith(PREFIX) ? k.slice(PREFIX.length) : null;
+      if (id && !id.startsWith("play.")) ids.push(id);
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  for (const tableId of ids) {
+    const held = loadKept(storage, tableId, now);
+    if (held?.game.config.snapshot) return { tableId, own: tableId === own, ...held };
+  }
+  return null;
+}
+
 /** Clears every kept game whose table has closed or whose entry is unreadable, so old nights do not pile up. */
 export function sweepGames(storage: Pick<Storage, "getItem" | "removeItem" | "key" | "length">, now: number): void {
   try {

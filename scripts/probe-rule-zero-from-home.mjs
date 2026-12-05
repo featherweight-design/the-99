@@ -1,7 +1,8 @@
 // Proves a friend seated on Home's Who's playing becomes a Rule 0 table (D10 PR 2, G1 to G4): Done lands on
 // /friends/table/<id>?from=home (not a quick-play game), the back row reads "‹ Home" and goes to Home, a typed guest is drawn
 // after the table's seats with the guest tag and the not-in-the-read line and never in the read's count, and the setter's
-// Seats reopens Who's playing with the picks and the guest kept. It WRITES one friends table for the fixture account on
+// Seats reopens Who's playing with the picks and the guest kept, browser Back from the table goes Home (G2/G3), and a game started
+// there is resumed from Home's live card (G7). It WRITES one friends table for the fixture account on
 // local-dev (a rerun reseats it in place; it closes itself at its 6 am). Needs the fixture from `scripts/seed-rule-zero-fixture.mts`.
 //
 //   PROBE_BASE=http://localhost:3399 node scripts/probe-rule-zero-from-home.mjs
@@ -80,6 +81,7 @@ for (const w of WIDTHS) {
     await page.waitForURL(/\/friends\/table\/[^/?]+\?from=home/, { timeout: 30_000 });
     check(`${tag}: Done lands on the Rule 0 table, from Home`, true, new URL(page.url()).pathname);
     await page.locator("[data-testid='table-body']").waitFor({ timeout: 30_000 });
+    const tablePath = new URL(page.url()).pathname;
     const guest = page.locator("[data-testid='table-guest']");
     await guest.waitFor({ timeout: 10_000 });
     const guestText = (await guest.textContent()) ?? "";
@@ -88,6 +90,12 @@ for (const w of WIDTHS) {
     const back = page.getByRole("link", { name: /Home/ }).first();
     check(`${tag}: the back row reads Home and goes to Home`, (await back.getAttribute("href")) === "/", `href ${await back.getAttribute("href")}`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/from-home-${w.label}-table.png`, fullPage: true });
+    // G2/G3: the table replaces /play in history, so the browser's Back goes Home, not to a fresh Who's playing.
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1500);
+    check(`${tag}: browser Back from the table lands on Home, not /play`, new URL(page.url()).pathname === "/", new URL(page.url()).pathname);
+    await page.goForward({ waitUntil: "domcontentloaded" });
+    await page.locator("[data-testid='table-body']").waitFor({ timeout: 30_000 });
     // Seats reopens Who's playing with the picks and the guest kept.
     await page.getByRole("button", { name: /^Seats$/ }).first().click();
     await page.locator("[data-testid='who-tiles']").waitFor({ timeout: 15_000 });
@@ -99,6 +107,16 @@ for (const w of WIDTHS) {
     await page.getByRole("link", { name: /Home/ }).first().click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 30_000 });
     check(`${tag}: pressing the back row lands on Home`, true, new URL(page.url()).pathname);
+    // G7: a game started on the table is held under the table, and Home's live card resumes it there.
+    await page.goto(`${BASE}${tablePath}`, { waitUntil: "domcontentloaded" });
+    await page.getByText(/^Start the game$/).first().click();
+    await page.locator("[data-testid='tracker-setup']").getByRole("button", { name: /^Start$/ }).click();
+    await page.waitForURL((u) => u.pathname === `${tablePath}/play`, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    const resume = page.locator("[data-testid='home-tracker-resume']");
+    await resume.waitFor({ timeout: 15_000 }).catch(() => {});
+    check(`${tag}: Home's live card Resume opens the table's play`, (await resume.count()) === 1 && (await resume.getAttribute("href")) === `${tablePath}/play`, `href ${await resume.getAttribute("href").catch(() => null)}`);
   } catch (e) {
     check(`${tag}: ran`, false, String(e).slice(0, 300));
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/from-home-${w.label}-fail.png` }).catch(() => {});
