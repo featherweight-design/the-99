@@ -77,7 +77,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
 
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
-      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} backHref={`/friends/table/${id}`} logHref={logGameHref(table)} podName={table.podName} />
+      {/* A table with no pod was set from Home (D10 G3), so coming back from play keeps its Home back row. */}
+      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} />
     </div>
   );
 }
