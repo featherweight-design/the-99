@@ -3,6 +3,7 @@
 // theirs; the mode, the optimism and the sweep go through BuilderShell, because the seam under test
 // is the shell's own state feeding the toolbar, the key line and every row at once.
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from "../../test-utils/render-with-row-wiring";
+import { autoRow, autoTrigger } from "../../test-utils/auto-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
@@ -49,7 +50,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const { LockMark } = await import("./lock-mark");
 const { GroupToggle, DECK_VIEW_KEY } = await import("./group-toggle");
-const { ClearAutoButton, SweepReceipt } = await import("./clear-auto");
+const { AutoMenu, SweepReceipt } = await import("./clear-auto");
 const { buildMarkKeyEntries } = await import("./decklist");
 const { DecklistRow } = await import("./decklist-row");
 const { DeckCardTile } = await import("./deck-card-tile");
@@ -164,7 +165,7 @@ describe("GroupToggle's Lock cards", () => {
     expect(doneButton()).toBeNull();
   });
 
-  it("reads Done in accent while on, and leaves Keep all and Clear in place, disabled", () => {
+  it("reads Done in accent while on, and leaves the auto trigger in place, disabled", () => {
     const onLockModeChange = vi.fn();
     render(
       <GroupToggle
@@ -179,63 +180,60 @@ describe("GroupToggle's Lock cards", () => {
     const done = doneButton()!;
     expect(done.className).toContain("text-accent-text");
     expect(done.className).toContain("border-accent");
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("4") })).toBeDisabled();
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAria("4") })).toBeDisabled();
+    expect(autoTrigger()).toBeDisabled();
     fireEvent.click(done);
     expect(onLockModeChange).toHaveBeenCalledWith(false);
   });
 
-  it("stands down while Keep all's question is open, and returns when it closes", async () => {
+  // R4 D3: the question lives inside the menu, so Lock cards no longer has to stand down for it.
+  it("stays in place while Keep all's question is open", async () => {
     render(
       <GroupToggle {...toolbar} filter="all" autoCount={4} autoControls={autoControls} onLockModeChange={() => {}} />,
     );
     expect(lockButton()).not.toBeNull();
     await act(async () => {
-      screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("4") }).click();
+      autoRow(recommendationsCopy.auto.keepAllAria("4")).click();
     });
-    expect(lockButton()).toBeNull();
-    await act(async () => {
-      screen.getByRole("button", { name: recommendationsCopy.auto.keepAllConfirmNo }).click();
-    });
+    expect(screen.getByText(recommendationsCopy.auto.keepAllConfirm("4"))).toBeInTheDocument();
     expect(lockButton()).not.toBeNull();
   });
 
-  it("is the last child of cluster 2, after the bulk pair", () => {
+  it("is the last child of the act cluster, after the auto trigger", () => {
     render(
       <GroupToggle {...toolbar} filter="all" autoCount={4} autoControls={autoControls} onLockModeChange={() => {}} />,
     );
-    const clear = screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAria("4") });
+    const trigger = autoTrigger();
     const lock = lockButton()!;
-    expect(clear.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Inside cluster 2's wrapper, which also holds the bulk pair.
+    expect(trigger.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const cluster = lock.parentElement!;
-    expect(cluster.contains(clear)).toBe(true);
+    expect(cluster.contains(trigger)).toBe(true);
     expect(cluster.lastElementChild).toBe(lock);
   });
 });
 
 // ── Clear all auto (T5) ────────────────────────────────────────────────────────
 
-describe("ClearAutoButton with locked auto cards", () => {
+describe("AutoMenu with locked auto cards", () => {
   const base = { onClear: () => {}, pending: false, onKeepAll: () => {}, keepAllPending: false };
 
   it("counts the clearable copies on Clear and every auto copy on Keep", () => {
-    render(<ClearAutoButton {...base} count={5} lockedCount={2} />);
-    const clear = screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAriaLocked("3", "2") });
+    render(<AutoMenu {...base} count={5} lockedCount={2} />);
+    const clear = autoRow(recommendationsCopy.auto.clearAllAriaLocked("3", "2"));
     expect(clear).toHaveTextContent(recommendationsCopy.auto.clearAll("3"));
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("5") })).toBeInTheDocument();
+    expect(autoRow(recommendationsCopy.auto.keepAllAria("5"))).toBeInTheDocument();
   });
 
   it("drops Clear when every auto card left is locked, and keeps Keep all", () => {
-    render(<ClearAutoButton {...base} count={3} lockedCount={3} />);
+    render(<AutoMenu {...base} count={3} lockedCount={3} />);
+    const keep = autoRow(recommendationsCopy.auto.keepAllAria("3"));
+    expect(keep).toBeEnabled();
     expect(screen.queryByText(recommendationsCopy.auto.clearAll("0"))).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("3") })).toBeEnabled();
+    expect(screen.queryByText(/Clear all/)).toBeNull();
   });
 
   it("is busy while the Lock cards mode is on", () => {
-    render(<ClearAutoButton {...base} count={3} lockMode />);
-    for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
+    render(<AutoMenu {...base} count={3} lockMode />);
+    expect(autoTrigger()).toBeDisabled();
   });
 
   // A sweep that reached the deck row before a lock write would take a card the client already
@@ -245,10 +243,10 @@ describe("ClearAutoButton with locked auto cards", () => {
     const writing = { mode: false, toggle: () => {}, pending: new Set(["o1"]), errors: new Map<string, string>() };
     render(
       <LockCardsProvider value={writing}>
-        <ClearAutoButton {...base} count={3} lockedCount={1} />
+        <AutoMenu {...base} count={3} lockedCount={1} />
       </LockCardsProvider>,
     );
-    for (const b of screen.getAllByRole("button")) expect(b).toBeDisabled();
+    expect(autoTrigger()).toBeDisabled();
   });
 });
 
@@ -849,8 +847,8 @@ describe("Clear all auto leaves a locked auto card, through BuilderShell (L3)", 
     const sweep = deferred<{ oracleId: string; quantity: number }[]>();
     clearAutoCards.mockReturnValue(sweep.promise);
     renderShell([lockedAuto, auto]);
-    const clear = screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAriaLocked("1", "1") });
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("2") })).toBeInTheDocument();
+    const clear = autoRow(recommendationsCopy.auto.clearAllAriaLocked("1", "1"));
+    expect(autoRow(recommendationsCopy.auto.keepAllAria("2"))).toBeInTheDocument();
     await act(async () => clear.click());
     // The prediction keeps the locked card and takes the other.
     expect(screen.getByText("Sol Ring")).toBeInTheDocument();
@@ -865,7 +863,7 @@ describe("Clear all auto leaves a locked auto card, through BuilderShell (L3)", 
   it("offers no Clear once every auto card is locked", () => {
     renderShell([lockedAuto]);
     expect(screen.queryByText(recommendationsCopy.auto.clearAll("0"))).toBeNull();
-    expect(screen.getByRole("button", { name: recommendationsCopy.auto.keepAllAria("1") })).toBeInTheDocument();
+    expect(autoRow(recommendationsCopy.auto.keepAllAria("1"))).toBeInTheDocument();
   });
 
   it("keeps a card locked on THIS visit out of the sweep's prediction too", async () => {
@@ -876,7 +874,7 @@ describe("Clear all auto leaves a locked auto card, through BuilderShell (L3)", 
     await act(async () => lockButton()!.click());
     await act(async () => toggleFor("Sol Ring").click());
     await act(async () => doneButton()!.click());
-    await act(async () => screen.getByRole("button", { name: recommendationsCopy.auto.clearAllAriaLocked("1", "1") }).click());
+    await act(async () => autoRow(recommendationsCopy.auto.clearAllAriaLocked("1", "1")).click());
     expect(screen.getByText("Sol Ring")).toBeInTheDocument();
     expect(screen.queryByText("Arcane Signet")).toBeNull();
     await act(async () => sweep.resolve([{ oracleId: "arcane-signet", quantity: 1 }]));
@@ -957,7 +955,7 @@ describe("Clear auto waits for the basics stepper's settling save", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: addPanelCopy.basicStepper.moreAria("Island", 7) }));
     });
-    const clear = screen.getAllByRole("button").find((b) => /Clear all/.test(b.getAttribute("aria-label") ?? ""))!;
+    const clear = autoRow(/^Clear all/);
     await act(async () => clear.click());
     expect(order).toEqual(["save 7", "sweep"]);
   });
@@ -973,7 +971,7 @@ describe("Clear auto and a stepper save that did not confirm", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: addPanelCopy.basicStepper.moreAria("Island", 7) }));
     });
-    const clear = screen.getAllByRole("button").find((b) => /Clear all/.test(b.getAttribute("aria-label") ?? ""))!;
+    const clear = autoRow(/^Clear all/);
     await act(async () => clear.click());
     expect(clearAutoCards).not.toHaveBeenCalled();
     expect(screen.getByText(recommendationsCopy.auto.sweepFailed)).toBeInTheDocument();

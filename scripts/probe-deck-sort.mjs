@@ -113,7 +113,7 @@ async function buildFixture(userId, onCreated) {
   // repo's fixture rule exists to prevent.
   onCreated(deckId);
 
-  // `auto` rows, so the bulk cluster draws: `Keep all N` + `Clear all auto · N`.
+  // `auto` rows, so the `N auto` menu draws (Keep all N, Clear all auto · N inside it).
   await pool.query(
     `insert into deck_cards (deck_id, oracle_id, quantity, auto)
        select $1, oracle_id, quantity, true from deck_cards where deck_id = $2`,

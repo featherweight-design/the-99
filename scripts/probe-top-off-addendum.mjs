@@ -198,11 +198,13 @@ async function walkList(page, w) {
 async function walkConfirm(page, w) {
   console.log(`\n[${w}] keep-all confirm`);
   await page.goto(`${BASE}/decks/${DECK}`, { waitUntil: "networkidle" });
-  const trigger = page.getByRole("button", { name: /^Keep all \d+ auto cards in this deck$/ });
-  await trigger.waitFor({ timeout: 20_000 });
-  const sweep = page.getByRole("button", { name: /^Clear all \d+ untouched auto cards$/ });
-  check("both bulk controls are up at rest", (await sweep.count()) === 1);
+  const menu = page.getByRole("button", { name: /^\d+ auto$/ });
+  await menu.waitFor({ timeout: 20_000 });
   await shot(page, `${w}-4-toolbar`);
+  await menu.click();
+  const trigger = page.getByRole("button", { name: /^Keep all \d+ auto cards in this deck$/ });
+  const sweep = page.getByRole("button", { name: /^Clear all \d+ untouched auto cards$/ });
+  check("both bulk rows are in the open menu", (await trigger.count()) === 1 && (await sweep.count()) === 1);
 
   await trigger.click();
   await page.waitForTimeout(200);

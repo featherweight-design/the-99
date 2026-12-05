@@ -561,7 +561,7 @@ export function BuilderShell({
   const isDesktop = useIsDesktop();
 
   // True while the top-off commit is writing. Clearing the auto cards mid-write
-  // would race the pass being placed, so ClearAutoButton is disabled for the
+  // would race the pass being placed, so AutoMenu is disabled for the
   // duration (design table states 3 and 8).
   const [fillInflight, setFillInflight] = useState(false);
 

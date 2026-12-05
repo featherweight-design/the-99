@@ -498,7 +498,7 @@ export const topOffCopy = {
 //
 // UNTOUCHED, and reused verbatim:
 //   recommendationsCopy.fill.provenanceShort ... the exhausted-list sentence
-//   autoCopy.clearAll / .clearAllMobile / ...... the sweep, unmoved
+//   autoCopy.clearAll ........ the sweep, unmoved
 //     .swept / .sweptUndo
 //   autoCopy.keptNote was retired: the toolbar no longer prints the deck's kept total.
 //   autoCopy.keep / .keepAll / .keptAnnounce ... the graduation acts, unmoved.

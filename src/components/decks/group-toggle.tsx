@@ -5,7 +5,7 @@
 // §Decklist Group Toggle (design table).
 
 import { useState, type ReactNode } from "react";
-import { BULK_BUTTON_BASE, ClearAutoButton } from "./clear-auto";
+import { AutoMenu, BULK_BUTTON_BASE } from "./clear-auto";
 import { LockMark } from "./lock-mark";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { FilterPanel } from "../ui/filter-panel";
@@ -185,9 +185,6 @@ export function GroupToggle({
   // `md:` is the only breakpoint this row has ever used, and the panel's form
   // follows it: a labelled 44px pill at phone, the desktop popover above.
   const wide = useIsDesktop();
-  // Keep all's question replaces the bulk pair, and Lock cards stands down with it (addendum F3):
-  // a mode that changes every row's ✕ has no business beside an unanswered question about them.
-  const [keepAsking, setKeepAsking] = useState(false);
   // The To buy box's `Change the $N mark` link opens the limit editor under the box.
   const [limitOpen, setLimitOpen] = useState(false);
   // The tokens joined to this deck, for the buy box alone: the pill, the counts and the status stay the cards'.
@@ -199,12 +196,11 @@ export function GroupToggle({
   const lockAvailable = onLockModeChange !== undefined && filter === "all";
   // The act cluster's gate (addendum F3, delta 1): Lock cards alone is reason enough to draw it; with the switch off it
   // reduces to the gate it had before.
-  // With a Stats or Notes segment, the phone toolbar is three explicit rows (All/Shopping/Stats; Lock
-  // cards + view well; grouping + sort), built with `order` and full-width breaks instead of
-  // relying on incidental wrapping. Cluster 3 turns into `contents` so its parts can be ordered
-  // against the other clusters; from `md:` every `order` resets and the row reads as before.
-  const phoneRows = Boolean(stats || notes);
-  const phoneRow2 = autoCount > 0 || lockAvailable || filter === "all";
+  // The phone toolbar is two explicit rows (R4 D2): the act cluster with the view well at the right edge, then
+  // grouping and sort. Built with `order` and a full-width break instead of incidental wrapping, so cluster 3
+  // is `contents` below `md:` and its parts order against the act cluster. From `md:` every `order` resets and
+  // the row reads as one line.
+  const phoneActRow = autoCount > 0 || lockAvailable || filter === "all";
   const actCluster = lockAvailable || autoCount > 0;
   // Addendum G1: with Stats or Notes open the toolbar row holds only the panel's provenance line (the switch lives in
   // the tab bar), left-aligned at every width. With no line to show (Notes with no open notes) the row is not drawn
@@ -238,9 +234,6 @@ export function GroupToggle({
         {!panelOpen && (
         <>
 
-        {/* The phone's row break between the act row and the reading rows: hidden from `md:`, where one flex line holds both. */}
-        {phoneRows && <span className="order-1 h-0 basis-full md:hidden" aria-hidden />}
-
         {/* The auto-lifecycle cluster — Keep all, Clear all auto.
             Absent at zero, disabled only while one of its own writes runs. Not
             gated on autoCount here: the component decides its own absence at
@@ -267,15 +260,10 @@ export function GroupToggle({
                collecting the toolbar's 7px gap and spacing the row for content
                nobody can see. `empty:hidden` covers the remaining case — a
                wrapper whose children all declined to render at this width. */
-            className={`flex-none flex-wrap items-center gap-[8px] empty:hidden ${
-              phoneRows ? "order-2 md:order-none " : ""
-            }${
-              // `flex` whenever Lock cards renders: it is a phone control too.
-              autoCount > 0 || lockAvailable ? "flex" : "hidden md:flex"
-            }`}
+            className="order-1 flex flex-none flex-wrap items-center gap-[8px] empty:hidden md:order-none"
           >
         {autoControls && (
-          <ClearAutoButton
+          <AutoMenu
             count={autoCount}
             onClear={autoControls.onClear}
             pending={sweepPending}
@@ -283,7 +271,6 @@ export function GroupToggle({
             keepAllPending={keepAllPending}
             lockedCount={lockedAutoCount}
             lockMode={lockMode}
-            onConfirmingChange={setKeepAsking}
           />
         )}
 
@@ -292,7 +279,7 @@ export function GroupToggle({
             `Done` keeps the box `Lock cards` drew. No `aria-label` and no `aria-pressed`
             (audit T6): the name is the visible label, and entering and leaving the mode are
             said in the builder's live region. */}
-        {lockAvailable && !keepAsking && (
+        {lockAvailable && (
           <LockModeButton lockMode={lockMode} onToggle={() => onLockModeChange(!lockMode)} />
         )}
           </span>
@@ -318,27 +305,9 @@ export function GroupToggle({
 
             `flex-none` is `md:` only for the same reason it has to be: it
             compiles to `flex: none`, which zeroes the grow this needs. */}
-        {phoneRows && phoneRow2 && <span className="order-4 h-0 basis-full md:hidden" aria-hidden />}
-        <div
-          className={[
-            phoneRows
-              ? "contents md:flex md:items-center md:gap-[10px] md:grow-0 md:flex-none"
-              // Wraps at phone: with Stats and Notes off there are no phone rows, and the grouping well, sort and
-              // the view well do not fit 358px on one line. Desktop keeps one row.
-              : "flex flex-wrap items-center gap-[7px] md:flex-nowrap md:gap-[10px] md:grow-0 md:flex-none",
-            // Growing is the phone's push of the view well to the right edge,
-            // and NOTHING else — so it happens only when the well is drawn.
-            // Under Shopping the well is absent and a growing cluster would
-            // stretch past its own last control, leaving space inside it that
-            // holds nothing.
-            filter === "all" && !phoneRows ? "grow" : "",
-          ].join(" ")}
-        >
-        <div
-          className={`flex items-center gap-[7px] md:gap-[10px] ${
-            phoneRows ? "order-5 md:order-none" : ""
-          }`}
-        >
+        {phoneActRow && <span className="order-3 h-0 basis-full md:hidden" aria-hidden />}
+        <div className="contents md:flex md:flex-none md:grow-0 md:items-center md:gap-[10px]">
+        <div className="order-4 flex items-center gap-[7px] md:order-none md:gap-[10px]">
         {/* The grouping (segmented-switch plan, PR 1): the bar's own well in the quieter neutral tone, a
             radiogroup since it changes how the list is arranged rather than which panel shows. No counts. */}
         <SegmentedSwitch
@@ -390,11 +359,7 @@ export function GroupToggle({
         {/* Absent under Shopping, not disabled: a shopping list is a list of
             things to buy, and there is no second way to read it. */}
         {filter === "all" && (
-          <div
-            className={`flex items-center gap-[7px] ${
-              phoneRows ? "order-3 grow md:order-none md:grow-0" : "grow md:grow-0"
-            }`}
-          >
+          <div className="order-2 flex grow items-center gap-[7px] md:order-none md:grow-0">
             {/* Pushes the well to the right edge on the phone, and collapses
                 above `md:` where the cluster is `flex-none` and the row reads as
                 one statement left to right.
