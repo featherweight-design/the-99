@@ -1,5 +1,5 @@
 // probe:trade-one-sided — the one-sided trade confirm (handoff `design_handoff_the99_friend_trades/addendum-one-sided-confirm`,
-// D1 to D4 and F1) on the friend page's Trades with Rin box, at 390 (touch) and 1300 wide.
+// D1 to D3 and F1) on the friend page's Trades with Rin box, at 390 (touch) and 1300 wide.
 //
 // WHAT IT PROVES, each press a real tap or click at the control's centre, one width per run:
 //  - D1: the first Mark traded on an Accepted row opens the reader's confirm at once, without waiting on the friend.

@@ -84,6 +84,8 @@ describe("TradeRows", () => {
   it("once confirmed, the marked row waits on the friend: Open, no Update collection (D2)", () => {
     render(<TradeRows rows={[marked(true, 1)]} now={NOW} onOpen={() => {}} fold />);
     expect(screen.queryByRole("button", { name: t.confirm.update })).toBeNull();
+    expect(screen.getByTestId("trade-row-open")).toBeTruthy();
+    expect(screen.queryByText(t.row.updateLine)).toBeNull();
   });
 
   it("an unconfirmed marked row folds three days after the reader's own mark and keeps Update collection (F1)", () => {

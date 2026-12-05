@@ -530,7 +530,7 @@ export async function markTraded(viewerId: string, tradeId: unknown, now = new D
   const friendId = partiesOf(head, viewerId).friend.userId;
   return inTradeTransaction(viewerId, friendId, async (tx): Promise<MarkOutcome> => {
     const [row] = (await tx.execute<{ status: string }>(markTradedQuery(viewerId, tradeId, now))).rows;
-    // `completed`: this press was the second mark, so the trade is Traded and the reader's confirm opens at once.
+    // `completed`: this press was the second mark, so the trade is Traded. The confirm opens on any successful mark.
     return row ? { ok: true, completed: row.status === "traded" } : { ok: false, reason: "gone" };
   });
 }

@@ -231,6 +231,10 @@ async function phoneWrites(page, touch, tag) {
   await land(page, "RIN", "TRADE_ACCEPTED");
   await press(page, touch, page.locator('[data-testid="trade-mark"]'));
   const marked = await gone(page, '[data-testid="trade-mark"]');
+  // The first mark opens the reader's confirm at once (one-sided confirm, D1); Escape leaves it for the row to offer again.
+  report(`${tag}: the sheet's first Mark traded opens the confirm`, await shown(page, '[data-testid="trade-confirm"]', 30_000), "confirm");
+  await page.keyboard.press("Escape");
+  await gone(page, '[data-testid="trade-confirm"]');
   await close(page, touch).catch(() => {});
   await tab(page, "RIN");
   const states = await page.locator('[data-testid="trade-row"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-row-state")).join(","));
