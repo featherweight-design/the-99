@@ -6,12 +6,12 @@
 // one; the submit is a Server Action that starts the read and lands on the results (F8).
 //
 // One component at both widths. The submit sits at the foot of the panel on desktop and in a
-// dock over the tab bar on the phone (create-picker's dock), whose measured height the form
-// reserves under itself. No motion anywhere (STATES invariant).
+// dock over the tab bar on the phone (create-picker's dock), whose height the Fan Content notice clears. No motion anywhere
+// (STATES invariant).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { CHOOSE_WORDS_ID } from "./choose-intro";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { PRIMARY } from "../ui/button";
 import { ColourControl } from "../commanders/rack/colour-control";
@@ -134,26 +134,11 @@ export function IntakeForm({
   const linePhoneId = useId();
   const wordsId = CHOOSE_WORDS_ID;
 
-  // The dock is `fixed` and reserves nothing of its own; measured, as create-picker measures its
-  // own, so the last field never sits under it.
+  // The dock is `fixed`, so it covers the page's foot. `useDockClearance` publishes its height and the Fan Content
+  // notice that follows the form pads itself by it: the form reserves nothing of its own, or the box would sit a
+  // dock's height above the board's 18px.
   const dockRef = useRef<HTMLDivElement>(null);
-  const [dockHeight, setDockHeight] = useState(0);
   useDockClearance(dockRef);
-  useLayoutEffect(() => {
-    const el = dockRef.current;
-    if (!el) return;
-    const measure = () => setDockHeight(el.getBoundingClientRect().height);
-    measure();
-    // A browser with no ResizeObserver still gets a dock that clears the form: measured once, and
-    // again whenever the window resizes, which is when the dock's own wrapping changes.
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   // The box takes the Notes `[[` card tag. On a phone the fixed dock covers the foot of the page, so the list
   // is held to the room above it (see `listMax`): it always opens below the box.
@@ -302,8 +287,6 @@ export function IntakeForm({
         e.preventDefault();
         submit();
       }}
-      className="pb-[var(--dock-reserve)] md:pb-0"
-      style={{ "--dock-reserve": `${dockHeight + 12}px` } as CSSProperties}
     >
       <LockedContext.Provider value={submitting}>
       <div className="flex flex-col gap-[20px] p-[18px] md:gap-[22px] md:w-[680px] md:max-w-full md:mx-auto md:p-[24px_26px] md:rounded-[12px] md:border md:border-solid md:border-[color:var(--border)] md:bg-[color:var(--surface-rail)]">

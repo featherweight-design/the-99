@@ -3470,6 +3470,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   A 300px window checks the same clearance with almost no room, where the list keeps a floor of 96px (a row or two,
   scrolling) rather than opening above the box: that flip was cut after three review rounds on its geometry.
   Measured 2026-10-12 on local-dev: all fifteen checks pass.
+- `pnpm probe:help-me-choose-gap` measures the space under Help me choose's "Anything else?" box against the Read round's board (B2) at 1300x900 and 390x844. At 390, scrolled to the end, the panel ends 18px under the box's caption, the form adds nothing under its panel (the dock's height is the Fan Content notice's to clear through `useDockClearance`, so a form that also reserves it leaves a dock-high blank), and the notice's last line ends above the dock. At 1300 the press row's rule sits 22px under the caption and the panel ends 25px under the press. It writes the account's About row through `clearAboutSheet` and puts it back in its `finally`; run it against a dev server on local-dev or a scratch branch. It refuses staging and production by `neon.branch_id`, and a `PROBE_BASE` that is not localhost.
 
 - `pnpm probe:tag-insert-scroll` presses the `[[ ]]` button of deck Notes, the deck's description box on Analysis and
   Help me choose's "Anything else?" at 1300x900 and 390x844 (a tap, with touch), once with the caret in the box and once
