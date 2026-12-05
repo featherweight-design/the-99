@@ -1,7 +1,7 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useRef, useState, useTransition, type MouseEvent } from "react";
+import { useMemo, useOptimistic, useRef, useState, useTransition, type MouseEvent } from "react";
 import { setTokenHeld, setTokenJoined } from "../../app/decks/token-actions";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
@@ -57,13 +57,15 @@ export function printingLine(token: DeckToken, newestAsOf: Date | null, cart = t
 }
 
 // Shared by both controls: the rest is each control's own (padding, height and weight differ).
-const CONTROL = "rounded-[6px] text-[12px] disabled:opacity-60";
+const CONTROL = "rounded-[6px] text-[12px]";
 
 /**
- * A token press: one write at a time, pending while it lands. A refusal and a throw (the session lapsed, the database
- * threw) say the same thing to the reader, and it is said as a deck toast (`TokenRefusalToast`). The deck's
- * `DeckTokensProvider` hosts the one toast every press of the deck shares (a newer refusal replaces the older); outside a
- * provider the hook keeps its own, which the caller draws with `toast` (null inside a provider).
+ * A token press: the press shows the state it asks for at once (`optimistic`, drawn inside the transition so it holds
+ * until the write and the page refresh have landed, then gives way to the page's own state) and the write runs behind it.
+ * A refusal and a throw (the session lapsed, the database threw) roll the press back by the transition ending without
+ * the page changing, and say so as a deck toast (`TokenRefusalToast`). The deck's `DeckTokensProvider` hosts the one
+ * toast every press of the deck shares (a newer refusal replaces the older); outside a provider the hook keeps its
+ * own, which the caller draws with `toast` (null inside a provider).
  */
 export function useTokenPress() {
   const ctx = useDeckTokens();
@@ -71,22 +73,39 @@ export function useTokenPress() {
   const [ownHeld, setOwnHeld] = useState<{ name: string; undo: () => Promise<{ ok: boolean }>; key: number } | null>(null);
   const [pending, start] = useTransition();
   const refuse = (token: { oracleId: string; name: string }) => (ctx ? ctx.refuse(token) : setOwn({ name: token.name, key: Date.now() }));
-  /** `undo`, when the press is one worth taking back (the hand mark going on): a landed press then shows its receipt. */
-  const press = (write: () => Promise<{ ok: boolean }>, token: { oracleId: string; name: string }, undo?: () => Promise<{ ok: boolean }>) => {
+  /**
+   * `undo`, when the press is one worth taking back (the hand mark going on): its receipt shows with the press and goes
+   * again if the write is refused. `optimistic` draws the state the press asks for.
+   */
+  const press = (
+    write: () => Promise<{ ok: boolean }>,
+    token: { oracleId: string; name: string },
+    undo?: () => Promise<{ ok: boolean }>,
+    optimistic?: () => void,
+  ) => {
     setOwn(null);
     setOwnHeld(null);
     ctx?.clear(token.oracleId);
+    // Outside the transition: a state change inside an async transition commits only when it ends, and the receipt is
+    // meant to be up with the press.
+    if (undo) {
+      if (ctx) ctx.receive(token, undo);
+      else setOwnHeld({ name: token.name, undo, key: Date.now() });
+    }
     start(async () => {
+      optimistic?.();
+      const fail = () => {
+        // The receipt promised a write that did not land: it goes, and the refusal takes its place.
+        setOwnHeld(null);
+        ctx?.clear(token.oracleId);
+        refuse(token);
+      };
       try {
         const r = await write();
-        if (!r.ok) refuse(token);
-        else if (undo) {
-          if (ctx) ctx.receive(token, undo);
-          else setOwnHeld({ name: token.name, undo, key: Date.now() });
-        }
+        if (!r.ok) fail();
       } catch (e) {
         captureClientError("token.press", e);
-        refuse(token);
+        fail();
       }
     });
   };
@@ -98,18 +117,40 @@ export function useTokenPress() {
   return { press, pending, toast };
 }
 
+/** What a token's two presses draw: owned (the hand mark or an upload), held by hand, and joined to Shopping. */
+type TokenPressView = { owned: boolean; byHand: boolean; joined: boolean };
+
+/**
+ * A token's press state with the presses applied at once. `hold` is the hand mark going on or off (a held token
+ * leaves Shopping, an unheld one comes back unjoined); `join` is the Shopping join. Both are called from `press`'s
+ * `optimistic` slot, inside its transition.
+ */
+export function useOptimisticToken(token: DeckToken) {
+  const owned = token.state === "owned";
+  const byHand = owned && token.source === "manual";
+  const joined = token.joined;
+  const base = useMemo<TokenPressView>(() => ({ owned, byHand, joined }), [owned, byHand, joined]);
+  const [view, set] = useOptimistic(base, (_: TokenPressView, next: TokenPressView) => next);
+  return {
+    view,
+    hold: (held: boolean) => set({ owned: held, byHand: held, joined: false }),
+    join: (next: boolean) => set({ ...view, joined: next }),
+  };
+}
+
 /**
  * The two presses a token carries, in the row and in the tile alike: the hand mark (`I have one`, or the plain
- * `in your collection` an upload wrote) and the Shopping join. `press` and `pending` are the host's own
- * (`useTokenPress`), so its refusal toast is whatever drew these's to draw.
+ * `in your collection` an upload wrote) and the Shopping join. `press` is the host's own (`useTokenPress`), so its
+ * refusal toast is whatever drew these's to draw. Both presses draw their answer at once and are never disabled.
  */
 export function TokenControls({
-  deckId, token, press, pending,
+  deckId, token, press,
 }: {
-  deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"]; pending: boolean;
+  deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"];
 }) {
   const upload = token.state === "owned" && (token.source === "upload" || token.source === "precon");
-  const byHand = token.state === "owned" && token.source === "manual";
+  const { view, hold, join } = useOptimisticToken(token);
+  const byHand = view.byHand;
   // An orphan (no card makes it) is refused by the hand mark both ways, so it offers neither.
   const canOpen = token.makers.length > 0;
   return (
@@ -121,12 +162,10 @@ export function TokenControls({
     {upload || !canOpen ? null : (
       <button
         type="button"
-        disabled={pending}
-        aria-busy={pending}
         aria-describedby={`token-${token.oracleId}-face`}
         aria-pressed={byHand}
         aria-label={byHand ? tokensCopy.row.haveOffAria(token.name) : tokensCopy.row.haveAria(token.name)}
-        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !byHand), token, byHand ? undefined : () => setTokenHeld(deckId, token.oracleId, false))}
+        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !byHand), token, byHand ? undefined : () => setTokenHeld(deckId, token.oracleId, false), () => hold(!byHand))}
         // 44 on a phone, 24 from md up; regular weight until it is held.
         className={`${CONTROL} h-[44px] bg-transparent px-[8px] md:h-[24px] ${
           byHand
@@ -137,23 +176,21 @@ export function TokenControls({
         {byHand ? tokensCopy.row.haveOn : tokensCopy.row.have}
       </button>
     )}
-    {token.state === "owned" ? null : (
+    {view.owned ? null : (
       <button
         type="button"
-        disabled={pending}
-        aria-busy={pending}
         aria-describedby={`token-${token.oracleId}-face`}
-        aria-pressed={token.joined}
-        aria-label={token.joined ? tokensCopy.row.leaveAria(token.name) : tokensCopy.row.joinAria(token.name)}
-        onClick={() => press(() => setTokenJoined(deckId, token.oracleId, !token.joined), token)}
+        aria-pressed={view.joined}
+        aria-label={view.joined ? tokensCopy.row.leaveAria(token.name) : tokensCopy.row.joinAria(token.name)}
+        onClick={() => press(() => setTokenJoined(deckId, token.oracleId, !view.joined), token, undefined, () => join(!view.joined))}
         // 32 tall with a 44 hit area on a phone (the pseudo-element), 24 from md up.
         className={`${CONTROL} relative h-[32px] border px-[10px] font-medium max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px] ${
-          token.joined
+          view.joined
             ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_14%,transparent)] text-[color:var(--fg)]"
             : "border-[color:var(--border-strong)] text-[color:var(--fg-body)]"
         }`}
       >
-        {token.joined ? tokensCopy.row.joined : tokensCopy.row.join}
+        {view.joined ? tokensCopy.row.joined : tokensCopy.row.join}
       </button>
     )}
     </>
@@ -172,7 +209,7 @@ export function TokenRow({
   siblings?: readonly SiblingCard[];
 }) {
   const [open, setOpen] = useState(false);
-  const { press, pending, toast } = useTokenPress();
+  const { press, toast } = useTokenPress();
   const store = useStoreInfo();
 
   const pt = tokenPT(token);
@@ -306,7 +343,7 @@ export function TokenRow({
         </div>
 
         <div className="order-3 flex basis-full items-center gap-[10px] pl-[56px] md:order-none md:basis-auto md:pl-0">
-          <TokenControls deckId={deckId} token={token} press={press} pending={pending} />
+          <TokenControls deckId={deckId} token={token} press={press} />
         </div>
 
         {canOpen ? (

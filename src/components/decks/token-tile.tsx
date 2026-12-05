@@ -8,7 +8,7 @@ import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny, type SiblingCar
 import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { CostPips } from "../ui/cost-pips";
 import { HydratedImg } from "../ui/hydrated-art";
-import { tokenFaceDescription, tokenPips, useTokenPress } from "./token-row";
+import { tokenFaceDescription, tokenPips, useOptimisticToken, useTokenPress } from "./token-row";
 import { tokenPT } from "./tokens-shopping-view";
 import { setTokenJoined } from "../../app/decks/token-actions";
 
@@ -27,7 +27,7 @@ export function TokenTile({
   /** The deck's tokens in the order the group lists them: what card details' Prev/Next page through. */
   siblings?: readonly SiblingCard[];
 }) {
-  const { press, pending, toast } = useTokenPress();
+  const { press, toast } = useTokenPress();
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(token.oracleId);
   const artRef = useRef<HTMLButtonElement>(null);
@@ -91,7 +91,7 @@ export function TokenTile({
         {token.oracleText ? (
           <p className="m-0 line-clamp-3 px-[10px] pb-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">{token.oracleText}</p>
         ) : null}
-        <TokenFoot deckId={deckId} token={token} press={press} pending={pending} />
+        <TokenFoot deckId={deckId} token={token} press={press} />
       </div>
       {toast}
     </li>
@@ -107,31 +107,30 @@ const FOOT_WORD = `${FOOT} flex min-h-[44px] items-center px-[10px] font-mono te
  * Shopping press is the tile's alone (a card's tile has the one tag); the hand mark, and unmarking it, is in the token's
  * details. A token an upload or a precon holds, or one held by hand, offers no Shopping press: owned means owned for every deck.
  */
-function TokenFoot({ deckId, token, press, pending }: {
-  deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"]; pending: boolean;
+function TokenFoot({ deckId, token, press }: {
+  deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"];
 }) {
-  if (token.state === "owned") {
-    const byHand = token.source === "manual";
+  const { view, join } = useOptimisticToken(token);
+  if (view.owned) {
+    const byHand = view.byHand;
     return <span className={`${FOOT_WORD} text-[color:var(--fg-muted)]`} data-token-foot="owned">{byHand ? tokensCopy.row.haveOn : tokensCopy.row.owned}</span>;
   }
   return (
     <div className={`${FOOT} p-[6px_8px] md:p-[3px_8px]`} data-token-foot="shopping">
       <button
         type="button"
-        disabled={pending}
-        aria-busy={pending}
         aria-describedby={`token-${token.oracleId}-face`}
-        aria-pressed={token.joined}
-        aria-label={token.joined ? tokensCopy.row.leaveAria(token.name) : tokensCopy.row.joinAria(token.name)}
-        onClick={() => press(() => setTokenJoined(deckId, token.oracleId, !token.joined), token)}
+        aria-pressed={view.joined}
+        aria-label={view.joined ? tokensCopy.row.leaveAria(token.name) : tokensCopy.row.joinAria(token.name)}
+        onClick={() => press(() => setTokenJoined(deckId, token.oracleId, !view.joined), token, undefined, () => join(!view.joined))}
         // 32 tall with a 44 hit area on a phone (the pseudo-element), 24 from md up, the width of the tile.
-        className={`relative h-[32px] w-full rounded-[6px] border text-[12px] font-medium disabled:opacity-60 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px] ${
-          token.joined
+        className={`relative h-[32px] w-full rounded-[6px] border text-[12px] font-medium max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px] ${
+          view.joined
             ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_14%,transparent)] text-[color:var(--fg)]"
             : "border-[color:var(--border-strong)] text-[color:var(--fg-body)]"
         }`}
       >
-        {token.joined ? tokensCopy.row.joined : tokensCopy.row.join}
+        {view.joined ? tokensCopy.row.joined : tokensCopy.row.join}
       </button>
     </div>
   );
