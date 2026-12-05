@@ -372,6 +372,15 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   box row. It also opens the card's details from the result row and proves the details' Maybeboard press (Q1): the same
   height, a row with source `details`, the lit label, and the press again takes it off. Since #3740 every press is optimistic: with the action held 2s on the wire the cell is lit within two frames of the press (box still empty), taking it off reads unlit at once, a refused press lights then rolls back with the refusal toast, a second card's press is not blocked by the first, and the details press is lit at once. It also proves the mark itself (#3706): the search cell, the details press and the empty box plate each draw the handoff's dashed card with a plus (14 viewBox) and none draws the Wishlist bookmark path. Needs a server on `PROBE_BASE`
   on local-dev or a scratch branch with migration 0291; refuses staging and production by branch id.
+- `pnpm probe:press-group-f` proves two light presses are optimistic (2026-12-05) at 1300x900 and 390x844, on two throwaway
+  decks of the signed-in account (deleted in a `finally`) and one owned colorless card: card details, `Find a deck for it`
+  (the inline fits view). With the Server Action held 2s, `Add` stamps the deck's row `in the draft` within two frames,
+  before any `deck_cards` row exists; a forced refusal (held, then aborted) takes the stamp back and shows the add-refused
+  line; a second row's Add is never disabled by the first, and the held add lands once the answer comes. The /decks tile's
+  overflow menu: the deck starts hidden (a draft deck under the default rule draws the why block, not the box), and
+  pressing `Hidden from friends` clears the box on reopen within two frames while the stored flag still reads hidden; a
+  refusal puts the box back and shows the existing toast. Reverting `fits-picker.tsx` and `deck-card-overflow.tsx` to
+  `origin/main` fails 8 of the 12 checks. Run on local-dev with `PROBE_BASE`; refuses staging and production by branch id.
 - `pnpm probe:tokens-optimistic` proves a token's Join and `I have one` presses are optimistic (2026-12-05) at 1300x900 and 390x844: with every server-action POST held, the press reads `aria-pressed=true` within two animation frames, never disabled or busy (the hold also drops Join and shows the Undo receipt); released it stays; a FAILED action rolls the press back, takes the receipt away and draws the refusal toast (`role=alert`). Fixture: three tokens, printings and `card_tokens` links, a `token_reads` marker if the account has none, deleted in a `finally`; writes only its own rows, so local-dev or a scratch branch; refuses staging and production by branch id.
 - `pnpm probe:tokens-group` proves the deck's Tokens group (2026-10-14) at 1300x900 and 390x844: open by default as rows in
   List view; the heading folds it and writes ONE preference (`the99:deck-tokens-fold`) that folds the group on another
