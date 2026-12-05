@@ -8,7 +8,7 @@ import { creditsCopy } from "../../lib/copy/credits";
 import { creditLine } from "./credit-line-matcher";
 import { CreditsText } from "./credits-text";
 
-const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2, lot: null, standing: null, payments: false, sheet: null });
 
 /** The signed-in shell supplies the loader; every test but the last draws under it. */
 function render(ui: ReactElement) {

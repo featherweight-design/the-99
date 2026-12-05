@@ -257,7 +257,7 @@ export const landingCopy = {
       chipOne: "1 per run",
     },
     one: "1 credit",
-    suggestedV2: "1 to 2 credits",
+    suggestedV2: "1–2 credits",
     many: (creditCount: number) => `${creditCount} credits`,
   },
   tools: [

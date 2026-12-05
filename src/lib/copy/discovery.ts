@@ -6,6 +6,7 @@ import type { AboutScreen, DeckView } from './about';
 import type { SwitchName } from '../flags/registry';
 import { suggestedChangesV2Cost } from './suggested-changes-v2-price';
 import { creditsCopy } from './credits';
+import { tuningHubCopy } from './tuning-hub';
 
 /** Each screen's name as the Reference and the "?" print it (README-r2, "Screens: every entry's `screen`"). */
 export const SCREEN_NAMES: Record<AboutScreen, string> = {
@@ -152,6 +153,8 @@ export const welcomeFreeCopy = {
   line: 'No credit needed',
   rows: [
     { id: 'consider', name: 'Consider', where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
+    // One credits modal (D9, C7): Mana Balance is the second free Tuning tool, its name the hub's own.
+    { id: 'mana-balance', name: tuningHubCopy.tools.mana.name, where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
     { id: 'find-a-deck', name: 'Find a deck', where: 'A card in no deck', short: 'free', cost: 'free' },
   ],
 } as const;

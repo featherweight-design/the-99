@@ -62,11 +62,12 @@ describe("welcomeSheet", () => {
     expect(withDeck.freeLine).toBe(welcomeFreeCopy.line);
     expect(withDeck.free.map((r) => [r.id, r.short, r.tryHref])).toEqual([
       ["consider", "free", "/decks/d1?tab=consider"],
+      ["mana-balance", "free", "/decks/d1?tab=tuning"],
       ["find-a-deck", "free", "/collection?avail=free"],
     ]);
     for (const [cards, decks] of [[0, 0], [12, 0]]) {
       const s = welcomeSheet({ written: rows, cards, decks, groups: groups(null) })!;
-      expect(s.free.map((r) => r.id)).toEqual(["consider", "find-a-deck"]);
+      expect(s.free.map((r) => r.id)).toEqual(["consider", "mana-balance", "find-a-deck"]);
       expect(s.free.every((r) => r.tryHref === null)).toBe(true);
     }
   });

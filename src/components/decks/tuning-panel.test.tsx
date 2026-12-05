@@ -98,7 +98,7 @@ import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 
 // The notes box's `[[` lookup comes through the deck wiring, as the builder shell mounts it: only that member is real here.
 const wiring = { searchTuningNotesCards: (query: string) => searchTagCards("tuning", query) } as unknown as DeckRowWiring;
-const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2 });
+const loadUses = async () => ({ suggestedTwo: true, upgradeUnits: 2, lot: null, standing: null, payments: false, sheet: null });
 const render = (ui: React.ReactElement, options?: Omit<RenderOptions, "wrapper">) =>
   rtlRender(ui, { wrapper: ({ children }) => <CreditUsesContext.Provider value={loadUses}><DeckRowWiringProvider value={wiring}>{children}</DeckRowWiringProvider></CreditUsesContext.Provider>, ...options });
 

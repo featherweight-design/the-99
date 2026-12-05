@@ -2,8 +2,24 @@
 
 import { createContext, useContext } from "react";
 
-/** What the `What uses credits` sheet needs from the reader's switches (11.12). */
-export type CreditUses = { suggestedTwo: boolean; upgradeUnits: number | null };
+import type { WelcomeFacts, WelcomeSheet } from "../../lib/payments/welcome-sheet";
+
+/**
+ * What the one credits modal needs about THIS reader (D9, E1), read when a credit line is pressed: the switches that
+ * shape its rows (11.12), the welcome lot's facts and the Try it rows (`null` with nothing to draw), where the reader
+ * stands once the free credit is spent, and whether buying is on (the `Get more credits` foot).
+ */
+export type CreditUses = {
+  suggestedTwo: boolean;
+  upgradeUnits: number | null;
+  /** A live welcome lot (the status line's grant line), or null: none, expired or no lot. */
+  lot: WelcomeFacts | null;
+  /** The shipped `0 of N left · reset at` line's figures when no credit can start a run, decided by the credit line's own rule; null otherwise. The clock time is the reader's, drawn client-side. */
+  standing: { total: number; nextAtMs: number | null } | null;
+  payments: boolean;
+  /** The rows with each Try it, judged on this reader's cards and decks; null when there is nothing to list. */
+  sheet: WelcomeSheet | null;
+};
 
 /**
  * The signed-in shell supplies the loader (`credit-uses-provider.tsx`, which holds the server action). A surface the
