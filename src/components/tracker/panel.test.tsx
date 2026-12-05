@@ -63,7 +63,7 @@ describe("tracker panel", () => {
       );
     const short = at({ x: 6, y: 425, w: 155, h: 217, rot: 90 });
     expect(short).toContain('aria-label="End turn"');
-    expect(short).toContain("size-12");
+    expect(short).toMatch(/<button[^>]*class="[^"]*\bsize-12\b[^"]*"[^>]*aria-label="End turn"|<button[^>]*aria-label="End turn"[^>]*class="[^"]*\bsize-12\b/);
     expect(short).not.toMatch(/>End turn</);
     const long = at({ x: 6, y: 425, w: 155, h: 273, rot: 90 });
     expect(long).toMatch(/>End turn</);
