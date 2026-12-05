@@ -1,0 +1,131 @@
+{
+  "feature": "Guided build, typed direction (5.6 PR 2): the words box on the Strategy step, You wrote on the Cards step",
+  "note": "Needs the local-dev +clerk_test fixture account with the Guided row on (PRECON_UPGRADE_ENABLED and credits) and The Wise Mothman scored. Run `node scripts/probe-guided-run.mjs seed` first and set guided_builds.direction on its three decks (running, failed, short) to 'sharks and pirates, and steal what the table plays'; `clear` after. Read-only: nothing is pressed that spends.",
+  "out": "contact-sheets/guided-typed-direction",
+  "clearAbout": true,
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "strategy-empty",
+      "label": "Strategy step: the empty words box under the strategies",
+      "view": "src/components/decks/guided/guided-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/decks/new?commander=7656f93b-336f-49cb-b8fe-c2b5c014258f",
+          "wait": "[role=radiogroup]",
+          "settle": 1000
+        },
+        {
+          "click": "[role=radiogroup] label:nth-of-type(2)"
+        },
+        {
+          "fill": "form input[type=text]",
+          "text": "Probe deck"
+        },
+        {
+          "click": "form button[type=submit]"
+        },
+        {
+          "wait": "[role=dialog] textarea",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "strategy-typed",
+      "label": "Strategy step: words typed, caption in the filled state",
+      "view": "src/components/decks/guided/guided-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/decks/new?commander=7656f93b-336f-49cb-b8fe-c2b5c014258f",
+          "wait": "[role=radiogroup]",
+          "settle": 1000
+        },
+        {
+          "click": "[role=radiogroup] label:nth-of-type(2)"
+        },
+        {
+          "fill": "form input[type=text]",
+          "text": "Probe deck"
+        },
+        {
+          "click": "form button[type=submit]"
+        },
+        {
+          "wait": "[role=dialog] textarea",
+          "settle": 500
+        },
+        {
+          "fill": "[role=dialog] textarea",
+          "text": "sharks and pirates, and steal what the table plays"
+        },
+        {
+          "wait": "[role=dialog] textarea",
+          "settle": 500
+        }
+      ]
+    },
+    {
+      "id": "run-running",
+      "label": "Run view, the wait window, with You wrote",
+      "view": "src/components/decks/guided/guided-run-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks/9a000000-0000-4000-8000-0000000000a1",
+          "wait": "[data-testid=guided-run-line]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "See the build",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "run-failed",
+      "label": "Run view, the failed window with its retry line, with You wrote",
+      "view": "src/components/decks/guided/guided-run-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks/9a000000-0000-4000-8000-0000000000a2",
+          "wait": "[data-testid=guided-run-line]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "See the build",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "run-short",
+      "label": "Run view, the ready window, with You wrote",
+      "view": "src/components/decks/guided/guided-run-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks/9a000000-0000-4000-8000-0000000000a3",
+          "wait": "[data-testid=guided-run-line]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "See the build",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}
