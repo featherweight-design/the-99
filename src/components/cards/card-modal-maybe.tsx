@@ -22,7 +22,7 @@ export function CardModalMaybe({ oracleId, name }: { oracleId: string; name: str
         aria-disabled={busy || undefined}
         onClick={() => {
           if (busy) return;
-          if (onBoard) maybe.remove({ oracleId, name });
+          if (onBoard) maybe.unpark({ oracleId, name });
           else maybe.park({ oracleId, name }, "details");
         }}
         className={`inline-flex items-center gap-2 min-h-[44px] md:min-h-[36px] px-3 rounded-[7px] text-[13px] transition-colors border ${

@@ -357,13 +357,14 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   its own PID).
 - `pnpm probe:maybe-box` proves the deck's Maybeboard (2026-12-04) at 1300, 768 and 390 wide, on a throwaway deck of the
   signed-in account (deleted in a `finally`): open by default with its rows and none in `deck_cards`; the band folds it and
-  writes `the99:deck-maybe-fold`; Add to deck moves the card into the deck and off the box with a receipt; Undo puts it
-  back; the ✕ deletes the box row only; Card view draws tiles with nothing wider than the page. Needs a server on
+  writes `the99:deck-maybe-fold`; with the action held 2s on the wire, Add to deck draws the spent slot at the press (no toast, count already down) and keeps
+  the place after the server drops the card; Undo puts it back, and an Undo pressed before the answer waits for the
+  move's token; the ✕ deletes the box row only and keeps a removed slot; a lost answer takes the slot back and says why;
+  Card view draws tiles and the spent tile with nothing wider than the page. Needs a server on
   `PROBE_BASE` on local-dev or a scratch branch with migration 0291; refuses staging and production by branch id.
 - `pnpm probe:maybe-entry` proves the quick-add row's Maybeboard cell (2026-12-04) at 1300, 768 and 390 wide, on a throwaway
   deck of the signed-in account (deleted in a `finally`): the cell is 44px tall on a phone and 36px at md up; pressing it
-  writes one `deck_maybe_cards` row with source `search`, no `deck_cards` row, keeps the results open and shows the deck
-  receipt; the pressed cell reads as on the Maybeboard; pressing it again takes the card off; Add still adds and leaves no
+  writes one `deck_maybe_cards` row with source `search`, no `deck_cards` row, keeps the results open and shows no toast; the pressed cell reads as on the Maybeboard; pressing it again takes the card off; Add still adds and leaves no
   box row. It also opens the card's details from the result row and proves the details' Maybeboard press (Q1): the same
   height, a row with source `details`, the lit label, and the press again takes it off. It also proves the mark itself (#3706): the search cell, the details press and the empty box plate each draw the handoff's dashed card with a plus (14 viewBox) and none draws the Wishlist bookmark path. Needs a server on `PROBE_BASE`
   on local-dev or a scratch branch with migration 0291; refuses staging and production by branch id.

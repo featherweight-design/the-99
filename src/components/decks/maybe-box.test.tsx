@@ -71,31 +71,66 @@ describe("MaybeBox presence and states", () => {
 });
 
 describe("MaybeBox presses", () => {
-  it("Add to deck promotes the card and shows the receipt with Undo", async () => {
-    draw([card(1)]);
+  const undoButton = (name: string) => screen.getByRole("button", { name: maybeCopy.undo.actionAria(name) });
+
+  it("Add to deck draws the spent slot at the press, then Undo hands the move's own inverse back", async () => {
+    const { container } = draw([card(1)]);
     fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    // The slot stands in the card's place, before the action has answered.
+    expect(container.querySelector('[data-maybe-undo="added"]')).toBeTruthy();
+    expect(container.querySelector("[data-maybe-row]")).toBeNull();
+    expect(screen.getByText(maybeCopy.undo.added("Card 1"))).toBeTruthy();
     await waitFor(() => expect(stub.promote).toHaveBeenCalledWith(DECK, "c1"));
-    expect(await screen.findByText(maybeCopy.toast.added("Card 1"))).toBeTruthy();
-    expect(screen.getByText(maybeCopy.toast.addedDetail)).toBeTruthy();
-    // Undo hands the move's own inverse back to the server, then says the card is back.
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: maybeCopy.toast.undo })); });
+    expect(screen.queryByRole("status")).toBeNull();
+    await act(async () => { fireEvent.click(undoButton("Card 1")); });
     expect(stub.undo).toHaveBeenCalledWith(DECK, undoToken);
-    expect(await screen.findByText(maybeCopy.toast.undone("Card 1"))).toBeTruthy();
+    await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
   });
 
-  it("the ✕ removes the card from the box with its own receipt", async () => {
+  it("the ✕ leaves a removed slot in the card's place, and the count drops at once", async () => {
+    const { container } = draw([card(1), card(2)]);
+    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    expect(container.querySelector('[data-maybe-undo="removed"]')).toBeTruthy();
+    expect(screen.getByText(maybeCopy.undo.removed("Card 1"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${maybeCopy.box.label} · 1` })).toBeTruthy();
+    await waitFor(() => expect(stub.unpark).toHaveBeenCalledWith(DECK, "c1"));
+  });
+
+  it("an Undo pressed before the action answers waits for the move's token", async () => {
+    let answer: (v: unknown) => void = () => {};
+    stub.unpark.mockReturnValue(new Promise((r) => { answer = r; }));
     draw([card(1)]);
     fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
-    await waitFor(() => expect(stub.unpark).toHaveBeenCalledWith(DECK, "c1"));
-    expect(await screen.findByText(maybeCopy.toast.removed("Card 1"))).toBeTruthy();
+    fireEvent.click(undoButton("Card 1"));
+    expect(stub.undo).not.toHaveBeenCalled();
+    await act(async () => { answer({ ok: true, changed: true, undo: undoToken }); });
+    await waitFor(() => expect(stub.undo).toHaveBeenCalledWith(DECK, undoToken));
   });
 
-  it("a refusal is said in the action's own words and leaves no Undo", async () => {
+  it("a move with no undo token clears its slot rather than leaving it stuck", async () => {
+    stub.unpark.mockResolvedValue({ ok: true, changed: false, undo: null });
+    const { container } = draw([card(1)]);
+    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    await act(async () => { fireEvent.click(undoButton("Card 1")); });
+    expect(stub.undo).not.toHaveBeenCalled();
+    await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
+  });
+
+  it("draws the spent slot as a tile in Card view", () => {
+    window.localStorage.setItem(DECK_VIEW_KEY, "card");
+    const { container } = draw([card(1)]);
+    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    expect(container.querySelector('li[data-maybe-undo="removed"]')).toBeTruthy();
+    expect(container.querySelector("[data-maybe-tile]")).toBeNull();
+  });
+
+  it("a refusal takes the slot back and is said in the action's own words", async () => {
     stub.promote.mockResolvedValue({ ok: false, message: maybeCopy.error.inDeck });
-    draw([card(1)]);
+    const { container } = draw([card(1)]);
     fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
     expect(await screen.findByText(maybeCopy.error.inDeck)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: maybeCopy.toast.undo })).toBeNull();
+    expect(container.querySelector("[data-maybe-undo]")).toBeNull();
+    expect(container.querySelector("[data-maybe-row]")).toBeTruthy();
   });
 
   it("a thrown action says the move did not go through", async () => {

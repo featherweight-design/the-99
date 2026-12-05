@@ -3,10 +3,14 @@
 // WHAT IT PROVES, per width, on a throwaway deck of the signed-in account holding three box rows:
 //  - OPEN BY DEFAULT: the box is on Your deck › All, open, with its three rows and none of them in `deck_cards`.
 //  - FOLD: pressing the band folds the box (no rows) and writes the one stored preference (`the99:deck-maybe-fold`).
-//  - ADD TO DECK: pressing a row's Add moves the card into `deck_cards` and off the box, and the deck receipt shows.
-//  - UNDO: pressing the receipt's Undo puts the card back on the box (and out of `deck_cards`).
-//  - REMOVE: the row's ✕ deletes the box row and leaves `deck_cards` alone.
-//  - CARD VIEW: with the deck's stored view on Card the box draws tiles, and nothing is wider than the page.
+//  - ADD TO DECK (play test 2026-12-04): the action is held 2s on the wire; the card's row is a spent slot at the press,
+//    before the server has answered, with no toast and the count already down; it keeps the card's place afterwards.
+//  - UNDO: puts the card back on the box and the row returns; an Undo pressed before the action answers waits for its
+//    token and reverses the move.
+//  - REMOVE: the row's ✕ deletes the box row, leaves `deck_cards` alone and keeps a removed slot.
+//  - REFUSAL: a lost answer takes the slot back, returns the row and says why.
+//  - CARD VIEW: with the deck's stored view on Card the box draws tiles, the ✕ draws the spent tile, and nothing is wider
+//    than the page.
 //
 // The fixture is one deck row owned by the account (cascade-deleted in a `finally`), so no real deck is touched.
 // Needs a server on local-dev or a scratch branch that has migration 0291. Refuses staging and production by
@@ -103,28 +107,79 @@ async function leg(browser, size) {
     await band.click();
     await page.waitForTimeout(300);
 
+    const SLOT = `${BOX} [data-maybe-undo]`;
+    const shot = (label) => process.env.PROBE_SHOTS ? page.locator(BOX).first().screenshot({ path: `${process.env.PROBE_SHOTS}/maybe-undo-${label}-${size.width}.png` }) : null;
+    const nameOf = async (row) => (await row.getByRole("button", { name: /^Add .* to the deck$/ }).getAttribute("aria-label")).replace(/^Add /, "").replace(/ to the deck$/, "");
+    const oracleOf = async (name) => (await sql`select oracle_id from cards where name = ${name} limit 1`)[0].oracle_id;
+
+    // The action is held 2s on the wire, so what the page shows before the answer is the optimistic part.
+    let hold = 0;
+    let refuse = false;
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      if (req.method() === "POST" && req.headers()["next-action"]) {
+        if (refuse) return route.abort();
+        if (hold) await new Promise((r) => setTimeout(r, hold));
+      }
+      return route.continue();
+    });
+
+    // ADD TO DECK: the slot is drawn at the press, before the server has answered; no toast; the count drops at once.
+    hold = 2000;
     const first = page.locator(`${BOX} [data-maybe-row]`).first();
-    const add = first.getByRole("button", { name: /^Add .* to the deck$/ });
-    const addLabel = await add.getAttribute("aria-label");
-    const name = addLabel.replace(/^Add /, "").replace(/ to the deck$/, "");
-    const [target] = await sql`select oracle_id from cards where name = ${name} limit 1`;
-    await add.click();
-    const receipt = await page.getByRole("status").filter({ hasText: name }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
-    await page.waitForTimeout(500);
-    const moved = (await deckHas(target.oracle_id)) && !(await boxIds()).includes(target.oracle_id);
-    report(`${tag}: Add to deck moves the card into the deck and off the box, with a receipt`, moved && receipt, `moved ${moved}, receipt ${receipt}`);
+    const name = await nameOf(first);
+    const target = await oracleOf(name);
+    await first.getByRole("button", { name: /^Add .* to the deck$/ }).click();
+    const early = await page.locator(`${SLOT}[data-maybe-undo="added"]`).count();
+    const stillBox = (await boxIds()).includes(target);
+    const toast = await page.getByRole("status").filter({ hasText: name }).count();
+    const countOnBand = await page.locator(`${BOX} h3 button`).first().getAttribute("aria-label");
+    report(`${tag}: Add to deck draws the spent slot at the press, before the server answers, with no toast`, early === 1 && stillBox && toast === 0 && /· 2$/.test(countOnBand ?? ""), `slot ${early}, server not yet reached ${stillBox}, toasts ${toast}, band ${countOnBand}`);
+    await shot("added");
+    await page.waitForTimeout(2800);
+    const moved = (await deckHas(target)) && !(await boxIds()).includes(target);
+    const kept = await page.locator(`${SLOT}[data-maybe-undo="added"]`).count();
+    report(`${tag}: the slot keeps the card's place after the server drops it`, moved && kept === 1, `moved ${moved}, slot ${kept}`);
 
-    await page.getByRole("button", { name: "Undo" }).first().click();
-    await page.waitForTimeout(1200);
-    const back = !(await deckHas(target.oracle_id)) && (await boxIds()).includes(target.oracle_id);
-    report(`${tag}: Undo puts the card back on the box`, back, `back ${back}`);
+    // UNDO: puts the card back on the box and the row returns.
+    hold = 0;
+    await page.locator(SLOT).getByRole("button", { name: /^Undo moving / }).click();
+    await page.waitForTimeout(2500);
+    const back = !(await deckHas(target)) && (await boxIds()).includes(target);
+    report(`${tag}: Undo puts the card back on the box and its row returns`, back && (await page.locator(SLOT).count()) === 0 && (await rowCount(page)) === 3, `back ${back}, slots ${await page.locator(SLOT).count()}, rows ${await rowCount(page)}`);
 
-    const x = page.locator(`${BOX} [data-maybe-row]`).first().getByRole("button", { name: /^Remove .* from the Maybeboard$/ });
-    const gone = (await x.getAttribute("aria-label")).replace(/^Remove /, "").replace(/ from the Maybeboard$/, "");
-    const [goneCard] = await sql`select oracle_id from cards where name = ${gone} limit 1`;
-    await x.click();
-    await page.waitForTimeout(1200);
-    report(`${tag}: the ✕ deletes the box row and leaves the deck alone`, !(await boxIds()).includes(goneCard.oracle_id) && !(await deckHas(goneCard.oracle_id)), `box ${(await boxIds()).length} rows`);
+    // UNDO BEFORE THE ANSWER waits for the move's own token, then reverses it.
+    hold = 2000;
+    const second = page.locator(`${BOX} [data-maybe-row]`).first();
+    const name2 = await nameOf(second);
+    const target2 = await oracleOf(name2);
+    await second.getByRole("button", { name: /^Remove .* from the Maybeboard$/ }).click();
+    await page.locator(`${SLOT}[data-maybe-undo="removed"]`).waitFor({ timeout: 5000 });
+    await shot("removed");
+    await page.locator(SLOT).getByRole("button", { name: /^Undo moving / }).click();
+    await page.waitForTimeout(7000);
+    const reversed = (await boxIds()).includes(target2) && !(await deckHas(target2));
+    report(`${tag}: an Undo pressed before the action answers waits for its token and reverses the move`, reversed && (await page.locator(SLOT).count()) === 0, `box has it ${reversed}, slots ${await page.locator(SLOT).count()}`);
+
+    // REMOVE: the ✕ deletes the box row and leaves the deck alone; the slot stands in its place.
+    hold = 0;
+    const x = page.locator(`${BOX} [data-maybe-row]`).first();
+    const gone = await oracleOf(await nameOf(x));
+    await x.getByRole("button", { name: /^Remove .* from the Maybeboard$/ }).click();
+    await page.waitForTimeout(1500);
+    report(`${tag}: the ✕ deletes the box row, leaves the deck alone and keeps a removed slot`, !(await boxIds()).includes(gone) && !(await deckHas(gone)) && (await page.locator(`${SLOT}[data-maybe-undo="removed"]`).count()) === 1, `box ${(await boxIds()).length} rows`);
+
+    // REFUSAL: the answer is lost, so the slot is taken back, the row returns and the refusal line is said.
+    await reseed();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(`${BOX} [data-maybe-row]`).first().waitFor({ timeout: 60_000 });
+    refuse = true;
+    await page.locator(`${BOX} [data-maybe-row]`).first().getByRole("button", { name: /^Add .* to the deck$/ }).click();
+    const said = await page.getByText("We couldn’t move that card.").first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    report(`${tag}: a refused move takes the slot back, returns the row and says why`, said && (await page.locator(SLOT).count()) === 0 && (await rowCount(page)) === 3, `said ${said}, slots ${await page.locator(SLOT).count()}, rows ${await rowCount(page)}`);
+    refuse = false;
+    await reseed();
+    await page.reload({ waitUntil: "domcontentloaded" });
 
     await page.evaluate((k) => localStorage.setItem(k, "card"), VIEW_KEY);
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -135,6 +190,14 @@ async function leg(browser, size) {
       wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }));
     report(`${tag}: Card view draws tiles, no rows, nothing wider than the page`, geo.tiles > 0 && geo.rows === 0 && !geo.wide, JSON.stringify(geo));
+    await page.locator(`${BOX} [data-maybe-tile]`).first().getByRole("button", { name: /^Remove / }).click({ force: true });
+    await page.locator(`${BOX} li[data-maybe-undo="removed"]`).waitFor({ timeout: 5000 }).catch(() => {});
+    const tileSlot = await page.evaluate(() => ({
+      slots: document.querySelectorAll("[data-maybe-box] li[data-maybe-undo]").length,
+      wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }));
+    report(`${tag}: Card view's ✕ draws the spent tile in the card's place, nothing wider than the page`, tileSlot.slots === 1 && !tileSlot.wide, JSON.stringify(tileSlot));
+    await shot("tile");
   } finally {
     await context.close();
   }
