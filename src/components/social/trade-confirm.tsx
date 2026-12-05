@@ -140,7 +140,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
   const { target, preview, phase } = sheet;
   const busy = phase === "busy";
   const foot = (
-    <div className="relative flex flex-col gap-[10px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
+    <div className="flex flex-col gap-[10px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
       <p className="m-0 text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{t.foot}</p>
       {phase === "failed" ? (
         <div role="alert" data-testid="trade-confirm-failed" className="rounded-[8px] border border-solid border-[color:var(--danger)] px-[12px] py-[8px] text-[12.5px] leading-[1.45] text-[color:var(--fg)]">
