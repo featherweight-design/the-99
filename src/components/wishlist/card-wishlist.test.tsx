@@ -206,15 +206,18 @@ describe("writes run in press order", () => {
     expect(screen.getByTestId("want-stepper")).toBeInTheDocument();
   });
 
-  it("a step pressed while Remove is out runs after it, and a failed step goes back to what the server last said", async () => {
-    let answerRemove: (v: unknown) => void = () => {};
-    remove.mockReturnValue(new Promise((r) => { answerRemove = r; }));
-    set.mockResolvedValue({ ok: false, reason: "invalid" });
-    mount(2);
-    fireEvent.click(screen.getByRole("button", { name: c.remove }));
-    await act(async () => { answerRemove({ ok: true, removed: true }); });
-    expect(await screen.findByRole("button", { name: c.add })).toBeInTheDocument();
-    expect(set).not.toHaveBeenCalled();
+  it("a refused step goes back to what the last saved step said, not to the first render", async () => {
+    let answerFirst: (v: unknown) => void = () => {};
+    set.mockReturnValueOnce(new Promise((r) => { answerFirst = r; }));
+    set.mockResolvedValueOnce({ ok: false, reason: "invalid" });
+    mount(2, 1);
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
+    expect(set).toHaveBeenCalledTimes(1);
+    await act(async () => { answerFirst(wanted(3, 1)); });
+    expect(await screen.findByRole("alert")).toHaveTextContent(c.failedSet);
+    expect(set).toHaveBeenNthCalledWith(2, CARD, 4);
+    expect(screen.getByTestId("want-stepper")).toHaveTextContent("3");
   });
 });
 

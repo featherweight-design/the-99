@@ -100,8 +100,12 @@ export function CardWishlist({
   }
 
   // A snapshot the server just drew (adopted, or held and applied) is what a refused write falls back to.
+  // Each snapshot is applied once, so a write that answered after it (and so knows better) is not undone when busy ends.
+  const appliedSnap = useRef<typeof snap | null>(null);
   useEffect(() => {
-    if (!busy) confirmed.current = { ...confirmed.current, want: snap.want, have: snap.owned };
+    if (busy || appliedSnap.current === snap) return;
+    appliedSnap.current = snap;
+    confirmed.current = { ...confirmed.current, want: snap.want, have: snap.owned };
   }, [snap, busy]);
 
   // When the line goes (Remove, or a write answering that the collection now holds the want) while the stepper held focus, the
