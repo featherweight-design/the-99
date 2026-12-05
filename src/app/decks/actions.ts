@@ -264,6 +264,11 @@ export async function createDeck(
             typeLine: c.typeLine, oracleText: c.oracleText, keywords: c.keywords,
             layout: c.layout, manaCost: c.manaCost,
           })),
+        // Before the asked spread, so a Help me choose own-only answer still wins. A guided build's start fill places only spare copies (a copy another deck holds is never this deck's):
+        // Only cards I own fails closed to the sleeveable pool, Buy some and Budget skip the committed cards and leave them to the run as buys.
+        ...(build === "guided" && guided !== null
+          ? guided.poolMode === "owned" ? { pool: "sleeveable" as const, failClosed: true } : { spareOnly: true }
+          : {}),
         ...(asked === null ? {} : {
           answers: {
             budgetCents: answerColumns.answerBudgetCents ?? null, bracket: asked.bracket,

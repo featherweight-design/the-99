@@ -78,7 +78,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   // "Before" is the free fill as placed; a pick below it is not offered, as Upgrade's.
   const bracketBefore = await bracketOf(list, []);
   if (bracketBefore !== null && bracket < bracketBefore) return { ok: false, reason: "notOffered" };
-  const { deck: made, pool } = await loadGuidedPool(userId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env));
+  const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env));
   // A pool-less run would pay for calls that can only come back empty.
   if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
 
