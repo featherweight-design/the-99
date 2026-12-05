@@ -54,7 +54,7 @@ const env = {} as NodeJS.ProcessEnv;
 /** Tags are stored with an oracle uuid id; anything else is not a tag. */
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const picks: GuidedPicks = { strategyKey: "s1", bracket: 3, poolMode: "owned", budgetCents: null, kept: ["k1", "nope"] };
-const deck = { deckName: "Atraxa", commanderIds: ["c"], lines: [{ oracleId: "c", name: "C", isCommander: true, quantity: 1 }, { oracleId: "k1", name: "K1", isCommander: false, quantity: 1 }] };
+const deck = { deckName: "Atraxa", commanderIds: ["c"], lines: [{ oracleId: "c", name: "C", isCommander: true, quantity: 1, typeLine: "Legendary Creature — Angel", keywords: [] }, { oracleId: "k1", name: "K1", isCommander: false, quantity: 1, typeLine: "Artifact", keywords: [] }] };
 const pairs = (n: number) => Array.from({ length: n }, (_, i) => ({ cutId: `c${i}`, cut: "c", addId: `a${i}`, add: "a", addCents: 1, reason: "r", cutReason: null, position: i }));
 const report = (over: Record<string, unknown>) => ({ failed: null, pairs: pairs(12), drops: [], buyTotalCents: 12, calls: 1, charge: { outcome: "spent" }, ...over });
 
