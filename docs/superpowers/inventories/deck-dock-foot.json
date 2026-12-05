@@ -1,0 +1,22 @@
+{
+  "feature": "Deck page, the Add a card dock at the page foot (#3739)",
+  "clearAbout": true,
+  "note": "Needs GA_DECK: a deck of the signed-in account (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id; delete it by hand after). The behavior is proved by scripts/probe-deck-dock-foot.mjs.",
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "deck-foot",
+      "label": "Deck list scrolled to the very bottom: the dock rests above the legal line, no gap",
+      "view": "src/components/decks/builder-shell.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
+        { "scroll": 900, "settle": 600 },
+        { "scroll": 1300, "settle": 600 },
+        { "scroll": 99999, "settle": 900 }
+      ]
+    }
+  ]
+}

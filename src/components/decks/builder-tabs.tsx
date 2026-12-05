@@ -108,10 +108,12 @@ function Tab({
 const HIDE_SLACK_PX = 6;
 /** Within this many px of the top the phone bar is always shown. */
 const ALWAYS_SHOWN_PX = 120;
+/** Within this many px of the page's foot the bar is always shown, so it never covers what follows it. */
+const FOOT_SHOWN_PX = 8;
 
 /**
  * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
- * (or at the top). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
+ * (or at the top, or within FOOT_SHOWN_PX of the page's foot, where hiding it would cover the legal line). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
  */
 export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
@@ -120,7 +122,10 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     const onScroll = () => {
       const y = window.scrollY;
       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
-      if (y < ALWAYS_SHOWN_PX || bar.current?.contains(document.activeElement)) setHidden(false);
+      // At the page's foot the bar stays in its own slot: a hidden bar keeps its box (a transform moves only the paint),
+      // so it left that slot empty and drew over the legal line that follows it (#3739).
+      const atFoot = y + window.innerHeight >= document.documentElement.scrollHeight - FOOT_SHOWN_PX;
+      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) setHidden(false);
       else if (y > last + HIDE_SLACK_PX) setHidden(true);
       else if (y < last - HIDE_SLACK_PX) setHidden(false);
       else return;
