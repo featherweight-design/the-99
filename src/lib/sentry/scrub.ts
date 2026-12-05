@@ -2,7 +2,7 @@
 // cookies, no headers, no request body (a webhook's body and signature included), no query string,
 // no exception message beyond a closed list of exact framework strings (`KEPT_EXCEPTION_MESSAGES`) and, for the rest, its skeleton
 // in a closed vocabulary of error words (`message-skeleton.ts`). A client error's message is the original and can carry a card
-// name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports nothing from the app, so every runtime and the tests load it.
+// name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports only this folder's own pure modules (the route patterns and the span scrubber), so every runtime and the tests load it.
 import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
 import { messageSkeleton } from "./message-skeleton";
 import { reduceUrls, scrubUrlish } from "./span-scrub";
@@ -76,7 +76,7 @@ export function scrubUrlField(value: unknown): string {
 
 /** A frame's file: the app's own page (an inline script's document) reduced to its pattern; a `/_next/` bundle kept, since a source map needs its name. */
 function scrubFrameFile(value: string): string {
-  return value.includes("/_next/") ? scrubUrl(value) : /^(?:https?:\/\/|\/)/i.test(value) ? scrubUrlish(value) : scrubUrl(value);
+  return /^(?:https?:\/\/[^/]*)?\/_next\//i.test(value) ? scrubUrl(value) : /^(?:https?:\/\/|\/)/i.test(value) ? scrubUrlish(value) : scrubUrl(value);
 }
 
 /** Any string that may hold a path or URL (a context's or a tag's value, a transaction name): every path in it reduced, any email or Clerk id replaced. */
@@ -109,6 +109,7 @@ function scrubStacktrace<T extends { frames?: { filename?: string; abs_path?: st
   if (!trace?.frames) return trace;
   const frames = trace.frames.map((f) => ({
     ...f,
+    vars: undefined, // local variables hold whatever the code held: never sent
     ...(f.filename && { filename: scrubFrameFile(f.filename) }),
     ...(f.abs_path && { abs_path: scrubFrameFile(f.abs_path) }),
   }));
@@ -123,6 +124,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   delete next.message;
   delete next.logentry;
   delete next.modules;
+  delete (next as { culprit?: string }).culprit; // a path-and-function label Sentry derives; the stack and route tag say the same
   if (typeof next.transaction === "string") next.transaction = scrubText(next.transaction) as string;
   if (next.request) {
     // Method and the path only: no data, cookies, headers, query string or env.
@@ -139,7 +141,12 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (next.exception?.values) {
     next.exception = {
       ...next.exception,
-      values: next.exception.values.map((v) => ({ ...v, value: scrubExceptionValue(v.value), stacktrace: scrubStacktrace(v.stacktrace) })),
+      values: next.exception.values.map((v) => ({
+        ...v,
+        value: scrubExceptionValue(v.value),
+        stacktrace: scrubStacktrace(v.stacktrace),
+        ...(v.mechanism && { mechanism: scrubTree(v.mechanism) as typeof v.mechanism }),
+      })),
     };
   }
   if (next.threads?.values) {
