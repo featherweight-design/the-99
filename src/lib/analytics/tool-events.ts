@@ -11,8 +11,8 @@ import type { ToolId } from "../discovery/tools";
 export const FIND_A_DECK_FROM = ["tile_button", "row_strip", "row_button", "card_door", "ask", "quick_chip"] as const;
 export type FindADeckFrom = (typeof FIND_A_DECK_FROM)[number];
 
-/** Where the Where credits work sheet was opened from: Home's welcome strip (alone, or as the search panel's foot), or the /credits Welcome cell. */
-export const WELCOME_WHERE_FROM = ["home_strip", "panel_foot", "credits_cell"] as const;
+/** Where the one credits modal (Where credits work) was opened from: Home's welcome strip (alone, or as the search panel's foot), the /credits Welcome cell, or a credit line's `What uses credits?`. */
+export const WELCOME_WHERE_FROM = ["home_strip", "panel_foot", "credits_cell", "credit_line"] as const;
 export type WelcomeWhereFrom = (typeof WELCOME_WHERE_FROM)[number];
 
 /** How many rows a Show all sheet opened on, or a Clear all cleared: a bucket, never the count. */

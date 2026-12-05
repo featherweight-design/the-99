@@ -141,12 +141,11 @@ async function firstRun(browser, w, email) {
     check(text.includes("15 welcome credits to try the tools, until"), `${w.name} first-run: the held line`, text.slice(0, 80));
     const dialog = await openSheetFrom(page, strip);
     check((await dialog.getAttribute("aria-labelledby")) !== null && (await dialog.textContent()).includes("Where credits work"), `${w.name} first-run: Where they work opens the sheet`, "dialog");
-    check(await dialog.locator("[data-welcome-line=lock]").count() === 1, `${w.name} first-run: the lock line once`, `${await dialog.locator("[data-welcome-line]").count()} line(s)`);
-    check(await dialog.locator("[data-welcome-try]").count() === 0, `${w.name} first-run: no Try it`, `${await dialog.locator("[data-welcome-try]").count()}`);
-    check(await dialog.locator("[data-welcome-teaser]").count() === 1, `${w.name} first-run: the teaser at the foot`, "teaser");
-    check(await dialog.locator("[data-welcome-row]").count() === 8, `${w.name} first-run: six rows and the two free ones`, `${await dialog.locator("[data-welcome-row]").count()}`);
-    check(await dialog.locator("[data-welcome-free]").count() === 1 && (await dialog.locator("[data-welcome-free]").textContent()) === "No credit needed", `${w.name} first-run: the free line once, before the teaser`, "free line");
-    check(await dialog.locator("[data-welcome-row=consider], [data-welcome-row=find-a-deck]").count() === 2, `${w.name} first-run: Consider and Find a deck rows`, "free rows");
+    check(await dialog.locator("[data-credits-line=lock]").count() === 1, `${w.name} first-run: the lock line once`, `${await dialog.locator("[data-credits-line]").count()} line(s)`);
+    check(await dialog.locator("[data-credits-try]").count() === 0, `${w.name} first-run: no Try it before a collection`, `${await dialog.locator("[data-credits-try]").count()}`);
+    check(await dialog.locator("[data-credits-more] a[href='/credits']").count() === 1, `${w.name} first-run: Get more credits at the foot`, "foot");
+    check(await dialog.locator("[data-credits-free]").count() === 1, `${w.name} first-run: the Free, always group once`, "free group");
+    check((await dialog.textContent()).includes("See packs and the monthly plan") === false, `${w.name} first-run: the old teaser is gone`, "no teaser");
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached", timeout: 5_000 });
     check(true, `${w.name} first-run: Escape closes the sheet`, "closed");
@@ -165,11 +164,11 @@ async function dashboard(browser, w, email) {
     const box = await strip.boundingBox();
     check(Boolean(greeting && box && box.y > greeting.y), `${w.name} dashboard: the strip sits under the page head`, `${Math.round(box?.y ?? -1)} > ${Math.round(greeting?.y ?? -1)}`);
     const dialog = await openSheetFrom(page, strip);
-    const first = await dialog.locator("[data-welcome-row]").first().getAttribute("data-welcome-row");
+    const first = await dialog.locator("[data-credits-try]").first().getAttribute("data-credits-try");
     check(first === "help-me-choose", `${w.name} dashboard, no deck: Help me choose leads`, String(first));
-    check(await dialog.locator("[data-welcome-try=help-me-choose]").count() === 1, `${w.name} dashboard, no deck: Help me choose has Try it`, "try");
-    check((await dialog.locator("[data-welcome-try=upgrade]").getAttribute("href")) === "/decks/precons", `${w.name} dashboard, no deck: Upgrade this precon has Try it to the precon list`, "upgrade");
-    check(await dialog.locator("[data-welcome-line=reason]").count() === 1, `${w.name} dashboard, no deck: the reason line once`, "reason");
+    check(await dialog.locator("[data-credits-try=help-me-choose]").count() === 1, `${w.name} dashboard, no deck: Help me choose has Try it`, "try");
+    check((await dialog.locator("[data-credits-try=upgrade]").getAttribute("href")) === "/decks/precons", `${w.name} dashboard, no deck: Upgrade this precon has Try it to the precon list`, "upgrade");
+    check(await dialog.locator("[data-credits-line=reason]").count() === 1, `${w.name} dashboard, no deck: the reason line once`, "reason");
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached", timeout: 5_000 });
     // The dialog pushed a history entry to close on Back, and steps back over it as it closes: let that land first.
@@ -186,7 +185,7 @@ async function dashboard(browser, w, email) {
     const line = (await cell.locator("[data-welcome-expires]").textContent()) ?? "";
     check(/^expire [A-Z][a-z]{2} \d{1,2}$/.test(line), `${w.name} /credits: the Welcome cell names the date`, line);
     const fromCell = await openSheetFrom(page, cell);
-    check(await fromCell.locator("[data-welcome-teaser]").count() === 0, `${w.name} /credits: the sheet has no teaser`, "no teaser");
+    check(await fromCell.locator("[data-credits-more]").count() === 0, `${w.name} /credits: the modal has no Get more credits foot`, "no foot");
     await page.keyboard.press("Escape");
     await fromCell.waitFor({ state: "detached", timeout: 5_000 });
     await page.waitForTimeout(800);
@@ -220,13 +219,13 @@ async function withDeck(browser, w, email, deckId) {
     await signIn(page, email);
     const strip = await homeStrip(page, w, "with a deck");
     const dialog = await openSheetFrom(page, strip);
-    const tries = await dialog.locator("[data-welcome-try]").evaluateAll((els) => els.map((e) => e.getAttribute("data-welcome-try")));
+    const tries = await dialog.locator("[data-credits-try]").evaluateAll((els) => els.map((e) => e.getAttribute("data-credits-try")));
     check(["overview", "find-a-deck-read", "consider", "find-a-deck"].every((id) => tries.includes(id)), `${w.name} with a deck: Try it on Overview, Which deck needs it most?, Consider and Find a deck`, tries.join(","));
-    const hrefOf = (id) => dialog.locator(`[data-welcome-try=${id}]`).getAttribute("href");
+    const hrefOf = (id) => dialog.locator(`[data-credits-try=${id}]`).getAttribute("href");
     check((await hrefOf("overview")) === `/decks/${deckId}?tab=analysis`, `${w.name} with a deck: Overview opens the deck's Analysis tab`, String(await hrefOf("overview")));
     check((await hrefOf("find-a-deck")) === "/collection?avail=free", `${w.name} with a deck: Find a deck opens the Free cards`, String(await hrefOf("find-a-deck")));
     for (const [id, want] of [["find-a-deck-read", /\/collection\?avail=free/], ["consider", new RegExp(`/decks/${deckId}`)]]) {
-      await dialog.locator(`[data-welcome-try=${id}]`).click();
+      await dialog.locator(`[data-credits-try=${id}]`).click();
       await page.waitForURL(want, { timeout: 30_000 });
       check(true, `${w.name} with a deck: pressing Try it on ${id} navigates`, page.url().replace(BASE, ""));
       await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });

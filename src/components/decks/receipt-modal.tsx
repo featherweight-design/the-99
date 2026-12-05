@@ -138,6 +138,7 @@ export function ModalChrome({
   stand = false,
   back,
   initialFocusRef,
+  returnFocusRef,
   children,
 }: {
   mark?: React.ReactNode;
@@ -149,6 +150,8 @@ export function ModalChrome({
    * typing passes its field.
    */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Where focus returns on close, when the opener may be gone or is not the last focused control (as `SocialModal`'s). Unset, the opener. */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   /** The dialog's name while `title` is empty (a sheet whose title waits on its reads): read, never drawn. */
   pendingName?: string;
   /** The eyebrow header's title when it names another reader (a `PersonText`): drawn in place of `title`, which is then empty. */
@@ -223,7 +226,7 @@ export function ModalChrome({
   const registerSheet = detail?.registerSheet;
   const openOracleId = detail?.openOracleId ?? null;
   const revealing = detail?.revealing ?? false;
-  useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef });
+  useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef, returnFocusRef });
   const inertRef = useInertWhileOpen(true);
   // The phone sheet's handle and its head drag it down to dismiss. A drag never closes what the ✕ would not: a held
   // sheet (an action in flight) snaps back.

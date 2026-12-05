@@ -51,7 +51,10 @@ export function lotFacts(state: WelcomeState, now: Date, free: number): WelcomeF
 }
 
 /** One of the rows, drawn as name, where and cost; `tryHref` is the shipped resolver's landing, or null. */
-export type SheetRow = { id: WrittenRow["id"] | (typeof welcomeFreeCopy.rows)[number]["id"]; name: string; where: string; short: string; cost: string; tryHref: string | null; tour?: string; tourCost?: string };
+export type SheetRow = { id: WrittenRow["id"]; name: string; where: string; short: string; cost: string; tryHref: string | null; tour?: string; tourCost?: string };
+
+/** One of the free tools: its name, where it lives and, with a landing, where its where line goes. No cost: the group says free. */
+export type FreeRow = { id: (typeof welcomeFreeCopy.rows)[number]["id"]; name: string; where: string; tryHref: string | null };
 
 /**
  * The sheet's list, by the reader's deck state (README R2, "Try it"):
@@ -64,9 +67,8 @@ export type WelcomeSheet = {
   lead: SheetRow[];
   line: { kind: "lock" | "reason"; text: string } | null;
   rows: SheetRow[];
-  /** The tools that cost no credit, drawn under the spenders after `freeLine`. Never in the first-run tour's list. */
-  freeLine: string;
-  free: SheetRow[];
+  /** The tools that cost no credit, drawn under the spenders in the `Free, always` group. Never in the first-run tour's list. */
+  free: FreeRow[];
 };
 
 /** The tool each row's Try it opens. Overview and Which deck needs it most? have no landing of their own. */
@@ -100,12 +102,11 @@ export function welcomeSheet(input: {
   firstDeckId?: string | null;
 }): WelcomeSheet | null {
   if (!input.written || input.written.length === 0) return null;
-  const free = (live: boolean): SheetRow[] =>
+  const free = (live: boolean): FreeRow[] =>
     welcomeFreeCopy.rows.map((r) => ({
       ...r,
       tryHref: !live ? null : r.id === "find-a-deck" ? FIND_A_DECK_HREF : deckLanding(r.id, input.firstDeckId ?? null),
     }));
-  const freeLine = welcomeFreeCopy.line;
   const states = new Map(input.groups.flatMap((g) => g.cards).map((c) => [c.id, c.state]));
   const row = (r: WrittenRow, live: boolean): SheetRow => {
     const tool = ROW_TOOL[r.id];
@@ -125,16 +126,16 @@ export function welcomeSheet(input: {
     return { id: r.id, name: r.name, where: r.where, short: r.short, cost: r.cost, tryHref, tour: r.tour, tourCost: r.tourCost };
   };
   if (input.cards === 0) {
-    return { shape: "locked", lead: [], line: { kind: "lock", text: refreshCopy.firstRun.step2Locked }, rows: input.written.map((r) => row(r, false)), freeLine, free: free(false) };
+    return { shape: "locked", lead: [], line: { kind: "lock", text: refreshCopy.firstRun.step2Locked }, rows: input.written.map((r) => row(r, false)), free: free(false) };
   }
   if (input.decks === 0) {
     // Upgrade this precon needs no deck of the reader's: a precon is the deck. It leads with Help me choose, over the line.
     const noDeckNeeded = (r: WrittenRow) => r.id === "help-me-choose" || r.id === "upgrade";
     const lead = input.written.filter(noDeckNeeded).map((r) => row(r, true));
     const rows = input.written.filter((r) => !noDeckNeeded(r)).map((r) => row(r, false));
-    return { shape: "noDeck", lead, line: rows.length > 0 ? { kind: "reason", text: showcaseCopy.needsADeck } : null, rows, freeLine, free: free(false) };
+    return { shape: "noDeck", lead, line: rows.length > 0 ? { kind: "reason", text: showcaseCopy.needsADeck } : null, rows, free: free(false) };
   }
-  return { shape: "decks", lead: [], line: null, rows: input.written.map((r) => row(r, true)), freeLine, free: free(true) };
+  return { shape: "decks", lead: [], line: null, rows: input.written.map((r) => row(r, true)), free: free(true) };
 }
 
 /**

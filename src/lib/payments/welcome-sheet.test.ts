@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showcaseCopy, writtenForYouCopy, welcomeFreeCopy } from "../copy/discovery";
+import { showcaseCopy, writtenForYouCopy } from "../copy/discovery";
 import { refreshCopy } from "../copy/refresh";
 import type { ShowcaseGroup } from "../discovery/showcase";
 import { daysUntil, expiringAt, lotFacts, stripFacts, tourCreditsFor, welcomeSheet } from "./welcome-sheet";
@@ -57,13 +57,12 @@ describe("welcomeSheet", () => {
     ]);
   });
 
-  it("the free block: Consider and Find a deck, with Try it only once a deck exists", () => {
+  it("the free block: Consider, Mana Balance and Find a deck, with a landing only once a deck exists", () => {
     const withDeck = welcomeSheet({ written: rows, cards: 12, decks: 2, groups: groups("d1"), firstDeckId: "d1" })!;
-    expect(withDeck.freeLine).toBe(welcomeFreeCopy.line);
-    expect(withDeck.free.map((r) => [r.id, r.short, r.tryHref])).toEqual([
-      ["consider", "free", "/decks/d1?tab=consider"],
-      ["mana-balance", "free", "/decks/d1?tab=tuning"],
-      ["find-a-deck", "free", "/collection?avail=free"],
+    expect(withDeck.free.map((r) => [r.id, r.tryHref])).toEqual([
+      ["consider", "/decks/d1?tab=consider"],
+      ["mana-balance", "/decks/d1?tab=tuning"],
+      ["find-a-deck", "/collection?avail=free"],
     ]);
     for (const [cards, decks] of [[0, 0], [12, 0]]) {
       const s = welcomeSheet({ written: rows, cards, decks, groups: groups(null) })!;

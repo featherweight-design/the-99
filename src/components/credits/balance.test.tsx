@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { creditsCopy } from "../../lib/copy/credits";
 import { creditsPageCopy } from "../../lib/copy/credits-page";
 import { writtenForYouCopy } from "../../lib/copy/discovery";
 import { stripDay, welcomeCreditsCopy } from "../../lib/copy/welcome-credits";
 import { buildCreditsModel } from "../../lib/payments/page-model";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
 import { Balance } from "./balance";
+import { CreditUsesContext, type CreditUses } from "./credit-uses-context";
 
 const NOW = new Date("2026-10-21T12:00:00Z");
 const AT = new Date("2026-11-20T18:00:00Z");
@@ -27,16 +29,17 @@ const sheet = welcomeSheet({ written: writtenForYouCopy.rows, cards: 12, decks: 
 const cell = () => document.querySelector('[data-cell="welcome"]') as HTMLElement;
 
 describe("the Welcome cell's line", () => {
-  it("says when the lot expires, in the reader's own day, then Where they work on its own line", () => {
-    render(<main><Balance total={10} cells={cells(AT)} freeLimit={1} nextAtMs={null} welcome={{ facts, sheet }} /></main>);
+  it("says when the lot expires, in the reader's own day, then Where they work on its own line", async () => {
+    const uses: CreditUses = { suggestedTwo: false, upgradeUnits: null, lot: facts, standing: null, payments: true, sheet };
+    render(<CreditUsesContext.Provider value={async () => uses}><main><Balance total={10} cells={cells(AT)} freeLimit={1} nextAtMs={null} welcome={{ facts, sheet }} /></main></CreditUsesContext.Provider>);
     const line = cell().querySelector("[data-welcome-expires]")!;
     expect(line.textContent).toBe(`expire ${stripDay(AT)}`);
     expect(line.getAttribute("data-welcome-expires")).toBe("held");
     expect(cell().querySelector("br")).not.toBeNull();
     fireEvent.click(within(cell()).getByRole("button", { name: welcomeCreditsCopy.strip.where }));
-    const dialog = screen.getByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
-    // Opened from /credits, the teaser is absent: the reader is already there.
-    expect(within(dialog).queryByRole("link", { name: /See packs/ })).toBeNull();
+    const dialog = await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
+    // Opened from /credits, Get more credits is absent: the reader is already there.
+    expect(within(dialog).queryByRole("link", { name: new RegExp(creditsCopy.getMore) })).toBeNull();
   });
 
   it("within three days it reads the expiring form in --warning", () => {
