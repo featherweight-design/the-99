@@ -798,8 +798,10 @@ function AddMode({
                       // A pick that remounts the chip (a line dropping to one copy, a fold into its twin) would leave
                       // focus on the page: it goes to the Foil chip of the line the copies ended on.
                       // Focus follows the copies: onto the line they joined, or the new line a split made right under this one.
-                      const split = count !== undefined && count < l.quantity && r.lines.some((x) => x.id === `${l.id}~${f}`);
-                      chipFocus.current = { id: r.merged?.id ?? (split ? `${l.id}~${f}` : l.id), finish: f };
+                      const movedId = count !== undefined && count < l.quantity ? r.lines.find((x) => x.id.startsWith(`${l.id}~${f}`) && !linesRef.current.some((o) => o.id === x.id))?.id : undefined;
+                      // Only a pick that changed the list arms the request (a full twin changes nothing), and only a
+                      // special finish has a chip to land on (switching back to nonfoil leaves focus where it was).
+                      if (f !== "nonfoil" && r.lines !== linesRef.current) chipFocus.current = { id: r.merged?.id ?? movedId ?? l.id, finish: f };
                       writeLines(r.lines);
                       if (r.merged) finish(r, l.id, l.name);
                     }}

@@ -213,4 +213,15 @@ describe("splitting a line's finish (scan finish F3)", () => {
     expect(choosePrinting(lines, "a", withFoil).lines.find((l) => l.id === "a")?.finish).toBe("foil");
     expect(choosePrinting(lines, "a", noFoil).lines.find((l) => l.id === "a")?.finish).toBe("nonfoil");
   });
+  it("keeps split ids unique and never splits onto nonfoil", () => {
+    const split = setFinish(three(), "a", "foil", undefined, 1).lines;
+    // A re-chosen printing leaves the earlier split line holding another holding under the id a new split would take.
+    const other = choice({ setCode: "m21", collectorNumber: "5" });
+    const moved = split.map((l) => (l.id === "a~foil" ? { ...l, printing: other } : l));
+    const again = setFinish(moved, "a", "foil", undefined, 1).lines;
+    expect(new Set(again.map((l) => l.id)).size).toBe(again.length);
+    // A count under the line's copies on a switch to nonfoil is not a split: the whole line takes it and folds.
+    const back = setFinish(setQuantity(split, "a~foil", 3), "a~foil", "nonfoil", undefined, 1);
+    expect(back.lines.map((l) => [l.id, l.finish, l.quantity])).toEqual([["a", "nonfoil", 5], ["z", "nonfoil", 1]]);
+  });
 });

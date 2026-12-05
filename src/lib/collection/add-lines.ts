@@ -116,8 +116,11 @@ export function swapScannedCard(lines: AddLineState[], id: string, oracleId: str
  */
 export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY, count?: number): { lines: L[]; merged: L | null } {
   const line = lines.find((l) => l.id === id);
-  if (line && count !== undefined && count >= 1 && count < line.quantity && line.printing?.finishes.includes(finish) && line.finish !== finish) {
-    const moved = { ...line, id: `${line.id}~${finish}`, finish, quantity: count } as L;
+  if (line && count !== undefined && count >= 1 && count < line.quantity && line.printing?.finishes.includes(finish) && line.finish !== finish && finish !== "nonfoil") {
+    // A re-chosen printing can leave an earlier split line holding this id with another holding: keep ids unique.
+    let movedId = `${line.id}~${finish}`;
+    while (lines.some((l) => l.id === movedId)) movedId += "~";
+    const moved = { ...line, id: movedId, finish, quantity: count } as L;
     delete moved.scan;
     const key = holdingKeyOf(moved);
     const twin = lines.find((l) => l.id !== id && holdingKeyOf(l) === key);
