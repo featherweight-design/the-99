@@ -70,7 +70,7 @@ async function signIn(page) {
 }
 
 const { loadOpenPrecon } = await import("../src/lib/precons/open-read.ts");
-const { renderedPreconList } = await import("../src/lib/precons/overview-rule.ts");
+const { linesFingerprint } = await import("../src/lib/public/precon-overview.ts");
 const { synopsisPreconContractVersion } = await import("../src/lib/synopsis/limits.ts");
 
 // A precon with a Collector's Edition twin whose two commanders both carry a crop. Each edition is checked against its own
@@ -91,11 +91,20 @@ const content = { verdicts: ["overview", "primer", "keyCards", "weaknesses"].map
 const contract = synopsisPreconContractVersion();
 await sql`delete from precon_synopses where precon_file = ${pick.file} and contract_version = ${contract} and role_basis = 'labels'`;
 
+// The fingerprint the public (landing) read computes from the raw lines; the signed-in page computes the same.
+const fpLines = (await sql`select oracle_id, quantity, is_commander from precon_cards where file_name = ${pick.file} order by position`)
+  .map((l) => ({ oracleId: l.oracle_id, quantity: l.quantity, isCommander: l.is_commander }));
+const fingerprint = linesFingerprint(fpLines);
+
 await clerkSetup();
 const browser = await chromium.launch();
+// The signed-out landing draws only with the app-wide PUBLIC_LANDING_ENABLED row on; local-dev has none. The probe adds its own
+// marker row (updated_by) when absent and removes only that one.
+const hadLanding = (await sql`select 1 from flag_overrides where switch = 'PUBLIC_LANDING_ENABLED' and scope = 'app'`).length > 0;
 try {
+  if (!hadLanding) await sql`insert into flag_overrides (switch, scope, value, updated_by) values ('PUBLIC_LANDING_ENABLED', 'app', 'on', 'probe-synopsis-heads')`;
   await sql`insert into precon_synopses (precon_file, contract_version, role_basis, list_fingerprint, input_hash, model, content, current)
-    values (${pick.file}, ${contract}, 'labels', ${renderedPreconList(pick.open)}, 'probe-synopsis-heads', 'stub', ${JSON.stringify(content)}::jsonb, true)`;
+    values (${pick.file}, ${contract}, 'labels', ${fingerprint}, 'probe-synopsis-heads', 'stub', ${JSON.stringify(content)}::jsonb, true)`;
 
   for (const vp of [{ label: 1300, width: 1300, height: 900 }, { label: 390, width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.width < 768 });
@@ -134,6 +143,49 @@ try {
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/precon-${vp.label}-${edition}.png` });
       await page.keyboard.press("Escape");
     }
+    await context.close();
+  }
+
+  // ---- The landing page's precon card (public, signed out): the same head through the shared modal (H7). ----
+  for (const vp of [{ label: 1300, width: 1300, height: 900 }, { label: 390, width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: vp.width < 768 });
+    const page = await context.newPage();
+    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    const card = page.locator('[data-testid="precon-card"]').first();
+    // The landing's list of Overviews is cached for an hour (`readPreconsWithOverview`): a dev server that read it before the marker
+    // row existed stores it empty. Clear `.next/dev/cache/fetch-cache`, restart it and load no page before this probe.
+    await card.waitFor({ state: "attached", timeout: 30_000 }).catch((e) => { throw new Error(`no landing precon card (stale cached list?): ${e.message}`); });
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2500);
+    await card.click();
+    const modal = page.locator('[data-testid="receipt-modal"]');
+    await modal.waitFor({ state: "visible", timeout: 10_000 });
+    await page.waitForTimeout(500);
+    const m = await modal.evaluate((el) => {
+      const kicker = el.querySelector('[data-testid="synopsis-aside"]');
+      const band = el.querySelector("img[alt='']");
+      const kr = kicker?.getBoundingClientRect();
+      const br = band?.parentElement?.getBoundingClientRect();
+      const mr = el.getBoundingClientRect();
+      const root = document.documentElement;
+      return {
+        kickers: el.querySelectorAll('[data-testid="synopsis-aside"]').length,
+        kickerAboveBand: Boolean(kr && br && kr.bottom <= br.top + 1),
+        kickerOneLine: Boolean(kr && kr.height < 24),
+        bandHeight: br ? Math.round(br.height) : null,
+        bandLoaded: Boolean(band && band.complete && band.naturalWidth > 0),
+        noOverflow: root.scrollWidth <= root.clientWidth && mr.left >= -1 && mr.right <= root.clientWidth + 1,
+      };
+    });
+    const want = vp.label === 1300 ? 150 : 112;
+    report(`${vp.label} landing: the modal's head draws the band, ${want}px tall, loaded, kicker once above it on one line`, m.bandHeight === want && m.bandLoaded && m.kickers === 1 && m.kickerAboveBand && m.kickerOneLine, JSON.stringify(m));
+    report(`${vp.label} landing: no horizontal overflow, the modal inside the viewport`, m.noOverflow, JSON.stringify(m));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/landing-${vp.label}.png` });
+    await modal.getByRole("button", { name: /close/i }).first().click();
+    await modal.waitFor({ state: "hidden", timeout: 5000 }).then(
+      () => report(`${vp.label} landing: Close dismisses the modal`, true),
+      () => report(`${vp.label} landing: Close dismisses the modal`, false, "still visible"),
+    );
     await context.close();
   }
 
@@ -215,6 +267,8 @@ try {
     }
   }
 } finally {
+  await sql`delete from flag_overrides where switch = 'PUBLIC_LANDING_ENABLED' and scope = 'app' and updated_by = 'probe-synopsis-heads'`
+    .catch((e) => report("delete the marker flag row", false, String(e)));
   await sql`delete from precon_synopses where precon_file = ${pick.file} and contract_version = ${contract} and role_basis = 'labels' and input_hash = 'probe-synopsis-heads'`
     .catch((e) => report("delete the marker row", false, String(e)));
   await browser.close();
