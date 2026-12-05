@@ -687,7 +687,7 @@ function QuickAddRow({
   const onBoard = maybe?.holds(result.oracleId) ?? false;
   // The cell never adds: a press sends the card to the box, or takes it off when it is already there.
   const pressMaybe = useCallback(() => {
-    if (!maybe || maybe.pressing !== null) return;
+    if (!maybe) return;
     if (maybe.holds(result.oracleId)) maybe.unpark(result);
     else maybe.park(result, "search");
   }, [maybe, result]);
@@ -903,7 +903,6 @@ function QuickAddRow({
                   aria-hidden
                   className="flex items-center justify-center w-[44px] h-[44px] md:w-[36px] md:h-[36px] rounded-[7px] transition-colors"
                   style={{
-                    opacity: maybe.pressing === result.oracleId ? 0.5 : undefined,
                     color: onBoard ? "var(--accent-text)" : "var(--fg-muted)",
                     background: onBoard ? "color-mix(in oklab, var(--accent) 18%, transparent)" : "transparent",
                     // A ghost square at rest, as the handoff drew it: a bare glyph beside Add read as a decoration.

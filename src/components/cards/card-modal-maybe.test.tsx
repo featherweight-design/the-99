@@ -8,7 +8,7 @@ import { CardModalMaybe } from "./card-modal-maybe";
 afterEach(cleanup);
 
 function handle(over: Partial<NonNullable<DeckMaybeValue>> = {}): NonNullable<DeckMaybeValue> {
-  return { deckId: "d1", cards: [], spent: new Map(), pressing: null, add: vi.fn(), remove: vi.fn(), unpark: vi.fn(), restore: vi.fn(), undo: vi.fn(), park: vi.fn(), send: vi.fn(), holds: () => false, ...over };
+  return { deckId: "d1", cards: [], spent: new Map(), add: vi.fn(), remove: vi.fn(), unpark: vi.fn(), restore: vi.fn(), undo: vi.fn(), park: vi.fn(), send: vi.fn(), holds: () => false, ...over };
 }
 
 function draw(value: DeckMaybeValue) {
@@ -40,12 +40,5 @@ describe("CardModalMaybe", () => {
     expect(h.unpark).toHaveBeenCalledWith({ oracleId: "o1", name: "Sol Ring" });
     expect(h.park).not.toHaveBeenCalled();
     expect(screen.getByText(maybeCopy.onBoard)).toBeTruthy();
-  });
-
-  it("ignores a press while its own move is in flight", () => {
-    const h = handle({ pressing: "o1" });
-    draw(h);
-    fireEvent.click(screen.getByRole("button", { name: maybeCopy.sendAria("Sol Ring") }));
-    expect(h.park).not.toHaveBeenCalled();
   });
 });

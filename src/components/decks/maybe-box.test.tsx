@@ -88,6 +88,24 @@ describe("MaybeBox presses", () => {
     await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
   });
 
+  it("Undo keeps the card in its place until the revalidated cards bring it back (#3741)", async () => {
+    const { container, rerender } = draw([card(1), card(2)]);
+    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
+    await waitFor(() => expect(stub.promote).toHaveBeenCalled());
+    // The revalidate drops the card; the slot holds its place.
+    rerender(<DeckMaybeProvider deckId={DECK} cards={[card(2)]}><MaybeBox /></DeckMaybeProvider>);
+    await act(async () => { fireEvent.click(undoButton("Card 1")); });
+    await waitFor(() => expect(stub.undo).toHaveBeenCalled());
+    // The Undo answered before the cards did: no placeholder, and the card is drawn where it was, not missing.
+    await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
+    const rows = () => [...container.querySelectorAll("[data-maybe-row]")].map((r) => r.textContent ?? "");
+    expect(rows().length).toBe(2);
+    expect(rows()[0]).toContain("Card 1");
+    rerender(<DeckMaybeProvider deckId={DECK} cards={[card(1), card(2)]}><MaybeBox /></DeckMaybeProvider>);
+    expect(rows().length).toBe(2);
+    expect(rows()[0]).toContain("Card 1");
+  });
+
   it("the ✕ leaves a removed slot in the card's place, and the count drops at once", async () => {
     const { container } = draw([card(1), card(2)]);
     fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);

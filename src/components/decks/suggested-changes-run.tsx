@@ -399,7 +399,6 @@ export function SuggestedChangesRun({
           aim={ask?.bracket ?? null}
           readOnly={readOnly}
           sent={isSent(l)}
-          sendBusy={maybe?.pressing === l.cardOracleId}
           onSend={maybe && !waiting ? () => maybe.send({ oracleId: l.cardOracleId, name: l.cardName }, side) : undefined}
           onUnsend={maybe ? () => (side === "add" ? maybe.unpark({ oracleId: l.cardOracleId, name: l.cardName }) : maybe.restore({ oracleId: l.cardOracleId, name: l.cardName })) : undefined}
         />
