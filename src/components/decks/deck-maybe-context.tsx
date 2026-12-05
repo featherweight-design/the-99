@@ -70,13 +70,16 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     if (busy.current) return;
     busy.current = true;
     setPressing(card.oracleId);
+    // A press from elsewhere (search cell, details, Tuning) answers for this card now: a stale slot would draw it as spent.
+    moves.current.delete(card.oracleId);
+    clearSlot(card.oracleId);
     try {
       await run(move, "maybe.move");
     } finally {
       busy.current = false;
       setPressing(null);
     }
-  }, [run]);
+  }, [run, clearSlot]);
 
   // The box's two presses: the slot first, then the action behind it. A refusal takes the slot back.
   const spend = useCallback((card: MaybeCard, kind: MaybeSpent["kind"], move: () => Promise<MaybeActionResult>) => {

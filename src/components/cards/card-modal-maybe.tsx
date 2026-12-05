@@ -2,7 +2,7 @@
 
 // The Maybeboard press in card details (handoff Q1): the same mark and words as the quick-add cell, in the details'
 // box row. Drawn only for a card the deck does not hold, on the reader's own deck (the handle is null elsewhere).
-// Pressing sends the card with the deck receipt; pressing the lit state takes it back off, as the quick-add cell does.
+// Pressing sends the card and the lit state answers in place; pressing the lit state takes it back off, as the quick-add cell does.
 
 import { maybeCopy } from "../../lib/copy/maybe";
 import { useDeckMaybe } from "../decks/deck-maybe-handle";

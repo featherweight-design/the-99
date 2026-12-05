@@ -17,6 +17,7 @@ import { maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeUndo } from "../../lib/decks/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { DeckMaybeProvider } from "./deck-maybe-context";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { MAYBE_FOLD_KEY, MaybeBox } from "./maybe-box";
 import { DECK_VIEW_KEY } from "./group-toggle";
 
@@ -130,6 +131,19 @@ describe("MaybeBox presses", () => {
     fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.addAria("Card 1") })[0]);
     expect(await screen.findByText(maybeCopy.error.inDeck)).toBeTruthy();
     expect(container.querySelector("[data-maybe-undo]")).toBeNull();
+    expect(container.querySelector("[data-maybe-row]")).toBeTruthy();
+  });
+
+  it("a press from another surface drops the card's stale slot", async () => {
+    function Elsewhere() {
+      const h = useDeckMaybe();
+      return <button onClick={() => h?.unpark({ oracleId: "c1", name: "Card 1" })}>elsewhere</button>;
+    }
+    const { container } = render(<DeckMaybeProvider deckId={DECK} cards={[card(1)]}><MaybeBox /><Elsewhere /></DeckMaybeProvider>);
+    fireEvent.click(screen.getAllByRole("button", { name: maybeCopy.row.removeAria("Card 1") })[0]);
+    expect(container.querySelector('[data-maybe-undo="removed"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "elsewhere" }));
+    await waitFor(() => expect(container.querySelector("[data-maybe-undo]")).toBeNull());
     expect(container.querySelector("[data-maybe-row]")).toBeTruthy();
   });
 
