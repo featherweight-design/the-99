@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2400px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Scan review &#183; foil or non-foil for each copy (R4)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">R4: the Foil chip is the app's own dropdown (Sort &#9662;'s), rows are bare counts. From R2: no Undo row, no foil guess, the printing step's extra line gone. Drawn on the shipped Add cards line, phone 390 and the desktop's 480 sheet.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>The list already has a Foil chip on every line.</b> What it couldn't do is hold two copies of one card in different finishes: a second scan of the same card folds into one ×2 line, and Foil flipped both copies. Now, on a line of two or more copies, the Foil chip is the app's own dropdown (Sort's single-choice panel): <i>Foil &#9662;</i> opens <i>How many are foil?</i> with a row per count, 1 to N, so any number of copies works. Picking fewer than all moves those copies onto their own foil line right under the first. Foil lines draw the app's foil glint after the name, so the two lines read apart. To change it back, press Foil on the foil line: it rejoins the non-foil line. The scanner only recognises the card; the player says it's foil.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One copy lands non-foil.</b> As shipped: the Foil chip is off. A line holding foil or etched draws <code>FoilMark</code> (the 12px glint the collection rows draw) after its name, in the full line and the one-line row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Same finish folds.</b> A second copy in the same finish is one line ×2, as R3/R4 draw it today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Foil &#9662;: how many are foil?</b> On a line of ×2 or more, the unlit Foil chip is the app's dropdown trigger, the same single-choice <code>FilterPanel</code> as Sort &#9662;: a chip with &#9662; that opens a popover on desktop (180 wide, 28px trigger) and a bottom sheet titled <i>How many are foil?</i> on a phone. The rows are bare counts, 1 to N. Picking applies at once: N changes the line whole; fewer moves that many to a foil line directly under it, or into the foil line already on the list. A ×1 line keeps the plain toggle chip, and a lit chip turns the line off, as shipped. Every line, scanned or searched.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No guessing foil.</b> The scanner recognises the card only, foil or not, and every copy lands non-foil. The player says which are foil (F3).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No foil printing: the chip stays, inert.</b> The shipped chip at 50% with <i>no foil printing</i> as its title and in its name. A foil-only printing (a Secret Lair, say) is the reverse: the chip is lit and locked, and the line draws the glint.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Edit any time before Save.</b> Every line's chip stays live, and the one-line rows (Normal's printing step open on another line) keep the glint so the copies still read apart. A re-chosen printing keeps the line's finish when the new printing has it (today it falls back to non-foil).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Changing back is the same chip.</b> No Undo row: Foil pressed on the foil line turns it off, and it rejoins the non-foil line (the shipped fold). A ×1 line toggles.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">F8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The printing step says less.</b> <i>Foil and how many come next, once it&#8217;s chosen.</i> is gone from a line still choosing its printing; Foil and the stepper simply appear once it's picked.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy strings</h2>
+<p style="margin:0;font:500 13px 'IBM Plex Mono',monospace;color:#959AAD">howManyFoil(finish)</p><p style="margin:0 0 8px;font-size:14.5px;color:#E6E8F0">How many are {finish}?</p>
+<p style="margin:0;font:500 13px 'IBM Plex Mono',monospace;color:#959AAD">options</p><p style="margin:0 0 8px;font-size:14.5px;color:#E6E8F0">1 · 2 · 3 … N (bare counts, no copy)</p>
+<p style="margin:0;font:500 13px 'IBM Plex Mono',monospace;color:#959AAD">afterPrinting (removed)</p><p style="margin:0 0 8px;font-size:14.5px;color:#E6E8F0">Foil and how many come next, once it’s chosen.</p>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>setFinish(lines, id, finish, cap, count?)</code> in <code>add-lines.ts</code>: a <code>count</code> under the line's quantity moves that many to a new line (id <code>{id}~{finish}</code>) right after it, or into the twin holding; no count, or all of them, is the shipped whole-line change and fold. <code>edit-lines.ts</code>'s call is unchanged.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>choosePrinting</code> keeps <code>finish</code> when the new printing lists it (F6).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><code>AddLine</code>: <code>onFinish(finish, count?)</code>. The dropdown is <code>FilterPanel</code> with <code>selectionMode="single"</code>, <code>showCounts={false}</code>, <code>searchable={false}</code> and copy built on Sort's block (<code>finishCountCopy</code>). It renders in place rather than through <code>portalSheet</code>: the Add cards sheet is itself prepended to <code>&lt;main&gt;</code> at z-50, so a portalled phone sheet would sit under it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Copy under <code>collectionEditCopy.add</code>, through /copy-review; <code>afterPrinting</code> retires. The proposal is <code>scratch-gen/proposal.diff</code> on main 88e8ab4; frames are the app's own <code>AddLine</code> built from it, Amonkhet theme.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For Hugh</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The holdings note on the foil line</b> reads <i>you own ×1 in other printings</i> when the player holds the same printing non-foil. That is shipped wording; a later pass could say <i>you own ×1 non-foil</i>. Not changed here.</p>
+</div>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
