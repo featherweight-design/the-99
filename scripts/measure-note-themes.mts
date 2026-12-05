@@ -58,7 +58,9 @@ const SYNTHETIC: Fixture[] = [
 ];
 
 const notesFile = flag("notes-file", "");
-const fixtures: Fixture[] = notesFile ? JSON.parse(readFileSync(notesFile, "utf8")) : SYNTHETIC;
+const fixtureSchema = z.array(z.object({ id: z.string().min(1), note: z.string().min(1), expected: z.array(z.string()) })).min(1)
+  .refine((xs) => new Set(xs.map((x) => x.id)).size === xs.length, "duplicate ids");
+const fixtures: Fixture[] = notesFile ? fixtureSchema.parse(JSON.parse(readFileSync(notesFile, "utf8"))) : SYNTHETIC;
 console.log(`notes: ${notesFile ? `file ${notesFile}` : "SYNTHETIC fixture (not a player's real notes)"}, ${fixtures.length}`);
 
 const SYSTEM = [
@@ -82,22 +84,25 @@ for (const f of fixtures) {
   inTok += t;
   console.log(`- ${f.id}: ~${t} input tokens, ${f.note.length} chars, expected [${f.expected.join(", ")}]`);
 }
-const projected = (inTok * 0.1 + fixtures.length * 40 * 0.5) / 1e6;
-console.log(`system prompt ~${tokens(SYSTEM)} tokens. Total input ~${inTok} tokens over ${fixtures.length} calls. Projected cost about $${projected.toFixed(5)} (reply ~40 tokens each); worst case, every call at the ceiling with both attempts, $${(fixtures.length * WORST).toFixed(5)}.`);
+const projected = costMicroUsd(MODEL, { inputTokens: inTok, outputTokens: fixtures.length * 40, cacheReadTokens: 0, cacheWriteTokens: 0 }) / 1e6;
+console.log(`system prompt ~${tokens(SYSTEM)} tokens. Total input ~${inTok} tokens over ${fixtures.length} calls. Projected cost about $${projected.toFixed(5)} (reply ~40 tokens each; reasoning bills as output, so the live figure runs higher); worst case, every call at the ceiling with both attempts, $${(fixtures.length * WORST).toFixed(5)}.`);
 if (!LIVE) process.exit(0);
 
-type Row = { id: string; lookup: string[]; model: string[]; invalid: string[] };
+type Row = { id: string; exp: string[]; lookup: string[]; model: string[]; invalid: string[] };
 const rows: Row[] = [];
 let spent = 0;
-for (const f of fixtures) {
-  if (spent + WORST >= MAX_USD) { console.log(`cap reached: spent $${spent.toFixed(5)} plus worst case $${WORST.toFixed(5)} would pass $${MAX_USD.toFixed(2)}; stopping`); break; }
+let failed = 0;
+let skipped = 0;
+for (const [i, f] of fixtures.entries()) {
+  if (spent + WORST >= MAX_USD) { skipped = fixtures.length - i; console.log(`cap reached: spent $${spent.toFixed(5)} plus worst case $${WORST.toFixed(5)} would pass $${MAX_USD.toFixed(2)}; stopping, ${skipped} note(s) not run`); break; }
   const out = await callModel({ model: MODEL, system: SYSTEM, user: buildUser(f.note), maxTokens: MAX_TOKENS, effort: "low", schema: reply, deadlineMs: 30_000 });
   const usd = out.usage ? costMicroUsd(MODEL, out.usage) / 1e6 : 0;
   spent += usd;
-  const got = out.ok ? out.value.types : [];
-  const valid = got.filter((t) => known.has(t));
-  rows.push({ id: f.id, lookup: creatureTypesNamed(f.note), model: valid, invalid: got.filter((t) => !known.has(t)) });
-  console.log(`  ${f.id}: ${out.ok ? "ok" : out.errorClass} $${usd.toFixed(5)} (total $${spent.toFixed(5)})`);
+  // A failed call is not an answer: counted and left out of the scores, never scored as "no types".
+  if (!out.ok) { failed++; console.log(`  ${f.id}: FAILED ${out.errorClass} $${usd.toFixed(5)}, left out of the scores`); continue; }
+  const got = [...new Set(out.value.types)];
+  rows.push({ id: f.id, exp: f.expected, lookup: creatureTypesNamed(f.note), model: got.filter((t) => known.has(t)), invalid: got.filter((t) => !known.has(t)) });
+  console.log(`  ${f.id}: ok $${usd.toFixed(5)} (total $${spent.toFixed(5)})`);
 }
 
 const score = (got: string[], exp: string[]) => {
@@ -105,10 +110,11 @@ const score = (got: string[], exp: string[]) => {
   return { any: exp.length === 0 ? got.length === 0 : hit > 0, recall: exp.length ? hit / exp.length : 1, precision: got.length ? hit / got.length : exp.length === 0 ? 1 : 0 };
 };
 console.log("\nid | expected | lookup | model | model invalid");
-const agg = { lookup: { any: 0, r: 0, p: 0 }, model: { any: 0, r: 0, p: 0 } };
+// "model@2" is the model's first two types: the lookup is capped at NOTE_TYPES_MAX (2), so this is the like-for-like recall.
+const agg = { lookup: { any: 0, r: 0, p: 0 }, model: { any: 0, r: 0, p: 0 }, "model@2": { any: 0, r: 0, p: 0 } };
 for (const r of rows) {
-  const exp = fixtures.find((f) => f.id === r.id)!.expected;
-  for (const [k, got] of [["lookup", r.lookup], ["model", r.model]] as const) {
+  const exp = r.exp;
+  for (const [k, got] of [["lookup", r.lookup], ["model", r.model], ["model@2", r.model.slice(0, 2)]] as const) {
     const s = score(got, exp);
     agg[k].any += s.any ? 1 : 0;
     agg[k].r += s.recall;
@@ -117,5 +123,5 @@ for (const r of rows) {
   console.log(`${r.id} | ${exp.join(",") || "none"} | ${r.lookup.join(",") || "none"} | ${r.model.join(",") || "none"} | ${r.invalid.join(",") || "none"}`);
 }
 const n = rows.length || 1;
-for (const k of ["lookup", "model"] as const) console.log(`${k}: hit rate ${agg[k].any}/${rows.length}, mean recall ${(agg[k].r / n).toFixed(2)}, mean precision ${(agg[k].p / n).toFixed(2)}`);
-console.log(`spent $${spent.toFixed(5)} of $${MAX_USD.toFixed(2)} cap over ${rows.length} calls`);
+for (const k of ["lookup", "model", "model@2"] as const) console.log(`${k}: hit rate ${agg[k].any}/${rows.length}, mean recall ${(agg[k].r / n).toFixed(2)}, mean precision ${(agg[k].p / n).toFixed(2)}`);
+console.log(`scored ${rows.length} of ${fixtures.length} notes (${failed} failed, ${skipped} not run for the cap); spent $${spent.toFixed(5)} of $${MAX_USD.toFixed(2)} cap`);
