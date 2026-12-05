@@ -4,8 +4,7 @@
 // is given). The cells share one strip, split by a hairline with a small chevron at each join, pointing the way
 // credits are spent. "Reset at" is the reader's own clock, so it is drawn after hydration only.
 
-import { captureToolEvent } from "../../lib/analytics/posthog";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { clockTime } from "../../lib/copy/credits";
 import { creditsPageCopy } from "../../lib/copy/credits-page";
 import { stripDay, welcomeCreditsCopy } from "../../lib/copy/welcome-credits";
@@ -14,7 +13,7 @@ import type { PaidToday } from "../../lib/payments/paid-today-rule";
 import type { WelcomeFacts, WelcomeSheet } from "../../lib/payments/welcome-sheet";
 import { useHydrated } from "../ui/hydrated-art";
 import { TOUCH_HIT } from "../ui/touch-hit";
-import { useLocalDay, WhereCreditsWork } from "../welcome/where-credits-work";
+import { useCreditsModal, useLocalDay } from "./credits-modal";
 
 /** What the Welcome cell's `Where they work` opens: the lot and the sheet's list (welcome credits R2). */
 export type BalanceWelcome = { facts: WelcomeFacts; sheet: WelcomeSheet };
@@ -26,8 +25,8 @@ export type BalanceWelcome = { facts: WelcomeFacts; sheet: WelcomeSheet };
  */
 function WelcomeSub({ cell, welcome }: { cell: BalanceCell & { expires: NonNullable<BalanceCell["expires"]> }; welcome: BalanceWelcome | null }) {
   const day = useLocalDay(cell.expires.atMs, stripDay);
-  const [open, setOpen] = useState(false);
   const where = useRef<HTMLButtonElement>(null);
+  const credits = useCreditsModal("credits_cell", { onCreditsPage: true, returnFocusRef: where });
   const w = welcomeCreditsCopy.cell;
   return (
     <>
@@ -44,15 +43,15 @@ function WelcomeSub({ cell, welcome }: { cell: BalanceCell & { expires: NonNulla
             ref={where}
             type="button"
             data-welcome-where
-            onClick={() => {
-              captureToolEvent("welcome_where_opened", { from: "credits_cell" });
-              setOpen(true);
-            }}
+            aria-haspopup="dialog"
+            aria-busy={credits.pending || undefined}
+            onClick={credits.press}
             className={`${TOUCH_HIT} cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] underline decoration-[color-mix(in_srgb,var(--accent)_55%,transparent)] underline-offset-[3px]`}
           >
             {w.where}
           </button>
-          {open ? <WhereCreditsWork facts={welcome.facts} sheet={welcome.sheet} teaser={false} onClose={() => setOpen(false)} returnFocusRef={where} /> : null}
+          {credits.status}
+          {credits.modal}
         </>
       ) : null}
     </>

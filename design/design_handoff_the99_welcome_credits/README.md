@@ -29,6 +29,8 @@ column on the dashboard, and drew a 0 state where none can happen (nothing runs 
   until Nov 20.`, the link `Where they work`, and a bare ✕ (closes for good, per account). First-run Home: under the
   About line. Dashboard: heads the main column, over Ready to build; the right column is Friends alone, as shipped. Above
   the fold at 390 × 844 on both.
+> **Superseded (credits modal D9, `addendum-credits-modal/`):** the sheet below is now the one `Where credits work` modal, with its where lines as the Try it links, a `Free, always` group, and `Get more credits` at the foot in place of the teaser. The strip and the Welcome cell are unchanged.
+
 - **The sheet.** The list moves off Home into the shipped SocialModal (sheet at 390, 460 modal on desktop): title, R4's
   L6 line, the grant line with its date (the free credit goes first), the five rows as name, where and cost (the
   descriptions are dropped), then the teaser at the foot while payments are on and nothing is bought.

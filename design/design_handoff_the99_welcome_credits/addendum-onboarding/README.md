@@ -2,6 +2,8 @@
 
 `design_handoff_the99_welcome_credits/addendum-onboarding/` · 2026-11-12 · account 2
 
+> **Superseded (credits modal D9, `../addendum-credits-modal/`):** R1b's row layout and `S-Sheet` are replaced by the one `Where credits work` modal: each row's where line is the Try it link and the cost sits at the right of the name's line. `where-credits-work.tsx` and `wopatch.diff` no longer apply.
+
 **Status: R1b, approved by Hugh 2026-11-12.** R1b applies his one note: `Try it ›` sits above the cost pill. Canvas: https://claude.ai/artifact/FrRgypPHqeaBWLMocRLBoa
 
 **Brief (Hugh, 2026-11-12).** Light addendum: the shipped `Where credits work` sheet gets an Upgrade row and a place in first-run onboarding.

@@ -101,7 +101,7 @@
     {
       "id": "where-credits-work",
       "label": "/credits Welcome cell › Where they work: the sheet's Suggested changes row (v2 what + `1 credit, 2 over 10 changes`)",
-      "view": "src/components/welcome/where-credits-work.tsx",
+      "view": "src/components/credits/credits-modal.tsx",
       "steps": [
         {
           "goto": "/credits",
@@ -113,7 +113,7 @@
           "name": "^Where they work$"
         },
         {
-          "wait": "[data-where-credits-work]",
+          "wait": "[data-credits-modal]",
           "settle": 900
         }
       ]

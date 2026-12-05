@@ -5,7 +5,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
 import { SwapGlyph } from "../../change-commander-glyph";
-import { GetMoreLink } from "../../../ui/credits-text";
+import { GetMoreLink } from "../../../ui/get-more-link";
 
 const copy = preconUpgradeCopy.intro;
 

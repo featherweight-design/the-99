@@ -88,7 +88,7 @@ describe("tool discovery events", () => {
     for (const picked of ASK_PICKED) closed("ask_tool_pressed", { tool: ASK_TOOL_IDS[2], from: ASK_PRESSED_FROM[0], rank: ASK_RANK[0], picked });
     expect([0, 1, 2, 9].map(askPicked)).toEqual(["1", "2", "3+", "3+"]);
     expect(SEARCH_OPENED_FROM).toEqual(expect.arrayContaining(["home_field", "home_starter"]));
-    expect(WELCOME_WHERE_FROM).toContain("panel_foot");
+    expect(WELCOME_WHERE_FROM).toEqual(expect.arrayContaining(["panel_foot", "credit_line"]));
     expect(ASK_PRESSED_FROM).toContain("home_inline");
     expect(() => closed("ask_miss", { words: "where can my spare cards go" as never })).toThrow();
   });

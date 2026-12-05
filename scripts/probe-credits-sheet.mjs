@@ -1,7 +1,7 @@
-// Walkthrough 11.12 and 12.7 (handoff #3603): `What uses credits?` opens the landing's `With credits` list in a sheet, in
+// Walkthrough 11.12 and 12.7 (handoff #3603): `What uses credits?` opens the one credits modal (`Where credits work`, D9), which holds the `With credits` list, in
 // place, instead of leaving for the About entry; the 404's numeral is larger. Facts, each measured on the real page:
 //   - on the credit line the phrase is a button (not a link), and pressing it leaves the URL where it was and opens a dialog
-//     that holds the `With credits` title;
+//     that holds the `With credits` title, the lock or Try it where lines and, off /credits, `Get more credits`;
 //   - the dialog closes on its close button and the page is where it was;
 //   - on a missing route the numeral is 64px on the phone and 96px from md.
 // A width with no 404 numeral fails; the press checks run only where a spent credit line is drawn, and say so when it is not.
@@ -91,6 +91,8 @@ async function run() {
         if (opened) {
           const text = await dialog.innerText();
           report(`${width}px · the dialog holds the With credits list`, /With credits/i.test(text), text.slice(0, 60).replace(/\n/g, " | "));
+          report(`${width}px · the modal is titled Where credits work, with a Free, always group`, /Where credits work/i.test(text) && /Free, always/i.test(text), text.slice(0, 40).replace(/\n/g, " | "));
+          report(`${width}px · Get more credits is the foot off /credits`, (await dialog.locator("[data-credits-more] a").count()) === (PATH_WITH_LINE.startsWith("/credits") ? 0 : 1), "foot");
           if (SHOTS) await page.screenshot({ path: `${SHOTS}/credits-sheet-${width}.png` });
           await dialog.getByRole("button", { name: /close/i }).first().click();
           const gone = await dialog.waitFor({ state: "hidden", timeout: 5_000 }).then(() => true, () => false);

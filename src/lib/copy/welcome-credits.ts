@@ -65,9 +65,8 @@ export const welcomeCreditsCopy = {
       lead: credits(creditCount),
       rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}. ${freeFirst(free)}`,
     }),
-    tryIt: "Try it",
-    /** At the foot while payments are on and nothing was bought: to /credits. */
-    teaser: "See packs and the monthly plan",
+    /** A where line's link name (D9, C4): the tool, then where it lands. */
+    tryLink: (tool: string, where: string) => `Try ${tool}, ${where}`,
   },
   cell: {
     /** Under the Welcome cell's count. `day` is `stripDay`'s. */

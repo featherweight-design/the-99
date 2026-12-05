@@ -144,17 +144,15 @@ export const writtenForYouCopy = {
 } as const;
 
 /**
- * The free block of the welcome sheet (tool discovery C): the tools a reader can use without a credit, listed under
- * the spenders in the reason-line form. `line` is tightened from the design's "Free, no credit needed": each row
- * carries a `free` pill, so "Free" would be said three times (copy-review rule 7).
+ * The free group of the one credits modal (D9, C7): the free tools that have a landing, each drawn as its name and its
+ * where line (the link), with no cost text, since the group's own heading (`landingCopy.credits.free`) says free.
  */
 export const welcomeFreeCopy = {
-  line: 'No credit needed',
   rows: [
-    { id: 'consider', name: 'Consider', where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
-    // One credits modal (D9, C7): Mana Balance is the second free Tuning tool, its name the hub's own.
-    { id: 'mana-balance', name: showcaseCopy.tools['mana-balance'].name, where: 'A deck’s Tuning tab', short: 'free', cost: 'free' },
-    { id: 'find-a-deck', name: 'Find a deck', where: 'A card in no deck', short: 'free', cost: 'free' },
+    { id: 'consider', name: 'Consider', where: 'A deck’s Tuning tab' },
+    // Mana Balance is the second free Tuning tool, its name the hub's own.
+    { id: 'mana-balance', name: showcaseCopy.tools['mana-balance'].name, where: 'A deck’s Tuning tab' },
+    { id: 'find-a-deck', name: 'Find a deck', where: 'A card in no deck' },
   ],
 } as const;
 

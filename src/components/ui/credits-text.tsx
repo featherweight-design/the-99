@@ -1,15 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { Fragment, useState, type MouseEvent } from "react";
-import { createPortal } from "react-dom";
+import { Fragment, type MouseEvent } from "react";
 
 import { creditsCopy } from "../../lib/copy/credits";
-import { useCreditUsesLoader, type CreditUses } from "../credits/credit-uses-context";
-import { WhatUsesCreditsSheet } from "../credits/what-uses-credits-sheet";
-import { PendingReporter } from "../shell/pending-reporter";
+import { useCreditsModal } from "../credits/credits-modal";
 import { useHydrated } from "./hydrated-art";
-import { ARROW_CLASS } from "./chevron";
+import { GetMoreLink } from "./get-more-link";
 
 /**
  * A credit line as text, with `What uses credits?` drawn as a link to the About `credits` entry
@@ -37,22 +33,6 @@ export function splitGetMore(text: string): { rest: string; more: boolean } {
   const more = `\n${creditsCopy.getMore}`;
   return text.endsWith(more) ? { rest: text.slice(0, -more.length), more: true } : { rest: text, more: false };
 }
-
-export function GetMoreLink({ className = "", onClick }: { className?: string; onClick?: (e: MouseEvent<HTMLAnchorElement>) => void }) {
-  return (
-    <Link
-      href={BUY_HREF}
-      onClick={onClick}
-      className={`mt-[2px] flex min-h-[44px] w-fit items-center gap-[7px] font-sans text-[13px] font-semibold text-[color:var(--accent-text)] md:min-h-[32px] ${className}`}
-    >
-      {creditsCopy.getMore}<span aria-hidden="true" className={ARROW_CLASS}>→</span>
-      <PendingReporter href={BUY_HREF} />
-    </Link>
-  );
-}
-
-/** Where `Get more credits` leads. Exported for a surface that draws the link in its own row (SC-Cost C). */
-export const BUY_HREF = "/credits";
 
 /**
  * L7: an expiry at the end of the line, in `--warning` (the words carry it; the colour only agrees). Two can stand on
@@ -99,11 +79,9 @@ function PlanExpiring({ text }: { text: string }) {
 }
 
 function Phrases({ text }: { text: string }) {
-  // 11.12: the phrase opens the landing's `With credits` list in a sheet, in place, rather than leaving for the About entry.
-  const loadUses = useCreditUsesLoader();
-  const [uses, setUses] = useState<CreditUses | null>(null);
-  // A press whose load is running ignores a second press; one that rejects says so instead of doing nothing.
-  const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
+  // The phrase opens the one credits modal (D9, C10) over the surface the reader is on. Its load, its pending state and its
+  // failure line are `useCreditsModal`'s; with no loader (the landing, a signed-out page) the phrase is plain text.
+  const credits = useCreditsModal("credit_line");
   const parts = text.split(creditsCopy.link);
   if (parts.length === 1) return <Expiring text={text} />;
   return (
@@ -111,33 +89,21 @@ function Phrases({ text }: { text: string }) {
       {parts.map((part, i) => (
         <Fragment key={i}>
           <Expiring text={part} />
-          {i < parts.length - 1 ? (!loadUses ? creditsCopy.link : (
+          {i < parts.length - 1 ? (!credits.available ? creditsCopy.link : (
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-busy={state === "pending" || undefined}
-              onClick={() => {
-                if (state === "pending") return;
-                setState("pending");
-                loadUses().then((u) => { setState("idle"); setUses(u); }, () => setState("failed"));
-              }}
+              aria-busy={credits.pending || undefined}
+              onClick={credits.press}
               className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] text-[color:var(--accent-text)] underline decoration-[color:var(--accent-shadow)] underline-offset-2"
             >
               {creditsCopy.link}
             </button>
           )) : null}
-          {i < parts.length - 1 && state === "failed" ? <span role="status" data-testid="credit-uses-failed"> {creditsCopy.usesFailed}</span> : null}
+          {i < parts.length - 1 ? credits.status : null}
         </Fragment>
       ))}
-      {/* Portaled: the line sits in a <p> or a pressable row, and a sheet of blocks belongs to neither (its presses stop here too). */}
-      {uses
-        ? createPortal(
-            <div onClick={(e) => e.stopPropagation()}>
-              <WhatUsesCreditsSheet onClose={() => setUses(null)} suggestedTwo={uses.suggestedTwo} upgradeUnits={uses.upgradeUnits} />
-            </div>,
-            document.body,
-          )
-        : null}
+      {credits.modal}
     </>
   );
 }

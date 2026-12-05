@@ -9,16 +9,15 @@
 // day, drawn after hydration (`useLocalDay`).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { captureToolEvent } from "../../lib/analytics/posthog";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { dismissWelcomeStripAction } from "../../app/welcome-actions";
 import { stripDay, welcomeCreditsCopy, type LeadLine } from "../../lib/copy/welcome-credits";
 import type { WelcomeFacts, WelcomeSheet } from "../../lib/payments/welcome-sheet";
+import { useCreditsModal, useLocalDay } from "../credits/credits-modal";
 import { useTarget } from "../discovery/targets-provider";
 import { HOME_HEADING_ID } from "../home/home-heading";
 import { PendingReporter } from "../shell/pending-reporter";
-import { useLocalDay, WhereCreditsWork } from "./where-credits-work";
 
 const c = welcomeCreditsCopy.strip;
 
@@ -80,8 +79,9 @@ export function WelcomeStrip({
   afterAbout?: boolean;
 }) {
   const [closed, setClosed] = useState(closedHere);
-  const [open, setOpen] = useState(false);
   const where = useRef<HTMLButtonElement>(null);
+  // `Where they work` opens the one credits modal (D9); the load, its pending state and its failure line are the hook's.
+  const credits = useCreditsModal(place === "panel" ? "panel_foot" : "home_strip", { returnFocusRef: where });
   // The first-run tour's Credits stop lights this strip (welcome credits addendum); unregistered while it is gone.
   const tourTarget = useTarget("tour:welcome");
   const day = useLocalDay(facts?.expiresAtMs ?? 0, stripDay);
@@ -143,15 +143,15 @@ export function WelcomeStrip({
             ref={where}
             type="button"
             data-welcome-where
-            onClick={() => {
-              captureToolEvent("welcome_where_opened", { from: place === "panel" ? "panel_foot" : "home_strip" });
-              setOpen(true);
-            }}
+            aria-haspopup="dialog"
+            aria-busy={credits.pending || undefined}
+            onClick={credits.press}
             className={`${LINK} cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit]`}
           >
             {c.where}
           </button>
         ) : null}
+        {credits.status}
       </p>
       <button
         type="button"
@@ -162,9 +162,7 @@ export function WelcomeStrip({
       >
         <span aria-hidden>✕</span>
       </button>
-      {open && sheet ? (
-        <WhereCreditsWork facts={facts} sheet={sheet} teaser={facts.teaser} onClose={() => setOpen(false)} returnFocusRef={where} />
-      ) : null}
+      {credits.modal}
     </section>
   );
 }

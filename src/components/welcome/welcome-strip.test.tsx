@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { creditsCopy } from "../../lib/copy/credits";
 import { writtenForYouCopy } from "../../lib/copy/discovery";
 import { stripDay, welcomeCreditsCopy } from "../../lib/copy/welcome-credits";
 import { welcomeSheet, type WelcomeFacts, type WelcomeSheet } from "../../lib/payments/welcome-sheet";
+import { CreditUsesContext, type CreditUses } from "../credits/credit-uses-context";
 
 const dismiss = vi.hoisted(() => vi.fn(async () => ({ dismissed: true })));
 vi.mock("../../app/welcome-actions", () => ({ dismissWelcomeStripAction: dismiss }));
-const captureToolEvent = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/analytics/posthog", async (orig) => ({ ...(await orig<typeof import("../../lib/analytics/posthog")>()), captureToolEvent }));
 
 const { WelcomeStrip, resetWelcomeStripClosed } = await import("./welcome-strip");
 
@@ -17,6 +17,14 @@ const facts = (over: Partial<WelcomeFacts> = {}): WelcomeFacts => ({
   lot: "held", units: 15, left: 15, expiresAtMs: AT.getTime(), days: 30, teaser: true, free: 1, ...over,
 });
 const SHEET: WelcomeSheet = welcomeSheet({ written: writtenForYouCopy.rows, cards: 0, decks: 0, groups: [] })!;
+
+// The press reads the modal's data through the shell's loader (D9); the test supplies one.
+const loader = vi.hoisted(() => vi.fn());
+const withLoader = (ui: React.ReactElement, over: Partial<CreditUses> = {}) => {
+  const uses: CreditUses = { suggestedTwo: false, upgradeUnits: null, lot: facts(), standing: null, payments: true, sheet: SHEET, ...over };
+  loader.mockImplementation(async () => uses);
+  return <CreditUsesContext.Provider value={loader}>{ui}</CreditUsesContext.Provider>;
+};
 
 const strip = () => screen.queryByRole("region", { name: welcomeCreditsCopy.region });
 
@@ -101,26 +109,29 @@ describe("WelcomeStrip, presses", () => {
     expect(strip()).toBeNull();
   });
 
-  it("Where they work opens the sheet, with the teaser while teaser holds", () => {
-    render(<main><WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" /></main>);
+  it("Where they work opens the one credits modal, with Get more credits at its foot", async () => {
+    render(withLoader(<main><WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" /></main>));
     fireEvent.click(screen.getByRole("button", { name: welcomeCreditsCopy.strip.where }));
-    const dialog = screen.getByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
-    expect(within(dialog).getByRole("link", { name: /See packs and the monthly plan/ }).getAttribute("href")).toBe("/credits");
+    const dialog = await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
+    expect(within(dialog).getByRole("link", { name: new RegExp(creditsCopy.getMore) }).getAttribute("href")).toBe("/credits");
+    expect(within(dialog).queryByText(/See packs/)).toBeNull();
+    expect(loader).toHaveBeenCalledWith("home_strip");
   });
 
-  it("the sheet from the strip has no teaser once something was bought", () => {
-    render(<main><WelcomeStrip facts={facts({ teaser: false })} sheet={SHEET} place="first-run" /></main>);
+  it("with payments off the modal has no foot", async () => {
+    render(withLoader(<main><WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" /></main>, { payments: false }));
     fireEvent.click(screen.getByRole("button", { name: welcomeCreditsCopy.strip.where }));
-    const dialog = screen.getByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
-    expect(within(dialog).queryByRole("link", { name: /See packs/ })).toBeNull();
+    const dialog = await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
+    expect(within(dialog).queryByRole("link", { name: new RegExp(creditsCopy.getMore) })).toBeNull();
   });
 
-  it("as the search panel's foot it has no edge or fill, and counts Where they work from panel_foot", () => {
-    render(<WelcomeStrip facts={facts()} sheet={SHEET} place="panel" />);
+  it("as the search panel's foot it has no edge or fill, and counts Where they work from panel_foot", async () => {
+    render(withLoader(<WelcomeStrip facts={facts()} sheet={SHEET} place="panel" />));
     const s = strip()!;
     expect(s.className).not.toContain("border");
     expect(s.className).not.toContain("bg-[color:var(--surface)]");
     fireEvent.click(within(s).getByRole("button", { name: welcomeCreditsCopy.strip.where }));
-    expect(captureToolEvent).toHaveBeenCalledWith("welcome_where_opened", { from: "panel_foot" });
+    await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
+    expect(loader).toHaveBeenCalledWith("panel_foot");
   });
 });

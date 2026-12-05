@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { landingCopy } from "../../lib/copy/landing";
 import { prefersReducedMotion } from "../../lib/ui/motion";
 import { noteAppScroll } from "../../lib/ui/reveal";
@@ -53,11 +53,15 @@ function restingOffset(el: Element): number {
  * role), a press elsewhere leaves it open (it covers nothing), and a press or keyboard focus that opens it keeps the pressed row
  * where it was on screen and then brings the whole tip into view. Hover only shows and hides it, as shipped.
  */
-export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0 }: {
+export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
   suggestedTwo: boolean;
   /** The rows, Upgrade this precon last while it is listed, with what its run charges. */
   tools?: readonly Tool[];
   upgradeUnits?: number;
+  /** The credits modal's slot (D9, E2): a second line under a row, its where line (a link when the row has a landing). Unset, the row is one line as on the landing. */
+  whereFor?: (toolId: string) => ReactNode;
+  /** A line drawn over the row `beforeId` (the modal's lock or needs-a-deck line, once). */
+  divider?: { beforeId: string; node: ReactNode };
 }) {
   const [open, setOpen] = useState<{ id: string; pinned: boolean } | null>(null);
   const root = useRef<HTMLUListElement>(null);
@@ -117,9 +121,10 @@ export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0 }: 
         const [head, last] = [label.slice(0, cut), label.slice(cut)];
         const cost = tool.id === "upgrade" ? c.credits.many(upgradeUnits) : tool.id === "suggested" && suggestedTwo ? c.credits.suggestedV2 : c.credits.one;
         return (
+          <Fragment key={tool.id}>
+          {divider?.beforeId === tool.id ? <li className="border-t border-solid border-t-[color:var(--border)] py-[9px] first:border-t-0">{divider.node}</li> : null}
           <li
-            key={tool.id}
-            className="relative flex items-start justify-between gap-[12px] max-md:flex-wrap border-t border-solid border-t-[color:var(--border)] py-[9px] text-[14px] leading-[1.45] text-[color:var(--fg-body)] first:border-t-0"
+            className={`relative flex items-start justify-between gap-[12px] ${whereFor ? "flex-wrap" : "max-md:flex-wrap"} border-t border-solid border-t-[color:var(--border)] py-[9px] text-[14px] leading-[1.45] text-[color:var(--fg-body)] first:border-t-0`}
           >
             <span className="min-w-0">
               {head}
@@ -160,6 +165,7 @@ export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0 }: 
               </span>
             </span>
             <span className="flex-none whitespace-nowrap font-mono text-[11.5px] text-[color:var(--accent-text)]">{cost}</span>
+            {whereFor ? <span className="basis-full">{whereFor(tool.id)}</span> : null}
             {shown && (
               // Below 768 a flex item on its own line (the row wraps): 2px under the row, 3px over the next row's rule, as wide as
               // the row, no shadow, easing in with `anim-tip-in` (phone only, `globals.css`). From 768 the shipped float.
@@ -181,6 +187,7 @@ export function CreditTips({ suggestedTwo, tools = c.tools, upgradeUnits = 0 }: 
               </span>
             )}
           </li>
+          </Fragment>
         );
       })}
     </ul>
