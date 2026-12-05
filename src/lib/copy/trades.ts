@@ -286,6 +286,17 @@ export const tradeCopy = {
     /** The mono line under a name: the set, the collector number and the finish. */
     printing: (set: string, number: string, finish: string) => `${set} · #${number} · ${finish}`,
     printingNoNumber: (set: string, finish: string) => `${set} · ${finish}`,
+    /** The tile's mono line: the set code and collector number, "RIX · #130". The finish is the foil glint, or nothing. */
+    printingShort: (setCode: string, number: string) => (number === "" ? setCode.toUpperCase() : `${setCode.toUpperCase()} · #${number}`),
+    /** A name-only holding's tile line. */
+    noSet: "No set listed",
+    /**
+     * The tile's spoken name: "Ghalta, Primal Hunger, Rivals of Ixalan #130, nonfoil, add one copy". `place` is the set
+     * and number when the holding has them ("Rivals of Ixalan #130", the set alone with no number, empty with no set).
+     */
+    tileAria: (name: string, place: string, finish: string, action: string) => [name, place, finish.toLowerCase(), action.toLowerCase()].filter((x) => x !== "").join(", "),
+    /** The pinned foot's line, above Not now and Confirm. */
+    foot: "Only your collection changes.",
     finish: { nonfoil: "Nonfoil", foil: "Foil", etched: "Etched" },
     plus: "+1",
     minus: "−1",

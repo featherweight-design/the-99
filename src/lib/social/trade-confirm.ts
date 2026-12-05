@@ -227,14 +227,14 @@ async function loadPlanInputs(tradeId: string, facts: TradeFacts): Promise<PlanI
   return { snaps, oracleIds, names, defaults };
 }
 
-export type PreviewLine = PlanLine & { name: string; setName: string; art: string | null };
+export type PreviewLine = PlanLine & { name: string; setName: string; image: string | null };
 export type ConfirmPreview =
   | { ok: true; add: PreviewLine[]; remove: PreviewLine[]; skipped: ConfirmSkipped[] }
   | { ok: false; reason: "gone" | "already" };
 
 /**
  * What a confirm would write, for the sheet (C2): the same plan the write builds, against the reader's holdings now,
- * with each card's name, set name and art. Reads the reader's own collection and the trade's stored cards only.
+ * with each card's name, set name and whole-card image. Reads the reader's own collection and the trade's stored cards only.
  */
 export async function previewConfirm(viewerId: string, tradeId: unknown): Promise<ConfirmPreview> {
   if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
@@ -248,35 +248,35 @@ export async function previewConfirm(viewerId: string, tradeId: unknown): Promis
   const faces = await loadFaces(plan.lines);
   const draw = (l: PlanLine): PreviewLine => {
     const f = faces.get(faceKey(l));
-    return { ...l, name: names.get(l.oracleId) ?? "", setName: f?.setName ?? l.setCode.toUpperCase(), art: f?.art ?? null };
+    return { ...l, name: names.get(l.oracleId) ?? "", setName: f?.setName ?? l.setCode.toUpperCase(), image: f?.image ?? null };
   };
   return { ok: true, add: plan.lines.filter((l) => l.sign === "add").map(draw), remove: plan.lines.filter((l) => l.sign === "remove").map(draw), skipped: plan.skipped };
 }
 
 const faceKey = (l: Pick<PlanLine, "oracleId" | "setCode" | "collectorNumber">) => `${l.oracleId}|${l.setCode}|${l.collectorNumber}`;
 
-/** The set's name and the printing's art for each line; the card's own art when the printing has none. */
-async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: string; art: string | null }>> {
+/** The set's name and the printing's card image for each line; the card's own image when the printing has none. */
+export async function loadFaces(lines: PlanLine[]): Promise<Map<string, { setName: string; image: string | null }>> {
   if (lines.length === 0) return new Map();
   const rows = await db.select({
     oracleId: printings.oracleId, setCode: printings.setCode, collectorNumber: printings.collectorNumber,
-    setName: sets.name, art: printings.artCropUri, cardArt: cards.artCropUri,
+    setName: sets.name, image: printings.imageUri, cardImage: cards.imageUri,
   }).from(printings)
     .innerJoin(cards, eq(cards.oracleId, printings.oracleId))
     .leftJoin(sets, eq(sets.code, printings.setCode))
     .where(or(...lines.map((l) => and(eq(printings.oracleId, l.oracleId), eq(printings.setCode, l.setCode), eq(printings.collectorNumber, l.collectorNumber)))));
   const wanted = new Set(lines.map(faceKey));
-  const out = new Map<string, { setName: string; art: string | null }>();
+  const out = new Map<string, { setName: string; image: string | null }>();
   for (const r of rows) {
     const k = faceKey(r);
-    if (wanted.has(k)) out.set(k, { setName: r.setName ?? r.setCode.toUpperCase(), art: r.art ?? r.cardArt });
+    if (wanted.has(k)) out.set(k, { setName: r.setName ?? r.setCode.toUpperCase(), image: r.image ?? r.cardImage });
   }
-  // A holding from a name-only import has no set or number, so no printing matches: it still draws the card's own art.
+  // A holding from a name-only import has no set or number, so no printing matches: it still draws the card's own image.
   const unmatched = [...new Set(lines.filter((l) => !out.has(faceKey(l))).map((l) => l.oracleId))];
   if (unmatched.length > 0) {
-    const own = await db.select({ id: cards.oracleId, art: cards.artCropUri }).from(cards).where(inArray(cards.oracleId, unmatched));
-    const artOf = new Map(own.map((r) => [r.id, r.art]));
-    for (const l of lines) if (!out.has(faceKey(l))) out.set(faceKey(l), { setName: l.setCode.toUpperCase(), art: artOf.get(l.oracleId) ?? null });
+    const own = await db.select({ id: cards.oracleId, image: cards.imageUri }).from(cards).where(inArray(cards.oracleId, unmatched));
+    const imageOf = new Map(own.map((r) => [r.id, r.image]));
+    for (const l of lines) if (!out.has(faceKey(l))) out.set(faceKey(l), { setName: l.setCode.toUpperCase(), image: imageOf.get(l.oracleId) ?? null });
   }
   return out;
 }
