@@ -138,13 +138,12 @@ type PartProps = {
   card: MaybeCard;
   /** The box's cards in order: what card details' Prev/Next page through. */
   siblings: readonly SiblingCard[];
-  busy?: boolean;
   onAdd: () => void;
   onRemove: () => void;
 };
 
 /** One maybe: the one-line card row with Add to deck and the ✕ in the ✕'s fixed column. */
-export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: PartProps) {
+export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: e.currentTarget });
@@ -152,8 +151,8 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
     <li className="list-none @container" data-maybe-id={card.oracleId}>
       <div
         data-maybe-row=""
-        aria-busy={busy}
-        className={`group ${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)] ${busy ? "opacity-60" : ""}`}
+       
+        className={`group ${ROW_SHELL} min-h-[34px] bg-[color:var(--surface-rail)] px-[9px] py-[7px] hover:bg-[color:var(--elevated-hover)]`}
       >
         <OwnershipDot owned={card.owned} className="h-[8px] w-[8px]" />
         <span className="flex min-w-0 flex-auto items-center">
@@ -176,7 +175,6 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
         )}
         <button
           type="button"
-          disabled={busy}
           onClick={onAdd}
           aria-label={copy.row.addAria(card.name)}
           className={`-my-[1px] h-[22px] flex-none cursor-pointer whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent px-[9px] text-[11.5px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] ${TOUCH_HIT}`}
@@ -187,7 +185,6 @@ export function MaybeRow({ card, siblings, busy = false, onAdd, onRemove }: Part
         </button>
         <button
           type="button"
-          disabled={busy}
           onClick={onRemove}
           aria-label={copy.row.removeAria(card.name)}
           className={`flex w-[26px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] ${TOUCH_HIT}`}
@@ -266,13 +263,13 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
 }
 
 /** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
-export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: PartProps) {
+export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
   const artRef = useRef<HTMLButtonElement>(null);
   const open = (e: MouseEvent<HTMLElement>) => detail?.open(card.oracleId, siblings, undefined, { opener: artRef.current ?? e.currentTarget });
   return (
-    <li className={`flex min-w-0 flex-col ${TILE_FIELD} ${busy ? "opacity-60" : ""}`} data-maybe-tile="" data-maybe-id={card.oracleId} aria-busy={busy}>
+    <li className={`flex min-w-0 flex-col ${TILE_FIELD}`} data-maybe-tile="" data-maybe-id={card.oracleId}>
       <div className={`${TILE_SHELL_SCALED} relative flex-1 bg-[color:var(--surface)] [border:1px_solid_var(--border)] transition-colors md:hover:[border:1px_solid_var(--border-strong)]`}>
         <button
           ref={artRef}
@@ -293,7 +290,6 @@ export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: Par
           trailing={
             <button
               type="button"
-              disabled={busy}
               onClick={onRemove}
               aria-label={copy.row.removeAria(card.name)}
               className="flex w-[44px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] md:w-[32px] md:opacity-0 md:focus-visible:opacity-100 md:group-hover:text-[color:var(--fg-body)] md:group-hover:opacity-100"
@@ -305,7 +301,6 @@ export function MaybeTile({ card, siblings, busy = false, onAdd, onRemove }: Par
         <div className="mt-auto border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] p-[6px_8px] md:p-[3px_8px]">
           <button
             type="button"
-            disabled={busy}
             onClick={onAdd}
             aria-label={copy.row.addAria(card.name)}
             className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] disabled:opacity-60 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"

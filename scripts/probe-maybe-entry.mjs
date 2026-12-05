@@ -117,8 +117,8 @@ async function leg(browser, size) {
     await page.route("**/*", async (route) => {
       const req = route.request();
       if (req.method() === "POST" && req.headers()["next-action"]) {
-        if (refuse) return route.abort();
         if (hold) await new Promise((r) => setTimeout(r, hold));
+        if (refuse) return route.abort();
       }
       return route.continue();
     });
@@ -163,7 +163,7 @@ async function leg(browser, size) {
     report(`${tag}: pressing the lit cell takes the card off the box`, (await boxRows()).length === 0, `box ${(await boxRows()).length}`);
 
     // REFUSED PRESS: lights at once, then rolls back to unlit with the refusal line; the box stays empty.
-    hold = 0;
+    hold = 1500;
     refuse = true;
     await page.locator(ROW).first().getByRole("gridcell", { name: SEND }).click();
     await frames(page);

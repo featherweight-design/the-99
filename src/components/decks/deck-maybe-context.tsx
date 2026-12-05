@@ -70,6 +70,8 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     }
   }, []);
 
+  // The fallback that drops an answered press's anticipated state; a newer press on the card cancels the older one's.
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const forget = useCallback((oracleId: string) => {
     setAnticipated((m) => {
       if (!m.has(oracleId)) return m;
@@ -86,6 +88,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     // A press from elsewhere (search cell, details, Tuning) answers for this card now: a stale slot would draw it as spent.
     moves.current.delete(card.oracleId);
     clearSlot(card.oracleId);
+    clearTimeout(timers.current.get(card.oracleId));
     setAnticipated((m) => new Map(m).set(card.oracleId, { to, from: heldNow(card.oracleId) }));
     const lane = lanes.current;
     const prior = lane.get(card.oracleId) ?? Promise.resolve();
@@ -93,7 +96,10 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       const r = await run(move, "maybe.move");
       if (!r) forget(card.oracleId);
       // Answered but the deck never showed it: do not leave a state the page does not hold.
-      else setTimeout(() => forget(card.oracleId), 4000);
+      else {
+        clearTimeout(timers.current.get(card.oracleId));
+        timers.current.set(card.oracleId, setTimeout(() => forget(card.oracleId), 4000));
+      }
     }).finally(() => {
       if (lane.get(card.oracleId) === next) lane.delete(card.oracleId);
     });
@@ -136,6 +142,13 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       const sp = m.get(oracleId);
       return sp ? new Map(m).set(oracleId, { ...sp, restored: true }) : m;
     });
+    // Normally `cards` brings the card back within a render; if it never does (another tab removed it), the slot goes rather than draw a ghost.
+    setTimeout(() => setSpent((m) => {
+      if (!m.get(oracleId)?.restored) return m;
+      const n = new Map(m);
+      n.delete(oracleId);
+      return n;
+    }), 4000);
     return true;
   }, [deckId, run, clearSlot]);
 
