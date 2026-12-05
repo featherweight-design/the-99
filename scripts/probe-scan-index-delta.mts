@@ -123,9 +123,13 @@ try {
   const beforeH = ((await client.query("select count(*)::int as n from scan_index")).rows[0] as { n: number }).n;
   await client.query("create or replace function scan_probe_rewrite() returns trigger language plpgsql as $$ begin new.oracle_id := '00000000-0000-4000-8000-0000000000ff'; return new; end $$");
   await client.query("create trigger scan_probe_rewrite before insert on scan_index for each row execute function scan_probe_rewrite()");
-  const rewritten = await publishScanIndexDelta(client, randomRows(4, 4_000_000)).then(() => "published", (e: Error) => e.message);
-  await client.query("drop trigger scan_probe_rewrite on scan_index");
-  await client.query("drop function scan_probe_rewrite()");
+  let rewritten: string;
+  try {
+    rewritten = await publishScanIndexDelta(client, randomRows(4, 4_000_000)).then(() => "published", (e: Error) => e.message);
+  } finally {
+    await client.query("drop trigger if exists scan_probe_rewrite on scan_index");
+    await client.query("drop function if exists scan_probe_rewrite()");
+  }
   const afterH = ((await client.query("select count(*)::int as n from scan_index")).rows[0] as { n: number }).n;
   check("h. a changed oracle id fails the md5 read-back and rolls back", /keys and oracle ids/.test(rewritten) && afterH === beforeH, `${rewritten} ${beforeH} ${afterH}`);
 

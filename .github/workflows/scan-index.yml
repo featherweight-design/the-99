@@ -59,6 +59,12 @@ jobs:
       SCAN_INDEX_TARGET_BRANCH: ${{ matrix.target == 'production' && 'br-noisy-violet-a6vw4ess' || 'br-polished-pond-a6e63y0b' }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          # A staging leg runs the commit staging has deployed and migrated (`staging-deployed`, moved by `Staging
+          # sync` only after that deploy succeeds), never code ahead of staging's database (docs/agents/ops.md).
+          # Production runs main, the code its own deploys build from.
+          ref: ${{ matrix.target == 'staging' && 'staging-deployed' || 'main' }}
       # Each environment holds its own CATALOG_DATABASE_URL; without it a leg would plan against nothing.
       - name: Fail loudly without the database secret
         env:
@@ -68,12 +74,6 @@ jobs:
             echo "::error::CATALOG_DATABASE_URL is not set on the catalog-${{ matrix.target }} environment."
             exit 1
           fi
-      - uses: actions/checkout@v4
-        with:
-          # A staging leg runs the commit staging has deployed and migrated (`staging-deployed`, moved by `Staging
-          # sync` only after that deploy succeeds), never code ahead of staging's database (docs/agents/ops.md).
-          # Production runs main, the code its own deploys build from.
-          ref: ${{ matrix.target == 'staging' && 'staging-deployed' || '' }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

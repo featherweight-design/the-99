@@ -55,22 +55,26 @@ describe("missingScanKeys", () => {
 });
 
 describe("catalogShortfall", () => {
-  const key = (n: number) => ({ scryfallId: `p${n}`, face: "front" as const, oracleId: "o1", url: "u" });
+  const ids = (n: number) => new Set(Array.from({ length: n }, (_, i) => `p${i}`));
   const held = (n: number) => new Set(Array.from({ length: n }, (_, i) => `p${i} front`));
 
-  it("accepts a catalog that plans every held row", () => {
-    expect(catalogShortfall(Array.from({ length: 200 }, (_, i) => key(i)), held(200))).toBeNull();
+  it("accepts a catalog that holds every held row's printing", () => {
+    expect(catalogShortfall(ids(200), held(200))).toBeNull();
   });
 
-  it("accepts a handful of held rows the catalog no longer plans (under 1%)", () => {
-    expect(catalogShortfall(Array.from({ length: 195 }, (_, i) => key(i)), held(200))).toBeNull();
+  it("accepts a handful of held rows whose printing is gone (under 1%)", () => {
+    expect(catalogShortfall(ids(199), held(200))).toBeNull();
   });
 
-  it("refuses a catalog that fails to plan more than 1% of the held rows", () => {
-    expect(catalogShortfall(Array.from({ length: 150 }, (_, i) => key(i)), held(200))).toMatch(/partial or wrong/);
+  it("refuses a catalog lacking the printing of more than 1% of the held rows", () => {
+    expect(catalogShortfall(ids(150), held(200))).toMatch(/partial or wrong/);
   });
 
   it("refuses an empty catalog against a held index", () => {
-    expect(catalogShortfall([], held(200))).toMatch(/fails to plan 200/);
+    expect(catalogShortfall(new Set(), held(200))).toMatch(/lacks the printing of 200/);
+  });
+
+  it("does not count planned-ness: held rows the plan skips still pass while their printings exist", () => {
+    expect(catalogShortfall(ids(200), held(200))).toBeNull();
   });
 });

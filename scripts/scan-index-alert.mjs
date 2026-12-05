@@ -10,7 +10,7 @@ const target = process.env.TARGET === "production" ? "production" : "staging";
 const runUrl = /^https:\/\/github\.com\/[\w./-]+$/.test(process.env.RUN_URL ?? "") ? process.env.RUN_URL : "";
 const dsn = parseDsn(process.env.SENTRY_DSN);
 if (!dsn) {
-  console.log("sentry: no SENTRY_DSN, nothing sent");
+  console.log("::warning::no SENTRY_DSN on this environment, so no Sentry notice was sent; the red job is the only signal");
   process.exit(0);
 }
 const eventId = randomBytes(16).toString("hex");

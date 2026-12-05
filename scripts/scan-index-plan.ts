@@ -61,7 +61,7 @@ async function main(): Promise<number> {
       ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
     );
     const planned = planScanKeys(oracles, printings, paper);
-    const shortfall = catalogShortfall(planned, held);
+    const shortfall = catalogShortfall(new Set(printings.map((p) => p.scryfallId)), held);
     if (shortfall) {
       console.error(`refusing: ${shortfall}. No plan written.`);
       return 2;
