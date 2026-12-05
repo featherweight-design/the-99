@@ -42,8 +42,6 @@ jobs:
       run:
         shell: bash
     env:
-      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
-      SCAN_INDEX_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
       SCAN_INDEX_TARGET_BRANCH: br-polished-pond-a6e63y0b
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -83,7 +81,10 @@ jobs:
           run-id: ${{ steps.fetch.outputs.run_id }}
           github-token: ${{ github.token }}
 
+      # The database secret reaches only the two steps that talk to the database, never pip, the cache or the embedder.
       - name: Plan the delta
+        env:
+          DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
         run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Is anything missing
         id: missing
@@ -114,6 +115,7 @@ jobs:
         if: steps.missing.outputs.missing != '0'
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          SCAN_INDEX_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
         run: |
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi

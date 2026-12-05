@@ -36,7 +36,7 @@ HF = (
 # (file, sha256). The external-data sidecar is pinned too: the graph alone is not the model.
 WEIGHTS = [
     ("mtg_embed_fp32.onnx", "fa092cdc8a25b0f3b80ee0ec0580fc9b4e0dc03bb49f9b7ffa43b83b88672ed2"),
-    ("mtg_embed_fp32.onnx.data", None),
+    ("mtg_embed_fp32.onnx.data", "359a8f5933645fd00b992d0cc2d22cfad51e67705e95084d066b36231c0ae219"),
 ]
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -106,7 +106,8 @@ def fetch_image(url: str) -> np.ndarray | None:
             bgr = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
             return None if bgr is None else cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         except requests.RequestException:
-            time.sleep(0.5 * 2**attempt)
+            if attempt < ATTEMPTS - 1:
+                time.sleep(0.5 * 2**attempt)
     return None
 
 
@@ -163,6 +164,9 @@ def main() -> int:
                 keys.append([m["scryfallId"], m["face"], m["oracleId"]])
                 vectors.append(v)
         print(f"embedded {len(keys)} of {len(missing)} ({skipped} skipped)", flush=True)
+
+    if len(missing) >= 20 and skipped * 2 > len(missing):
+        raise SystemExit(f"{skipped} of {len(missing)} images could not be fetched or decoded; not publishing a partial delta (image host down or rate limiting?)")
 
     matrix = np.stack(vectors).astype("<f4") if vectors else np.zeros((0, DIM), dtype="<f4")
     (out_dir / "scan-rows.f32").write_bytes(matrix.tobytes())

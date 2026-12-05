@@ -19,6 +19,7 @@ import { createGunzip } from "node:zlib";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { fetchedPath } from "../src/lib/catalog/fetch-dir";
+import { MAX_DELTA_ROWS } from "./lib/scan-index";
 import { missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./lib/scan-plan";
 
 neonConfig.webSocketConstructor = ws;
@@ -60,19 +61,21 @@ async function main(): Promise<number> {
       ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
     );
     const planned = planScanKeys(oracles, printings, paper);
-    const missing = missingScanKeys(planned, held);
+    const allMissing = missingScanKeys(planned, held);
+    // The publisher refuses a delta over MAX_DELTA_ROWS, so a larger gap is worked down one capped run at a time.
+    const missing = allMissing.slice(0, MAX_DELTA_ROWS);
     // 64 rows the index already holds, with their images: the embedder re-embeds them and must land on the
     // stored vectors before it is trusted with a new one (a changed model, library or preprocessing fails here).
-    const sample = (await pool.query(
+    const sample = missing.length === 0 ? [] : (await pool.query(
       `select case when s.face = 'back' then p.back_image_uri else p.image_uri end as url, s.embedding::text as vector
          from scan_index s join printings p on p.scryfall_id = s.scryfall_id
         where case when s.face = 'back' then p.back_image_uri else p.image_uri end is not null
-        order by random() limit 64`,
+        order by s.scryfall_id, s.face limit 64`,
     )).rows as { url: string; vector: string }[];
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, "parity.json"), JSON.stringify(sample.map((r) => ({ url: r.url, vector: JSON.parse(r.vector) as number[] }))));
-    writeFileSync(join(outDir, "plan.json"), JSON.stringify({ version: meta?.version ?? null, planned: planned.length, held: held.size, missing }));
-    console.log(`index ${meta?.version ?? "(none)"}: ${held.size} rows held, ${planned.length} planned, ${missing.length} missing`);
+    writeFileSync(join(outDir, "plan.json"), JSON.stringify({ version: meta?.version ?? null, planned: planned.length, held: held.size, behind: allMissing.length, missing }));
+    console.log(`index ${meta?.version ?? "(none)"}: ${held.size} rows held, ${planned.length} planned, ${allMissing.length} missing${allMissing.length > missing.length ? ` (this run takes ${missing.length})` : ""}`);
     return 0;
   } finally {
     await pool.end();
