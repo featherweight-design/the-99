@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const stub = vi.hoisted(() => ({ park: vi.fn(), unpark: vi.fn() }));
 
@@ -60,13 +60,13 @@ describe("the Maybeboard's optimistic presses", () => {
     expect(screen.getByText("c1:off")).toBeTruthy();
   });
 
-  it("does not hold another card's press behind a slow one", () => {
+  it("does not hold another card's press behind a slow one", async () => {
     stub.park.mockReset().mockReturnValue(new Promise(() => {}));
     draw([]);
     fireEvent.click(screen.getByText("c1:off"));
     fireEvent.click(screen.getByText("c2:off"));
     expect(screen.getByText("c1:on")).toBeTruthy();
     expect(screen.getByText("c2:on")).toBeTruthy();
-    expect(stub.park).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(stub.park).toHaveBeenCalledTimes(2));
   });
 });
