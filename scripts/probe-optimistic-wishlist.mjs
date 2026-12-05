@@ -227,7 +227,8 @@ async function run(viewport, label) {
         await d.getByText("Remove", { exact: true }).first().evaluate((el) => el.click());
         await page.getByTestId("wishlist-tile").filter({ hasText: CARD }).first().waitFor({ state: "detached", timeout: 15_000 });
       } catch (error) {
-        console.log(`CLEANUP NEEDED: remove ${CARD} from the wishlist by hand (${String(error).slice(0, 120)})`);
+        console.log(`FAIL  CLEANUP: remove ${CARD} from the wishlist by hand (${String(error).slice(0, 120)})`);
+        process.exitCode = 1;
       }
     }
     // 3. The Cart offer: Add them takes the strip away at the press and a refusal brings it back.

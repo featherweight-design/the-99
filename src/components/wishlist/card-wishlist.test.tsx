@@ -361,6 +361,18 @@ describe("Printing line (wishlist printing)", () => {
     await waitFor(() => expect(onWantedChange).toHaveBeenCalledWith("b", true));
   });
 
+  it("a refused printing goes back even when a later step answers last", async () => {
+    let refuse: (v: unknown) => void = () => {};
+    choosePrinting.mockReturnValue(new Promise((r) => { refuse = r; }));
+    set.mockResolvedValue({ ok: true, status: "wanted", want: 2, have: 0 });
+    const onWantedChange = mountLine(view());
+    fireEvent.click(screen.getByRole("button", { name: /^Want STA 10, Counterspell from Strixhaven Mystical Archive$/ }));
+    fireEvent.click(screen.getByRole("button", { name: c.more }));
+    await act(async () => { refuse({ ok: false, reason: "invalid" }); });
+    await waitFor(() => expect(set).toHaveBeenCalledWith(CARD, 2));
+    await waitFor(() => expect(onWantedChange).toHaveBeenLastCalledWith(null));
+  });
+
   it("shows the sold-out note and goes back to any printing", async () => {
     choosePrinting.mockResolvedValue({ ok: true, status: "wanted", want: 1, have: 0 });
     const onWantedChange = mountLine(view({

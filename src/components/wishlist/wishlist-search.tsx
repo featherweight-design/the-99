@@ -123,6 +123,14 @@ export function WishlistSearch({
 
   // The press that started an Add hands focus to the stepper that replaces it, and only while it still holds focus when
   // the write lands: a reader who typed on, closed the panel or moved anywhere else keeps their focus.
+  // The stepper that took focus at a press is gone when the write did not stand, so a later one for the row starts unclaimed.
+  const dropFresh = (id: string) =>
+    setFresh((prev) => {
+      if (!prev.has(id)) return prev;
+      const rest = new Set(prev);
+      rest.delete(id);
+      return rest;
+    });
   async function add(r: WishlistSearchResult, press: HTMLButtonElement) {
     const id = r.oracleId;
     if (wantOf(r) !== null) return;
@@ -140,9 +148,12 @@ export function WishlistSearch({
         captureEngagement("wishlist_added", {});
         confirm(id, out.want);
         onWant({ card: r, want: out.want, have: out.have });
+      } else {
+        dropFresh(id);
       }
     } catch (e) {
       captureClientError("wishlist.add", e);
+      dropFresh(id);
       onFailure("add");
     } finally {
       setPending((prev) => {

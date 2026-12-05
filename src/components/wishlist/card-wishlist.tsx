@@ -101,11 +101,16 @@ export function CardWishlist({
 
   // A snapshot the server just drew (adopted, or held and applied) is what a refused write falls back to.
   // Each snapshot is applied once, so a write that answered after it (and so knows better) is not undone when busy ends.
+  // One that landed during a write that then answered is older than the answer: it is dropped, not applied over it.
   const appliedSnap = useRef<typeof snap | null>(null);
+  const answered = useRef(false);
   useEffect(() => {
-    if (busy || appliedSnap.current === snap) return;
+    if (busy) return;
+    const skip = answered.current;
+    answered.current = false;
+    if (appliedSnap.current === snap) return;
     appliedSnap.current = snap;
-    confirmed.current = { ...confirmed.current, want: snap.want, have: snap.owned };
+    if (!skip) confirmed.current = { ...confirmed.current, want: snap.want, have: snap.owned };
   }, [snap, busy]);
 
   // When the line goes (Remove, or a write answering that the collection now holds the want) while the stepper held focus, the
@@ -122,6 +127,7 @@ export function CardWishlist({
   // confirmed line, so a refusal rolls back to what the server last said, never to a state no write saved.
   const chain = useRef<Promise<void>>(Promise.resolve());
   const queued = useRef(0);
+  const printingPress = useRef(0);
   function write(
     shown: { want?: number | null; printing?: string | null },
     run: () => Promise<WantOutcome>,
@@ -129,6 +135,7 @@ export function CardWishlist({
     after?: () => void,
   ) {
     if (shown.want !== undefined) setWant(shown.want);
+    const press = shown.printing !== undefined ? ++printingPress.current : 0;
     if (shown.printing !== undefined) onWantedChange?.(shown.printing, true);
     queued.current += 1;
     setBusy(true);
@@ -148,6 +155,7 @@ export function CardWishlist({
         // A line that stands keeps its printing unless this write chose one; a line that is gone names none.
         confirmed.current = { want: line, have: out.have, printing: line === null ? null : shown.printing !== undefined ? shown.printing : confirmed.current.printing };
         if (last) {
+          answered.current = true;
           setHeld(null);
           setHave(out.have);
           setWant(line);
@@ -158,10 +166,11 @@ export function CardWishlist({
         return;
       }
       fail(failure);
+      // A refused printing goes back unless a later press has since drawn its own.
+      if (shown.printing !== undefined && press === printingPress.current) onWantedChange?.(confirmed.current.printing);
       if (last) {
         setWant(confirmed.current.want);
         setHave(confirmed.current.have);
-        if (shown.printing !== undefined) onWantedChange?.(confirmed.current.printing);
       }
     });
   }
