@@ -54,11 +54,16 @@ const SYNTHETIC: Fixture[] = [
   { id: "long-fuzzy-celestial", note: "I want the deck to feel holy and radiant, like a choir of winged guardians swooping down to protect the little guys. Think messengers from above, bright lights, divine soldiers, that kind of vibe. I do not care about exact card names. It should look beautiful on the table and make my opponents feel a little guilty for attacking me.", expected: ["Angel", "Cleric", "Soldier", "Spirit"] },
 ];
 
+/** A player's own gist (Hugh's Captain Howler deck, 2026-12-05, kept verbatim; the deck and its original note are gone). NOT synthetic. */
+const REAL: Fixture[] = [
+  { id: "howler-gist", note: "I want this deck to have a lot of sharks/sea creatures in it. Lean on the theme of a shark captain with his shark crew. If sharks are limited, leaning into an ocean/sea creature or pirate theme works. Leaning into the theme is preferred for this deck", expected: ["Shark", "Fish", "Octopus", "Kraken", "Leviathan", "Whale", "Crab", "Serpent", "Pirate"] },
+];
+
 const notesFile = flag("notes-file", "");
 const fixtureSchema = z.array(z.object({ id: z.string().min(1), note: z.string().min(1), expected: z.array(z.string()) })).min(1)
   .refine((xs) => new Set(xs.map((x) => x.id)).size === xs.length, "duplicate ids");
-const fixtures: Fixture[] = notesFile ? fixtureSchema.parse(JSON.parse(readFileSync(notesFile, "utf8"))) : SYNTHETIC;
-console.log(`notes: ${notesFile ? `file ${notesFile}` : "SYNTHETIC fixture (not a player's real notes)"}, ${fixtures.length}`);
+const fixtures: Fixture[] = notesFile ? fixtureSchema.parse(JSON.parse(readFileSync(notesFile, "utf8"))) : [...SYNTHETIC, ...REAL];
+console.log(`notes: ${notesFile ? `file ${notesFile}` : `SYNTHETIC fixture plus ${REAL.length} real gist (${REAL.map((r) => r.id).join(", ")})`}, ${fixtures.length}`);
 
 // The shipped prompt (`note-prompt.ts`), so the measurement is of what the run sends.
 const SYSTEM = noteSystem();
