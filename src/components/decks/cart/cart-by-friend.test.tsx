@@ -2,7 +2,7 @@
 // `Cart-By-Friend`): the segment's presence rule, the panels and their order, the line's one element in each state
 // (the modal's own `rowAsk`), Ask and Ask instead through the provider's one action path, the failure toast, the key,
 // the fallback to By card with spare requests off, and v2's reading, empty and failed states (PR 7).
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AskStateLine } from "../../../lib/social/spare-requests";
 
@@ -868,19 +868,20 @@ describe("the Friend filter (v2 PR 9)", () => {
     expect(cardNames()).toHaveLength(4);
     expect(screen.getByRole("button", { name: `Remove filter: ${copy.filters.chipFriend} ${copy.filters.anyFriend}` })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Filter cards, 1 on" })).toBeTruthy();
-    expect(window.location.search).toBe("?friend=any");
+    // The address is the mirror effect's write, so it is waited for rather than read the instant the act returns.
+    await waitFor(() => expect(window.location.search).toBe("?friend=any"));
   });
 
   it("drops a named id no friend with a spare answers to, from the filter and the address", async () => {
     served = { spares: BOARD, asks: [] };
     window.history.replaceState(null, "", "/decks/shopping?friend=p-Chris,p-Nobody");
     await mount({ initialFriend: "p-Chris,p-Nobody" }, withSol());
-    expect(window.location.search).toBe("?friend=p-Chris");
+    await waitFor(() => expect(window.location.search).toBe("?friend=p-Chris"));
     expect(cardNames()).toEqual(["Command Tower"]);
     cleanup();
     window.history.replaceState(null, "", "/decks/shopping?friend=p-Nobody");
     await mount({ initialFriend: "p-Nobody" }, withSol());
-    expect(window.location.search).toBe("");
+    await waitFor(() => expect(window.location.search).toBe(""));
     expect(cardNames()).toHaveLength(5);
   });
 
