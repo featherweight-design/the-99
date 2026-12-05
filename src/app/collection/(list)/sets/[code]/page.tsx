@@ -8,19 +8,19 @@
 // field, because the index is one tap away and already has one.
 
 import Link from "next/link";
-import { requireUserId } from "../../../../lib/auth";
-import { requestFlags } from "../../../../lib/flags/request";
-import { readerStoreForPage } from "../../../../lib/stores/preference";
-import { StoreProvider } from "../../../../components/stores/store-provider";
-import { cacheForUser } from "../../../../lib/cache/user-lists";
-import { loadSetGrid } from "../../../../lib/sets/read";
-import { fingerprintOf, placeCells } from "../../../../lib/sets/completion";
-import { parseAsOf, provenanceForm } from "../../../../lib/decks/price";
-import { setPageCopy } from "../../../../lib/copy/set-collections";
-import { SetGridClient } from "../../../../components/sets/set-grid-client";
-import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../../../components/ui/empty-state";
-import { ACTION_SIZE, PrimaryButton } from "../../../../components/ui/button";
-import { PendingReporter } from "../../../../components/shell/pending-reporter";
+import { requireUserId } from "../../../../../lib/auth";
+import { requestFlags } from "../../../../../lib/flags/request";
+import { readerStoreForPage } from "../../../../../lib/stores/preference";
+import { StoreProvider } from "../../../../../components/stores/store-provider";
+import { cacheForUser } from "../../../../../lib/cache/user-lists";
+import { loadSetGrid } from "../../../../../lib/sets/read";
+import { fingerprintOf, placeCells } from "../../../../../lib/sets/completion";
+import { parseAsOf, provenanceForm } from "../../../../../lib/decks/price";
+import { setPageCopy } from "../../../../../lib/copy/set-collections";
+import { SetGridClient } from "../../../../../components/sets/set-grid-client";
+import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../../../../components/ui/empty-state";
+import { ACTION_SIZE, PrimaryButton } from "../../../../../components/ui/button";
+import { PendingReporter } from "../../../../../components/shell/pending-reporter";
 
 function Shell({ code, children }: { code: string; children: React.ReactNode }) {
   return (

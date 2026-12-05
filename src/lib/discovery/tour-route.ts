@@ -8,8 +8,8 @@ import { TOUR_HREF, TOUR_PARAM } from "../copy/discovery";
  * (`/decks/new`, `/friends/requests`) win over it in the router, so they are excluded here too.
  */
 export const PAGE_TOUR_ROUTES = {
-  // `collection/(list)/layout.tsx`.
-  collection: /^\/collection(?:\/(?:history|proxies|sets|wishlist))?$/,
+  // `collection/(list)/layout.tsx`, which also wraps a set's own page (`sets/[code]`).
+  collection: /^\/collection(?:\/(?:history|proxies|sets(?:\/[^/]+)?|wishlist))?$/,
   // `commanders/(list)/layout.tsx`.
   commanders: /^\/commanders(?:\/(?:choose|discover|hidden))?$/,
   // `decks/[id]/page.tsx` alone: its changes and import screens draw no tour.

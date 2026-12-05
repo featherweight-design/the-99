@@ -14,9 +14,9 @@
 // each route has exactly one h1 (E11).
 //
 // MOUNTED FROM A SHARED `layout.tsx` now, at `(list)/layout.tsx` — a route group holding
-// exactly the three routes that take the strip (`(list)/page.tsx`, `(list)/sets/page.tsx`,
-// `(list)/proxies/page.tsx`), with `/collection/replace` and `/collection/sets/[code]` as
-// plain siblings OUTSIDE the group, so neither one takes it. A layout persists across a
+// exactly the routes that take the strip (the five tab pages under `(list)/` and the set page
+// `(list)/sets/[code]`, where Sets stays lit), with `/collection/replace` as a plain sibling
+// OUTSIDE the group, so it does not take it. A layout persists across a
 // client-side navigation between its own children — only the page below it swaps — which is
 // what keeps this strip from unmounting and remounting on every tab press; mounting it inside
 // each page instead (the previous shape) could not do that, because three separate pages
@@ -95,14 +95,15 @@ export function visibleTabs(
 }
 
 /**
- * The three routes this head mounts on, and nothing past them: a trailing segment (the set
- * detail route's `[code]`, or anything under `/replace`) means the reader has left the place
- * this head describes, and the group's layout does not render on those routes at all — this
- * is a defensive match, not the one that keeps them out.
+ * The routes this head mounts on, and nothing past them: the five tabs, plus a set's own
+ * page (`/collection/sets/<code>`), which keeps the strip with Sets lit so a reader can
+ * hop to another tab without backing out first. Anything else (`/replace`) means the reader
+ * has left the place this head describes, and the group's layout does not render there at
+ * all, so this is a defensive match, not the one that keeps them out.
  */
 export function placeFromPathname(pathname: string): CollectionPlace | null {
   if (pathname === "/collection") return "cards";
-  if (pathname === "/collection/sets") return "sets";
+  if (pathname === "/collection/sets" || /^\/collection\/sets\/[^/]+$/.test(pathname)) return "sets";
   if (pathname === "/collection/proxies") return "proxies";
   if (pathname === "/collection/history") return "history";
   if (pathname === "/collection/wishlist") return "wishlist";
@@ -207,7 +208,7 @@ export function CollectionPlaceHead({
       .catch((e) => captureClientError("collection.head-reread", e));
   };
   const hasCollection = stats.totalCards > 0;
-  // The group's layout mounts this only on the three routes `placeFromPathname` answers for
+  // The group's layout mounts this only on the routes `placeFromPathname` answers for
   // (see the file header) — a null here would mean this component were reached from
   // somewhere it was never meant to be, which is a build-time wiring question, not a state
   // this render should paper over with a guess.
