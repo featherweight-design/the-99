@@ -489,6 +489,17 @@ describe("tradeYoursLiveQuery / loadWishlistTrade", () => {
     const facts = await loadWishlistTrade("v", PF.toUpperCase(), NOW);
     expect(facts?.open).toBe(2);
     expect(facts?.yoursLive).toEqual({ [A]: { oracleId: A, friendPublicId: PF, tradeId: "t-acc", state: "accepted" } });
-    expect(facts?.held).toBe(false);
+    // The reader proposed the fresh open trade (round 1), so their offer is unanswered: the cap holds.
+    expect(facts?.held).toBe(true);
+  });
+
+  it("does not hold the cap when the friend's offer is the one waiting", async () => {
+    vi.mocked(resolveFriend).mockResolvedValue("f");
+    const fresh = new Date(NOW.getTime() - 86_400_000).toISOString();
+    exec
+      .mockResolvedValueOnce(rows([head({ id: "t-open", created_at: fresh, proposer_user_id: "f", recipient_user_id: "v" })]))
+      .mockResolvedValueOnce(rows([]));
+    const facts = await loadWishlistTrade("v", PF, NOW);
+    expect(facts).toEqual({ held: false, open: 1, yoursLive: {} });
   });
 });
