@@ -101,7 +101,8 @@ export function CardWishlist({
 
   // A snapshot the server just drew (adopted, or held and applied) is what a refused write falls back to.
   // Each snapshot is applied once, so a write that answered after it (and so knows better) is not undone when busy ends.
-  // One that landed during a write that then answered is older than the answer: it is dropped, not applied over it.
+  // One that landed during a write that then answered is older than the answer: it is dropped, not applied over it (a held
+  // snapshot is applied to the drawn line only when the writes end without an answer; the confirmed line follows the same rule).
   const appliedSnap = useRef<typeof snap | null>(null);
   const answered = useRef(false);
   useEffect(() => {
@@ -152,6 +153,7 @@ export function CardWishlist({
       if (out?.ok) {
         // `held`: the collection already holds what was wanted, so no line stands.
         const line = out.status === "wanted" ? out.want : null;
+        if (line === null) setArrived(false);
         // A line that stands keeps its printing unless this write chose one; a line that is gone names none.
         confirmed.current = { want: line, have: out.have, printing: line === null ? null : shown.printing !== undefined ? shown.printing : confirmed.current.printing };
         if (last) {
@@ -166,6 +168,8 @@ export function CardWishlist({
         return;
       }
       fail(failure);
+      // The stepper that took focus at the press is gone, so a later one is not claimed by it.
+      setArrived(false);
       // A refused printing goes back unless a later press has since drawn its own.
       if (shown.printing !== undefined && press === printingPress.current) onWantedChange?.(confirmed.current.printing);
       if (last) {
