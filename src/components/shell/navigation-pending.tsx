@@ -38,8 +38,9 @@ import { newNavigation, pressSettled, pressStarted, StallContext, watchFetches, 
  * last press. A run ends when no reporter is pending any more, which `useLinkStatus` says happens
  * when history updates: the new page has committed. A link to the page already open never starts a
  * run. A link into a kept route does run, but draws no screen when the reader is already inside
- * its place: its own `loading.tsx` commits at press. Leaving for Help me choose from outside the
- * Commanders place is the exception (`pendingRouteFor`'s `from`).
+ * its place: its own `loading.tsx` commits at press. Help me choose is the exception (`pendingRouteFor`'s
+ * `from`): from outside the Commanders place it takes the overlay at 400ms, and from inside it takes the
+ * form screen at press, because its boundary commits only once the router can paint it.
  */
 export const OVERLAY_AFTER_MS = 400;
 
@@ -128,7 +129,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     if (running.current) {
       // A run that began on a kept route and moved to an overlay route after 400ms shows now.
       const route = pendingRouteFor(last, pathname);
-      if (due.current && route.kind === "overlay") {
+      if (route.kind === "overlay" && (due.current || route.atPress)) {
         setShown(route.key);
         setOverlayBox(boxFor(pathname, last));
       }
@@ -140,6 +141,12 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     setShown(null);
     setOverlayBox(null);
     setLeaving(false);
+    // A route that owes its screen at press (Help me choose's form from inside its place) paints it now, not at 400ms.
+    const atPress = pendingRouteFor(last, pathname);
+    if (atPress.kind === "overlay" && atPress.atPress) {
+      setShown(atPress.key);
+      setOverlayBox(boxFor(pathname, last));
+    }
     timer.current = setTimeout(() => {
       timer.current = null;
       due.current = true;

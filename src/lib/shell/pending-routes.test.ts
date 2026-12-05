@@ -52,9 +52,12 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
       expect(pendingRouteFor("/commanders/choose?t=elves", from)).toEqual(overlay);
       expect(pendingRouteFor("/decks/new/choose", from)).toEqual(overlay);
     }
-    // Inside the place the layout is already mounted, so the route's own boundary commits at press.
+    // Inside the place the form address takes the form screen at press: the boundary commits only when the router can
+    // paint it, so the wait for the server's first byte drew nothing before.
     for (const from of ["/commanders", "/commanders/discover?c=g", "/commanders/choose", "/commanders/hidden"]) {
-      expect(pendingRouteFor("/commanders/choose", from)).toEqual({ kind: "kept", screen: "choose" });
+      expect(pendingRouteFor("/commanders/choose", from)).toEqual({ kind: "overlay", key: "deckNew", atPress: true });
+      // A results address keeps its own boundary: header and rows, which the overlay cannot draw.
+      expect(pendingRouteFor("/commanders/choose?t=elves&v=results", from)).toEqual({ kind: "kept", screen: "choose" });
     }
     // No `from` (a direct load) and every other route are unchanged.
     expect(pendingRouteFor("/commanders/choose")).toEqual({ kind: "kept", screen: "choose" });

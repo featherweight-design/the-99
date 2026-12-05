@@ -1,4 +1,5 @@
 import type { shellCopy } from "../copy/shell";
+import { parseChooseParams } from "../intake/params";
 
 export type LoadingKey = keyof typeof shellCopy.loading;
 
@@ -13,7 +14,7 @@ export type LoadingKey = keyof typeof shellCopy.loading;
  * which picks the form or the results skeleton by address, never the crown screen.
  */
 export type PendingRoute =
-  | { kind: "overlay"; key: LoadingKey }
+  | { kind: "overlay"; key: LoadingKey; atPress?: true }
   | { kind: "kept"; screen: LoadingKey | "choose" | "precons" | "credits" };
 
 /** The path a link or push goes to, without its query or hash. */
@@ -29,13 +30,29 @@ export function pathOf(href: string): string {
  * counts, collection stats and tour stamp, and no boundary below it can paint until it resolves: the old page stays up
  * and then jumps (#3656). Such a press takes the overlay's form screen at 400ms like every other route, and the
  * route's own boundary still covers the wait once the layout is in.
+ *
+ * Inside the place the layout is mounted, but the boundary still commits only when the router can paint it: from a
+ * live prefetch entry, or from the server's first byte. A reader who has sat on For you past the entry's life (or
+ * presses before it lands) saw the tab highlight move and the old page stay up for the whole server wait, because a
+ * kept route draws no overlay. A press on the form address (no results) therefore takes the form screen at PRESS
+ * (`atPress`), confined under the strip like every in-place run; the boundary's identical screen takes over beneath it
+ * when it commits. A results address keeps its own boundary: its screen is a header and rows the overlay cannot draw.
  */
 export function pendingRouteFor(href: string, from?: string): PendingRoute {
   const route = routeFor(href);
   if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !inCommandersPlace(from)) {
     return { kind: "overlay", key: "deckNew" };
   }
+  if (route.kind === "kept" && route.screen === "choose" && from !== undefined && !isResultsAddress(href)) {
+    return { kind: "overlay", key: "deckNew", atPress: true };
+  }
   return route;
+}
+
+/** Whether a Help me choose address opens a read's results rather than the form (`ChooseLoading` draws by the same test). */
+function isResultsAddress(href: string): boolean {
+  const query = href.split("#")[0].split("?")[1] ?? "";
+  return parseChooseParams(new URLSearchParams(query)).results;
 }
 
 /** The four routes under `commanders/(list)/layout.tsx`: `/commanders/[slug]` is a sibling outside the group. */
