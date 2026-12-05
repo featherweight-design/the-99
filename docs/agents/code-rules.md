@@ -115,3 +115,17 @@ in one payload when the set of parameters is small enough to precompute.
   routing is the request being avoided. Serialise defaults as absences, exactly as the
   navigating path does, and read every parameter you do not own back off the live URL rather
   than rebuilding it.
+
+## A light press is optimistic
+
+Hugh's tenet: if an interaction can have an optimistic response, draw the anticipated success state at the press and run the request behind it. A light action (adding a card to a list, parking or unparking a card, a tick) never shows a loading state and never waits on the request. A refusal rolls the state back and shows the refusal toast the surface already has. Several shipped features missed this (the Maybeboard presses, #3740 and #3741, were fixed in #3748), so every new press is checked against it.
+
+The test: can the press's success state be drawn from what the client already knows, and does the surface already draw a refusal? If so it is a light press and is optimistic. Heavy operations keep a loading state: Start this deck from a precon, and presses whose result the server answers (I got it). A press whose success state needs a server-minted result, or whose refusal has no drawn state, is a Design question: stop and report it rather than inventing a state.
+
+Patterns to follow:
+
+- `src/components/decks/optimistic-deck.tsx`: `useOptimistic` over the deck's own list.
+- `src/components/decks/deck-maybe-context.tsx`: an `anticipated` map keyed by card, read by `holds` only while the deck still holds the state the press started from, so the deck's own answer wins once it revalidates. A per-card serialized lane keeps presses on one card in order while presses on other cards never wait. A refusal forgets the anticipated entry and sets the refusal toast; a later press does not clear an earlier refusal. Derive the shown state during render, never in an effect.
+- `src/components/settings/spares-section.tsx`: a `released` set drawn at the press for a list the reader edits in place.
+
+The probe: hold the Server Action reply for 2 s (`page.route` on the request carrying the `next-action` header), press, and assert the anticipated state within one frame, with no loading state drawn. Then force a refusal and assert the state rolls back and the refusal toast shows. The probe must fail with the fix reverted; run it at phone and desktop width. `scripts/probe-maybe-entry.mjs` is the reference.
