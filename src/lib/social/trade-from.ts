@@ -52,7 +52,7 @@ export function tradeHref(friendPublicId: string, tradeId: string, from: TradeFr
   return `/friends/${encodeURIComponent(friendPublicId)}/spares?${q.toString()}`;
 }
 
-/** Where the origin's back link goes: the deck page, or All shopping. */
+/** Where the origin's back link goes: the deck page, All shopping, or a friend's Spares or Wishlist tab. */
 export function tradeFromHref(from: TradeFrom): string {
   switch (from.kind) {
     case "shopping": return "/decks/shopping";
