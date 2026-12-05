@@ -1,0 +1,120 @@
+name: Scan index
+
+# Keeps card scanning's server index (`scan_index`) current as sets release, without re-embedding the catalog
+# (plan 2026-10-16-card-scan.md; docs/agents/collection-features.md). Chained on the daily `Catalog refresh`, like
+# `Commander index`: new printings reach the catalog there, and this appends their images to the index.
+#
+# Staging leg only. `plan` names the printings the index lacks (read-only), `embed` fetches and embeds just those
+# with the lab's embedder behind a parity gate, and `append` adds them with `db:scan-index:delta` (insert-only,
+# HNSW kept, one transaction, read back before it commits). Between set releases the plan is empty and the run ends
+# after `plan`. Production follows in a later leg.
+on:
+  workflow_run:
+    workflows: [Catalog refresh]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan, embed and check the delta against staging, but write nothing
+        type: boolean
+        default: false
+
+# One run at a time: the append takes the index's advisory lock, and two embeds would race for the same images.
+concurrency:
+  group: scan-index
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  staging:
+    # A chained run only follows a scheduled Catalog refresh that succeeded.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: catalog-staging
+    defaults:
+      run:
+        shell: bash
+    env:
+      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      SCAN_INDEX_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      SCAN_INDEX_TARGET_BRANCH: br-polished-pond-a6e63y0b
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A staging leg runs the commit staging has deployed and migrated (`staging-deployed`, moved by `Staging
+          # sync` only after that deploy succeeds), never code ahead of staging's database (docs/agents/ops.md).
+          ref: staging-deployed
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # The bulk file the catalog was just refreshed from, saved by that run's `fetch` job (3 days' retention). A
+      # dispatch takes the newest scheduled run that succeeded, so the catalog and the plan describe the same day.
+      - name: Find the catalog fetch
+        id: fetch
+        env:
+          CHAINED_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          run_id="$CHAINED_RUN"
+          if [ -z "$run_id" ]; then
+            run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "Catalog refresh" --status success --event schedule --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+            echo "::error::no successful scheduled Catalog refresh to plan from."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "Catalog refresh run $run_id" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-fetch
+          path: /tmp/catalog-fetch
+          run-id: ${{ steps.fetch.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Plan the delta
+        run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Is anything missing
+        id: missing
+        run: |
+          n=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("/tmp/scan-plan/plan.json","utf8")).missing.length)')
+          echo "missing=$n" >> "$GITHUB_OUTPUT"
+          if [ "$n" = "0" ]; then echo "The index holds every printing the catalog plans; nothing to add." | tee -a "$GITHUB_STEP_SUMMARY"; fi
+
+      - if: steps.missing.outputs.missing != '0'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/scan-index/requirements.txt
+      # The model's weights (~100MB) are pinned by sha256 in embed_delta.py; the cache only saves the download.
+      - if: steps.missing.outputs.missing != '0'
+        uses: actions/cache@v4
+        with:
+          path: /tmp/scan-weights
+          key: scan-weights-653d88d-fp32
+      - if: steps.missing.outputs.missing != '0'
+        run: pip install -r scripts/scan-index/requirements.txt
+      - name: Embed the missing images
+        if: steps.missing.outputs.missing != '0'
+        run: python scripts/scan-index/embed_delta.py /tmp/scan-plan /tmp/scan-weights /tmp/scan-delta | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Append to staging's index
+        if: steps.missing.outputs.missing != '0'
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=("--dry-run"); fi
+          pnpm --silent db:scan-index:delta /tmp/scan-delta "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
