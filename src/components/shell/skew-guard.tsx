@@ -76,7 +76,7 @@ function busy(): Busy {
 export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
   const pathname = usePathname();
   const pending = useRef<SkewCause | null>(null);
-  // When this document loaded: Skew Protection counts from here.
+  // When the guard mounted (just after this document loaded): Skew Protection counts from here, the 1h margin absorbs the gap.
   const loadedAt = useRef(0);
   // A freshly loaded document is current, so the first check waits out the gap rather than running on mount.
   const lastCheck = useRef(0);
