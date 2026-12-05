@@ -1,0 +1,40 @@
+{
+  "feature": "Walkthrough group E: Waiting on you answers at the press (friend requests)",
+  "note": "Needs the reader (the +clerk_test account) to have four waiting friend requests: SO_SEED_ONLY=1 PROBE_BASE=<dev url> pnpm probe:social-optimistic seeds Sheetone to Sheetfour on local-dev or a scratch branch and keeps them (purge accounts probe-so-* after). Each row answers one request, so a sheet run spends them.",
+  "out": "contact-sheets/social-optimistic",
+  "clearAbout": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "friends-waiting-at-rest",
+      "label": "/friends: Waiting on you with a friend request, at rest",
+      "view": "src/components/social/waiting-on-you.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "[data-testid=\"waiting-row\"][data-kind=\"friend-request\"]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "friends-accept-receipt",
+      "label": "/friends: Accept pressed, the FRIENDS receipt in place",
+      "view": "src/components/social/waiting-on-you.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "[data-testid=\"waiting-row\"][data-kind=\"friend-request\"]", "settle": 2500 },
+        { "clickRole": "button", "name": "^Accept" },
+        { "wait": "[data-testid=\"waiting-receipt\"][data-answer=\"accept\"]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "friends-decline-receipt",
+      "label": "/friends: Decline pressed, the DECLINED receipt with Put back",
+      "view": "src/components/social/waiting-on-you.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "[data-testid=\"waiting-row\"][data-kind=\"friend-request\"]", "settle": 2500 },
+        { "clickRole": "button", "name": "^Decline" },
+        { "wait": "[data-testid=\"waiting-receipt\"][data-answer=\"decline\"]", "settle": 600 }
+      ]
+    }
+  ]
+}

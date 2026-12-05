@@ -62,7 +62,8 @@ export function useSpareToast() {
 
 /**
  * One answer at a time per surface: `busy` is the request being answered and with what, and `answer` resolves true once the action
- * answered ok. A thrown action (the network, a deploy) reads as a refusal: the toast, the row unchanged.
+ * answered ok. The caller's `optimistic` pair draws the receipt AT THE PRESS (`apply`) while the action runs behind it; a refusal
+ * calls `revert` and shows the toast. A thrown action (the network, a deploy) reads as a refusal: the toast, the row back.
  */
 export function useSpareAnswer(shared?: SpareToast) {
   const [busy, setBusy] = useState<{ id: string; answer: Answer } | null>(null);
@@ -70,9 +71,10 @@ export function useSpareAnswer(shared?: SpareToast) {
   // failure still shows after that element is gone.
   const own = useSpareToast();
   const toast = shared ?? own;
-  async function answer(requestId: string, a: Answer, offer = false): Promise<boolean> {
+  async function answer(requestId: string, a: Answer, offer = false, optimistic?: { apply: () => void; revert: () => void }): Promise<boolean> {
     if (busy) return false;
     setBusy({ id: requestId, answer: a });
+    optimistic?.apply();
     let ok = false;
     try {
       ok = (await (offer ? answerOfferAction(requestId, a) : answerSpareAction(requestId, a))).ok;
@@ -81,7 +83,10 @@ export function useSpareAnswer(shared?: SpareToast) {
       ok = false;
     }
     setBusy(null);
-    if (!ok) toast.fail();
+    if (!ok) {
+      optimistic?.revert();
+      toast.fail();
+    }
     return ok;
   }
   return { busy, answer, toast: toast.node };

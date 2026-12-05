@@ -114,12 +114,14 @@ export function LeadStory({
   async function press(a: Answer, from: Element) {
     if (!ask || busy) return;
     onHold?.(true);
-    if (!(await answer(ask.id, a, offer))) {
-      onHold?.(false);
-      return;
-    }
-    setAnswered(a);
     land('[data-testid="spare-receipt-status"]', from);
+    await answer(ask.id, a, offer, {
+      apply: () => setAnswered(a),
+      revert: () => {
+        setAnswered(null);
+        onHold?.(false);
+      },
+    });
   }
   const art = post ? postHero.hero : item.card?.art ?? null;
   const image = item.card?.image ?? null;

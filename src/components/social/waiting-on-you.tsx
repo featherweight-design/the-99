@@ -77,11 +77,11 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   const listRef = useRef<HTMLUListElement | null>(null);
   const land = useLandFocus(listRef);
   const { busy, answer, toast } = useSpareAnswer();
-  // A friend request's Accept or Decline (friend links R1): one at a time, as a spare ask's answer is.
-  const [friendBusy, setFriendBusy] = useState<{ key: string; answer: FriendAnswer } | null>(null);
   const [friendToast, setFriendToast] = useState<SocialToastState | null>(null);
   const toastSeq = useRef(0);
   const puttingBack = useRef(false);
+  // The decline's request while it is out: a Put back pressed meanwhile waits for it, so the undo never beats the write.
+  const declining = useRef<Promise<boolean> | null>(null);
   const say = (text: SocialToastState["text"], retry?: SocialToastState["retry"]) => setFriendToast({ id: ++toastSeq.current, text, retry });
   // The section's heading, or the page's when the last row's leave takes the section with it.
   const dismissed = useFeedDismiss(() => document.getElementById("waiting-on-you") ?? document.getElementById("friends-title"));
@@ -94,19 +94,15 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   // Five shown, then Home's "Show all N" (Hugh, 2026-10-27): the cut keeps the list's order, so a receipt keeps its place.
   const shown = expanded ? placed : placed.slice(0, FEED_SHOWN);
   // One answer at a time across the section: a friend request's and a spare ask's answers both move rows and focus.
-  const anyBusy = friendBusy !== null || busy !== null;
+  const anyBusy = busy !== null;
+  const dropReceipt = (key: string) => setReceipts((prev) => {
+    const next = new Map(prev);
+    next.delete(key);
+    return next;
+  });
+  // The receipt is drawn at the press and the write runs behind it; a refusal takes the receipt back and says so.
   async function pressFriend(row: FriendRequestRow, a: FriendAnswer, index: number, from: Element) {
     if (anyBusy) return;
-    setFriendBusy({ key: row.key, answer: a });
-    const done = await answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
-      captureClientError("waiting.friend-answer", e);
-      return false;
-    });
-    setFriendBusy(null);
-    if (!done) {
-      say(friendLinkCopy.request.failed);
-      return;
-    }
     setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index }));
     land(`[data-receipt="${row.key}"] [data-testid="spare-receipt-status"]`, from);
     // A decline can be put back for a moment (H2): the shared toast's action, as an undo.
@@ -114,32 +110,50 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
       label: friendLinkCopy.request.putBack,
       run: () => void putBack(row),
     });
+    const write = answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
+      captureClientError("waiting.friend-answer", e);
+      return false;
+    });
+    declining.current = write;
+    const done = await write;
+    if (declining.current === write) declining.current = null;
+    if (!done) {
+      dropReceipt(row.key);
+      say(friendLinkCopy.request.failed);
+    }
   }
   async function putBack(row: FriendRequestRow) {
     if (puttingBack.current) return;
     puttingBack.current = true;
+    // The row returns at the press; a refusal draws the decline receipt again.
+    const held = receipts.get(row.key);
+    dropReceipt(row.key);
+    // The section's heading takes focus, so the reader is not dropped to the page.
+    requestAnimationFrame(() => document.getElementById("waiting-on-you")?.focus());
+    if (declining.current && !(await declining.current)) {
+      puttingBack.current = false;
+      return;
+    }
     const done = await undoDeclineAction(row.request.requester.publicId).catch((e) => {
       captureClientError("waiting.put-back", e);
       return false;
     });
     puttingBack.current = false;
     if (!done) {
+      if (held) setReceipts((prev) => new Map(prev).set(row.key, held));
       say(friendLinkCopy.request.putBackFailed);
-      return;
     }
-    setReceipts((prev) => {
-      const next = new Map(prev);
-      next.delete(row.key);
-      return next;
-    });
-    // The receipt that held focus is gone: the section's heading takes it, so the reader is not dropped to the page.
-    requestAnimationFrame(() => document.getElementById("waiting-on-you")?.focus());
   }
   async function press(row: SpareRequestRow, a: Answer, index: number, from: Element) {
-    if (friendBusy !== null) return;
-    if (!(await answer(row.ask.id, a, row.offer !== undefined))) return;
-    setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index }));
     land(`[data-receipt="${row.key}"] [data-testid="spare-receipt-status"]`, from);
+    await answer(row.ask.id, a, row.offer !== undefined, {
+      apply: () => setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index })),
+      revert: () => setReceipts((prev) => {
+        const next = new Map(prev);
+        next.delete(row.key);
+        return next;
+      }),
+    });
   }
   return (
     <section aria-labelledby="waiting-on-you" data-dismiss-scope data-testid="waiting-on-you" className={bare ? "" : PANEL}>
@@ -159,7 +173,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
               : <ReceiptRow key={item.receipt.row.key} receipt={item.receipt as { row: SpareRequestRow; answer: Answer; index: number }} />
           ) : item.row.kind === "friend-request" ? (
             <FriendRow key={item.row.key} row={item.row} now={now}
-              busy={friendBusy?.key === item.row.key ? friendBusy.answer : null} locked={anyBusy}
+              busy={null} locked={anyBusy}
               onAnswer={(a, from) => void pressFriend(item.row as FriendRequestRow, a, index, from)} />
           ) : item.row.kind === "spare-request" ? (
             <AskRow key={item.row.key} row={item.row} now={now}
