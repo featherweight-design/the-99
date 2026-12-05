@@ -51,7 +51,7 @@
           "waitPlay": "[data-testid='whats-what']"
         },
         {
-          "clickPlay": "button[aria-label='Close the guide']",
+          "clickPlay": "[data-testid='whats-what-close']",
           "waitPlay": "[data-testid='panel-sheet']",
           "settle": 500
         },
@@ -119,7 +119,7 @@
           "waitPlay": "[data-testid='whats-what']"
         },
         {
-          "clickPlay": "button[aria-label='Close the guide']",
+          "clickPlay": "[data-testid='whats-what-close']",
           "waitPlay": "[data-testid='panel-sheet']",
           "settle": 500
         },
@@ -145,7 +145,7 @@
           "settle": 150
         },
         {
-          "clickPlay": "[data-testid='sheet-veil']",
+          "clickPlay": "[data-testid='tracker-sheet'] button:text-is('\u00d7')",
           "settle": 500
         },
         {
@@ -203,7 +203,7 @@
           "waitPlay": "[data-testid='whats-what']"
         },
         {
-          "clickPlay": "button[aria-label='Close the guide']",
+          "clickPlay": "[data-testid='whats-what-close']",
           "waitPlay": "[data-testid='panel-sheet']",
           "settle": 500
         },
@@ -229,7 +229,7 @@
           "settle": 150
         },
         {
-          "clickPlay": "[data-testid='sheet-veil']",
+          "clickPlay": "[data-testid='tracker-sheet'] button:text-is('\u00d7')",
           "settle": 500
         },
         {
@@ -288,7 +288,7 @@
           "waitPlay": "[data-testid='whats-what']"
         },
         {
-          "clickPlay": "button[aria-label='Close the guide']",
+          "clickPlay": "[data-testid='whats-what-close']",
           "waitPlay": "[data-testid='panel-sheet']",
           "settle": 500
         },

@@ -204,6 +204,8 @@ export function Panel({
   }, [pendingFrom, seat.seat, take]);
   const sideways = cell.rot === 90 || cell.rot === -90;
   const lifeFont = `calc(${lifeSize(tablet ? "tablet" : "phone", cell)} * 100cqw / ${cell.w})`;
+  // ±N is a quarter of the life number, never under 22px (T4).
+  const pendFont = `max(22px, calc(${lifeFont} * .25))`;
   const label = seat.you ? copy.ariaYou : copy.aria(seat.name);
   const sheetLabel = seat.you ? trackerCopy.sheet.ariaYou : trackerCopy.sheet.aria(seat.name);
   // The badges (F10, F12, F14): commander damage taken (that commander's art and the count), the top tax, each counter
@@ -436,7 +438,7 @@ export function Panel({
                     <span className="sr-only">{copy.lifeLabel}</span>
                     <span
                       className="relative font-display font-bold tabular-nums text-[color:var(--fg)] [line-height:1]"
-                      style={{ fontSize: lifeFont, textShadow: `0 2px ${foot ? 14 : 12}px rgba(0,0,0,.6)`, ["--pend" as string]: `max(22px, calc(${lifeFont} * .25))` }}
+                      style={{ fontSize: lifeFont, textShadow: `0 2px ${foot ? 14 : 12}px rgba(0,0,0,.6)` }}
                       data-testid="life-number"
                     >
                       {/* Keyed on the step, not on the life: every tap and hold step ticks and nudges, and the commit replays nothing.
@@ -460,7 +462,8 @@ export function Panel({
                         return n !== 0 ? (
                           <span
                             key={sign}
-                            className={"absolute top-[.12em] font-mono text-[length:var(--pend)] font-semibold tabular-nums text-[color:var(--fg)] motion-safe:animate-[life-pending-in_.15s_ease-out] " + at}
+                            style={{ fontSize: pendFont }}
+                            className={"absolute top-[.12em] font-mono font-semibold tabular-nums text-[color:var(--fg)] motion-safe:animate-[life-pending-in_.15s_ease-out] " + at}
                             data-testid={sign === 1 ? "life-pending" : "life-pending-loss"}
                           >
                             {copy.pending(n)}
@@ -471,7 +474,8 @@ export function Panel({
                             key={ghost.n + ":" + sign}
                             aria-hidden
                             onAnimationEnd={clearGhost}
-                            className={"absolute top-[.12em] hidden font-mono text-[length:var(--pend)] font-semibold tabular-nums text-[color:var(--fg)] motion-safe:block motion-safe:animate-[life-pending-out_.25s_ease-out_forwards] " + at}
+                            style={{ fontSize: pendFont }}
+                            className={"absolute top-[.12em] hidden font-mono font-semibold tabular-nums text-[color:var(--fg)] motion-safe:block motion-safe:animate-[life-pending-out_.25s_ease-out_forwards] " + at}
                             data-testid={sign === 1 ? "life-pending-fade" : "life-pending-loss-fade"}
                           >
                             {copy.pending(was)}
