@@ -12,12 +12,13 @@ import { readSwapPartners } from "../precons/upgrade/swap-partners";
 import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
 import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
-import { creatureTypesNamed, isOfTypes, THEME_HOLD_MAX } from "./note-themes";
+import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
+import { isOfTypes, THEME_HOLD_MAX } from "./note-themes";
 import { plainText, tagCount } from "../decks/notes-body";
 import { resolveTaggedText } from "../cards/tagged-text";
 import { READ_TAGS_MAX, READ_WORDS_MAX_CHARS, READ_WORDS_URL_MAX, wordsLength } from "../intake/limits";
 import { readerStoreForPage } from "../stores/preference";
-import { finishGuided, reapGuided, startGuided, type GuidedHandle } from "./store";
+import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedHandle } from "./store";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -50,7 +51,10 @@ export type GuidedBegin =
   | { ok: true; handle: GuidedHandle; run: () => Promise<void> }
   | { ok: false; reason: "notFound" | "notOffered" | "noPool" | "tooBig" | "current" | "inFlight" | "allowance" | "ownerShare" | "paused" };
 
-export type GuidedDeps = { call: UpgradeCallModel; now: () => Date; env: NodeJS.ProcessEnv };
+/** `notes` reads the note's creature types: the model call with the lookup as its fallback (`note-model.ts`). */
+export type GuidedDeps = { call: UpgradeCallModel; now: () => Date; env: NodeJS.ProcessEnv; notes: (userId: string, note: string, env: NodeJS.ProcessEnv, now: Date) => Promise<NoteThemes> };
+
+const liveNotes: GuidedDeps["notes"] = async (userId, note, env, now) => noteThemes(note, { allowed: await noteCallAllowed(userId, env, now) });
 
 const liveCall: UpgradeCallModel = (req) =>
   callModel({ model: UPGRADE_MODEL, system: req.system, user: req.user, maxTokens: req.maxTokens, schema: upgradeReplySchema, deadlineMs: req.deadlineMs });
@@ -85,8 +89,13 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   // One value per side, trimmed alike: the prompt gets the names, the row keeps the tags for a retry to re-show.
   const direction = resolved && resolved.text.trim() !== "" ? { text: resolved.text.trim(), body: resolved.body.trim() } : null;
 
-  // A creature type the note's own typed words name: a catalog lookup, no model call. Those cards are never cut and the pool carries cards of the type.
-  const themeTypes = direction ? creatureTypesNamed(rawWords) : [];
+  // A run already pending or current on the deck refuses the start below; ask first so that press makes no paid note call.
+  const blocked = direction ? await guidedStartBlocked(userId, deckId) : null;
+  if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
+
+  // The creature types the note asks for: a small model reads them, the catalog lookup stands in when it cannot. Those cards are never cut and the pool carries cards of the type.
+  const named = direction ? await (deps?.notes ?? liveNotes)(userId, rawWords, env, now) : null;
+  const themeTypes = named?.types ?? [];
   const { deck: made, pool } = await loadGuidedPool(userId, deckId, deck, bracket, picks.poolMode, await readerStoreForPage(userId, env), themeTypes);
   // A pool-less run would pay for calls that can only come back empty.
   if (pool.entries.length === 0) return { ok: false, reason: "noPool" };
@@ -114,7 +123,8 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
   const handle: GuidedHandle = { runId: started.runId, callId: started.callId };
 
   const run = async (): Promise<void> => {
-    const billed: Billed[] = [];
+    // The note call's usage rides under the run's reservation (`guided_build`'s third step): no credit of its own.
+    const billed: Billed[] = named?.billed ? [named.billed] : [];
     const bill = () => (billed.length > 0 ? billed : undefined);
     const callBilled: UpgradeCallModel = async (req) => {
       const out = await call(req);

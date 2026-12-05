@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
 import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
@@ -90,8 +91,9 @@ describe("FEATURE_CALLS", () => {
     expect(featureWorstCaseMicroUsd("precon_upgrade")).toBe(2 * (48_000 + 50_000) + 2 * (48_000 + 20_000));
     // Guided build runs the same steps over a deck of the player's own, no Overview written for it: written out in
     // FEATURE_CALLS, so this holds it to Upgrade's figure rather than an alias.
-    expect(FEATURE_CALLS.guided_build.steps).toEqual(FEATURE_CALLS.precon_upgrade.steps);
-    expect(featureWorstCaseMicroUsd("guided_build")).toBe(featureWorstCaseMicroUsd("precon_upgrade"));
+    // The run is Upgrade's two steps plus the note-to-themes call (PR 4), priced on its own model.
+    expect(FEATURE_CALLS.guided_build.steps).toEqual([...FEATURE_CALLS.precon_upgrade.steps!, { model: NOTE_MODEL, inputCeilingTokens: NOTE_INPUT_CEILING_TOKENS, maxTokens: NOTE_MAX_TOKENS }]);
+    expect(featureWorstCaseMicroUsd("guided_build")).toBe(featureWorstCaseMicroUsd("precon_upgrade") + worstCaseMicroUsd(NOTE_MODEL, NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS));
     expect(featureWorstCaseMicroUsd("guided_build", STUB_MODEL)).toBe(0);
     // The read: two steps under one reservation (rework plan, 2026-10-11). The shortlist on Haiku
     // 5.5's >100K card, its 175,000-token ceiling all at the cache-write rate, both attempts:

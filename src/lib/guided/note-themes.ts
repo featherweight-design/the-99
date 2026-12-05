@@ -28,6 +28,9 @@ const typedWords = (note: string): string => {
   return ` ${typed.toLowerCase().replace(/[^a-z0-9'-]+/g, " ").replace(/\s+/g, " ").trim()} `;
 };
 
+/** The note's own typed words, tags dropped and case kept: what the model reads, so a tagged card's name is never the player naming a type. */
+export const typedNote = (note: string): string => parseBody(note).map((s) => (s.kind === "text" ? s.text : " ")).join("").replace(/\s+/g, " ").trim();
+
 /** The creature types the note's typed words name, first-named first, at most `NOTE_TYPES_MAX`. */
 export function creatureTypesNamed(note: string | null | undefined): string[] {
   if (!note) return [];
