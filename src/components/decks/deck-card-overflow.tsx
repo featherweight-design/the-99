@@ -432,7 +432,8 @@ export function DeckCardOverflow({
     // Ticks, saves and closes, with no confirm: it undoes the same way. The mark and the row follow the redraw.
     handleClose();
     const fail = () => {
-      setAnticipatedHidden(null);
+      // Only this press's own anticipation: a later press's stays.
+      setAnticipatedHidden((a) => (a && a.to === to ? null : a));
       setHideToast({ id: ++hideToastSeq.current, text: socialCopy.hideDeck.failed });
     };
     const to = !hiddenNow;
@@ -453,7 +454,7 @@ export function DeckCardOverflow({
     // As Hidden from friends: ticks, saves and closes, with no confirm. The tick follows the redraw.
     handleClose();
     const fail = () => {
-      setAnticipatedKept(null);
+      setAnticipatedKept((a) => (a && a.to === to ? null : a));
       setHideToast({ id: ++hideToastSeq.current, text: wishlistCopy.deckMenu.failed });
     };
     const to = !keptNow;

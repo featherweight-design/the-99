@@ -257,9 +257,12 @@ export function FitsView({
   });
   // The folded list's Add is optimistic and holds no flag of its own here: another press never waits on it. A write
   // beside the list holds `writing`, and the list's own claim refuses an Add while that write is in flight.
+  const addReads = useRef(0);
   async function addFree(deck: Parameters<typeof list.add>[0]) {
     if (writing) return;
     await list.add(deck);
+    // Quick adds each re-read the panel: only the newest one asked may land.
+    const n = ++addReads.current;
     // The deck may be one the stored read names: once it holds the card it is resolved, not changed, so the
     // panel is read again and the note and the row say so now rather than at the next open.
     const again = await readFitsReadAction(card.oracleId).catch((e) => {
@@ -267,7 +270,7 @@ export function FitsView({
       return null;
     });
     // Not over a press of this visit's still in flight: that press settles the band itself.
-    if (again && mounted.current && !pressing.current) adopt(again);
+    if (again && n === addReads.current && mounted.current && !pressing.current) adopt(again);
   }
 
   async function onSwap(deckId: string, cut: string, cutName: string) {
