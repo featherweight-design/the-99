@@ -64,7 +64,8 @@ export function StandInLimit({
       tools.setLimitOptimistic(cents);
       const { ok } = await setShoppingLimitAction(tools.deckId, cents);
       if (ok) setAnnouncement(copy.announce.limitSaved(formatLimit(cents ?? DEFAULT_LIMIT_CENTS)));
-      // A refused save drops the figure back by itself; the editor comes back holding what was typed.
+      // A refused save drops the figure back by itself and the editor comes back. The own-editor line keeps what was
+      // typed; the box's cell remounts the editor, which reads the stored limit.
       else {
         if (countInBox) onClose?.();
         else setEditing(true);

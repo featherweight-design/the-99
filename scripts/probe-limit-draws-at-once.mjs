@@ -113,7 +113,7 @@ async function run() {
         await page.waitForTimeout(400);
         const early = await page.evaluate(strip);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/limit-at-once-${width}-${dollars}-early.png` });
-        const figure = new RegExp(`\\$${dollars.toLocaleString("en-US")}(?![\\d,])`);
+        const figure = new RegExp(`price limit \\$${dollars.toLocaleString("en-US")}(?![\\d,.])`, "i");
         report(`${tag} · the new figure is drawn before the server answers`, figure.test(early), early.slice(0, 150));
         report(`${tag} · the box moved with it (figure and over-count)`, early !== before, early !== before ? "changed" : "unchanged from before the press");
         await page.waitForTimeout(HOLD_MS + 1500);
