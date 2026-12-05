@@ -27,6 +27,7 @@ import type { PlaySeat } from "../../lib/tracker/seat";
 import { playLogHref } from "../../lib/tracker/quick-log";
 import { isOver, replay, type Game } from "../../lib/tracker/engine";
 import { discardGame, heldGame, playTableId } from "../../lib/tracker/storage";
+import { writeTableGuests } from "../../lib/tracker/table-guests";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { PlaySurface } from "./play-surface";
 import { local } from "./use-game";
@@ -135,8 +136,17 @@ export function QuickPlay({
       onDone={async (next): Promise<DoneOutcome> => {
         const seated = await seatTable(next, opened.server);
         if (seated.kind !== "done") return seated.kind;
+        // A friend seated means a Rule 0 check (D10 G1, G2): the table page replaces /play in history, and the
+        // guests, who are not on The 99, stay on this device for that table until its 6 am close (G4).
+        if (seated.table) {
+          const guests = next.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
+          writeTableGuests(seated.table.id, guests, tableClosesAt(new Date(), zone() ?? "UTC").getTime());
+          leaveDialogsForNavigation();
+          router.replace(`/friends/table/${seated.table.id}?from=home`);
+          return "done";
+        }
         setPicks(next);
-        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, seated.table?.seats ?? null, ownArt), server: seated.table ? { table: seated.table.id, roster: seated.table.roster } : null });
+        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, null, ownArt), server: null });
         setAsking(false);
         return "done";
       }}

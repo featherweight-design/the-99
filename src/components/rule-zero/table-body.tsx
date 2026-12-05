@@ -16,8 +16,10 @@ import { drawTable, logGameHref, type TableView } from "../../lib/rule-zero/tabl
 import { closesWhen } from "../../lib/social/when";
 import { GhostButton } from "../ui/button";
 import { useHydrated } from "../ui/hydrated-art";
+import type { TableGuest } from "../../lib/tracker/table-guests";
 import { BackLink } from "./back-link";
 import { CloseTable } from "./close-table";
+import { GuestSeat } from "./guest-seat";
 import { ReadCard } from "./read-card";
 import { SeatsButton } from "./seats-button";
 import { TableSeat } from "./table-seat";
@@ -31,6 +33,8 @@ export function TableBody({
   updated,
   swappedTo = null,
   onClose,
+  guests = [],
+  fromHome = false,
 }: {
   view: TableView;
   /** The server's clock at the draw: the close time is `today` or `tomorrow` against it. */
@@ -41,6 +45,10 @@ export function TableBody({
   swappedTo?: string | null;
   /** Closes the table and answers whether it closed. Given, the setter's `Close the table` is drawn at the foot (never a guest's). */
   onClose?: () => Promise<boolean>;
+  /** The setter's guests, kept on this device (D10 G4): drawn after the table's seats, counted in the head and Start, never in the read. */
+  guests?: readonly TableGuest[];
+  /** The table was set from Home: its back row goes there (D10 G3). */
+  fromHome?: boolean;
 }) {
   const draw = drawTable(view, swappedTo);
   // The server's draw is in UTC, the reader's own zone after hydration, so the two first renders agree (`when.ts`).
@@ -54,16 +62,16 @@ export function TableBody({
   return (
     <div data-testid="table-body" className="flex flex-col">
       {/* The phone's back row sits outside the padded column (R1); desktop's sits in the head band (R2). */}
-      <BackLink className="h-[44px] gap-[4px] px-[8px] text-[14px] xl:hidden" glyph />
+      <BackLink className="h-[44px] gap-[4px] px-[8px] text-[14px] xl:hidden" glyph home={fromHome} />
       <div className="flex flex-col gap-[14px] px-[16px] pb-[22px] xl:block xl:p-0">
         {/* A grid, so `Seats` mounts once: beside the title on the phone (R1 `.pgh .row`), at the foot of the head's
             right edge on desktop (R2 `.dph`, aligned to the end). */}
         <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-[10px] xl:gap-x-[20px] xl:border-b xl:border-b-[color:var(--border)] xl:px-[34px] xl:pb-[16px] xl:pt-[22px]">
-          <BackLink className="col-start-1 mb-[6px] hidden gap-[6px] text-[13px] xl:flex" />
+          <BackLink className="col-start-1 mb-[6px] hidden gap-[6px] text-[13px] xl:flex" home={fromHome} />
           <h1 className="col-start-1 m-0 font-display text-[22px] font-bold leading-[1.2] xl:text-[28px]">{copy.title}</h1>
           <p className="col-start-1 m-0 mt-[6px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)] xl:text-[12px] xl:leading-normal">
             {view.podName === null ? (
-              <PersonText text={copy.metaSetByNoPod(view.setByYou ? null : view.setBy, view.seats.length)} />
+              <PersonText text={copy.metaSetByNoPod(view.setByYou ? null : view.setBy, view.seats.length + guests.length)} />
             ) : (
               <>
                 <b className="font-medium text-[color:var(--fg-body)]"><PersonName n={view.podName} /></b>
@@ -75,7 +83,7 @@ export function TableBody({
             {copy.metaOpen(closes)}
           </p>
           {view.setByYou ? (
-            <SeatsButton tableId={view.tableId} className="col-start-2 row-start-1 self-start xl:row-span-3 xl:self-end" />
+            <SeatsButton tableId={view.tableId} friendsTable={view.podName === null} className="col-start-2 row-start-1 self-start xl:row-span-3 xl:self-end" />
           ) : null}
         </header>
         {/* One mount of each part, placed by the grid: desktop's right column is the read over Log this game (14px
@@ -91,12 +99,15 @@ export function TableBody({
             {draw.seats.map((s) => (
               <TableSeat key={s.key} draw={s} now={now} tableId={view.tableId} />
             ))}
+            {guests.map((g) => (
+              <GuestSeat key={g.key} name={g.name} />
+            ))}
           </div>
           {start || log || (view.setByYou && onClose) ? (
             // The table's foot: Start the game (S1, S2, S6), Log this game, then the setter's Close the table (T1, D1); on
             // desktop it closes the read's column. With Start it keeps the addendum's 10px (12px on desktop) rhythm.
             <div className={`flex flex-col xl:col-start-2 xl:row-start-2 ${start ? "gap-[10px] xl:gap-[12px]" : "gap-[14px]"}`}>
-              {start ? <StartGame tableId={view.tableId} seated={view.seats.length} waiting={waiting} again={!!tracker.finished} /> : null}
+              {start ? <StartGame tableId={view.tableId} seated={view.seats.length + guests.length} waiting={waiting} again={!!tracker.finished} /> : null}
               {log ? <LogGame href={log} /> : null}
               {view.setByYou && onClose ? <CloseTable podName={view.podName} run={onClose} /> : null}
             </div>

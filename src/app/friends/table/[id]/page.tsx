@@ -10,9 +10,11 @@ import { loadClosedTable, loadTable } from "../../../../lib/social/rule-zero-tab
 import { TableLive } from "../../../../components/rule-zero/table-live";
 import { TableClosed } from "../../../../components/rule-zero/table-closed";
 
-export default async function TablePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TablePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
   const { id } = await params;
+  // `?from=home` only picks the back row's target (D10 G3); any other value, or none, is ‹ Friends.
+  const fromHome = (await searchParams).from === "home";
   const view = await loadTable(userId, id);
   if (view) {
     // The "seated you" notice is marked seen by `TableLive` on mount (`markSeatNoticeSeenAction`), not here: a render is a GET
@@ -20,7 +22,7 @@ export default async function TablePage({ params }: { params: Promise<{ id: stri
     return (
       // Same stretch chain as the closed branch below, so a table that closes in place centers its card as a refresh would.
       <div className="flex w-full flex-1 flex-col">
-        <TableLive initial={view} now={new Date()} />
+        <TableLive initial={view} now={new Date()} fromHome={fromHome} />
       </div>
     );
   }

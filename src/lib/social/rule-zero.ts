@@ -845,6 +845,38 @@ export async function tableSetup(viewerId: string, tableId: unknown): Promise<Ta
   };
 }
 
+export type FriendsTablePick = { you: boolean; publicId: string | null; deckId: string | null };
+
+/**
+ * The setter's `Seats` on a pod-less (friends) table (D10 addendum, E4): the seats kept as Who's playing picks, in seat
+ * order, through the setter's own grant (the table is open, has no pod, the viewer set it, sits at it and is still in
+ * its circle). Any other viewer, and a pod table, gets null. A friend's deck is named only while it is still listed to
+ * the viewer, the setup list's own rule; the deck ids are the ones `friendsSetup` already lists for the viewer.
+ */
+export async function friendsTablePicks(viewerId: string, tableId: unknown): Promise<FriendsTablePick[] | null> {
+  if (!isUuid(tableId)) return null;
+  return db.transaction(async (tx) => {
+    const { rows: [table] } = await tx.execute<{ podId: string | null }>(sql`
+      select t.pod_id as "podId" from ${ruleZeroTables} t
+      where t.id = ${tableId} and t.set_by = ${viewerId} and ${seatedAt(viewerId, tableId)}`);
+    if (!table || table.podId !== null) return null;
+    const { rows: seated } = await tx.execute<{ userId: string; publicId: string; deckId: string | null; ownerId: string | null }>(sql`
+      select s.user_id as "userId", sp.public_id as "publicId", d.id as "deckId", d.user_id as "ownerId"
+      from ${ruleZeroSeats} s
+      join ${ruleZeroTables} st on st.id = s.table_id
+      join ${socialProfiles} sp on sp.user_id = s.user_id
+      left join ${decks} d on d.id = s.deck_id
+      where s.table_id = ${tableId} and ${inTableCircleAs("st", sql.raw("s.user_id"))}
+      order by s.seat`);
+    const hidden = await hiddenFriendDecksIn(tx, seated.flatMap((s) => (s.deckId !== null && s.ownerId !== null && s.ownerId !== viewerId ? [{ id: s.deckId, userId: s.ownerId }] : [])));
+    return seated.map((s) => ({
+      you: s.userId === viewerId,
+      publicId: s.userId === viewerId ? null : s.publicId,
+      deckId: s.deckId !== null && !hidden.has(s.deckId) ? s.deckId : null,
+    }));
+  }, { isolationLevel: "repeatable read" });
+}
+
 export type RuleZeroPurge = { seats: number; tables: number };
 
 /**

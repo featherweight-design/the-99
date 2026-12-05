@@ -1,25 +1,40 @@
 "use client";
 // The setter's `Seats` in the table's head (README §3: "reopens setup with the seats kept"; boards `R1 - Read-Phone`,
 // `R2 - Read-Desktop`, `.btn.gho.sm`). The press reads setup for this table through the setter's grant, opens the
-// sheet, and saves through `reseatTableAction`; the page then redraws from the server.
+// sheet, and saves through `reseatTableAction`; the page then redraws from the server. A pod-less (friends) table has
+// no pod setup (D10 addendum, G3/E4): Seats reopens Who's playing with the picks and the guests kept on this device,
+// and reseats through the same Done a Home start uses (`seatTable`); dropping every friend closes the table.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { loadTableSetupAction, reseatTableAction } from "../../app/friends/table/setup-actions";
+import { loadFriendsTableSeatsAction, loadTableSetupAction, reseatTableAction, type FriendsTableSeatsSetup } from "../../app/friends/table/setup-actions";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
+import { tableClosesAt } from "../../lib/rule-zero/rules";
+import { readTableGuests, writeTableGuests } from "../../lib/tracker/table-guests";
+import { seatTable } from "../tracker/quick-play";
+import { WhoSheet, type DoneOutcome, type SeatPick } from "../tracker/who-sheet";
 import { GhostButton } from "../ui/button";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { SetupSheet, type SetupData } from "./setup-sheet";
 
-export function SeatsButton({ tableId, className }: { tableId: string; className?: string }) {
+type Who = FriendsTableSeatsSetup & { guests: SeatPick[] };
+
+export function SeatsButton({ tableId, className, friendsTable = false }: { tableId: string; className?: string; friendsTable?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState<{ setup: SetupData; invites: boolean } | null>(null);
+  const [who, setWho] = useState<Who | null>(null);
   const [busy, setBusy] = useState(false);
   async function press() {
     if (busy) return;
     setBusy(true);
     try {
+      if (friendsTable) {
+        const out = await loadFriendsTableSeatsAction(tableId);
+        if (out) setWho({ ...out, guests: readTableGuests(tableId).map((g): SeatPick => ({ kind: "guest", key: g.key, name: g.name })) });
+        else router.refresh();
+        return;
+      }
       const out = await loadTableSetupAction(tableId);
       // Null when the table closed or the reader is no longer its setter: the page's own next draw says which.
       if (out) setOpen(out);
@@ -38,6 +53,26 @@ export function SeatsButton({ tableId, className }: { tableId: string; className
       >
         {ruleZeroCopy.page.seats}
       </GhostButton>
+      {who ? (
+        <WhoSheet
+          decks={who.decks.map((d) => ({ deckId: d.deckId, name: d.name, commanderName: d.commander.name, artCropUri: d.commander.artCropUri }))}
+          start={null}
+          ownArt={who.ownArt}
+          friends={who.friends}
+          initial={[...who.picks, ...who.guests]}
+          onClose={() => setWho(null)}
+          onDone={async (next): Promise<DoneOutcome> => {
+            const seated = await seatTable(next, { table: tableId, roster: "" });
+            if (seated.kind !== "done") return seated.kind;
+            const guests = next.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
+            // No friend left closed the table (the shipped rule), so its guests go with it.
+            writeTableGuests(tableId, seated.table ? guests : [], tableClosesAt(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC").getTime());
+            setWho(null);
+            router.refresh();
+            return "done";
+          }}
+        />
+      ) : null}
       {open ? (
         <SetupSheet
           setup={open.setup}

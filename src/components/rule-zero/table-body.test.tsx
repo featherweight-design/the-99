@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 vi.mock("../../app/friends/table/result-actions", () => ({ gameLoggedAction: vi.fn(async () => null) }));
-vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: vi.fn() }));
+vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), loadFriendsTableSeatsAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: vi.fn() }));
 
 import { ruleZeroCopy as copy } from "../../lib/copy/rule-zero";
 import { TABLES, VIEWER_DECK_ID } from "../../lib/social/rule-zero-fixtures";
@@ -299,5 +299,23 @@ describe("TableClosed", () => {
     const spans = screen.getAllByTestId("read-span");
     expect(spans.map((el) => el.dataset.row).sort()).toEqual(["0", "1"]);
     expect(new Set(spans.map((el) => el.style.bottom)).size).toBe(2);
+  });
+
+  it("draws the setter's guests after the seats, counts them in the head and leaves the read alone (D10 G4)", () => {
+    const guests = [{ key: "guest-1", name: "Sam Reyes" }];
+    render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} guests={guests} />);
+    const tile = screen.getByTestId("table-guest");
+    expect(tile).toHaveTextContent("Sam Reyes");
+    expect(tile).toHaveTextContent(copy.seat.guestSub);
+    expect(meta()).toHaveTextContent(`${TABLES.T5.seats.length + 1} seated`);
+    expect(screen.getAllByTestId("read-span").length).toBeLessThanOrEqual(TABLES.T5.seats.length);
+  });
+
+  it("a table set from Home draws its back row as Home (D10 G3)", () => {
+    draw(TABLES.T5);
+    expect(screen.queryByRole("link", { name: new RegExp(copy.page.backHome.replace("‹ ", "")) })).toBeNull();
+    cleanup();
+    render(<TableBody view={TABLES.T5} now={NOW_FOR_SEATS} fromHome />);
+    expect(screen.getAllByRole("link", { name: new RegExp(copy.page.backHome.replace("‹ ", "")) })[0].getAttribute("href")).toBe("/");
   });
 });

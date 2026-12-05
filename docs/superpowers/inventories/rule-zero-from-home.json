@@ -1,0 +1,14 @@
+{
+  "feature": "D10 PR 2: Rule 0 from Home (addendum-rule-zero-home; boards Main, Phone, Desktop): Who's playing from Home with a friend seated sets a Rule 0 table, drawn with a Home back row",
+  "note": "Needs the fixture from scripts/seed-rule-zero-fixture.mts on a SCRATCH BRANCH off local-dev with RZ_FIXTURE_USER the audit account, INVITE_CODE_SECRET set in the dev server's environment, and one friends table set by the audit account (run scripts/probe-rule-zero-from-home.mjs first). Guests live in this device's storage, so the sheet cannot draw them: the probe's photographs (PROBE_SHOTS) show the guest seat, the Seats sheet and the Home back row.",
+  "clearAbout": true,
+  "widths": [
+    { "label": "phone", "width": 390, "height": 1000 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "out": "contact-sheets/rule-zero-from-home",
+  "rows": [
+    {"id": "home-who", "label": "Home's Who's playing, the entry to a Rule 0 check", "view": "src/components/tracker/quick-play.tsx", "steps": [{"goto": "/play?from=home", "wait": "[data-testid=who-tiles]", "settle": 900}]},
+    {"id": "table-from-home", "label": "The friends table opened from Home: back row reads Home", "view": "src/components/rule-zero/table-body.tsx", "steps": [{"goto": "/", "wait": "[data-testid=home-table-card]", "settle": 600}, {"click": "[data-testid=home-table-card] a:visible", "settle": 1200}, {"wait": "[data-testid=table-body]"}]}
+  ]
+}
