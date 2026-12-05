@@ -23,9 +23,10 @@ vi.mock("../../../../lib/social/rule-zero-table", () => ({ loadTable: m.loadTabl
 import TablePage from "./page";
 import { named } from "../../../../lib/person-name/mint";
 import { ruleZeroCopy } from "../../../../lib/copy/rule-zero";
+import { socialCopy } from "../../../../lib/copy/social";
 
 const ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
-const page = async () => render(await TablePage({ params: Promise.resolve({ id: ID }) }));
+const page = async (query: Record<string, string> = {}) => render(await TablePage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve(query) }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -47,6 +48,16 @@ describe("TablePage", () => {
     expect(screen.getByTestId("table-body")).toBeInTheDocument();
     expect(screen.getAllByTestId("table-seat")).toHaveLength(4);
     expect(m.loadClosedTable).not.toHaveBeenCalled();
+  });
+
+  it("draws ‹ Home on the back row only for ?from=home, else ‹ Friends (D10 G3)", async () => {
+    m.loadTable.mockResolvedValue(TABLES.T2);
+    const { unmount } = await page({ from: "home" });
+    expect(screen.getAllByRole("link", { name: ruleZeroCopy.page.backHome }).every((a) => a.getAttribute("href") === "/")).toBe(true);
+    unmount();
+    await page({ from: "elsewhere" });
+    expect(screen.queryByRole("link", { name: ruleZeroCopy.page.backHome })).toBeNull();
+    expect(screen.getAllByRole("link", { name: socialCopy.friendPage.back }).length).toBeGreaterThan(0);
   });
 
   it("writes nothing while rendering: the seat notice is marked seen by TableLive, not by the GET", async () => {

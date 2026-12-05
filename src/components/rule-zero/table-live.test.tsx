@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ refresh: vi.fn(), seen: vi.fn(async () => true), notice: vi.fn(async () => true), close: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
 vi.mock("../../app/friends/table/actions", () => ({ markTableSeen: m.seen, markSeatNoticeSeenAction: m.notice }));
-vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: m.close }));
+vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), loadFriendsTableSeatsAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: m.close }));
 
 import { TABLES } from "../../lib/social/rule-zero-fixtures";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";

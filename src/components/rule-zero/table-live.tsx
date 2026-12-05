@@ -38,6 +38,8 @@ import { reviveClosedTable, reviveTableView } from "../../lib/rule-zero/live";
 import type { TableView } from "../../lib/rule-zero/table-view";
 import { TableBody } from "./table-body";
 import { TableClosed } from "./table-closed";
+import { writeTableGuests } from "../../lib/tracker/table-guests";
+import { useTableGuests } from "./use-table-guests";
 
 export const POLL_MS = 20_000;
 
@@ -60,13 +62,19 @@ function recordSeen(tableId: string, shown: { revision: number; live: boolean },
 export function TableLive({
   initial,
   now: serverNow,
+  fromHome = false,
 }: {
   initial: TableView;
+  /** The setter reached the table from Home's Who's playing (`?from=home`): the back row goes to Home (D10 G3). */
+  fromHome?: boolean;
   /** The server's clock at the page's draw; each answered check moves it to the reader's. */
   now: Date;
 }) {
   const router = useRouter();
   const [view, setView] = useState(initial);
+  // The setter's guests, kept on this device alone (D10 G4); a viewer who did not set the table has none.
+  const deviceGuests = useTableGuests(initial.tableId);
+  const guests = view.setByYou ? deviceGuests : [];
   // Every answer, a check's or a swap's, is adopted only if it is no older than what the page shows: the two race,
   // and either can land second with the earlier snapshot.
   const adopt = (next: TableView) => setView((cur) => (next.revision.getTime() < cur.revision.getTime() ? cur : next));
@@ -171,6 +179,8 @@ export function TableLive({
         refused = true;
         throw new Error("refused");
       }
+      // The setter's guests lived only for this table (D10 G4).
+      writeTableGuests(tableId, [], 0);
     } catch (e) {
       // The refusal below is this function's own throw: only a real failure reports.
       if (!refused) captureClientError("rule-zero.table-close", e);
@@ -274,7 +284,7 @@ export function TableLive({
   const middle = view.read.kind === "read" ? bracketPhrase(middleBrackets(view.read.middle)) : null;
   return (
     <SwapContext.Provider value={{ offer: view.offer, middle, busy: swapping, swap: (deckId) => void seat(deckId, null) }}>
-      <TableBody view={{ ...view, seenAt: lookedAt }} now={now} updated={updated} swappedTo={swappedTo} onClose={closeNow} />
+      <TableBody view={{ ...view, seenAt: lookedAt }} now={now} updated={updated} swappedTo={swappedTo} onClose={closeNow} guests={guests} fromHome={fromHome} />
       <SocialToast toast={toast} onDone={() => setToast(null)} role={toast?.retry ? "status" : "alert"} />
     </SwapContext.Provider>
   );

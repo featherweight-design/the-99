@@ -10,7 +10,11 @@ import { requireUserId } from "../../../lib/auth";
 import { setterZone } from "../../../lib/rule-zero/rules";
 import { tableRoster } from "../../../lib/social/rule-zero-result";
 import { loadTableWith } from "../../../lib/social/rule-zero-table";
-import { closeTable, friendsSetup, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
+import { requestFlags } from "../../../lib/flags/request";
+import { friendLinksEnabled } from "../../../lib/friend-links/flag";
+import { ownHeaderFace } from "../../../lib/social/friends";
+import { loadPlaySetup, type PlayDeck } from "../../../lib/tracker/play-setup";
+import { closeTable, friendsSetup, friendsTablePicks, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
 
 export type SetupOutcome = { ok: true; tableId: string } | { ok: false; reason: "occupied" | "refused" };
 
@@ -67,6 +71,32 @@ export async function closeTableAction(tableId: unknown): Promise<{ ok: boolean 
 export async function loadFriendsSetupAction(): Promise<FriendsSetupFriend[]> {
   const userId = await requireUserId();
   return friendsSetup(userId);
+}
+
+/** What Who's playing needs to reseat a friends table: the viewer's decks and friends, their art, and the seats kept as picks. */
+export type FriendsTableSeatsSetup = {
+  decks: PlayDeck[];
+  friends: FriendsSetupFriend[];
+  ownArt: string | null;
+  picks: ({ kind: "you"; deck: string | null } | { kind: "friend"; publicId: string; deck: string | null })[];
+};
+
+/**
+ * The setter's `Seats` on a friends table (D10 addendum, E4): Who's playing's data with the table's seats as picks.
+ * Null when the table is closed, is a pod's, or the reader did not set it.
+ */
+export async function loadFriendsTableSeatsAction(tableId: unknown): Promise<FriendsTableSeatsSetup | null> {
+  const userId = await requireUserId();
+  const picks = await friendsTablePicks(userId, tableId);
+  if (!picks) return null;
+  const face = requestFlags(userId).then((flags) => (friendLinksEnabled(flags) ? ownHeaderFace(userId) : null));
+  const [{ decks }, friends, ownFace] = await Promise.all([loadPlaySetup(userId), friendsSetup(userId), face]);
+  return {
+    decks,
+    friends,
+    ownArt: ownFace?.art ?? null,
+    picks: picks.map((p) => (p.you ? { kind: "you" as const, deck: p.deckId } : { kind: "friend" as const, publicId: p.publicId ?? "", deck: p.deckId })),
+  };
 }
 
 /**

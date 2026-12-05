@@ -7,7 +7,7 @@ const m = vi.hoisted(() => ({ refresh: vi.fn(), seen: vi.fn(async () => true), s
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
 vi.mock("../../app/friends/table/actions", () => ({ markTableSeen: m.seen, markSeatNoticeSeenAction: async () => true, swapSeatDeckAction: m.swap }));
 vi.mock("../../app/friends/table/result-actions", () => ({ gameLoggedAction: vi.fn(async () => null) }));
-vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: vi.fn() }));
+vi.mock("../../app/friends/table/setup-actions", () => ({ loadTableSetupAction: vi.fn(), loadFriendsTableSeatsAction: vi.fn(), reseatTableAction: vi.fn(), closeTableAction: vi.fn() }));
 
 import { ruleZeroCopy as copy } from "../../lib/copy/rule-zero";
 import { plain } from "../../lib/person-name/testing";

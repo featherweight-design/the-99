@@ -89,6 +89,8 @@ export const ruleZeroCopy = {
     closesTomorrow: (time: string) => `${time} tomorrow`, // "9:40 pm tomorrow"; today's close is the time alone
     closesOn: (time: string, day: string) => `${time} ${day}`, // "12:30 am Mon": two calendar days on, across a clock change
     seats: "Seats", // setter only
+    /** A table set from Home: its back row goes to Home, not Friends (D10 addendum, G3). */
+    backHome: "‹ Home",
     readKicker: "The read",
     updated: (when: string) => `updated ${when}`, // "updated just now", "updated 9:42 pm"
     log: "Log this game",
@@ -145,6 +147,8 @@ export const ruleZeroCopy = {
   // A seat
   seat: {
     you: "YOU",
+    /** A guest's sub line at the setter's table: they are on this device only (D10 addendum, G4). */
+    guestSub: "not on The 99, so not in the read",
     /** A non-friend at a pod-less table whose name yields no initials (readiness F1's "a player"). */
     stranger: "A player",
     above: "Above the table",

@@ -18,6 +18,7 @@ import { tableRoster } from "../../../../../lib/social/rule-zero-result";
 import { loadClosedTableWith, loadTableWith } from "../../../../../lib/social/rule-zero-table";
 import { logGameHref } from "../../../../../lib/rule-zero/table-view";
 import { PlaySurface } from "../../../../../components/tracker/play-surface";
+import { TablePlay } from "../../../../../components/tracker/table-play";
 
 export default async function PlayPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
@@ -76,7 +77,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
 
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
-      <PlaySurface tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} backHref={`/friends/table/${id}`} logHref={logGameHref(table)} podName={table.podName} />
+      {/* A table with no pod was set from Home (D10 G3), so coming back from play keeps its Home back row. */}
+      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} />
     </div>
   );
 }
