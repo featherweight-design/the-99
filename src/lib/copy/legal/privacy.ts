@@ -37,13 +37,13 @@ export const privacyDoc: LegalDoc = {
         {
           kind: "list",
           items: [
-            { lead: "Clerk:", text: "sign-in, your account page, and email invitations. Clerk may load its bot check from Cloudflare." },
+            { lead: "Clerk:", text: "sign-in, your account page, and the sign-in and password-reset emails. Clerk may load its bot check from Cloudflare." },
             { lead: "Neon:", text: "the database where everything above is stored." },
             { lead: "Vercel:", text: "hosting, and the server logs." },
             { lead: "Stripe:", text: "checkout, tax and receipts. Stripe gets your email and your account ID when you buy, plus the billing address you enter at checkout." },
             { lead: "Resend:", text: "sends the emails The 99 sends itself: sign-up codes, invites, the launch email and problem reports." },
             { lead: "PostHog (US Cloud):", text: "usage analytics. It records the pages you open, when you leave them, and what you click: the page element and its label, never what you type. Names that belong to other people, like friends, pods and their decks, are kept out of the click record. Each event is tagged with your account ID and the version of the app. It records no session replays and gets no email. It sends nothing if your browser sends Do Not Track. Like any site, it sees your IP address when your browser sends these." },
-            { lead: "Sentry:", text: "error reports. When something breaks, Sentry gets the kind of error and where in the code it happened, the page address without its query, and a short trail of your page changes and clicks without their text. It gets no names, emails, deck or card text, and none of the error messages." },
+            { lead: "Sentry:", text: "error reports. When something breaks, Sentry gets the kind of error and where in the code it happened, the page address without its query, and a short trail of your page changes and clicks without their text. It gets no names, emails or deck or card text, and of an error’s message only its error words, never anything a player typed. It also gets performance traces, logs, web vitals and session counts, with no names, emails, cookies or request contents." },
             { lead: "Anthropic:", text: "the AI model behind the smart tools. A run sends the deck or the cards it is about, your game records where the tool reads them, and the words you typed for it (a deck’s intent, a run’s notes). It sends no account ID, email or name." },
             { lead: "Scryfall:", text: "card images load straight from Scryfall into your browser, so Scryfall sees your IP address, like any site serving an image." },
             { lead: "jsDelivr and Hugging Face:", text: "the card scanner downloads its software and models from these when you start the camera." },
