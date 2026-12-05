@@ -75,7 +75,7 @@ export function TableBody({
             ) : (
               <>
                 <b className="font-medium text-[color:var(--fg-body)]"><PersonName n={view.podName} /></b>
-                <PersonText text={copy.metaSetBy(view.setByYou ? null : view.setBy, view.seats.length)} />
+                <PersonText text={copy.metaSetBy(view.setByYou ? null : view.setBy, view.seats.length + guests.length)} />
               </>
             )}
             <span className="hidden xl:inline"> · </span>
