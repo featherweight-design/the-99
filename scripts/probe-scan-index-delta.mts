@@ -7,7 +7,9 @@
 //   d. HNSW answers for a delta row: the nearest row to its fingerprint is itself;
 //   e. the same delta again writes nothing and skips all 200;
 //   f. a target whose meta names another model refuses, and writes nothing;
-//   g. a delta waits for a full publish's lock: a second writer blocks until the first commits.
+//   g. a delta waits for a full publish's lock: a second writer blocks until the first commits;
+//   h. a row stored under a different oracle id than the one sent (a trigger rewrites it) fails the per-chunk md5
+//      read-back, and the transaction rolls back.
 //
 // It writes `scan_index` and its meta row, so it refuses production, staging and local-dev by `neon.branch_id`
 // (`assertScratchBranch`). Point the worktree's `.env` DATABASE_URL at a scratch branch made from local-dev,
@@ -117,6 +119,20 @@ try {
   } finally {
     other.release();
   }
+  // h. the md5 read-back: a stored oracle id that differs from the sent one fails, and nothing is kept
+  const beforeH = ((await client.query("select count(*)::int as n from scan_index")).rows[0] as { n: number }).n;
+  await client.query("create or replace function scan_probe_rewrite() returns trigger language plpgsql as $$ begin new.oracle_id := '00000000-0000-4000-8000-0000000000ff'; return new; end $$");
+  await client.query("create trigger scan_probe_rewrite before insert on scan_index for each row execute function scan_probe_rewrite()");
+  let rewritten: string;
+  try {
+    rewritten = await publishScanIndexDelta(client, randomRows(4, 4_000_000)).then(() => "published", (e: Error) => e.message);
+  } finally {
+    await client.query("drop trigger if exists scan_probe_rewrite on scan_index");
+    await client.query("drop function if exists scan_probe_rewrite()");
+  }
+  const afterH = ((await client.query("select count(*)::int as n from scan_index")).rows[0] as { n: number }).n;
+  check("h. a changed oracle id fails the md5 read-back and rolls back", /keys and oracle ids/.test(rewritten) && afterH === beforeH, `${rewritten} ${beforeH} ${afterH}`);
+
   const figure = (await client.query("select count(*)::int as rows from scan_index")).rows[0] as { rows: number };
   console.log(`finished at ${figure.rows} rows`);
 } finally {

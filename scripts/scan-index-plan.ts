@@ -20,7 +20,7 @@ import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { fetchedPath } from "../src/lib/catalog/fetch-dir";
 import { MAX_DELTA_ROWS } from "./lib/scan-index";
-import { missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./lib/scan-plan";
+import { catalogShortfall, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./lib/scan-plan";
 
 neonConfig.webSocketConstructor = ws;
 
@@ -61,6 +61,11 @@ async function main(): Promise<number> {
       ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
     );
     const planned = planScanKeys(oracles, printings, paper);
+    const shortfall = catalogShortfall(new Set(printings.map((p) => p.scryfallId)), held);
+    if (shortfall) {
+      console.error(`refusing: ${shortfall}. No plan written.`);
+      return 2;
+    }
     const allMissing = missingScanKeys(planned, held);
     // The publisher refuses a delta over MAX_DELTA_ROWS, so a larger gap is worked down one capped run at a time.
     const missing = allMissing.slice(0, MAX_DELTA_ROWS);

@@ -45,3 +45,23 @@ export function planScanKeys(oracles: readonly PlanOracle[], printings: readonly
 export function missingScanKeys(planned: readonly PlanKey[], held: ReadonlySet<string>): PlanKey[] {
   return planned.filter((k) => !held.has(`${k.scryfallId} ${k.face}`));
 }
+
+/** The most index rows whose printing the catalog may lack (as a share of the index) before a run trusts nothing it says. */
+export const MAX_UNKNOWN_SHARE = 0.01;
+
+/**
+ * Why a plan must not be acted on, or null. `printingIds` is every scryfall id in the catalog's `printings`; `held` is
+ * `"<scryfall id> <face>"`. An index row the catalog plans no longer is normal and large (measured 12-05 on staging:
+ * 3.4% of rows, digital or low-resolution printings the lab's gallery included), so the plan's own gap cannot signal a
+ * bad catalog. A printing the catalog does not hold at all is the signal: staging has none, and more than 1% of the
+ * index missing from `printings` means a truncated refresh or the wrong database, and a delta computed from it is not
+ * to be trusted with production.
+ */
+export function catalogShortfall(printingIds: ReadonlySet<string>, held: ReadonlySet<string>): string | null {
+  let unknown = 0;
+  for (const k of held) if (!printingIds.has(k.slice(0, k.indexOf(" ")))) unknown++;
+  if (held.size > 0 && unknown > held.size * MAX_UNKNOWN_SHARE) {
+    return `the catalog lacks the printing of ${unknown} of the index's ${held.size} rows (over ${MAX_UNKNOWN_SHARE * 100}%): it is partial or wrong`;
+  }
+  return null;
+}

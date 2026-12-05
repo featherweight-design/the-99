@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { EMBED_DIM, SCAN_MODEL, vectorLiteral } from "../src/lib/card-scan/match";
 import {
@@ -26,6 +27,7 @@ function fakeIndex(opts: { held?: number; model?: string; version?: string; inde
   const table = new Map<string, string>();
   for (let i = 0; i < (opts.held ?? MIN_ROWS); i++) table.set(`${uuid(i + 1)} front`, i === 0 ? vectorLiteral(unit(0)) : "");
   const meta = { version: opts.version ?? "all-20261015", model: opts.model ?? SCAN_MODEL, rows: table.size };
+  const oracles = new Map<string, string>();
   const log: string[] = [];
   const q = async (text: string, p: unknown[] = []) => {
     log.push(text.trim().split(/\s+/).slice(0, 3).join(" "));
@@ -40,9 +42,17 @@ function fakeIndex(opts: { held?: number; model?: string; version?: string; inde
         const key = `${p[i]} ${p[i + 1]}`;
         if (table.has(key) && !repair) continue;
         table.set(key, p[i + 3] as string);
+        oracles.set(key, p[i + 2] as string);
         out.push({ s: p[i] as string, f: p[i + 1] as string });
       }
       return { rows: out };
+    }
+    if (text.startsWith("select md5(string_agg")) {
+      // The chunk's keys and oracle ids as stored, ordered like the query (`C` collation: plain string order).
+      const ids = p[0] as string[];
+      const faces = p[1] as string[];
+      const lines = ids.map((s, i) => `${s} ${faces[i]} ${oracles.get(`${s} ${faces[i]}`)}`).sort();
+      return { rows: [{ md5: createHash("md5").update(lines.join("\x1e")).digest("hex") }] };
     }
     if (text.includes("embedding::text")) {
       const ids = p[0] as string[];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DFC_LAYOUTS, NON_GAME_LAYOUTS, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
+import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
 
 const oracle = (n: number, layout = "normal", imageUri: string | null = `https://img/o${n}`): PlanOracle => ({ oracleId: `o${n}`, layout, imageUri });
 const printing = (id: string, n: number, back: string | null = null, front: string | null = `https://img/${id}`): PlanPrinting =>
@@ -51,5 +51,30 @@ describe("missingScanKeys", () => {
     const planned = planScanKeys([oracle(1, "transform")], [printing("p1", 1, "https://img/p1b")], new Set(["p1"]));
     expect(missingScanKeys(planned, new Set(["p1 front"])).map((k) => k.face)).toEqual(["back"]);
     expect(missingScanKeys(planned, new Set(["p1 front", "p1 back"]))).toEqual([]);
+  });
+});
+
+describe("catalogShortfall", () => {
+  const ids = (n: number) => new Set(Array.from({ length: n }, (_, i) => `p${i}`));
+  const held = (n: number) => new Set(Array.from({ length: n }, (_, i) => `p${i} front`));
+
+  it("accepts a catalog that holds every held row's printing", () => {
+    expect(catalogShortfall(ids(200), held(200))).toBeNull();
+  });
+
+  it("accepts a handful of held rows whose printing is gone (under 1%)", () => {
+    expect(catalogShortfall(ids(199), held(200))).toBeNull();
+  });
+
+  it("refuses a catalog lacking the printing of more than 1% of the held rows", () => {
+    expect(catalogShortfall(ids(150), held(200))).toMatch(/partial or wrong/);
+  });
+
+  it("refuses an empty catalog against a held index", () => {
+    expect(catalogShortfall(new Set(), held(200))).toMatch(/lacks the printing of 200/);
+  });
+
+  it("does not count planned-ness: held rows the plan skips still pass while their printings exist", () => {
+    expect(catalogShortfall(ids(200), held(200))).toBeNull();
   });
 });
