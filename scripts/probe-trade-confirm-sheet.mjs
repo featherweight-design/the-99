@@ -8,7 +8,7 @@
 //  - C10: the Traded trade sheet's foot draws an Update collection press; it closes the trade sheet and opens the confirm.
 //  - C4/C6: Confirm writes the entry, closes the sheet and draws the receipt toast with Undo.
 //  - C6: Undo reverts the entry in place (Undone toast, no action), and the foot offers Update collection again.
-//  - a holding with no set or collector number (name-only import) draws the finish alone and the card's own art (seed: Y[2], R[2]).
+//  - confirm previews (addendum-confirm-previews): each line is a 63:88 card tile, 3 columns phone / 4 desktop, "SET · #N", "No set listed" for a name-only holding (seed: Y[2], R[2]), spoken whole, the foot note pinned, the sheet capped 48px / 64px from the edges.
 //  - nothing wider than the page with the sheet open.
 // On main none of this exists (no confirm sheet, no Update press), so every leg fails there.
 //
@@ -138,13 +138,55 @@ async function run(page, touch, tag) {
   const opened = await shown(page, CONFIRM, 30_000) && await shown(page, `${CONFIRM} [data-testid="trade-confirm-line"]`, 30_000);
   const adds = opened ? await lines(page, "plus") : 0, removes = opened ? await lines(page, "minus") : 0;
   report(`${tag}: the Mark traded that completes the trade opens the confirm`, opened && adds + removes > 0, `sheet ${opened}, +${adds} −${removes}`);
-  // A holding with no set or collector number (a name-only import) draws the finish alone and the card's own art, never "· # ·" or an empty box.
-  const subs = await page.locator(`${CONFIRM} [data-testid="trade-confirm-line"] span.font-mono`).allTextContents();
-  const bare = subs.filter((x) => /·\s*#\s*·/.test(x) || x.trim().startsWith("·"));
-  const noArt = await page.locator(`${CONFIRM} [data-testid="trade-confirm-line"]`).evaluateAll((els) => els.filter((e) => !e.querySelector("img")).length);
-  const finishOnly = subs.filter((x) => /^(Nonfoil|Foil|Etched)$/.test(x.trim())).length;
-  report(`${tag}: a blank-printing line draws the finish alone, no "· # ·"`, bare.length === 0 && finishOnly >= 2, `empty-printing lines ${bare.length}, finish-only lines ${finishOnly}`);
-  report(`${tag}: every line draws art, a blank printing falls back to the card's own`, noArt === 0, `lines with no art ${noArt}`);
+  // Each line is a 63:88 card tile (confirm previews, L1-L6): the image, the name, "RIX · #130", the sign. A name-only holding
+  // draws "No set listed"; a foil or etched holding draws the silent foil mark; a missing image draws the name in a well.
+  const L = `${CONFIRM} [data-testid="trade-confirm-line"]`;
+  const subs = await page.locator(`${L} span.font-mono > span.truncate`).allTextContents();
+  const bare = subs.filter((x) => /·\s*#\s*·/.test(x) || x.trim().startsWith("·") || x.trim() === "");
+  const noSet = subs.filter((x) => x.trim() === "No set listed").length;
+  const shortOk = subs.filter((x) => /^[A-Z0-9]{2,6} · #\S+$/.test(x.trim())).length;
+  report(`${tag}: tiles read "SET · #N", a name-only holding "No set listed", never "· # ·"`, bare.length === 0 && noSet >= 1 && shortOk >= 1, `bare ${bare.length}, no-set ${noSet}, set+number ${shortOk}`);
+  const tiles = await page.locator(L).evaluateAll((els) => els.map((e) => {
+    const card = e.querySelector("span[aria-hidden] > span");
+    const r = card ? card.getBoundingClientRect() : { width: 0, height: 0 };
+    return { ratio: r.height ? r.width / r.height : 0, w: r.width, img: !!e.querySelector("img"), well: card ? card.textContent.trim().length > 0 : false, spoken: e.querySelector(".sr-only")?.textContent ?? "", foil: !!e.querySelector("[data-foil-mark], svg") };
+  }));
+  const ratioOk = tiles.every((x) => Math.abs(x.ratio - 63 / 88) < 0.02 && x.w <= 110);
+  report(`${tag}: every tile is a 63:88 card, 109px at most`, tiles.length > 0 && ratioOk, `tiles ${tiles.length}, widths ${tiles.map((x) => Math.round(x.w)).join(",")}`);
+  const noArt = tiles.filter((x) => !x.img && !x.well).length;
+  report(`${tag}: every tile draws its image or a named well`, noArt === 0, `tiles with neither ${noArt}`);
+  const spokenOk = tiles.every((x) => /, (add|remove) one copy$/.test(x.spoken));
+  report(`${tag}: each tile is spoken whole ("name, set, finish, add one copy")`, spokenOk, tiles.map((x) => x.spoken).slice(0, 2).join(" | "));
+  // A foil or etched tile draws the silent foil glint (and says its finish); a nonfoil tile draws none.
+  const foilTiles = tiles.filter((x) => /, (foil|etched foil|etched), /.test(x.spoken));
+  const plainFoil = tiles.filter((x) => !/, (foil|etched foil|etched), /.test(x.spoken) && x.foil);
+  report(`${tag}: foil and etched tiles draw the glint, nonfoil tiles none`, foilTiles.length >= 1 && foilTiles.every((x) => x.foil) && plainFoil.length === 0, `foil tiles ${foilTiles.length}, glint-less ${foilTiles.filter((x) => !x.foil).length}, stray glints ${plainFoil.length}`);
+  const cols = await page.locator(`${CONFIRM} ul`).first().evaluate((u) => getComputedStyle(u).gridTemplateColumns.split(" ").length);
+  report(`${tag}: ${touch ? "three" : "four"} columns`, cols === (touch ? 3 : 4), `columns ${cols}`);
+  const footText = await page.locator('[data-testid="trade-confirm-not-now"]').evaluate((b) => b.parentElement?.parentElement?.textContent ?? "");
+  report(`${tag}: "Only your collection changes." sits in the pinned foot`, footText.includes("Only your collection changes."), `foot text ${footText.slice(0, 60)}`);
+  // Pinned head and foot: with the body scrolled to its end the foot's Confirm stays inside the window and the head stays at the top.
+  await page.waitForTimeout(900); // the sheet slides in; measure it at rest
+  const pin = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="trade-confirm"]')?.closest('[role="dialog"]'); if (!d) return null;
+    const body = [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY === "auto");
+    const dr = d.getBoundingClientRect();
+    return { scrolls: !!body, top: dr.top, bottom: dr.bottom, vh: innerHeight, vw: innerWidth };
+  });
+  // Many cards: the body scrolls between the pinned head and foot; at the end the foot's Confirm is still inside the window.
+  const pinned = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="trade-confirm"]')?.closest('[role="dialog"]'); if (!d) return null;
+    const body = [...d.querySelectorAll("*")].find((e) => e.scrollHeight > e.clientHeight + 4 && getComputedStyle(e).overflowY === "auto");
+    if (!body) return { scrolls: false };
+    const head = d.querySelector("h2, [data-testid=\"modal-head\"]")?.getBoundingClientRect().top ?? 0;
+    body.scrollTop = body.scrollHeight;
+    const go = document.querySelector('[data-testid="trade-confirm-go"]').getBoundingClientRect();
+    const head2 = d.querySelector("h2, [data-testid=\"modal-head\"]")?.getBoundingClientRect().top ?? 0;
+    body.scrollTop = 0;
+    return { scrolls: true, goBottom: go.bottom, vh: innerHeight, headStill: Math.abs(head - head2) < 1 };
+  });
+  report(`${tag}: many cards scroll between a pinned head and foot`, !!pinned && pinned.scrolls && pinned.goBottom <= pinned.vh && pinned.headStill, JSON.stringify(pinned));
+  report(`${tag}: the sheet stays inside the window (48px from the top phone, 64px desktop)`, !!pin && pin.top >= (touch ? 47 : 63) && pin.bottom <= pin.vh + 1, JSON.stringify(pin));
   await shot(page, `${tag}-confirm-sheet`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   report(`${tag}: nothing wider than the page with the confirm open`, wide <= 0, `overflow ${wide}px`);

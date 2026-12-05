@@ -23,6 +23,7 @@ import { ModalChrome } from "../decks/receipt-modal";
 import { ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { FadingImg } from "../ui/hydrated-art";
+import { FoilMark } from "../cards/foil-mark";
 
 const t = tradeCopy.confirm;
 
@@ -139,7 +140,8 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
   const { target, preview, phase } = sheet;
   const busy = phase === "busy";
   const foot = (
-    <div className="flex flex-col gap-[10px] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
+    <div className="flex flex-col gap-[10px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
+      <p className="m-0 text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{t.foot}</p>
       {phase === "failed" ? (
         <div role="alert" data-testid="trade-confirm-failed" className="rounded-[8px] border border-solid border-[color:var(--danger)] px-[12px] py-[8px] text-[12.5px] leading-[1.45] text-[color:var(--fg)]">
           <strong className="font-semibold">{t.failedTitle}</strong> {t.failedBody}
@@ -154,9 +156,12 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
     </div>
   );
   return (
-    <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} cap
+    <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} cap capEdge
       eyebrow={<PersonText text={t.eyebrow(target.friend, target.day)} />} foot={foot}>
-      <div data-testid="trade-confirm" className="flex flex-col gap-[16px] px-[14px] pb-[8px] pt-[12px] md:px-[18px]">
+      <div data-testid="trade-confirm" className="flex flex-col px-[14px] md:px-[18px] [&>section+section]:mt-[20px]">
+        {/* The cut edges: the sheet's ground fades the cards where they pass under the head and the foot. Invisible at rest, over padding. */}
+        <div aria-hidden className="pointer-events-none sticky top-0 z-10 -mb-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(var(--surface-raised), transparent)" }} />
+        <div className="h-[16px] flex-none" />
         {preview === null ? (
           <div aria-busy className="h-[160px]" />
         ) : (
@@ -165,6 +170,8 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
             <Group head={t.removeHead} lines={preview.remove} sign="minus" />
           </>
         )}
+        <div className="h-[16px] flex-none" />
+        <div aria-hidden className="pointer-events-none sticky bottom-0 z-10 -mt-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(transparent, var(--surface-raised))" }} />
       </div>
     </ModalChrome>
   );
@@ -173,27 +180,40 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
 function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLine[]; sign: "plus" | "minus" }) {
   if (lines.length === 0) return null;
   return (
-    <section aria-label={head} className="flex flex-col gap-[6px]">
+    <section aria-label={head} className="flex flex-col gap-[10px]">
       <h3 className="m-0 flex items-baseline justify-between font-mono text-[10px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-faint)]">
         <span>{head}</span><span>{t.count(lines.length)}</span>
       </h3>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {lines.map((l, i) => (
-          <li key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} data-testid="trade-confirm-line" data-sign={sign} className="flex min-h-[44px] items-center gap-[10px] border-0 border-t border-solid border-[color:var(--border)] py-[6px] first:border-t-0">
-            <span aria-hidden className="relative block h-[30px] w-[30px] flex-none overflow-hidden rounded-[4px] bg-[color:var(--surface-sunken)]">
-              {l.art ? <FadingImg src={l.art} alt="" className="block h-full w-full object-cover" /> : null}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
-              <span className="truncate text-[13.5px] text-[color:var(--fg)]">{l.name}</span>
-              <span className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">{l.setName === "" ? t.finish[l.finish] : l.collectorNumber === "" ? t.printingNoNumber(l.setName, t.finish[l.finish]) : t.printing(l.setName, l.collectorNumber, t.finish[l.finish])}</span>
-            </span>
-            <span aria-label={sign === "plus" ? t.plusAria : t.minusAria} className={`flex-none font-mono text-[12px] font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>
-              {sign === "plus" ? t.plus : t.minus}
-            </span>
-          </li>
-        ))}
+      <ul className="m-0 grid list-none grid-cols-3 gap-x-[12px] gap-y-[16px] p-0 md:grid-cols-4">
+        {lines.map((l, i) => <Tile key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} line={l} sign={sign} />)}
       </ul>
     </section>
+  );
+}
+
+/** One card the confirm adds or removes: the printing's whole image, then its name, set code and number, and the sign. Read-only. */
+function Tile({ line: l, sign }: { line: PreviewLine; sign: "plus" | "minus" }) {
+  const finish = t.finish[l.finish];
+  const place = l.setName === "" ? "" : l.collectorNumber === "" ? l.setName : `${l.setName} #${l.collectorNumber}`;
+  const spoken = t.tileAria(l.name, place, finish, sign === "plus" ? t.plusAria : t.minusAria);
+  return (
+    <li data-testid="trade-confirm-line" data-sign={sign} className="m-0 flex min-w-0 flex-col gap-[6px]">
+      <span className="sr-only">{spoken}</span>
+      <span aria-hidden className="flex min-w-0 flex-col gap-[6px]">
+        <span
+          className="relative flex aspect-[63/88] w-full max-w-[109px] items-center justify-center overflow-hidden border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[8px] text-center text-[11px] leading-[1.3] text-[color:var(--fg-muted)]"
+          style={{ borderRadius: "4.5% / 3.2%" }}
+        >
+          {l.image ? <FadingImg src={l.image} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : l.name}
+        </span>
+        <span className="truncate text-[12.5px] leading-[1.2] text-[color:var(--fg)]">{l.name}</span>
+        <span className="flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.2] text-[color:var(--fg-muted)]">
+          <span className="truncate">{l.setName === "" ? t.noSet : t.printingShort(l.setCode, l.collectorNumber)}</span>
+          {l.finish !== "nonfoil" ? <FoilMark finish={l.finish} silent /> : null}
+          <span className={`ml-auto flex-none font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{sign === "plus" ? t.plus : t.minus}</span>
+        </span>
+      </span>
+    </li>
   );
 }
 
