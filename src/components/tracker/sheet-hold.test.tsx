@@ -48,20 +48,22 @@ describe("commander damage hold", () => {
   });
 
   it("stops at 21", () => {
-    const { more } = open(20);
+    const { onCommit, more } = open(20);
     fireEvent.pointerDown(more);
     act(() => void vi.advanceTimersByTime(480 + 110 * 10));
     expect(screen.getAllByText("21").length).toBeGreaterThan(0);
     expect(screen.queryByText("22")).toBeNull();
     fireEvent.pointerUp(more);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ t: "damage", delta: 1 });
   });
 
   it("stops at 0", () => {
-    const { fewer } = open(2);
+    const { onCommit, fewer } = open(2);
     fireEvent.pointerDown(fewer);
     act(() => void vi.advanceTimersByTime(480 + 110 * 10));
     expect(screen.queryByText("-1")).toBeNull();
     fireEvent.pointerUp(fewer);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ t: "damage", delta: -2 });
   });
 
   it("leaving the button before the delay commits nothing", () => {
@@ -70,5 +72,42 @@ describe("commander damage hold", () => {
     fireEvent.pointerLeave(more);
     act(() => void vi.advanceTimersByTime(2000));
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("leaving the button mid-hold commits the run once", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    act(() => void vi.advanceTimersByTime(480 + 110 * 2));
+    fireEvent.pointerLeave(more);
+    fireEvent.pointerUp(more);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ delta: 3 });
+  });
+
+  it("a right press never starts a run", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more, { button: 2 });
+    act(() => void vi.advanceTimersByTime(2000));
+    fireEvent.pointerUp(more);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("closing mid-hold keeps the run", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    act(() => void vi.advanceTimersByTime(480 + 110 * 2));
+    cleanup();
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ delta: 3 });
+  });
+
+  it("a key press after a hold still steps by one", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    act(() => void vi.advanceTimersByTime(480 + 110));
+    fireEvent.pointerLeave(more);
+    onCommit.mockClear();
+    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.click(more);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ delta: 1 });
   });
 });

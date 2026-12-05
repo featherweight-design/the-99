@@ -639,8 +639,9 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
     const el = row.current;
     const r = ruler.current;
     if (!el || !r) return;
-    const gap = (row.current ? parseFloat(getComputedStyle(row.current).columnGap) : 0) || (foot ? 6 : 5);
     const measure = () => {
+      // Read per measure: a tablet seat's gap follows --chip, which follows the panel's box.
+      const gap = parseFloat(getComputedStyle(el).columnGap) || (foot ? 6 : 5);
       const kids = [...r.children] as HTMLElement[];
       const widths = kids.slice(0, chips.length).map((k) => k.offsetWidth);
       const more = kids[chips.length]?.offsetWidth ?? 0;

@@ -62,8 +62,22 @@ function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, ho
     if (tick.current) clearInterval(tick.current);
     timer.current = tick.current = null;
   };
-  useEffect(() => stop, []);
-  const down = (sign: 1 | -1) => {
+  const step = useRef(onStep);
+  useEffect(() => {
+    step.current = onStep;
+  });
+  // Closing the sheet mid-hold keeps the run the count already showed.
+  useEffect(
+    () => () => {
+      stop();
+      if (runRef.current !== 0) step.current(runRef.current);
+      runRef.current = 0;
+    },
+    [],
+  );
+  const down = (sign: 1 | -1, e: { button: number; isPrimary: boolean }) => {
+    // A right or middle press, or a second finger, never starts a run.
+    if (e.button !== 0 || !e.isPrimary) return;
     stop();
     held.current = false;
     runRef.current = 0;
@@ -84,22 +98,25 @@ function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, ho
     if (runRef.current !== 0) onStep(runRef.current);
     runRef.current = 0;
     setRun(0);
-    // The click a hold makes follows its release at once and adds nothing; the flag clears after it, so a pointer that left the
-    // button first (no click) never swallows the next tap or a keyboard press.
-    if (held.current) setTimeout(() => (held.current = false), 0);
+    // The click a hold makes follows its release and adds nothing. The flag clears on that click, on the next press of either
+    // button, or on a key press, so no timer races the click and a pointer that left first never swallows a later tap.
   };
   const press = (sign: 1 | -1) => () => {
-    if (held.current) return;
+    if (held.current) {
+      held.current = false;
+      return;
+    }
     onStep(sign);
   };
+  const keyed = () => void (held.current = false);
   const shown = count + run;
   const noMenu = hold ? (e: ReactMouseEvent) => e.preventDefault() : undefined;
   const holdCls = hold ? " select-none [-webkit-touch-callout:none]" : "";
   return (
     <span className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
-      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.fewer(what)} disabled={shown <= 0 && run === 0} onClick={press(-1)} onPointerDown={hold ? () => down(-1) : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>−</button>
-      <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" || run !== 0 ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live="polite">{shown}</span>
-      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.more(what)} disabled={max !== undefined && shown >= max} onClick={press(1)} onPointerDown={hold ? () => down(1) : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>+</button>
+      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.fewer(what)} disabled={shown <= 0 && run === 0} onClick={press(-1)} onPointerDown={hold ? (e) => down(-1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>−</button>
+      <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" || run !== 0 ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live={run !== 0 ? "off" : "polite"}>{shown}</span>
+      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.more(what)} disabled={max !== undefined && shown >= max} onClick={press(1)} onPointerDown={hold ? (e) => down(1, e) : undefined} onKeyDown={hold ? keyed : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>+</button>
     </span>
   );
 }
