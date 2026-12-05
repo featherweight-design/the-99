@@ -1,6 +1,6 @@
 "use client";
 
-// CartView — Shopping for all decks, by card (handoff A2–A4, K2/K3, T1/T2, E1–E3, P1). The
+// CartView (control run) — Shopping for all decks, by card (handoff A2–A4, K2/K3, T1/T2, E1–E3, P1). The
 // selections are state for this visit only (Hugh's answer to Q1): leaving the page drops them, and
 // nothing here writes (lock 8). Every figure is a sum over the server's rows (`lib/decks/cart`), so
 // a deck's number here is its tile's number.
