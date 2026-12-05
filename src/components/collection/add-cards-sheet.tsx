@@ -152,6 +152,15 @@ function AddMode({
     linesRef.current = value;
     setLines(value);
   }, []);
+  const chipFocus = useRef<{ id: string; finish: string } | null>(null);
+  useEffect(() => {
+    const want = chipFocus.current;
+    if (!want) return;
+    chipFocus.current = null;
+    const list = document.querySelectorAll<HTMLElement>("[data-line-id]");
+    const line = Array.from(list).find((el) => el.dataset.lineId === want.id);
+    line?.querySelector<HTMLElement>(`[data-finish-chip="${want.finish}"] button`)?.focus();
+  }, [lines]);
   const [phase, setPhase] = useState<Phase>("editing");
   // The phase as a scanned add's await sees it, which a closure from before the save would not.
   const phaseRef = useRef<Phase>("editing");
@@ -783,8 +792,14 @@ function AddMode({
                     disabled={saving || swapping}
                     onOpenPicker={() => setPickerFor(pickerFor === l.id ? null : l.id)}
                     onChoose={(p) => finish(choosePrinting(linesRef.current, l.id, p), l.id, l.name)}
-                    onFinish={(f) => {
-                      const r = setFinish(linesRef.current, l.id, f);
+                    finishCounts
+                    onFinish={(f, count) => {
+                      const r = setFinish(linesRef.current, l.id, f, undefined, count);
+                      // A pick that remounts the chip (a line dropping to one copy, a fold into its twin) would leave
+                      // focus on the page: it goes to the Foil chip of the line the copies ended on.
+                      // Focus follows the copies: onto the line they joined, or the new line a split made right under this one.
+                      const split = count !== undefined && count < l.quantity && r.lines.some((x) => x.id === `${l.id}~${f}`);
+                      chipFocus.current = { id: r.merged?.id ?? (split ? `${l.id}~${f}` : l.id), finish: f };
                       writeLines(r.lines);
                       if (r.merged) finish(r, l.id, l.name);
                     }}

@@ -82,7 +82,8 @@ export function openLine(lines: AddLineState[], line: Omit<AddLineState, "printi
 /** Chooses (or re-chooses) a line's printing: nonfoil where it exists, else its only finish, at the line's count. */
 export function choosePrinting<L extends AddLineState>(lines: L[], id: string, printing: PrintingChoice, cap = MAX_LINE_QUANTITY) {
   const next = lines.map((l) =>
-    l.id === id ? { ...l, printing, finish: defaultFinish(printing) } : l,
+    // (scan finish F6) A re-chosen printing keeps the line's finish where the new printing has it.
+    l.id === id ? { ...l, printing, finish: l.printing !== null && printing.finishes.includes(l.finish) ? l.finish : defaultFinish(printing) } : l,
   );
   return fold(next, id, cap);
 }
@@ -106,7 +107,31 @@ export function swapScannedCard(lines: AddLineState[], id: string, oracleId: str
   return fold(next, id);
 }
 
-export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY) {
+/**
+ * A finish change. With no `count`, or one covering every copy, the whole line takes `finish` and folds into a twin, as
+ * ever. With a `count` under the line's copies (scan finish F3), just that many take it: they move onto their own line
+ * right under the source, or join the line already holding that finish where it sits, so one session can hold a
+ * nonfoil and a foil of one card. The source keeps its scan (the frame it was read from); the moved line has none. Copies
+ * a twin has no room for stay on the source, so a cap never drops any.
+ */
+export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY, count?: number): { lines: L[]; merged: L | null } {
+  const line = lines.find((l) => l.id === id);
+  if (line && count !== undefined && count >= 1 && count < line.quantity && line.printing?.finishes.includes(finish) && line.finish !== finish) {
+    const moved = { ...line, id: `${line.id}~${finish}`, finish, quantity: count } as L;
+    delete moved.scan;
+    const key = holdingKeyOf(moved);
+    const twin = lines.find((l) => l.id !== id && holdingKeyOf(l) === key);
+    if (twin) {
+      const room = Math.min(count, cap - twin.quantity);
+      if (room < 1) return { lines, merged: null };
+      const merged = { ...twin, quantity: twin.quantity + room };
+      const kept = { ...line, quantity: line.quantity - room };
+      return { lines: lines.map((l) => (l.id === id ? kept : l.id === twin.id ? merged : l)), merged };
+    }
+    const at = lines.indexOf(line);
+    const kept = { ...line, quantity: line.quantity - count };
+    return { lines: [...lines.slice(0, at), kept, moved, ...lines.slice(at + 1)], merged: null };
+  }
   const next = lines.map((l) => (l.id === id && l.printing?.finishes.includes(finish) ? { ...l, finish } : l));
   return fold(next, id, cap);
 }

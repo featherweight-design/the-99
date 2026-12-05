@@ -8,12 +8,14 @@ import { identityGradient } from "../../lib/cards/gradients";
 import { ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
 import { isSynthetic, printingLabel as labelOf } from "../../lib/collection/edit-lines";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
-import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { collectionEditCopy, finishCountCopy } from "../../lib/copy/collection-edit";
 import { PrintingRegion } from "../cards/printing-region";
 import { AFFIX_FOCUS_INPUT, AFFIX_INPUT } from "../ui/text-field";
 import { twMerge } from "tailwind-merge";
 import { Chevron } from "../ui/chevron";
 import { ArtLayer } from "../ui/art-layer";
+import { FilterPanel } from "../ui/filter-panel";
+import { FoilMark } from "../cards/foil-mark";
 
 const copy = collectionEditCopy.add;
 
@@ -24,6 +26,13 @@ function Thumb({ uri }: { uri: string | null }) {
       {uri ? <ArtLayer src={uri} /> : null}
     </span>
   );
+}
+
+/** (scan finish F1) The app's foil glint after a foil or etched line's name, so two lines of one card read apart. */
+function LineGlint({ line }: { line: AddLineState }) {
+  return line.printing !== null && line.finish !== "nonfoil" && !line.pending ? (
+    <span className="flex-none"><FoilMark finish={line.finish} /></span>
+  ) : null;
 }
 
 /** 3.10: the remove press's mark, drawn in the system's 1.5 line, at the size the ✕ was. */
@@ -51,7 +60,13 @@ export type AddLineProps = {
   disabled: boolean;
   onOpenPicker: () => void;
   onChoose: (p: PrintingChoice) => void;
-  onFinish: (finish: AddLineState["finish"]) => void;
+  /** `count`: how many of the line's copies take the finish (scan finish F3); absent, all of them. */
+  onFinish: (finish: AddLineState["finish"], count?: number) => void;
+  /**
+   * The Add cards sheet's lines (scan finish F1, F3): a foil line draws the glint, and on two or more copies the unlit
+   * Foil chip asks how many. Edit mode leaves it off and keeps its all-or-nothing toggle.
+   */
+  finishCounts?: boolean;
   onQuantity: (q: number) => void;
   onRemove: () => void;
   /**
@@ -93,7 +108,10 @@ export function AddLine(props: AddLineProps) {
     return (
       <li className="flex items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] p-[12px] md:py-[10px]">
         <Thumb uri={p?.imageUri ?? line.imageUri} />
-        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{line.name}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-[6px]">
+          <span className="min-w-0 truncate text-[14px] font-semibold">{line.name}</span>
+          {props.finishCounts && <LineGlint line={line} />}
+        </span>
         {p ? (
           <span className="font-mono text-[11px] text-[color:var(--fg-body)]">{printingLabel(p)}</span>
         ) : line.pending ? null : (
@@ -129,10 +147,14 @@ export function AddLine(props: AddLineProps) {
               className="relative inline-flex min-h-[24px] max-w-full cursor-pointer items-center gap-[6px] self-start border-0 bg-transparent p-0 text-left text-[14px] font-semibold text-[color:var(--fg)] after:absolute after:inset-x-0 after:-inset-y-[10px] after:content-[''] disabled:cursor-default md:after:hidden"
             >
               <span className="min-w-0">{line.name}</span>
+              {props.finishCounts && <LineGlint line={line} />}
               <span aria-hidden className="flex-none text-[11px] text-[color:var(--fg-faint)]">{"▾"}</span>
             </button>
           ) : (
-            <span className="text-[14px] font-semibold">{choosing && props.title ? props.title : line.name}</span>
+            <span className="flex items-center gap-[6px] text-[14px] font-semibold">
+              {choosing && props.title ? props.title : line.name}
+              {props.finishCounts && <LineGlint line={line} />}
+            </span>
           )}
           {choosing ? (
             <span
@@ -168,30 +190,50 @@ export function AddLine(props: AddLineProps) {
         </button>
       </div>
 
-      {choosing ? (
-        <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.afterPrinting}</span>
-      ) : (
+      {choosing ? null : (
         <>
           <div className="flex flex-wrap items-center gap-[8px]">
             {(synthetic ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
               const available = specials.length > 0;
               const on = line.finish === f;
+              // F3: on two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice panel): how many
+              // are foil. A lit chip, one copy, or edit mode keeps the toggle. `data-finish-chip` is where focus lands.
+              const asksCount = props.finishCounts === true && available && !on && line.quantity > 1 && !disabled;
               return (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={disabled || !available || (on && !hasNonfoil)}
-                  title={available ? undefined : copy.noFoil}
-                  aria-label={available ? copy[f] : `${copy[f]}, ${copy.noFoil}`}
-                  onClick={() => props.onFinish(on ? "nonfoil" : f)}
-                  className={`inline-flex h-[44px] cursor-pointer items-center gap-[6px] rounded-full border border-solid border-[color:var(--border-strong)] px-[14px] text-[12.5px] disabled:cursor-default md:h-[28px] md:px-[10px] md:text-[12px] ${
-                    on ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "bg-transparent text-[color:var(--fg-muted)]"
-                  } ${available ? "" : "opacity-50"}`}
-                >
-                  <span aria-hidden>{"\u25c6"}</span>
-                  {copy[f]}
-                </button>
+                <span key={f} data-finish-chip={f} className="contents">
+                  {asksCount ? (
+                    <FilterPanel
+                      compact={phone}
+                      desktopTriggerHeightPx={28}
+                      copy={finishCountCopy(copy[f])}
+                      options={Array.from({ length: line.quantity }, (_, i) => ({ code: String(i + 1), label: String(i + 1), count: 0, disabled: false }))}
+                      selected={[]}
+                      selectionMode="single"
+                      selectionOrnament={false}
+                      showCounts={false}
+                      searchable={false}
+                      widthPx={180}
+                      footerStatus={false}
+                      onToggle={(code) => props.onFinish(f, Number(code))}
+                      onClear={() => {}}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      disabled={disabled || !available || (on && !hasNonfoil)}
+                      title={available ? undefined : copy.noFoil}
+                      aria-label={available ? copy[f] : `${copy[f]}, ${copy.noFoil}`}
+                      onClick={() => props.onFinish(on ? "nonfoil" : f)}
+                      className={`inline-flex h-[44px] cursor-pointer items-center gap-[6px] rounded-full border border-solid border-[color:var(--border-strong)] px-[14px] text-[12.5px] disabled:cursor-default md:h-[28px] md:px-[10px] md:text-[12px] ${
+                        on ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "bg-transparent text-[color:var(--fg-muted)]"
+                      } ${available ? "" : "opacity-50"}`}
+                    >
+                      <span aria-hidden>{"\u25c6"}</span>
+                      {copy[f]}
+                    </button>
+                  )}
+                </span>
               );
             })}
             {/* The stepper: its buttons ring themselves, so only the count's focus lights the field. */}

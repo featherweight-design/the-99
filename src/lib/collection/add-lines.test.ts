@@ -154,3 +154,63 @@ describe("add lines", () => {
     });
   });
 });
+
+describe("splitting a line's finish (scan finish F3)", () => {
+  const c = choice();
+  const scan = { photo: "data:x", guesses: [] };
+  const three = () => {
+    const first = choosePrinting(openLine([], { ...base([c], "a"), scan }), "a", c).lines;
+    const other = choice({ setCode: "sld", collectorNumber: "1512", finishes: ["nonfoil"] });
+    const lines = choosePrinting(openLine(first, base([c, other], "z")), "z", other).lines;
+    return setQuantity(lines, "a", 3);
+  };
+
+  it("moves N of M onto a foil line directly under its source, keeping the source's scan", () => {
+    const r = setFinish(three(), "a", "foil", undefined, 2);
+    expect(r.merged).toBeNull();
+    expect(r.lines.map((l) => [l.id, l.finish, l.quantity])).toEqual([["z", "nonfoil", 1], ["a", "nonfoil", 1], ["a~foil", "foil", 2]]);
+    expect(r.lines[1].scan).toBe(scan);
+    expect(r.lines[2].scan).toBeUndefined();
+    expect(toPayload(r.lines).reduce((n, l) => n + l.quantity, 0)).toBe(4);
+  });
+
+  it("joins a foil twin where it already sits, without moving it", () => {
+    const split = setFinish(three(), "a", "foil", undefined, 1).lines;
+    const again = setFinish(split, "a", "foil", undefined, 1);
+    expect(again.merged?.id).toBe("a~foil");
+    expect(again.lines.map((l) => [l.id, l.quantity])).toEqual([["z", 1], ["a", 1], ["a~foil", 2]]);
+  });
+
+  it("changes the whole line when the count is all of them or absent, folding as shipped", () => {
+    const lines = setFinish(three(), "a", "foil", undefined, 1).lines;
+    const all = setFinish(setQuantity(lines, "a", 2), "a", "foil", undefined, 2);
+    expect(all.merged?.id).toBe("a~foil");
+    expect(all.lines.map((l) => [l.id, l.finish, l.quantity])).toEqual([["a~foil", "foil", 3], ["z", "nonfoil", 1]]);
+    const none = setFinish(three(), "a", "foil");
+    expect(none.lines.find((l) => l.id === "a")).toMatchObject({ finish: "foil", quantity: 3 });
+  });
+
+  it("never splits to a finish the printing lacks or to the finish it already has", () => {
+    const lines = three();
+    expect(setFinish(lines, "z", "foil", undefined, 1).lines).toEqual(lines);
+    expect(setFinish(lines, "a", "nonfoil", undefined, 1).lines).toEqual(lines);
+  });
+
+  it("moves only what a full twin has room for, so the cap drops no copy", () => {
+    const split = setFinish(three(), "a", "foil", undefined, 1).lines;
+    const full = setQuantity(setQuantity(split, "a~foil", 9), "a", 5, 9);
+    const r = setFinish(full, "a", "foil", 10, 3);
+    expect(r.lines.find((l) => l.id === "a~foil")?.quantity).toBe(10);
+    expect(r.lines.find((l) => l.id === "a")?.quantity).toBe(4);
+    expect(setFinish(r.lines, "a", "foil", 10, 2)).toEqual({ lines: r.lines, merged: null });
+  });
+
+  it("keeps a line's finish when a re-chosen printing has it, else falls back", () => {
+    const foilLine = setFinish(three(), "a", "foil").lines;
+    const withFoil = choice({ setCode: "m21", collectorNumber: "5" });
+    const noFoil = choice({ setCode: "m20", collectorNumber: "6", finishes: ["nonfoil"] });
+    const lines = foilLine.map((l) => (l.id === "a" ? { ...l, choices: [c, withFoil, noFoil] } : l));
+    expect(choosePrinting(lines, "a", withFoil).lines.find((l) => l.id === "a")?.finish).toBe("foil");
+    expect(choosePrinting(lines, "a", noFoil).lines.find((l) => l.id === "a")?.finish).toBe("nonfoil");
+  });
+});
