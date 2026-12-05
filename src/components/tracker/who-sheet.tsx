@@ -199,7 +199,7 @@ export function WhoSheet({
       setScreen({ kind: "decks" });
     };
     return (
-      <SocialModal title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
+      <SocialModal steady title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
         <ul {...personAttrs({ "aria-label": k === "you" || !f ? copy.yourDecksTitle : copy.friendDecksList(f.displayName) }, "m-0 flex list-none flex-col gap-[2px] p-0 pt-[12px] md:pt-[16px]")}>
           {list.map((d) => (
             <li key={d.deckId}>
@@ -227,6 +227,7 @@ export function WhoSheet({
   if (screen.kind === "decks") {
     return (
       <SocialModal
+        steady
         title={copy.decksTitle}
         sub={entry.decksSub}
         closeLabel={copy.close}
@@ -293,6 +294,7 @@ export function WhoSheet({
   // member tiles on signature art; #3566). The deck their seat is on shows on the decks screen, not here.
   return (
     <SocialModal
+      steady
       title={copy.whoTitle}
       sub={entry.whoSub}
       closeLabel={copy.close}

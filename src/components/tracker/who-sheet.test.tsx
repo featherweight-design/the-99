@@ -115,3 +115,19 @@ describe("WhoSheet · Play as a pod", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 });
+
+// S1: one steady size on every screen. The phone is the picker's tall height, the desktop a fixed min(640px, 80dvh).
+describe("WhoSheet · one steady size", () => {
+  const STEADY = "md:h-[min(640px,80dvh)]";
+  const dialog = () => screen.getByRole("dialog").className;
+
+  it("draws the players screen and the decks screen at the steady height", () => {
+    const onDone = vi.fn(async () => "done" as const);
+    render(<WhoSheet decks={[MINE]} start={null} friends={[FRIEND]} initial={[{ kind: "you", deck: null }, { kind: "friend", publicId: "f-1", deck: null }]} onClose={() => {}} onDone={onDone} />);
+    expect(dialog()).toContain(STEADY);
+    expect(dialog()).toContain("max-md:h-[calc(var(--vv-h,100dvh)*0.86)]");
+    fireEvent.click(screen.getByTestId("who-next"));
+    expect(screen.getByTestId("who-decks")).toBeTruthy();
+    expect(dialog()).toContain(STEADY);
+  });
+});

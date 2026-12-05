@@ -269,3 +269,12 @@ describe("Seats: the setter reopens setup with the seats kept", () => {
     expect(onSave.mock.calls[0][0]).toContainEqual({ member: "p-colin", deck: null });
   });
 });
+
+describe("SetupSheet · one steady size", () => {
+  it("draws the setup dialog at the steady height", () => {
+    open();
+    const dialog = screen.getByRole("dialog").className;
+    expect(dialog).toContain("md:h-[min(640px,80dvh)]");
+    expect(dialog).toContain("max-md:h-[calc(var(--vv-h,100dvh)*0.86)]");
+  });
+});
