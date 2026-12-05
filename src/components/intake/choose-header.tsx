@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 
+/** The space between the results column's blocks: the answers card, a past run's note, the results. One value, so a wrapper between two of them cannot lose it. */
+export const RESULTS_GAP = "gap-[14px] md:gap-[18px]";
+
 /**
  * The results column: §4's 1080 content (1160 less its 40px sides), CENTERED under the form's 680
  * column rather than pinned left (Hugh, 2026-09-27; ruling Q2b (a), keeping §4's width and its row
@@ -11,7 +14,7 @@ import { PendingReporter } from "../shell/pending-reporter";
  * client module crosses as a client reference, not as the string.
  */
 export const RESULTS_COLUMN =
-  "flex flex-col gap-[14px] md:gap-[18px] w-full max-w-[1160px] mx-auto p-[16px_18px_24px] md:p-[0_40px_48px]";
+  `flex flex-col ${RESULTS_GAP} w-full max-w-[1160px] mx-auto p-[16px_18px_24px] md:p-[0_40px_48px]`;
 
 export function ChooseHeader({
   back,
