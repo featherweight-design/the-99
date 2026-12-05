@@ -4,11 +4,12 @@
 // on one screen, with Start pinned at its foot.
 
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { PersonInitials, PersonName } from "../../lib/person-name";
 import { rollForFirst, type FirstRoll } from "../../lib/tracker/first-roll";
 import { turned, type Layout, type Turn } from "../../lib/tracker/layouts";
+import { rememberTurns, turnsTracked } from "../../lib/tracker/storage";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FadingImg } from "../ui/hydrated-art";
 import { rollFair, warmDice } from "./dice";
@@ -78,11 +79,23 @@ export function Setup({
    * `order` is the seat numbers by cell: who sits where, which is also the turn order. Under Random, `rolls` holds the
    * d20 rounds that chose `first`, for the board to throw.
    */
-  onStart: (opts: { layout: string; life: number; first: number; order: number[]; rolls: FirstRoll["rounds"] | null }) => void;
+  onStart: (opts: { layout: string; life: number; first: number; order: number[]; rolls: FirstRoll["rounds"] | null; turns: boolean }) => void;
 }) {
   const [layout, setLayout] = useState(initial && layouts.some((l) => l.id === initial.layout) ? initial.layout : layouts[0].id);
   const [life, setLife] = useState(initial?.life ?? DEFAULT_LIFE);
   const [mode, setMode] = useState<"random" | "pick">("random");
+  // Turn tracking (playtest addendum T2): on unless this device last chose Off. Read after mount, so the server and first client draw agree.
+  const stored = useSyncExternalStore(
+    () => () => {},
+    () => turnsTracked(window.localStorage),
+    () => true,
+  );
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const turns = chosen ?? stored;
+  const pickTurns = (on: boolean) => {
+    setChosen(on);
+    rememberTurns(window.localStorage, on);
+  };
   // I'll pick starts on the viewer's own seat, so Start never waits on a choice.
   const [picked, setPicked] = useState<number>(() => (seats.find((s) => s.you) ?? seats[0]).seat);
   // Who sits where, by cell. Seats that change under setup (a join, a leave) reset it to the table's own order.
@@ -95,9 +108,9 @@ export function Setup({
     if (mode === "random") warmDice();
   }, [mode]);
   const begin = () => {
-    if (mode === "pick") return onStart({ layout, life, order, first: picked, rolls: null });
+    if (mode === "pick") return onStart({ layout, life, order, first: picked, rolls: null, turns });
     const { first, rounds } = rollForFirst(order, () => rollFair(20));
-    onStart({ layout, life, order, first, rolls: rounds });
+    onStart({ layout, life, order, first, rolls: rounds, turns });
   };
 
   return (
@@ -163,6 +176,17 @@ export function Setup({
           <button type="button" aria-label={copy.lifeLess} onClick={() => setLife((n) => clamp(n - 1))} className={STEP}>−</button>
           <output aria-labelledby="setup-life" className="min-w-[50px] text-center font-display text-[24px] font-bold tabular-nums text-[color:var(--fg)]">{life}</output>
           <button type="button" aria-label={copy.lifeMore} onClick={() => setLife((n) => clamp(n + 1))} className={STEP}>+</button>
+        </div>
+      </div>
+
+      <div className={ROW} data-testid="setup-turns">
+        <span className={KEY}>
+          {copy.turns}
+          <small className="block text-[12.5px] font-normal text-[color:var(--fg-muted)]">{turns ? copy.turnsOnLine : copy.turnsOffLine}</small>
+        </span>
+        <div className="flex rounded-[10px] p-[3px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+          <button type="button" aria-pressed={turns} onClick={() => pickTurns(true)} className={`${SEG} ${turns ? SEG_ON : SEG_OFF}`}>{copy.turnsTrack}</button>
+          <button type="button" aria-pressed={!turns} onClick={() => pickTurns(false)} className={`${SEG} ${!turns ? SEG_ON : SEG_OFF}`}>{copy.turnsOff}</button>
         </div>
       </div>
 

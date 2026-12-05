@@ -28,6 +28,12 @@ export const trackerCopy = {
     life: "Starting life",
     lifeLess: "Less starting life",
     lifeMore: "More starting life",
+    // Playtest addendum T2: turn tracking can be left off.
+    turns: "Turns",
+    turnsTrack: "Track",
+    turnsOff: "Off",
+    turnsOnLine: "End turn and a round count.",
+    turnsOffLine: "Just life and counters.",
     first: "Who goes first",
     random: "Random",
     pick: "I’ll pick",
@@ -49,9 +55,10 @@ export const trackerCopy = {
     yourTurn: "Your turn",
     undo: "Undo",
     out: "Out",
-    outLife: (round: number) => `0 life · round ${round}`,
-    outPoison: (round: number) => `10 poison · round ${round}`,
-    outCommander: (commander: string, round: number) => `21 commander damage from ${commander} · round ${round}`,
+    // A null round is a game with turns off: the round is left out.
+    outLife: (round: number | null) => `0 life${roundTail(round)}`,
+    outPoison: (round: number | null) => `10 poison${roundTail(round)}`,
+    outCommander: (commander: string, round: number | null) => `21 commander damage from ${commander}${roundTail(round)}`,
     /** A badge's visible text: "Poison 2", "Ghalta 6" (damage taken from that commander), "Tax +2". */
     badge: (what: string, counterValue: number) => `${what} ${counterValue}`,
     badgeTax: (taxAmount: number) => `Tax +${taxAmount}`,
@@ -93,6 +100,7 @@ export const trackerCopy = {
     manaClear: "Clear all",
     historyTitle: "History",
     historyHint: "Every change this game, by round",
+    historyHintNoRounds: "Every change this game",
     historyOpen: "Open",
     historyHide: "Hide",
     historyEmpty: "Nothing yet.",
@@ -136,6 +144,7 @@ export const trackerCopy = {
     initiative: (who: Name | null): PersonParts => (who === null ? personText`Initiative cleared` : personText`${who} took the initiative`),
     day: (value: "day" | "night" | null) => (value === null ? "Day and night cleared" : `It became ${value}`),
     endTurn: "Turn passed",
+    turns: (on: boolean) => (on ? "Turn tracking on" : "Turn tracking off"),
     end: "Game ended by hand",
   },
   // What's what (addendum, 2026-11-22): the guide that labels every control at once. Each label is [name, tablet line,
@@ -172,6 +181,8 @@ export const trackerCopy = {
     menu: "Menu",
     back: "Back to the table",
     menuClose: "Close the menu",
+    turnsRow: "Track turns",
+    turnsLine: "End turn and rounds.",
     backLine: (device: "phone" | "tablet") => `The game stays on this ${device}. Back to the game picks it up.`,
   },
   pick: {
@@ -221,7 +232,7 @@ export const trackerCopy = {
   },
   // The result (F11, S5). "Thursday night · 4 rounds · 1 h 14 min": the pod's name is drawn before it.
   result: {
-    meta: (rounds: number, length: string | null) => ` · ${rounds === 1 ? "1 round" : `${rounds} rounds`}${length ? ` · ${length}` : ""}`,
+    meta: (rounds: number | null, length: string | null) => `${rounds === null ? "" : ` · ${rounds === 1 ? "1 round" : `${rounds} rounds`}`}${length ? ` · ${length}` : ""}`,
     close: "Close the result",
     wins: (name: Name): PersonParts => personText`${name} wins`,
     youWin: "You win",
@@ -229,14 +240,14 @@ export const trackerCopy = {
     winSubNoDeck: (life: number) => `${life} life left`,
     draw: "A draw",
     // "Colin and you went out together · round 6"; a draw from End game: "Colin and you drew · round 6"
-    drawOut: (who: PersonParts, round: number): PersonParts => personText`${who} went out together · round ${round}`,
-    drawHand: (who: PersonParts, round: number): PersonParts => personText`${who} drew · round ${round}`,
+    drawOut: (who: PersonParts, round: number | null): PersonParts => personText`${who} went out together${roundTail(round)}`,
+    drawHand: (who: PersonParts, round: number | null): PersonParts => personText`${who} drew${roundTail(round)}`,
     outKicker: "Out, last first",
     outYou: "You",
-    outLife: (round: number) => `Round ${round} · life`,
-    outPoison: (round: number) => `Round ${round} · 10 poison`,
-    outCommander: (round: number, commander: string) => `Round ${round} · 21 commander damage from ${commander}`,
-    outStillIn: (round: number) => `Round ${round} · still in at the end`,
+    outLife: (round: number | null) => `${roundHead(round)}life`,
+    outPoison: (round: number | null) => `${roundHead(round)}10 poison`,
+    outCommander: (round: number | null, commander: string) => `${roundHead(round)}21 commander damage from ${commander}`,
+    outStillIn: (round: number | null) => `${roundHead(round)}still in at the end`,
     log: "Log this game",
     logWin: (name: Name): PersonParts => personText`Everyone seated finds ${name}’s win filled in when they log.`,
     logWinYou: "Everyone seated finds your win filled in when they log.",
@@ -264,7 +275,7 @@ export const trackerCopy = {
     conceded: (who: Name) => personText`${who} conceded`,
     byHandWon: (who: Name) => personText`Ended by hand: ${who} won`,
     byHandDraw: "Ended by hand: a draw",
-    round: (line: PersonParts, round: number): PersonParts => [...line, ` · round ${round}`],
+    round: (line: PersonParts, round: number | null): PersonParts => (round === null ? line : [...line, ` · round ${round}`]),
     backOn: "Game back on",
     undid: (line: PersonParts): PersonParts => personText`Undid ${line}`,
     failed: "Undo didn’t go through. The game is still over.",
@@ -344,10 +355,20 @@ export const trackerCopy = {
     // The installed app's long-press and right-click shortcut (manifest `shortcuts`; Android and desktop, iPhone ignores it).
     shortcut: "Life tracker",
     // "4 players · 6 rounds · 48 min": the tracker seats 2 to 6, so the count is always plural.
-    resultMeta: (players: number, rounds: number, length: string | null) => `${players} players${resultMeta(rounds, length)}`,
+    resultMeta: (players: number, rounds: number | null, length: string | null) => `${players} players${resultMeta(rounds, length)}`,
   },
 };
 
-function resultMeta(rounds: number, length: string | null) {
+function resultMeta(rounds: number | null, length: string | null) {
   return trackerCopy.result.meta(rounds, length);
+}
+
+/** " · round 4", or nothing for a game with turns off (a null round). */
+function roundTail(round: number | null) {
+  return round === null ? "" : ` · round ${round}`;
+}
+
+/** "Round 4 · ", or nothing for a game with turns off. */
+function roundHead(round: number | null) {
+  return round === null ? "" : `Round ${round} · `;
 }

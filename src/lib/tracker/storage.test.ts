@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "./engine";
-import { discardGame, guideSeen, heldGame, loadGame, loadKept, playTableId, markGuideSeen, saveGame, sweepGames } from "./storage";
+import { discardGame, guideSeen, heldGame, loadGame, loadKept, playTableId, markGuideSeen, rememberTurns, saveGame, sweepGames, turnsTracked } from "./storage";
 
 class Mem {
   m = new Map<string, string>();
@@ -87,5 +87,25 @@ describe("the What's what flag", () => {
     const bad = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
     expect(guideSeen(bad)).toBe(false);
     expect(() => markGuideSeen(bad)).not.toThrow();
+  });
+});
+
+describe("the Turns setting", () => {
+  it("is on until a device chooses Off, remembered outside the game prefix so the sweep keeps it", () => {
+    const s = new Mem();
+    expect(turnsTracked(s)).toBe(true);
+    rememberTurns(s, false);
+    expect(turnsTracked(s)).toBe(false);
+    const [key] = [...s.m.keys()];
+    expect(key.startsWith("the99.tracker.")).toBe(false);
+    sweepGames(s, 0);
+    expect(turnsTracked(s)).toBe(false);
+    rememberTurns(s, true);
+    expect(turnsTracked(s)).toBe(true);
+  });
+  it("counts storage that throws as on and does not throw on write", () => {
+    const bad = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+    expect(turnsTracked(bad)).toBe(true);
+    expect(() => rememberTurns(bad, false)).not.toThrow();
   });
 });

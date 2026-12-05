@@ -29,6 +29,8 @@ export type GameConfig = {
   startedAt?: number;
   /** The table as it was at Start (`seat.ts`). Absent only on a game saved before it was kept, which is not resumed. */
   snapshot?: TableSnapshot;
+  /** Turn tracking (playtest addendum T2): End turn, the turn ring and the round. Absent on older games, which track turns. */
+  turns?: boolean;
 };
 
 type Leaf =
@@ -42,6 +44,8 @@ type Leaf =
   | { t: "monarch"; seat: number | null }
   | { t: "initiative"; seat: number | null }
   | { t: "day"; value: DayNight | null }
+  /** Turn tracking switched on or off from the Menu mid-game (T2). */
+  | { t: "turns"; on: boolean }
   | { t: "endTurn" }
   /** Ends the game by hand: `winners` take first place (several is a draw). */
   | { t: "end"; winners: readonly number[] };
@@ -61,6 +65,8 @@ export type SeatState = {
   counters: Record<CounterKey, number>;
   tax: [number, number];
   mana: Record<ManaColor, number>;
+  /** Counters this seat has held this game (playtest addendum R2): their chips stay on the panel at 0, since rad and the like come back. */
+  seen: CounterKey[];
   /** Damage taken, keyed `${fromSeat}:${cmdr}`. */
   damage: Record<string, number>;
   out: { reason: OutReason; round: number; entry: number } | null;
@@ -74,6 +80,8 @@ export type GameState = {
   monarch: number | null;
   initiative: number | null;
   day: DayNight | null;
+  /** Whether turns are tracked now: the config's choice, then any Menu switch (T2). */
+  turns: boolean;
   /** Seats the game was ended on by hand; null while it runs or ended by elimination. */
   winners: readonly number[] | null;
   /** The log entry count, which is the next entry's index. */
@@ -94,6 +102,7 @@ export function startGame(config: GameConfig): GameState {
       counters: zero(COUNTER_KEYS),
       tax: [0, 0],
       mana: zero(MANA_COLORS),
+      seen: [],
       damage: {},
       out: null,
     })),
@@ -102,6 +111,7 @@ export function startGame(config: GameConfig): GameState {
     monarch: null,
     initiative: null,
     day: null,
+    turns: config.turns !== false,
     winners: null,
     entries: 0,
     rounds: [],
@@ -146,6 +156,9 @@ function apply(s: GameState, a: Leaf): void {
     case "day":
       s.day = a.value;
       return;
+    case "turns":
+      s.turns = a.on;
+      return;
     case "end":
       {
         const winners = a.winners.filter((w) => seatOf(s, w) !== undefined);
@@ -162,6 +175,7 @@ function apply(s: GameState, a: Leaf): void {
     case "counter": {
       const max = a.key === "speed" ? SPEED_MAX : Infinity;
       seat.counters[a.key] = Math.min(max, Math.max(0, seat.counters[a.key] + a.delta));
+      if (seat.counters[a.key] > 0 && !seat.seen.includes(a.key)) seat.seen.push(a.key);
       return;
     }
     case "damage": {

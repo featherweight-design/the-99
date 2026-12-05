@@ -156,3 +156,34 @@ describe("the end of the game and placements", () => {
     expect(seat(s, 1).out?.reason).toEqual({ kind: "commander", from: 2, cmdr: 0 });
   });
 });
+
+describe("turn tracking and seen counters", () => {
+  it("replays an old log, with no turns setting, as turns on", () => {
+    const s = play(config(2), { t: "endTurn" }, { t: "endTurn" });
+    expect(s.turns).toBe(true);
+    expect(s.round).toBe(2);
+  });
+  it("a config with turns false starts off, and the turns leaf flips it", () => {
+    expect(play(config(2, { turns: false })).turns).toBe(false);
+    expect(play(config(2), { t: "turns", on: false }).turns).toBe(false);
+    expect(play(config(2, { turns: false }), { t: "turns", on: true }).turns).toBe(true);
+  });
+  it("the turns leaf is one undo-able entry", () => {
+    let g: Game = { config: config(2), log: [] };
+    g = commit(g, { t: "turns", on: false });
+    expect(replay(g).turns).toBe(false);
+    expect(replay(undo(g)).turns).toBe(true);
+  });
+  it("seen lists a counter once, in the order it first went above zero, and keeps it at zero", () => {
+    const s = play(
+      config(2),
+      { t: "counter", seat: 1, key: "poison", delta: 1 },
+      { t: "counter", seat: 1, key: "energy", delta: 2 },
+      { t: "counter", seat: 1, key: "poison", delta: 1 },
+      { t: "counter", seat: 1, key: "poison", delta: -2 },
+    );
+    expect(seat(s, 1).seen).toEqual(["poison", "energy"]);
+    expect(seat(s, 1).counters.poison).toBe(0);
+    expect(seat(s, 2).seen).toEqual([]);
+  });
+});

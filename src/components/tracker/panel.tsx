@@ -168,7 +168,8 @@ export function Panel({
   seat: PlaySeat;
   state: SeatState;
   active: boolean;
-  round: number;
+  /** The round, or null for a game with turns off. */
+  round: number | null;
   /** Every seat at the table, by seat number: whose commander dealt the damage this seat has taken. */
   seats: ReadonlyMap<number, PlaySeat>;
   monarch: boolean;
@@ -328,12 +329,12 @@ export function Panel({
   const cause = !shownOut || !reason
     ? null
     : reason.kind === "life"
-      ? copy.outLife(shownOut.round)
+      ? copy.outLife(round === null ? null : shownOut.round)
       : reason.kind === "poison"
-        ? copy.outPoison(shownOut.round)
+        ? copy.outPoison(round === null ? null : shownOut.round)
         : copy.outCommander(
             (seats.get(reason.from) && commanderOf(seats.get(reason.from)!, reason.cmdr)) ?? trackerCopy.sheet.commanderFallback,
-            shownOut.round,
+            round === null ? null : shownOut.round,
           );
   const ground = seat.art ? "bg-[color:var(--surface)] " : "bg-[radial-gradient(260px_180px_at_50%_45%,var(--elevated),var(--surface))] ";
 

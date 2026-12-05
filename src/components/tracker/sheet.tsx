@@ -399,6 +399,7 @@ function historyRows(game: Game, state: GameState, seats: readonly PlaySeat[], n
         case "initiative": rows.push({ entry, round, text: copy.history.initiative(l.seat === null ? null : nameOf(l.seat)) }); break;
         case "day": rows.push({ entry, round, text: copy.history.day(l.value) }); break;
         case "endTurn": rows.push({ entry, round, text: copy.history.endTurn }); break;
+        case "turns": rows.push({ entry, round, text: copy.history.turns(l.on) }); break;
         case "end": rows.push({ entry, round, text: copy.history.end }); break;
       }
     }
@@ -419,7 +420,8 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
 }) {
   const [open, setOpen] = useState(false);
   const rows = historyRows(game, state, seats, nameOf);
-  const rounds = [...new Set(rows.map((r) => r.round))].reverse();
+  // With turns off the history is one list: no round headings, and "by round" is dropped from its hint.
+  const rounds = state.turns ? [...new Set(rows.map((r) => r.round))].reverse() : [null];
   const setDay = (value: DayNight | null) => onCommit({ t: "day", value });
   const seg = (on: boolean) => "min-h-[44px] flex-1 rounded-[8px] px-3 text-[14px] " + (on ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]");
   return (
@@ -436,7 +438,7 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
         <div className="flex items-center justify-between gap-3">
           <span>
             <b className="block text-[13.5px] font-semibold">{copy.sheet.historyTitle}</b>
-            <small className="block text-[12px] text-[color:var(--fg-muted)]">{copy.sheet.historyHint}</small>
+            <small className="block text-[12px] text-[color:var(--fg-muted)]">{state.turns ? copy.sheet.historyHint : copy.sheet.historyHintNoRounds}</small>
           </span>
           <span className="flex gap-1">
             <button type="button" disabled={state.entries === 0} onClick={onUndo} className="min-h-[44px] px-3 text-[14px] text-[color:var(--fg)] disabled:opacity-40">{copy.sheet.undoLast}</button>
@@ -447,10 +449,10 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
           rows.length === 0 ? <p className="py-2 text-[13px] text-[color:var(--fg-muted)]">{copy.sheet.historyEmpty}</p> : (
             <div className="mt-1 flex flex-col gap-2">
               {rounds.map((round) => (
-                <section key={round} aria-label={copy.sheet.historyRound(round)}>
-                  <h3 className="font-mono text-[11.5px] uppercase text-[color:var(--fg-muted)]">{copy.sheet.historyRound(round)}</h3>
+                <section key={round} aria-label={round === null ? undefined : copy.sheet.historyRound(round)}>
+                  {round === null ? null : <h3 className="font-mono text-[11.5px] uppercase text-[color:var(--fg-muted)]">{copy.sheet.historyRound(round)}</h3>}
                   <ol className="text-[13px] text-[color:var(--fg-body)]">
-                    {rows.filter((r) => r.round === round).map((r, i) => (
+                    {rows.filter((r) => round === null || r.round === round).map((r, i) => (
                       <li key={r.entry + ":" + i}>{typeof r.text === "string" ? r.text : <PersonText text={r.text} />}</li>
                     ))}
                   </ol>

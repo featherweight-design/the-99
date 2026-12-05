@@ -12,7 +12,7 @@ import type { Rect } from "../../lib/tracker/layouts";
 import type { DayNight } from "../../lib/tracker/engine";
 import { FadingImg } from "../ui/hydrated-art";
 import { type DieKind, warmDice } from "./dice";
-import { CoinIcon, D20Icon, D6Icon, DoorIcon, HelpIcon, InitiativeIcon, MonarchIcon, MoonIcon, MoreIcon, SunIcon, UndoIcon } from "./icons";
+import { CoinIcon, D20Icon, D6Icon, DoorIcon, EndTurnIcon, HelpIcon, InitiativeIcon, MonarchIcon, MoonIcon, MoreIcon, SunIcon, UndoIcon } from "./icons";
 
 const copy = trackerCopy.strip;
 const diceCopy = trackerCopy.dice;
@@ -26,6 +26,8 @@ export function Spine({
   rect,
   canvas,
   round,
+  turns = true,
+  onTurns,
   roundLabel,
   monarch,
   initiative,
@@ -44,6 +46,9 @@ export function Spine({
   rect: Rect;
   canvas: { w: number; h: number };
   round: number;
+  /** Turn tracking (playtest addendum T2): off hides the round and its rule; the Menu's switch turns it back on. */
+  turns?: boolean;
+  onTurns?: () => void;
   roundLabel: string | PersonParts;
   monarch: Holder;
   initiative: Holder;
@@ -70,6 +75,29 @@ export function Spine({
   const moreMenu = useRef<HTMLDivElement>(null);
   const moreShift = useClamp(moreMenu, menu);
   const moreButton = useRef<HTMLButtonElement>(null);
+  // Playtest R3: Track turns, switched in the Menu, adds or drops the round at once, which moves the Menu's button. The Menu
+  // stays where it opened: it is pinned to the spot its button had then, and lets go when it closes.
+  const openedAt = useRef<{ left: number; top: number } | null>(null);
+  const [pin, setPin] = useState({ dx: 0, dy: 0 });
+  useLayoutEffect(() => {
+    // Layout offsets, not the screen box: the table may be drawn turned, and the Menu's margins are in the strip's own axes.
+    let left = 0;
+    let top = 0;
+    for (let n = moreButton.current as HTMLElement | null; n; n = n.offsetParent as HTMLElement | null) {
+      left += n.offsetLeft;
+      top += n.offsetTop;
+    }
+    const r = moreButton.current ? { left, top } : null;
+    if (!menu || !r) {
+      openedAt.current = null;
+      setPin({ dx: 0, dy: 0 });
+      return;
+    }
+    if (!openedAt.current) openedAt.current = r;
+    const dx = openedAt.current.left - r.left;
+    const dy = openedAt.current.top - r.top;
+    setPin((p) => (p.dx === dx && p.dy === dy ? p : { dx, dy }));
+  }, [menu, turns]);
   const guideItem = useRef<HTMLButtonElement>(null);
   // The Menu takes focus to its row on open, hands it back to Menu on close, and closes on Esc.
   const wasOpen = useRef(false);
@@ -109,7 +137,7 @@ export function Spine({
         className={"flex h-full w-full items-center justify-center rounded-[16px] bg-[color:var(--surface)] shadow-[inset_0_0_0_1px_var(--border)] " + (column ? "flex-col" : "flex-row")}
         style={{ gap, "--sb": size } as React.CSSProperties}
       >
-        <span
+        {turns ? <><span
           {...personAttrs({ "aria-label": roundLabel }, "grid shrink-0 place-items-center rounded-full font-display tabular-nums text-[color:var(--fg)] shadow-[inset_0_0_0_1.5px_var(--accent)]")}
           role="img"
           style={{ width: `calc(${size} * 1.04)`, height: `calc(${size} * 1.04)`, fontSize: `calc(${size} * .46)` }}
@@ -117,7 +145,7 @@ export function Spine({
         >
           {round}
         </span>
-        <Rule column={column} />
+        <Rule column={column} /></> : null}
         <HolderButton kind="monarch" holder={monarch} picking={pick === "monarch"} onPress={() => onPick("monarch")}>
           <MonarchIcon size={22} />
         </HolderButton>
@@ -228,7 +256,7 @@ export function Spine({
                   "absolute left-1/2 z-40 w-[300px] -translate-x-1/2 rounded-[16px] bg-[color:var(--elevated)] p-2 shadow-[0_10px_30px_rgba(0,0,0,.55),inset_0_0_0_1px_var(--border-strong)] motion-safe:animate-[end-turn-pop_.22s_cubic-bezier(.3,1.4,.5,1)] " +
                   (below ? "top-[calc(100%+10px)] origin-top" : "bottom-[calc(100%+10px)] origin-bottom")
                 }
-                style={{ marginLeft: moreShift }}
+                style={{ marginLeft: moreShift + pin.dx, ...(below ? { marginTop: pin.dy } : { marginBottom: -pin.dy }) }}
                 data-testid="strip-menu-pop"
               >
                 <button
@@ -250,6 +278,28 @@ export function Spine({
                     <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{guideCopy.menuLine}</span>
                   </span>
                 </button>
+                {onTurns ? (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={turns}
+                    onClick={onTurns}
+                    className="mb-2 flex min-h-[64px] w-full items-center gap-3 rounded-[10px] bg-[color:var(--surface)] py-2 pl-2 pr-3.5 text-left outline-offset-2"
+                    data-testid="strip-menu-turns"
+                  >
+                    <span aria-hidden className="grid size-[44px] shrink-0 place-items-center rounded-full bg-[color:var(--elevated)] text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+                      <EndTurnIcon size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] leading-[1.3] font-semibold text-[color:var(--fg)]">{copy.turnsRow}</span>
+                      <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{copy.turnsLine}</span>
+                    </span>
+                    {/* The app's switch (Owned only, on deck search): a 44x24 track, the knob in the accent when on. */}
+                    <span aria-hidden className={"relative h-6 w-11 shrink-0 rounded-full motion-safe:transition-colors " + (turns ? "bg-[color:var(--accent)]" : "bg-[color:var(--elevated)] shadow-[inset_0_0_0_1px_var(--border-strong)]")}>
+                      <span className={"absolute top-[3px] size-[18px] rounded-full motion-safe:transition-[left] " + (turns ? "left-[23px] bg-[color:var(--bg)]" : "left-[3px] bg-[color:var(--fg-muted)]")} />
+                    </span>
+                  </button>
+                ) : null}
                 <Link
                   href={back.href}
                   role="menuitem"

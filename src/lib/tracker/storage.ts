@@ -10,6 +10,8 @@ const PREFIX = "the99.tracker.";
 const VERSION = 1;
 /** The What's what guide's seen flag. Its own key, outside `PREFIX`, so `sweepGames` never reads it as a game. */
 const GUIDE_KEY = "the99.trackerGuide.seen";
+/** Whether this device tracks turns (setup's Turns row). Its own key, outside `PREFIX`, so `sweepGames` never reads it as a game. */
+const TURNS_KEY = "the99.trackerTurns";
 
 type Stored = { v: typeof VERSION; game: Game; expiresAt: number };
 
@@ -104,5 +106,22 @@ export function markGuideSeen(storage: Pick<Storage, "setItem">): void {
     storage.setItem(GUIDE_KEY, "1");
   } catch {
     /* storage unavailable */
+  }
+}
+
+/** Whether setup starts with turns tracked. On unless this device last chose Off; storage that cannot be read counts as on. */
+export function turnsTracked(storage: Pick<Storage, "getItem">): boolean {
+  try {
+    return storage.getItem(TURNS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function rememberTurns(storage: Pick<Storage, "setItem">, on: boolean): void {
+  try {
+    storage.setItem(TURNS_KEY, on ? "on" : "off");
+  } catch {
+    /* storage unavailable: the choice lasts this setup only */
   }
 }
