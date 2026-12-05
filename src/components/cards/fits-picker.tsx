@@ -95,38 +95,60 @@ export function useFitsList(card: BrowseCard, initial: FitsListSnapshot | null =
   // The name and the copies line, by the rule `fitsCounts` holds (shared with the landing demo's exporter).
   const { name, owned, freeNow, countsKnown } = fitsCounts({ card, read, spent: wrote || added.length > 0 });
 
-  const add = async (deck: FitDeck) => {
-    if (!claim()) return;
-    setBusy(deck.id);
+  // The press is optimistic: the deck's row draws `Added` with its note at the press and the write runs behind it
+  // (`docs/agents/code-rules.md`, a light press). A refusal takes the row back and says why on it. Adds run in order,
+  // one at a time on the server, so a second press never waits on the first for its own `Added`.
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const own = useRef(0);
+  // Adds pressed whose re-read has not landed: the count on screen has not caught up with them yet.
+  const unread = useRef(0);
+  const add = (deck: FitDeck): Promise<void> => {
+    // Another write beside the list holds the one-at-a-time claim: nothing is drawn for a press that cannot run.
+    if (own.current === 0 && !claim()) return Promise.resolve();
+    own.current++;
     setRefused(null);
-    const freeBefore = freeNow;
-    try {
-      const result = await addFromFits(deck.id, card.oracleId);
-      if (!result.ok) {
+    setBusy(deck.id);
+    // The note names what the add uses, known at the press: no free copy buys it, the last one is used up, else a free one.
+    const freeBefore = Math.max(0, freeNow - unread.current);
+    unread.current++;
+    const predicted = freeBefore === 0 ? copy.addedToBuy : freeBefore === 1 ? copy.addedUsedLast : copy.addedFree;
+    setAdded((a) => [...a.filter((x) => x.deckId !== deck.id), { deckId: deck.id, note: predicted }]);
+    const takeBack = () => setAdded((a) => a.filter((x) => x.deckId !== deck.id));
+    const run = async () => {
+      try {
+        const result = await addFromFits(deck.id, card.oracleId);
+        if (!result.ok) {
+          takeBack();
+          setRefused(deck.id);
+          return;
+        }
+        const after = await readList();
+        if (result.held) {
+          // Nothing was written and no copy used, so no stamp: the re-read lists the deck under holds.
+          takeBack();
+          setHeldAlready((h) => [...h, deck.id]);
+          return;
+        }
+        // A re-read that failed says nothing about the copies left, so the note makes no claim that the last
+        // one went: it names only what the add itself used. A landed one corrects the press's note.
+        const note = freeBefore === 0 ? copy.addedToBuy : after && Math.max(0, after.free ?? 0) === 0 ? copy.addedUsedLast : copy.addedFree;
+        setAdded((a) => a.map((x) => (x.deckId === deck.id && x.note !== note ? { ...x, note } : x)));
+      } catch (e) {
+        captureClientError("cards.fits-add", e);
+        takeBack();
         setRefused(deck.id);
-        return;
+      } finally {
+        unread.current--;
       }
-      const after = await readList();
-      if (result.held) {
-        // Nothing was written and no copy used, so no stamp: the re-read lists the deck under holds.
-        setHeldAlready((h) => [...h, deck.id]);
-        return;
+    };
+    const next = chain.current.then(run).finally(() => {
+      if (--own.current === 0) {
+        release();
+        setBusy(null);
       }
-      // A re-read that failed says nothing about the copies left, so the note makes no claim that
-      // the last one went: it names only what the add itself used.
-      const note = freeBefore === 0
-        ? copy.addedToBuy
-        : after && Math.max(0, after.free ?? 0) === 0 ? copy.addedUsedLast : copy.addedFree;
-      // A failed re-read leaves no count to draw: the old one is spent, and every row's Add or Add to
-      // buy would be a claim about it. So the picker fails (`readList`), and Try again reads the count.
-      setAdded((a) => [...a, { deckId: deck.id, note }]);
-    } catch (e) {
-      captureClientError("cards.fits-add", e);
-      setRefused(deck.id);
-    } finally {
-      release();
-      setBusy(null);
-    }
+    });
+    chain.current = next;
+    return next;
   };
 
   const noteFor = (id: string) => added.find((a) => a.deckId === id)?.note ?? null;
@@ -147,7 +169,7 @@ export function useFitsList(card: BrowseCard, initial: FitsListSnapshot | null =
 }
 
 export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () => void }) {
-  const { load, read, name, owned, freeNow, countsKnown, busy, refused, add, noteFor, shown, holds, role, retry } = useFitsList(card);
+  const { load, read, name, owned, freeNow, countsKnown, refused, add, noteFor, shown, holds, role, retry } = useFitsList(card);
 
   return (
     // The combo piece previews like a decklist name, raised above the sheet; it opens under the pointer that pressed it.
@@ -218,7 +240,7 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
             staple={read.staple}
             cardName={name}
             freeNow={freeNow}
-            busy={busy}
+            busy={null}
             refused={refused}
             noteFor={noteFor}
             onAdd={(deck) => void add(deck)}

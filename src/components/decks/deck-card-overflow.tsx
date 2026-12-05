@@ -414,6 +414,15 @@ export function DeckCardOverflow({
   // The owner's Settings rules already hide this deck: the row draws ticked and locked, and its press opens Settings.
   // Never for a deck hidden on its own: its flag must stay clearable, or a deck hidden while Settings also hid it could
   // not be unhidden until Settings changed (close-out).
+  // Both ticks are optimistic: the press anticipates the flipped state, held only while the deck still reads the state the
+  // press started from, so the redraw's own answer wins and a refusal (cleared below) leaves the tick where it was.
+  const [anticipatedHidden, setAnticipatedHidden] = useState<{ to: boolean; from: boolean } | null>(null);
+  const [anticipatedKept, setAnticipatedKept] = useState<{ to: boolean; from: boolean } | null>(null);
+  // Once the redraw agrees with the anticipation, it is spent: a later change from another surface must never revive it.
+  if (anticipatedHidden && friends && friends.hidden === anticipatedHidden.to) setAnticipatedHidden(null);
+  if (anticipatedKept && wishlist && wishlist.kept === anticipatedKept.to) setAnticipatedKept(null);
+  const hiddenNow = friends ? (anticipatedHidden && anticipatedHidden.from === friends.hidden ? anticipatedHidden.to : friends.hidden) : false;
+  const keptNow = wishlist ? (anticipatedKept && anticipatedKept.from === wishlist.kept ? anticipatedKept.to : wishlist.kept) : false;
   const hideLocked = friends ? !friends.hidden && settingsHideDeck(friends.statusPill, friends.prefs) : false;
 
   async function handleHide(e: React.MouseEvent) {
@@ -422,9 +431,15 @@ export function DeckCardOverflow({
     if (busy || !friends) return;
     // Ticks, saves and closes, with no confirm: it undoes the same way. The mark and the row follow the redraw.
     handleClose();
-    const fail = () => setHideToast({ id: ++hideToastSeq.current, text: socialCopy.hideDeck.failed });
+    const fail = () => {
+      // Only this press's own anticipation: a later press's stays.
+      setAnticipatedHidden((a) => (a && a.to === to ? null : a));
+      setHideToast({ id: ++hideToastSeq.current, text: socialCopy.hideDeck.failed });
+    };
+    const to = !hiddenNow;
+    setAnticipatedHidden({ to, from: friends.hidden });
     try {
-      const r = await setDeckHiddenFromFriendsAction(deckId, !friends.hidden);
+      const r = await setDeckHiddenFromFriendsAction(deckId, to);
       if (!r.ok) fail();
     } catch (e) {
       captureClientError("deck.hide-friends", e);
@@ -438,9 +453,14 @@ export function DeckCardOverflow({
     if (busy || !wishlist) return;
     // As Hidden from friends: ticks, saves and closes, with no confirm. The tick follows the redraw.
     handleClose();
-    const fail = () => setHideToast({ id: ++hideToastSeq.current, text: wishlistCopy.deckMenu.failed });
+    const fail = () => {
+      setAnticipatedKept((a) => (a && a.to === to ? null : a));
+      setHideToast({ id: ++hideToastSeq.current, text: wishlistCopy.deckMenu.failed });
+    };
+    const to = !keptNow;
+    setAnticipatedKept({ to, from: wishlist.kept });
     try {
-      const r = await setDecksOffWishlistAction([deckId], !wishlist.kept);
+      const r = await setDecksOffWishlistAction([deckId], to);
       if (!r.ok) fail();
     } catch (error) {
       captureClientError("deck-menu.keep-off-wishlist", error);
@@ -603,16 +623,16 @@ export function DeckCardOverflow({
             key="hide"
             type="button"
             role="checkbox"
-            aria-checked={friends.hidden}
-            data-hide-from-friends={friends.hidden ? "on" : "off"}
+            aria-checked={hiddenNow}
+            data-hide-from-friends={hiddenNow ? "on" : "off"}
             onClick={handleHide}
             disabled={busy}
             className={`${row} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
             {...sheetRow}
           >
             <span className="min-w-0 truncate">{socialCopy.hideDeck.row}</span>
-            <span aria-hidden data-hide-box className={box(friends.hidden)}>
-              {friends.hidden ? "✓" : null}
+            <span aria-hidden data-hide-box className={box(hiddenNow)}>
+              {hiddenNow ? "✓" : null}
             </span>
           </button>
         ),
@@ -624,16 +644,16 @@ export function DeckCardOverflow({
           key="keepoff"
           type="button"
           role="checkbox"
-          aria-checked={wishlist.kept}
-          data-keep-off-wishlist={wishlist.kept ? "on" : "off"}
+          aria-checked={keptNow}
+          data-keep-off-wishlist={keptNow ? "on" : "off"}
           onClick={handleKeepOff}
           disabled={busy}
           className={`${row} ${sheet ? "gap-[12px]" : "gap-[10px]"} text-[color:var(--fg)]`}
           {...sheetRow}
         >
           <span className="min-w-0 truncate">{wishlistCopy.deckMenu.keepOff}</span>
-          <span aria-hidden className={box(wishlist.kept)}>
-            {wishlist.kept ? "✓" : null}
+          <span aria-hidden className={box(keptNow)}>
+            {keptNow ? "✓" : null}
           </span>
         </button>,
       );

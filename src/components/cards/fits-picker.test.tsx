@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
@@ -227,6 +227,38 @@ describe("FitsPicker", () => {
     expect(gishath).not.toHaveTextContent(copy.added);
   });
 
+  it("draws the Added row at the press, before the server answers", async () => {
+    actions.loadFitsAction.mockResolvedValue(read());
+    actions.addFromFits.mockReturnValue(new Promise(() => {}));
+    draw();
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
+    const [gishath, kinnan] = screen.getAllByTestId("fits-row");
+    expect(gishath).toHaveTextContent(copy.added);
+    expect(gishath).toHaveTextContent(copy.addedUsedLast);
+    expect(kinnan.querySelector("button[disabled]")).toBeNull();
+  });
+
+  it("does not block a second press while the first is pending", async () => {
+    actions.loadFitsAction.mockResolvedValue(read());
+    let answerFirst: (r: { ok: true }) => void = () => {};
+    actions.addFromFits
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }))
+      .mockResolvedValue({ ok: true });
+    draw();
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /using your free copy/ })[0]); });
+    await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: /Kinnan/ })[0]); });
+    // Both rows are stamped while the first answer is still out: the second press never waits to draw.
+    const [gishath, kinnan] = screen.getAllByTestId("fits-row");
+    expect(gishath).toHaveTextContent(copy.added);
+    expect(kinnan).toHaveTextContent(copy.added);
+    // The writes run in order behind the stamps: the second reaches the server once the first has answered.
+    expect(actions.addFromFits).toHaveBeenCalledTimes(1);
+    await act(async () => { answerFirst({ ok: true }); });
+    await waitFor(() => expect(actions.addFromFits).toHaveBeenCalledTimes(2));
+  });
+
   it("says every deck holds it, with the copies line still drawn (F15)", async () => {
     actions.loadFitsAction.mockResolvedValue(read({ fits: [] }));
     draw();
@@ -312,15 +344,6 @@ describe("the picker's markup across the E1 extraction", () => {
     actions.loadFitsAction.mockResolvedValue(read());
     draw();
     await settle();
-    expect(body()).toMatchSnapshot();
-  });
-
-  it("is unchanged with an add in flight", async () => {
-    actions.loadFitsAction.mockResolvedValue(read());
-    actions.addFromFits.mockReturnValue(new Promise(() => {}));
-    draw();
-    await settle();
-    await act(async () => { fireEvent.click(firstAdd()); });
     expect(body()).toMatchSnapshot();
   });
 
