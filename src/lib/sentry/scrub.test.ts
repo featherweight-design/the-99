@@ -122,6 +122,36 @@ describe("scrubEvent: every path or URL leaves as its route pattern", () => {
   });
 });
 
+describe("scrubEvent: what the reducer must leave alone", () => {
+  const DECK = "9b1d7e42-5a60-4c3f-8e21-7a6b5c4d3e2f";
+  it("keeps the request's own host, a staging host included, with the path reduced", () => {
+    const e = scrubEvent({ request: { method: "GET", url: `https://staging.the-99.dev/decks/${DECK}` } } as unknown as ErrorEvent);
+    expect(e.request?.url).toBe(`https://staging.the-99.dev/decks/[id]`);
+  });
+  it("keeps a server file's or another host's script's frame name, and drops frame vars, culprit and a mechanism's path", () => {
+    const e = scrubEvent({
+      culprit: `/decks/${DECK}`,
+      exception: { values: [{ type: "Error", mechanism: { type: "x", data: { path: `/decks/${DECK}?a=1` } }, stacktrace: { frames: [
+        { filename: "/var/task/.next/server/chunks/123.js", vars: { deck: DECK } },
+        { filename: "https://cdn.example.com/lib.js" },
+      ] } }] },
+      threads: { values: [{ id: 1, stacktrace: { frames: [{ filename: `https://the-99.dev/decks/${DECK}` }] } }] },
+    } as unknown as ErrorEvent);
+    const frames = e.exception?.values?.[0].stacktrace?.frames;
+    expect(frames?.[0]).toEqual({ filename: "/var/task/.next/server/chunks/123.js" });
+    expect(frames?.[0]).not.toHaveProperty("vars");
+    expect(frames?.[1]).toEqual({ filename: "https://cdn.example.com/lib.js" });
+    expect(e.threads?.values?.[0].stacktrace?.frames?.[0].filename).toBe("https://the-99.dev/decks/[id]");
+    expect(JSON.stringify(e)).not.toContain(DECK);
+    expect(e).not.toHaveProperty("culprit");
+  });
+  it("reduces a path held in a non-string tag value and leaves device, os and runtime contexts alone", () => {
+    const e = scrubEvent({ tags: { seen: [`/decks/${DECK}`] }, contexts: { runtime: { name: "node", path: "/usr/bin/node" } } } as unknown as ErrorEvent);
+    expect(e.tags?.seen).toEqual(["/decks/[id]"]);
+    expect(e.contexts?.runtime).toEqual({ name: "node", path: "/usr/bin/node" });
+  });
+});
+
 describe("scrubBreadcrumb", () => {
   it("drops console, fetch and xhr", () => {
     for (const category of ["console", "fetch", "xhr", "ui.input", undefined]) {

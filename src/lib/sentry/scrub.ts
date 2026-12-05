@@ -5,6 +5,7 @@
 // name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports only this folder's own pure modules (the route patterns and the span scrubber), so every runtime and the tests load it.
 import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
 import { messageSkeleton } from "./message-skeleton";
+import { routePattern } from "./route-pattern";
 import { reduceUrls, scrubUrlish } from "./span-scrub";
 
 const REDACTED = "[redacted]";
@@ -71,17 +72,30 @@ export function scrubUrl(value: string): string {
  * `/[unknown]` too: this field never carries free text.
  */
 export function scrubUrlField(value: unknown): string {
-  return typeof value === "string" && /^(?:https?:\/\/|\/)/i.test(value) ? scrubUrlish(value) : "/[unknown]";
+  if (typeof value !== "string") return "/[unknown]";
+  if (value.startsWith("/")) return scrubUrlish(value);
+  if (!/^https?:\/\//i.test(value)) return "/[unknown]";
+  try {
+    // The request's own host is kept whatever it is (a staging or preview host included): it names no reader.
+    const url = new URL(value);
+    return `${url.origin}${scrubUrlish(url.pathname)}`;
+  } catch {
+    return "/[unknown]";
+  }
 }
 
-/** A frame's file: the app's own page (an inline script's document) reduced to its pattern; a `/_next/` bundle kept, since a source map needs its name. */
+/** A frame's file: the app's own page (an inline script's document) reduced to its pattern. Any other file (a bundle, a server file, another host's script) is kept, since a source map and grouping need its name. */
 function scrubFrameFile(value: string): string {
-  return /^(?:https?:\/\/[^/]*)?\/_next\//i.test(value) ? scrubUrl(value) : /^(?:https?:\/\/|\/)/i.test(value) ? scrubUrlish(value) : scrubUrl(value);
+  let path = value;
+  try {
+    if (/^https?:\/\//i.test(value)) path = new URL(value).pathname;
+  } catch {
+    return scrubUrl(value);
+  }
+  return !path.startsWith("/_next/") && routePattern(path.split(/[?#]/, 1)[0]) !== "[unknown]" ? scrubUrlField(value) : scrubUrl(value);
 }
 
-/** Any string that may hold a path or URL (a context's or a tag's value, a transaction name): every path in it reduced, any email or Clerk id replaced. */
-const scrubText = (value: unknown): unknown => (typeof value === "string" ? reduceUrls(value) : value);
-
+/** Every string in a value (a context, a tag, a mechanism) that may hold a path or URL: every path in it reduced, any email or Clerk id replaced. */
 function scrubTree(value: unknown): unknown {
   if (typeof value === "string") return reduceUrls(value);
   if (Array.isArray(value)) return value.map(scrubTree);
@@ -107,9 +121,8 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
 // An inline script's frame names the DOCUMENT it ran in, query and link token included.
 function scrubStacktrace<T extends { frames?: { filename?: string; abs_path?: string }[] }>(trace: T | undefined): T | undefined {
   if (!trace?.frames) return trace;
-  const frames = trace.frames.map((f) => ({
-    ...f,
-    vars: undefined, // local variables hold whatever the code held: never sent
+  const frames = trace.frames.map(({ vars: _vars, ...f }: { vars?: unknown; filename?: string; abs_path?: string }) => ({
+    ...f, // local variables (`vars`) hold whatever the code held: never sent
     ...(f.filename && { filename: scrubFrameFile(f.filename) }),
     ...(f.abs_path && { abs_path: scrubFrameFile(f.abs_path) }),
   }));
@@ -125,17 +138,22 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   delete next.logentry;
   delete next.modules;
   delete (next as { culprit?: string }).culprit; // a path-and-function label Sentry derives; the stack and route tag say the same
-  if (typeof next.transaction === "string") next.transaction = scrubText(next.transaction) as string;
+  if (typeof next.transaction === "string") next.transaction = reduceUrls(next.transaction);
   if (next.request) {
     // Method and the path only: no data, cookies, headers, query string or env.
     next.request = { method: next.request.method, ...(next.request.url && { url: scrubUrlField(next.request.url) }) };
   }
   // Every context string (`onRequestError`'s `request_path` and `router_path`, a trace's data) goes through the same reducer.
-  if (next.contexts) next.contexts = scrubTree(next.contexts) as typeof next.contexts;
+  if (next.contexts) {
+    // Only the contexts that carry a request or a path; device, os and runtime strings are not ours to rewrite.
+    const contexts = { ...next.contexts };
+    for (const key of ["nextjs", "trace", "response"] as const) if (contexts[key]) contexts[key] = scrubTree(contexts[key]) as never;
+    next.contexts = contexts;
+  }
   if (next.tags) {
     // The browser SDK's `url` tag is the page's full address; any other tag that holds a path is reduced the same way.
     next.tags = Object.fromEntries(
-      Object.entries(next.tags).map(([k, v]) => [k, k === "url" ? scrubUrlField(v) : scrubText(v)]),
+      Object.entries(next.tags).map(([k, v]) => [k, k === "url" ? scrubUrlField(v) : scrubTree(v)]),
     ) as typeof next.tags;
   }
   if (next.exception?.values) {
