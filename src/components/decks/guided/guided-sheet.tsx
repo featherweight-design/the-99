@@ -3,7 +3,7 @@
 // The guided build's picks sheet (handoff G1 to G5): Upgrade's chrome (a sheet on a phone, a 720 dialog from md), a tracker of Strategy,
 // Bracket and Cards, and a confirm that starts the build. Nothing is pre-picked unless Help me choose carried an answer in, which says
 // `from your answers` beside it. It holds picks only: the confirm hands them to `createDeck`, which re-checks every one.
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
@@ -11,7 +11,14 @@ import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedStrategy } from "../../../lib/guided/inputs";
 import type { GuidedPicks } from "../../../lib/guided/run";
-import { initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
+import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
+import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
+import type { NoteCardHit } from "../../../lib/decks/notes-store";
+import { helpMeChooseCopy } from "../../../lib/copy/help-me-choose";
+import { CardTagList } from "../../cards/card-tag-picker";
+import { TaggedBox } from "../../cards/tagged-box";
+import { useTaggedField } from "../../cards/use-tagged-field";
+import { InfoTip } from "../../ui/info-tip";
 import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
 import { CreditsText } from "../../ui/credits-text";
 import { useSheetDrag } from "../../ui/sheet-drag";
@@ -52,6 +59,77 @@ function Source() {
   return <span className="ml-[6px] font-mono text-[9.5px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.source}</span>;
 }
 
+/** No `[[` lookup wired: the box still draws, and a tag finds nothing. */
+const noSearch = async (): Promise<NoteCardHit[] | null> => null;
+
+/**
+ * D8: the direction in the player's own words, under the strategies. Help me choose's *Anything else?* field as shipped: the label
+ * row with `optional` and the card-tag tip, the sunken TaggedBox with the `[[ ]]` key, its words and the `n / 800` counter, and the
+ * caption under it. Optional: an empty box steers nothing. The box refuses a keystroke or paste that would pass the cap, as there.
+ */
+function DirectionField({ value, onChange, carried, strategyName, search, id }: {
+  value: string;
+  onChange: (body: string) => void;
+  /** The words are Help me choose's, unchanged: `from your answers` beside the label. */
+  carried: boolean;
+  strategyName: string | null;
+  search: (query: string) => Promise<NoteCardHit[] | null>;
+  id: string;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const { field, picker } = useTaggedField({ value, onChange, search, max: DIRECTION_MAX_CHARS, maxTags: DIRECTION_TAGS_MAX, field: ref });
+  const filled = field.text.trim() !== "";
+  // Grows with its words, as Help me choose's box does: never a scroll inside the sheet's own scroll.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight > 0) el.style.height = `${el.scrollHeight}px`;
+  }, [field.text]);
+  return (
+    <div className="flex flex-col gap-[9px]">
+      <div className="relative flex min-h-[28px] items-center gap-[10px]">
+        <label htmlFor={id} className="inline-flex items-baseline gap-[8px] font-mono text-[10px] uppercase tracking-[.14em] text-[color:var(--fg-faint)]">
+          {copy.direction.label}
+          <span className="font-mono text-[9.5px] normal-case tracking-[.06em] text-[color:var(--fg-locked)]">{copy.direction.optional}</span>
+          {carried && <Source />}
+        </label>
+        <InfoTip id={`${id}-info`} lines={copy.direction.tagHelp} label={helpMeChooseCopy.intake.extra.tagHelp.infoAria} className="self-center" />
+      </div>
+      <div className="relative">
+        <TaggedBox onInsert={picker.insertTag} open={picker.open} count={picker.count} max={DIRECTION_MAX_CHARS} fill="sunken" accent={filled ? "always" : "focus"}>
+          <textarea
+            ref={ref}
+            id={id}
+            value={field.text}
+            placeholder={copy.direction.placeholder}
+            aria-describedby={`${id}-info ${id}-caption`}
+            {...picker.fieldProps}
+            onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
+            onKeyDown={(e) => { picker.onKeyDown(e); }}
+            className="block min-h-[96px] w-full resize-none overflow-hidden bg-transparent p-[12px_14px_4px] text-[16px] leading-[1.55] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-placeholder)] md:min-h-[84px] [@media(pointer:fine)]:md:text-[14px]"
+          />
+        </TaggedBox>
+        {picker.open && <CardTagList {...picker.list} />}
+      </div>
+      <p id={`${id}-caption`} className={`m-0 text-[12px] leading-[1.5] ${filled ? "text-[color:var(--fg-muted)]" : "text-[color:var(--fg-faint)]"}`}>{copy.direction.caption(strategyName)}</p>
+    </div>
+  );
+}
+
+/** D8: the words, quoted back on the confirm step: Help me choose's *You wrote* block, with a press back to the Strategy step. */
+function Wrote({ text, onEdit }: { text: string; onEdit: () => void }) {
+  return (
+    <div data-testid="guided-wrote" className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
+      <span className="flex items-center justify-between gap-[10px]">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.wrote}</span>
+        <button type="button" onClick={onEdit} aria-label={copy.cards.wroteEditLabel} className="relative -my-[6px] cursor-pointer border-0 bg-transparent p-[6px] font-sans text-[12.5px] text-[color:var(--accent-text)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[8px] pointer-coarse:after:content-['']">{copy.cards.wroteEdit}</button>
+      </span>
+      <p className="m-0 line-clamp-3 text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]">{`\u201c${text}\u201d`}</p>
+    </div>
+  );
+}
+
 function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: SheetStep; labels: Record<SheetStep, string | null>; onGo: (s: SheetStep) => void }) {
   return (
     <ol className="m-0 flex flex-none list-none gap-[4px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[4px]" aria-label={copy.steps.label}>
@@ -81,7 +159,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -96,6 +174,14 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   pending: boolean;
   onConfirm: (picks: GuidedPicks) => void;
   onClose: () => void;
+  /**
+   * D8: the words, held by the new-deck screen rather than the sheet, so closing the sheet and opening it again keeps them (C9).
+   * Absent, the sheet holds them itself (seeded from the carry).
+   */
+  direction?: string;
+  onDirection?: (body: string) => void;
+  /** The `[[` lookup over the catalog. */
+  searchCards?: (query: string) => Promise<NoteCardHit[] | null>;
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -111,13 +197,17 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const inertRef = useInertWhileOpen(true);
   const visible = useVisualViewportFrame();
   const chosen = strategies.find((s) => s.key === picks.strategyKey) ?? null;
-  const out = toGuidedPicks(picks);
   const labels: Record<SheetStep, string | null> = {
     strategy: chosen?.label ?? null,
     bracket: picks.bracket === null ? null : `${picks.bracket} · ${BRACKET_NAMES[picks.bracket]}`,
     cards: picks.poolMode === null ? null : picks.poolMode === "owned" ? copy.cards.own.name : picks.poolMode === "cap" ? copy.cards.buy.name : copy.cards.budget.name,
   };
   const set = (patch: Partial<SheetPicks>) => setPicks((p) => ({ ...p, ...patch }));
+  const words = direction ?? picks.direction;
+  const setWords = (body: string) => { if (onDirection) onDirection(body); else set({ direction: body }); };
+  const wordsCarried = carry.direction !== null && words === carry.direction;
+  const dirId = useId();
+  const out = (() => { const o = toGuidedPicks(picks); return o && { ...o, direction: words.trim() === "" ? null : words }; })();
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
   const nextLabel = step === "strategy" ? copy.next.bracket : copy.next.cards;
@@ -158,6 +248,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     );
                   })}
                 </div>
+                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} strategyName={chosen?.label ?? null} search={searchCards} />
               </Step>
             )}
             {step === "bracket" && (
@@ -214,6 +305,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </span>
                   </label>
                 )}
+                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => setStep("strategy")} />}
                 {keeps.length > 0 && (
                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>

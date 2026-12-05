@@ -13,3 +13,9 @@ export const GUIDED_LINE_HOURS = 24;
 /** The total a budget run may be given, in cents: the sheet and the start both refuse outside it. */
 export const BUDGET_MIN_CENTS = 100;
 export const BUDGET_MAX_CENTS = 500_000;
+
+/**
+ * D8 (typed direction): the most the player's own words may run to, and the cards they may tag in them. The same caps as Help me
+ * choose's *Anything else?* (`READ_WORDS_MAX_CHARS`, `READ_TAGS_MAX`), so words carried in from there always fit.
+ */
+export { READ_WORDS_MAX_CHARS as DIRECTION_MAX_CHARS, READ_TAGS_MAX as DIRECTION_TAGS_MAX } from "../intake/limits";

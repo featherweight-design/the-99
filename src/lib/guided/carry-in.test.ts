@@ -29,4 +29,10 @@ describe("carryIn", () => {
     for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, 6000]) expect(carryIn(answers({ budgetDollars: bad }), offered)).toMatchObject({ poolMode: null, budgetCents: null });
     expect(carryIn(answers({ card: { oracleId: "c1" } }), offered).kept).toEqual(["c1"]);
   });
+
+  it("carries the words Help me choose took, and nothing for blank words", () => {
+    expect(carryIn(answers({ words: "more goblins" }), offered).direction).toBe("more goblins");
+    expect(carryIn(answers({ words: "   " }), offered).direction).toBeNull();
+    expect(carryIn(answers(), offered).direction).toBeNull();
+  });
 });
