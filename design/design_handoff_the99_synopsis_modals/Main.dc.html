@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Synopsis heads: the calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2000px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Synopsis modals &#183; the head (D5)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The Versions and precon synopsis modals take the Overview modal's head. Every frame is the shipped modal built from main 4d8b6fa with the proposal patched in (scratch-gen/proposal.diff), Amonkhet theme. Section headings and order are closed (walkthrough follow-ups 8.5); this round calls only the head.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>All three modals share one drawn head, and the commander art stays on all three.</b> The head is the Overview modal's (8.5): the kicker, the Overview title and the close, then the commander's art band fading into the sheet. Each modal keeps its own shipped kicker line; nothing else about the head differs.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One head, the Overview modal's atoms.</b> ModalChrome's eyebrow head (accent mono kicker over the Overview title, close at right) and the same ArtBand under it (150px desktop, 112px phone, fading into the sheet). No new head is drawn.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Each kicker is its modal's shipped line.</b> Versions: <i>version 3 &#183; committed Nov 18, 2026</i>. Precon: <i>Mutant Menace &#183; written for the precon list</i>. It moves into the head at both widths, so the desktop header aside and the phone's faint line at the top of the body both go, as 8.5 did for the Overview.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Versions draws the version's own commander</b>: the one it was committed with, not the deck's current one, so an old version opened after a commander change shows the commander that list was built on.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Precon draws the box's face commander, from the precon's own printing</b> (the edition the page shows, Collector's when that is open). It is the catalog's art, never the reader's copy, so a box commander that is not in the collection changes nothing: the band draws the same. The precon page's head thumbs already work this way.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No art: the band is left out.</b> If the face commander's printing has no art crop, the next head commander's is used (a pair); if none has one, the head is the kicker and title alone and the body starts under it, exactly as the Overview modal does today without art. No placeholder, no box art, no reserved space. The commander card beside the paragraph also drops, as shipped.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Below the head, nothing changes.</b> The Versions record line stays the body's first line, under the band. Section headings and order are the walkthrough follow-ups' (closed), untouched.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The landing's precon card opens the same modal</b>, so it gets the head too, from the crop that card already draws. Its teaser footer is unchanged.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The Overview modal today (the head all three share)</h2>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:250px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone 390</p></div>
+<img src="art/sm-prop-ov-390.webp" alt="Phone 390" style="width:250px;height:541px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Shipped, unchanged.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:500px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop 1300</p></div>
+<img src="art/sm-prop-ov-1300.webp" alt="Desktop 1300" style="width:500px;height:542px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Shipped, unchanged.</figcaption>
+</figure></div>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">For engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">fetchVersionSynopsis / readVersionSynopsis return the version commander's art crop (commanderArtCropUri) beside commanderOracleId; VersionOverviewLink passes it as commanderArt.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Precon page: PreconOverview takes commanderArt; open-precon-view hands it the art crop of the first head commander that has one, in the shown edition's printing. row.commanders and OpenPreconCard carry imageUri only today, so the read adds artCropUri.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">VersionSynopsisModal and PreconSynopsisModal take commanderArt and pass the kicker as eyebrow; the data-testid synopsis-aside span goes (no test reads it).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A partner pair draws the first commander's art, as the Overview modal and the deck header do.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Gap report</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Not drawn, as shipped or covered above: a partner pair (E4), the Collector's Edition (same rule, its printing), the landing's precon modal (same component, H7), the version modal's states (it has only present). Body text in the fixtures was written for the drawing with cards we have art for; the precon's name and commander are real, its body is not its real Overview.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

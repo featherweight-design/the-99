@@ -1,0 +1,74 @@
+[
+{
+"id": "ov-390",
+"w": 390,
+"h": 844,
+"fix": {
+"kind": "overview"
+}
+},
+{
+"id": "ov-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"kind": "overview"
+}
+},
+{
+"id": "ver-390",
+"w": 390,
+"h": 844,
+"fix": {
+"kind": "version",
+"art": true
+}
+},
+{
+"id": "ver-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"kind": "version",
+"art": true
+}
+},
+{
+"id": "pre-390",
+"w": 390,
+"h": 844,
+"fix": {
+"kind": "precon",
+"art": true
+}
+},
+{
+"id": "pre-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"kind": "precon",
+"art": true
+}
+},
+{
+"id": "prena-390",
+"w": 390,
+"h": 844,
+"fix": {
+"kind": "precon",
+"art": false,
+"noCard": true
+}
+},
+{
+"id": "prena-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"kind": "precon",
+"art": false,
+"noCard": true
+}
+}
+]
