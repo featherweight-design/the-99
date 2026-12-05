@@ -283,9 +283,6 @@ export const tradeCopy = {
     addHead: "Add to your collection",
     removeHead: "Remove from your collection",
     count: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-    /** The mono line under a name: the set, the collector number and the finish. */
-    printing: (set: string, number: string, finish: string) => `${set} · #${number} · ${finish}`,
-    printingNoNumber: (set: string, finish: string) => `${set} · ${finish}`,
     /** The tile's mono line: the set code and collector number, "RIX · #130". The finish is the foil glint, or nothing. */
     printingShort: (setCode: string, number: string) => (number === "" ? setCode.toUpperCase() : `${setCode.toUpperCase()} · #${number}`),
     /** A name-only holding's tile line. */

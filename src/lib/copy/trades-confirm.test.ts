@@ -20,8 +20,4 @@ describe("trade confirm copy", () => {
     expect(t.count(1)).toBe("1 card");
     expect(t.count(3)).toBe("3 cards");
   });
-
-  it("draws the mono line under a name", () => {
-    expect(t.printing("Commander Legends", "12", t.finish.foil)).toBe("Commander Legends · #12 · Foil");
-  });
 });
