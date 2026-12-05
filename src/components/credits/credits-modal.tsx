@@ -9,7 +9,6 @@ import Link from "next/link";
 import { useCallback, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
-import { captureToolEvent } from "../../lib/analytics/posthog";
 import type { WelcomeWhereFrom } from "../../lib/analytics/tool-events";
 import { creditsCopy } from "../../lib/copy/credits";
 import { landingCopy } from "../../lib/copy/landing";
@@ -178,7 +177,7 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
 
 /**
  * The press and the modal it opens, shared by every opener (D9, C10): Home's strip, the /credits cell and each `What uses
- * credits?` phrase. The load is `CreditUsesContext`'s, read on the press. A press whose load is running ignores a second
+ * credits?` phrase. The load is `CreditUsesContext`'s, read on the press, and it counts the press from `from`. A press whose load is running ignores a second
  * one; one that rejects says so (`usesFailed`) instead of doing nothing. `available` is false with no loader (the landing,
  * a signed-out page), where the phrase stays plain text.
  */
@@ -195,9 +194,8 @@ export function useCreditsModal(from: WelcomeWhereFrom, opts: { onCreditsPage?: 
   const { onCreditsPage, returnFocusRef } = opts;
   const press = useCallback(() => {
     if (!load || state === "pending") return;
-    captureToolEvent("welcome_where_opened", { from });
     setState("pending");
-    load().then((u) => { setState("idle"); setUses(u); }, () => setState("failed"));
+    load(from).then((u) => { setState("idle"); setUses(u); }, () => setState("failed"));
   }, [load, state, from]);
   return {
     press,

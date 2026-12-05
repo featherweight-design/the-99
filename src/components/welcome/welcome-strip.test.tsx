@@ -8,8 +8,6 @@ import { CreditUsesContext, type CreditUses } from "../credits/credit-uses-conte
 
 const dismiss = vi.hoisted(() => vi.fn(async () => ({ dismissed: true })));
 vi.mock("../../app/welcome-actions", () => ({ dismissWelcomeStripAction: dismiss }));
-const captureToolEvent = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/analytics/posthog", async (orig) => ({ ...(await orig<typeof import("../../lib/analytics/posthog")>()), captureToolEvent }));
 
 const { WelcomeStrip, resetWelcomeStripClosed } = await import("./welcome-strip");
 
@@ -21,9 +19,11 @@ const facts = (over: Partial<WelcomeFacts> = {}): WelcomeFacts => ({
 const SHEET: WelcomeSheet = welcomeSheet({ written: writtenForYouCopy.rows, cards: 0, decks: 0, groups: [] })!;
 
 // The press reads the modal's data through the shell's loader (D9); the test supplies one.
+const loader = vi.hoisted(() => vi.fn());
 const withLoader = (ui: React.ReactElement, over: Partial<CreditUses> = {}) => {
   const uses: CreditUses = { suggestedTwo: false, upgradeUnits: null, lot: facts(), standing: null, payments: true, sheet: SHEET, ...over };
-  return <CreditUsesContext.Provider value={async () => uses}>{ui}</CreditUsesContext.Provider>;
+  loader.mockImplementation(async () => uses);
+  return <CreditUsesContext.Provider value={loader}>{ui}</CreditUsesContext.Provider>;
 };
 
 const strip = () => screen.queryByRole("region", { name: welcomeCreditsCopy.region });
@@ -115,7 +115,7 @@ describe("WelcomeStrip, presses", () => {
     const dialog = await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
     expect(within(dialog).getByRole("link", { name: new RegExp(creditsCopy.getMore) }).getAttribute("href")).toBe("/credits");
     expect(within(dialog).queryByText(/See packs/)).toBeNull();
-    expect(captureToolEvent).toHaveBeenCalledWith("welcome_where_opened", { from: "home_strip" });
+    expect(loader).toHaveBeenCalledWith("home_strip");
   });
 
   it("with payments off the modal has no foot", async () => {
@@ -132,6 +132,6 @@ describe("WelcomeStrip, presses", () => {
     expect(s.className).not.toContain("bg-[color:var(--surface)]");
     fireEvent.click(within(s).getByRole("button", { name: welcomeCreditsCopy.strip.where }));
     await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
-    expect(captureToolEvent).toHaveBeenCalledWith("welcome_where_opened", { from: "panel_foot" });
+    expect(loader).toHaveBeenCalledWith("panel_foot");
   });
 });

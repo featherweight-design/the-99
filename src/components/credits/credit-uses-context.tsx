@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 
+import type { WelcomeWhereFrom } from "../../lib/analytics/tool-events";
 import type { WelcomeFacts, WelcomeSheet } from "../../lib/payments/welcome-sheet";
 
 /**
@@ -24,9 +25,11 @@ export type CreditUses = {
 /**
  * The signed-in shell supplies the loader (`credit-uses-provider.tsx`, which holds the server action). A surface the
  * public landing draws, such as the precon synopsis, reads it from here and imports no action, so the landing's import
- * graph stays clear of per-user code. With no loader (the landing, a signed-out page) the phrase is plain text.
+ * graph stays clear of per-user code. The loader is also where the press is counted (`welcome_where_opened`, from the
+ * surface that opened the modal): the shell's provider sends it, so no surface a public page draws imports analytics.
+ * With no loader (the landing, a signed-out page) the phrase is plain text.
  */
-export const CreditUsesContext = createContext<(() => Promise<CreditUses>) | null>(null);
+export const CreditUsesContext = createContext<((from: WelcomeWhereFrom) => Promise<CreditUses>) | null>(null);
 
 export function useCreditUsesLoader() {
   return useContext(CreditUsesContext);
