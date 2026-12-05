@@ -1,0 +1,74 @@
+// Playtest R3: commander damage's − and + run by one while held (after the hold delay), stop at 0 and 21, and commit the
+// run once on release. A tap still steps by one, and a hold's trailing click adds nothing.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { commit, replay, type Action, type Game, type GameConfig } from "../../lib/tracker/engine";
+import type { PlaySeat } from "./panel";
+import { Sheet } from "./sheet";
+
+const config: GameConfig = { tableId: "t", startingLife: 40, seats: [{ seat: 0, commanders: 1 }, { seat: 1, commanders: 1 }], first: 0, layout: "phone-2" };
+const seats: PlaySeat[] = [
+  { seat: 0, you: true, name: "Hugh", art: null, partnerArt: null, commander: "Sai", partner: null, deck: "Sai Artifacts" },
+  { seat: 1, you: false, name: "Colin" as never, art: null, partnerArt: null, commander: "Ishai", partner: null, deck: "Ishai Ojutai" },
+];
+
+function open(damage: number) {
+  const empty = { config, log: [] } as Game;
+  const game: Game = damage ? commit(empty, { t: "damage", seat: 0, from: 1, cmdr: 0, delta: damage } as Action) : empty;
+  const onCommit = vi.fn();
+  render(<Sheet view={{ seat: 0, tab: "damage" }} seats={seats} state={replay(game)} game={game} rot={0} tablet={false} onView={() => {}} onClose={() => {}} onCommit={onCommit} onUndo={() => {}} />);
+  return { onCommit, more: screen.getByRole("button", { name: /^More / }), fewer: screen.getByRole("button", { name: /^Fewer / }) };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("commander damage hold", () => {
+  it("a tap steps by one", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    fireEvent.pointerUp(more);
+    fireEvent.click(more);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ t: "damage", delta: 1 });
+  });
+
+  it("a hold runs the count up and commits once on release; its trailing click adds nothing", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    act(() => void vi.advanceTimersByTime(480 + 110 * 4));
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.pointerUp(more);
+    fireEvent.click(more);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit.mock.calls[0][0]).toMatchObject({ t: "damage", delta: 5 });
+  });
+
+  it("stops at 21", () => {
+    const { more } = open(20);
+    fireEvent.pointerDown(more);
+    act(() => void vi.advanceTimersByTime(480 + 110 * 10));
+    expect(screen.getAllByText("21").length).toBeGreaterThan(0);
+    expect(screen.queryByText("22")).toBeNull();
+    fireEvent.pointerUp(more);
+  });
+
+  it("stops at 0", () => {
+    const { fewer } = open(2);
+    fireEvent.pointerDown(fewer);
+    act(() => void vi.advanceTimersByTime(480 + 110 * 10));
+    expect(screen.queryByText("-1")).toBeNull();
+    fireEvent.pointerUp(fewer);
+  });
+
+  it("leaving the button before the delay commits nothing", () => {
+    const { onCommit, more } = open(0);
+    fireEvent.pointerDown(more);
+    fireEvent.pointerLeave(more);
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+});

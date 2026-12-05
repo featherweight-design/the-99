@@ -3,7 +3,7 @@
 // A player's sheet (F05 to F09, F14 to F16): five tabs opened from a panel's name or one of its badges. It is drawn in
 // the frame of the seat that opened it, turned to face them like the panel itself, and covers the table while it is open.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { PersonName, PersonText, type ThirdPartyName } from "../../lib/person-name";
 import { noteAppScroll } from "../../lib/ui/reveal";
@@ -43,13 +43,63 @@ const STEPPER_SIZE = {
 
 const BTN = "touch-manipulation bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-40";
 
-function Stepper({ count, what, onStep, max, size = "counter", tone, stacked }: { count: number; what: string; onStep: (d: 1 | -1) => void; max?: number; size?: keyof typeof STEPPER_SIZE; tone?: "set"; stacked?: boolean }) {
+/** Playtest R3, commander damage: hold − or + past the life's own hold delay and it runs by one, faster than tapping, stopping at
+    0 and at 21; the run commits once, as one entry, when the finger lifts. Hits are mostly 2 to 8, so a run by ten (the life's
+    hold) would overshoot nearly every one, while a run by one lands on the hit and a long hold never blasts past lethal. */
+const HOLD_MS = 480;
+const RUN_MS = 110;
+const LETHAL = 21;
+
+function Stepper({ count, what, onStep, max, size = "counter", tone, stacked, hold = false }: { count: number; what: string; onStep: (d: number) => void; max?: number; size?: keyof typeof STEPPER_SIZE; tone?: "set"; stacked?: boolean; hold?: boolean }) {
   const z = STEPPER_SIZE[size];
+  const [run, setRun] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  const runRef = useRef(0);
+  const held = useRef(false);
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (tick.current) clearInterval(tick.current);
+    timer.current = tick.current = null;
+  };
+  useEffect(() => stop, []);
+  const down = (sign: 1 | -1) => {
+    stop();
+    held.current = false;
+    runRef.current = 0;
+    timer.current = setTimeout(() => {
+      held.current = true;
+      const step = () => {
+        const next = count + runRef.current + sign;
+        if (next < 0 || next > LETHAL) return stop();
+        runRef.current += sign;
+        setRun(runRef.current);
+      };
+      step();
+      tick.current = setInterval(step, RUN_MS);
+    }, HOLD_MS);
+  };
+  const up = () => {
+    stop();
+    if (runRef.current !== 0) onStep(runRef.current);
+    runRef.current = 0;
+    setRun(0);
+    // The click a hold makes follows its release at once and adds nothing; the flag clears after it, so a pointer that left the
+    // button first (no click) never swallows the next tap or a keyboard press.
+    if (held.current) setTimeout(() => (held.current = false), 0);
+  };
+  const press = (sign: 1 | -1) => () => {
+    if (held.current) return;
+    onStep(sign);
+  };
+  const shown = count + run;
+  const noMenu = hold ? (e: ReactMouseEvent) => e.preventDefault() : undefined;
+  const holdCls = hold ? " select-none [-webkit-touch-callout:none]" : "";
   return (
     <span className={stacked ? "grid grid-cols-2 justify-items-center gap-1.5 @[600px]:flex @[600px]:items-center" : "flex items-center justify-center gap-1.5"}>
-      <button type="button" className={BTN + " " + z.btn} aria-label={copy.sheet.fewer(what)} disabled={count <= 0} onClick={() => onStep(-1)}>−</button>
-      <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live="polite">{count}</span>
-      <button type="button" className={BTN + " " + z.btn} aria-label={copy.sheet.more(what)} disabled={max !== undefined && count >= max} onClick={() => onStep(1)}>+</button>
+      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.fewer(what)} disabled={shown <= 0 && run === 0} onClick={press(-1)} onPointerDown={hold ? () => down(-1) : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>−</button>
+      <span className={"text-center font-display font-bold leading-none tabular-nums " + (stacked ? "order-first col-span-2 @[600px]:order-none @[600px]:col-span-1 " : "") + z.count + (tone === "set" || run !== 0 ? " text-[color:var(--accent-text)]" : " text-[color:var(--fg)]")} aria-live="polite">{shown}</span>
+      <button type="button" className={BTN + " " + z.btn + holdCls} aria-label={copy.sheet.more(what)} disabled={max !== undefined && shown >= max} onClick={press(1)} onPointerDown={hold ? () => down(1) : undefined} onPointerUp={hold ? up : undefined} onPointerLeave={hold ? up : undefined} onPointerCancel={hold ? up : undefined} onContextMenu={noMenu}>+</button>
     </span>
   );
 }
@@ -146,7 +196,7 @@ export function Sheet({
           }
           data-testid="tracker-sheet"
         >
-          <div className="flex h-[44px] items-center gap-3">
+          <div className="flex h-[52px] items-center gap-3">
             {seat.art ? <FadingImg src={seat.art} alt="" className="h-10 w-10 rounded-full object-cover object-top" /> : null}
             <span id="sheet-title" className="sr-only">{seat.you ? copy.sheet.ariaYou : <PersonText text={copy.sheet.aria(seat.name)} />}</span>
             <b className="max-w-[45%] shrink-0 truncate font-display text-[21px] font-bold">{seat.you ? copy.history.you : <PersonName n={seat.name} />}</b>
@@ -154,7 +204,7 @@ export function Sheet({
               {seat.deck === null ? null : <><PersonName n={seat.deck} />{" · "}</>}
               {copy.sheet.life(mine.life)}
             </i>
-            <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.sheet.close} className="ml-auto min-h-[44px] min-w-[44px] text-[22px]">×</button>
+            <button ref={closeRef} type="button" onClick={onClose} aria-label={copy.sheet.close} className="relative -mr-1 ml-auto grid size-12 shrink-0 place-items-center rounded-full bg-[color:var(--elevated)] text-[24px] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] after:absolute after:-inset-1.5 after:content-[''] motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.92]" data-testid="sheet-close">×</button>
           </div>
           <div
             role="tablist"
@@ -221,7 +271,7 @@ function DamageTab({ seat, seats, state, tablet, onCommit }: { seat: SeatState; 
                   return (
                     <div key={cmdr} className={"flex flex-col items-center gap-1" + (cmdr > 0 ? " border-t border-[color:color-mix(in_srgb,var(--fg)_18%,transparent)] pt-2" : "")}>
                       <span className="max-w-full truncate text-[12px] text-[color:var(--fg)] [text-shadow:0_1px_6px_rgba(0,0,0,.9)]">{cmdrName(p, cmdr)}</span>
-                      <Stepper size={hitters === 1 ? "damageOne" : "damage"} count={n} what={cmdrName(p, cmdr)} onStep={(d) => onCommit({ t: "damage", seat: seat.seat, from: foe.seat, cmdr, delta: d })} />
+                      <Stepper hold size={hitters === 1 ? "damageOne" : "damage"} count={n} what={cmdrName(p, cmdr)} onStep={(d) => onCommit({ t: "damage", seat: seat.seat, from: foe.seat, cmdr, delta: d })} />
                     </div>
                   );
                 })}
@@ -261,7 +311,7 @@ function DamageArt({ seat, foes, seats, onCommit }: { seat: SeatState; foes: rea
                 {taken.map((n, cmdr) => (
                   <div key={cmdr} className={"flex min-w-0 flex-1 flex-col items-center gap-1 px-1.5 pb-3" + (taken.length > 1 ? " @container" : "")}>
                     <span className="max-w-full truncate text-[12.5px] text-[color:var(--fg)] [text-shadow:0_1px_6px_rgba(0,0,0,.9)]">{cmdrName(p, cmdr)}</span>
-                    <Stepper size="damageOne" stacked={taken.length > 1} count={n} tone={n > 0 ? "set" : undefined} what={cmdrName(p, cmdr)} onStep={(d) => onCommit({ t: "damage", seat: seat.seat, from: foe.seat, cmdr, delta: d })} />
+                    <Stepper hold size="damageOne" stacked={taken.length > 1} count={n} tone={n > 0 ? "set" : undefined} what={cmdrName(p, cmdr)} onStep={(d) => onCommit({ t: "damage", seat: seat.seat, from: foe.seat, cmdr, delta: d })} />
                   </div>
                 ))}
               </div>
