@@ -348,6 +348,12 @@ export function CommandersView({
     // the keys the lane owns, leaving the path and every foreign parameter
     // exactly as it found them.
     const { pathname, search: live } = window.location;
+    // Not for a render the address has already left. A client navigation renders the NEW page while
+    // the address still reads the page being left, then moves it in the commit; this effect runs
+    // after that move, holding the params that page's query seeded (Help me choose's `c=w`). Writing
+    // them would carry another tool's answers onto this one's address. The store re-reads the moved
+    // address and re-renders, and the effect runs again with params that match it.
+    if (new URLSearchParams(live).toString() !== liveQuery) return;
     // The mirror never re-decides `a=`: an address that names a mode keeps naming it, and a bare
     // one stays bare. Re-serializing against `savedAvail` did both wrong once the reader had
     // flipped in this visit (the baseline had moved on, the prop had not): a bare navigation
@@ -367,7 +373,7 @@ export function CommandersView({
     // climb-down below, which changes `params` without an event to write from.
     if (query === new URLSearchParams(live).toString()) return;
     mirrorUrl(`${pathname}${written}`);
-  }, [params, queryFor]);
+  }, [params, queryFor, liveQuery]);
 
   // Which list is on screen. Falling back to `results` when the free ranking is
   // missing keeps the page rendering something true rather than nothing — belt

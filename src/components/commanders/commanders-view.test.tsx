@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { availabilityCopy } from "../../lib/copy/availability";
 import type { CommanderRowItem } from "../../lib/commanders/rankings";
@@ -260,6 +261,36 @@ describe("CommandersView windowing", () => {
 // The rack replaced the bar's two `WindowCount` copies with one result line.
 // The reveal control still owns the window's own figures, and the rack must not
 // restate them: two counts on one screen that disagree by design read as a bug.
+// A client navigation renders the NEW page while the address still reads the page being left, then moves
+// the address in the commit (Next's own pushState). Arriving from Help me choose's results (`?c=w&v=results`),
+// For you rendered with that query, and its mirror effect, running after the move, wrote `?c=w` onto the
+// For you address. (#3738)
+describe("CommandersView arriving from another tool's address", () => {
+  // The router's move, at the commit's layout phase: after this render read the old address, before any
+  // passive effect runs.
+  function MoveAddress({ to }: { to: string }) {
+    useLayoutEffect(() => {
+      realReplaceState(null, "", to);
+      for (const k of [...params.keys()]) params.delete(k);
+    }, [to]);
+    return null;
+  }
+
+  it("does not write the left page's colours onto its own address", () => {
+    window.history.replaceState(null, "", "/commanders?c=w&v=results");
+    const node = el(results(3));
+    replaceState.mockClear();
+    render(
+      <>
+        {node}
+        <MoveAddress to="/commanders" />
+      </>,
+    );
+    expect(urls().filter((u) => String(u).includes("c="))).toEqual([]);
+    expect(window.location.search).toBe("");
+  });
+});
+
 describe("CommandersView result line", () => {
   it("states the lane at rest rather than printing a ratio", () => {
     view(results(214));
