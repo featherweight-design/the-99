@@ -134,9 +134,9 @@ try {
     await page.waitForTimeout(600);
 
     // Loss (minus half) then gain (plus half): each seat's pending figure, scored on the pixels behind its glyphs.
-    for (const [kind, testid, inkVar] of [["loss", "half-minus", "--critical-fg"], ["gain", "half-plus", "--success"]]) {
+    for (const [kind, testid, inkVar] of [["loss", "half-minus", "--fg"], ["gain", "half-plus", "--success"]]) {
       // The losses must commit (2 s idle) before the gains, or three taps up only cancel the pending −3 and no figure draws.
-      await page.getByTestId("life-pending").first().waitFor({ state: "detached", timeout: 8_000 }).catch(() => {});
+      await page.locator("[data-testid=life-pending],[data-testid=life-pending-loss]").first().waitFor({ state: "detached", timeout: 8_000 }).catch(() => {});
       await page.waitForTimeout(600);
       const halves = page.getByTestId(testid);
       const count = await halves.count();
@@ -147,7 +147,7 @@ try {
         // The seat's own figure: the one whose panel holds this half.
         const info = await halves.nth(seat).evaluate((el) => {
           const panel = el.closest("[data-testid=panel-front]") ?? el.closest("[data-testid=tracker-panel]") ?? el.parentElement.parentElement;
-          const n = panel.querySelector("[data-testid=life-pending]");
+          const n = panel.querySelector(`[data-testid=${el.dataset.testid === "half-minus" ? "life-pending-loss" : "life-pending"}]`);
           if (!n) return null;
           const r = n.getBoundingClientRect();
           const cs = getComputedStyle(n);
@@ -156,13 +156,13 @@ try {
         });
         const who = `${s.name} ${kind} seat ${seat}`;
         if (!info) {
-          check(`${who}: the figure draws`, false, "no life-pending in the seat's panel");
+          check(`${who}: the figure draws`, false, "no pending figure in the seat's panel");
           continue;
         }
         const clip = { x: Math.max(0, info.rect.x), y: Math.max(0, info.rect.y), width: Math.max(1, info.rect.width), height: Math.max(1, info.rect.height) };
         // Hide only the glyphs (color: transparent, not visibility, which would hide the halo's ::before too), so the pixels are the art,
         // wash, halo and panel behind the ink.
-        const hide = await page.addStyleTag({ content: "[data-testid=life-pending],[data-testid=life-pending-fade]{color:transparent !important}" });
+        const hide = await page.addStyleTag({ content: "[data-testid^=life-pending]{color:transparent !important}" });
         const behind = (await page.screenshot({ clip })).toString("base64");
         await hide.evaluate((el) => el.remove());
         const ink = await page.evaluate((name) => {
@@ -185,7 +185,7 @@ try {
     if (SHOTS) {
       // Every figure showing at once for the contact sheet: tap every seat, then shoot before the ink fades.
       // The gain pass left a pending +3 on every seat: let it commit first, or the minus taps only cancel it and no figure draws.
-      await page.getByTestId("life-pending").first().waitFor({ state: "detached", timeout: 8_000 }).catch(() => {});
+      await page.locator("[data-testid=life-pending],[data-testid=life-pending-loss]").first().waitFor({ state: "detached", timeout: 8_000 }).catch(() => {});
       await page.waitForTimeout(600);
       const minus = page.getByTestId("half-minus");
       for (let seat = 0; seat < (await minus.count()); seat++) for (let k = 0; k < TAPS; k++) await minus.nth(seat).click({ force: true, delay: 20 });

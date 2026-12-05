@@ -507,6 +507,7 @@ export function PlaySurface({
               monarch={state.monarch === seat.seat}
               initiative={state.initiative === seat.seat}
               onSheet={(tab, focus) => setSheet({ seat: seat.seat, tab: tab ?? "damage", focus })}
+              onCounter={(key, delta) => commit({ t: "counter", seat: seat.seat, key, delta })}
               disabled={over}
               pick={seatPick(seat, i, s.out !== null)}
               onLife={(delta) =>

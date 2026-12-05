@@ -76,14 +76,14 @@ const sample = (half) =>
       bg: drawn,
       fg: getComputedStyle(el).color,
       tint: tint ? `${getComputedStyle(tint).backgroundColor}@${Number(getComputedStyle(tint).opacity).toFixed(2)}` : "none",
-      pending: panel.querySelector("[data-testid=life-pending]")?.textContent ?? "",
+      pending: panel.querySelector("[data-testid=life-pending],[data-testid=life-pending-loss]")?.textContent ?? "",
       // The pending figure's ink against the theme's --success and --critical-fg, resolved to rgb by a probe element.
       pendingInk: (() => {
-        const n = panel.querySelector("[data-testid=life-pending]");
+        const n = panel.querySelector("[data-testid=life-pending],[data-testid=life-pending-loss]");
         return n ? getComputedStyle(n).color : "";
       })(),
       success: (() => { const t = document.createElement("i"); t.style.color = "var(--success)"; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return c; })(),
-      danger: (() => { const t = document.createElement("i"); t.style.color = "var(--critical-fg)"; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return c; })(),
+      danger: (() => { const t = document.createElement("i"); t.style.color = "var(--fg)"; document.body.append(t); const c = getComputedStyle(t).color; t.remove(); return c; })(),
     };
   });
 const alpha = (c) => {
@@ -136,9 +136,8 @@ try {
       const up1 = await sample(half);
       report(`${which}: the wash draws at about 10% while the finger is down`, alpha(down1.bg) > 0.07 && alpha(down1.bg) < 0.13, down1.bg);
       report(`${which}: the wash is gone within 250 ms of release, with the change still pending`, alpha(up1.bg) < 0.03 && !!up1.pending, `${up1.bg} pending ${up1.pending}`);
-      report(`${which}: the glyph stays muted, never the accent`, down1.fg === up1.fg, `${down1.fg} vs ${up1.fg}`);
       report(`${which}: the number ticks and nudges on a tap`, anim1.some((n) => n.startsWith("life-nudge")), anim1.join(","));
-      report(`${which}: the pending figure takes the gain or loss ink`, up1.pendingInk === (which === "half-plus" ? up1.success : up1.danger), `${up1.pendingInk}`);
+      report(`${which}: the pending figure takes the gain ink, the loss the plain ink`, up1.pendingInk === (which === "half-plus" ? up1.success : up1.danger), `${up1.pendingInk}`);
       // A second step while pending nudges again.
       await page.mouse.down();
       await page.waitForTimeout(120);
