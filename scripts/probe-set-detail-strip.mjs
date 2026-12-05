@@ -96,9 +96,9 @@ try {
     if (strip) {
       const current = await page.locator(TAB("sets")).first().getAttribute("aria-current");
       report(`${w.label}: Sets is the current tab`, current === "page", `aria-current=${current}`);
-      const stripBottom = (await page.locator(TAB("sets")).first().boundingBox()).y;
-      const crumb = await page.getByRole("link", { name: /sets/i }).filter({ hasText: CODE.toUpperCase() }).first().boundingBox().catch(() => null);
-      report(`${w.label}: the strip sits above the breadcrumb`, !crumb || stripBottom < crumb.y, `tab y=${Math.round(stripBottom)}, crumb y=${crumb ? Math.round(crumb.y) : "none"}`);
+      const tab = await page.locator(TAB("sets")).first().boundingBox();
+      const crumb = await page.getByText(new RegExp(`Collection\\s*/\\s*Sets\\s*/\\s*${CODE}`, "i")).first().boundingBox().catch(() => null);
+      report(`${w.label}: the strip sits above the breadcrumb`, !!crumb && !!tab && tab.y + tab.height <= crumb.y, `tab bottom=${tab ? Math.round(tab.y + tab.height) : "none"}, crumb top=${crumb ? Math.round(crumb.y) : "none"}`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${w.label}-set-detail.png` });
       await press(page, w.touch, page.locator(TAB("cards")).first());
       report(`${w.label}: Cards from a set page lands on /collection`, await at("/collection"), `path=${new URL(page.url()).pathname}`);
