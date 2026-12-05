@@ -28,6 +28,14 @@ import { skewReloadHeld } from "../../lib/skew/hold";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
 
 /**
+ * When a skew reload was last started. The document is replaced by it within seconds; a load that never lands (aborted,
+ * offline) stops counting as in flight after RELOAD_INFLIGHT_MS. Keep that below SKEW_RELOAD_GAP_MS: a re-aim skips the
+ * loop guard because the reload it replaces already counted.
+ */
+let reloadStartedAt = 0;
+const RELOAD_INFLIGHT_MS = 30_000;
+
+/**
  * Reloads once under the loop guard; false when the guard refuses. A reload that lands mid-navigation (a chunk for the
  * target failed, or a blur from the press) goes to where the reader was headed: reloading in place would draw the page
  * they were leaving and drop the press.
@@ -41,8 +49,20 @@ export function reloadForSkew(): boolean {
     return false;
   }
   const to = skewReloadTarget();
+  reloadStartedAt = Date.now();
   if (to) window.location.assign(to);
   else window.location.reload();
+  return true;
+}
+
+/**
+ * The page keeps working while a reload loads, and the reload was aimed at the address of the moment it started: a
+ * reader who navigates meanwhile is pulled back to that page when it lands. A new navigation to the current address
+ * replaces the one in flight (the loop guard has already counted this reload, so it does not count again).
+ */
+export function retargetReload(): boolean {
+  if (Date.now() - reloadStartedAt > RELOAD_INFLIGHT_MS) return false;
+  window.location.assign(window.location.pathname + window.location.search + window.location.hash);
   return true;
 }
 
@@ -86,6 +106,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
   useEffect(() => {
     if (pathname === firstPath.current) return;
     firstPath.current = pathname;
+    if (retargetReload()) return;
     if (pending.current && mayReloadNow(busy(), "route", pending.current, skewCovered(loadedAt.current, Date.now()))) reloadForSkew();
   }, [pathname]);
 
