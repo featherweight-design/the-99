@@ -164,10 +164,14 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
   }
   async function reply(a: "yes" | "no") {
     if (!have.requestId) return;
-    if (await answer(have.requestId, a)) {
-      onChange({ mark: a === "yes" ? "accepted" : null, requestId: null, daysLeft: null });
-      landed();
-    }
+    const before = { mark: have.mark, requestId: have.requestId, daysLeft: have.daysLeft };
+    await answer(have.requestId, a, false, {
+      apply: () => {
+        onChange({ mark: a === "yes" ? "accepted" : null, requestId: null, daysLeft: null });
+        landed();
+      },
+      revert: () => onChange(before),
+    });
   }
 
   const foot = have.under ? h.under.foot(have.under) : have.mark === "asked" ? h.foot.asked(friend) : have.mark === "offered" ? h.foot.offered(friend) : have.mark === "accepted" ? h.foot.accepted(friend) : h.foot.offer(friend);

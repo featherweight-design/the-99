@@ -77,11 +77,11 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   const listRef = useRef<HTMLUListElement | null>(null);
   const land = useLandFocus(listRef);
   const { busy, answer, toast } = useSpareAnswer();
-  // A friend request's Accept or Decline (friend links R1): one at a time, as a spare ask's answer is.
-  const [friendBusy, setFriendBusy] = useState<{ key: string; answer: FriendAnswer } | null>(null);
   const [friendToast, setFriendToast] = useState<SocialToastState | null>(null);
   const toastSeq = useRef(0);
   const puttingBack = useRef(false);
+  // The decline's request while it is out: a Put back pressed meanwhile waits for it, so the undo never beats the write.
+  const declining = useRef(new Map<string, Promise<boolean>>());
   const say = (text: SocialToastState["text"], retry?: SocialToastState["retry"]) => setFriendToast({ id: ++toastSeq.current, text, retry });
   // The section's heading, or the page's when the last row's leave takes the section with it.
   const dismissed = useFeedDismiss(() => document.getElementById("waiting-on-you") ?? document.getElementById("friends-title"));
@@ -93,53 +93,85 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
   const placed = placeReceipts(waiting, receipts);
   // Five shown, then Home's "Show all N" (Hugh, 2026-10-27): the cut keeps the list's order, so a receipt keeps its place.
   const shown = expanded ? placed : placed.slice(0, FEED_SHOWN);
-  // One answer at a time across the section: a friend request's and a spare ask's answers both move rows and focus.
-  const anyBusy = friendBusy !== null || busy !== null;
+  // One spare answer at a time across the section (they move rows and focus). A friend request's receipt stands in for its
+  // lock: rows answer independently, and one row's decline, Put back and next answer run in order (`declining`).
+  const anyBusy = busy !== null;
+  const dropReceipt = (key: string) => setReceipts((prev) => {
+    const next = new Map(prev);
+    next.delete(key);
+    return next;
+  });
+  // The receipt is drawn at the press and the write runs behind it; a refusal takes the receipt back and says so.
   async function pressFriend(row: FriendRequestRow, a: FriendAnswer, index: number, from: Element) {
     if (anyBusy) return;
-    setFriendBusy({ key: row.key, answer: a });
-    const done = await answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
-      captureClientError("waiting.friend-answer", e);
-      return false;
-    });
-    setFriendBusy(null);
-    if (!done) {
-      say(friendLinkCopy.request.failed);
-      return;
-    }
-    setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index }));
+    const mine = { row, answer: a, index };
+    setReceipts((prev) => new Map(prev).set(row.key, mine));
     land(`[data-receipt="${row.key}"] [data-testid="spare-receipt-status"]`, from);
     // A decline can be put back for a moment (H2): the shared toast's action, as an undo.
     if (a === "decline") say(friendLinkCopy.request.declinedTitle(row.request.requester.displayName), {
       label: friendLinkCopy.request.putBack,
-      run: () => void putBack(row),
+      run: () => void putBack(row, { row, answer: a, index }),
     });
+    // An answer pressed while this row's earlier write is still out (Decline, Put back, Accept) goes after it.
+    const earlier = declining.current.get(row.key);
+    const write = (async () => {
+      if (earlier) await earlier;
+      return answerFriendRequestAction(row.request.requester.publicId, a).catch((e) => {
+        captureClientError("waiting.friend-answer", e);
+        return false;
+      });
+    })();
+    declining.current.set(row.key, write);
+    const done = await write;
+    if (declining.current.get(row.key) === write) declining.current.delete(row.key);
+    if (!done) {
+      // Only this press's own receipt: a later answer on the row (Decline, Put back, Accept) keeps its own.
+      setReceipts((prev) => {
+        if (prev.get(row.key) !== mine) return prev;
+        const next = new Map(prev);
+        next.delete(row.key);
+        return next;
+      });
+      say(friendLinkCopy.request.failed);
+    }
   }
-  async function putBack(row: FriendRequestRow) {
+  async function putBack(row: FriendRequestRow, held: { row: FriendRequestRow; answer: FriendAnswer; index: number }) {
     if (puttingBack.current) return;
     puttingBack.current = true;
-    const done = await undoDeclineAction(row.request.requester.publicId).catch((e) => {
-      captureClientError("waiting.put-back", e);
-      return false;
-    });
-    puttingBack.current = false;
-    if (!done) {
-      say(friendLinkCopy.request.putBackFailed);
-      return;
-    }
-    setReceipts((prev) => {
-      const next = new Map(prev);
-      next.delete(row.key);
-      return next;
-    });
-    // The receipt that held focus is gone: the section's heading takes it, so the reader is not dropped to the page.
+    // The row returns at the press; a refusal draws the decline receipt again.
+    dropReceipt(row.key);
+    // The section's heading takes focus, so the reader is not dropped to the page.
     requestAnimationFrame(() => document.getElementById("waiting-on-you")?.focus());
+    const inFlight = declining.current.get(row.key);
+    // The undo joins the row's chain, so an Accept pressed right after waits for it instead of racing it.
+    const undo = (async () => {
+      if (inFlight && !(await inFlight)) return null;
+      return undoDeclineAction(row.request.requester.publicId).catch((e) => {
+        captureClientError("waiting.put-back", e);
+        return false;
+      });
+    })();
+    declining.current.set(row.key, undo.then((r) => r === true));
+    const chained = declining.current.get(row.key);
+    const done = await undo;
+    if (declining.current.get(row.key) === chained) declining.current.delete(row.key);
+    puttingBack.current = false;
+    if (done === null) return;
+    if (!done) {
+      setReceipts((prev) => new Map(prev).set(row.key, held));
+      say(friendLinkCopy.request.putBackFailed);
+    }
   }
   async function press(row: SpareRequestRow, a: Answer, index: number, from: Element) {
-    if (friendBusy !== null) return;
-    if (!(await answer(row.ask.id, a, row.offer !== undefined))) return;
-    setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index }));
     land(`[data-receipt="${row.key}"] [data-testid="spare-receipt-status"]`, from);
+    await answer(row.ask.id, a, row.offer !== undefined, {
+      apply: () => setReceipts((prev) => new Map(prev).set(row.key, { row, answer: a, index })),
+      revert: () => setReceipts((prev) => {
+        const next = new Map(prev);
+        next.delete(row.key);
+        return next;
+      }),
+    });
   }
   return (
     <section aria-labelledby="waiting-on-you" data-dismiss-scope data-testid="waiting-on-you" className={bare ? "" : PANEL}>
@@ -159,7 +191,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
               : <ReceiptRow key={item.receipt.row.key} receipt={item.receipt as { row: SpareRequestRow; answer: Answer; index: number }} />
           ) : item.row.kind === "friend-request" ? (
             <FriendRow key={item.row.key} row={item.row} now={now}
-              busy={friendBusy?.key === item.row.key ? friendBusy.answer : null} locked={anyBusy}
+              locked={anyBusy}
               onAnswer={(a, from) => void pressFriend(item.row as FriendRequestRow, a, index, from)} />
           ) : item.row.kind === "spare-request" ? (
             <AskRow key={item.row.key} row={item.row} now={now}
@@ -270,8 +302,8 @@ function RequestFace({ request }: { request: FriendRequestRow["request"] }) {
 const PRESS = "inline-flex h-[36px] min-w-[44px] flex-none cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-[16px] font-sans text-[13px] font-medium";
 
 /** A friend request (F1 to F3): "Colin wants to be friends", how they came, Accept and Decline. No ✕: Decline clears it. */
-function FriendRow({ row, now, busy, locked, onAnswer }: {
-  row: FriendRequestRow; now: Date; busy: FriendAnswer | null; locked: boolean; onAnswer: (a: FriendAnswer, from: Element) => void;
+function FriendRow({ row, now, locked, onAnswer }: {
+  row: FriendRequestRow; now: Date; locked: boolean; onAnswer: (a: FriendAnswer, from: Element) => void;
 }) {
   const { request } = row;
   const name = request.requester.displayName;
@@ -289,12 +321,12 @@ function FriendRow({ row, now, busy, locked, onAnswer }: {
       </div>
       <div className={ACTIONS}>
         <span className="flex min-w-0 flex-wrap items-center gap-[8px] md:justify-end">
-          <button type="button" disabled={locked} aria-busy={busy === "accept" || undefined} onClick={(e) => onAnswer("accept", e.currentTarget)}
-            className={`${PRESS} bg-[color:var(--fg)] text-[color:var(--bg)] [border:1px_solid_var(--fg)] disabled:cursor-default ${locked && busy !== "accept" ? "opacity-60" : ""}`}>
+          <button type="button" disabled={locked} onClick={(e) => onAnswer("accept", e.currentTarget)}
+            className={`${PRESS} bg-[color:var(--fg)] text-[color:var(--bg)] [border:1px_solid_var(--fg)] disabled:cursor-default ${locked ? "opacity-60" : ""}`}>
             {fr.accept}
           </button>
-          <button type="button" disabled={locked} aria-busy={busy === "decline" || undefined} onClick={(e) => onAnswer("decline", e.currentTarget)}
-            className={`${PRESS} bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:cursor-default ${locked && busy !== "decline" ? "opacity-60" : ""}`}>
+          <button type="button" disabled={locked} onClick={(e) => onAnswer("decline", e.currentTarget)}
+            className={`${PRESS} bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:cursor-default ${locked ? "opacity-60" : ""}`}>
             {fr.decline}
           </button>
         </span>

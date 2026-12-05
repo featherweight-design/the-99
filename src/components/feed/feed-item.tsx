@@ -509,7 +509,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const pressAttrs = shareAsk ? personAttrs({ label: fs.pressAria(shareAsk.displayName) }) : null;
   async function press(a: Answer) {
     if (!ask || busy) return;
-    if (await answer(ask.id, a, offer)) setAnswered(a);
+    await answer(ask.id, a, offer, { apply: () => setAnswered(a), revert: () => setAnswered(null) });
   }
   // A Secret Lair drop whose sale is ahead says when, in place of its summary (and, off the archive, of its age).
   const sale = item.post?.sale;

@@ -54,6 +54,43 @@ describe("friend requests in Waiting on you", () => {
     expect(document.querySelector('[data-receipt="friend:p-colin"]')).toBeNull();
   });
 
+  it("draws the receipt at the press, before the server replies, and rolls it back with the toast on a refusal", async () => {
+    let reply: (v: boolean) => void = () => {};
+    a.answer.mockReturnValue(new Promise<boolean>((r) => { reply = r; }));
+    render(<WaitingOnYou rows={[row(true)]} now={NOW} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: friendLinkCopy.request.accept })));
+    expect(document.querySelector('[data-receipt="friend:p-colin"][data-answer="accept"]')).not.toBeNull();
+    await act(async () => reply(false));
+    expect(document.querySelector('[data-receipt="friend:p-colin"]')).toBeNull();
+    expect(screen.getByText(friendLinkCopy.request.failed)).toBeInTheDocument();
+  });
+
+  it("runs Decline, Put back and Accept on one row in order, the undo after the decline lands and the accept after the undo", async () => {
+    const calls: string[] = [];
+    let landDecline: (v: boolean) => void = () => {};
+    let landUndo: (v: boolean) => void = () => {};
+    a.answer.mockImplementation((_id: string, ans: string) => {
+      calls.push(ans);
+      return ans === "decline" ? new Promise<boolean>((r) => { landDecline = r; }) : Promise.resolve(true);
+    });
+    a.undo.mockImplementation(() => {
+      calls.push("undo");
+      return new Promise<boolean>((r) => { landUndo = r; });
+    });
+    render(<WaitingOnYou rows={[row(true)]} now={NOW} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: friendLinkCopy.request.decline })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: friendLinkCopy.request.putBack })));
+    // Put back drew the row at once, while the decline is still out and the undo has not been sent.
+    expect(document.querySelector('[data-receipt="friend:p-colin"]')).toBeNull();
+    expect(calls).toEqual(["decline"]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: friendLinkCopy.request.accept })));
+    expect(calls).toEqual(["decline"]);
+    await act(async () => landDecline(true));
+    expect(calls).toEqual(["decline", "undo"]);
+    await act(async () => landUndo(true));
+    expect(calls).toEqual(["decline", "undo", "accept"]);
+  });
+
   it("keeps the row and says so when the answer fails", async () => {
     a.answer.mockResolvedValue(false);
     render(<WaitingOnYou rows={[row(true)]} now={NOW} />);
