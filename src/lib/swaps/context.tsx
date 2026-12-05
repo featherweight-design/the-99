@@ -6,7 +6,7 @@
  * always on), so a surface reading `null` is outside a deck page and draws nothing of the swap
  * tools. That is how the deck reaches a row without threading a prop through every component.
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useOptimistic, useState, type ReactNode } from "react";
 
 import type { DeckDetailCard } from "../decks/grouping";
 import { effectiveLimit } from "./limit";
@@ -19,6 +19,11 @@ export type SwapTools = {
   storedLimitCents: number | null;
   /** The limit rows are marked against: the stored one, or the default. */
   limitCents: number;
+  /**
+   * Draws a new limit at once, from inside a transition: every figure and over-count on the page reads it, and it
+   * drops back to the stored limit when the transition ends, so a save the server refused leaves the old one.
+   */
+  setLimitOptimistic: (cents: number | null) => void;
   /** The takes made on this visit, each drawn in its cut row's slot until it is undone. */
   receipts: SwapReceipt[];
   addReceipt: (r: SwapReceipt) => void;
@@ -84,6 +89,8 @@ export function SwapToolsProvider({
     setStandIns(null);
   }
   const receipts = held.receipts;
+  // A save draws its figure and over-count the moment it is pressed; the page's refreshed props then confirm it.
+  const [limitNow, setLimitOptimistic] = useOptimistic(storedLimitCents, (_stored, next: number | null) => next);
   const openStandIns = useCallback(
     (card: DeckDetailCard, from: "row" | "card" = "row") => setStandIns({ card, fromCard: from === "card" }),
     [],
@@ -101,12 +108,12 @@ export function SwapToolsProvider({
   );
   const value = useMemo(
     () => ({
-      deckId, deckName, storedLimitCents, limitCents: effectiveLimit(storedLimitCents),
+      deckId, deckName, storedLimitCents: limitNow, limitCents: effectiveLimit(limitNow), setLimitOptimistic,
       receipts, addReceipt, dropReceipt,
       standIns: standIns?.card ?? null, standInsFromCard: standIns?.fromCard ?? false,
       openStandIns, closeStandIns, announce: setAnnouncement,
     }),
-    [deckId, deckName, storedLimitCents, receipts, addReceipt, dropReceipt, standIns, openStandIns, closeStandIns],
+    [deckId, deckName, limitNow, setLimitOptimistic, receipts, addReceipt, dropReceipt, standIns, openStandIns, closeStandIns],
   );
   return (
     <SwapToolsContext.Provider value={value}>
