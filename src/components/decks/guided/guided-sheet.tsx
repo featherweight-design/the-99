@@ -106,7 +106,10 @@ function DirectionField({ value, onChange, carried, strategyName, search, id }: 
             aria-describedby={`${id}-info ${id}-caption`}
             {...picker.fieldProps}
             onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
-            onKeyDown={(e) => { picker.onKeyDown(e); }}
+            onKeyDown={(e) => {
+              // The list owns Escape while it is open: it closes the list, not the sheet (the dialog hook listens on `window`).
+              if (picker.onKeyDown(e) && e.key === "Escape") e.stopPropagation();
+            }}
             className="block min-h-[96px] w-full resize-none overflow-hidden bg-transparent p-[12px_14px_4px] text-[16px] leading-[1.55] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-placeholder)] md:min-h-[84px] [@media(pointer:fine)]:md:text-[14px]"
           />
         </TaggedBox>
@@ -207,6 +210,13 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const setWords = (body: string) => { if (onDirection) onDirection(body); else set({ direction: body }); };
   const wordsCarried = carry.direction !== null && words === carry.direction;
   const dirId = useId();
+  // Edit unmounts its own button: focus goes to the words box once the Strategy step is back, not to the page.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current || step !== "strategy") return;
+    refocus.current = false;
+    document.getElementById(dirId)?.focus();
+  }, [step, dirId]);
   const out = (() => { const o = toGuidedPicks(picks); return o && { ...o, direction: words.trim() === "" ? null : words }; })();
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
@@ -305,7 +315,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </span>
                   </label>
                 )}
-                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => setStep("strategy")} />}
+                {directionShown(words) !== "" && <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }} />}
                 {keeps.length > 0 && (
                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>
