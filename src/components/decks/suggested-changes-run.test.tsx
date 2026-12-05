@@ -1128,8 +1128,8 @@ describe("the Maybeboard press (C8)", () => {
     expect(maybeStub.out).not.toHaveBeenCalled();
     await press(send("c0"));
     expect(maybeStub.out).toHaveBeenCalledWith(DECK, "o-c0", "suggested");
-    // No toast: the line itself reads Sent.
-    expect(screen.queryByRole("status")).toBeNull();
+    // No toast: the line itself reads Sent. (The draft announcer is a status region of its own and stays empty.)
+    expect(screen.queryAllByRole("status").filter((el) => el.textContent)).toEqual([]);
   });
 
   it("reads Sent in the Pick's place with its own Undo, and counts toward no pick", () => {
