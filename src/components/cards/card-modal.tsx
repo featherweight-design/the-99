@@ -554,7 +554,7 @@ export function CardModal({
     footQueued.current += 1;
     const press = ++footPress.current;
     onWantedChange(id, true);
-    footChain.current = footChain.current.then(async () => {
+    const settle = async () => {
       let out: Awaited<ReturnType<typeof setWishlistPrintingAction>> | null = null;
       try {
         out = await setWishlistPrintingAction(card.oracleId, id);
@@ -573,7 +573,8 @@ export function CardModal({
       if (gone && press === footPress.current) onWantedChange(null);
       onProxyWrite?.();
       onWishlistWrite?.();
-    });
+    };
+    footChain.current = footQueued.current === 1 ? settle() : footChain.current.then(settle);
   };
   const onlyPrinting = browsePrintings && card.kind !== "token" && !deckScope && card.quantity === 0 && card.printings.length === 1;
   // An owned card from search: the catalog printings it holds none of, listed after the reader's own and previewed alike.

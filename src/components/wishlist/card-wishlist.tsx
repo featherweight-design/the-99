@@ -139,7 +139,7 @@ export function CardWishlist({
     if (shown.printing !== undefined) onWantedChange?.(shown.printing, true);
     queued.current += 1;
     setBusy(true);
-    chain.current = chain.current.then(async () => {
+    const settle = async () => {
       let out: WantOutcome | null = null;
       try {
         out = await run();
@@ -172,16 +172,20 @@ export function CardWishlist({
         setWant(confirmed.current.want);
         setHave(confirmed.current.have);
       }
-    });
+    };
+    // The first press starts its write in the press itself; one made while another is out waits its turn.
+    chain.current = queued.current === 1 ? settle() : chain.current.then(settle);
   }
 
-  const add = () =>
+  // The stepper is drawn at the press, so a press that holds focus hands it over there and then; one made without focus never takes it.
+  const add = () => {
+    setArrived(document.activeElement === addRef.current);
     write({ want: have + 1 }, async () => {
       const out = await addToWishlistAction(oracleId);
       if (out.ok && out.status === "wanted") captureEngagement("wishlist_added", {});
-      if (out.ok && out.status === "wanted" && document.activeElement === addRef.current) setArrived(true);
       return out;
     }, copy.failedAdd);
+  };
   const step = (next: number) => write({ want: next }, () => setWishlistWantAction(oracleId, next), copy.failedSet);
   // A removal answers with no count: it reads as the collection holding what was wanted, so no line stands, and
   // `have` is what the line already showed.
