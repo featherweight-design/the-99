@@ -33,3 +33,11 @@ Open the `.dc.html` files with `support.js` beside them. The same canvas is live
 A **Scan** press beside the Add cards search opens a full-screen camera; a card's name shows only once it holds steady,
 one press adds it (or one of the top three when we're not sure), and Review lands the batch on the shipped Add cards
 list, where a wrong card is fixed from its name and one Save adds the lot.
+
+## Addenda
+
+| Folder | For |
+|---|---|
+| `addendum-loading/` | The scanner while its models load (L1–L4). |
+| `addendum-not-ready/` | The scanner before its index is ready. |
+| `addendum-finish/` | Foil or non-foil for each scanned copy on the review list: Foil ▾ splits a line by count (F1–F8), approved 2026-12-05. |

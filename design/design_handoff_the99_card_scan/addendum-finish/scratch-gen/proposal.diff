@@ -1,0 +1,203 @@
+diff --git a/src/components/collection/add-cards-sheet.tsx b/src/components/collection/add-cards-sheet.tsx
+index 374a686..1d1a619 100644
+--- a/src/components/collection/add-cards-sheet.tsx
++++ b/src/components/collection/add-cards-sheet.tsx
+@@ -783,8 +783,8 @@ function AddMode({
+                     disabled={saving || swapping}
+                     onOpenPicker={() => setPickerFor(pickerFor === l.id ? null : l.id)}
+                     onChoose={(p) => finish(choosePrinting(linesRef.current, l.id, p), l.id, l.name)}
+-                    onFinish={(f) => {
+-                      const r = setFinish(linesRef.current, l.id, f);
++                    onFinish={(f, count) => {
++                      const r = setFinish(linesRef.current, l.id, f, undefined, count);
+                       writeLines(r.lines);
+                       if (r.merged) finish(r, l.id, l.name);
+                     }}
+diff --git a/src/components/collection/add-line.tsx b/src/components/collection/add-line.tsx
+index d799c81..d19660c 100644
+--- a/src/components/collection/add-line.tsx
++++ b/src/components/collection/add-line.tsx
+@@ -13,7 +13,10 @@ import { PrintingRegion } from "../cards/printing-region";
+ import { AFFIX_FOCUS_INPUT, AFFIX_INPUT } from "../ui/text-field";
+ import { twMerge } from "tailwind-merge";
+ import { Chevron } from "../ui/chevron";
++import { FilterPanel } from "../ui/filter-panel";
++import { collectionFilterCopy, type FilterPanelCopy } from "../../lib/copy/collection";
+ import { ArtLayer } from "../ui/art-layer";
++import { FoilMark } from "../cards/foil-mark";
+ 
+ const copy = collectionEditCopy.add;
+ 
+@@ -26,6 +29,30 @@ function Thumb({ uri }: { uri: string | null }) {
+   );
+ }
+ 
++/** (scan finish F1) The app's foil glint beside a foil or etched line's name, so two lines of one card read apart. */
++function LineGlint({ line }: { line: AddLineState }) {
++  return line.printing !== null && line.finish !== "nonfoil" && !line.pending ? (
++    <span className="flex-none" title={copy[line.finish]}><FoilMark finish={line.finish} silent /></span>
++  ) : null;
++}
++
++/** F3: the finish count dropdown's words, on Sort ▾'s own block. */
++function finishCountCopy(finish: string): FilterPanelCopy {
++  const q = copy.howManyFoil(finish.toLowerCase());
++  return {
++    ...collectionFilterCopy.sort,
++    triggerLabel: `\u25c6 ${finish}`,
++    triggerOne: undefined,
++    triggerOnePrefix: undefined,
++    triggerAriaCollapsed: `${finish}: ${q}`,
++    triggerAriaWithSelection: () => `${finish}: ${q}`,
++    panelAriaLabel: q,
++    sheetTitle: q,
++    groupDefault: q,
++    optionAria: (count: string) => `${count} ${finish.toLowerCase()}`,
++  };
++}
++
+ /** 3.10: the remove press's mark, drawn in the system's 1.5 line, at the size the ✕ was. */
+ function TrashGlyph() {
+   return (
+@@ -51,7 +78,10 @@ export type AddLineProps = {
+   disabled: boolean;
+   onOpenPicker: () => void;
+   onChoose: (p: PrintingChoice) => void;
+-  onFinish: (finish: AddLineState["finish"]) => void;
++  /** `count`: how many of the line's copies take the finish (scan finish F3); absent, all of them. */
++  onFinish: (finish: AddLineState["finish"], count?: number) => void;
++  /** Opens with the F3 question already asked (the boards only). */
++  initialAsk?: AddLineState["finish"];
+   onQuantity: (q: number) => void;
+   onRemove: () => void;
+   /**
+@@ -93,7 +123,10 @@ export function AddLine(props: AddLineProps) {
+     return (
+       <li className="flex items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] p-[12px] md:py-[10px]">
+         <Thumb uri={p?.imageUri ?? line.imageUri} />
+-        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{line.name}</span>
++        <span className="flex min-w-0 flex-1 items-center gap-[6px]">
++          <span className="min-w-0 truncate text-[14px] font-semibold">{line.name}</span>
++          <LineGlint line={line} />
++        </span>
+         {p ? (
+           <span className="font-mono text-[11px] text-[color:var(--fg-body)]">{printingLabel(p)}</span>
+         ) : line.pending ? null : (
+@@ -129,10 +162,11 @@ export function AddLine(props: AddLineProps) {
+               className="relative inline-flex min-h-[24px] max-w-full cursor-pointer items-center gap-[6px] self-start border-0 bg-transparent p-0 text-left text-[14px] font-semibold text-[color:var(--fg)] after:absolute after:inset-x-0 after:-inset-y-[10px] after:content-[''] disabled:cursor-default md:after:hidden"
+             >
+               <span className="min-w-0">{line.name}</span>
++              <LineGlint line={line} />
+               <span aria-hidden className="flex-none text-[11px] text-[color:var(--fg-faint)]">{"▾"}</span>
+             </button>
+           ) : (
+-            <span className="text-[14px] font-semibold">{choosing && props.title ? props.title : line.name}</span>
++            <span className="flex items-center gap-[6px] text-[14px] font-semibold">{choosing && props.title ? props.title : line.name}<LineGlint line={line} /></span>
+           )}
+           {choosing ? (
+             <span
+@@ -168,15 +202,34 @@ export function AddLine(props: AddLineProps) {
+         </button>
+       </div>
+ 
+-      {choosing ? (
+-        <span className="text-[12.5px] text-[color:var(--fg-muted)]">{copy.afterPrinting}</span>
+-      ) : (
++      {choosing ? null : (
+         <>
+           <div className="flex flex-wrap items-center gap-[8px]">
+             {(synthetic ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
+               const available = specials.length > 0;
+               const on = line.finish === f;
+               return (
++                // F3: on a line of two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice
++                // FilterPanel): pick how many are foil. A lit chip, or a single copy, toggles as shipped.
++                available && !on && line.quantity > 1 && !disabled ? (
++                  <FilterPanel
++                    key={f}
++                    compact={phone}
++                    desktopTriggerHeightPx={28}
++                    copy={finishCountCopy(copy[f])}
++                    options={Array.from({ length: line.quantity }, (_, i) => ({ code: String(i + 1), label: String(i + 1), count: 0, disabled: false }))}
++                    selected={[]}
++                    selectionMode="single"
++                    selectionOrnament={false}
++                    showCounts={false}
++                    searchable={false}
++                    widthPx={180}
++                    footerStatus={false}
++                    onToggle={(code) => props.onFinish(f, Number(code))}
++                    onClear={() => {}}
++                    onAnnounce={() => {}}
++                  />
++                ) : (
+                 <button
+                   key={f}
+                   type="button"
+@@ -192,6 +245,7 @@ export function AddLine(props: AddLineProps) {
+                   <span aria-hidden>{"\u25c6"}</span>
+                   {copy[f]}
+                 </button>
++                )
+               );
+             })}
+             {/* The stepper: its buttons ring themselves, so only the count's focus lights the field. */}
+diff --git a/src/lib/collection/add-lines.ts b/src/lib/collection/add-lines.ts
+index 5e44240..4bfc813 100644
+--- a/src/lib/collection/add-lines.ts
++++ b/src/lib/collection/add-lines.ts
+@@ -82,7 +82,8 @@ export function openLine(lines: AddLineState[], line: Omit<AddLineState, "printi
+ /** Chooses (or re-chooses) a line's printing: nonfoil where it exists, else its only finish, at the line's count. */
+ export function choosePrinting<L extends AddLineState>(lines: L[], id: string, printing: PrintingChoice, cap = MAX_LINE_QUANTITY) {
+   const next = lines.map((l) =>
+-    l.id === id ? { ...l, printing, finish: defaultFinish(printing) } : l,
++    // (scan finish F6) A re-chosen printing keeps the line's finish where the new printing has it.
++    l.id === id ? { ...l, printing, finish: l.printing !== null && printing.finishes.includes(l.finish) ? l.finish : defaultFinish(printing) } : l,
+   );
+   return fold(next, id, cap);
+ }
+@@ -106,7 +107,25 @@ export function swapScannedCard(lines: AddLineState[], id: string, oracleId: str
+   return fold(next, id);
+ }
+ 
+-export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY) {
++/**
++ * A finish change (scan finish F3). `count` copies of the line take `finish`: all of them (the default) changes the line
++ * whole and folds it into a twin, as shipped; fewer moves just those onto their own line right under it, or into the
++ * line already holding that finish, so one session holds a nonfoil and a foil of the same card.
++ */
++export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY, count?: number): { lines: L[]; merged: L | null } {
++  const line = lines.find((l) => l.id === id);
++  if (line && count !== undefined && count < line.quantity && line.printing?.finishes.includes(finish) && line.finish !== finish) {
++    const moved = { ...line, id: `${line.id}~${finish}`, finish, quantity: count } as L;
++    const key = holdingKeyOf(moved);
++    const twin = lines.find((l) => l.id !== id && holdingKeyOf(l) === key);
++    const at = lines.indexOf(line);
++    const kept = { ...line, quantity: line.quantity - count };
++    if (twin) {
++      const merged = { ...twin, quantity: Math.min(cap, twin.quantity + count) };
++      return { lines: lines.map((l) => (l.id === id ? kept : l.id === twin.id ? merged : l)), merged };
++    }
++    return { lines: [...lines.slice(0, at), kept, moved, ...lines.slice(at + 1)], merged: null };
++  }
+   const next = lines.map((l) => (l.id === id && l.printing?.finishes.includes(finish) ? { ...l, finish } : l));
+   return fold(next, id, cap);
+ }
+diff --git a/src/lib/copy/collection-edit.ts b/src/lib/copy/collection-edit.ts
+index f7a4a07..aa88246 100644
+--- a/src/lib/copy/collection-edit.ts
++++ b/src/lib/copy/collection-edit.ts
+@@ -505,11 +505,12 @@ export const collectionEditCopy = {
+     newestFirst: "newest first",
+     choosePrinting: "Choose a printing",
+     needsPrinting: (card: string) => `Choose ${card}’s printing first`,
+-    afterPrinting: "Foil and how many come next, once it’s chosen.",
+     printingChipAria: (card: string, printing: string) => `${card}, printing ${printing}. Change it.`,
+     foil: "Foil",
+     etched: "Etched",
+     noFoil: "no foil printing",
++    /** (scan finish F3) Asked in the line when Foil is pressed on a line of two or more copies. */
++    howManyFoil: (finish: string) => `How many are ${finish}?`,
+     fewer: "Fewer",
+     more: "More",
+     countAria: (card: string) => `How many ${card}`,
