@@ -33,7 +33,7 @@ There is no logging bug and no duplicate-log work (the correction).
 
 | # | Decision |
 |---|---|
-| 1 | Every start opens Who's playing. Rule 0 is a pod choice, not a question: a new **Play as a pod** row of chips (pod name + member faces) above the tiles. Picking one seats its members, shows "Seats the pod and plays at {pod}’s Rule 0 table, so the pod picks decks there.", and the footer reads **Next: the table**, which goes to that pod's Rule 0 table. Optional: unpicked, the sheet is as shipped (Next: decks). |
+| 1 | Every start opens Who's playing. Rule 0 is a pod choice, not a question: a new **Play as a pod** row of chips (pod name + member faces) above the tiles. Picking one seats its members, shows "Seats the pod and plays at {pod}’s Rule 0 table, so the pod picks decks there.", and the footer reads **Next: the table**, which goes to that pod's Rule 0 table. Optional: unpicked, the sheet is as shipped (Next: decks). **Revised by D10 (2026-12-05, `addendum-rule-zero-home/`): with a friend seated, Next: the table on the decks step opens that friends table's Rule 0 check before the tracker.** |
 | 2 | Friends › Pods › Rule 0 is unchanged. The pod row is a second door to the same table. |
 | 3 | Game to log lists every ended game with the viewer's deck, from any start, as soon as its result is saved (no wait for the table's morning). The 7-day keep window is unchanged. Guest-only games are listed too. |
 | 4 | Result keeps Log this game, Rematch and Start a new game. Start a new game moves an unlogged game to Game to log (never discards it); the shared toast says "Your last game is in Game to log on Home." as Who's playing opens. |

@@ -1,0 +1,6 @@
+[
+ {"out":"t-phone-a","w":390,"h":844,"full":true,"js":"entry.js","pre":"window.__T='T2'"},
+ {"out":"t-desk-a","w":1300,"h":900,"full":true,"js":"entry.js","pre":"window.__T='T2'"},
+ {"out":"t-phone-b","w":390,"h":844,"full":true,"js":"entry.js","pre":"window.__T='T10'"},
+ {"out":"t-desk-b","w":1300,"h":900,"full":true,"js":"entry.js","pre":"window.__T='T10'"}
+]

@@ -1,0 +1,273 @@
+diff -ru /home/user/the-99/src/components/card-search/card-search.tsx /home/user/work/src/components/card-search/card-search.tsx
+--- /home/user/the-99/src/components/card-search/card-search.tsx	2026-12-05 08:14:57.622187331 +0000
++++ /home/user/work/src/components/card-search/card-search.tsx	2026-12-05 08:18:50.252328342 +0000
+@@ -117,7 +117,7 @@
+   retry: () => void;
+ };
+ 
+-const CardSearchContext = createContext<CardSearchContextValue | null>(null);
++export const CardSearchContext = createContext<CardSearchContextValue | null>(null);
+ 
+ /** The search, or null where the shell mounted none (the switch off, or signed out). */
+ export function useCardSearch(): CardSearchContextValue | null {
+diff -ru /home/user/the-99/src/components/help/help-root.tsx /home/user/work/src/components/help/help-root.tsx
+--- /home/user/the-99/src/components/help/help-root.tsx	2026-12-05 08:14:57.678485224 +0000
++++ /home/user/work/src/components/help/help-root.tsx	2026-12-05 08:18:50.249852951 +0000
+@@ -27,7 +27,7 @@
+   go: () => void;
+ };
+ 
+-const HelpContext = createContext<HelpCtx | null>(null);
++export const HelpContext = createContext<HelpCtx | null>(null);
+ 
+ /** The md breakpoint, read at the press: card details is answered only where its ? can be pressed. */
+ const DESKTOP = "(min-width: 768px)";
+diff -ru /home/user/the-99/src/components/rule-zero/back-link.tsx /home/user/work/src/components/rule-zero/back-link.tsx
+--- /home/user/the-99/src/components/rule-zero/back-link.tsx	2026-12-05 08:14:57.686434028 +0000
++++ /home/user/work/src/components/rule-zero/back-link.tsx	2026-12-05 08:18:21.429975373 +0000
+@@ -3,15 +3,19 @@
+ 
+ import Link from "next/link";
+ 
++import { ruleZeroCopy } from "../../lib/copy/rule-zero";
+ import { socialCopy } from "../../lib/copy/social";
+ import { PendingReporter } from "../shell/pending-reporter";
+ 
+-const back = socialCopy.friendPage.back; // "‹ Friends"
++const friendsBack = socialCopy.friendPage.back; // "‹ Friends"
+ 
+ /** `‹ Friends`: the phone draws the chevron as its own 20px glyph, desktop as one run of text. */
+-export function BackLink({ className, glyph = false }: { className: string; glyph?: boolean }) {
++export function BackLink({ className, glyph = false, home = false }: { className: string; glyph?: boolean; home?: boolean }) {
++  // D10 G3: a friends table set from Home goes back to Home.
++  const back = home ? ruleZeroCopy.page.backHome : friendsBack;
++  const href = home ? "/" : "/friends";
+   return (
+-    <Link href="/friends" className={`flex flex-none items-center text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)] ${className}`}>
++    <Link href={href} className={`flex flex-none items-center text-[color:var(--fg-muted)] no-underline hover:text-[color:var(--fg)] ${className}`}>
+       {glyph ? (
+         <>
+           <b aria-hidden className="-mt-[2px] text-[20px] font-normal leading-none">{back.slice(0, 1)}</b>
+@@ -20,7 +24,7 @@
+       ) : (
+         back
+       )}
+-      <PendingReporter href="/friends" />
++      <PendingReporter href={href} />
+     </Link>
+   );
+ }
+diff -ru /home/user/the-99/src/components/rule-zero/setup-sheet.tsx /home/user/work/src/components/rule-zero/setup-sheet.tsx
+--- /home/user/the-99/src/components/rule-zero/setup-sheet.tsx	2026-12-05 08:14:57.686693310 +0000
++++ /home/user/work/src/components/rule-zero/setup-sheet.tsx	2026-12-05 08:28:50.617619177 +0000
+@@ -113,7 +113,7 @@
+       setScreen({ kind: "decks" });
+     };
+     return (
+-      <SocialModal
++      <SocialModal steady
+         title={m.kind === "you" ? copy.yourDecksTitle : copy.friendDecksTitle(name)}
+         closeLabel={copy.close}
+         onClose={onClose}
+@@ -159,7 +159,7 @@
+ 
+   if (screen.kind === "decks") {
+     return (
+-      <SocialModal
++      <SocialModal steady
+         title={copy.decksTitle}
+         sub={copy.decksSub}
+         closeLabel={copy.close}
+@@ -198,7 +198,7 @@
+   }
+ 
+   return (
+-    <SocialModal
++    <SocialModal steady
+       title={copy.whoTitle}
+       sub={copy.whoSub(setup.podName)}
+       closeLabel={copy.close}
+diff -ru /home/user/the-99/src/components/rule-zero/table-body.tsx /home/user/work/src/components/rule-zero/table-body.tsx
+--- /home/user/the-99/src/components/rule-zero/table-body.tsx	2026-12-05 08:14:57.686693310 +0000
++++ /home/user/work/src/components/rule-zero/table-body.tsx	2026-12-05 08:18:21.430539998 +0000
+@@ -20,7 +20,7 @@
+ import { CloseTable } from "./close-table";
+ import { ReadCard } from "./read-card";
+ import { SeatsButton } from "./seats-button";
+-import { TableSeat } from "./table-seat";
++import { GuestSeat, TableSeat } from "./table-seat";
+ import { GameInProgress, LastGame, StartGame, useKeptGame } from "./table-game";
+ 
+ const copy = ruleZeroCopy.page;
+@@ -31,7 +31,13 @@
+   updated,
+   swappedTo = null,
+   onClose,
++  guests = [],
++  fromHome = false,
+ }: {
++  /** D10 G4: guests this device seated on Home's Who's playing, drawn after the table's seats. */
++  guests?: readonly { key: string; name: string }[];
++  /** D10 G3: the table was set from Home, so its back row goes to Home. */
++  fromHome?: boolean;
+   view: TableView;
+   /** The server's clock at the draw: the close time is `today` or `tomorrow` against it. */
+   now: Date;
+@@ -54,16 +60,16 @@
+   return (
+     <div data-testid="table-body" className="flex flex-col">
+       {/* The phone's back row sits outside the padded column (R1); desktop's sits in the head band (R2). */}
+-      <BackLink className="h-[44px] gap-[4px] px-[8px] text-[14px] xl:hidden" glyph />
++      <BackLink home={fromHome} className="h-[44px] gap-[4px] px-[8px] text-[14px] xl:hidden" glyph />
+       <div className="flex flex-col gap-[14px] px-[16px] pb-[22px] xl:block xl:p-0">
+         {/* A grid, so `Seats` mounts once: beside the title on the phone (R1 `.pgh .row`), at the foot of the head's
+             right edge on desktop (R2 `.dph`, aligned to the end). */}
+         <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-[10px] xl:gap-x-[20px] xl:border-b xl:border-b-[color:var(--border)] xl:px-[34px] xl:pb-[16px] xl:pt-[22px]">
+-          <BackLink className="col-start-1 mb-[6px] hidden gap-[6px] text-[13px] xl:flex" />
++          <BackLink home={fromHome} className="col-start-1 mb-[6px] hidden gap-[6px] text-[13px] xl:flex" />
+           <h1 className="col-start-1 m-0 font-display text-[22px] font-bold leading-[1.2] xl:text-[28px]">{copy.title}</h1>
+           <p className="col-start-1 m-0 mt-[6px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)] xl:text-[12px] xl:leading-normal">
+             {view.podName === null ? (
+-              <PersonText text={copy.metaSetByNoPod(view.setByYou ? null : view.setBy, view.seats.length)} />
++              <PersonText text={copy.metaSetByNoPod(view.setByYou ? null : view.setBy, view.seats.length + guests.length)} />
+             ) : (
+               <>
+                 <b className="font-medium text-[color:var(--fg-body)]"><PersonName n={view.podName} /></b>
+@@ -91,12 +97,15 @@
+             {draw.seats.map((s) => (
+               <TableSeat key={s.key} draw={s} now={now} tableId={view.tableId} />
+             ))}
++            {guests.map((g) => (
++              <GuestSeat key={g.key} name={g.name} />
++            ))}
+           </div>
+           {start || log || (view.setByYou && onClose) ? (
+             // The table's foot: Start the game (S1, S2, S6), Log this game, then the setter's Close the table (T1, D1); on
+             // desktop it closes the read's column. With Start it keeps the addendum's 10px (12px on desktop) rhythm.
+             <div className={`flex flex-col xl:col-start-2 xl:row-start-2 ${start ? "gap-[10px] xl:gap-[12px]" : "gap-[14px]"}`}>
+-              {start ? <StartGame tableId={view.tableId} seated={view.seats.length} waiting={waiting} again={!!tracker.finished} /> : null}
++              {start ? <StartGame tableId={view.tableId} seated={view.seats.length + guests.length} waiting={waiting} again={!!tracker.finished} /> : null}
+               {log ? <LogGame href={log} /> : null}
+               {view.setByYou && onClose ? <CloseTable podName={view.podName} run={onClose} /> : null}
+             </div>
+diff -ru /home/user/the-99/src/components/rule-zero/table-seat.tsx /home/user/work/src/components/rule-zero/table-seat.tsx
+--- /home/user/the-99/src/components/rule-zero/table-seat.tsx	2026-12-05 08:14:57.686693310 +0000
++++ /home/user/work/src/components/rule-zero/table-seat.tsx	2026-12-05 08:18:21.430244633 +0000
+@@ -15,6 +15,7 @@
+ import { gameSeatsCopy } from "../../lib/copy/game-seats";
+ import { ruleZeroCopy } from "../../lib/copy/rule-zero";
+ import { socialCopy } from "../../lib/copy/social";
++import { trackerCopy } from "../../lib/copy/tracker";
+ import { changedLine } from "../../lib/rule-zero/live";
+ import { ChangeDeck } from "./change-deck";
+ import { SeatOffer } from "./swap";
+@@ -354,3 +355,29 @@
+     </span>
+   );
+ }
++
++/**
++ * D10 G4: a guest seated by name on Home's Who's playing. Drawn only on the device that seated them (their name never
++ * reaches the server), after the table's seats, in the same card as a seat with no deck. Never in the read, never flagged.
++ */
++export function GuestSeat({ name }: { name: string }) {
++  return (
++    <article aria-label={name} data-testid="table-guest" className="relative overflow-hidden rounded-[12px] border border-[color:var(--border-strong)] bg-[color:var(--surface-rail)]">
++      <div className="relative grid grid-cols-[84px_minmax(0,1fr)_auto] gap-x-[12px] p-[12px] xl:grid-cols-[132px_minmax(0,1fr)_auto] xl:items-center xl:gap-x-[18px] xl:pl-[12px] xl:pr-[16px]">
++        <span aria-hidden className="col-start-1 row-start-1 flex h-[60px] w-[84px] items-center justify-center overflow-hidden rounded-[9px] bg-[color:var(--surface-sunken)] bg-[radial-gradient(120px_80px_at_50%_40%,var(--elevated),var(--surface))] [border:1px_solid_rgba(255,255,255,.08)] shadow-[0_8px_18px_rgba(0,0,0,.45)] xl:h-[92px] xl:w-[132px] xl:rounded-[10px]">
++          <span className="font-display text-[22px] font-bold text-[color:var(--fg-muted)] xl:text-[26px]">{initials(name)}</span>
++        </span>
++        <span className="col-start-2 col-end-4 row-start-1 flex min-w-0 flex-col gap-[3px] xl:col-end-3 xl:self-center xl:gap-[4px]">
++          <span className="flex min-w-0 items-baseline gap-[7px] text-[15px] font-semibold text-[color:var(--fg)] xl:gap-[8px] xl:text-[16px]">
++            <span className="min-w-0 truncate">{name}</span>
++            <small className="flex-none whitespace-nowrap font-mono text-[10px] font-normal text-[color:var(--fg-muted)]">{trackerCopy.entry.guestTag}</small>
++          </span>
++          <span className="truncate text-[13.5px] text-[color:var(--fg-muted)] xl:text-[14px]">{trackerCopy.entry.noDeck}</span>
++          <span className="truncate font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.guestSub}</span>
++        </span>
++      </div>
++    </article>
++  );
++}
++
++const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+diff -ru /home/user/the-99/src/components/social/social-modal.tsx /home/user/work/src/components/social/social-modal.tsx
+--- /home/user/the-99/src/components/social/social-modal.tsx	2026-12-05 08:14:57.693291776 +0000
++++ /home/user/work/src/components/social/social-modal.tsx	2026-12-05 08:29:05.229605763 +0000
+@@ -32,6 +32,7 @@
+   initialFocusRef,
+   returnFocusRef,
+   tall = false,
++  steady = false,
+   width = 440,
+   onBack,
+   backLabel,
+@@ -49,6 +50,8 @@
+   initialFocusRef?: RefObject<HTMLElement | null>;
+   returnFocusRef?: RefObject<HTMLElement | null>;
+   tall?: boolean;
++  /** D10 S1: one height on every screen of a multi-screen sheet (Who's playing, Rule 0's setup), so a short deck list does not shrink it and a long one does not grow it: the phone sheet as `tall`, a 640 tall desktop dialog (less on a short window). The body scrolls. */
++  steady?: boolean;
+   /** The desktop dialog's width: 420 for a pod's Add friends, 440 for Add a friend, 520 for the picker, 640 for Rule 0's setup. */
+   width?: 420 | 440 | 520 | 640;
+   /** A ‹ before the title, returning to the previous screen. */
+@@ -106,7 +109,7 @@
+         data-social-modal=""
+         tabIndex={-1}
+         style={drag.style}
+-        className={`flex w-full flex-col overflow-hidden rounded-[20px_20px_0_0] bg-[color:var(--surface-raised)] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in-phone md:rounded-[14px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_30px_70px_rgba(0,0,0,0.6)] ${tall ? "max-md:h-[calc(var(--vv-h,100dvh)*0.86)] md:max-h-[80dvh]" : "max-md:max-h-[calc(var(--vv-h,100dvh)*0.92)] md:max-h-[calc(90dvh-24px)]"} ${width === 640 ? "md:w-[640px]" : width === 520 ? "md:w-[520px]" : width === 420 ? "md:w-[420px]" : "md:w-[440px]"}`}
++        className={`flex w-full flex-col overflow-hidden rounded-[20px_20px_0_0] bg-[color:var(--surface-raised)] outline-none [border-top:1px_solid_var(--border-strong)] shadow-[0_-20px_50px_rgba(0,0,0,0.5)] anim-sheet-in-phone md:rounded-[14px] md:[border:1px_solid_var(--border-strong)] md:shadow-[0_30px_70px_rgba(0,0,0,0.6)] ${steady && !(globalThis as any).__BASE ? "max-md:h-[calc(var(--vv-h,100dvh)*0.86)] md:h-[min(640px,80dvh)]" : tall ? "max-md:h-[calc(var(--vv-h,100dvh)*0.86)] md:max-h-[80dvh]" : "max-md:max-h-[calc(var(--vv-h,100dvh)*0.92)] md:max-h-[calc(90dvh-24px)]"} ${width === 640 ? "md:w-[640px]" : width === 520 ? "md:w-[520px]" : width === 420 ? "md:w-[420px]" : "md:w-[440px]"}`}
+       >
+         <SheetGrabber handlers={drag.handle} className="touch-none cursor-grab" />
+         <div className={`flex items-center gap-[4px] px-[18px] md:pt-[12px] ${setup ? "md:px-[24px]" : "md:px-[20px]"}`}>
+diff -ru /home/user/the-99/src/components/tracker/who-sheet.tsx /home/user/work/src/components/tracker/who-sheet.tsx
+--- /home/user/the-99/src/components/tracker/who-sheet.tsx	2026-12-05 08:14:57.698940227 +0000
++++ /home/user/work/src/components/tracker/who-sheet.tsx	2026-12-05 08:28:50.616960206 +0000
+@@ -199,7 +199,7 @@
+       setScreen({ kind: "decks" });
+     };
+     return (
+-      <SocialModal title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
++      <SocialModal steady title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
+         <ul {...personAttrs({ "aria-label": k === "you" || !f ? copy.yourDecksTitle : copy.friendDecksList(f.displayName) }, "m-0 flex list-none flex-col gap-[2px] p-0 pt-[12px] md:pt-[16px]")}>
+           {list.map((d) => (
+             <li key={d.deckId}>
+@@ -226,7 +226,7 @@
+ 
+   if (screen.kind === "decks") {
+     return (
+-      <SocialModal
++      <SocialModal steady
+         title={copy.decksTitle}
+         sub={entry.decksSub}
+         closeLabel={copy.close}
+@@ -292,7 +292,7 @@
+   // The viewer's tile draws their signature card, deck or not, as a friend's tile does (the handoff's Seats board draws
+   // member tiles on signature art; #3566). The deck their seat is on shows on the decks screen, not here.
+   return (
+-    <SocialModal
++    <SocialModal steady
+       title={copy.whoTitle}
+       sub={entry.whoSub}
+       closeLabel={copy.close}
+diff -ru /home/user/the-99/src/lib/copy/rule-zero.ts /home/user/work/src/lib/copy/rule-zero.ts
+--- /home/user/the-99/src/lib/copy/rule-zero.ts	2026-12-05 08:14:57.734684463 +0000
++++ /home/user/work/src/lib/copy/rule-zero.ts	2026-12-05 08:18:21.429443890 +0000
+@@ -92,6 +92,8 @@
+     readKicker: "The read",
+     updated: (when: string) => `updated ${when}`, // "updated just now", "updated 9:42 pm"
+     log: "Log this game",
++    /** DRAFT (D10 G3): the back row of a friends table set from Home's Who's playing. */
++    backHome: "‹ Home",
+   },
+   read: {
+     balanced: (bracket: string) => `Balanced: every deck reads ${bracket}.`,
+@@ -186,6 +188,8 @@
+         : personText`${name} can analyze it again from the deck page. Until then this seat is left out of the read.`,
+     label: (name: Said | null): string | PersonParts => (name === null ? "Your seat" : personText`${name}’s seat`),
+     changeDeck: "Change deck",
++    /** DRAFT (D10 G4): a guest's deck line sub, under the shipped "No deck". Guests stay on the setter's device. */
++    guestSub: "not on The 99, so not in the read",
+     changedNow: "changed just now",
+     changedAgo: (ago: string) => `changed ${ago}`, // "changed 1 min ago"
+   },
