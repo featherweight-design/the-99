@@ -121,6 +121,7 @@ export function VersionSynopsisModal({
   content,
   contractVersion,
   commanderId,
+  commanderArt = null,
   art,
   evidenceNames,
   onClose,
@@ -132,6 +133,8 @@ export function VersionSynopsisModal({
   contractVersion?: number;
   /** The commander, for the stages shape's commander image. */
   commanderId?: string | null;
+  /** The head's art band: the commander's crop. No crop, no band (kicker and title only). */
+  commanderArt?: string | null;
   art: FindingArt;
   evidenceNames: Record<string, string>;
   onClose: () => void;
@@ -141,14 +144,15 @@ export function VersionSynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
-      // Desktop only in the header, as the draft's sheet: the phone's 43px header holds the title.
-      aside={<span className="hidden md:inline">{aside}</span>}
+      // D5: the Overview modal's head at both widths (8.5): the line is the kicker, then the commander's art band.
+      // Long names clamp to one line beside the close (undrawn; the eyebrow's one-line pattern).
+      eyebrow={<span className="block truncate" data-testid="synopsis-aside">{aside}</span>}
       closeLabel={synopsisCopy.modal.close}
       onClose={onClose}
       width={700}
     >
       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
+        {commanderArt ? <ArtBand src={commanderArt} /> : null}
         <p data-testid="synopsis-version-record" className="m-0 border-b border-b-[color:var(--border)] border-[var(--border)] pb-[14px] text-[12.5px] leading-[1.55] text-[var(--fg-muted)]">
           {synopsisCopy.version.record(versionNumber)}
         </p>
@@ -169,6 +173,7 @@ export function PreconSynopsisModal({
   content,
   contractVersion,
   commanderId,
+  commanderArt = null,
   art,
   evidenceNames,
   onClose,
@@ -180,6 +185,8 @@ export function PreconSynopsisModal({
   contractVersion?: number;
   /** The commander, for the stages shape's commander image. */
   commanderId?: string | null;
+  /** The head's art band: the commander's crop. No crop, no band (kicker and title only). */
+  commanderArt?: string | null;
   art: FindingArt;
   evidenceNames: Record<string, string>;
   onClose: () => void;
@@ -190,14 +197,15 @@ export function PreconSynopsisModal({
   return (
     <ModalChrome
       title={synopsisCopy.modal.title}
-      // Desktop only in the header, as the draft's sheet: the phone's 43px header holds the title.
-      aside={<span className="hidden md:inline">{aside}</span>}
+      // D5: the Overview modal's head at both widths (8.5): the line is the kicker, then the commander's art band.
+      // Long names clamp to one line beside the close (undrawn; the eyebrow's one-line pattern).
+      eyebrow={<span className="block truncate" data-testid="synopsis-aside">{aside}</span>}
       closeLabel={synopsisCopy.modal.close}
       onClose={onClose}
       width={700}
     >
       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
-        <span className="md:hidden font-mono text-[11px] text-[var(--fg-faint)]" data-testid="synopsis-aside">{aside}</span>
+        {commanderArt ? <ArtBand src={commanderArt} /> : null}
         <SynopsisSections content={content} contractVersion={contractVersion} commanderId={commanderId} art={art} evidenceNames={evidenceNames} onRetry={null} busy={false} />
         {footer}
       </div>

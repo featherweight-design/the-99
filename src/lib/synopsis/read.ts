@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 
-import { resolveDeckOwnedPrintings } from "../decks/printings";
+import { resolveCommanderPrintingsByDeck, resolveDeckOwnedPrintings } from "../decks/printings";
 import { db } from "../../db";
 import { cards, deckProfiles, deckSynopses, deckVersionSynopses, deckVersions, decks, modelCalls } from "../../db/schema";
 import { readAllowance } from "../model/allowance";
@@ -246,7 +246,7 @@ async function evidenceNamesOf(content: CheckedSynopsis): Promise<Record<string,
 export async function readVersionSynopsis(
   versionId: string,
   userId: string,
-): Promise<{ versionNumber: number; committedAt: Date; content: CheckedSynopsis; contractVersion: number; commanderOracleId: string; art: Record<string, string | null>; evidenceNames: Record<string, string> } | null> {
+): Promise<{ versionNumber: number; committedAt: Date; content: CheckedSynopsis; contractVersion: number; commanderOracleId: string; commanderArtCropUri: string | null; art: Record<string, string | null>; evidenceNames: Record<string, string> } | null> {
   const [row] = await db
     .select({ versionNumber: deckVersions.number, committedAt: deckVersions.committedAt, deckId: deckVersions.deckId, content: deckSynopses.content, contractVersion: deckSynopses.contractVersion, commanderOracleId: deckVersions.commanderOracleId })
     .from(deckVersionSynopses)
@@ -256,6 +256,14 @@ export async function readVersionSynopsis(
   if (!row?.content) return null;
   // The art for every card it names, as the draft read carries: a version can name cards the deck
   // no longer holds, and the page's own art covers only the deck as it is now.
-  const [art, evidenceNames] = await Promise.all([namedArt(row.content, userId, row.deckId, [row.commanderOracleId]), evidenceNamesOf(row.content)]);
-  return { versionNumber: row.versionNumber, committedAt: row.committedAt, content: row.content, contractVersion: row.contractVersion, commanderOracleId: row.commanderOracleId, art, evidenceNames };
+  // The head's band: the version's own commander, in the crop the deck header and the Overview modal draw
+  // (the owned printing, else the catalog's), fail-soft to the catalog crop.
+  const [art, evidenceNames, ownCommander, [catalogCommander]] = await Promise.all([
+    namedArt(row.content, userId, row.deckId, [row.commanderOracleId]),
+    evidenceNamesOf(row.content),
+    resolveCommanderPrintingsByDeck(userId, [{ deckId: row.deckId, commanderOracleId: row.commanderOracleId }]),
+    db.select({ artCropUri: cards.artCropUri }).from(cards).where(eq(cards.oracleId, row.commanderOracleId)).limit(1),
+  ]);
+  const commanderArtCropUri = ownCommander.get(row.deckId)?.artCropUri ?? catalogCommander?.artCropUri ?? null;
+  return { versionNumber: row.versionNumber, committedAt: row.committedAt, content: row.content, contractVersion: row.contractVersion, commanderOracleId: row.commanderOracleId, commanderArtCropUri, art, evidenceNames };
 }

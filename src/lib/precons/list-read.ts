@@ -36,6 +36,10 @@ export type Reader = Pick<typeof db, "select" | "selectDistinct">;
  */
 export const preconArt = sql<string | null>`coalesce(${printings.imageUri}, ${cards.imageUri})`;
 
+/** The same rule for the art crop: the precon's own printing's, else the catalog card's. The synopsis modal's head band
+ *  (D5) draws the box commander from it, never the reader's copy. */
+export const preconArtCrop = sql<string | null>`coalesce(${printings.artCropUri}, ${cards.artCropUri})`;
+
 /** Every precon's cards, with the art `preconArt` resolves; apart so a test can render its SQL. */
 export function preconCardFacts(q: Reader = db) {
   return q

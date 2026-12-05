@@ -11,7 +11,7 @@ import { preconAddedOn } from "./added";
 import { db as pool } from "../../db";
 import { cards, collectionItems, preconCards, precons, printings, sets } from "../../db/schema";
 import { summarisePrecons, type PreconRow, type ReaderDeck } from "./list";
-import { preconArt, readReaderDecks, type Reader } from "./list-read";
+import { preconArt, preconArtCrop, readReaderDecks, type Reader } from "./list-read";
 import { sharedCount } from "./shared";
 
 export type OpenPreconCard = {
@@ -22,6 +22,8 @@ export type OpenPreconCard = {
   /** Scryfall's layout word, for the row's two-faced mark. */
   layout: string | null;
   imageUri: string | null;
+  /** The art crop in the same printing (the precon's own, else the catalog's), for the Overview modal's head band. */
+  artCropUri: string | null;
   quantity: number;
   /** How many of `quantity` the box holds in foil (every copy of a Collector's Edition). */
   foil: number;
@@ -153,6 +155,7 @@ function toCards(lines: readonly PreconLine[], owned: ReadonlySet<string>): Open
     manaCost: l.manaCost,
     layout: l.layout,
     imageUri: l.imageUri,
+    artCropUri: l.artCropUri,
     quantity: l.quantity,
     foil: l.foilQuantity,
     isCommander: l.isCommander,
@@ -222,6 +225,7 @@ export function openPreconLines(db: Reader, fileName: string) {
       layout: cards.layout,
       colorIdentity: cards.colorIdentity,
       imageUri: preconArt,
+      artCropUri: preconArtCrop,
       legal: cards.commanderLegal,
       scryfallId: printings.scryfallId,
       setCode: printings.setCode,
