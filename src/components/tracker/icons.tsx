@@ -162,18 +162,23 @@ export const TaxIcon = (props: IconProps) => (
  */
 const OFFICIAL_FILE = { poison: "phyrexian", energy: "energy", tickets: "tickets", ring: "ring" } as const;
 
+/** Playtest R3: the official art at one optical size beside the line icons. Energy's shield fills its whole box (the line icons
+    take about 78% of theirs) and Poison is a tall, thin mark in a square, so each is scaled inside its own box, which keeps its layout. */
+const OFFICIAL_SCALE: Partial<Record<keyof typeof OFFICIAL_FILE, number>> = { energy: 0.82, poison: 1.18 };
+
 export function OfficialIcon({ kind, size = 20, className }: { kind: keyof typeof OFFICIAL_FILE; size?: number; className?: string }) {
   const src = `/tracker/${OFFICIAL_FILE[kind]}.svg`;
   if (kind === "energy") {
     // eslint-disable-next-line @next/next/no-img-element -- a fixed local SVG; next/image adds nothing
-    return <img src={src} alt="" width={size} height={size} aria-hidden="true" className={className} style={{ flex: "none" }} />;
+    return <img src={src} alt="" width={size} height={size} aria-hidden="true" data-official={kind} className={className} style={{ flex: "none", scale: OFFICIAL_SCALE[kind] }} />;
   }
   const maskValue = `url(${src}) center / contain no-repeat`;
   return (
     <span
       aria-hidden="true"
+      data-official={kind}
       className={className}
-      style={{ display: "inline-block", width: size, height: size, flex: "none", backgroundColor: "currentColor", WebkitMask: maskValue, mask: maskValue }}
+      style={{ display: "inline-block", width: size, height: size, flex: "none", backgroundColor: "currentColor", WebkitMask: maskValue, mask: maskValue, scale: OFFICIAL_SCALE[kind] }}
     />
   );
 }

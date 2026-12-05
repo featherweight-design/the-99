@@ -4,14 +4,13 @@
 // and End turn on the active seat, and the flipped Out face. The panel is laid out in its own upright frame and turned
 // to face its seat (`Cell.rot`), so every control lives where that player's hand is.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { lifeSize, type Cell } from "../../lib/tracker/layouts";
 import { commanderArt, commanderOf, TAX_PER_CAST, type PlaySeat } from "../../lib/tracker/seat";
 import { COUNTER_KEYS, type CounterKey, type SeatState } from "../../lib/tracker/engine";
 import { PersonName, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
 import { FadingImg } from "../ui/hydrated-art";
-import { TOUCH_HIT } from "../ui/touch-hit";
 import { CounterIcon, EndTurnIcon, InitiativeIcon, MonarchIcon, SheetChevronIcon, TaxUpIcon } from "./icons";
 import { TurnRing } from "./turn-ring";
 
@@ -28,6 +27,12 @@ export const COMMIT_MS = 2000;
 const SHORT_ROW = 240;
 
 const copy = trackerCopy.panel;
+/** Playtest addendum T1: End turn and the sheet button draw 48px on a phone (56px on the tablet's foot) and take presses 6px past
+    their edge each way, so a thumb that lands near them still counts. */
+const HIT = "relative after:absolute after:-inset-[6px] after:content-[''] ";
+/** Playtest addendum T6: a badge chip's height, on the panel's box. A phone keeps 24px; a tablet or desktop seat scales with its
+    panel's short side (12%), from 28px up to 46px, and the chip's type, icon, art and padding follow it. */
+const chipVar = (tablet: boolean) => (tablet ? "clamp(28px, 12cqmin, 46px)" : "24px");
 /** The pending life change of one panel: taps and holds add to it, and it commits as one entry after COMMIT_MS idle. */
 function usePendingLife(commit: (delta: number) => void, disabled: boolean) {
   const [pending, setPending] = useState(0);
@@ -191,7 +196,7 @@ export function Panel({
   pendingFrom?: RefObject<Map<number, () => number>>;
   /** The tablet's seat with no deck says "no deck picked"; the phone's narrower name row says "no deck" (S2). */
   tablet?: boolean;
-  /** The tablet grid boards' anatomy (F12, F18, F19): the name on the outer edge, a 52px foot toward the strip. */
+  /** The tablet grid boards' anatomy (F12, F18, F19): the name on the outer edge, a foot (56px or more, scaled with the chips) toward the strip. */
   foot?: boolean;
 }) {
   const out = state.out !== null;
@@ -291,11 +296,11 @@ export function Panel({
       aria-label={iconOnly ? copy.endTurn : undefined}
       className={
         "flex shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] font-semibold text-[color:var(--bg)] motion-safe:animate-[end-turn-pop_.3s_cubic-bezier(.3,1.5,.5,1)] motion-safe:transition-transform motion-safe:active:scale-[.94] "
-        + (foot ? "h-[48px] gap-2 px-5 text-[16px]" : iconOnly ? "size-11" : "h-10 gap-[6px] px-[14px] text-[14px] " + TOUCH_HIT)
+        + (foot ? "h-[max(56px,calc(var(--chip)*1.3))] gap-2 px-6 text-[length:max(17px,calc(var(--chip)*.42))] " + HIT : iconOnly ? "size-12 " + HIT : "h-12 gap-2 px-[18px] text-[15px] " + HIT)
       }
     >
       {iconOnly ? null : copy.endTurn}
-      <EndTurnIcon size={foot ? 18 : 16} />
+      <EndTurnIcon size={foot ? 20 : 18} />
     </button>
   ) : null;
   const sheetButton = (
@@ -306,10 +311,10 @@ export function Panel({
       {...personAttrs(
         { "aria-label": sheetLabel },
         "ml-auto grid shrink-0 place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--bg)_85%,transparent)] text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] motion-safe:transition-transform motion-safe:duration-[80ms] motion-safe:active:scale-[.92] "
-          + (foot ? "size-[52px]" : "size-11"),
+          + HIT + (foot ? "size-[max(56px,calc(var(--chip)*1.3))]" : "size-12"),
       )}
     >
-      <SheetChevronIcon size={foot ? 22 : 20} />
+      <SheetChevronIcon size={foot ? 24 : 22} />
     </button>
   );
   const name = (
@@ -326,10 +331,10 @@ export function Panel({
     </i>
   );
   // One anatomy on every board (fit addendum R2): the name and deck on the outer edge, the controls row (End turn, badges,
-  // the sheet button) toward the strip. The tablet's grid boards keep their 52px foot sizes; the rest draw it 44px.
+  // the sheet button) toward the strip. The tablet's grid boards scale the foot with the chip size (T1, T6); the rest draw it 48px.
   const whoRow = "relative z-10 flex shrink-0 items-baseline whitespace-nowrap " + (foot ? "h-6 gap-[10px]" : "h-5 gap-2");
   const pane = "relative flex h-full w-full flex-col-reverse " + (foot ? "px-[18px] py-4" : "pb-[8px] pl-[14px] pr-2 pt-[6px]");
-  const controlsRow = "relative z-10 flex shrink-0 items-center " + (foot ? "h-[52px] gap-2" : "h-11 gap-[6px]");
+  const controlsRow = "relative z-10 flex shrink-0 items-center " + (foot ? "h-[max(56px,calc(var(--chip)*1.3))] gap-2" : "h-12 gap-[6px]");
   const face = "absolute inset-0 overflow-hidden shadow-[inset_0_0_0_1px_var(--border)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] " + (foot ? "rounded-[18px] " : "rounded-[16px] ");
   // The commander art (F04), split in two halves with a 2px seam for a partner pair (F14).
   const art = (front: boolean) =>
@@ -377,6 +382,7 @@ export function Panel({
         height: `${(cell.h / canvas.h) * 100}%`,
         containerType: "size",
         zIndex: peek || quick ? 40 : undefined,
+        ...({ "--chip": chipVar(tablet) } as CSSProperties),
       }}
     >
       {/* The seat's turn sits on this box, which is laid out unturned (a sideways seat's box is the cell's height wide).
@@ -633,14 +639,16 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
     const el = row.current;
     const r = ruler.current;
     if (!el || !r) return;
-    const gap = foot ? 6 : 5;
     const measure = () => {
+      // Read per measure: a tablet seat's gap follows --chip, which follows the panel's box.
+      const gap = parseFloat(getComputedStyle(el).columnGap) || (foot ? 6 : 5);
       const kids = [...r.children] as HTMLElement[];
       const widths = kids.slice(0, chips.length).map((k) => k.offsetWidth);
       const more = kids[chips.length]?.offsetWidth ?? 0;
       const total = widths.reduce((a, w) => a + w, 0) + gap * Math.max(0, widths.length - 1);
       setFull(total);
-      const room = el.clientWidth;
+      // +1: clientWidth rounds down, and a scaled chip's gap is fractional (T6), so a run that fits exactly read as too long.
+      const room = el.clientWidth + 1;
       if (total <= room) return setFit(chips.length);
       let used = more;
       let n = 0;
@@ -664,14 +672,14 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
   const quickFolded = quick !== null && left.some((c) => c.focus === quick);
   const shut = peek || quickFolded;
   const chip = (c: Chip) => (
-    <Badge key={c.key} foot={foot} text={c.text} figure={c.figure} accent={c.accent} dim={c.dim} lead={c.lead} open={c.focus !== undefined && c.focus === quick} quickToggle={c.focus !== undefined} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
+    <Badge key={c.key} text={c.text} figure={c.figure} accent={c.accent} dim={c.dim} lead={c.lead} open={c.focus !== undefined && c.focus === quick} quickToggle={c.focus !== undefined} onPress={c.tab ? () => onSheet(c.tab, c.focus) : undefined}>
       {c.icon}
     </Badge>
   );
   return (
     <div
       ref={row}
-      className={"relative -my-[10px] flex min-w-0 items-center py-[10px] " + (foot ? "gap-[6px]" : "gap-[5px]")}
+      className={"relative -my-[10px] flex min-w-0 items-center py-[10px] " + (foot ? "gap-[calc(var(--chip)*.22)]" : "gap-[5px]")}
       style={{ flex: `0 1 ${full ?? 0}px` }}
       data-testid="panel-badges"
       data-fit={fit}
@@ -685,7 +693,7 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
           aria-expanded={shut}
           aria-label={shut ? copy.peekClose : copy.badgeMoreAria(left.length)}
           className={"relative inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--elevated)] font-mono font-semibold tabular-nums text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] after:absolute after:inset-[-10px_-3px] after:content-[''] "
-            + (foot ? "h-7 px-[10px] text-[12.5px]" : "h-6 px-[8px] text-[11.5px]")}
+            + "h-[var(--chip)] px-[calc(var(--chip)*.34)] text-[length:calc(var(--chip)*.47)] [&_svg]:size-[calc(var(--chip)*.46)]"}
           data-peek-toggle=""
           data-quick-toggle={quickFolded ? "" : undefined}
           data-testid="panel-badge-more"
@@ -696,7 +704,7 @@ function BadgeRow({ chips, foot, onSheet, quick, onQuickClose, peek, onPeek }: {
       {/* The ruler: every chip and a "+N" at their own widths, unseen and out of the flow, for the fit above. */}
       <div ref={ruler} aria-hidden inert className="pointer-events-none invisible absolute left-0 top-0 flex w-max" data-testid="panel-badges-ruler">
         {chips.map(chip)}
-        <span className={"inline-flex shrink-0 items-center rounded-full font-mono font-semibold tabular-nums " + (foot ? "h-7 px-[10px] text-[12.5px]" : "h-6 px-[8px] text-[11.5px]")}>
+        <span className="inline-flex h-[var(--chip)] shrink-0 items-center rounded-full px-[calc(var(--chip)*.34)] font-mono text-[length:calc(var(--chip)*.47)] font-semibold tabular-nums">
           {copy.badgeMore(chips.length)}
         </span>
       </div>
@@ -811,7 +819,7 @@ function BadgePeek({ chips, foot, onClose, onPick }: { chips: Chip[]; foot: bool
  * A panel badge (F10 `.bd`, F12 on the tablet): a pill with its icon or the commander's art, then its words. A counter
  * chip opens its quick stepper (damage and tax open the sheet), over a hit area 10px taller each way; the monarch and initiative marks only show.
  */
-function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon", open = false, quickToggle = false, onPress, children }: {
+function Badge({ text, figure, accent = false, dim = false, lead = "icon", open = false, quickToggle = false, onPress, children }: {
   text: string;
   dim?: boolean;
   /** Its quick stepper is open (T3): the chip takes the accent ring. */
@@ -820,7 +828,6 @@ function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon",
   quickToggle?: boolean;
   /** The compact chip's figure; with none, the chip is its icon alone in a circle. */
   figure?: string;
-  foot: boolean;
   accent?: boolean;
   lead?: "icon" | "img" | "none";
   onPress?: () => void;
@@ -828,10 +835,11 @@ function Badge({ text, figure, foot, accent = false, dim = false, lead = "icon",
 }) {
   const cls =
     "relative inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[color:color-mix(in_srgb,var(--bg)_82%,transparent)] font-mono tabular-nums "
+    + "[&_img]:size-[calc(var(--chip)*.76)] [&_svg]:size-[calc(var(--chip)*.48)] [&_[data-official]]:size-[calc(var(--chip)*.48)]! "
     + (figure === undefined
-      ? (foot ? "size-7 justify-center " : "size-6 justify-center ")
-      : (foot ? "h-7 gap-[5px] pr-[10px] text-[12.5px] " : "h-6 gap-[4px] pr-[8px] text-[11.5px] ")
-        + (lead === "none" ? (foot ? "pl-[10px] " : "pl-[8px] ") : lead === "img" ? (foot ? "pl-1 " : "pl-[3px] ") : foot ? "pl-[9px] " : "pl-[7px] "))
+      ? "size-[var(--chip)] justify-center "
+      : "h-[var(--chip)] gap-[calc(var(--chip)*.17)] pr-[calc(var(--chip)*.34)] text-[length:calc(var(--chip)*.47)] "
+        + (lead === "none" ? "pl-[calc(var(--chip)*.34)] " : lead === "img" ? "pl-[calc(var(--chip)*.12)] " : "pl-[calc(var(--chip)*.3)] "))
     + (dim && !open ? "opacity-60 [&_svg]:opacity-80 " : "")
     + (open ? "bg-[color:var(--accent-dim)] text-[color:var(--fg)] shadow-[inset_0_0_0_1.5px_var(--accent)]" : accent ? "text-[color:var(--accent-text)] shadow-[inset_0_0_0_1px_var(--accent)]" : "text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]");
   return onPress ? (
