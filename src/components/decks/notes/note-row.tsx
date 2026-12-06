@@ -213,7 +213,7 @@ export function NoteRow({
           />
         </div>
       )}
-      {refusal && !confirming && <MutationError message={refusal} />}
+      {(refusal ?? error) && !confirming && <MutationError message={(refusal ?? error)!} />}
     </li>
   );
 }

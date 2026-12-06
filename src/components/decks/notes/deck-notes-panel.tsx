@@ -122,7 +122,7 @@ export function DeckNotesPanel({
     const h = handoff.current;
     if (!h || h.el.isConnected) return;
     handoff.current = null;
-    const box = h.to ? sectionRef.current?.querySelector<HTMLElement>(`[data-note-id="${h.to}"] [role="checkbox"]`) : null;
+    const box = h.to ? sectionRef.current?.querySelector<HTMLElement>(`[data-note-id="${h.to}"] [aria-checked]`) : null;
     (box ?? doneToggle.current ?? sectionRef.current?.querySelector<HTMLElement>("textarea, [role=\"combobox\"]"))?.focus();
   });
 

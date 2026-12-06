@@ -585,7 +585,7 @@ describe("a row", () => {
   it("floats the confirm from its trigger and closes it on Escape", () => {
     mount(view([note("a", "doomed")]));
     click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
-    const pane = screen.getByText(deckNotesCopy.confirm.heading).closest("div")!.parentElement!.parentElement!;
+    const pane = screen.getByText(deckNotesCopy.confirm.heading).closest("div")!.parentElement!;
     key(pane, "Escape");
     expect(screen.queryByText(deckNotesCopy.confirm.heading)).toBeNull();
     expect(stub.deleteNote).not.toHaveBeenCalled();
@@ -703,7 +703,7 @@ describe("Instant presses: done, reopen and delete draw at the press", () => {
     const h = held();
     stub.deleteNote.mockReturnValueOnce(h.p);
     mount(view([note("a", "doomed"), note("b", "kept")]));
-    click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
+    click(screen.getAllByRole("button", { name: deckNotesCopy.row.delete })[0]);
     click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.queryByRole("checkbox", { name: "Done: doomed" })).toBeNull();
     h.release({ ok: false, message: deckNotesCopy.confirm.refused });
@@ -720,7 +720,8 @@ describe("Instant presses: done, reopen and delete draw at the press", () => {
     click(screen.getByRole("checkbox", { name: "Done: old" }));
     click(screen.getByRole("button", { name: /Done \(/ }));
     h.release({ ok: false, message: deckNotesCopy.row.reopenRefused });
-    expect(await screen.findByText(deckNotesCopy.row.reopenRefused)).toBeTruthy();
+    // The live region says it too, so the toast is the alert.
+    expect((await screen.findByRole("alert")).textContent).toContain(deckNotesCopy.row.reopenRefused);
     expect(screen.getByText(deckNotesCopy.row.refusedDetail("old"))).toBeTruthy();
   });
 
