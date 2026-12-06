@@ -653,6 +653,24 @@ describe("Instant presses: done, reopen and delete draw at the press", () => {
     h.release({ ok: true, notes: null });
   });
 
+  it("sends nothing for a second press on a Reopened row that remounted in the open list", () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValue(h.p);
+    mount(view([], [doneNote("b", "old")]));
+    click(screen.getByRole("button", { name: /Done \(1\)/ }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    expect(stub.setNoteDone).toHaveBeenCalledTimes(1);
+    h.release({ ok: true, notes: null });
+  });
+
+  it("announces a refusal after the success line, so the live region ends on the truth", async () => {
+    stub.setNoteDone.mockResolvedValueOnce({ ok: false, message: deckNotesCopy.row.doneRefused });
+    mount(view([note("a", "water")]));
+    click(screen.getByRole("checkbox", { name: "Done: water" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.row.doneRefused));
+  });
+
   it("takes a refused Reopen back and says so under the row", async () => {
     stub.setNoteDone.mockResolvedValueOnce({ ok: false, message: deckNotesCopy.row.reopenRefused });
     mount(view([], [doneNote("b", "old")]));

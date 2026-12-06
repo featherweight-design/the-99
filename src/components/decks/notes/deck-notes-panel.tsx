@@ -60,7 +60,7 @@ export function DeckNotesPanel({
   const view = useRef({ notes, doneOpen, showAllOpen, showAllDone });
   useEffect(() => { view.current = { notes, doneOpen, showAllOpen, showAllDone }; });
   // Rows inside their done beat: a second press on the box while it plays sends nothing.
-  const beating = useRef(new Set<string>());
+  const flying = useRef(new Set<string>());
   const sectionRef = useRef<HTMLElement>(null);
   const doneToggle = useRef<HTMLButtonElement>(null);
   // N7: where focus goes when the pressed row leaves its list: the next row's box, else the previous, else the Done toggle.
@@ -136,14 +136,14 @@ export function DeckNotesPanel({
       return next;
     });
   const press = (note: NoteView, to: Anticipated["to"], act: () => Promise<NotesResult>, said: string, fallback: string) => {
-    if (beating.current.has(note.id)) return;
+    // One press per note until its answer lands: a second press (the beat, or the row remounted under its new group) sends nothing.
+    if (flying.current.has(note.id)) return;
+    flying.current.add(note.id);
     const at = Date.now();
     const toDone = to === "done";
     setAnticipated((m) => new Map(m).set(note.id, { to, at, beat: toDone, ok: false }));
     if (toDone) {
-      beating.current.add(note.id);
       setTimeout(() => {
-        beating.current.delete(note.id);
         // The answer may have landed during the beat: then the row moves now. Otherwise it moves and waits for the answer.
         settle(note.id, at, (p) => (p.ok ? null : { ...p, beat: false }));
       }, DONE_BEAT_MS);
@@ -154,8 +154,8 @@ export function DeckNotesPanel({
     // error-placement W3/W4: judged by where the row is once it is back. On screen it carries the shipped
     // MutationError under it; under a closed Done, past Show all, or gone, nothing holds a line, so the deck toast names it.
     const refuse = (message: string) => {
-      beating.current.delete(note.id);
       handoff.current = null;
+      setAnnounce(message);
       settle(note.id, at, () => null);
       const v = view.current;
       const wasDone = note.doneAt !== null;
@@ -168,6 +168,7 @@ export function DeckNotesPanel({
       // silent-catch: expected: refusal: a thrown write is shown as this press's refusal, the row back where it was.
       return { ok: false, message: fallback };
     })).then((r) => {
+      flying.current.delete(note.id);
       adopt(r);
       if (!r.ok) refuse(r.message);
       // The fresh list is what draws now. A row still in its done beat keeps the beat, then moves.

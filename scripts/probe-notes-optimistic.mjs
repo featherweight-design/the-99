@@ -6,11 +6,10 @@
 //    row and the box stays enabled; a second press on the box during the beat sends nothing (one held POST). Refused (the POST
 //    aborted, so the action throws): the box is unchecked, the row is back in the open list and ONE `role=alert` line sits
 //    under the row (inside its `li`) with the refusal copy; no toast.
-//  - REOPEN: within one frame the row has left Done (the box reads unchecked, in the open list). Refused with Done open: the
+//  - REOPEN: within one frame the row has left Done (the box reads unchecked, in the open list); a second press on the remounted row sends nothing. Refused with Done open: the
 //    row is back under Done with the line under it. Refused after the reader closed Done: no row line, the deck toast names the
 //    refusal and the note's words.
-//  - DELETE (after its confirm pane): within one frame the row is gone, nothing busy draws; a second press sends nothing.
-//    Refused: the row is back in place with the line under it.
+//  - DELETE (after its confirm pane): within one frame the row is gone, nothing busy draws, one request is out. Refused: the row is back in place with the line under it.
 //
 // WRITES: its own deck (three catalog cards) and its notes, all deleted in a `finally`, plus the account's About-seen columns
 // (captured and restored). Refuses staging, production, local-dev and an unknown branch by `neon.branch_id` (`assertScratchBranch`).
@@ -173,6 +172,9 @@ async function leg(browser, size) {
     check(`${tag} reopen: no busy edge, no aria-busy`, !q.edge && !q.busy, JSON.stringify(q));
     await shot("reopen-held");
     await gate.sent();
+    await rowOf(panel, "probe iota").getByRole("checkbox").click({ force: true });
+    await page.waitForTimeout(300);
+    check(`${tag} reopen: a second press on the remounted row sends nothing`, gate.count() === 1, `held POSTs ${gate.count()}`);
     await page.waitForTimeout(1800);
     await gate.fail();
     await page.waitForTimeout(1200);
