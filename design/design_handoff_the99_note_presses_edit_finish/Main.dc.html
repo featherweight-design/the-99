@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2100px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Deck notes Mark, Reopen and Delete · the foil split in Edit copies (R4)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">R4: the note delete confirm is the floating pane, and the Edit copies foot keeps its buttons side by side with the diff on a band above. R3: note refusals follow the app-wide error-placement rule (docs/agents/error-placement.md, #3761) and the approved pending-presses round: Mark done, Reopen and Delete are Instant presses (code-rules), the line under the row is the shared MutationError, and the copy takes R7's form (what didn't happen, then Try again), as Add's does. Two light presses that still waited, and a split that Add has and Edit copies doesn't. Drawn on the app's own <code>DeckNotesPanel</code> and <code>EditCopiesSheet</code>, built from a scratch proposal on main 2541aa9 (Amonkhet theme), phone 390 and desktop. The anticipated states were captured with the server's reply held, and the refusals with it forced, as the probe does.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Notes.</b> Mark done, Reopen and Delete now answer at the press: the box fills and the row folds under Done, a reopened row lands back in the list, a deleted row leaves, and the Done count steps with it. Nothing dims and nothing says <i>Deleting…</i>. If the server refuses, the row goes back where it was, and the error goes where the new error-placement rule says: the shipped warning line under the row when it's back on screen (W3), and the deck's refusal toast, quoting the note, only when it's back inside a closed Done (W4). <b>Edit copies.</b> A line of ×2 or more gets the same <i>&#9670; Foil &#9662;</i> dropdown Add got in the finish addendum. Picking fewer than all splits those copies onto a foil line right under it, carrying the line's condition, and the line's existing <i>was … · your 1 copy goes with it</i> note says where they came from. Pressing Foil on that line puts them back. One Save writes it, as today.</p>
+</section><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:880px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Notes: the calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Mark done at the press.</b> The box fills and the text fades in place (D3's 600ms beat), then the row folds under Done and <i>Done (N)</i> steps up. Nothing waits on the server, and the box stays pressable: pressing it again during the beat cancels the move.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Reopen at the press.</b> In an open Done list, unselecting a row moves it back to the open list at once, in its creation-date place, and the Done count steps down.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refusal puts the row back, and the error goes where the row is then</b> (error-placement W3/W4). The row returns to the list it came from, in its place, and the count steps back. If the row is on screen (the open list, or Done while it's open), the shared <code>MutationError</code> line (R1, <code>--warning</code>) goes under it: <i>We couldn’t mark that note done. Try again.</i> or <i>We couldn’t put that note back. Try again.</i> If it's back inside a Done the reader has closed, nothing on screen can hold a line, so <code>DeckRefusalToast</code> shows the same title with the note quoted as its detail (R7: it names the note). Done never opens itself. The line clears on that row's next press (R4).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Delete asks in the app's floating delete pane.</b> R4 (Hugh): the confirm no longer opens inside the row. It's <code>DeleteConfirm</code> in the anchored panel (<code>useAnchoredPanel</code>, <code>ANCHORED_PANEL_CLASS</code>, 224 wide) that the deck's delete and a logged game's × already use. It hangs from the × on desktop and from the ⋯ on a phone (picking Delete in the row's menu closes the menu and opens the pane there), and flips above when there's no room below. <i>Delete this note?</i> / <i>Keep it · Delete</i> are unchanged. Pressing Delete closes the pane and the row leaves at once. There's no <i>Deleting…</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A refused delete brings the row back.</b> The note returns in its place, with <i>We couldn’t delete that note. Try again.</i> under it (W3). The confirm stays closed: it closed at the press, so W1 no longer applies.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A press never waits behind another.</b> Every press draws at once. The writes still go through the panel's one queue, as shipped, so the answers come back in order. When the server answers, its view replaces the anticipated one.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Live region and focus</b> (no frame). The shipped <i>Marked done.</i> / <i>Back on the list.</i> / <i>Note deleted.</i> are announced at the press. When a row leaves the list it's in, focus moves to the next row's box, then the previous one, then the Done toggle.</p>
+</div>
+</section>
+<section style="width:880px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Edit copies: the calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Foil &#9662; in Edit copies.</b> The finish addendum's F3 dropdown now also appears on Edit copies lines: on a line of ×2 or more, the unlit Foil chip is <i>&#9670; Foil &#9662;</i>. It opens a popover on desktop and a sheet titled <i>How many are foil?</i> on a phone, with bare counts from 1 to N. A ×1 line keeps the toggle, and a lit chip still turns the whole line off.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The split line sits directly under its source.</b> It's the same printing, with the glint after the name and its own stepper. Its note is the shipped moved-from note, <i>was RIX · #130 · nonfoil · your 1 copy goes with it</i>, and the source line's note is the shipped delta, <i>−1</i>. No new copy.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Condition and origins go with the copies.</b> The split copies keep the source line's condition (not drawn, as today) and take their share of its origins. That way the note and Save count them as moved copies, not as copies removed and new copies added.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Into a foil line already there.</b> When the player already holds that printing in foil, the copies join that line instead (the shipped pulse, plus the fold notice). Its note then names where they came from.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Back with the same chip.</b> Pressing the lit Foil on the split line rejoins it to the source line (the shipped fold), and the sheet reads unchanged again, with Save off. There's no Undo row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The foot: buttons side by side, the change above them.</b> R4 (Hugh): <i>Remove from collection</i> and <i>Save</i> share one row at every width, both 46 tall on a phone and 40 on desktop. What the save will do, <i>+1 · −1</i> or a sentence like the last-copy line, moves out of that row onto its own band right above the foot: mono and right-aligned for the diff, left-aligned for a sentence. The band appears only when there's something to say.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One Save.</b> As today: one ledger entry, and <i>+1 · −1</i> beside Save. The card's total doesn't drop, so there's no deck-short question, and it takes the shipped save path that closes the sheet at once.</p>
+</div>
+</section></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:880px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy</h2>
+<div style="display:flex;gap:16px"><code style="flex:none;width:440px;font-size:12.5px;color:#E6E8F0">deckNotesCopy.row.refusedDetail(text) (new)</code><span style="font-size:13.5px;color:#C9CDDA">“{the note, cut at a word to 32 characters…}”, the toast's detail, W4 only</span></div>
+<div style="display:flex;gap:16px"><code style="flex:none;width:440px;font-size:12.5px;color:#E6E8F0">row.doneRefused (changed)</code><span style="font-size:13.5px;color:#C9CDDA">We couldn’t mark that note done. Try again.</span></div>
+<div style="display:flex;gap:16px"><code style="flex:none;width:440px;font-size:12.5px;color:#E6E8F0">row.reopenRefused (changed)</code><span style="font-size:13.5px;color:#C9CDDA">We couldn’t put that note back. Try again.</span></div>
+<div style="display:flex;gap:16px"><code style="flex:none;width:440px;font-size:12.5px;color:#E6E8F0">confirm.refused (changed)</code><span style="font-size:13.5px;color:#C9CDDA">We couldn’t delete that note. Try again.  (R7, the same form as add.refused “We couldn’t add that note. Try again.”; under the row for W3, the toast's title for W4)</span></div>
+<div style="display:flex;gap:16px"><code style="flex:none;width:440px;font-size:12.5px;color:#E6E8F0">collectionEditCopy.add.howManyFoil · copies.was · copies.goesWith</code><span style="font-size:13.5px;color:#C9CDDA">shipped, reused</span></div>
+</section>
+<section style="width:880px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The fold notice in Edit copies.</b> Joining or rejoining shows Add's shipped <i>Ghalta, Primal Hunger was already on the list · now ×2</i>. In Edit copies it reads a little oddly. Keep it, or drop the notice in edit mode, since the pulse and the note already say it?</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The quote's length</b> (W4 toast only). It's 32 characters at both widths, so the detail stays on one line in the 390 toast. Desktop could fit about 48.</p>
+</div>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
