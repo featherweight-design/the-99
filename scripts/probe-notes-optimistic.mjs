@@ -133,7 +133,8 @@ async function leg(browser, size) {
     await segment.waitFor({ timeout: 30_000 });
     const rowOf = (panel, text) => panel.getByRole("listitem").filter({ hasText: text });
     const lineIn = (row) => row.locator("[role=alert]").allTextContents();
-    const toasts = (panel) => page.locator("[role=alert]").filter({ hasNot: panel.locator("li") }).allTextContents();
+    // Alerts outside any row with words in them: the deck toast (the route announcer is an empty alert).
+    const toasts = () => page.evaluate(() => [...document.querySelectorAll("[role=alert]")].filter((a) => !a.closest("li") && (a.textContent ?? "").trim()).map((a) => a.textContent));
 
     // MARK DONE: lit at the press, quiet, a second press sends nothing, refused rolls back with the line under the row.
     let panel = await fresh(page, segment, { open: ["probe zeta", "probe eta"] });
@@ -157,7 +158,7 @@ async function leg(browser, size) {
     check(`${tag} done refused: the row is back, unchecked, in the open list`, (await row.getByRole("checkbox").getAttribute("aria-checked")) === "false" && (await panel.getByRole("button", { name: /^Done \(/ }).count()) === 0);
     let lines = await lineIn(row);
     check(`${tag} done refused: one line under the row with the refusal copy`, lines.length === 1 && lines[0].trim() === REFUSED_DONE, JSON.stringify(lines));
-    check(`${tag} done refused: no toast`, (await toasts(panel)).length === 0);
+    check(`${tag} done refused: no toast`, (await toasts()).length === 0);
     await shot("done-refused");
 
     // REOPEN with Done open: leaves Done at the press; refused, it is back under Done with the line.
@@ -190,7 +191,7 @@ async function leg(browser, size) {
     await gate.sent();
     await gate.fail();
     await page.waitForTimeout(1500);
-    const toast = await page.locator("[role=alert]").allTextContents();
+    const toast = await toasts();
     check(`${tag} reopen refused, Done closed: the toast names the refusal and the note`,
       toast.length === 1 && toast[0].includes(REFUSED_REOPEN) && toast[0].includes("probe lambda"), JSON.stringify(toast));
     check(`${tag} reopen refused, Done closed: no row line`, (await panel.locator("li [role=alert]").count()) === 0);
