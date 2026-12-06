@@ -546,6 +546,18 @@ describe("a row", () => {
     expect(screen.getByRole("combobox", { name: deckNotesCopy.row.edit })).toBeTruthy();
   });
 
+  it("edit: Cancel while the save is out does not hide a refusal that lands after", async () => {
+    let answer!: (r: { ok: false; message: string }) => void;
+    stub.editNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    type(screen.getByRole("combobox", { name: deckNotesCopy.row.edit }), " more");
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.save }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.cancel }));
+    answer({ ok: false, message: deckNotesCopy.edit.refused });
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.edit.refused);
+  });
+
   it("deletes only after the confirm, and Keep it leaves the note", async () => {
     mount(view([note("a", "doomed")]));
     click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
