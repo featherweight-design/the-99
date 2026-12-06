@@ -305,7 +305,7 @@ export function editSetFinish(lines: EditLineState[], id: string, f: Finish, cou
   const res = setFinish(lines, id, f, EDIT_MAX_QUANTITY, count);
   if (!line || count === undefined || count >= line.quantity) return carryOrigins(lines, res, id);
   const kept = res.lines.find((l) => l.id === id);
-  if (!kept || kept.quantity === line.quantity) return res;
+  if (!kept || kept.quantity === line.quantity) return carryOrigins(lines, res, id);
   const { taken, left } = takeOrigins(line.origins, line.quantity - kept.quantity);
   const target = res.merged ?? res.lines.find((l) => !lines.some((o) => o.id === l.id))!;
   const landed: EditLineState = res.merged

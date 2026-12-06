@@ -457,12 +457,17 @@ export function EditCopiesSheet({
           )}
         </div>
 
-        {loaded && (footNote ?? diffText) ? (
+        {loaded ? (
           // edit-finish R2 (Hugh): what the save will do sits on its own band above the foot, outside the buttons' row,
           // so the two buttons stay side by side at every width. A sentence reads from the left, the diff from the right.
+          // The live region stays mounted (a region inserted with its text is often not announced); only the band's frame waits for text.
           <p
             aria-live="polite"
-            className={`m-0 border-0 border-t border-solid border-[color:var(--border)] px-[18px] py-[9px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:px-[22px] ${footNote ? "text-left" : "text-right font-mono"}`}
+            className={
+              footNote ?? diffText
+                ? `m-0 border-0 border-t border-solid border-[color:var(--border)] px-[18px] py-[9px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:px-[22px] ${footNote ? "text-left" : "text-right font-mono"}`
+                : "sr-only"
+            }
           >
             {footNote ?? diffText}
           </p>

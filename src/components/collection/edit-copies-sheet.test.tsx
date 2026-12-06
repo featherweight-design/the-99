@@ -253,24 +253,19 @@ describe("Edit copies, removal", () => {
     expect(save().textContent).toBe(c.save);
   });
 
-  // jsdom has no layout, so this pins the classes that make the note its own row; the browser check
-  // (390 and 1300, a long two-faced name) is what proves the row. Without them the note sits between
-  // the buttons of a no-wrap desktop row, which wrapped it to six lines.
-  it("gives the removal note a row of its own and keeps Save at the right", async () => {
+  // jsdom has no layout, so this pins the structure: the note is a sentence on the band above the foot (left-aligned), never
+  // between the two buttons, which stay on one no-wrap row with Save at the right. The browser probe proves the row.
+  it("puts the removal note on its own band above the foot and keeps Save at the right", async () => {
     await mount([held("c21", "263", 1)]);
-    const normalNote = document.querySelector("[aria-live=polite]") as HTMLElement;
-    const normalFoot = normalNote.parentElement as HTMLElement;
-    expect(normalFoot.className).not.toContain("md:flex-wrap!");
-    expect(normalNote.className).toContain("md:ml-auto");
-    expect(save().className).toContain("md:ml-0");
-
+    expect(screen.queryByText(r.leaves("Sol Ring"))).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: r.action }));
     const note = screen.getByText(r.leaves("Sol Ring"));
-    expect(note.parentElement?.className).toContain("md:flex-wrap!");
-    expect(note.className).toContain("order-first");
-    expect(note.className).toContain("w-full");
-    expect(note.className).not.toContain("md:ml-auto");
-    expect(save().className).toContain("md:ml-auto");
+    expect(note.getAttribute("aria-live")).toBe("polite");
+    expect(note.className).toContain("text-left");
+    const foot = save().parentElement as HTMLElement;
+    expect(foot.contains(note)).toBe(false);
+    expect(foot.className).toContain("flex-nowrap!");
+    expect(save().className).toContain("ml-auto");
   });
 
   it("says it is the last copy when the lines are taken off one by one, and saves it as a removal", async () => {
