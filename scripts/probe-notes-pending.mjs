@@ -1,4 +1,4 @@
-// probe:notes-pending — Add note and Edit note are Waits presses: the pressed button draws the busy edge within one frame
+// probe:notes-pending — Add note and Edit note are Waits presses: the pressed button draws the busy edge within two animation frames
 // and keeps its label, the field stays editable, and a refusal draws one line right under the field (Hugh, 2026-12-05:
 // the app must always respond to a press).
 //
@@ -14,15 +14,16 @@
 //  - EDIT, refused: the line draws under the edit field, the words stay and the field stays open.
 //
 // WRITES: its own deck (three catalog cards) and its notes, all deleted in a `finally`, plus the account's About-seen columns
-// (captured and restored). Refuses staging, production and an unknown branch by `neon.branch_id`. Run it against a scratch
+// (captured and restored). Refuses staging, production, local-dev and an unknown branch by `neon.branch_id` (`assertScratchBranch`). Run it against a scratch
 // branch, never a shared database.
 //
 //   PROBE_BASE=http://localhost:<port> pnpm probe:notes-pending      PROBE_SHOTS=<dir> photographs each wait.
 //
-// MUTATION: restore `disabled={pending}` on the textarea and the Pending label, or drop `<BusyEdge busy={pending} />` from
+// MUTATION: add `disabled={pending}` back on the textarea, or drop `<BusyEdge busy={pending} />` from
 // note-field.tsx: every busy-edge and editable check fails.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
+import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { captureAboutSeen, markEveryEntrySeen, restoreAboutSeen } from "./lib/about-clear.mjs";
@@ -34,8 +35,6 @@ const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error(`refusing PROBE_BASE ${BASE}: local dev only`);
 const sql = neon(DATABASE_URL);
-const PRODUCTION = "br-noisy-violet-a6vw4ess";
-const STAGING = "br-polished-pond-a6e63y0b";
 const REFUSED_ADD = "We couldn’t add that note. Try again.";
 const REFUSED_EDIT = "We couldn’t save that. Your note is unchanged.";
 
@@ -91,7 +90,7 @@ async function holdActions(page) {
   };
 }
 
-/** Two animation frames: "within one frame of the press", read while the held request is still out. */
+/** Two animation frames: the press has drawn by the time a person could see a frame; read while the held request is still out. */
 const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 /** What the pressed button reads while the answer is out: the edge, aria-busy, enabled, label, and the lowest opacity up its chain. */
@@ -245,9 +244,8 @@ async function leg(browser, size) {
 
 async function main() {
   const branch = (await sql`select current_setting('neon.branch_id', true) as id`)[0].id;
-  if (!branch || branch === PRODUCTION || branch === STAGING || process.env.VERCEL_ENV === "production") {
-    throw new Error(`refusing to write notes to ${branch ?? "(unknown)"}: point DATABASE_URL at a scratch branch`);
-  }
+  if (process.env.VERCEL_ENV === "production") throw new Error("refusing to write notes on a production build");
+  assertScratchBranch(branch, "probe:notes-pending");
   verified = true;
   console.log(`branch ${branch}`);
   await clerkSetup();

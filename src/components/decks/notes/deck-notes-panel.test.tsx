@@ -558,6 +558,19 @@ describe("a row", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.edit.refused);
   });
 
+  it("edit: Cancel then Edit again while a save is out leaves the reopened editor alone when it lands", async () => {
+    let answer!: (r: { ok: true; notes: null }) => void;
+    stub.editNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.save }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.cancel }));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    answer({ ok: true, notes: null });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.announce.saved));
+    expect(screen.getByRole("combobox", { name: deckNotesCopy.row.edit })).toBeTruthy();
+  });
+
   it("deletes only after the confirm, and Keep it leaves the note", async () => {
     mount(view([note("a", "doomed")]));
     click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
