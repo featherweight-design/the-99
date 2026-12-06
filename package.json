@@ -130,6 +130,7 @@
     "probe:wishlist-fold": "node scripts/probe-wishlist-fold.mjs",
     "probe:optimistic-wishlist": "node scripts/probe-optimistic-wishlist.mjs",
     "probe:wishlist-trade-optimistic": "node scripts/probe-wishlist-trade-optimistic.mjs",
+    "probe:notes-optimistic": "node scripts/probe-notes-optimistic.mjs",
     "probe:notes-pending": "node scripts/probe-notes-pending.mjs",
     "probe:keys-remaining": "node scripts/probe-keys-remaining.mjs",
     "probe:keys-charts": "node scripts/probe-keys-charts.mjs",

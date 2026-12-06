@@ -15,6 +15,15 @@ export const NOTES_PER_DECK = 100;
 /** The open (and the done) list shows this many, then `Show all N`. */
 export const NOTES_SHOWN = 6;
 
+/** A note cut to `max` code points at a word, with an ellipsis: one line in a toast's detail. */
+function clip(text: string, max: number): string {
+  const cps = [...text];
+  if (cps.length <= max) return text;
+  const cut = cps.slice(0, max).join("");
+  const at = cut.lastIndexOf(" ");
+  return `${(at > max / 2 ? cut.slice(0, at) : cut).trimEnd()}…`;
+}
+
 export const deckNotesCopy = {
   head: {
     segment: "Notes",
@@ -72,8 +81,11 @@ export const deckNotesCopy = {
     menuEdit: "Edit",
     menuDelete: "Delete",
     doneDate: (doneDate: string) => `done ${doneDate}`,
-    doneRefused: "We couldn’t mark that done. The note is unchanged.",
-    reopenRefused: "We couldn’t put that back. The note is unchanged.",
+    /** Error placement R7: what didn't happen, then what to do. Under the row (W3), or the toast's title (W4). */
+    doneRefused: "We couldn’t mark that note done. Try again.",
+    reopenRefused: "We couldn’t put that note back. Try again.",
+    /** The refusal toast's detail: which note, since the row may be under a closed Done or gone. */
+    refusedDetail: (text: string) => `“${clip(text, 32)}”`,
   },
   edit: {
     save: "Save",
@@ -87,7 +99,7 @@ export const deckNotesCopy = {
     yes: "Delete",
     no: "Keep it",
     deleting: "Deleting…",
-    refused: "We couldn’t delete that. The note is unchanged.",
+    refused: "We couldn’t delete that note. Try again.",
   },
   done: {
     toggle: (doneCountText: string) => `Done (${doneCountText})`,

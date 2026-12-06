@@ -485,10 +485,10 @@ describe("a row", () => {
   });
 
   it("shows a refused select under the row and leaves the box as it was", async () => {
-    stub.setNoteDone.mockResolvedValue({ ok: false, message: "We couldn’t mark that done. Nothing has changed." });
+    stub.setNoteDone.mockResolvedValue({ ok: false, message: deckNotesCopy.row.doneRefused });
     mount(view([note("a", "x")]));
     click(screen.getByRole("checkbox"));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.row.doneRefused);
     expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("false");
   });
 
@@ -575,15 +575,20 @@ describe("a row", () => {
     mount(view([note("a", "doomed")]));
     click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
     const pane = screen.getByText(deckNotesCopy.confirm.heading).closest("div")!.parentElement!;
-    // The confirm is brought fully into view, no further than it needs.
-    const [revealed, block] = vi.mocked(reveal).mock.calls.at(-1)!;
-    expect(block).toBe("nearest");
-    expect((revealed as Element).textContent).toContain(deckNotesCopy.confirm.heading);
     click(within(pane).getByRole("button", { name: deckNotesCopy.confirm.no }));
     expect(stub.deleteNote).not.toHaveBeenCalled();
     click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
     click(screen.getByRole("button", { name: "Delete" }));
     expect(stub.deleteNote).toHaveBeenCalledWith(DECK, "a");
+  });
+
+  it("floats the confirm from its trigger and closes it on Escape", () => {
+    mount(view([note("a", "doomed")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.delete }));
+    const pane = screen.getByText(deckNotesCopy.confirm.heading).closest("div")!.parentElement!;
+    key(pane, "Escape");
+    expect(screen.queryByText(deckNotesCopy.confirm.heading)).toBeNull();
+    expect(stub.deleteNote).not.toHaveBeenCalled();
   });
 
   it("hands focus back to the control that opened the confirm when Keep it closes it", async () => {
@@ -595,6 +600,137 @@ describe("a row", () => {
     // jsdom has no media query, so the phone's More button is the one that answers; either is a real opener.
     const more = screen.getByRole("button", { name: deckNotesCopy.row.more });
     await waitFor(() => expect([opener, more]).toContain(document.activeElement));
+  });
+});
+
+describe("Instant presses: done, reopen and delete draw at the press", () => {
+  const held = () => {
+    let release!: (v: unknown) => void;
+    const p = new Promise((r) => { release = r; });
+    return { p, release };
+  };
+  const doneNote = (id: string, text: string) => note(id, text, { doneAt: at(YEAR, 9, 9) });
+
+  it("draws Mark done at the press, before the answer, with no busy state", () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValueOnce(h.p);
+    mount(view([note("a", "water")]));
+    click(screen.getByRole("checkbox", { name: "Done: water" }));
+    expect(screen.getByRole("checkbox", { name: "Done: water" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("checkbox", { name: "Done: water" }).hasAttribute("disabled")).toBe(false);
+    h.release({ ok: true, notes: null });
+  });
+
+  it("moves the row under Done once the beat is over, the answer still out", async () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValueOnce(h.p);
+    mount(view([note("a", "water")]));
+    click(screen.getByRole("checkbox", { name: "Done: water" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Done \(1\)/ })).toBeTruthy());
+    h.release({ ok: true, notes: null });
+  });
+
+  it("sends nothing for a second press on the box during the beat", () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValue(h.p);
+    mount(view([note("a", "water")]));
+    const box = screen.getByRole("checkbox", { name: "Done: water" });
+    click(box);
+    click(box);
+    expect(stub.setNoteDone).toHaveBeenCalledTimes(1);
+    h.release({ ok: true, notes: null });
+  });
+
+  it("sends nothing for a second press after the answer landed but inside the beat", async () => {
+    stub.setNoteDone.mockResolvedValue({ ok: true, notes: view([], [doneNote("a", "water")]) });
+    mount(view([note("a", "water")]));
+    const box = screen.getByRole("checkbox", { name: "Done: water" });
+    click(box);
+    await waitFor(() => expect(stub.setNoteDone).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    click(box);
+    expect(stub.setNoteDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws Reopen at the press: the row is back in the open list at once", () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValueOnce(h.p);
+    mount(view([], [doneNote("b", "old")]));
+    click(screen.getByRole("button", { name: /Done \(1\)/ }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    expect(screen.queryByRole("button", { name: /Done \(/ })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "Done: old" }).getAttribute("aria-checked")).toBe("false");
+    expect(stub.setNoteDone).toHaveBeenCalledWith(DECK, "b", false);
+    h.release({ ok: true, notes: null });
+  });
+
+  it("sends nothing for a second press on a Reopened row that remounted in the open list", () => {
+    const h = held();
+    stub.setNoteDone.mockReturnValue(h.p);
+    mount(view([], [doneNote("b", "old")]));
+    click(screen.getByRole("button", { name: /Done \(1\)/ }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    expect(stub.setNoteDone).toHaveBeenCalledTimes(1);
+    h.release({ ok: true, notes: null });
+  });
+
+  it("announces a refusal after the success line, so the live region ends on the truth", async () => {
+    stub.setNoteDone.mockResolvedValueOnce({ ok: false, message: deckNotesCopy.row.doneRefused });
+    mount(view([note("a", "water")]));
+    click(screen.getByRole("checkbox", { name: "Done: water" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.row.doneRefused));
+  });
+
+  it("takes a refused Reopen back and says so under the row", async () => {
+    stub.setNoteDone.mockResolvedValueOnce({ ok: false, message: deckNotesCopy.row.reopenRefused });
+    mount(view([], [doneNote("b", "old")]));
+    click(screen.getByRole("button", { name: /Done \(1\)/ }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.row.reopenRefused);
+    expect(screen.getByRole("checkbox", { name: "Done: old" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("takes a refused Mark done back to the open list with the line under the row", async () => {
+    stub.setNoteDone.mockResolvedValueOnce({ ok: false, message: deckNotesCopy.row.doneRefused });
+    mount(view([note("a", "water")]));
+    click(screen.getByRole("checkbox", { name: "Done: water" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.row.doneRefused);
+    expect(screen.getByRole("checkbox", { name: "Done: water" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("removes the row at the delete press, and puts it back with the line when refused", async () => {
+    const h = held();
+    stub.deleteNote.mockReturnValueOnce(h.p);
+    mount(view([note("a", "doomed"), note("b", "kept")]));
+    click(screen.getAllByRole("button", { name: deckNotesCopy.row.delete })[0]);
+    click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("checkbox", { name: "Done: doomed" })).toBeNull();
+    h.release({ ok: false, message: deckNotesCopy.confirm.refused });
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.confirm.refused);
+    expect(screen.getByRole("checkbox", { name: "Done: doomed" })).toBeTruthy();
+  });
+
+  it("names a refused Reopen in the toast when Done is closed on the rollback", async () => {
+    // The row sits under a closed Done when its Reopen is refused: no row carries a line, so the deck toast does.
+    const h = held();
+    stub.setNoteDone.mockReturnValueOnce(h.p);
+    mount(view([], [doneNote("b", "old"), doneNote("c", "other")]));
+    click(screen.getByRole("button", { name: /Done \(2\)/ }));
+    click(screen.getByRole("checkbox", { name: "Done: old" }));
+    click(screen.getByRole("button", { name: /Done \(/ }));
+    h.release({ ok: false, message: deckNotesCopy.row.reopenRefused });
+    // The live region says it too, so the toast is the alert.
+    expect((await screen.findByRole("alert")).textContent).toContain(deckNotesCopy.row.reopenRefused);
+    expect(screen.getByText(deckNotesCopy.row.refusedDetail("old"))).toBeTruthy();
+  });
+
+  it("moves focus to the next row's box when the pressed row leaves its list", async () => {
+    mount(view([note("a", "first"), note("b", "second")]));
+    const box = screen.getByRole("checkbox", { name: "Done: first" });
+    box.focus();
+    click(box);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Done: second" })));
   });
 });
 

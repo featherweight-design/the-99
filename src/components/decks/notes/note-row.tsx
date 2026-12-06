@@ -2,15 +2,15 @@
 
 import { useIsDesktop } from "../../ui/use-is-desktop";
 import { useEffect, useRef, useState } from "react";
-import { deleteNote, editNote, setNoteDone } from "../../../app/decks/notes-actions";
+import { editNote } from "../../../app/decks/notes-actions";
 import { deckNotesCopy } from "../../../lib/copy/deck-notes";
 import type { NoteView, NotesResult } from "../../../lib/decks/notes-types";
 import { serialize, toField, type Picked } from "../../../lib/decks/notes-field";
-import { DeleteConfirm } from "../../ui/delete-confirm";
+import { DeleteConfirm, DELETE_CONFIRM_WIDTH } from "../../ui/delete-confirm";
+import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../../ui/anchored-panel";
 import { MutationError } from "../mutation-error";
 import { NoteField, type DeckCardOption } from "./note-field";
 import { NoteTags } from "./note-tags";
-import { reveal } from "../../../lib/ui/reveal";
 
 /** `Oct 2`, or `Oct 2, 2025` outside the current year: absolute and mono, in the player's own calendar. Never relative (the Must-nots). */
 export function formatNoteDate(iso: string | Date, now: Date = new Date()): string {
@@ -23,11 +23,12 @@ export function formatNoteDate(iso: string | Date, now: Date = new Date()): stri
 /**
  * One note. Open or done, the select box (a checkbox named `Done: {text}`), the text with its tags, the
  * absolute date, and edit and delete: two small buttons from `md:`, one `⋯` below it. Edit is in place and
- * the date stays the creation date. Delete is the shipped `DeleteConfirm`. Each write answers with the
- * shipped `MutationError` on a refusal and leaves the row as it was.
+ * the date stays the creation date, and a refused save answers in the field. Done, Reopen and Delete belong to
+ * the panel: the press hands the note up and the panel draws the move at once. Delete is the shipped
+ * `DeleteConfirm`, floating from the × (desktop) or the ⋯ (phone) like the game log's.
  */
 export function NoteRow({
-  note, deckId, deckCards, onAnnounce, onResult, enqueue,
+  note, deckId, deckCards, onAnnounce, onResult, enqueue, onToggle, onDelete, refusal = null,
 }: {
   note: NoteView;
   deckId: string;
@@ -37,6 +38,12 @@ export function NoteRow({
   onResult: (result: NotesResult) => void;
   /** The panel's write queue: one write at a time, so each answer follows the write before it. */
   enqueue: <T,>(fn: () => Promise<T>) => Promise<T>;
+  /** Mark done or Reopen: the panel draws the move at the press and owns its refusal. */
+  onToggle: (note: NoteView) => void;
+  /** Delete, once the confirm says so: the row leaves at the press. */
+  onDelete: (note: NoteView) => void;
+  /** A refused Mark done, Reopen or Delete with the row back in place: the line under it (error-placement W3). */
+  refusal?: string | null;
 }) {
   const done = note.doneAt !== null;
   const [editing, setEditing] = useState(false);
@@ -51,16 +58,19 @@ export function NoteRow({
   const typed = useRef("");
   // Which opening of the editor a save belongs to: Cancel then Edit again while a save is out starts a new one, and the old answer leaves it alone.
   const session = useRef(0);
-  const confirmPane = useRef<HTMLDivElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const desktop = useIsDesktop();
-  // The confirm opens under the row, which on a phone can be behind the fixed tab bar and the sticky add
-  // bar. Bring it fully into view, clear of both (the bottom margin is their height plus a little air).
+  // The confirm is the app's floating delete pane at both widths, as the deck's and a logged game's are: hung
+  // from the × (desktop) or the ⋯ (phone), held to the room on its side, so no bar covers it.
+  const { at, place, triggerRef, panelRef } = useAnchoredPanel({ open: confirming, width: DELETE_CONFIRM_WIDTH });
+  const setTrigger = (wide: boolean) => (el: HTMLButtonElement | null) => {
+    (wide ? deleteButton : moreButton).current = el;
+    if (wide === desktop) (triggerRef as { current: HTMLButtonElement | null }).current = el;
+  };
   useEffect(() => {
-    if (confirming) reveal(confirmPane.current, "nearest");
-    else if (restoreFocus.current) {
+    if (!confirming && restoreFocus.current) {
       // Keep went away with its subtree while it held focus: hand it back to what opened the confirm. On a
       // phone the menu item that opened it is gone too, so the More button stands in.
       restoreFocus.current = false;
@@ -84,12 +94,6 @@ export function NoteRow({
       setBusy(false);
     }
   };
-
-  const toggleDone = () =>
-    run(
-      () => setNoteDone(deckId, note.id, !done),
-      () => onAnnounce(done ? deckNotesCopy.announce.reopened : deckNotesCopy.announce.done),
-    );
 
   const startEdit = () => {
     const f = toField(note.body);
@@ -143,15 +147,14 @@ export function NoteRow({
   }
 
   return (
-    <li className={`relative list-none rounded-[8px] border border-solid px-[10px] py-[9px] md:px-[12px] ${done ? "border-[color:var(--border)]" : "border-[color:var(--border-strong)]"}`}>
+    <li data-note-id={note.id} className={`relative list-none rounded-[8px] border border-solid px-[10px] py-[9px] md:px-[12px] ${done ? "border-[color:var(--border)]" : "border-[color:var(--border-strong)]"}`}>
       <div className="flex items-start gap-[10px]">
         <button
           type="button"
           role="checkbox"
           aria-checked={done}
           aria-label={deckNotesCopy.row.doneAria(plain)}
-          disabled={busy}
-          onClick={toggleDone}
+          onClick={() => onToggle(note)}
           className="mt-[1px] flex h-[22px] w-[22px] flex-none cursor-pointer items-center justify-center rounded-[5px] border border-solid border-[color:var(--border-strong)] bg-transparent p-0 text-[12px] md:h-[18px] md:w-[18px] data-[on=true]:bg-[color:var(--elevated)] data-[on=true]:text-[color:var(--fg-muted)]"
           data-on={done}
         >
@@ -170,10 +173,10 @@ export function NoteRow({
         </span>
         <span className="hidden flex-none gap-[2px] md:flex">
           <button type="button" aria-label={deckNotesCopy.row.edit} onClick={startEdit} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[14px] text-[color:var(--fg-locked)]">{"✎"}</button>
-          <button ref={deleteButton} type="button" aria-label={deckNotesCopy.row.delete} onClick={() => { setConfirming(true); setError(null); }} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[16px] text-[color:var(--fg-locked)]">{"×"}</button>
+          <button ref={setTrigger(true)} type="button" aria-label={deckNotesCopy.row.delete} onClick={() => { if (!confirming) place(); setConfirming(true); }} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[16px] text-[color:var(--fg-locked)]">{"×"}</button>
         </span>
         <button
-          ref={moreButton}
+          ref={setTrigger(false)}
           type="button"
           aria-label={deckNotesCopy.row.more}
           aria-expanded={menu}
@@ -188,25 +191,29 @@ export function NoteRow({
         // sticky add bar, out of reach, and pushes nothing. Two 44px actions, phone only.
         <div className="mt-[6px] flex gap-[8px] md:hidden">
           <button type="button" onClick={startEdit} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuEdit}</button>
-          <button type="button" onClick={() => { setMenu(false); setConfirming(true); setError(null); }} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuDelete}</button>
+          <button type="button" onClick={() => { setMenu(false); place(); setConfirming(true); }} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuDelete}</button>
         </div>
       )}
       {confirming && (
-        <div ref={confirmPane} className="mt-[8px] scroll-mb-[calc(var(--tabbar-h)+84px)] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] md:scroll-mb-[72px]">
+        <div
+          ref={panelRef}
+          onKeyDown={(e) => { if (e.key === "Escape") { restoreFocus.current = true; setConfirming(false); } }}
+          style={{ width: DELETE_CONFIRM_WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
+          className={`absolute right-0 top-full z-30 mt-[6px] flex flex-col sm:mt-[4px] ${ANCHORED_PANEL_CLASS}`}
+        >
           <DeleteConfirm
             heading={deckNotesCopy.confirm.heading}
             body={deckNotesCopy.confirm.body}
             cancelLabel={deckNotesCopy.confirm.no}
             confirmLabel={deckNotesCopy.confirm.yes}
-            pendingLabel={deckNotesCopy.confirm.deleting}
-            pending={busy}
-            error={error}
-            onCancel={() => { restoreFocus.current = true; setConfirming(false); setError(null); }}
-            onConfirm={() => run(() => deleteNote(deckId, note.id), () => { setConfirming(false); onAnnounce(deckNotesCopy.announce.deleted); })}
+            pending={false}
+            error={null}
+            onCancel={() => { restoreFocus.current = true; setConfirming(false); }}
+            onConfirm={() => { setConfirming(false); onDelete(note); }}
           />
         </div>
       )}
-      {error && !confirming && <MutationError message={error} />}
+      {(refusal ?? error) && !confirming && <MutationError message={(refusal ?? error)!} />}
     </li>
   );
 }

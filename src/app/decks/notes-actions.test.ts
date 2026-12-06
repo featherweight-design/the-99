@@ -19,6 +19,7 @@ const stub = vi.hoisted(() => ({
   readThrows: false,
   view: { open: [], done: [], readAt: 42 },
   found: true,
+  writeThrows: false,
   hits: [] as NoteCardHit[],
   searchThrows: false,
 }));
@@ -40,8 +41,16 @@ vi.mock("../../lib/decks/notes-store", () => ({
   },
   insertNote: async (...args: unknown[]) => (stub.calls.push({ fn: "insertNote", args }), stub.insert),
   updateNoteBody: async (...args: unknown[]) => (stub.calls.push({ fn: "updateNoteBody", args }), stub.found),
-  setNoteDone: async (...args: unknown[]) => (stub.calls.push({ fn: "setNoteDone", args }), stub.found),
-  removeNote: async (...args: unknown[]) => (stub.calls.push({ fn: "removeNote", args }), stub.found),
+  setNoteDone: async (...args: unknown[]) => {
+    stub.calls.push({ fn: "setNoteDone", args });
+    if (stub.writeThrows) throw new Error("db down");
+    return stub.found;
+  },
+  removeNote: async (...args: unknown[]) => {
+    stub.calls.push({ fn: "removeNote", args });
+    if (stub.writeThrows) throw new Error("db down");
+    return stub.found;
+  },
   searchNoteCards: async (...args: unknown[]) => {
     stub.calls.push({ fn: "searchNoteCards", args });
     if (stub.searchThrows) throw new Error("db down");
@@ -60,6 +69,7 @@ beforeEach(() => {
   stub.found = true;
   stub.namesThrow = false;
   stub.readThrows = false;
+  stub.writeThrows = false;
   stub.hits = [];
   stub.searchThrows = false;
 });
@@ -128,16 +138,29 @@ describe("the other writes", () => {
     expect(stub.paths).toHaveLength(16);
   });
 
-  it("refuses a note that is not the player's, and revalidates nothing", async () => {
+  it("refuses an edit of a note that is not the player's, and revalidates nothing", async () => {
     stub.found = false;
     expect((await editNote(DECK, NOTE, "x")).ok).toBe(false);
-    expect((await setNoteDone(DECK, NOTE, true)).ok).toBe(false);
-    expect((await deleteNote(DECK, NOTE)).ok).toBe(false);
     expect(stub.paths).toEqual([]);
   });
 
-  it("keeps the done and reopen refusals distinct", async () => {
+  it("answers a done, reopen or delete of a note already gone with the fresh list, never a refusal", async () => {
+    // The row was deleted elsewhere: a refusal would roll the panel back to a row that is not there.
     stub.found = false;
+    for (const r of [await setNoteDone(DECK, NOTE, true), await setNoteDone(DECK, NOTE, false), await deleteNote(DECK, NOTE)]) {
+      expect(r).toEqual({ ok: true, notes: stub.view });
+    }
+  });
+
+  it("refuses a done, reopen or delete the store throws on", async () => {
+    stub.writeThrows = true;
+    expect((await setNoteDone(DECK, NOTE, true)).ok).toBe(false);
+    expect((await setNoteDone(DECK, NOTE, false)).ok).toBe(false);
+    expect((await deleteNote(DECK, NOTE)).ok).toBe(false);
+  });
+
+  it("keeps the done and reopen refusals distinct", async () => {
+    stub.writeThrows = true;
     const done = (await setNoteDone(DECK, NOTE, true)) as { message: string };
     const reopen = (await setNoteDone(DECK, NOTE, false)) as { message: string };
     expect(done.message).not.toBe(reopen.message);
