@@ -1,0 +1,58 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T21:30:00Z"
+ },
+ "title": "Pending states for slow presses",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 1500,
+   "title": "The pattern and the error rule"
+  },
+  "Ask.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 2000,
+   "h": 2500,
+   "title": "A \u00b7 Ask for a spare"
+  },
+  "Offer.dc.html": {
+   "x": 4160,
+   "y": 0,
+   "w": 2000,
+   "h": 2500,
+   "title": "B \u00b7 Offer a spare"
+  },
+  "Notes.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 2000,
+   "h": 3800,
+   "title": "C and D \u00b7 Add and Edit a note"
+  },
+  "IGotIt.dc.html": {
+   "x": 2080,
+   "y": 2620,
+   "w": 2350,
+   "h": 3800,
+   "title": "E \u00b7 I got it"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Ask.dc.html",
+  "Offer.dc.html",
+  "Notes.dc.html",
+  "IGotIt.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

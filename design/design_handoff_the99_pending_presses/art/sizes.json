@@ -1,0 +1,198 @@
+{
+ "pp-edit-open-1300": [
+  1000,
+  860
+ ],
+ "pp-edit-open-390": [
+  390,
+  844
+ ],
+ "pp-edit-press-1300": [
+  1000,
+  860
+ ],
+ "pp-edit-press-390": [
+  390,
+  844
+ ],
+ "pp-gi-confirm-1300": [
+  880,
+  860
+ ],
+ "pp-gi-confirm-390": [
+  390,
+  844
+ ],
+ "pp-note-press-1300": [
+  1000,
+  860
+ ],
+ "pp-note-press-390": [
+  390,
+  844
+ ],
+ "pp-note-typed-1300": [
+  1000,
+  860
+ ],
+ "pp-note-typed-390": [
+  390,
+  844
+ ],
+ "pp2-ask-press-1300": [
+  620,
+  660
+ ],
+ "pp2-ask-press-390": [
+  390,
+  844
+ ],
+ "pp2-ask-refused-1300": [
+  620,
+  660
+ ],
+ "pp2-ask-refused-390": [
+  390,
+  844
+ ],
+ "pp2-ask-rest-1300": [
+  620,
+  660
+ ],
+ "pp2-ask-rest-390": [
+  390,
+  844
+ ],
+ "pp2-gi-claimed-1300": [
+  880,
+  860
+ ],
+ "pp2-gi-claimed-390": [
+  390,
+  844
+ ],
+ "pp2-gi-press-1300": [
+  880,
+  860
+ ],
+ "pp2-gi-press-390": [
+  390,
+  844
+ ],
+ "pp2-gi-refused-1300": [
+  880,
+  860
+ ],
+ "pp2-gi-refused-390": [
+  390,
+  844
+ ],
+ "pp3-edit-refused-1300": [
+  1000,
+  860
+ ],
+ "pp3-edit-refused-390": [
+  390,
+  844
+ ],
+ "pp3-gi-stale-1300": [
+  880,
+  860
+ ],
+ "pp3-gi-stale-390": [
+  390,
+  844
+ ],
+ "pp3-note-refused-1300": [
+  1000,
+  860
+ ],
+ "pp3-note-refused-390": [
+  390,
+  844
+ ],
+ "pp3-offer-press-1300": [
+  620,
+  660
+ ],
+ "pp3-offer-press-390": [
+  390,
+  844
+ ],
+ "pp3-offer-refused-1300": [
+  620,
+  660
+ ],
+ "pp3-offer-refused-390": [
+  390,
+  844
+ ],
+ "pp3-offer-rest-1300": [
+  620,
+  660
+ ],
+ "pp3-offer-rest-390": [
+  390,
+  844
+ ],
+ "pp4-ask-wait-1300": [
+  620,
+  660
+ ],
+ "pp4-ask-wait-390": [
+  390,
+  844
+ ],
+ "pp4-ask-zoom": [
+  240,
+  140
+ ],
+ "pp4-edit-wait-1300": [
+  1000,
+  860
+ ],
+ "pp4-edit-wait-390": [
+  390,
+  844
+ ],
+ "pp4-edit-zoom": [
+  440,
+  160
+ ],
+ "pp4-gi-wait-1300": [
+  880,
+  860
+ ],
+ "pp4-gi-wait-390": [
+  390,
+  844
+ ],
+ "pp4-gi-zoom": [
+  400,
+  168
+ ],
+ "pp4-note-wait-1300": [
+  1000,
+  860
+ ],
+ "pp4-note-wait-390": [
+  390,
+  844
+ ],
+ "pp4-note-zoom": [
+  320,
+  140
+ ],
+ "pp4-offer-wait-1300": [
+  620,
+  660
+ ],
+ "pp4-offer-wait-390": [
+  390,
+  844
+ ],
+ "pp4-offer-zoom": [
+  240,
+  160
+ ]
+}

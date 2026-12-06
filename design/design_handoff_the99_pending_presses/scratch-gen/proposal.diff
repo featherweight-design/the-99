@@ -1,0 +1,374 @@
+diff --git a/src/components/decks/got-it-confirm.tsx b/src/components/decks/got-it-confirm.tsx
+index 6d732aa..84e368b 100644
+--- a/src/components/decks/got-it-confirm.tsx
++++ b/src/components/decks/got-it-confirm.tsx
+@@ -26,6 +26,7 @@ import { PrintingRegion } from "../cards/printing-region";
+ import type { GotItWritten } from "./got-it-receipt";
+ import { ArtLayer } from "../ui/art-layer";
+ import { SteadyLabel } from "../ui/steady-label";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+ 
+ const c = gotItCopy.confirm;
+ const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
+@@ -144,7 +145,7 @@ export function GotItConfirmForm<F>({
+   // change to what would be written is a new decision.
+   const pressId = useRef<string | null>(null);
+ 
+-  useDialogA11y(dialogRef, onClose, { closeOnEscape: !pending, returnFocusRef });
++  useDialogA11y(dialogRef, onClose, { closeOnEscape: true, returnFocusRef });
+   const inertRef = useInertWhileOpen(true);
+ 
+   useEffect(() => {
+@@ -271,7 +272,7 @@ export function GotItConfirmForm<F>({
+       ref={inertRef}
+       className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_70%,transparent)] md:items-center md:bg-[color-mix(in_oklab,var(--bg)_74%,transparent)]"
+       role="presentation"
+-      onClick={() => { if (!pending) onClose(); }}
++      onClick={onClose}
+     >
+       <div
+         ref={dialogRef}
+@@ -305,19 +306,7 @@ export function GotItConfirmForm<F>({
+         <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain p-[6px]">
+           {typeof children === "function" ? children(form) : children}
+ 
+-          {notice === "stale" || notice === "staleRemoved" ? (
+-            <div ref={bannerRef} role="status" tabIndex={-1} className={BANNER}>
+-              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
+-              <span>
+-                <b className="font-semibold text-[color:var(--fg)]">{c.staleTitle}</b>{" "}
+-                {notice === "staleRemoved"
+-                  ? null
+-                  : need > 0 ? (staleLine?.owed ?? c.staleBody)(need) : staleLine?.done ?? c.staleBodyDone}
+-              </span>
+-            </div>
+-          ) : null}
+-
+-          <div className="flex flex-col gap-[18px]" style={{ opacity: pending ? 0.6 : 1 }}>
++          <div className="flex flex-col gap-[18px]">
+             <div className="flex flex-col gap-[10px]">
+               <div className="flex items-baseline justify-between gap-[10px]">
+                 <span className={MONO_LABEL}>{c.printing}</span>
+@@ -430,6 +419,18 @@ export function GotItConfirmForm<F>({
+             </div>
+           </div>
+ 
++          {/* Error placement W1: a form's answer is one banner, right above its buttons, whichever it says. */}
++          {notice === "stale" || notice === "staleRemoved" ? (
++            <div ref={bannerRef} role="status" tabIndex={-1} className={BANNER}>
++              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
++              <span>
++                <b className="font-semibold text-[color:var(--fg)]">{c.staleTitle}</b>{" "}
++                {notice === "staleRemoved"
++                  ? null
++                  : need > 0 ? (staleLine?.owed ?? c.staleBody)(need) : staleLine?.done ?? c.staleBodyDone}
++              </span>
++            </div>
++          ) : null}
+           {notice === "failed" || loadFailed ? (
+             <div role="alert" className={BANNER}>
+               <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
+@@ -443,8 +444,8 @@ export function GotItConfirmForm<F>({
+         <div className="mt-[2px] flex flex-none gap-[10px] md:mt-0 md:justify-end md:border-0 md:border-t md:border-solid md:border-[color:var(--border)] md:pt-[16px]">
+           <button
+             type="button"
++            // Waits: Cancel stays live. Closed before the answer, the answer is the deck's toast (error placement W4).
+             onClick={onClose}
+-            disabled={pending}
+             className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[14px] text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-locked)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px] md:px-[18px]"
+           >
+             {c.cancel}
+@@ -456,13 +457,14 @@ export function GotItConfirmForm<F>({
+             // aria-disabled, not native: the button keeps its focus (and is announced) while a
+             // press does nothing; `submit` refuses without a printing and while pending.
+             aria-disabled={!ready || pending || undefined}
+-            className={`inline-flex h-[46px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] text-[14px] font-semibold md:h-[40px] md:flex-none md:rounded-[8px] md:px-[20px] ${
++            className={`${BUSY_HOST} inline-flex h-[46px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] text-[14px] font-semibold md:h-[40px] md:flex-none md:rounded-[8px] md:px-[20px] ${
+               ready
+-                ? `bg-[color:var(--accent)] text-[color:var(--bg)] ${pending ? "cursor-wait opacity-70" : "cursor-pointer"}`
++                ? `bg-[color:var(--accent)] text-[color:var(--bg)] cursor-pointer`
+                 : "cursor-default bg-[color:var(--elevated)] text-[color:var(--fg-locked)]"
+             }`}
+           >
+-            <SteadyLabel hold={[c.adding, c.add(qty), c.choosePrinting]}>{pending ? c.adding : ready ? c.add(qty) : c.choosePrinting}</SteadyLabel>
++            <SteadyLabel hold={[c.add(qty), c.choosePrinting]}>{ready ? c.add(qty) : c.choosePrinting}</SteadyLabel>
++            <BusyEdge busy={pending} />
+           </button>
+         </div>
+       </div>
+diff --git a/src/components/decks/notes/note-field.tsx b/src/components/decks/notes/note-field.tsx
+index e3a34d7..853ebc9 100644
+--- a/src/components/decks/notes/note-field.tsx
++++ b/src/components/decks/notes/note-field.tsx
+@@ -7,15 +7,15 @@ import type { Picked } from "../../../lib/decks/notes-field";
+ import { TaggedBox } from "../../cards/tagged-box";
+ import { CardTagList, useCardTagPicker, type DeckCardOption } from "../../cards/card-tag-picker";
+ import { PRIMARY } from "../../ui/button";
++import { BUSY_HOST, BusyEdge } from "../../ui/pending-mark";
+ import { InfoTip } from "../../ui/info-tip";
+ import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
+-import { SteadyLabel } from "../../ui/steady-label";
+ 
+ export type { DeckCardOption };
+ 
+ /** The shared one-line field: the add input and the edit input. It owns the `[[` picker and the ⓘ; the key, its words and the counter are the TaggedBox foot. */
+ export function NoteField({
+-  value, picked, deckCards, pending, submitLabel, pendingLabel, placeholder, ariaLabel, autoFocus = false,
++  value, picked, deckCards, pending, submitLabel, placeholder, ariaLabel, autoFocus = false,
+   onChange, onSubmit, onCancel, cancelLabel, hint, error, disabledSubmit = false,
+ }: {
+   value: string;
+@@ -89,7 +89,7 @@ export function NoteField({
+               rows={1}
+               value={value}
+               autoFocus={autoFocus}
+-              disabled={pending}
++              // Waits: the words stay editable while the answer is out; the field clears on the answer only if unchanged.
+               placeholder={placeholder}
+               aria-label={ariaLabel}
+               aria-describedby={`${infoId} ${counterId}`}
+@@ -116,6 +116,8 @@ export function NoteField({
+           {/* Floats over the page (a portal, fixed, the picker's own z-60), anchored to the frame: drawn in flow it sat
+               at z-20 under the deck page's sticky Add a card bar, also z-20 and later in the tree. */}
+           {open && <CardTagList {...picker.list} anchor={frame} />}
++          {/* W2: the line sits right under the words it is about; on a phone that puts it above the buttons. */}
++          {error && <p role="alert" className="m-0 mt-[6px] text-[11.5px] leading-[1.45]" style={{ color: "var(--warning)" }}>{error}</p>}
+         </div>
+         <div className="flex items-center justify-end gap-[8px]">
+           {onCancel && (
+@@ -125,14 +127,17 @@ export function NoteField({
+           )}
+           <button
+             type="button"
+-            disabled={!canSubmit}
++            disabled={!canSubmit && !pending}
++            aria-busy={pending || undefined}
+             // Pressing Add must not blur the field: on a phone the bars the focus hid would come back and
+             // shift the page under the finger, and the keyboard would drop for a note about to be added.
+             onMouseDown={(e) => e.preventDefault()}
+-            onClick={onSubmit}
+-            className={`h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
++            onClick={() => { if (!pending) onSubmit(); }}
++            className={`${BUSY_HOST} h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
+           >
+-            <SteadyLabel hold={[pendingLabel, submitLabel]}>{pending ? pendingLabel : submitLabel}</SteadyLabel>
++            {/* Waits: the label stays; the busy edge is the whole pending look (no Adding…/Saving…). */}
++            {submitLabel}
++            <BusyEdge busy={pending} />
+           </button>
+         </div>
+       </div>
+@@ -140,7 +145,6 @@ export function NoteField({
+           below it, and removing it on blur shrank the page under a scrolled-to-the-end reader, moved the Add
+           button between mousedown and mouseup, and lost the click. */}
+       {hint && <p className="m-0 hidden font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">{hint}</p>}
+-      {error && <p role="alert" className="m-0 text-[11.5px] leading-[1.45]" style={{ color: "var(--warning)" }}>{error}</p>}
+     </div>
+   );
+ }
+diff --git a/src/components/social/friend-spares.tsx b/src/components/social/friend-spares.tsx
+index 08dfae1..290bee0 100644
+--- a/src/components/social/friend-spares.tsx
++++ b/src/components/social/friend-spares.tsx
+@@ -22,8 +22,9 @@ import { PersonName, PersonText, compareNames, personAttrs, type PersonParts, ty
+ import { printedFaceName } from "../../lib/collection/browse";
+ import type { DeckDetailCard } from "../../lib/decks/grouping";
+ import { InfoTip } from "../ui/info-tip";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+ import { Face } from "./face";
+-import { SocialToast, type SocialToastState } from "./social-toast";
++import { MutationError } from "../decks/mutation-error";
+ import { useGotIt } from "../decks/got-it";
+ import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
+ import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
+@@ -239,9 +240,11 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+   const line = stateLine(rows, canBuy);
+   const cardName = printedFaceName(card);
+   const trade = useContext(TradePressContext);
+-  const [busy, setBusy] = useState<string | null>(null);
+-  const [toast, setToast] = useState<SocialToastState | null>(null);
+-  const seq = useRef(0);
++  // Waits (press registry): the pressed Ask draws the busy edge until the answer; every other row stays live. A second
++  // ask on the same card is sent after the first answers (one lane per card), so it never needs the first one's id.
++  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
++  // A refused ask (error placement W1: in a sheet, under the row it was pressed on): the friend whose row says why.
++  const [refused, setRefused] = useState<string | null>(null);
+   // FOCUS AFTER AN ASK. The pressed Ask gives way to the row's Requested, so the focused control leaves the document
+   // and focus would fall to <body>. It lands on that status instead (focusable, so a screen reader reads Requested),
+   // unless the reader has moved on (as `StandInsSheet` does after a take).
+@@ -259,16 +262,17 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+     row?.querySelector<HTMLElement>('[data-testid="friend-spare-status"]')?.focus();
+   });
+   async function press(s: FriendSpare, fromRequestId?: string) {
+-    if (busy) return;
+-    setBusy(s.friend.publicId);
++    if (busy.has(s.friend.publicId)) return;
++    setRefused(null);
++    setBusy((b) => new Set(b).add(s.friend.publicId));
+     const ok = await requests.ask({
+       friend: { publicId: s.friend.publicId, displayName: s.friend.displayName },
+       oracleId: card.oracleId,
+       copies: Math.max(1, card.quantity ?? 1),
+       fromRequestId,
+     });
+-    setBusy(null);
+-    if (!ok) setToast({ id: ++seq.current, text: spareCopy.request.failed });
++    setBusy((b) => { const n = new Set(b); n.delete(s.friend.publicId); return n; });
++    if (!ok) setRefused(s.friend.publicId);
+     else landOn.current = s.friend.publicId;
+   }
+   return (
+@@ -297,7 +301,8 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+           const from = trade?.from;
+           const live = from ? requests.tradesFor?.(card.oracleId).find((t) => t.friendPublicId === s.friend.publicId) ?? null : null;
+           return (
+-            <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="flex min-h-[52px] items-center gap-[12px] py-[9px]">
++            <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="py-[9px]">
++              <div className="flex min-h-[34px] items-center gap-[12px]">
+               <Face name={s.friend.displayName} commander={s.friend.commander} size={30} />
+               <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+                 <b className="truncate text-[15px] font-semibold leading-[normal] text-[color:var(--fg)]"><PersonName n={s.friend.displayName} /></b>
+@@ -336,20 +341,22 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
+                 ) : (
+                   <button type="button" data-testid="friend-spare-trade" aria-haspopup="dialog"
+                     {...personAttrs({ "aria-label": tradeCopy.sheet.pressAria(s.friend.displayName, cardName) }, `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK}`)}
+-                    disabled={busy !== null} onClick={(e) => trade.onTrade(s.friend.publicId, card.oracleId, e.currentTarget)}>
++                    onClick={(e) => trade.onTrade(s.friend.publicId, card.oracleId, e.currentTarget)}>
+                     {tradeCopy.sheet.press}
+                   </button>
+                 )
+               ) : null}
+-              {live ? null : <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
+-                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />}
++              {/* One column for the row's last thing, as wide as Ask instead: Ask, Ask instead and Requested share one centre line. */}
++              {live ? null : <span className="flex w-[100px] flex-none justify-center"><RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy.has(s.friend.publicId)} locked={false}
++                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} /></span>}
++              </div>
++              {refused === s.friend.publicId ? <div className="pl-[42px]"><MutationError message={spareCopy.request.failed} /></div> : null}
+             </li>
+           );
+         })}
+       </ul>
+       {line ? <p data-testid="friend-spares-line" className="m-0 mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]"><PersonText text={line} /></p> : null}
+       {trade ? <p data-testid="friend-spares-how" className="m-0 mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">{tradeCopy.sheet.how}</p> : null}
+-      <SocialToast toast={toast} onDone={() => setToast(null)} />
+     </section>
+   );
+ }
+@@ -369,9 +376,10 @@ export function RowEnd({ ask, friend, card, busy, locked, onAsk, size = "sheet"
+       : ask.kind === "askAgain" ? [r.askAgain, r.askAgainAria(friend, card)]
+         : [r.askInstead, r.askInsteadAria(friend, card)];
+     return (
+-      <button type="button" data-testid="friend-spare-ask" {...personAttrs({ "aria-label": aria }, `${ASK_PRESS} ${ASK_SIZE[size]} ${ask.kind === "askInstead" ? ASK_ALT_INK : ASK_INK}`)}
++      <button type="button" data-testid="friend-spare-ask" {...personAttrs({ "aria-label": aria }, `${ASK_PRESS} ${BUSY_HOST} ${ASK_SIZE[size]} ${ask.kind === "askInstead" ? ASK_ALT_INK : ASK_INK}`)}
+         aria-busy={busy || undefined} disabled={locked} onClick={onAsk}>
+         {label}
++        <BusyEdge busy={busy} />
+       </button>
+     );
+   }
+diff --git a/src/components/social/friend-wishlist-have.tsx b/src/components/social/friend-wishlist-have.tsx
+index dc3dc99..e5f23e2 100644
+--- a/src/components/social/friend-wishlist-have.tsx
++++ b/src/components/social/friend-wishlist-have.tsx
+@@ -7,6 +7,7 @@
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import Link from "next/link";
+ import { useRef, useState } from "react";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+ import { offerSpareAction } from "../../app/friends/spare-actions";
+ import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
+ import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
+@@ -28,6 +29,7 @@ import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { ASK_ALT_INK, ASK_INK, ASK_PRESS, ASK_SIZE, OpenTradeLink, STATUS } from "./friend-spares";
+ import { tradeCopy } from "../../lib/copy/trades";
+ import type { TradeMarkLine } from "../../lib/social/trade-reads";
++import { MutationError } from "../decks/mutation-error";
+ 
+ export type HaveFilter = "all" | "spare";
+ export type HaveLine = { oracleId: string; name: string; imageUri: string | null; quantity: number };
+@@ -164,21 +166,24 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
+   const toast = useSpareToast();
+   const { busy, answer } = useSpareAnswer(toast);
+   const [offering, setOffering] = useState(false);
++  // A refused Offer says why under its row (error placement W1: in a sheet, at the press).
++  const [offerRefused, setOfferRefused] = useState(false);
+   const cell = useRef<HTMLSpanElement>(null);
+   const landed = () => requestAnimationFrame(() => cell.current?.focus());
+ 
+   async function offer() {
+     if (offering) return;
++    setOfferRefused(false);
+     setOffering(true);
+     try {
+       const r = await offerSpareAction({ friendPublicId, oracleId: line.oracleId });
+       if (r.ok) {
+         onChange({ mark: "offered", requestId: r.id, daysLeft: SPARE_REQUEST_DAYS });
+         landed();
+-      } else toast.fail();
++      } else setOfferRefused(true);
+     } catch (e) {
+       captureClientError("spares.offer", e);
+-      toast.fail();
++      setOfferRefused(true);
+     } finally {
+       setOffering(false);
+     }
+@@ -253,32 +258,37 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
+                       {tradeCopy.sheet.press}
+                     </button>
+                   )) : null}
++                  {/* The same row end as the Ask sheet: Offer and Offered sit in one 100px column, on one centre line. */}
++                  <span className="flex w-[100px] flex-none justify-center">
+                   <button
+                     type="button"
+                     data-testid="have-offer"
+-                    disabled={offering}
++                    aria-busy={offering || undefined}
+                     onClick={offer}
+                     {...personAttrs(
+                       { "aria-label": h.offerAria(friend, line.name) },
+-                      `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_INK} disabled:opacity-60`,
++                      `${ASK_PRESS} ${BUSY_HOST} ${ASK_SIZE.sheet} ${ASK_INK}`,
+                     )}
+                   >
+                     {h.offer}
++                    <BusyEdge busy={offering} />
+                   </button>
++                  </span>
+                   </>
+                 ) : have.mark === "offered" ? (
+-                  <span data-testid="have-offered" className={`${STATUS} text-[color:var(--fg-muted)]`}>
+-                    <MarkedSpareGlyph mark="requested" size={16} />
++                  <span data-testid="have-offered" className={`${STATUS} w-[100px] justify-center text-[color:var(--accent-text)]`}>
++                    <i aria-hidden="true" className="size-[7px] rounded-full bg-[color:var(--accent)]" />
+                     {h.offered}
+                   </span>
+                 ) : have.mark === "accepted" ? (
+-                  <span data-testid="have-accepted" className={`${STATUS} text-[color:var(--success)]`}>
+-                    <MarkedSpareGlyph mark="accepted" size={16} />
++                  <span data-testid="have-accepted" className={`${STATUS} w-[100px] justify-center text-[color:var(--success)]`}>
++                    <i aria-hidden="true" className="text-[12px] not-italic">✓</i>
+                     {h.accepted}
+                   </span>
+                 ) : null}
+               </span>
+             </div>
++            {offerRefused && have.mark === null ? <div className="-mt-[6px] pl-[42px]"><MutationError message={spareCopy.request.failed} /></div> : null}
+             {have.mark === "asked" ? (
+               <div className="[&>span]:md:justify-start">
+                 <AnswerPresses
+diff --git a/src/lib/copy/deck-notes.ts b/src/lib/copy/deck-notes.ts
+index e98a034..fa5782d 100644
+--- a/src/lib/copy/deck-notes.ts
++++ b/src/lib/copy/deck-notes.ts
+@@ -44,7 +44,8 @@ export const deckNotesCopy = {
+     add: "Add",
+     adding: "Adding…",
+     hintTyping: (today: string) => `Enter adds · dated ${today}`,
+-    refused: "We couldn’t save that. Your note is unchanged.",
++    /** Under the field, with the words put back in it (error placement W2). */
++    refused: "We couldn’t add that note. Try again.",
+     atCap: `This deck holds ${NOTES_PER_DECK} notes, the most it keeps. Delete one to add another.`,
+     atCapNote: "done ones count too",
+     atCapRefused: `This deck already holds ${NOTES_PER_DECK} notes.`,

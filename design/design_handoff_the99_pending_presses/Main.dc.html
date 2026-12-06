@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The pattern and the error rule</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;min-height:1500px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Pending states for slow presses (R3)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">R3 redraws these presses as Waits (#3760): the pressed button acknowledges at once, the result draws on the answer. From your notes: Offered reads like Requested; the note line sits right under its field on phones; I got it's two banners share one place, right above the buttons. R2: Requested sits on the same centre line as Ask instead; one rule now decides where an error shows, and every refusal here follows it; I got it answers in its own modal, as shipped in 8.14. Every frame is main's own components. The error rule below is the final ruling after an app-wide sweep, saved for engineering in docs/agents/error-placement.md (PR #3761).</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:980px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Where an error shows: the ruling (W1&#8211;W4)</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA">Tell the reader where they're looking. Take the first rule that fits.</p><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Pressed in a modal, sheet or confirm pane</b>: the error stays in it. A row's error is a line under that row; a form's is its banner above the buttons, with Try again. A docked confirm pane counts. Never a toast over an open modal, and never close a modal to show one (8.14, made general).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Something typed</b>: the words stay (or come back) in the field and the line sits right under it. A network failure goes on the form's banner with Try again, never a toast.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>On the page, judged after the rollback</b>: if the thing is back in its place (a row that was removed, folded or swapped at the press, or a chip inside a row), the line goes under that row. A press on a whole list reports under the control that was pressed.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">W4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing left on screen to hold a line</b> (gone for good, a lone chip or tile, a menu that closed, a navigation, a copy, a background read, a modal already closed): the page's toast, and it names the thing. Deck pages use the deck toast stack; other pages, the shared toast.</p>
+</div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>One look.</b> Every line is the shipped MutationError (warning ink); every form-level failure is the confirm banner; the danger red is kept for destructive presses. Receipts follow the same rules. A hook returns the refusal and the surface places it. The sweep found about 40 toasts that should be lines (mostly Friends and Settings rows) and 12 off-style lines; they're listed for engineering and fixed in the next PR that touches each one.</p>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Applied here</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Ask, in the Friends with a spare sheet: <b>W1</b>, a line under the friend's row. Was a toast.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Offer, in the You have this sheet: <b>W1</b>, a line under the row. Was a toast.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">C</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Add a note: <b>W2</b>. The words never left the field; the line sits right under it.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">D</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Edit a note: <b>W2</b>. The field is still open with the reader's words; the shipped line sits right under it.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">E</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">I got it: <b>W1</b>. The modal turns into its answer when it lands. A failure leaves the form as it was, with the shipped banner right above the buttons. Closed with Done before the answer: <b>W4</b>, the deck toast.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">M</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Mark done, Reopen, Delete (the other round): <b>W3</b>. The row is back in its place, so the line goes under it.</p>
+</div>
+</section></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:980px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The pending pattern: Waits (R3)</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA">These presses are Waits in the press registry (#3760): the result needs the server (an id, a receipt), so only the result waits. The press itself answers within one frame.</p><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>At the press</b>: the pressed button draws the busy edge, the app&#8217;s one loader for a waiting control (Hugh, 2026-11-30). Its label stays; nothing else on the surface changes.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Still live</b>: nothing dims and nothing else disables. Typed words stay editable, Cancel stays live, other rows stay pressable. A second press of the waiting button does nothing (aria-busy).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The answer</b>: the finished state draws (Requested, Offered, the new note, the saved words, the receipt), and focus moves to it.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Refused</b>: the edge stops, nothing has moved, and the error shows where the ruling puts it.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Never</b>: Sending&#8230; / Adding&#8230; / Saving&#8230; label swaps, opacity, disabled look, a spinner, a temporary row.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy, and questions</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>One line changes.</b> <code>deckNotesCopy.add.refused</code>: &#8220;We couldn&#8217;t add that note. Try again.&#8221; The pending labels (<code>add.adding</code>, <code>edit.saving</code>, I got it&#8217;s <code>adding</code>) are no longer drawn.</p><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">On an outlined button (Ask, Offer) the busy edge sits on the border&#8217;s own ink, so it reads quieter than on a filled one (Add, Save, Add 1 copy). Drawn as shipped; say if you want it louder.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">I got it closed before its answer: the answer is the deck toast (W4), as shipped for a failed Undo.</p>
+</div>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,492 @@
+[
+ {
+  "id": "ask-rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "ask-rest"
+  }
+ },
+ {
+  "id": "ask-rest-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "ask-rest"
+  }
+ },
+ {
+  "id": "ask-press-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "ask-press"
+  }
+ },
+ {
+  "id": "ask-press-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "ask-press"
+  }
+ },
+ {
+  "id": "ask-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "ask-refused"
+  }
+ },
+ {
+  "id": "ask-refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "ask-refused"
+  }
+ },
+ {
+  "id": "offer-rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "offer-rest"
+  }
+ },
+ {
+  "id": "offer-rest-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "offer-rest"
+  }
+ },
+ {
+  "id": "offer-press-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "offer-press"
+  }
+ },
+ {
+  "id": "offer-press-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "offer-press"
+  }
+ },
+ {
+  "id": "offer-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "offer-refused"
+  }
+ },
+ {
+  "id": "offer-refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "offer-refused"
+  }
+ },
+ {
+  "id": "gi-rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-rest"
+  }
+ },
+ {
+  "id": "gi-rest-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-rest"
+  }
+ },
+ {
+  "id": "gi-confirm-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-rest"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]"
+  ]
+ },
+ {
+  "id": "gi-confirm-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-rest"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]"
+  ]
+ },
+ {
+  "id": "gi-press-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-press"
+  }
+ },
+ {
+  "id": "gi-press-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-press"
+  }
+ },
+ {
+  "id": "gi-claimed-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-claimed"
+  }
+ },
+ {
+  "id": "gi-claimed-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-claimed"
+  }
+ },
+ {
+  "id": "gi-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-refused"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ]
+ },
+ {
+  "id": "gi-refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-refused"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ]
+ },
+ {
+  "id": "gi-stale-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-stale"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ]
+ },
+ {
+  "id": "gi-stale-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-stale"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ]
+ },
+ {
+  "id": "note-typed-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "note-typed"
+  },
+  "fill": [
+   [
+    "textarea",
+    "Try it without the second board wipe"
+   ]
+  ]
+ },
+ {
+  "id": "note-press-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "note-press"
+  }
+ },
+ {
+  "id": "note-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "note-refused"
+  }
+ },
+ {
+  "id": "edit-open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "edit-open"
+  },
+  "click": [
+   "button[aria-label=\"More for this note\"]",
+   "li button:has-text(\"Edit\")"
+  ],
+  "type": [
+   [
+    "textarea",
+    ", or Fervor",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "edit-press-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "edit-press"
+  }
+ },
+ {
+  "id": "edit-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "edit-refused"
+  }
+ },
+ {
+  "id": "note-typed-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "note-typed"
+  },
+  "fill": [
+   [
+    "textarea",
+    "Try it without the second board wipe"
+   ]
+  ]
+ },
+ {
+  "id": "note-press-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "note-press"
+  }
+ },
+ {
+  "id": "note-refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "note-refused"
+  }
+ },
+ {
+  "id": "edit-open-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "edit-open"
+  },
+  "click": [
+   "button[aria-label=\"Edit this note\"]"
+  ],
+  "type": [
+   [
+    "textarea",
+    ", or Fervor",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "edit-press-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "edit-press"
+  }
+ },
+ {
+  "id": "edit-refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "edit-refused"
+  }
+ },
+ {
+  "id": "ask-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "ask-wait"
+  },
+  "click": [
+   "[data-testid=\"friend-spare-ask\"]"
+  ],
+  "motion": true
+ },
+ {
+  "id": "offer-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "offer-wait"
+  },
+  "click": [
+   "[data-testid=\"have-offer\"]"
+  ],
+  "motion": true
+ },
+ {
+  "id": "note-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "note-wait"
+  },
+  "fill": [
+   [
+    "textarea",
+    "Try it without the second board wipe"
+   ]
+  ],
+  "js": "(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===\"Add\"); b.click(); })()",
+  "motion": true
+ },
+ {
+  "id": "edit-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "edit-wait"
+  },
+  "click": [
+   "button[aria-label=\"More for this note\"]",
+   "li button:has-text(\"Edit\")"
+  ],
+  "type": [
+   [
+    "textarea",
+    ", or Fervor",
+    1
+   ]
+  ],
+  "js": "(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===\"Save\"); b.click(); })()",
+  "motion": true
+ },
+ {
+  "id": "gi-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi-wait"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "motion": true
+ },
+ {
+  "id": "ask-wait-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "ask-wait"
+  },
+  "click": [
+   "[data-testid=\"friend-spare-ask\"]"
+  ],
+  "motion": true
+ },
+ {
+  "id": "offer-wait-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "offer-wait"
+  },
+  "click": [
+   "[data-testid=\"have-offer\"]"
+  ],
+  "motion": true
+ },
+ {
+  "id": "note-wait-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "note-wait"
+  },
+  "fill": [
+   [
+    "textarea",
+    "Try it without the second board wipe"
+   ]
+  ],
+  "js": "(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===\"Add\"); b.click(); })()",
+  "motion": true
+ },
+ {
+  "id": "edit-wait-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "edit-wait"
+  },
+  "click": [
+   "button[aria-label=\"Edit this note\"]"
+  ],
+  "type": [
+   [
+    "textarea",
+    ", or Fervor",
+    1
+   ]
+  ],
+  "js": "(() => { const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===\"Save\"); b.click(); })()",
+  "motion": true
+ },
+ {
+  "id": "gi-wait-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi-wait"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "motion": true
+ }
+]
