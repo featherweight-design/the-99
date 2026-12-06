@@ -62,7 +62,7 @@ describe("Edit copies, over the page", () => {
 });
 
 describe("Edit copies, the foil split (edit-finish S1)", () => {
-  it("asks how many on the line of three, keeps the toggle on a line of one, and a lit chip still turns the line off", async () => {
+  it("asks how many on the line of three and keeps the toggle on a line of one and on a lit chip", async () => {
     await mount();
     expect(screen.getAllByRole("button", { name: "Foil: How many are foil?" }).length).toBe(1);
     expect(screen.getAllByRole("button", { name: "Foil" }).length).toBe(2);
