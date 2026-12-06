@@ -116,7 +116,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   const toast = useSpareToast();
   const [busy, setBusy] = useState<string | null>(null);
   // A press that succeeded holds every press locked until the redraw it caused arrives (new `rows`), so a second press
-  // cannot resend what the first already did (an Ask again the open ask now refuses, a ✕ on a row already gone).
+  // cannot resend what the first already did (a ✕ on a row already gone).
   // Released during render, not in an effect, so the redraw never paints one frame of unlocked stale rows.
   const [held, setHeld] = useState<{ rows: readonly YourRequest[]; done: boolean } | null>(null);
   if (held?.done && held.rows !== rows) {
@@ -157,7 +157,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   if (rows.length === 0) return toast.node;
 
   async function close(a: YourRequest, index: number, from: Element) {
-    if (busy) return;
+    if (busy || asking.has(a.id)) return;
     setBusy(a.id);
     setHeld({ rows, done: false });
     const ok = await closeSpareAction(a.id).then((o) => o.ok, () => false);
@@ -248,7 +248,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
                   "absolute right-[4px] top-[6px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] disabled:cursor-default",
                 )}
                 aria-busy={busy === a.id || undefined}
-                disabled={busy !== null}
+                disabled={busy !== null || asking.has(a.id)}
                 onClick={(e) => void close(a, index, e.currentTarget)}
               >
                 <span aria-hidden>✕</span>

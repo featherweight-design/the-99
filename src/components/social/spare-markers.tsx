@@ -273,6 +273,7 @@ export function FriendSparesProvider({
     async (queued: AskPress): Promise<boolean> => {
       // Sent after the card's earlier ask answered, so the ask it withdraws is the one open NOW, not the one the row drew
       // when it was pressed. A press for the friend who holds the open ask has nothing left to send.
+      if (!mounted.current) return false;
       const open = asksNow.current.find((a) => a.oracleId === queued.oracleId && isOpenAsk(a));
       if (open?.holder.publicId === queued.friend.publicId) return true;
       const press: AskPress = { ...queued, fromRequestId: open?.id };
@@ -288,7 +289,11 @@ export function FriendSparesProvider({
       presses.current.set(press.oracleId, (presses.current.get(press.oracleId) ?? 0) + 1);
       const now = new Date();
       moveAsks((prev) => [...afterAsk(prev.filter((a) => a.oracleId === press.oracleId), press, out.id, now), ...prev.filter((a) => a.oracleId !== press.oracleId)]);
-      onAsk?.(press);
+      try {
+        onAsk?.(press);
+      } catch (e) {
+        captureClientError("spares.ask", e);
+      }
       return true;
     },
     [deckId, standalone, onAsk, moveAsks],
@@ -300,6 +305,7 @@ export function FriendSparesProvider({
     (press: AskPress): Promise<boolean> => {
       const lane = lanes.current;
       const next: Promise<boolean> = (lane.get(press.oracleId) ?? Promise.resolve(true))
+        .catch(() => true)
         .then(() => send(press))
         .finally(() => {
           if (lane.get(press.oracleId) === next) lane.delete(press.oracleId);
