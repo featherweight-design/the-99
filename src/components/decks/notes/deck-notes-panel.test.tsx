@@ -641,6 +641,17 @@ describe("Instant presses: done, reopen and delete draw at the press", () => {
     h.release({ ok: true, notes: null });
   });
 
+  it("sends nothing for a second press after the answer landed but inside the beat", async () => {
+    stub.setNoteDone.mockResolvedValue({ ok: true, notes: view([], [doneNote("a", "water")]) });
+    mount(view([note("a", "water")]));
+    const box = screen.getByRole("checkbox", { name: "Done: water" });
+    click(box);
+    await waitFor(() => expect(stub.setNoteDone).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    click(box);
+    expect(stub.setNoteDone).toHaveBeenCalledTimes(1);
+  });
+
   it("draws Reopen at the press: the row is back in the open list at once", () => {
     const h = held();
     stub.setNoteDone.mockReturnValueOnce(h.p);

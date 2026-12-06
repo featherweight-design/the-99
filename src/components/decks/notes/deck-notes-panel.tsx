@@ -141,11 +141,15 @@ export function DeckNotesPanel({
     flying.current.add(note.id);
     const at = Date.now();
     const toDone = to === "done";
+    // The press stays claimed until the answer is in and, for Mark done, the beat is over too.
+    let waiting = toDone ? 2 : 1;
+    const release = () => { if (--waiting === 0) flying.current.delete(note.id); };
     setAnticipated((m) => new Map(m).set(note.id, { to, at, beat: toDone, ok: false }));
     if (toDone) {
       setTimeout(() => {
         // The answer may have landed during the beat: then the row moves now. Otherwise it moves and waits for the answer.
         settle(note.id, at, (p) => (p.ok ? null : { ...p, beat: false }));
+        release();
       }, DONE_BEAT_MS);
     }
     planFocus(note.id);
@@ -158,7 +162,8 @@ export function DeckNotesPanel({
       setAnnounce(message);
       settle(note.id, at, () => null);
       const v = view.current;
-      const wasDone = note.doneAt !== null;
+      // Where the row sits is the server's list, not the drawn copy the press was made on.
+      const wasDone = v.notes.done.some((n) => n.id === note.id);
       const i = (wasDone ? v.notes.done : v.notes.open).findIndex((n) => n.id === note.id);
       const onScreen = i >= 0 && (!wasDone || v.doneOpen) && (i < NOTES_SHOWN || (wasDone ? v.showAllDone : v.showAllOpen));
       if (onScreen) setRowRefusal({ id: note.id, message });
@@ -168,11 +173,15 @@ export function DeckNotesPanel({
       // silent-catch: expected: refusal: a thrown write is shown as this press's refusal, the row back where it was.
       return { ok: false, message: fallback };
     })).then((r) => {
-      flying.current.delete(note.id);
       adopt(r);
-      if (!r.ok) refuse(r.message);
+      if (!r.ok) {
+        flying.current.delete(note.id);
+        refuse(r.message);
+        return;
+      }
+      release();
       // The fresh list is what draws now. A row still in its done beat keeps the beat, then moves.
-      else if (r.notes) settle(note.id, at, (p) => (p.beat ? { ...p, ok: true } : null));
+      if (r.notes) settle(note.id, at, (p) => (p.beat ? { ...p, ok: true } : null));
     });
   };
   const toggle = (note: NoteView) => {
