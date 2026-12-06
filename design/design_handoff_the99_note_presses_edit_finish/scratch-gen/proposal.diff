@@ -1,0 +1,511 @@
+diff --git a/src/components/collection/add-line.tsx b/src/components/collection/add-line.tsx
+index 50ca3cb4..7d8f19f4 100644
+--- a/src/components/collection/add-line.tsx
++++ b/src/components/collection/add-line.tsx
+@@ -64,7 +64,7 @@ export type AddLineProps = {
+   onFinish: (finish: AddLineState["finish"], count?: number) => void;
+   /**
+    * The Add cards sheet's lines (scan finish F1, F3): a foil line draws the glint, and on two or more copies the unlit
+-   * Foil chip asks how many. Edit mode leaves it off and keeps its all-or-nothing toggle.
++   * Foil chip asks how many. Edit copies turns it on too (edit-finish S1).
+    */
+   finishCounts?: boolean;
+   onQuantity: (q: number) => void;
+diff --git a/src/components/collection/edit-copies-sheet.tsx b/src/components/collection/edit-copies-sheet.tsx
+index 3845af5c..147bbc9e 100644
+--- a/src/components/collection/edit-copies-sheet.tsx
++++ b/src/components/collection/edit-copies-sheet.tsx
+@@ -425,8 +425,10 @@ export function EditCopiesSheet({
+                       }
+                       onOpenPicker={() => setPickerFor(pickerFor === l.id ? null : l.id)}
+                       onChoose={(p) => afterChoose(editChoosePrinting(lines, l.id, p))}
+-                      onFinish={(f) => {
+-                        const res = editSetFinish(lines, l.id, f);
++                      // edit-finish S1: on two or more copies the unlit Foil is the count dropdown, as in Add.
++                      finishCounts
++                      onFinish={(f, n) => {
++                        const res = editSetFinish(lines, l.id, f, n);
+                         if (res.merged) afterChoose(res);
+                         else setLines(res.lines);
+                       }}
+@@ -455,16 +457,24 @@ export function EditCopiesSheet({
+           )}
+         </div>
+ 
++        {loaded && (footNote ?? diffText) ? (
++          // edit-finish R2 (Hugh): what the save will do sits on its own band above the foot, outside the buttons' row,
++          // so the two buttons stay side by side at every width. A sentence reads from the left, the diff from the right.
++          <p
++            aria-live="polite"
++            className={`m-0 border-0 border-t border-solid border-[color:var(--border)] px-[18px] py-[9px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:px-[22px] ${footNote ? "text-left" : "text-right font-mono"}`}
++          >
++            {footNote ?? diffText}
++          </p>
++        ) : null}
+         {loaded ? (
+-          // A note (the last-copy line, the choose-printing line) is a sentence, so it takes a row of its own at
+-          // both widths: between the two buttons on a no-wrap desktop row it was squeezed to a narrow column.
+-          <div className={`${SHEET_FOOT_CLASS}${footNote ? " md:flex-wrap!" : ""}`}>
++          <div className={`${SHEET_FOOT_CLASS} flex-nowrap!`}>
+             {removing ? (
+               <button
+                 type="button"
+                 disabled={saving}
+                 onClick={() => setRemoving(false)}
+-                className={`order-2 min-h-[44px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:order-1 md:min-h-[38px] ${GHOST}`}
++                className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
+               >
+                 {r.keep(sum.held)}
+               </button>
+@@ -473,26 +483,16 @@ export function EditCopiesSheet({
+                 type="button"
+                 disabled={saving || choosing !== null}
+                 onClick={() => { setRemoving(true); setNotice(null); }}
+-                className={`order-2 min-h-[44px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:order-1 md:min-h-[38px] ${GHOST}`}
++                className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
+               >
+                 {r.action}
+               </button>
+             ) : null}
+-            <span
+-              aria-live="polite"
+-              className={`text-[12px] text-[color:var(--fg-muted)] ${
+-                footNote
+-                  ? "order-first w-full text-left leading-[1.5]"
+-                  : "order-1 w-full text-right md:order-2 md:ml-auto md:w-auto"
+-              }`}
+-            >
+-              {footNote ?? diffText}
+-            </span>
+             <button
+               type="button"
+               disabled={!canSave}
+               onClick={() => void save()}
+-              className={`order-3 ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 ${footNote ? "md:ml-auto" : "md:ml-0"} md:h-auto md:rounded-[8px] md:px-[20px] md:py-[11px] md:text-[14px] ${
++              className={`ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
+                 isRemoval
+                   ? "border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] text-[color:var(--fg)]"
+                   : PRIMARY
+diff --git a/src/components/decks/notes/deck-notes-panel.tsx b/src/components/decks/notes/deck-notes-panel.tsx
+index 861faba9..c3bc63e0 100644
+--- a/src/components/decks/notes/deck-notes-panel.tsx
++++ b/src/components/decks/notes/deck-notes-panel.tsx
+@@ -1,9 +1,10 @@
+ "use client";
+ 
+-import { useRef, useState } from "react";
+-import { addNote } from "../../../app/decks/notes-actions";
++import { useMemo, useRef, useState } from "react";
++import { addNote, deleteNote, setNoteDone } from "../../../app/decks/notes-actions";
++import { DeckRefusalToast } from "../token-refusal-toast";
+ import { deckNotesCopy, NOTES_PER_DECK, NOTES_SHOWN } from "../../../lib/copy/deck-notes";
+-import type { DeckNotesView, NotesResult } from "../../../lib/decks/notes-types";
++import type { DeckNotesView, NotesResult, NoteView } from "../../../lib/decks/notes-types";
+ import { serialize, type Picked } from "../../../lib/decks/notes-field";
+ import { NoteField, type DeckCardOption } from "./note-field";
+ import { formatNoteDate, NoteRow } from "./note-row";
+@@ -14,7 +15,11 @@ import { Chevron } from "../../ui/chevron";
+  * The Notes view of Your deck (the third `DeckPanel` value). One frame, empty or not: the Notes mark, its
+  * heading and its pitch; then the input, or the cap line at 100 notes (open and done together); the open
+  * notes newest first, six and then `Show all N`; `Done (N)`, closed by default on every visit. It reads from
+- * the page's payload, so a write's revalidation redraws it; nothing here is optimistic.
++ * the page's payload, so a write's revalidation redraws it.
++ *
++ * Mark done, Reopen and Delete are light presses (notes-optimistic N1–N6): the anticipated move is drawn at the press
++ * (`anticipated`), the action runs behind it, and a refusal takes the move back and says why where the row is then
++ * (error-placement W3: a line under it; W4: the deck toast when it is back under a closed Done). Add and Edit as shipped.
+  */
+ export function DeckNotesPanel({
+   deckId, notes: fromPage, deckCards,
+@@ -34,7 +39,14 @@ export function DeckNotesPanel({
+       setNotes((prev) => (next.readAt >= prev.readAt ? next : prev));
+     }
+   };
+-  const total = notes.open.length + notes.done.length;
++  // N1–N6: the move each light press anticipates, keyed by note, read only while the notes still show the state the
++  // press started from, so the server's own answer wins once it lands. `beat` is D3's 600ms: the box fills in place first.
++  const [anticipated, setAnticipated] = useState<ReadonlyMap<string, Anticipated>>(new Map());
++  const [refusal, setRefusal] = useState<{ key: number; message: string; detail: string } | null>(null);
++  // R4: a row's refusal line stays until that row's next press.
++  const [rowRefusal, setRowRefusal] = useState<{ id: string; message: string } | null>(null);
++  const shown = useMemo(() => anticipate(notes, anticipated), [notes, anticipated]);
++  const total = shown.open.length + shown.done.length;
+   const atCap = total >= NOTES_PER_DECK;
+   const [text, setText] = useState("");
+   const [picked, setPicked] = useState<Picked>(new Map());
+@@ -42,6 +54,8 @@ export function DeckNotesPanel({
+   const [error, setError] = useState<string | null>(null);
+   const [showAllOpen, setShowAllOpen] = useState(false);
+   const [doneOpen, setDoneOpen] = useState(false);
++  const doneOpenRef = useRef(doneOpen);
++  doneOpenRef.current = doneOpen;
+   const [showAllDone, setShowAllDone] = useState(false);
+   const [announce, setAnnounce] = useState("");
+   const inFlight = useRef(false);
+@@ -80,6 +94,41 @@ export function DeckNotesPanel({
+     }
+   };
+ 
++  const forget = (id: string, at: number) =>
++    setAnticipated((m) => { if (m.get(id)?.at !== at) return m; const n = new Map(m); n.delete(id); return n; });
++  const press = (note: NoteView, to: Anticipated["to"], act: () => Promise<NotesResult>, said: string, fallback: string) => {
++    const at = Date.now();
++    setAnticipated((m) => new Map(m).set(note.id, { to, at, beat: to === "done" }));
++    if (to === "done") {
++      setTimeout(() => setAnticipated((m) => {
++        const p = m.get(note.id);
++        return p?.at === at && p.beat ? new Map(m).set(note.id, { ...p, beat: false }) : m;
++      }), DONE_BEAT_MS);
++    }
++    setAnnounce(said);
++    // error-placement W3/W4: judged by where the row is once it is back. On screen (the open list, or an open Done) it
++    // carries the shipped MutationError under it; back inside a closed Done, nothing holds a line, so the deck toast names it.
++    const refuse = (message: string) => {
++      forget(note.id, at);
++      const hidden = note.doneAt !== null && !doneOpenRef.current;
++      if (hidden) setRefusal({ key: Date.now(), message, detail: deckNotesCopy.row.refusedDetail(plainOf(note)) });
++      else setRowRefusal({ id: note.id, message });
++    };
++    setRowRefusal((r) => (r?.id === note.id ? null : r));
++    enqueue(act).then(
++      (r) => { adopt(r); if (!r.ok) refuse(r.message); else if (r.notes) forget(note.id, at); },
++      () => refuse(fallback),
++    );
++  };
++  const toggle = (note: NoteView) => {
++    const done = note.doneAt !== null;
++    press(note, done ? "open" : "done", () => setNoteDone(deckId, note.id, !done),
++      done ? deckNotesCopy.announce.reopened : deckNotesCopy.announce.done,
++      done ? deckNotesCopy.row.reopenRefused : deckNotesCopy.row.doneRefused);
++  };
++  const remove = (note: NoteView) =>
++    press(note, "gone", () => deleteNote(deckId, note.id), deckNotesCopy.announce.deleted, deckNotesCopy.confirm.refused);
++
+   const today = formatNoteDate(new Date());
+   const composer = atCap ? (
+     <div className="rounded-[8px] border border-dashed border-[color:var(--border-strong)] px-[14px] py-[12px]">
+@@ -107,11 +156,11 @@ export function DeckNotesPanel({
+     <p role="status" aria-live="polite" className="sr-only">{announce}</p>
+   );
+   const row = (n: DeckNotesView["open"][number]) => (
+-    <NoteRow key={n.id} note={n} deckId={deckId} deckCards={deckCards} onAnnounce={setAnnounce} onResult={adopt} enqueue={enqueue} />
++    <NoteRow key={n.id} note={n} deckId={deckId} deckCards={deckCards} onAnnounce={setAnnounce} onResult={adopt} enqueue={enqueue} onToggle={toggle} onDelete={remove} refusal={rowRefusal?.id === n.id ? rowRefusal.message : null} />
+   );
+ 
+-  const openRows = showAllOpen ? notes.open : notes.open.slice(0, NOTES_SHOWN);
+-  const doneRows = showAllDone ? notes.done : notes.done.slice(0, NOTES_SHOWN);
++  const openRows = showAllOpen ? shown.open : shown.open.slice(0, NOTES_SHOWN);
++  const doneRows = showAllDone ? shown.done : shown.done.slice(0, NOTES_SHOWN);
+   // ONE frame for an empty and a kept list (Hugh, 2026-10-12): the mark and its two sentences stay above the
+   // composer after notes exist, so the first note added moves nothing above the field.
+   return (
+@@ -121,13 +170,13 @@ export function DeckNotesPanel({
+         <h2 className="m-0 font-display text-[20px] text-[color:var(--fg)]">{deckNotesCopy.empty.heading}</h2>
+         <p className="m-0 mb-[4px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{deckNotesCopy.empty.body}</p>
+         {composer}
+-      {notes.open.length > 0 && <ul className="m-0 flex flex-col gap-[6px] p-0">{openRows.map(row)}</ul>}
+-      {notes.open.length > NOTES_SHOWN && !showAllOpen && (
++      {shown.open.length > 0 && <ul className="m-0 flex flex-col gap-[6px] p-0">{openRows.map(row)}</ul>}
++      {shown.open.length > NOTES_SHOWN && !showAllOpen && (
+         <button type="button" onClick={() => setShowAllOpen(true)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 font-mono text-[11px] text-[color:var(--fg-muted)] md:min-h-0">
+-          {deckNotesCopy.more.open(String(notes.open.length))}
++          {deckNotesCopy.more.open(String(shown.open.length))}
+         </button>
+       )}
+-      {notes.done.length > 0 && (
++      {shown.done.length > 0 && (
+         <div className="mt-[6px] flex flex-col gap-[6px]">
+           <button
+             type="button"
+@@ -135,19 +184,55 @@ export function DeckNotesPanel({
+             onClick={() => setDoneOpen((o) => !o)}
+             className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 font-mono text-[11px] text-[color:var(--fg-muted)] md:min-h-[32px]"
+           >
+-            <Chevron kind="disclosure" open={doneOpen} /> {deckNotesCopy.done.toggle(String(notes.done.length))}
++            <Chevron kind="disclosure" open={doneOpen} /> {deckNotesCopy.done.toggle(String(shown.done.length))}
+           </button>
+           {doneOpen && <ul className="m-0 flex flex-col gap-[6px] p-0">{doneRows.map(row)}</ul>}
+-          {doneOpen && notes.done.length > NOTES_SHOWN && !showAllDone && (
++          {doneOpen && shown.done.length > NOTES_SHOWN && !showAllDone && (
+             <button type="button" onClick={() => setShowAllDone(true)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 font-mono text-[11px] text-[color:var(--fg-muted)] md:min-h-0">
+-              {deckNotesCopy.more.done(String(notes.done.length))}
++              {deckNotesCopy.more.done(String(shown.done.length))}
+             </button>
+           )}
+         </div>
+       )}
+       </div>
+       {live}
++      {refusal ? <DeckRefusalToast key={refusal.key} kind="note-refused" title={refusal.message} detail={refusal.detail} onDone={() => setRefusal(null)} /> : null}
+     </section>
+   );
+ }
+ 
++
++/** D3: the box fills and the text fades in place, then the row moves under Done. Success at the press, never a wait. */
++const DONE_BEAT_MS = 600;
++
++type Anticipated = { to: "done" | "open" | "gone"; at: number; beat: boolean };
++
++const plainOf = (n: NoteView) => n.drawn.map((s) => (s.kind === "text" ? s.text : s.name)).join("");
++const newestFirst = (a: NoteView, b: NoteView) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);
++
++/**
++ * The notes as the reader's presses left them. An entry applies only while the notes still hold the state its press
++ * started from (a done press while the note is open, a reopen while it is done, a delete while it is there), so the
++ * server's answer, once it lands, is what draws. Derived during render, never in an effect.
++ */
++function anticipate(notes: DeckNotesView, pending: ReadonlyMap<string, Anticipated>): { open: NoteView[]; done: NoteView[] } {
++  if (pending.size === 0) return notes;
++  let open = notes.open;
++  let done = notes.done;
++  for (const [id, p] of pending) {
++    const inOpen = open.find((n) => n.id === id);
++    const inDone = done.find((n) => n.id === id);
++    const when = new Date(p.at).toISOString();
++    if (p.to === "gone") {
++      open = open.filter((n) => n.id !== id);
++      done = done.filter((n) => n.id !== id);
++    } else if (p.to === "done" && inOpen) {
++      if (p.beat) open = open.map((n) => (n.id === id ? { ...n, doneAt: when } : n));
++      else { open = open.filter((n) => n.id !== id); done = [{ ...inOpen, doneAt: when }, ...done]; }
++    } else if (p.to === "open" && inDone) {
++      done = done.filter((n) => n.id !== id);
++      open = [...open, { ...inDone, doneAt: null }].sort(newestFirst);
++    }
++  }
++  return { open, done };
++}
+diff --git a/src/components/decks/notes/note-row.tsx b/src/components/decks/notes/note-row.tsx
+index 1757ec40..e11778ee 100644
+--- a/src/components/decks/notes/note-row.tsx
++++ b/src/components/decks/notes/note-row.tsx
+@@ -2,15 +2,15 @@
+ 
+ import { useIsDesktop } from "../../ui/use-is-desktop";
+ import { useEffect, useRef, useState } from "react";
+-import { deleteNote, editNote, setNoteDone } from "../../../app/decks/notes-actions";
++import { editNote } from "../../../app/decks/notes-actions";
+ import { deckNotesCopy } from "../../../lib/copy/deck-notes";
+ import type { NoteView, NotesResult } from "../../../lib/decks/notes-types";
+ import { serialize, toField, type Picked } from "../../../lib/decks/notes-field";
+-import { DeleteConfirm } from "../../ui/delete-confirm";
++import { DeleteConfirm, DELETE_CONFIRM_WIDTH } from "../../ui/delete-confirm";
++import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../../ui/anchored-panel";
+ import { MutationError } from "../mutation-error";
+ import { NoteField, type DeckCardOption } from "./note-field";
+ import { NoteTags } from "./note-tags";
+-import { reveal } from "../../../lib/ui/reveal";
+ 
+ /** `Oct 2`, or `Oct 2, 2025` outside the current year: absolute and mono, in the player's own calendar. Never relative (the Must-nots). */
+ export function formatNoteDate(iso: string | Date, now: Date = new Date()): string {
+@@ -23,11 +23,11 @@ export function formatNoteDate(iso: string | Date, now: Date = new Date()): stri
+ /**
+  * One note. Open or done, the select box (a checkbox named `Done: {text}`), the text with its tags, the
+  * absolute date, and edit and delete: two small buttons from `md:`, one `⋯` below it. Edit is in place and
+- * the date stays the creation date. Delete is the shipped `DeleteConfirm`. Each write answers with the
+- * shipped `MutationError` on a refusal and leaves the row as it was.
++ * the date stays the creation date, and a refused save answers with the shipped `MutationError`. Done, Reopen and
++ * Delete belong to the panel (notes-optimistic): the press hands the note up, and the panel draws the move at once.
+  */
+ export function NoteRow({
+-  note, deckId, deckCards, onAnnounce, onResult, enqueue,
++  note, deckId, deckCards, onAnnounce, onResult, enqueue, onToggle, onDelete, refusal = null,
+ }: {
+   note: NoteView;
+   deckId: string;
+@@ -37,6 +37,12 @@ export function NoteRow({
+   onResult: (result: NotesResult) => void;
+   /** The panel's write queue: one write at a time, so each answer follows the write before it. */
+   enqueue: <T,>(fn: () => Promise<T>) => Promise<T>;
++  /** Mark done or Reopen: the panel draws the move at the press and owns its refusal (N1–N4). */
++  onToggle: (note: NoteView) => void;
++  /** Delete, once the confirm says so: the row leaves at the press (N5, N6). */
++  onDelete: (note: NoteView) => void;
++  /** A refused Mark done, Reopen or Delete, the row back in its place: the line under it (error-placement W3). */
++  refusal?: string | null;
+ }) {
+   const done = note.doneAt !== null;
+   const [editing, setEditing] = useState(false);
+@@ -52,10 +58,17 @@ export function NoteRow({
+   const moreButton = useRef<HTMLButtonElement>(null);
+   const restoreFocus = useRef(false);
+   const desktop = useIsDesktop();
++  // notes R4 (Hugh): the confirm is the app's floating delete pane at both widths, as the deck's and a logged game's
++  // are: DeleteConfirm in an anchored panel hung from the × (desktop) or the ⋯ (phone).
++  const { at, place, triggerRef, panelRef } = useAnchoredPanel({ open: confirming, width: DELETE_CONFIRM_WIDTH });
++  const setTrigger = (wide: boolean) => (el: HTMLButtonElement | null) => {
++    (wide ? deleteButton : moreButton).current = el;
++    if (wide === desktop) (triggerRef as { current: HTMLButtonElement | null }).current = el;
++  };
+   // The confirm opens under the row, which on a phone can be behind the fixed tab bar and the sticky add
+   // bar. Bring it fully into view, clear of both (the bottom margin is their height plus a little air).
+   useEffect(() => {
+-    if (confirming) reveal(confirmPane.current, "nearest");
++    if (confirming) return;
+     else if (restoreFocus.current) {
+       // Keep went away with its subtree while it held focus: hand it back to what opened the confirm. On a
+       // phone the menu item that opened it is gone too, so the More button stands in.
+@@ -81,11 +94,6 @@ export function NoteRow({
+     }
+   };
+ 
+-  const toggleDone = () =>
+-    run(
+-      () => setNoteDone(deckId, note.id, !done),
+-      () => onAnnounce(done ? deckNotesCopy.announce.reopened : deckNotesCopy.announce.done),
+-    );
+ 
+   const startEdit = () => {
+     const f = toField(note.body);
+@@ -134,8 +142,7 @@ export function NoteRow({
+           role="checkbox"
+           aria-checked={done}
+           aria-label={deckNotesCopy.row.doneAria(plain)}
+-          disabled={busy}
+-          onClick={toggleDone}
++          onClick={() => onToggle(note)}
+           className="mt-[1px] flex h-[22px] w-[22px] flex-none cursor-pointer items-center justify-center rounded-[5px] border border-solid border-[color:var(--border-strong)] bg-transparent p-0 text-[12px] md:h-[18px] md:w-[18px] data-[on=true]:bg-[color:var(--elevated)] data-[on=true]:text-[color:var(--fg-muted)]"
+           data-on={done}
+         >
+@@ -154,10 +161,10 @@ export function NoteRow({
+         </span>
+         <span className="hidden flex-none gap-[2px] md:flex">
+           <button type="button" aria-label={deckNotesCopy.row.edit} onClick={startEdit} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[14px] text-[color:var(--fg-locked)]">{"✎"}</button>
+-          <button ref={deleteButton} type="button" aria-label={deckNotesCopy.row.delete} onClick={() => { setConfirming(true); setError(null); }} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[16px] text-[color:var(--fg-locked)]">{"×"}</button>
++          <button ref={setTrigger(true)} type="button" aria-label={deckNotesCopy.row.delete} onClick={() => { if (!confirming) place(); setConfirming(true); setError(null); }} className="h-[28px] w-[28px] cursor-pointer border-0 bg-transparent text-[16px] text-[color:var(--fg-locked)]">{"×"}</button>
+         </span>
+         <button
+-          ref={moreButton}
++          ref={setTrigger(false)}
+           type="button"
+           aria-label={deckNotesCopy.row.more}
+           aria-expanded={menu}
+@@ -172,25 +179,30 @@ export function NoteRow({
+         // sticky add bar, out of reach, and pushes nothing. Two 44px actions, phone only.
+         <div className="mt-[6px] flex gap-[8px] md:hidden">
+           <button type="button" onClick={startEdit} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuEdit}</button>
+-          <button type="button" onClick={() => { setMenu(false); setConfirming(true); setError(null); }} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuDelete}</button>
++          <button type="button" onClick={() => { setMenu(false); place(); setConfirming(true); setError(null); }} className="h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] text-[14px] text-[color:var(--fg)]">{deckNotesCopy.row.menuDelete}</button>
+         </div>
+       )}
+       {confirming && (
+-        <div ref={confirmPane} className="mt-[8px] scroll-mb-[calc(var(--tabbar-h)+84px)] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] md:scroll-mb-[72px]">
++        <div
++          ref={(el) => { confirmPane.current = el; (panelRef as { current: HTMLDivElement | null }).current = el; }}
++          onKeyDown={(e) => { if (e.key === "Escape") { restoreFocus.current = true; setConfirming(false); } }}
++          style={{ width: DELETE_CONFIRM_WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
++          className={`absolute right-0 top-full z-30 mt-[6px] flex flex-col sm:mt-[4px] ${ANCHORED_PANEL_CLASS}`}
++        >
+           <DeleteConfirm
+             heading={deckNotesCopy.confirm.heading}
+             body={deckNotesCopy.confirm.body}
+             cancelLabel={deckNotesCopy.confirm.no}
+             confirmLabel={deckNotesCopy.confirm.yes}
+             pendingLabel={deckNotesCopy.confirm.deleting}
+-            pending={busy}
+-            error={error}
++            pending={false}
++            error={null}
+             onCancel={() => { restoreFocus.current = true; setConfirming(false); setError(null); }}
+-            onConfirm={() => run(() => deleteNote(deckId, note.id), () => { setConfirming(false); onAnnounce(deckNotesCopy.announce.deleted); })}
++            onConfirm={() => { setConfirming(false); onDelete(note); }}
+           />
+         </div>
+       )}
+-      {error && !confirming && <MutationError message={error} />}
++      {(error ?? refusal) && !confirming && <MutationError message={(error ?? refusal)!} />}
+     </li>
+   );
+ }
+diff --git a/src/lib/collection/edit-lines.ts b/src/lib/collection/edit-lines.ts
+index 5f95117b..2490706d 100644
+--- a/src/lib/collection/edit-lines.ts
++++ b/src/lib/collection/edit-lines.ts
+@@ -294,8 +294,41 @@ function carryOrigins(
+ export const editChoosePrinting = (lines: EditLineState[], id: string, p: PrintingChoice) =>
+   carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY, false), id);
+ 
+-export const editSetFinish = (lines: EditLineState[], id: string, f: Finish) =>
+-  carryOrigins(lines, setFinish(lines, id, f, EDIT_MAX_QUANTITY), id);
++/**
++ * A finish change. With `count` below the line's copies (edit-finish S1–S4), that many copies split onto a line of the
++ * new finish right under it, or join the line already holding that finish: they take their share of the line's
++ * origins (from the last origin back) and its condition, so the moved-from note and the one Save name them as
++ * today's whole-line change does. No count changes the whole line, as shipped.
++ */
++export function editSetFinish(lines: EditLineState[], id: string, f: Finish, count?: number) {
++  const line = lines.find((l) => l.id === id);
++  const res = setFinish(lines, id, f, EDIT_MAX_QUANTITY, count);
++  if (!line || count === undefined || count >= line.quantity) return carryOrigins(lines, res, id);
++  const kept = res.lines.find((l) => l.id === id);
++  if (!kept || kept.quantity === line.quantity) return res;
++  const { taken, left } = takeOrigins(line.origins, line.quantity - kept.quantity);
++  const target = res.merged ?? res.lines.find((l) => !lines.some((o) => o.id === l.id))!;
++  const landed: EditLineState = res.merged
++    ? { ...target, origins: [...target.origins, ...taken], condition: target.condition === line.condition ? target.condition : null }
++    : { ...target, origins: taken, condition: line.condition };
++  return {
++    lines: res.lines.map((l) => (l.id === id ? { ...kept, origins: left } : l.id === landed.id ? landed : l)),
++    merged: res.merged ? landed : null,
++  };
++}
++
++/** `n` copies' worth of origins, taken from the last origin back, and what stays. */
++function takeOrigins(origins: Origin[], n: number): { taken: Origin[]; left: Origin[] } {
++  const left = origins.map((o) => ({ ...o }));
++  const taken: Origin[] = [];
++  for (let i = left.length - 1; i >= 0 && n > 0; i--) {
++    const q = Math.min(n, left[i].quantity);
++    taken.unshift({ ...left[i], quantity: q });
++    left[i].quantity -= q;
++    n -= q;
++  }
++  return { taken, left: left.filter((o) => o.quantity > 0) };
++}
+ 
+ export const editSetQuantity = (lines: EditLineState[], id: string, q: number) =>
+   setQuantity(lines, id, q, EDIT_MAX_QUANTITY);
+diff --git a/src/lib/copy/deck-notes.ts b/src/lib/copy/deck-notes.ts
+index e98a0346..ff1af687 100644
+--- a/src/lib/copy/deck-notes.ts
++++ b/src/lib/copy/deck-notes.ts
+@@ -15,6 +15,15 @@ export const NOTES_PER_DECK = 100;
+ /** The open (and the done) list shows this many, then `Show all N`. */
+ export const NOTES_SHOWN = 6;
+ 
++/** A note cut to `max` code points at a word, with an ellipsis: one line in a toast's detail. */
++function clip(text: string, max: number): string {
++  const cps = [...text];
++  if (cps.length <= max) return text;
++  const cut = cps.slice(0, max).join("");
++  const at = cut.lastIndexOf(" ");
++  return `${(at > max / 2 ? cut.slice(0, at) : cut).trimEnd()}…`;
++}
++
+ export const deckNotesCopy = {
+   head: {
+     segment: "Notes",
+@@ -73,8 +82,11 @@ export const deckNotesCopy = {
+     menuEdit: "Edit",
+     menuDelete: "Delete",
+     doneDate: (doneDate: string) => `done ${doneDate}`,
+-    doneRefused: "We couldn’t mark that done. The note is unchanged.",
+-    reopenRefused: "We couldn’t put that back. The note is unchanged.",
++    /** Error placement R7: what didn't happen, then what to do. Under the row (W3), or the toast's title (W4). */
++    doneRefused: "We couldn’t mark that note done. Try again.",
++    reopenRefused: "We couldn’t put that note back. Try again.",
++    /** (new, notes-optimistic N3) The refusal toast's detail: which note, since the row may be under a closed Done or gone. */
++    refusedDetail: (text: string) => `“${clip(text, 32)}”`,
+   },
+   edit: {
+     save: "Save",
+@@ -89,7 +101,7 @@ export const deckNotesCopy = {
+     yes: "Delete",
+     no: "Keep it",
+     deleting: "Deleting…",
+-    refused: "We couldn’t delete that. The note is unchanged.",
++    refused: "We couldn’t delete that note. Try again.",
+   },
+   done: {
+     toggle: (doneCountText: string) => `Done (${doneCountText})`,
