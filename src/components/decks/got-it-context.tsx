@@ -18,8 +18,8 @@ export type GotIt = {
   deckId: string;
   /** The card whose confirm is open, or null. */
   openFor: string | null;
-  /** That confirm's write is in flight. */
-  pending: boolean;
+  /** The cards a write is in flight for, whether or not their confirm is still open (A8). */
+  pending: ReadonlySet<string>;
   open: (card: DeckDetailCard, name: string, newestAsOf: Date | null, trigger: HTMLElement, opts?: GotItOpenOptions) => void;
   /**
    * The rows bought in this read of the list, as they were drawn before the write (call 8). The

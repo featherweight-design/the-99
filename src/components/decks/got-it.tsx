@@ -12,13 +12,19 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import type { DeckDetailCard } from "../../lib/decks/grouping";
+import { gotItCopy } from "../../lib/copy/i-got-it";
 import { GotItConfirm } from "./got-it-confirm";
 import { GotItContext, type GotIt, type GotItOpenOptions } from "./got-it-context";
 import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "./got-it-receipt";
+import { DeckRefusalToast } from "./token-refusal-toast";
 
 type Target = { card: DeckDetailCard; name: string; newestAsOf: Date | null; onClose?: (wrote: boolean) => void };
 
-type Receipt = { card: DeckDetailCard; name: string; written: GotItWritten; failed?: boolean };
+/** `away`: the confirm had closed before the write answered, so the receipt is the deck toast, not the modal's. */
+type Receipt = { card: DeckDetailCard; name: string; written: GotItWritten; failed?: boolean; away?: boolean };
+
+/** A refusal that came after the confirm closed (error placement W4): the deck toast, naming the card. */
+type Away = { key: number; name: string; answer: "stale" | "failed" };
 
 const NONE: ReadonlyMap<string, DeckDetailCard> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
@@ -27,7 +33,12 @@ export { useGotIt, type GotIt, type GotItOpenOptions } from "./got-it-context";
 
 export function GotItProvider({ deckId, children }: { deckId: string; children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null);
-  const [pending, setPending] = useState(false);
+  // The cards whose write is in flight. A card stays here after its confirm closes, so its tag cannot be
+  // pressed again before the answer (A8); the ref is the same set for `open`, which must not wait for a render.
+  const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
+  const inflight = useRef(new Set<string>());
+  const [away, setAway] = useState<Away | null>(null);
+  const awayKey = useRef(0);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   // One baseline per card, the row as first drawn, until the list is read again: a second press
   // keeps the first snapshot (it pins the row's group), and an undo releases nothing. The decklist
@@ -39,7 +50,7 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
   // unmounts, so a tag no longer in the document hands focus to the Shopping filter instead.
   const trigger = useRef<HTMLElement | null>(null);
   const selfFocus = useRef(false);
-  // The confirm's card, read when its write lands.
+  // The confirm that is open. A write's answer names its own target (`done`), never this.
   const current = useRef<Target | null>(null);
   const returnFocus = useMemo<RefObject<HTMLElement | null>>(
     () => ({
@@ -53,32 +64,44 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
     }),
     [],
   );
+  const setPendingFor = useCallback((id: string, on: boolean) => {
+    if (on) inflight.current.add(id);
+    else inflight.current.delete(id);
+    setPending(new Set(inflight.current));
+  }, []);
   const open = useCallback((card: DeckDetailCard, name: string, newestAsOf: Date | null, from: HTMLElement, opts?: GotItOpenOptions) => {
+    // A write for this card is still out: a second confirm could add the copies twice.
+    if (inflight.current.has(card.oracleId)) {
+      opts?.onClose(false);
+      return;
+    }
     // Replacing an open confirm closes it unwritten, so a caller holding a card hears that.
     current.current?.onClose?.(false);
     trigger.current = from;
     selfFocus.current = opts !== undefined;
     current.current = { card, name, newestAsOf, onClose: opts?.onClose };
-    setPending(false);
     setTarget(current.current);
   }, []);
   const close = useCallback((wrote = false) => {
     const closing = current.current;
     current.current = null;
-    setPending(false);
     setTarget(null);
     closing?.onClose?.(wrote);
   }, []);
   // The write landed: the confirm closes, the row's slot is held, and the receipt replaces any
   // standing one (call 5: "or until the next write").
-  const done = useCallback((written: GotItWritten) => {
-    const t = current.current;
-    close(true);
-    if (!t) return;
+  // `t` is the target the press was made on, captured with the confirm. When it is still the open one the
+  // confirm closes into its receipt; when it was closed (or replaced) the receipt is the deck toast.
+  const done = useCallback((t: Target, written: GotItWritten) => {
+    const stillOpen = current.current === t;
+    if (stillOpen) close(true);
     const id = t.card.oracleId;
     setHeld((h) => (h.has(id) ? h : new Map(h).set(id, t.card)));
-    setReceipt({ card: t.card, name: t.name, written });
+    setReceipt({ card: t.card, name: t.name, written, ...(stillOpen ? {} : { away: true }) });
   }, [close]);
+  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
+    setAway({ key: ++awayKey.current, name: t.name, answer });
+  }, []);
   const undoHost = useMemo(() => ({
     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
     end: (id: string) => setUndoing((u) => (u.has(id) ? new Set([...u].filter((x) => x !== id)) : u)),
@@ -106,12 +129,22 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
           card={target.card}
           cardName={target.name}
           newestAsOf={target.newestAsOf}
-          onPendingChange={setPending}
+          onPendingChange={(on) => setPendingFor(target.card.oracleId, on)}
           returnFocusRef={returnFocus}
           onClose={() => close()}
           // The action invalidates the deck page before it answers, so the list re-reads with the
           // write in it: the row leaves into its held slot, or redraws in place if it stays.
-          onDone={done}
+          onDone={(written) => done(target, written)}
+          onAway={(answer) => refusedAway(target, answer)}
+        />
+      ) : null}
+      {away ? (
+        <DeckRefusalToast
+          key={away.key}
+          kind="got-it-away"
+          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
+          detail={gotItCopy.away.detail(away.name, away.answer)}
+          onDone={() => setAway(null)}
         />
       ) : null}
       {receipt ? (
@@ -123,7 +156,7 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
           written={receipt.written}
           failed={receipt.failed}
           // 8.14: the answer stays in the modal the press was made in, under the card, until Done.
-          placement="modal"
+          placement={receipt.away ? "deck" : "modal"}
           art={receipt.card.imageUri}
           host={hostFor(receipt)}
           onExpire={expire}

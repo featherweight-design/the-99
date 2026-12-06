@@ -17,7 +17,12 @@ export function TokenRefusalToast({ name, onDone }: { name: string; onDone: () =
 }
 
 /** The refusal toast: one alert at a time per deck, whoever owns it, and a newer replaces an older. */
-export function DeckRefusalToast({ title, detail, kind = "refusal", onDone }: { title: string; detail?: string; kind?: string; onDone: () => void }) {
+export function DeckRefusalToast({ title, detail, kind = "refusal", placement = "deck", onDone }: {
+  title: string; detail?: string; kind?: string;
+  /** The page's toast slot: a deck page's, or the all-decks cart's. */
+  placement?: "deck" | "cart";
+  onDone: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -32,7 +37,7 @@ export function DeckRefusalToast({ title, detail, kind = "refusal", onDone }: { 
       onDismiss={onDone}
       frameRef={ref}
       role="alert"
-      placement="deck"
+      placement={placement}
       kind={kind}
       title={title}
       detail={detail}

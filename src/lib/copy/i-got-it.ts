@@ -39,7 +39,6 @@ export const gotItCopy = {
     spare: (spareCount: number) => (spareCount === 1 ? "1 spare" : `${n(spareCount)} spares`),
     add: (copyCount: number) => `Add ${copies(copyCount)}`,
     choosePrinting: "Choose a printing",
-    adding: "Adding…",
     cancel: "Cancel",
     close: "Close",
     staleTitle: "This changed while it was open.",
@@ -50,6 +49,14 @@ export const gotItCopy = {
     /** The printings never loaded, so no add was tried. */
     loadFailedTitle: "We couldn’t load your printings.",
     loadFailedBody: "Nothing was added. Close this and try again.",
+  },
+  /**
+   * The answer to a press whose confirm closed before it came (error placement W4, the deck's toast): the title is
+   * the confirm's own (`staleTitle`, `failedTitle`), and this is its detail line, naming the card.
+   */
+  away: {
+    detail: (card: string, answer: "stale" | "failed") =>
+      answer === "stale" ? `${card}. Nothing was added.` : `${card}. Check your collection before you try again.`,
   },
   slot: {
     /** The spent-slot shape a row that left keeps until the list is next read (call 8). */
