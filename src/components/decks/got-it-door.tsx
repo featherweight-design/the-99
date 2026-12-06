@@ -55,7 +55,7 @@ function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAs
   const { registerSheet, evict } = useCardDetail();
   if (!gotIt) return null;
   // While an undo for this card is in flight a second write would go stale (A9), as on the tag.
-  const disabled = gotIt.undoing.has(card.oracleId);
+  const disabled = gotIt.undoing.has(card.oracleId) || gotIt.pending.has(card.oracleId);
   return (
     <button
       type="button"
@@ -72,6 +72,8 @@ function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAs
             if (wrote) evict(id);
             landOnLink();
           },
+          // The confirm was closed before the write landed, so the read above was never evicted.
+          onWrote: () => evict(id),
         });
       }}
     >

@@ -3,8 +3,8 @@
 // shows as the banner right above the buttons with no toast; and an answer that comes after the confirm closed arrives as
 // the deck's toast naming the card (error placement W1 and W4, press-registry.md).
 //
-// Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; it also clears the About gate in user_prefs), opens the first deck whose Shopping tab has a buy tag, opens I got it from it, holds the
-// markBought server action 2s with page.route, and reads the page while it waits. Nothing is ever written: the failed
+// Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; it also clears the About gate in user_prefs), opens a fixture deck it builds (unowned one-printing cards) and I got it from its Shopping tab, holds the
+// markBought server action 2s with page.route, and reads the page while it waits. No collection write ever lands (the fixture deck and its rows are the probe's own, dropped after): the failed
 // answer is the request aborted in the browser, and the stale answer is the request sent with an `expected` count the
 // server does not hold, so it answers stale and writes nothing. Run at 390 and 1300. Local dev only.
 //
@@ -287,9 +287,10 @@ try {
     const tag = `@${vtag}`;
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: !!size.isMobile, hasTouch: !!size.hasTouch, serviceWorkers: "block" });
     const page = await context.newPage();
+    let uid = "";
     try {
       await signIn(page);
-      const uid = await page.evaluate(() => window.Clerk.user.id);
+      uid = await page.evaluate(() => window.Clerk.user.id);
       fixtureHref = `/decks/${await makeFixture(uid)}`;
       for (const step of [
         async () => { const open = await openConfirm(page); if (!open) return console.log(` SKIP  ${tag} busy: no buy tag`); const held = await busyAndLive(page, tag); await held.off?.(); },
@@ -301,7 +302,7 @@ try {
         try { await step(); } catch (error) { report(`${tag} step`, false, String(error).split("\n")[0]); }
       }
     } finally {
-      await dropFixture(await page.evaluate(() => window.Clerk?.user?.id).catch(() => null) ?? "").catch(() => {});
+      await dropFixture(uid).catch(() => {});
       await context.close();
     }
   }

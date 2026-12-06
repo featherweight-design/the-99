@@ -18,7 +18,7 @@ type Opts = { onClose: (wrote: boolean) => void };
 const gotItOpen = vi.fn<(card: DeckDetailCard, name: string, asOf: Date | null, trigger: HTMLElement, opts?: Opts) => void>();
 let undoing: ReadonlySet<string> = new Set();
 vi.mock("./got-it", () => ({
-  useGotIt: () => ({ deckId: "d1", openFor: null, pending: false, open: gotItOpen, held: new Map(), undoing, clearHeld: () => {} }),
+  useGotIt: () => ({ deckId: "d1", openFor: null, pending: new Set<string>(), open: gotItOpen, held: new Map(), undoing, clearHeld: () => {} }),
 }));
 
 const { CardDetailProvider, CardDetailTrigger } = await import("../cards/card-detail-provider");

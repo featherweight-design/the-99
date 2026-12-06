@@ -18,7 +18,7 @@ import { GotItContext, type GotIt, type GotItOpenOptions } from "./got-it-contex
 import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "./got-it-receipt";
 import { DeckRefusalToast } from "./token-refusal-toast";
 
-type Target = { card: DeckDetailCard; name: string; newestAsOf: Date | null; onClose?: (wrote: boolean) => void };
+type Target = { card: DeckDetailCard; name: string; newestAsOf: Date | null; onClose?: (wrote: boolean) => void; onWrote?: () => void };
 
 /** `away`: the confirm had closed before the write answered, so the receipt is the deck toast, not the modal's. */
 type Receipt = { card: DeckDetailCard; name: string; written: GotItWritten; failed?: boolean; away?: boolean };
@@ -79,7 +79,7 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
     current.current?.onClose?.(false);
     trigger.current = from;
     selfFocus.current = opts !== undefined;
-    current.current = { card, name, newestAsOf, onClose: opts?.onClose };
+    current.current = { card, name, newestAsOf, onClose: opts?.onClose, onWrote: opts?.onWrote };
     setTarget(current.current);
   }, []);
   const close = useCallback((wrote = false) => {
@@ -95,6 +95,7 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
   const done = useCallback((t: Target, written: GotItWritten) => {
     const stillOpen = current.current === t;
     if (stillOpen) close(true);
+    else t.onWrote?.();
     const id = t.card.oracleId;
     setHeld((h) => (h.has(id) ? h : new Map(h).set(id, t.card)));
     setReceipt({ card: t.card, name: t.name, written, ...(stillOpen ? {} : { away: true }) });

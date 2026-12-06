@@ -13,7 +13,11 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
  * the card after a write, and returns focus itself, since the link it was opened from is inert until
  * the card comes back.
  */
-export type GotItOpenOptions = { onClose: (wrote: boolean) => void };
+/**
+ * `onClose` hears how the confirm closed. `onWrote` hears a write that landed after the confirm had already closed
+ * (an early Cancel, Esc, backdrop or X), when `onClose` has only ever heard `false`.
+ */
+export type GotItOpenOptions = { onClose: (wrote: boolean) => void; onWrote?: () => void };
 export type GotIt = {
   deckId: string;
   /** The card whose confirm is open, or null. */
