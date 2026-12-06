@@ -9,13 +9,14 @@ import { CardTagList, useCardTagPicker, type DeckCardOption } from "../../cards/
 import { PRIMARY } from "../../ui/button";
 import { InfoTip } from "../../ui/info-tip";
 import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
-import { SteadyLabel } from "../../ui/steady-label";
+import { MutationError } from "../mutation-error";
+import { BUSY_HOST, BusyEdge } from "../../ui/pending-mark";
 
 export type { DeckCardOption };
 
 /** The shared one-line field: the add input and the edit input. It owns the `[[` picker and the ⓘ; the key, its words and the counter are the TaggedBox foot. */
 export function NoteField({
-  value, picked, deckCards, pending, submitLabel, pendingLabel, placeholder, ariaLabel, autoFocus = false,
+  value, picked, deckCards, pending, submitLabel, placeholder, ariaLabel, autoFocus = false,
   onChange, onSubmit, onCancel, cancelLabel, hint, error, disabledSubmit = false,
 }: {
   value: string;
@@ -23,7 +24,6 @@ export function NoteField({
   deckCards: readonly DeckCardOption[];
   pending: boolean;
   submitLabel: string;
-  pendingLabel: string;
   placeholder: string;
   ariaLabel: string;
   autoFocus?: boolean;
@@ -89,7 +89,7 @@ export function NoteField({
               rows={1}
               value={value}
               autoFocus={autoFocus}
-              disabled={pending}
+              // Waits: the words stay editable while the answer is out; the owner clears the field on the answer only if unchanged.
               placeholder={placeholder}
               aria-label={ariaLabel}
               aria-describedby={`${infoId} ${counterId}`}
@@ -116,6 +116,8 @@ export function NoteField({
           {/* Floats over the page (a portal, fixed, the picker's own z-60), anchored to the frame: drawn in flow it sat
               at z-20 under the deck page's sticky Add a card bar, also z-20 and later in the tree. */}
           {open && <CardTagList {...picker.list} anchor={frame} />}
+          {/* W2: the line sits right under the words it is about; on a phone that puts it above the buttons. */}
+          {error && <MutationError message={error} />}
         </div>
         <div className="flex items-center justify-end gap-[8px]">
           {onCancel && (
@@ -125,14 +127,18 @@ export function NoteField({
           )}
           <button
             type="button"
-            disabled={!canSubmit}
+            // Pending is not disabled (it would dim): the busy edge is the look, and a second press does nothing.
+            disabled={!canSubmit && !pending}
+            aria-busy={pending || undefined}
             // Pressing Add must not blur the field: on a phone the bars the focus hid would come back and
             // shift the page under the finger, and the keyboard would drop for a note about to be added.
             onMouseDown={(e) => e.preventDefault()}
-            onClick={onSubmit}
-            className={`h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
+            onClick={() => { if (!pending) onSubmit(); }}
+            className={`${BUSY_HOST} h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
           >
-            <SteadyLabel hold={[pendingLabel, submitLabel]}>{pending ? pendingLabel : submitLabel}</SteadyLabel>
+            {/* Waits: the label stays; the busy edge is the whole pending look. */}
+            {submitLabel}
+            <BusyEdge busy={pending} />
           </button>
         </div>
       </div>
@@ -140,7 +146,6 @@ export function NoteField({
           below it, and removing it on blur shrank the page under a scrolled-to-the-end reader, moved the Add
           button between mousedown and mouseup, and lost the click. */}
       {hint && <p className="m-0 hidden font-mono text-[10.5px] text-[color:var(--fg-faint)] md:block">{hint}</p>}
-      {error && <p role="alert" className="m-0 text-[11.5px] leading-[1.45]" style={{ color: "var(--warning)" }}>{error}</p>}
     </div>
   );
 }
