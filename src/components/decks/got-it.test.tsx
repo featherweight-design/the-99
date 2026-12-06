@@ -110,6 +110,31 @@ describe("GotItProvider", () => {
     loadPrintingChoices.mockResolvedValue([]);
   });
 
+  // An early close does not cancel the write: the opener hears it landed, and a second press is ignored meanwhile.
+  it("tells the opener a write that lands after an early close, and ignores a press while it is out", async () => {
+    const only = { scryfallId: "a0000000-0000-4000-8000-000000000000", setCode: "mom", setName: "MOM", collectorNumber: "137", releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil"], owned: {} };
+    loadPrintingChoices.mockResolvedValue([only]);
+    const onClose = vi.fn();
+    const onWrote = vi.fn();
+    function Opener() {
+      const gotIt = useGotIt()!;
+      return <button type="button" onClick={(e) => gotIt.open(CARD, CARD.name, null, e.currentTarget, { onClose, onWrote })}>tag</button>;
+    }
+    let reply: (v: unknown) => void = () => {};
+    markBought.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    render(<GotItProvider deckId="d1"><Opener /></GotItProvider>);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })));
+    expect(onClose).toHaveBeenLastCalledWith(false);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onWrote).not.toHaveBeenCalled();
+    await act(async () => reply({ applied: { id: "e0000000-0000-4000-8000-000000000004", receipt: { tookCopy: [], stillNeeds: 0 } } }));
+    expect(onWrote).toHaveBeenCalledTimes(1);
+    loadPrintingChoices.mockResolvedValue([]);
+  });
+
   // After a write the list re-reads and the row leaves before the confirm closes.
   it("hands focus to the Shopping filter when the tag has left the page", async () => {
     const { rerender } = render(<GotItProvider deckId="d1"><Harness row /></GotItProvider>);

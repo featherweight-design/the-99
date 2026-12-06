@@ -11,10 +11,12 @@ import type { ContestedCard } from "../../../lib/collection/summary-read";
 import { CopyLines } from "../../copy-lines";
 import { ContestedCardRow } from "../contested-card-row";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
+import { gotItCopy } from "../../../lib/copy/i-got-it";
 import type { SelectedLine } from "../../../lib/decks/cart";
 import type { CartReceiptFacts } from "../../../lib/decks/mark-bought";
 import { GotItConfirmForm, type GotItFormState } from "../got-it-confirm";
 import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "../got-it-receipt";
+import { DeckRefusalToast } from "../token-refusal-toast";
 import { lineFact } from "./cart-line";
 
 const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
@@ -26,6 +28,8 @@ type Written = GotItWritten<CartReceiptFacts>;
  *  next read, and a receipt naming it from the live list would print an empty name. */
 type Receipt = {
   line: SelectedLine; written: Written; names: ReadonlyMap<string, string>; failed?: boolean;
+  /** The confirm had closed before the write answered: the receipt is the cart's toast, not the modal's. */
+  away?: boolean;
   /** The deck the S1b chooser named on the press, if any: the receipt says `as you picked`. */
   picked: string | null;
   /** The press wrote that pick's reservation (it did not find one already made): Undo may drop it. */
@@ -60,11 +64,14 @@ function summed(line: SelectedLine, purchases: CartHeld["purchases"]): CartHeld 
 const NONE: ReadonlyMap<string, CartHeld> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
 
+/** A refusal that came after the confirm closed (error placement W4): the cart's toast, naming the card. */
+type Away = { key: number; name: string; answer: "stale" | "failed" };
+
 export type CartGotIt = {
   /** The line whose confirm is open, or null. */
   openFor: string | null;
-  /** That confirm's write is in flight. */
-  pending: boolean;
+  /** The lines a write is in flight for, whether or not their confirm is still open (A8). */
+  pending: ReadonlySet<string>;
   open: (line: SelectedLine, trigger: HTMLElement) => void;
   /**
    * The lines bought this visit (S3, S4). The cart draws one as a held slot where it was while the
@@ -129,7 +136,11 @@ export function CartGotItProvider({
   children: ReactNode;
 }) {
   const [target, setTarget] = useState<Target | null>(null);
-  const [pending, setPending] = useState(false);
+  // A line stays in `pending` after its confirm closes, so its tag cannot be pressed again before the answer.
+  const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
+  const inflight = useRef(new Set<string>());
+  const [away, setAway] = useState<Away | null>(null);
+  const awayKey = useRef(0);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [held, setHeld] = useState<ReadonlyMap<string, CartHeld>>(NONE);
   const [undoing, setUndoing] = useState<ReadonlySet<string>>(NO_IDS);
@@ -153,21 +164,27 @@ export function CartGotItProvider({
     }),
     [],
   );
+  const setPendingFor = useCallback((id: string, on: boolean) => {
+    if (on) inflight.current.add(id);
+    else inflight.current.delete(id);
+    setPending(new Set(inflight.current));
+  }, []);
   const open = useCallback((line: SelectedLine, from: HTMLElement) => {
+    // A write for this line is still out: a second confirm could buy the copies twice.
+    if (inflight.current.has(line.oracleId)) return;
     trigger.current = from;
     current.current = { line, names: namesRef.current };
-    setPending(false);
     setTarget(current.current);
   }, []);
   const close = useCallback(() => {
     current.current = null;
-    setPending(false);
     setTarget(null);
   }, []);
-  const done = useCallback((written: Written, picked: string | null, pickCreated = false, pickDisplaced?: { deckId: string; copies: number }) => {
-    const t = current.current;
-    close();
-    if (!t) return;
+  // `t` is the target the press was made on, captured with the confirm: when it is no longer the open one the
+  // receipt is the cart's toast, not a modal.
+  const done = useCallback((t: Target, written: Written, picked: string | null, pickCreated = false, pickDisplaced?: { deckId: string; copies: number }) => {
+    const stillOpen = current.current === t;
+    if (stillOpen) close();
     const id = t.line.oracleId;
     // The first press's line pins the slot; every press is its own purchase, with the decks it was for.
     setHeld((h) => {
@@ -178,8 +195,11 @@ export function CartGotItProvider({
       });
       return new Map(h).set(id, summed(prev?.line ?? t.line, purchases));
     });
-    setReceipt({ line: t.line, written, names: t.names, picked, pickCreated, ...(pickDisplaced ? { pickDisplaced } : {}) });
+    setReceipt({ line: t.line, written, names: t.names, picked, pickCreated, ...(pickDisplaced ? { pickDisplaced } : {}), ...(stillOpen ? {} : { away: true }) });
   }, [close]);
+  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
+    setAway({ key: ++awayKey.current, name: t.line.name, answer });
+  }, []);
   const undoHost = useMemo(() => ({
     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
     end: (id: string) => setUndoing((u) => (u.has(id) ? new Set([...u].filter((x) => x !== id)) : u)),
@@ -214,10 +234,21 @@ export function CartGotItProvider({
           line={target.line}
           deckNames={deckNames}
           newestAsOf={newestAsOf}
-          onPendingChange={setPending}
+          onPendingChange={(on) => setPendingFor(target.line.oracleId, on)}
           returnFocusRef={returnFocus}
           onClose={close}
-          onDone={done}
+          onDone={(written, picked, pickCreated, pickDisplaced) => done(target, written, picked, pickCreated, pickDisplaced)}
+          onAway={(answer) => refusedAway(target, answer)}
+        />
+      ) : null}
+      {away ? (
+        <DeckRefusalToast
+          key={away.key}
+          kind="got-it-away"
+          placement="cart"
+          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
+          detail={gotItCopy.away.detail(away.name, away.answer)}
+          onDone={() => setAway(null)}
         />
       ) : null}
       {receipt ? (
@@ -237,7 +268,7 @@ export function CartGotItProvider({
             ...(receipt.pickDisplaced ? { restore: receipt.pickDisplaced } : {}),
           } : undefined}
           // 8.14: the answer stays in the modal the press was made in, under the card, until Done (the deck page does the same).
-          placement="modal"
+          placement={receipt.away ? "cart" : "modal"}
           home="cart"
           art={receipt.line.imageUri}
           failed={receipt.failed}
@@ -250,7 +281,7 @@ export function CartGotItProvider({
 }
 
 function CartConfirm({
-  line, deckNames, newestAsOf, onPendingChange, returnFocusRef, onClose, onDone,
+  line, deckNames, newestAsOf, onPendingChange, returnFocusRef, onClose, onDone, onAway,
 }: {
   line: SelectedLine;
   deckNames: ReadonlyMap<string, string>;
@@ -259,6 +290,7 @@ function CartConfirm({
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onDone: (written: Written, picked: string | null, pickCreated?: boolean, pickDisplaced?: { deckId: string; copies: number }) => void;
+  onAway: (answer: "stale" | "failed") => void;
 }) {
   const deckIds = line.selectedRows.map((r) => r.deckId);
   // S1b: the line's claimants, read once per confirm, for the chooser drawn when fewer copies are
@@ -346,6 +378,7 @@ function CartConfirm({
       onClose={onClose}
       decision={picked}
       onDone={(written) => onDone(written, sent.current, created.current, displaced.current)}
+      onAway={onAway}
     >
       {({ quantity, pending }: GotItFormState) => (
       <div className="flex flex-col gap-[8px]">

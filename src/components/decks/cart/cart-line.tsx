@@ -58,8 +58,9 @@ function useLinePress(line: SelectedLine) {
   const press = gotIt
     ? {
         onPress: (trigger: HTMLElement) => gotIt.open(line, trigger),
-        state: gotIt.openFor === id
-          ? (gotIt.pending ? "pending" as const : "open" as const)
+        state: gotIt.pending.has(id)
+          ? "pending" as const
+          : gotIt.openFor === id ? "open" as const
           : gotIt.undoing.has(id) ? "disabled" as const : "rest" as const,
         cardName: line.name,
       }

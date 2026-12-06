@@ -43,7 +43,8 @@ function renderConfirm(over: { card?: DeckDetailCard } = {}) {
   const onClose = vi.fn();
   const onDone = vi.fn();
   const onPendingChange = vi.fn();
-  render(
+  const onAway = vi.fn();
+  const view = render(
     <GotItConfirm
       deckId={DECK}
       card={over.card ?? card()}
@@ -51,10 +52,11 @@ function renderConfirm(over: { card?: DeckDetailCard } = {}) {
       newestAsOf={NEWEST}
       onClose={onClose}
       onDone={onDone}
+      onAway={onAway}
       onPendingChange={onPendingChange}
     />,
   );
-  return { onClose, onDone, onPendingChange };
+  return { onClose, onDone, onPendingChange, onAway, unmount: view.unmount };
 }
 
 const printingRadios = () => screen.getByRole("radiogroup", { name: "Printings" }).querySelectorAll('[role="radio"]');
@@ -168,22 +170,50 @@ describe("GotItConfirm", () => {
     expect(markBought).not.toHaveBeenCalled();
   });
 
-  it("disables Cancel and refuses Escape while the write is in flight", async () => {
+  it("draws the busy edge on Add and keeps Cancel, Escape and X live while the write is in flight", async () => {
     let resolve!: (v: unknown) => void;
     markBought.mockReturnValue(new Promise((r) => { resolve = r; }));
     const { onClose, onPendingChange } = renderConfirm();
     await waitFor(() => expect(printingRadios()).toHaveLength(3));
+    const label = add().textContent;
     await act(async () => fireEvent.click(add()));
     expect(onPendingChange).toHaveBeenLastCalledWith(true);
-    expect(screen.getByRole("button", { name: c.cancel })).toBeDisabled();
-    expect(add()).toHaveTextContent(c.adding);
-    expect(add()).toHaveAttribute("aria-disabled", "true");
+    expect(add().querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(add()).toHaveAttribute("aria-busy", "true");
+    expect(add()).not.toBeDisabled();
+    expect(add()).not.toHaveAttribute("aria-disabled");
+    expect(add().textContent).toBe(label);
     await act(async () => fireEvent.click(add()));
     expect(markBought).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: c.cancel })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: c.close })).not.toBeDisabled();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ applied: { id: "e1", receipt: null } }));
     expect(onPendingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("hands a refusal that comes after the dialog closed to onAway, and a landed write to onDone", async () => {
+    let resolve!: (v: unknown) => void;
+    markBought.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const { onAway, onDone, unmount } = renderConfirm();
+    await waitFor(() => expect(printingRadios()).toHaveLength(3));
+    await act(async () => fireEvent.click(add()));
+    unmount();
+    await act(async () => resolve({ stale: [] }));
+    expect(onAway).toHaveBeenCalledWith("stale");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("says a failed write after the dialog closed through onAway", async () => {
+    let reject!: (e: unknown) => void;
+    markBought.mockReturnValue(new Promise((_, r) => { reject = r; }));
+    const { onAway, unmount } = renderConfirm();
+    await waitFor(() => expect(printingRadios()).toHaveLength(3));
+    await act(async () => fireEvent.click(add()));
+    unmount();
+    await act(async () => reject(new Error("lost")));
+    expect(onAway).toHaveBeenCalledWith("failed");
   });
 
   it("re-bases in place on stale: the banner, the new need and count, and the new expected next time", async () => {

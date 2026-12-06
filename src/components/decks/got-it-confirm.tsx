@@ -26,6 +26,7 @@ import { PrintingRegion } from "../cards/printing-region";
 import type { GotItWritten } from "./got-it-receipt";
 import { ArtLayer } from "../ui/art-layer";
 import { SteadyLabel } from "../ui/steady-label";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 
 const c = gotItCopy.confirm;
 const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
@@ -56,6 +57,7 @@ type DeckConfirmProps = {
   newestAsOf: Date | null;
   onClose: () => void;
   onDone: (written: GotItWritten) => void;
+  onAway: (answer: "stale" | "failed") => void;
   onPendingChange: (pending: boolean) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
@@ -87,7 +89,7 @@ export type GotItFormState = { quantity: number; pending: boolean };
 
 export function GotItConfirmForm<F>({
   oracleId, price, initialNeed, listQuantity, write, needLine, staleLine, children, footer, decision,
-  cardName, newestAsOf, onClose, onDone, onPendingChange, returnFocusRef,
+  cardName, newestAsOf, onClose, onDone, onAway, onPendingChange, returnFocusRef,
 }: {
   oracleId: string;
   /** The figure the row drew, which decides the preset printing (gotItPreset). */
@@ -121,7 +123,12 @@ export function GotItConfirmForm<F>({
   onClose: () => void;
   /** The write landed: what it recorded, for the receipt (call 5). */
   onDone: (written: GotItWritten<F>) => void;
-  /** The tag behind the scrim reads `adding…` while this is true (A8). */
+  /**
+   * The answer was a refusal and the dialog had closed before it came: nothing was written. The host says
+   * so in the deck's toast, naming the card (error placement W4, handoff Q2).
+   */
+  onAway?: (answer: "stale" | "failed") => void;
+  /** The tag behind the scrim stays pending while this is true, even after the dialog closes (A8). */
   onPendingChange: (pending: boolean) => void;
   /** Where focus goes when the confirm closes: the tag that opened it, or a stable fallback. */
   returnFocusRef?: RefObject<HTMLElement | null>;
@@ -144,7 +151,7 @@ export function GotItConfirmForm<F>({
   // change to what would be written is a new decision.
   const pressId = useRef<string | null>(null);
 
-  useDialogA11y(dialogRef, onClose, { closeOnEscape: !pending, returnFocusRef });
+  useDialogA11y(dialogRef, onClose, { closeOnEscape: true, returnFocusRef });
   const inertRef = useInertWhileOpen(true);
 
   useEffect(() => {
@@ -169,14 +176,18 @@ export function GotItConfirmForm<F>({
   useEffect(() => {
     if (single) primaryRef.current?.focus();
   }, [single]);
-  // The stale banner takes focus (README "Other decisions"); pending holds focus on the dialog,
-  // since Add and Cancel disable under it.
+  // The stale banner takes focus (README "Other decisions"). A pending press leaves focus where it
+  // is: Add is not disabled while it waits, so it keeps focus and its edge.
   useEffect(() => {
     if (notice === "stale" || notice === "staleRemoved") bannerRef.current?.focus();
   }, [notice]);
+  // Whether the dialog is still up. A press answered after Cancel, Esc, the backdrop or X reaches no form:
+  // its refusal goes to `onAway` instead (error placement W4).
+  const mounted = useRef(true);
   useEffect(() => {
-    if (pending) dialogRef.current?.focus();
-  }, [pending]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const choice = choices?.find((p) => p.scryfallId === selected) ?? null;
   const expected = choice && finish ? choice.owned[finish] ?? 0 : 0;
@@ -220,6 +231,10 @@ export function GotItConfirmForm<F>({
         return;
       }
       if ("stale" in out) {
+        if (!mounted.current) {
+          onAway?.("stale");
+          return;
+        }
         // Nothing was written. Re-base on the count the server holds now, and confirm again.
         const rebased = rebaseStale(out.stale, choice, finish, expected, need, listQuantity);
         const next = out.need === undefined ? rebased : { ...rebased, need: out.need };
@@ -233,12 +248,14 @@ export function GotItConfirmForm<F>({
         setNotice(next.added ? "stale" : "staleRemoved");
       } else {
         // Refused or the catalog no longer holds it: nothing was written; the choices stay (B9).
-        setNotice("failed");
+        if (mounted.current) setNotice("failed");
+        else onAway?.("failed");
       }
     } catch (e) {
       captureClientError("gotit.record", e);
       // The id is kept, so a retry of a press that did commit records once.
-      setNotice("failed");
+      if (mounted.current) setNotice("failed");
+      else onAway?.("failed");
     } finally {
       setPendingBoth(false);
     }
@@ -271,7 +288,7 @@ export function GotItConfirmForm<F>({
       ref={inertRef}
       className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_70%,transparent)] md:items-center md:bg-[color-mix(in_oklab,var(--bg)_74%,transparent)]"
       role="presentation"
-      onClick={() => { if (!pending) onClose(); }}
+      onClick={onClose}
     >
       <div
         ref={dialogRef}
@@ -291,7 +308,6 @@ export function GotItConfirmForm<F>({
           type="button"
           aria-label={c.close}
           onClick={onClose}
-          disabled={pending}
           className="absolute right-[18px] top-[18px] hidden h-[36px] w-[36px] cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[13px] text-[color:var(--fg-muted)] disabled:cursor-default md:flex"
         >
           ✕
@@ -305,19 +321,7 @@ export function GotItConfirmForm<F>({
         <div className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain p-[6px]">
           {typeof children === "function" ? children(form) : children}
 
-          {notice === "stale" || notice === "staleRemoved" ? (
-            <div ref={bannerRef} role="status" tabIndex={-1} className={BANNER}>
-              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
-              <span>
-                <b className="font-semibold text-[color:var(--fg)]">{c.staleTitle}</b>{" "}
-                {notice === "staleRemoved"
-                  ? null
-                  : need > 0 ? (staleLine?.owed ?? c.staleBody)(need) : staleLine?.done ?? c.staleBodyDone}
-              </span>
-            </div>
-          ) : null}
-
-          <div className="flex flex-col gap-[18px]" style={{ opacity: pending ? 0.6 : 1 }}>
+          <div className="flex flex-col gap-[18px]">
             <div className="flex flex-col gap-[10px]">
               <div className="flex items-baseline justify-between gap-[10px]">
                 <span className={MONO_LABEL}>{c.printing}</span>
@@ -430,6 +434,18 @@ export function GotItConfirmForm<F>({
             </div>
           </div>
 
+          {/* Error placement W1: a form's answer is one banner, right above its buttons, whichever it says. */}
+          {notice === "stale" || notice === "staleRemoved" ? (
+            <div ref={bannerRef} role="status" tabIndex={-1} className={BANNER}>
+              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
+              <span>
+                <b className="font-semibold text-[color:var(--fg)]">{c.staleTitle}</b>{" "}
+                {notice === "staleRemoved"
+                  ? null
+                  : need > 0 ? (staleLine?.owed ?? c.staleBody)(need) : staleLine?.done ?? c.staleBodyDone}
+              </span>
+            </div>
+          ) : null}
           {notice === "failed" || loadFailed ? (
             <div role="alert" className={BANNER}>
               <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
@@ -443,8 +459,8 @@ export function GotItConfirmForm<F>({
         <div className="mt-[2px] flex flex-none gap-[10px] md:mt-0 md:justify-end md:border-0 md:border-t md:border-solid md:border-[color:var(--border)] md:pt-[16px]">
           <button
             type="button"
+            // Waits: Cancel stays live. Closed before the answer, the answer is the deck's toast (error placement W4).
             onClick={onClose}
-            disabled={pending}
             className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[14px] text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-locked)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px] md:px-[18px]"
           >
             {c.cancel}
@@ -454,15 +470,18 @@ export function GotItConfirmForm<F>({
             type="button"
             onClick={() => void submit()}
             // aria-disabled, not native: the button keeps its focus (and is announced) while a
-            // press does nothing; `submit` refuses without a printing and while pending.
-            aria-disabled={!ready || pending || undefined}
-            className={`inline-flex h-[46px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] text-[14px] font-semibold md:h-[40px] md:flex-none md:rounded-[8px] md:px-[20px] ${
+            // press does nothing; `submit` refuses without a printing and while pending, which
+            // reads as `aria-busy`, never as disabled (Waits).
+            aria-disabled={!ready || undefined}
+            aria-busy={pending || undefined}
+            className={`${BUSY_HOST} inline-flex h-[46px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] text-[14px] font-semibold md:h-[40px] md:flex-none md:rounded-[8px] md:px-[20px] ${
               ready
-                ? `bg-[color:var(--accent)] text-[color:var(--bg)] ${pending ? "cursor-wait opacity-70" : "cursor-pointer"}`
+                ? `bg-[color:var(--accent)] text-[color:var(--bg)] cursor-pointer`
                 : "cursor-default bg-[color:var(--elevated)] text-[color:var(--fg-locked)]"
             }`}
           >
-            <SteadyLabel hold={[c.adding, c.add(qty), c.choosePrinting]}>{pending ? c.adding : ready ? c.add(qty) : c.choosePrinting}</SteadyLabel>
+            <SteadyLabel hold={[c.add(qty), c.choosePrinting]}>{ready ? c.add(qty) : c.choosePrinting}</SteadyLabel>
+            <BusyEdge busy={pending} />
           </button>
         </div>
       </div>

@@ -574,7 +574,7 @@ export function DecklistRow({
       press={pressable ? {
         onPress: (trigger) => gotIt.open(card, fullName, newestAsOf, trigger),
         // Disabled while an undo for this card is in flight (A9): a second write would go stale.
-        state: confirmOpen ? (gotIt.pending ? "pending" : "open") : gotIt.undoing.has(card.oracleId) ? "disabled" : "rest",
+        state: gotIt.pending.has(card.oracleId) ? "pending" : confirmOpen ? "open" : gotIt.undoing.has(card.oracleId) ? "disabled" : "rest",
         cardName: fullName,
         // The words `over $X`, spoken in the tag's description (the outline is the sighted reader's form).
         under: overText,
@@ -647,8 +647,8 @@ export function DecklistRow({
           [--row-bg:var(--surface-rail)] hover:[--row-bg:var(--elevated-hover)]`}`}
         style={{
           ...(rowEdges.length > 0 ? { boxShadow: rowEdges.join(", ") } : {}),
-          // The row dims while its I got it write is in flight (A8).
-          ...(confirmOpen && gotIt.pending ? { opacity: 0.6 } : {}),
+          // The row dims while its I got it write is in flight, whether or not its confirm is still up (A8).
+          ...(gotIt?.pending.has(card.oracleId) ? { opacity: 0.6 } : {}),
         }}
       >
         {/* Ownership dot: solid green (owned) vs dashed hollow (unowned).
