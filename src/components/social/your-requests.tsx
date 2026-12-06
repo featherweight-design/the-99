@@ -157,7 +157,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   if (rows.length === 0) return toast.node;
 
   async function close(a: YourRequest, index: number, from: Element) {
-    if (busy || asking.has(a.id)) return;
+    if (busy || asking.has(a.id) || asked.ids.has(a.id)) return;
     setBusy(a.id);
     setHeld({ rows, done: false });
     const ok = await closeSpareAction(a.id).then((o) => o.ok, () => false);
@@ -248,7 +248,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
                   "absolute right-[4px] top-[6px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] disabled:cursor-default",
                 )}
                 aria-busy={busy === a.id || undefined}
-                disabled={busy !== null || asking.has(a.id)}
+                disabled={busy !== null || asking.has(a.id) || asked.ids.has(a.id)}
                 onClick={(e) => void close(a, index, e.currentTarget)}
               >
                 <span aria-hidden>✕</span>
