@@ -425,8 +425,10 @@ export function EditCopiesSheet({
                       }
                       onOpenPicker={() => setPickerFor(pickerFor === l.id ? null : l.id)}
                       onChoose={(p) => afterChoose(editChoosePrinting(lines, l.id, p))}
-                      onFinish={(f) => {
-                        const res = editSetFinish(lines, l.id, f);
+                      // edit-finish S1: on two or more copies the unlit Foil is the count dropdown, as in Add.
+                      finishCounts
+                      onFinish={(f, n) => {
+                        const res = editSetFinish(lines, l.id, f, n);
                         if (res.merged) afterChoose(res);
                         else setLines(res.lines);
                       }}
@@ -456,15 +458,28 @@ export function EditCopiesSheet({
         </div>
 
         {loaded ? (
-          // A note (the last-copy line, the choose-printing line) is a sentence, so it takes a row of its own at
-          // both widths: between the two buttons on a no-wrap desktop row it was squeezed to a narrow column.
-          <div className={`${SHEET_FOOT_CLASS}${footNote ? " md:flex-wrap!" : ""}`}>
+          // edit-finish R2 (Hugh): what the save will do sits on its own band above the foot, outside the buttons' row,
+          // so the two buttons stay side by side at every width. A sentence reads from the left, the diff from the right.
+          // The live region stays mounted (a region inserted with its text is often not announced); only the band's frame waits for text.
+          <p
+            aria-live="polite"
+            className={
+              footNote ?? diffText
+                ? `m-0 border-0 border-t border-solid border-[color:var(--border)] px-[18px] py-[9px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:px-[22px] ${footNote ? "text-left" : "text-right font-mono"}`
+                : "sr-only"
+            }
+          >
+            {footNote ?? diffText}
+          </p>
+        ) : null}
+        {loaded ? (
+          <div className={`${SHEET_FOOT_CLASS} flex-nowrap!`}>
             {removing ? (
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => setRemoving(false)}
-                className={`order-2 min-h-[44px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:order-1 md:min-h-[38px] ${GHOST}`}
+                className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
               >
                 {r.keep(sum.held)}
               </button>
@@ -473,26 +488,16 @@ export function EditCopiesSheet({
                 type="button"
                 disabled={saving || choosing !== null}
                 onClick={() => { setRemoving(true); setNotice(null); }}
-                className={`order-2 min-h-[44px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:order-1 md:min-h-[38px] ${GHOST}`}
+                className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
               >
                 {r.action}
               </button>
             ) : null}
-            <span
-              aria-live="polite"
-              className={`text-[12px] text-[color:var(--fg-muted)] ${
-                footNote
-                  ? "order-first w-full text-left leading-[1.5]"
-                  : "order-1 w-full text-right md:order-2 md:ml-auto md:w-auto"
-              }`}
-            >
-              {footNote ?? diffText}
-            </span>
             <button
               type="button"
               disabled={!canSave}
               onClick={() => void save()}
-              className={`order-3 ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 ${footNote ? "md:ml-auto" : "md:ml-0"} md:h-auto md:rounded-[8px] md:px-[20px] md:py-[11px] md:text-[14px] ${
+              className={`ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
                 isRemoval
                   ? "border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] text-[color:var(--fg)]"
                   : PRIMARY

@@ -64,7 +64,7 @@ export type AddLineProps = {
   onFinish: (finish: AddLineState["finish"], count?: number) => void;
   /**
    * The Add cards sheet's lines (scan finish F1, F3): a foil line draws the glint, and on two or more copies the unlit
-   * Foil chip asks how many. Edit mode leaves it off and keeps its all-or-nothing toggle.
+   * Foil chip asks how many. Edit copies turns it on too (edit-finish S1).
    */
   finishCounts?: boolean;
   onQuantity: (q: number) => void;
@@ -197,7 +197,7 @@ export function AddLine(props: AddLineProps) {
               const available = specials.length > 0;
               const on = line.finish === f;
               // F3: on two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice panel): how many
-              // are foil. A lit chip, one copy, or edit mode keeps the toggle. `data-finish-chip` is where focus lands.
+              // are foil. A lit chip or one copy keeps the toggle (Edit copies asks too, edit-finish S1). `data-finish-chip` is where focus lands.
               const asksCount = props.finishCounts === true && available && !on && line.quantity > 1 && !disabled;
               return (
                 <span key={f} data-finish-chip={f} className="contents">

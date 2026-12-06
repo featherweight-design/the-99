@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { choosePrinting, removeLine, setFinish, setQuantity } from "./add-lines";
 import type { CardHolding, PrintingChoice } from "./catalog-read";
 import {
-  diffParts, diffRows, editChoosePrinting, editSetQuantity, holdingKey, lineNote, linesFromHoldings, openNewLine,
+  diffParts, diffRows, editChoosePrinting, editSetFinish, editSetQuantity, holdingKey, lineNote, linesFromHoldings, openNewLine,
   summarizeEdit,
 } from "./edit-lines";
 
@@ -225,5 +225,57 @@ describe("folding keeps what the add cap would drop and where copies came from",
     // One holding down and another up by the same: a deck cannot be left short.
     const swapped = editSetQuantity(editSetQuantity(lines, lines[0].id, 2), lines[2].id, 2);
     expect(summarizeEdit(OID, HELD, swapped).lowers).toBe(false);
+  });
+});
+
+describe("editSetFinish with a count (edit-finish S1-S5)", () => {
+  const held = [h("c21", "263", 3, { condition: "LP" }), h("cmm", "410", 1)];
+  const lines0 = () => linesFromHoldings(card, CHOICES, held);
+
+  it("splits that many copies onto a foil line directly under the source, with their share of the origins and the condition", () => {
+    const lines = lines0();
+    const res = editSetFinish(lines, lines[0].id, "foil", 1);
+    expect(res.lines.map((l) => [l.printing?.setCode, l.finish, l.quantity])).toEqual([
+      ["c21", "nonfoil", 2], ["c21", "foil", 1], ["cmm", "nonfoil", 1],
+    ]);
+    const [src, foil] = res.lines;
+    expect(src.origins).toEqual([{ ...lines[0].origins[0], quantity: 2 }]);
+    expect(foil.origins).toEqual([{ ...lines[0].origins[0], quantity: 1 }]);
+    expect(foil.condition).toBe("LP");
+    expect(lineNote(OID, held, foil)).toEqual({ kind: "moved", from: "C21 · #263 · nonfoil", copies: 1 });
+    expect(lineNote(OID, held, src)).toEqual({ kind: "delta", delta: -1 });
+    const s = summarizeEdit(OID, held, res.lines);
+    expect(s).toMatchObject({ changed: true, pure: true, lowers: false });
+    expect(diffParts(s)).toEqual({ up: 1, down: 1 });
+  });
+
+  it("joins a foil line already held, and that line's note names where the copies came from", () => {
+    const hs = [h("c21", "263", 3), h("c21", "263", 1, { finish: "foil" })];
+    const lines = linesFromHoldings(card, CHOICES, hs);
+    const res = editSetFinish(lines, lines[0].id, "foil", 1);
+    expect(res.merged).toMatchObject({ finish: "foil", quantity: 2 });
+    expect(res.lines.map((l) => [l.finish, l.quantity])).toEqual([["nonfoil", 2], ["foil", 2]]);
+    expect(res.merged!.origins.map((o) => o.quantity).sort()).toEqual([1, 1]);
+    expect(lineNote(OID, hs, res.merged!)).toMatchObject({ kind: "moved", from: "C21 · #263 · nonfoil" });
+  });
+
+  it("rejoins when the split line goes back to nonfoil: the sheet reads as unchanged", () => {
+    const lines = lines0();
+    const split = editSetFinish(lines, lines[0].id, "foil", 1);
+    const back = editSetFinish(split.lines, split.lines[1].id, "nonfoil");
+    expect(back.merged).toMatchObject({ finish: "nonfoil", quantity: 3 });
+    expect(back.lines.map((l) => [l.finish, l.quantity])).toEqual([["nonfoil", 3], ["nonfoil", 1]]);
+    const s = summarizeEdit(OID, held, back.lines);
+    expect(s.changed).toBe(false);
+    expect(diffParts(s)).toBeNull();
+    expect(lineNote(OID, held, back.merged!)).toBeNull();
+  });
+
+  it("changes the whole line when the count is the line's copies or absent, as shipped", () => {
+    const lines = lines0();
+    for (const n of [undefined, 3]) {
+      const res = editSetFinish(lines, lines[0].id, "foil", n);
+      expect(res.lines.map((l) => [l.finish, l.quantity])).toEqual([["foil", 3], ["nonfoil", 1]]);
+    }
   });
 });
