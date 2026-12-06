@@ -305,7 +305,10 @@ export function FriendSparesProvider({
     (press: AskPress): Promise<boolean> => {
       const lane = lanes.current;
       const next: Promise<boolean> = (lane.get(press.oracleId) ?? Promise.resolve(true))
-        .catch(() => true)
+        .catch((e) => {
+          captureClientError("spares.ask", e);
+          return true;
+        })
         .then(() => send(press))
         .finally(() => {
           if (lane.get(press.oracleId) === next) lane.delete(press.oracleId);
