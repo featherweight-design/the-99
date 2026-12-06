@@ -81,7 +81,6 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/auto-tag.tsx:88 | auto / keep chip | Line inside the chip's span | W3 under the row |
 | decks/tuning-panel.tsx:1479 | Limits chips and toggles | One line under the limits box | W3 under the box is acceptable (it is the pressed control's container); keep it |
 | decks/decklist.tsx:969,1282 | Sweep, keep all, undo from the auto banner | Grey line at the top of the list | W3 under the banner if it stays, else W4; R3 ink |
-| Notes Mark done, Reopen, Delete (note-row.tsx) | | Disables the row and waits | W3: rolled back row, line under it (Design round in progress) |
 
 Look fixes (R1/R3): ui/delete-confirm.tsx:83 and its copies (shelf-menu, spine-mobile, partner-add-confirm, change-commander-sheet, precon-link-dialogs, start-precon), spine-desktop.tsx:669, guided-run-view.tsx:139,229, collection/confirm-modal.tsx:183, commanders/commander-undo-row.tsx:17, admin `ERROR`, whats-new and invite-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, replace-flow.tsx:734, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
 

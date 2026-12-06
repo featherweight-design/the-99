@@ -101,7 +101,8 @@ export async function setNoteDone(deckId: string, noteId: string, done: boolean)
   if (!isUuid(deckId) || !isUuid(noteId) || typeof done !== "boolean") return refuse;
   const deck = await requireDeck(deckId, userId);
   try {
-    if (!(await setDone(deckId, userId, noteId, done))) return refuse;
+    // A note already gone (deleted on another device) is not a refusal: the fresh list below no longer holds it, which is what the reader asked for.
+    await setDone(deckId, userId, noteId, done);
   } catch (err) {
     console.error("setNoteDone failed", err);
     return refuse;
@@ -115,7 +116,8 @@ export async function deleteNote(deckId: string, noteId: string): Promise<NotesR
   if (!isUuid(deckId) || !isUuid(noteId)) return refuse;
   const deck = await requireDeck(deckId, userId);
   try {
-    if (!(await removeNote(deckId, userId, noteId))) return refuse;
+    // Already gone counts as deleted: the fresh list is the answer, and a refusal would put back a row that is not there.
+    await removeNote(deckId, userId, noteId);
   } catch (err) {
     console.error("deleteNote failed", err);
     return refuse;
