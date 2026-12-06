@@ -1,0 +1,16 @@
+{
+  "feature": "I got it waits: busy edge on Add, live close, early-close answer",
+  "note": "The deck host only. The cart host renders the same GotItConfirmForm (src/components/decks/cart/cart-got-it.tsx imports it) and is covered by unit tests; the local accounts own every card, so no cart line has a buy tag. READ-ONLY here: the row opens the confirm and does not press Add. The held-reply states are photographed by `pnpm probe:got-it-busy` (PROBE_SHOTS). IGI_DECK is a deck the signed-in account owns with a Shopping row that has a buy tag, for example the deck the probe builds.",
+  "rows": [
+    {
+      "id": "confirm-open",
+      "label": "/decks/[id] Shopping: the confirm, Add ready",
+      "view": "src/components/decks/got-it-confirm.tsx",
+      "steps": [
+        { "goto": "/decks/${IGI_DECK}", "wait": "[role=tablist]", "settle": 1500 },
+        { "clickRole": "tab", "name": "^Shopping", "settle": 800 },
+        { "clickRole": "button", "name": "^Bought ", "wait": "[role=dialog]", "settle": 1200 }
+      ]
+    }
+  ]
+}
