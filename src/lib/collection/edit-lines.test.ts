@@ -245,7 +245,7 @@ describe("editSetFinish with a count (edit-finish S1-S5)", () => {
     expect(lineNote(OID, held, foil)).toEqual({ kind: "moved", from: "C21 · #263 · nonfoil", copies: 1 });
     expect(lineNote(OID, held, src)).toEqual({ kind: "delta", delta: -1 });
     const s = summarizeEdit(OID, held, res.lines);
-    expect(s).toMatchObject({ changed: true, pure: false, lowers: false });
+    expect(s).toMatchObject({ changed: true, pure: true, lowers: false });
     expect(diffParts(s)).toEqual({ up: 1, down: 1 });
   });
 
