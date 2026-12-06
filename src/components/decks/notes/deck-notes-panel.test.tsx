@@ -164,6 +164,50 @@ describe("adding", () => {
     expect((field as HTMLInputElement).value).toBe("keep me");
   });
 
+  it("waits on the busy edge: the label stays, the field stays editable, a second press and Enter send nothing", async () => {
+    let answer!: (r: { ok: true; notes: null }) => void;
+    stub.addNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "x")]));
+    const field = screen.getByRole("combobox", { name: deckNotesCopy.add.placeholder }) as HTMLInputElement;
+    type(field, "first");
+    const add = screen.getByRole("button", { name: "Add" }) as HTMLButtonElement;
+    click(add);
+    expect(add.getAttribute("aria-busy")).toBe("true");
+    expect(add.disabled).toBe(false);
+    expect(add.querySelector("[data-busy-edge]")).toBeTruthy();
+    expect(add.textContent).toBe("Add");
+    expect(field.disabled).toBe(false);
+    click(add);
+    key(field, "Enter");
+    expect(stub.addNote).toHaveBeenCalledTimes(1);
+    answer({ ok: true, notes: null });
+    await waitFor(() => expect(field.value).toBe(""));
+    expect(add.getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("keeps words typed while the add was out", async () => {
+    let answer!: (r: { ok: true; notes: null }) => void;
+    stub.addNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "x")]));
+    const field = screen.getByRole("combobox", { name: deckNotesCopy.add.placeholder }) as HTMLInputElement;
+    type(field, "first");
+    click(screen.getByRole("button", { name: "Add" }));
+    type(field, " and more");
+    answer({ ok: true, notes: null });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.announce.added));
+    expect(field.value).toBe("first and more");
+  });
+
+  it("shows the add refusal under the field when the action throws, the words kept", async () => {
+    stub.addNote.mockRejectedValue(new Error("network"));
+    mount(view([note("a", "x")]));
+    const field = screen.getByRole("combobox", { name: deckNotesCopy.add.placeholder }) as HTMLInputElement;
+    type(field, "keep me");
+    click(screen.getByRole("button", { name: "Add" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.add.refused);
+    expect(field.value).toBe("keep me");
+  });
+
   it("disables Add for whitespace only and takes no more than 140 characters", async () => {
     mount(view([note("a", "x")]));
     const field = screen.getByRole("combobox", { name: deckNotesCopy.add.placeholder }) as HTMLInputElement;
@@ -472,6 +516,59 @@ describe("a row", () => {
     type(field, " today");
     click(screen.getByRole("button", { name: "Save" }));
     expect(stub.editNote).toHaveBeenCalledWith(DECK, "a", `try ${formatTag(SOL, "Sol Ring")} today`);
+  });
+
+  it("edit waits on the busy edge, keeps the words typed meanwhile and stays open", async () => {
+    let answer!: (r: { ok: true; notes: null }) => void;
+    stub.editNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    const field = screen.getByRole("combobox", { name: deckNotesCopy.row.edit }) as HTMLInputElement;
+    type(field, " one");
+    const save = screen.getByRole("button", { name: deckNotesCopy.edit.save }) as HTMLButtonElement;
+    click(save);
+    expect(save.getAttribute("aria-busy")).toBe("true");
+    expect(save.querySelector("[data-busy-edge]")).toBeTruthy();
+    expect(field.disabled).toBe(false);
+    type(field, " two");
+    answer({ ok: true, notes: null });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.announce.saved));
+    expect((screen.getByRole("combobox", { name: deckNotesCopy.row.edit }) as HTMLInputElement).value).toBe("plain one two");
+  });
+
+  it("edit shows the refusal under the field when the action throws, field stays open", async () => {
+    stub.editNote.mockRejectedValue(new Error("network"));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    type(screen.getByRole("combobox", { name: deckNotesCopy.row.edit }), " more");
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.save }));
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.edit.refused);
+    expect(screen.getByRole("combobox", { name: deckNotesCopy.row.edit })).toBeTruthy();
+  });
+
+  it("edit: Cancel while the save is out does not hide a refusal that lands after", async () => {
+    let answer!: (r: { ok: false; message: string }) => void;
+    stub.editNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    type(screen.getByRole("combobox", { name: deckNotesCopy.row.edit }), " more");
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.save }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.cancel }));
+    answer({ ok: false, message: deckNotesCopy.edit.refused });
+    expect((await screen.findByRole("alert")).textContent).toBe(deckNotesCopy.edit.refused);
+  });
+
+  it("edit: Cancel then Edit again while a save is out leaves the reopened editor alone when it lands", async () => {
+    let answer!: (r: { ok: true; notes: null }) => void;
+    stub.editNote.mockReturnValue(new Promise((r) => { answer = r; }));
+    mount(view([note("a", "plain")]));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.save }));
+    click(screen.getByRole("button", { name: deckNotesCopy.edit.cancel }));
+    click(screen.getByRole("button", { name: deckNotesCopy.row.edit }));
+    answer({ ok: true, notes: null });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(deckNotesCopy.announce.saved));
+    expect(screen.getByRole("combobox", { name: deckNotesCopy.row.edit })).toBeTruthy();
   });
 
   it("deletes only after the confirm, and Keep it leaves the note", async () => {

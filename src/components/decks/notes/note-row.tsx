@@ -47,6 +47,10 @@ export function NoteRow({
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<Picked>(new Map());
   const inFlight = useRef(false);
+  // What the edit field holds now, for the answer to compare against what was sent.
+  const typed = useRef("");
+  // Which opening of the editor a save belongs to: Cancel then Edit again while a save is out starts a new one, and the old answer leaves it alone.
+  const session = useRef(0);
   const confirmPane = useRef<HTMLDivElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -89,6 +93,8 @@ export function NoteRow({
 
   const startEdit = () => {
     const f = toField(note.body);
+    typed.current = f.text;
+    session.current += 1;
     setText(f.text);
     setPicked(f.picked);
     setMenu(false);
@@ -96,11 +102,22 @@ export function NoteRow({
     setEditing(true);
   };
 
-  const save = () =>
-    run(
-      () => editNote(deckId, note.id, serialize(text, picked).trim()),
-      () => { setEditing(false); onAnnounce(deckNotesCopy.announce.saved); },
+  const save = () => {
+    const sent = text;
+    const opened = session.current;
+    const body = serialize(text, picked).trim();
+    return run(
+      () => editNote(deckId, note.id, body).catch((): NotesResult => {
+        // silent-catch: expected: refusal: a thrown write is shown as the edit refusal under the field, the words kept.
+        return { ok: false, message: deckNotesCopy.edit.refused };
+      }),
+      () => {
+        // Close only if the reader has not typed since the press; words typed while waiting stay in the open field.
+        if (session.current === opened && typed.current === sent) setEditing(false);
+        onAnnounce(deckNotesCopy.announce.saved);
+      },
     );
+  };
 
   if (editing) {
     return (
@@ -111,11 +128,10 @@ export function NoteRow({
           deckCards={deckCards}
           pending={busy}
           submitLabel={deckNotesCopy.edit.save}
-          pendingLabel={deckNotesCopy.edit.saving}
           placeholder=""
           ariaLabel={deckNotesCopy.row.edit}
           autoFocus
-          onChange={(t, p) => { setText(t); setPicked(p); }}
+          onChange={(t, p) => { typed.current = t; setText(t); setPicked(p); }}
           onSubmit={save}
           onCancel={() => { setEditing(false); setError(null); }}
           cancelLabel={deckNotesCopy.edit.cancel}

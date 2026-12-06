@@ -42,9 +42,8 @@ export const deckNotesCopy = {
     placeholder: "Add a note",
     label: "Add a note",
     add: "Add",
-    adding: "Adding…",
     hintTyping: (today: string) => `Enter adds · dated ${today}`,
-    refused: "We couldn’t save that. Your note is unchanged.",
+    refused: "We couldn’t add that note. Try again.",
     atCap: `This deck holds ${NOTES_PER_DECK} notes, the most it keeps. Delete one to add another.`,
     atCapNote: "done ones count too",
     atCapRefused: `This deck already holds ${NOTES_PER_DECK} notes.`,
@@ -78,7 +77,6 @@ export const deckNotesCopy = {
   },
   edit: {
     save: "Save",
-    saving: "Saving…",
     cancel: "Cancel",
     hint: (date: string) => `Enter saves · Esc cancels · the date stays ${date}`,
     refused: "We couldn’t save that. Your note is unchanged.",

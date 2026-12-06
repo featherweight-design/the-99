@@ -58,18 +58,28 @@ export function DeckNotesPanel({
     return next;
   };
 
+  // What the field holds now, for the answer to compare against what was sent (a Waits press keeps the field editable).
+  const typed = useRef("");
   const submit = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError(null);
+    // Trimmed on save (A4): a pick leaves a trailing space.
+    const sent = text;
+    const body = serialize(text, picked).trim();
     try {
-      // Trimmed on save (A4): a pick leaves a trailing space.
-      const r = await enqueue(() => addNote(deckId, serialize(text, picked).trim()));
+      const r = await enqueue(() => addNote(deckId, body).catch((): NotesResult => {
+        // silent-catch: expected: refusal: a thrown write is shown as the add refusal under the field, the words kept.
+        return { ok: false, message: deckNotesCopy.add.refused };
+      }));
       adopt(r);
       if (r.ok) {
-        setText("");
-        setPicked(new Map());
+        // Clear only if the reader has not typed since the press; words typed while waiting stay.
+        if (typed.current === sent) {
+          setText("");
+          setPicked(new Map());
+        }
         setAnnounce(deckNotesCopy.announce.added);
       } else {
         setError(r.message);
@@ -93,10 +103,9 @@ export function DeckNotesPanel({
       deckCards={deckCards}
       pending={busy}
       submitLabel={deckNotesCopy.add.add}
-      pendingLabel={deckNotesCopy.add.adding}
       placeholder={deckNotesCopy.add.placeholder}
       ariaLabel={deckNotesCopy.add.label}
-      onChange={(t, p) => { setText(t); setPicked(p); setError(null); }}
+      onChange={(t, p) => { typed.current = t; setText(t); setPicked(p); setError(null); }}
       onSubmit={submit}
       hint={deckNotesCopy.add.hintTyping(today)}
       error={error}
