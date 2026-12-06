@@ -294,8 +294,41 @@ function carryOrigins(
 export const editChoosePrinting = (lines: EditLineState[], id: string, p: PrintingChoice) =>
   carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY, false), id);
 
-export const editSetFinish = (lines: EditLineState[], id: string, f: Finish) =>
-  carryOrigins(lines, setFinish(lines, id, f, EDIT_MAX_QUANTITY), id);
+/**
+ * A finish change. With `count` below the line's copies (edit-finish S1–S4), that many copies split onto a line of the
+ * new finish right under it, or join the line already holding that finish: they take their share of the line's
+ * origins (from the last origin back) and its condition, so the moved-from note and the one Save name them as
+ * today's whole-line change does. No count changes the whole line, as shipped.
+ */
+export function editSetFinish(lines: EditLineState[], id: string, f: Finish, count?: number) {
+  const line = lines.find((l) => l.id === id);
+  const res = setFinish(lines, id, f, EDIT_MAX_QUANTITY, count);
+  if (!line || count === undefined || count >= line.quantity) return carryOrigins(lines, res, id);
+  const kept = res.lines.find((l) => l.id === id);
+  if (!kept || kept.quantity === line.quantity) return res;
+  const { taken, left } = takeOrigins(line.origins, line.quantity - kept.quantity);
+  const target = res.merged ?? res.lines.find((l) => !lines.some((o) => o.id === l.id))!;
+  const landed: EditLineState = res.merged
+    ? { ...target, origins: [...target.origins, ...taken], condition: target.condition === line.condition ? target.condition : null }
+    : { ...target, origins: taken, condition: line.condition };
+  return {
+    lines: res.lines.map((l) => (l.id === id ? { ...kept, origins: left } : l.id === landed.id ? landed : l)),
+    merged: res.merged ? landed : null,
+  };
+}
+
+/** `n` copies' worth of origins, taken from the last origin back, and what stays. */
+function takeOrigins(origins: Origin[], n: number): { taken: Origin[]; left: Origin[] } {
+  const left = origins.map((o) => ({ ...o }));
+  const taken: Origin[] = [];
+  for (let i = left.length - 1; i >= 0 && n > 0; i--) {
+    const q = Math.min(n, left[i].quantity);
+    taken.unshift({ ...left[i], quantity: q });
+    left[i].quantity -= q;
+    n -= q;
+  }
+  return { taken, left: left.filter((o) => o.quantity > 0) };
+}
 
 export const editSetQuantity = (lines: EditLineState[], id: string, q: number) =>
   setQuantity(lines, id, q, EDIT_MAX_QUANTITY);

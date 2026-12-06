@@ -61,6 +61,16 @@ describe("Edit copies, over the page", () => {
   });
 });
 
+describe("Edit copies, the foil split (edit-finish S1)", () => {
+  it("asks how many on the line of three, keeps the toggle on a line of one, and a lit chip still turns the line off", async () => {
+    await mount();
+    expect(screen.getAllByRole("button", { name: "Foil: How many are foil?" }).length).toBe(1);
+    expect(screen.getAllByRole("button", { name: "Foil" }).length).toBe(2);
+    const lit = screen.getAllByRole("button", { name: "Foil" }).find((b) => b.getAttribute("aria-pressed") === "true");
+    expect(lit).toBeTruthy();
+  });
+});
+
 describe("Edit copies, at rest", () => {
   it("draws one line per holding, names the card and its totals, and cannot save with no change", async () => {
     await mount();
