@@ -407,12 +407,13 @@ describe("By friend's line", () => {
     expect(within(lineIn("Colin", "Jace")).getByTestId("friend-spare-ask").textContent).toBe(r.askInstead);
   });
 
-  it("toasts a failed ask and leaves the line as it was", async () => {
+  it("says a failed ask under the line, no toast, and leaves the line as it was", async () => {
     served = { spares: BOARD, asks: [] };
     actions.askSpareAction.mockResolvedValue({ ok: false, reason: "gone" });
     await mount({ initialView: "friend" });
     await act(async () => { fireEvent.click(within(lineIn("Peter", "Ghoulcaller")).getByTestId("friend-spare-ask")); });
-    expect(screen.getByRole("alert").textContent).toContain(spareCopy.request.failed);
+    expect(within(lineIn("Peter", "Ghoulcaller")).getByRole("alert").textContent).toContain(spareCopy.request.failed);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(within(lineIn("Peter", "Ghoulcaller")).getByTestId("friend-spare-ask").textContent).toBe(r.ask);
   });
 });

@@ -189,6 +189,13 @@ export function FriendSparesProvider({
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const [opened, setOpened] = useState<SpareCard | null>(null);
   const [asks, setAsks] = useState<AskStateLine[]>([]);
+  // The asks as the newest press or read left them. A queued press (below) reads it when it is sent, not when it was
+  // pressed, so every move of the asks goes through `moveAsks`, which keeps the two the same.
+  const asksNow = useRef<AskStateLine[]>([]);
+  const moveAsks = useCallback((move: (now: AskStateLine[]) => AskStateLine[]) => {
+    asksNow.current = move(asksNow.current);
+    setAsks(asksNow.current);
+  }, []);
   // Shopping marks addendum C1: the live trades carrying each card to the reader, read with the asks. None until it lands.
   const [tradeMarks, setTradeMarks] = useState<TradeMarkLine[]>([]);
   // Moved by Try again: the read below runs once more for the same cards.
@@ -259,11 +266,16 @@ export function FriendSparesProvider({
       // (a failed batch leaves them as they were).
       setTradeMarks((now) => mergeTrades(now, trades, current, landed));
       const pressed = new Set([...current].filter((id) => (presses.current.get(id) ?? 0) !== sentAt.get(id)));
-      setAsks((now) => mergeRead(now, rows.filter((r) => current.has(r.oracleId)), pressed, current));
+      moveAsks((now) => mergeRead(now, rows.filter((r) => current.has(r.oracleId)), pressed, current));
     });
-  }, [key, requests, asksVersion]);
-  const ask = useCallback(
-    async (press: AskPress): Promise<boolean> => {
+  }, [key, requests, asksVersion, moveAsks]);
+  const send = useCallback(
+    async (queued: AskPress): Promise<boolean> => {
+      // Sent after the card's earlier ask answered, so the ask it withdraws is the one open NOW, not the one the row drew
+      // when it was pressed. A press for the friend who holds the open ask has nothing left to send.
+      const open = asksNow.current.find((a) => a.oracleId === queued.oracleId && isOpenAsk(a));
+      if (open?.holder.publicId === queued.friend.publicId) return true;
+      const press: AskPress = { ...queued, fromRequestId: open?.id };
       const input = { friendPublicId: press.friend.publicId, oracleId: press.oracleId, copies: press.copies, deckId, standalone };
       let out: Awaited<ReturnType<typeof askSpareAction>>;
       try {
@@ -275,11 +287,27 @@ export function FriendSparesProvider({
       if (!out.ok) return false;
       presses.current.set(press.oracleId, (presses.current.get(press.oracleId) ?? 0) + 1);
       const now = new Date();
-      setAsks((prev) => [...afterAsk(prev.filter((a) => a.oracleId === press.oracleId), press, out.id, now), ...prev.filter((a) => a.oracleId !== press.oracleId)]);
+      moveAsks((prev) => [...afterAsk(prev.filter((a) => a.oracleId === press.oracleId), press, out.id, now), ...prev.filter((a) => a.oracleId !== press.oracleId)]);
       onAsk?.(press);
       return true;
     },
-    [deckId, standalone, onAsk],
+    [deckId, standalone, onAsk, moveAsks],
+  );
+  // One lane per card (a card holds one open ask, Q6): a press on another friend's row while the card's earlier ask is
+  // out waits for its answer, so Ask instead withdraws the ask that answer made. Different cards never wait on each other.
+  const lanes = useRef(new Map<string, Promise<boolean>>());
+  const ask = useCallback(
+    (press: AskPress): Promise<boolean> => {
+      const lane = lanes.current;
+      const next: Promise<boolean> = (lane.get(press.oracleId) ?? Promise.resolve(true))
+        .then(() => send(press))
+        .finally(() => {
+          if (lane.get(press.oracleId) === next) lane.delete(press.oracleId);
+        });
+      lane.set(press.oracleId, next);
+      return next;
+    },
+    [send],
   );
   const value = useMemo<Ctx>(() => {
     // Only the cards asked for NOW: a card that left the list (bought, cut, proxied) drops its spare at once, the

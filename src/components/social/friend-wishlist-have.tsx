@@ -7,6 +7,8 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { MutationError } from "../decks/mutation-error";
 import { offerSpareAction } from "../../app/friends/spare-actions";
 import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
@@ -153,8 +155,8 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
 
 /**
  * `You have this`: the card, your spares and one row. Offer is one press (the copies are the server's); an open offer reads
- * `Offered`, the friend's open ask carries Yes and No, a yes reads `Accepted`. A write that fails is the shared toast and
- * the row unchanged. `onChange` moves this card's mark for the visit.
+ * `Offered`, the friend's open ask carries Yes and No, a yes reads `Accepted`. A failed Offer says why under its row and
+ * the row is unchanged; a failed answer is the shared toast. `onChange` moves this card's mark for the visit.
  */
 export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChange, trade }: {
   line: HaveLine; have: HaveItCard; friend: ThirdPartyName; friendPublicId: string; onClose: () => void;
@@ -164,21 +166,24 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
   const toast = useSpareToast();
   const { busy, answer } = useSpareAnswer(toast);
   const [offering, setOffering] = useState(false);
+  // A refused Offer says why under its row (error placement W1: in a sheet, at the press, no toast).
+  const [offerRefused, setOfferRefused] = useState(false);
   const cell = useRef<HTMLSpanElement>(null);
   const landed = () => requestAnimationFrame(() => cell.current?.focus());
 
   async function offer() {
     if (offering) return;
+    setOfferRefused(false);
     setOffering(true);
     try {
       const r = await offerSpareAction({ friendPublicId, oracleId: line.oracleId });
       if (r.ok) {
         onChange({ mark: "offered", requestId: r.id, daysLeft: SPARE_REQUEST_DAYS });
         landed();
-      } else toast.fail();
+      } else setOfferRefused(true);
     } catch (e) {
       captureClientError("spares.offer", e);
-      toast.fail();
+      setOfferRefused(true);
     } finally {
       setOffering(false);
     }
@@ -253,32 +258,37 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                       {tradeCopy.sheet.press}
                     </button>
                   )) : null}
-                  <button
-                    type="button"
-                    data-testid="have-offer"
-                    disabled={offering}
-                    onClick={offer}
-                    {...personAttrs(
-                      { "aria-label": h.offerAria(friend, line.name) },
-                      `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_INK} disabled:opacity-60`,
-                    )}
-                  >
-                    {h.offer}
-                  </button>
+                  {/* The Ask sheet's row end: Offer and Offered sit in one 100px column, on one centre line. */}
+                  <span className="flex w-[100px] flex-none justify-center">
+                    <button
+                      type="button"
+                      data-testid="have-offer"
+                      aria-busy={offering || undefined}
+                      onClick={offer}
+                      {...personAttrs(
+                        { "aria-label": h.offerAria(friend, line.name) },
+                        `${ASK_PRESS} ${BUSY_HOST} ${ASK_SIZE.sheet} ${ASK_INK}`,
+                      )}
+                    >
+                      {h.offer}
+                      <BusyEdge busy={offering} />
+                    </button>
+                  </span>
                   </>
                 ) : have.mark === "offered" ? (
-                  <span data-testid="have-offered" className={`${STATUS} text-[color:var(--fg-muted)]`}>
-                    <MarkedSpareGlyph mark="requested" size={16} />
+                  <span data-testid="have-offered" className={`${STATUS} w-[100px] justify-center text-[color:var(--accent-text)]`}>
+                    <i aria-hidden="true" className="size-[7px] rounded-full bg-[color:var(--accent)]" />
                     {h.offered}
                   </span>
                 ) : have.mark === "accepted" ? (
-                  <span data-testid="have-accepted" className={`${STATUS} text-[color:var(--success)]`}>
-                    <MarkedSpareGlyph mark="accepted" size={16} />
+                  <span data-testid="have-accepted" className={`${STATUS} w-[100px] justify-center text-[color:var(--success)]`}>
+                    <i aria-hidden="true" className="text-[12px] not-italic">✓</i>
                     {h.accepted}
                   </span>
                 ) : null}
               </span>
             </div>
+            {offerRefused && have.mark === null ? <div className="pl-[42px]"><MutationError message={spareCopy.request.failed} /></div> : null}
             {have.mark === "asked" ? (
               <div className="[&>span]:md:justify-start">
                 <AnswerPresses

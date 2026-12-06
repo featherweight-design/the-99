@@ -96,6 +96,7 @@
     "probe:trade-many-cards": "node scripts/probe-trade-many-cards.mjs",
     "probe:trade-cards": "node scripts/probe-trade-cards.mjs",
     "probe:social-optimistic": "tsx scripts/probe-social-optimistic.mts",
+    "probe:pending-presses-ask": "tsx scripts/probe-pending-presses-ask.mts",
     "probe:spare-sheet": "node scripts/probe-spare-sheet.mjs",
     "probe:trade-picker-wanted": "node scripts/probe-trade-picker-wanted.mjs",
     "probe:trade-picker-sticky": "node scripts/probe-trade-picker-sticky.mjs",

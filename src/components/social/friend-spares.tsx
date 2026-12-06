@@ -23,7 +23,8 @@ import { printedFaceName } from "../../lib/collection/browse";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { InfoTip } from "../ui/info-tip";
 import { Face } from "./face";
-import { SocialToast, type SocialToastState } from "./social-toast";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { MutationError } from "../decks/mutation-error";
 import { useGotIt } from "../decks/got-it";
 import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
@@ -239,9 +240,11 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
   const line = stateLine(rows, canBuy);
   const cardName = printedFaceName(card);
   const trade = useContext(TradePressContext);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [toast, setToast] = useState<SocialToastState | null>(null);
-  const seq = useRef(0);
+  // Waits (press registry): the pressed Ask draws the busy edge until its answer, and every other row stays live. A press
+  // on another friend's row waits behind it in the provider's lane for the card, so it never reuses a stale ask id.
+  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  // A refused ask says why under the row it was pressed on (error placement W1, no toast): that friend's public id.
+  const [refused, setRefused] = useState<string | null>(null);
   // FOCUS AFTER AN ASK. The pressed Ask gives way to the row's Requested, so the focused control leaves the document
   // and focus would fall to <body>. It lands on that status instead (focusable, so a screen reader reads Requested),
   // unless the reader has moved on (as `StandInsSheet` does after a take).
@@ -259,16 +262,21 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
     row?.querySelector<HTMLElement>('[data-testid="friend-spare-status"]')?.focus();
   });
   async function press(s: FriendSpare, fromRequestId?: string) {
-    if (busy) return;
-    setBusy(s.friend.publicId);
+    if (busy.has(s.friend.publicId)) return;
+    setRefused(null);
+    setBusy((b) => new Set(b).add(s.friend.publicId));
     const ok = await requests.ask({
       friend: { publicId: s.friend.publicId, displayName: s.friend.displayName },
       oracleId: card.oracleId,
       copies: Math.max(1, card.quantity ?? 1),
       fromRequestId,
     });
-    setBusy(null);
-    if (!ok) setToast({ id: ++seq.current, text: spareCopy.request.failed });
+    setBusy((b) => {
+      const n = new Set(b);
+      n.delete(s.friend.publicId);
+      return n;
+    });
+    if (!ok) setRefused(s.friend.publicId);
     else landOn.current = s.friend.publicId;
   }
   return (
@@ -297,7 +305,8 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
           const from = trade?.from;
           const live = from ? requests.tradesFor?.(card.oracleId).find((t) => t.friendPublicId === s.friend.publicId) ?? null : null;
           return (
-            <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="flex min-h-[52px] items-center gap-[12px] py-[9px]">
+            <li key={s.friend.publicId} data-testid="friend-spare" data-friend={s.friend.publicId} data-ask={ask.kind} className="py-[9px]">
+              <div className="flex min-h-[34px] items-center gap-[12px]">
               <Face name={s.friend.displayName} commander={s.friend.commander} size={30} />
               <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <b className="truncate text-[15px] font-semibold leading-[normal] text-[color:var(--fg)]"><PersonName n={s.friend.displayName} /></b>
@@ -336,20 +345,22 @@ function RequestSection({ spares, card, requests, first }: { spares: readonly Fr
                 ) : (
                   <button type="button" data-testid="friend-spare-trade" aria-haspopup="dialog"
                     {...personAttrs({ "aria-label": tradeCopy.sheet.pressAria(s.friend.displayName, cardName) }, `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK}`)}
-                    disabled={busy !== null} onClick={(e) => trade.onTrade(s.friend.publicId, card.oracleId, e.currentTarget)}>
+                    onClick={(e) => trade.onTrade(s.friend.publicId, card.oracleId, e.currentTarget)}>
                     {tradeCopy.sheet.press}
                   </button>
                 )
               ) : null}
-              {live ? null : <RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy === s.friend.publicId} locked={busy !== null}
-                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} />}
+              {/* One column for the row's last thing, as wide as Ask instead: Ask, Ask instead and Requested share one centre line. */}
+              {live ? null : <span className="flex w-[100px] flex-none justify-center"><RowEnd ask={ask} friend={s.friend.displayName} card={cardName} busy={busy.has(s.friend.publicId)} locked={false}
+                onAsk={() => void press(s, ask.kind === "askInstead" ? ask.fromRequestId : undefined)} /></span>}
+              </div>
+              {refused === s.friend.publicId ? <div className="pl-[42px]"><MutationError message={spareCopy.request.failed} /></div> : null}
             </li>
           );
         })}
       </ul>
       {line ? <p data-testid="friend-spares-line" className="m-0 mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]"><PersonText text={line} /></p> : null}
       {trade ? <p data-testid="friend-spares-how" className="m-0 mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">{tradeCopy.sheet.how}</p> : null}
-      <SocialToast toast={toast} onDone={() => setToast(null)} />
     </section>
   );
 }
@@ -369,9 +380,10 @@ export function RowEnd({ ask, friend, card, busy, locked, onAsk, size = "sheet" 
       : ask.kind === "askAgain" ? [r.askAgain, r.askAgainAria(friend, card)]
         : [r.askInstead, r.askInsteadAria(friend, card)];
     return (
-      <button type="button" data-testid="friend-spare-ask" {...personAttrs({ "aria-label": aria }, `${ASK_PRESS} ${ASK_SIZE[size]} ${ask.kind === "askInstead" ? ASK_ALT_INK : ASK_INK}`)}
+      <button type="button" data-testid="friend-spare-ask" {...personAttrs({ "aria-label": aria }, `${ASK_PRESS} ${BUSY_HOST} ${ASK_SIZE[size]} ${ask.kind === "askInstead" ? ASK_ALT_INK : ASK_INK}`)}
         aria-busy={busy || undefined} disabled={locked} onClick={onAsk}>
         {label}
+        <BusyEdge busy={busy} />
       </button>
     );
   }

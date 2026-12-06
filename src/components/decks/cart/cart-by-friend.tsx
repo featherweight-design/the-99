@@ -21,14 +21,13 @@ import { frontFaceName } from "../../../lib/cards/faces";
 import { usePageSpares } from "../../social/spare-markers";
 import { MarkedSpareGlyph, OpenTradeLink, RowEnd, SpareRequestsContext, rowAsk, type RequestsCtx } from "../../social/friend-spares";
 import { Face } from "../../social/face";
-import { SocialToast, type SocialToastState } from "../../social/social-toast";
+import { MutationError } from "../mutation-error";
 import { Chevron } from "../../ui/chevron";
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../ui/empty-state";
 import { BAR } from "../../ui/tile-skeleton";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { CartFriendLine, CartHeldSlot } from "./cart-line";
 import type { TradeFrom } from "../../../lib/social/trade-from";
-import { useCartGotIt } from "./cart-got-it";
 import { NameFitProvider } from "./cart-facts";
 import { FRIEND_GRID } from "./cart-columns";
 
@@ -142,11 +141,10 @@ export function ByFriendList({
   onFold: (publicId: string) => void;
   newestAsOf: Date | null;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [toast, setToast] = useState<SocialToastState | null>(null);
-  // While a receipt is open the failed ask joins its stack below 1224px, 10px above it (small items 7, item 3).
-  const receiptOpen = useCartGotIt()?.receiptOpen ?? false;
-  const seq = useRef(0);
+  // Waits press: the pressed Ask draws the busy edge, every other line stays live (the provider's lane for the card
+  // sends a second press after the first answers). A refusal says why under that line (error placement W3, no toast).
+  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  const [refused, setRefused] = useState<string | null>(null);
   // FOCUS AFTER AN ASK, as the modal does: the pressed Ask gives way to the line's Requested, so the focused control
   // leaves the document. Focus lands on that status, unless the reader has moved on.
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -161,9 +159,10 @@ export function ByFriendList({
     li?.querySelector<HTMLElement>('[data-testid="friend-spare-status"]')?.focus();
   });
   async function press(friend: SpareFriend, line: SelectedLine, fromRequestId?: string) {
-    if (busy) return;
     const key = lineKey(friend.publicId, line.oracleId);
-    setBusy(key);
+    if (busy.has(key)) return;
+    setRefused(null);
+    setBusy((b) => new Set(b).add(key));
     // The copies the line needs (G2), for no one deck: the cart's provider sends a null deck.
     const ok = await requests.ask({
       friend: { publicId: friend.publicId, displayName: friend.displayName },
@@ -171,8 +170,12 @@ export function ByFriendList({
       copies: Math.max(1, line.copies),
       fromRequestId,
     });
-    setBusy(null);
-    if (!ok) setToast({ id: ++seq.current, text: spareCopy.request.failed });
+    setBusy((b) => {
+      const n = new Set(b);
+      n.delete(key);
+      return n;
+    });
+    if (!ok) setRefused(key);
     else landOn.current = key;
   }
   return (
@@ -198,22 +201,24 @@ export function ByFriendList({
                 spare={g.spareOf.get(line.oracleId) ?? 0}
                 newestAsOf={newestAsOf}
                 ask={live ? <OpenTradeLink friend={g.friend.publicId} trade={live} from={SHOPPING_FROM} size="cart" /> : (
-                  <RowEnd
-                    size="cart"
-                    ask={ask}
-                    friend={g.friend.displayName}
-                    card={frontFaceName(line.name, line.layout)}
-                    busy={busy === key}
-                    locked={busy !== null}
-                    onAsk={() => void press(g.friend, line, ask.kind === "askInstead" ? ask.fromRequestId : undefined)}
-                  />
+                  <>
+                    <RowEnd
+                      size="cart"
+                      ask={ask}
+                      friend={g.friend.displayName}
+                      card={frontFaceName(line.name, line.layout)}
+                      busy={busy.has(key)}
+                      locked={false}
+                      onAsk={() => void press(g.friend, line, ask.kind === "askInstead" ? ask.fromRequestId : undefined)}
+                    />
+                    {refused === key ? <MutationError message={spareCopy.request.failed} /> : null}
+                  </>
                 )}
               />
             );
           })}
         </FriendPanel>
       ))}
-      <SocialToast toast={toast} onDone={() => setToast(null)} placement={receiptOpen ? "cart" : "center"} />
     </div>
     </NameFitProvider>
   );

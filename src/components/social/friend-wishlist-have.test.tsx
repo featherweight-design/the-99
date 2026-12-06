@@ -22,7 +22,7 @@ vi.mock("../cards/card-detail-provider", () => ({
 }));
 
 import { FriendWishlist } from "./friend-wishlist";
-import { haveItCopy as h } from "../../lib/copy/social";
+import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { named } from "../../lib/person-name/mint";
 import { tradeCopy } from "../../lib/copy/trades";
 import type { HaveItCard } from "../../lib/social/spare-offers";
@@ -83,6 +83,9 @@ describe("You have it on a friend's wishlist", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("have-offer")); });
     expect(screen.queryByTestId("have-offered")).toBeNull();
     expect(screen.getByTestId("have-offer")).toBeTruthy();
+    // The refusal is a line under the row, in the sheet (W1), never a toast over it.
+    expect(within(screen.getByTestId("have-sheet")).getByRole("alert").textContent).toContain(spareCopy.request.failed);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("an open ask from the friend carries Yes and No, and a yes reads Accepted", async () => {

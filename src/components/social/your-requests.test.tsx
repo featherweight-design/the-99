@@ -240,7 +240,13 @@ describe("YourRequests", () => {
     const press = () => (which === "✕" ? screen.getAllByTestId("your-request-close")[0] : screen.getByTestId("friend-spare-ask"));
     await act(async () => fireEvent.click(press()));
     // The action is back, the redraw is not: the row still stands, and pressing it again sends nothing.
-    expect((press() as HTMLButtonElement).disabled).toBe(true);
+    // ✕ locks the buttons; Ask again is a Waits press: it keeps its label, draws the busy edge and locks nothing.
+    if (which === "✕") expect((press() as HTMLButtonElement).disabled).toBe(true);
+    else {
+      expect((press() as HTMLButtonElement).disabled).toBe(false);
+      expect(press().getAttribute("aria-busy")).toBe("true");
+      expect(press().querySelector("[data-busy-edge]")).toBeTruthy();
+    }
     await act(async () => fireEvent.click(press()));
     const sent = which === "✕" ? actions.closeSpareAction : actions.askSpareAction;
     expect(sent).toHaveBeenCalledTimes(1);
@@ -262,7 +268,7 @@ describe("YourRequests", () => {
     expect(screen.getByRole("alert").textContent).toContain(r.failed);
   });
 
-  it.each(["✕", spareCopy.request.askAgain])("a failed %s: the shared toast, the row as it was, no refresh", async (which) => {
+  it.each(["✕", spareCopy.request.askAgain])("a failed %s: its refusal (✕ the shared toast, Ask again a line under the row), the row as it was, no refresh", async (which) => {
     actions.closeSpareAction.mockResolvedValue({ ok: false, reason: "gone" });
     actions.askSpareAction.mockResolvedValue({ ok: false, reason: "asked" });
     render(<YourRequests rows={[req("a", "expired")]} now={NOW} />);
