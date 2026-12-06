@@ -6,13 +6,14 @@
 // went unanswered offers Ask again to the same friend (`askSpareAction`) only when the server would take it (`canAskAgain`).
 // Empty, the section is absent.
 //
-// Both writes answer with the shared toast on a failure and leave the row as it was (G5). ✕ revalidates `/friends`, so
+// A failed ✕ answers with the shared toast and leaves the row as it was (G5); a failed Ask again says why under its row. ✕ revalidates `/friends`, so
 // its row leaves with the action's redraw; Ask again revalidates nothing (it is Shopping's write), so the list refreshes
 // itself. Focus follows the press (`useLandFocus`): to the next row's ✕ after a ✕, to the new Requested after Ask again.
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRouter } from "next/navigation";
 import { BAND, PANEL } from "./section-panel";
 import { BandText } from "../decks/deck-box";
+import { MutationError } from "../decks/mutation-error";
 import { useEffect, useRef, useState } from "react";
 import { askSpareAction, closeSpareAction } from "../../app/friends/spare-actions";
 import { feedAge } from "../../lib/feed/age";
@@ -115,13 +116,25 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   const toast = useSpareToast();
   const [busy, setBusy] = useState<string | null>(null);
   // A press that succeeded holds every press locked until the redraw it caused arrives (new `rows`), so a second press
-  // cannot resend what the first already did (an Ask again the open ask now refuses, a ✕ on a row already gone).
+  // cannot resend what the first already did (a ✕ on a row already gone).
   // Released during render, not in an effect, so the redraw never paints one frame of unlocked stale rows.
   const [held, setHeld] = useState<{ rows: readonly YourRequest[]; done: boolean } | null>(null);
   if (held?.done && held.rows !== rows) {
     setHeld(null);
     setBusy(null);
   }
+  // Ask again is a Waits press (press registry): its row draws the busy edge until the answer, and nothing else locks.
+  // `asking` holds the rows in flight; `asked` the ones that landed, kept until the redraw so a second press cannot
+  // resend. A refusal says why under its row (error placement W1, no toast): `refused` is that row's id.
+  const [asking, setAsking] = useState<ReadonlySet<string>>(() => new Set());
+  const [asked, setAsked] = useState<{ rows: readonly YourRequest[]; ids: ReadonlySet<string> }>({ rows, ids: new Set() });
+  const [refused, setRefused] = useState<string | null>(null);
+  if (asked.rows !== rows) setAsked({ rows, ids: new Set() });
+  // The rows as the newest redraw left them: an ask that fails after its row has gone has no row to hold the line.
+  const rowsNow = useRef(rows);
+  useEffect(() => {
+    rowsNow.current = rows;
+  });
   // The last row's ✕ takes the section with it (no rows, no section), so `land` has nowhere to go: on the way out the
   // section hands focus to the page's title, unless the reader has moved on.
   // The section draws nothing once the redraw has no rows, or is unmounted by its page: either way, once.
@@ -144,7 +157,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   if (rows.length === 0) return toast.node;
 
   async function close(a: YourRequest, index: number, from: Element) {
-    if (busy) return;
+    if (busy || asking.has(a.id) || asked.ids.has(a.id)) return;
     setBusy(a.id);
     setHeld({ rows, done: false });
     const ok = await closeSpareAction(a.id).then((o) => o.ok, () => false);
@@ -160,22 +173,27 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
   }
 
   async function askAgain(a: YourRequest) {
-    if (busy) return;
+    if (busy === a.id || asking.has(a.id) || asked.ids.has(a.id)) return;
     // The pressed Ask again, taken before the action is awaited (RowEnd's press hands no event on).
     const from = document.activeElement;
-    setBusy(a.id);
-    setHeld({ rows, done: false });
+    setRefused(null);
+    setAsking((s) => new Set(s).add(a.id));
     const out = await askSpareAction({ friendPublicId: a.holder.publicId, oracleId: a.oracleId, copies: a.copies, deckId: a.deckId, standalone: a.standalone })
       .catch((e) => {
         captureClientError("requests.ask-again", e);
         return null;
       });
+    setAsking((s) => {
+      const n = new Set(s);
+      n.delete(a.id);
+      return n;
+    });
     if (!out?.ok) {
-      setHeld(null);
-      setBusy(null);
-      return toast.fail();
+      if (rowsNow.current.some((r) => r.id === a.id)) setRefused(a.id);
+      else toast.fail();
+      return;
     }
-    setHeld({ rows, done: true });
+    setAsked((k) => ({ rows: k.rows, ids: new Set(k.ids).add(a.id) }));
     // The new ask by its own id: its state is derived on the redraw (it can come back `unneeded` or `unavailable`).
     land(`[data-request="${out.id}"] [data-testid="your-request-status"]`, from);
     router.refresh();
@@ -217,10 +235,11 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
               <RequestText a={a} text={text} now={now} className="pr-[30px]" />
               {again && (
                 <div className="col-start-2 mt-[6px] flex min-w-0 md:col-start-3 md:row-start-1 md:mt-0 md:justify-end md:pr-[34px]">
-                  <RowEnd ask={{ kind: "askAgain" }} friend={a.holder.displayName} card={a.card.name} busy={busy === a.id}
-                    locked={busy !== null} onAsk={() => void askAgain(a)} size="row" />
+                  <RowEnd ask={{ kind: "askAgain" }} friend={a.holder.displayName} card={a.card.name} busy={asking.has(a.id) || asked.ids.has(a.id)}
+                    locked={false} onAsk={() => void askAgain(a)} size="row" />
                 </div>
               )}
+              {refused === a.id ? <div className="col-start-2 md:col-span-3 md:col-start-1"><MutationError message={spareCopy.request.failed} /></div> : null}
               <button
                 type="button"
                 data-testid="your-request-close"
@@ -229,7 +248,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
                   "absolute right-[4px] top-[6px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] disabled:cursor-default",
                 )}
                 aria-busy={busy === a.id || undefined}
-                disabled={busy !== null}
+                disabled={busy !== null || asking.has(a.id) || asked.ids.has(a.id)}
                 onClick={(e) => void close(a, index, e.currentTarget)}
               >
                 <span aria-hidden>✕</span>

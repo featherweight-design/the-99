@@ -59,8 +59,6 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/got-it-receipt.tsx:423 | Undo on a receipt shown in the modal | Deck toast | W1 |
 | rule-zero/table-live.tsx:187 | Close table confirm | Confirm closes to show a toast | W1 |
 | social/trade-sheet.tsx:129,170,175 | Trade sheet presses, open read | Toast in ModalChrome | W1 |
-| social/friend-wishlist-have.tsx:157,160 | Offer in HaveSheet | Toast | W1 (drawn in the pending-presses handoff) |
-| social/friend-spares.tsx:271 | Ask a spare in the spare sheets | Toast | W1 (drawn in the pending-presses handoff) |
 | home/answer-sheet.tsx:144 | Clear request | Toast over the sheet | W1 |
 | social/friend-head.tsx:50; friends-view.tsx:384 | Remove friend confirm | Toast over the open confirm | W1 |
 | social/friends-view.tsx:365; home/signature-ask.tsx:45 | Signature picker Save | Toast | W1 |
@@ -73,8 +71,7 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | join/join-flow.tsx:109; feedback/report-page.tsx | Email or code, /report form | Toast | W2 + banner |
 | social/waiting-on-you.tsx:135,167; spare-answer.tsx:93 | Accept, Decline, Yes, No | Toast, row back in place | W3 |
 | home/lead-story.tsx:98 | Yes, No on the lead | Toast, back in place | W3 |
-| social/your-requests.tsx:154,176; trade-rows.tsx:130,133 | Close, Ask again, row marks | Toast | W3 |
-| decks/cart/cart-by-friend.tsx:175 | Ask on a friend line | Toast | W3 |
+| social/your-requests.tsx:154 (✕ close); trade-rows.tsx:130,133 | Close, row marks | Toast | W3 |
 | social/feed-share.tsx:27; friend-share-box.tsx:56; friend-share-empty.tsx:116,119; friend-landing.tsx:171,197,201 | Share, Ask, Accept, Decline | Toast, row stays | W3 |
 | social/friends-view.tsx:438; pods-pane.tsx:159,164 | Revoke (restored), pod share | Toast | W3 |
 | settings: friend-decks-section.tsx:50; news-section.tsx:189,194,302,307; wishlist-section.tsx:64; spares-section.tsx:71,76; account-section.tsx:152; stores/use-store-choice.ts:38 | Setting rows and switches | Toast, rolled back in place | W3 |

@@ -266,7 +266,7 @@ describe("pressing Ask", () => {
     expect(within(rowOf(d, "Colin")).getByTestId("friend-spare-ask").textContent).toBe(r.askInstead);
   });
 
-  it("shows the shared toast on a refusal and leaves the row as it was", async () => {
+  it("says a refusal in a line under the row, no toast, and leaves the row as it was", async () => {
     served = { spares: [spare("Chris", 1)], asks: [] };
     actions.askSpareAction.mockResolvedValue({ ok: false, reason: "not-spare" });
     await mount(<Press />);
@@ -277,13 +277,33 @@ describe("pressing Ask", () => {
     expect(screen.getByTestId("spare-glyph").getAttribute("data-mark")).toBe("spare");
   });
 
-  it("shows the toast when the action throws", async () => {
+  it("says the line when the action throws", async () => {
     served = { spares: [spare("Chris", 1)], asks: [] };
     actions.askSpareAction.mockRejectedValue(new Error("network"));
     await mount(<Press />);
     const d = await openModal();
     await act(async () => { fireEvent.click(within(rowOf(d, "Chris")).getByTestId("friend-spare-ask")); });
     expect(screen.getByRole("alert").textContent).toContain(r.failed);
+  });
+});
+
+describe("one lane per card (pending presses)", () => {
+  it("sends a second friend's press only after the first answers, withdrawing the ask the first made", async () => {
+    served = { spares: [spare("Colin", 2), spare("Max", 1)], asks: [] };
+    let first: (v: unknown) => void = () => {};
+    actions.askSpareAction.mockReturnValue(new Promise((res) => { first = res; }));
+    actions.askInsteadAction.mockResolvedValue({ ok: true, id: "new-2" });
+    await mount(<Press />);
+    const d = await openModal();
+    await act(async () => { fireEvent.click(within(rowOf(d, "Colin")).getByTestId("friend-spare-ask")); });
+    const colin = within(rowOf(d, "Colin")).getByTestId("friend-spare-ask");
+    expect(colin.getAttribute("aria-busy")).toBe("true");
+    expect((colin as HTMLButtonElement).disabled).toBe(false);
+    // Another row stays live: its press is taken, and waits behind the first on the card's lane.
+    await act(async () => { fireEvent.click(within(rowOf(d, "Max")).getByTestId("friend-spare-ask")); });
+    expect(actions.askInsteadAction).not.toHaveBeenCalled();
+    await act(async () => first({ ok: true, id: "new-1" }));
+    expect(actions.askInsteadAction).toHaveBeenCalledWith(expect.objectContaining({ friendPublicId: "p-Max", fromRequestId: "new-1" }));
   });
 });
 
