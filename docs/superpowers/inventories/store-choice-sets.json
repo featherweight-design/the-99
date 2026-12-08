@@ -1,0 +1,28 @@
+{
+  "feature": "Store choice on set pages",
+  "note": "The set page's cost strip names the reader's store, offers Change store, and for a store with no cart draws the paste foot. Run once per store (the fixture's preferred_store), on a scratch branch.",
+  "rows": [
+    {
+      "id": "set-folded",
+      "label": "/collection/sets/cmm, strip folded",
+      "view": "src/components/sets/cost-strip.tsx",
+      "steps": [{ "goto": "/collection/sets/cmm", "wait": "[data-set-cost]", "settle": 1500 }]
+    },
+    {
+      "id": "set-open",
+      "label": "/collection/sets/cmm, strip open",
+      "view": "src/components/sets/cost-strip.tsx",
+      "widths": ["phone"],
+      "steps": [
+        { "goto": "/collection/sets/cmm", "wait": "[data-set-cost]", "settle": 1000 },
+        { "click": "[data-set-cost-toggle]" },
+        { "wait": "[data-set-cost-store]", "settle": 600 }
+      ]
+    },
+    {
+      "id": "sets-index",
+      "label": "/collection/sets, the index (unchanged)",
+      "steps": [{ "goto": "/collection/sets", "wait": "nav[aria-label=\"Collection sections\"]", "settle": 3000 }]
+    }
+  ]
+}
