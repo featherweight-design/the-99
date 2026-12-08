@@ -13,7 +13,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width:2000px;min-height:1520px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="width:2000px;min-height:2540px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
 <div style="display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Theme accents: place and choice (option A, approved 2026-12-08)</h1>
 <p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Hugh (2026-12-08): pull each theme&#8217;s accent into the UI more intentionally; he picked option A. Every frame is the real Collection or Decks page rendered from main (de531614) with proposal.diff applied, beside main as it ships, in all six themes.</p>
@@ -45,7 +45,64 @@ body{margin:0}
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Tab bar label:</b> takes the accent with the icon; clears 4.5:1 on the solid ground in all six themes but sits on the wash. Icon-only accent is a one-line change.</p>
 </div>
-</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet, Decks at 1300</h2></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Tab bar label (A5, 2026-12-08)</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Audit follow-up: the label in --accent-text failed AA on Oil Haze. The label is --fg now; the icon keeps the accent.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A5: accent on the icon, label stays --fg</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The current page&#8217;s label is <code>--fg</code>; the accent stays on the icon and the wash.</b> Phone tab bar and the touch rail&#8217;s label alike (<code>[data-rail-label]</code>). Before, the 9px label took <code>--accent-text</code> with the icon and measured 4.38 on Oil Haze&#8217;s wash. No token changes: the wash keeps 16% in every theme.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Grounds</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Both bars sit on <code>--surface-rail</code> in every theme (TabBar and NavRail <code>background</code>). The wash is <code>color-mix(in oklab, var(--accent) 16%, transparent)</code>, so the active slot&#8217;s ground is 16% accent over <code>--surface-rail</code>, given below and checked against the rendered pixels.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Why not a stronger wash</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Lifting Phyrexia&#8217;s wash to clear 4.5 on the label needs a theme-only exception and still leaves the label near the floor; <code>--fg</code> clears 8.88:1 at worst, and the icon only needs 3:1.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Contrast on the active slot (AA: text 4.5, icon 3.0)</h2>
+<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Theme</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Ground (--surface-rail)</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Active slot (16% wash)</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Label, now</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Icon</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Label before</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">Idle label (--fg-faint on ground)</th></tr></thead><tbody><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">Amonkhet · Low Sun</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#1A1611;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#1A1611</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#372819;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#372819</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>11.42</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.86 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.86</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.33</td></tr><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">Kamigawa · Neon Rain</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#12141B;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#12141B</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#381D2F;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#381D2F</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>12.38</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.89 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.89</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.28</td></tr><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">Ixalan · Canopy</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#121814;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#121814</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#29341C;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#29341C</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>10.45</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">6.61 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">6.61</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.60</td></tr><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">New Phyrexia · Oil Haze</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#110F13;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#110F13</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#1B2123;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#1B2123</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>12.61</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.38 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.38 &#10007;</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.14</td></tr><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">Eldraine · Witching Hour</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#15121B;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#15121B</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#2D253B;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#2D253B</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>11.09</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.18 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.18</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.48</td></tr><tr><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">Kaldheim · First Frost</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#181920;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#181920</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#252D3E;border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>#252D3E</code></td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>8.88</b> (<code>--fg</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.64 (<code>--accent-text</code>)</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">4.64</td><td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.93</td></tr></tbody></table>
+</section></div><div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet · Low Sun</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-amonkhet.webp" alt="Amonkhet · Low Sun" style="width:600px;height:131px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa · Neon Rain</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-kamigawa.webp" alt="Kamigawa · Neon Rain" style="width:600px;height:131px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ixalan · Canopy</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-ixalan.webp" alt="Ixalan · Canopy" style="width:600px;height:131px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">New Phyrexia · Oil Haze</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-phyrexia.webp" alt="New Phyrexia · Oil Haze" style="width:600px;height:131px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Eldraine · Witching Hour</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-eldraine.webp" alt="Eldraine · Witching Hour" style="width:600px;height:131px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:600px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kaldheim · First Frost</p></div>
+<div style="width:600px;height:131px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/tb-a2-kaldheim.webp" alt="Kaldheim · First Frost" style="width:600px;height:131px;display:block">
+</div>
+
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet, Decks at 1300</h2></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
 <div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
 <div style="width:880px;height:360px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
 <img src="art/d13-today-amonkhet.webp" alt="Today" style="width:880px;height:474px;display:block">
@@ -55,7 +112,7 @@ body{margin:0}
 <figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
 <div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">A</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A</p></div>
 <div style="width:880px;height:360px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
-<img src="art/d13-a-amonkhet.webp" alt="A" style="width:880px;height:474px;display:block">
+<img src="art/d13-a2-amonkhet.webp" alt="A" style="width:880px;height:474px;display:block">
 </div>
 
 </figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa, Collection at 1300</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Green lit, so the desktop Any/Exactly pair shows its chosen segment; grid view chosen.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
@@ -68,13 +125,13 @@ body{margin:0}
 <figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
 <div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">A</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A</p></div>
 <div style="width:880px;height:210px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
-<img src="art/c13-a-kamigawa.webp" alt="A" style="width:880px;height:210px;display:block">
+<img src="art/c13-a2-kamigawa.webp" alt="A" style="width:880px;height:210px;display:block">
 </div>
 
 </figure></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1520}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":2540}}'>
 class Component extends DCLogic {
 renderVals() { return {}; }
 }
