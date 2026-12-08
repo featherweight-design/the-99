@@ -17,7 +17,11 @@ vi.mock("../../app/collection/edit-actions", () => ({
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: (...a: unknown[]) => add(...a),
 }));
-vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement: vi.fn(), captureToolEvent: vi.fn() }));
+vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/analytics/posthog")>()),
+  captureEngagement: vi.fn(),
+  captureToolEvent: vi.fn(),
+}));
 vi.mock("../../app/decks/assignment-actions", () => ({ assignCopy: vi.fn() }));
 vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }) }));
 vi.mock("next/link", () => ({
