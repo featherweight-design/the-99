@@ -2,6 +2,7 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
+import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { requireDeck } from "../../lib/decks/read";
 import { db } from "../../db";
 import { sql } from "drizzle-orm";
@@ -61,6 +62,8 @@ export async function setTokenHeld(deckId: string, tokenOracleId: string, held: 
     if ((await unmarkOwned(g.userId, g.deckId, g.tokenId)) === "notThisDeck") return { ok: false, reason: "notThisDeck" };
   }
   revalidateTokenSurfaces(g.deckId, true);
+  // The mark moves the token's row on `/collection` (its total, and whether it is listed at all): retire the list.
+  invalidateCollectionReaders(g.userId);
   return { ok: true };
 }
 

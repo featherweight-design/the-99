@@ -99,6 +99,17 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   the browser print the same thing. The year goes within the current year through `formatPlayed`. Each press keeps the full sentence
   as its `aria-label`. `scripts/probe-deck-tokens-short-forms.mjs` (run by path, like the status probe) pins 390, 767, 768, 769 and 1300.
 
+- **Tokens ride the `/collection` list** (task 8.12, PR 4; cache key `browse-8`). `loadTokenListCards`
+  (`src/lib/tokens/list-cards.ts`) builds one `kind: "token"` list card per token the player EFFECTIVELY holds
+  (`heldTokenTotals` in `hand.ts`: the hand row, else the ownership row, above 0), through the same
+  `assembleTokenDetail` the details sheet uses, and `loadBrowseCards` appends them after the cards. `quantity` is
+  the effective total, `added` the write date of that figure, `price` the one-integer code `copiesPriceCode` reads of
+  the token's nonfoil fact. A token read that fails is a soft failure (the list is not stored), and the fields route
+  (`loadBrowseCardsFor`) never reads tokens. Name and type search include tokens; a pressed Availability filter and
+  every card chip leave them out. The Tokens quick chip and the Scan board are PR 6/7. Any action that marks or
+  unmarks a token by hand calls `invalidateCollectionReaders` (`hand-guard.test.ts` pins it); an upload, a precon add
+  and the Edit copies path already do.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.

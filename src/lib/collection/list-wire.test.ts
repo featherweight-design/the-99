@@ -92,6 +92,15 @@ describe("encodeCollection / decodeCollection", () => {
     ]);
   });
 
+  // Task 8.12 PR 4: a token row rides the list as one more card; `kind` is a sparse column, so a card costs nothing for it.
+  it("gives a token row back with its kind, and a card beside it without one", () => {
+    const rows = [card("a"), card("t", { kind: "token", typeLine: "Token Artifact - Treasure", imageUri: null, quantity: 3 })];
+    const decoded = decodeCollection(encodeCollection(rows, null));
+    expect(decoded).toEqual(rows);
+    expect(Object.hasOwn(decoded[0], "kind")).toBe(false);
+    expect(decoded[1].kind).toBe("token");
+  });
+
   // The claim bit is `holdsCopy`: a brew the player gave a copy to decodes as holding it, so the
   // `/collection` marker names it. An ungranted brew stays unsleeved (the case above).
   it("decodes a brew given a copy as holding it", () => {

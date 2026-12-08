@@ -66,7 +66,7 @@ describe("loadCollectionList", () => {
     await loadCollectionList("u", "tcgplayer");
     expect(loadBrowseCards).toHaveBeenCalledTimes(2);
     expect(loadBrowseCards.mock.calls.map((c) => c[2])).toEqual(["manapool", "tcgplayer"]);
-    expect([...store.keys()]).toEqual(["u|g1|browse-7", "u|g1|browse-7|tcgplayer"]);
+    expect([...store.keys()]).toEqual(["u|g1|browse-8", "u|g1|browse-8|tcgplayer"]);
   });
 
   // What this pins is that the list is cached and that its key is the generation the cache layer

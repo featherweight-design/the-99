@@ -230,3 +230,18 @@ describe("the panel's option aria", () => {
     );
   });
 });
+
+describe("filterCards: a token row (task 8.12 PR 4)", () => {
+  const token: BrowseListCard = { ...base, oracleId: "t", name: "Treasure", kind: "token", typeLine: "Token Artifact - Treasure" };
+  const filters: BrowseFilters = { search: "", colors: [], types: [], setCodes: [] };
+
+  it("is found by name and type search like a card", () => {
+    expect(filterCards([base, token], { ...filters, search: "treasure" })).toEqual([token]);
+    expect(filterCards([base, token], { ...filters, types: ["token"] })).toEqual([token]);
+  });
+
+  it("is left out by a pressed Availability filter, which a token has no state for, and by every card chip", () => {
+    expect(filterCards([base, token], { ...filters, availability: ["free"] })).toEqual([base]);
+    expect(filterCards([base, token], { ...filters, quick: "foil" })).toEqual([]);
+  });
+});

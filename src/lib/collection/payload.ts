@@ -67,7 +67,7 @@ export async function loadCollectionList(
   try {
     const packed = await cacheForUser(
       userId,
-      store === "manapool" ? ["browse-7"] : ["browse-7", store],
+      store === "manapool" ? ["browse-8"] : ["browse-8", store],
       async () => {
         const started = performance.now();
         // Per run of the loader, so a retry or a second rebuild never mixes phases.
@@ -84,7 +84,8 @@ export async function loadCollectionList(
         // PACKED: the data cache refuses an entry over 2 MB, which the plain list passes at about
         // 5,400 cards (a 7,256-card reader rebuilt it on every visit). As columns under brotli
         // (`packCollection`) a 23,960-card list is 1.8 MB. The key moved to `browse-6` with that shape, and to
-        // `browse-7` when the entry gained the combo pair count beside the packed cards.
+        // `browse-7` when the entry gained the combo pair count beside the packed cards, and to `browse-8` when it gained the
+        // reader's tokens (`kind: "token"` rows, one more sparse column): an older entry holds none.
         return { packed: packCollection(cards), comboPairCount };
       },
       { ceilingSeconds: LIST_CEILING_SECONDS },
