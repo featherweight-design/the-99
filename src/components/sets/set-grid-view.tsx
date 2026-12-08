@@ -525,7 +525,7 @@ export function SetGridView(props: SetGridViewProps) {
     chips.push({
       key: `c-${only}`,
       label: setFilterCopy.chip.colourOne(
-        chassisCopy.colour.names[only.toLowerCase() as "w" | "u" | "b" | "r" | "g"],
+        chassisCopy.colour.names[only.toLowerCase() as "w" | "u" | "b" | "r" | "g" | "c"],
       ),
       // Dropping the pips drops the modifier with them, as the commander rack's chip does:
       // `Exactly` with nothing lit is the greyed state, and it would otherwise leave a chip
@@ -540,18 +540,18 @@ export function SetGridView(props: SetGridViewProps) {
     // `3 colours` with the pips unmounted behind the sheet; without `spoken`, a screen
     // reader hears the same count and has nowhere to go for the names.
     const names = effective.colors
-      .map((c) => chassisCopy.colour.names[c.toLowerCase() as "w" | "u" | "b" | "r" | "g"]);
+      .map((c) => chassisCopy.colour.names[c.toLowerCase() as "w" | "u" | "b" | "r" | "g" | "c"]);
     chips.push({
       key: "c",
       label: setFilterCopy.chip.colour(effective.colors.length),
       spoken: names.join(", "),
-      dots: effective.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
+      dots: effective.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
       onRemove: () => setFilters({ ...filters, colors: [], match: "contains" }),
     });
   }
   // The modifier's own chip, the rack's rule (`rack/chip-line.tsx`): only while there are
   // pips for it to modify, and removing it returns to Any and keeps the pips.
-  if (effective.colors.length > 0 && effective.match === "exactly") {
+  if (effective.colors.length > 0 && effective.colors[0] !== "C" && effective.match === "exactly") {
     chips.push({
       key: "m",
       label: setFilterCopy.chip.match,
@@ -644,11 +644,11 @@ export function SetGridView(props: SetGridViewProps) {
     setFilters({ ...filters, colors, match: colors.length > 0 ? filters.match : "contains" });
   };
 
-  const unavailableColours = WUBRG.filter((c) => {
+  const unavailableColours = [...WUBRG, "C"].filter((c) => {
     if (effective.colors.includes(c)) return false;
     return !applyFilters(
       [...sections.base, ...sections.extras],
-      { ...effective, colors: toggleIn(effective.colors, c) },
+      { ...effective, colors: c === "C" ? ["C"] : toggleIn(effective.colors.filter((x) => x !== "C"), c) },
     ).length;
   });
 

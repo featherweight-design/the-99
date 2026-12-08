@@ -18,11 +18,7 @@ import { useRef } from "react";
 import { ColourPips } from "../../ui/colour-pips";
 import type { JoinMode } from "../../../lib/commanders/filter";
 import { filterCopy } from "../../../lib/copy/lanes";
-
-// The lane's parameter order, lower-case as `lane-params.ts` writes it. The
-// shared palette is keyed upper-case, hence the lift at the lookup.
-const WUBRG = ["w", "u", "b", "r", "g"] as const;
-type Hue = (typeof WUBRG)[number];
+import { togglePip, COLORLESS } from "../../../lib/copy/filter-chassis";
 
 export function ColourControl({
   colors,
@@ -65,7 +61,8 @@ export function ColourControl({
   const narrowMark = shyHidesMatch ? { "data-set-shy-hides-narrow": "" } : {};
   // With nothing lit there is nothing to be exact about: the modifier is inert,
   // but present and remembered.
-  const live = colors.length > 0;
+  // ◇ alone is the empty identity, which Any and Exactly read the same: inert, remembered, as with nothing lit.
+  const live = colors.length > 0 && !colors.some((c) => c.toUpperCase() === COLORLESS);
 
   const segments = [
     {
@@ -95,12 +92,9 @@ export function ColourControl({
     onMatchChange(segments[next].mode);
   };
 
-  const toggle = (hue: Hue) =>
-    onColorsChange(
-      // Rebuilt in WUBRG order rather than appended, so the chip and the URL
-      // read the same whichever order the pips were tapped in.
-      WUBRG.filter((h) => (h === hue ? !colors.includes(h) : colors.includes(h))),
-    );
+  // The rack keeps lowercase. Rebuilt in pip order rather than appended, and ◇ stands alone (`togglePip`).
+  const toggle = (hue: string) =>
+    onColorsChange(togglePip(colors.map((c) => c.toLowerCase()), hue.toLowerCase()));
 
   return (
     <div
@@ -116,7 +110,8 @@ export function ColourControl({
           : "flex flex-col gap-[10px] border-0 bg-transparent",
         // The wrapper's border is the pips' active state on the rack; in the
         // sheet the pips carry it themselves and there is no wrapper to light.
-        wide && live ? "border-[color:var(--accent)]" : "border-[color:var(--border)]",
+        // Lit by any pip, ◇ included: the box says a colour filter is on, even where the modifier is inert.
+        wide && colors.length > 0 ? "border-[color:var(--accent)]" : "border-[color:var(--border)]",
       ].join(" ")}
     >
       {!wide && !hideColourCaption && <Caption>{filterCopy.colour.legend}</Caption>}
@@ -134,10 +129,11 @@ export function ColourControl({
           case-tolerant, so the lit set needs no conversion going in. */}
       <ColourPips
         form={wide ? "wide" : "sheet"}
+        narrowStep
         legend={filterCopy.colour.legend}
         value={colors}
         unavailable={unavailable}
-        onToggle={(code) => toggle(code.toLowerCase() as Hue)}
+        onToggle={(code) => toggle(code)}
       />
 
       {wide && (

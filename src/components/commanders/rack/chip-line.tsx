@@ -80,7 +80,7 @@ export function chipsFor(
         : params.colors
             .map((c) => filterCopy.colour.names[c as keyof typeof filterCopy.colour.names] ?? c)
             .join(", "),
-      dots: params.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
+      dots: params.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
       removeAria: `Remove ${label} filter`,
       // Dropping the pips drops the modifier with them: `Exactly` with nothing
       // lit is the greyed state, and it would otherwise leave a chip behind.
@@ -89,7 +89,7 @@ export function chipsFor(
 
     // The modifier is only a filter while there are pips for it to modify —
     // the same condition `activeControlCount` applies.
-    if (params.match === "exactly") {
+    if (params.match === "exactly" && single !== "c") {
       chips.push({
         key: "match",
         label: filterCopy.match.exactlyShort,

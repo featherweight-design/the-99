@@ -154,10 +154,10 @@ export const deckChassisCopy = {
 } as const;
 
 /**
- * WUBRG, in the order the pips draw, and **uppercase is canonical**.
+ * WUBRG then Colorless (C), in the order the pips draw, and **uppercase is canonical**.
  *
  * Two of the three surfaces that will mount the pips already store colour this
- * way — `/decks`' `COLOUR_ORDER` is `["W","U","B","R","G"]`
+ * way — `/decks`' `COLOUR_ORDER` is `["W","U","B","R","G","C"]`
  * (`src/lib/decks/filter.ts:34`) and `/collection`'s `BrowseFilters.colors` is a
  * subset of the same (`src/lib/collection/browse.ts:133`). Only the commander
  * rack keeps lowercase, so it adapts at its own mount rather than the other two
@@ -167,7 +167,7 @@ export const deckChassisCopy = {
  * `W` in state does not remove it, it appends a duplicate, and the filter and
  * its URL chip then disagree about what is on.
  */
-export const PIP_ORDER = ["W", "U", "B", "R", "G"] as const;
+export const PIP_ORDER = ["W", "U", "B", "R", "G", "C"] as const;
 
 // The pips' pure rules live in `src/lib/colour-pips.ts`; the chassis re-exports them for its mounts.
 export { COLORLESS, isColorless, togglePip, identityMatches } from "../colour-pips";
@@ -192,6 +192,7 @@ export const PIP_BACKGROUND: Record<PipCode, ManaSpriteStyle> = {
   B: manaSpriteBackground("B") as ManaSpriteStyle,
   R: manaSpriteBackground("R") as ManaSpriteStyle,
   G: manaSpriteBackground("G") as ManaSpriteStyle,
+  C: manaSpriteBackground("C") as ManaSpriteStyle,
 };
 
 export type PipCode = (typeof PIP_ORDER)[number];

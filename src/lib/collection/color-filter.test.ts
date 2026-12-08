@@ -27,19 +27,20 @@ const cards = [
 ];
 
 describe("buildColorOptions", () => {
-  it("lists WUBRG in order, named, with the letter as the hint", () => {
+  it("lists WUBRG then Colorless in order, named, with the letter as the hint", () => {
     expect(buildColorOptions(cards, noFilters).map((o) => [o.code, o.label, o.hint])).toEqual([
       ["W", "White", "W"],
       ["U", "Blue", "U"],
       ["B", "Black", "B"],
       ["R", "Red", "R"],
       ["G", "Green", "G"],
+      ["C", "Colorless", "C"],
     ]);
   });
 
   it("counts owned quantities per color, counting a multicolor card under each of its colors", () => {
     const counts = Object.fromEntries(buildColorOptions(cards, noFilters).map((o) => [o.code, o.count]));
-    expect(counts).toEqual({ W: 2, U: 2, B: 0, R: 3, G: 1 });
+    expect(counts).toEqual({ W: 2, U: 2, B: 0, R: 3, G: 1, C: 5 });
   });
 
   it("disables a color with no matches rather than dropping it", () => {
@@ -56,7 +57,7 @@ describe("buildColorOptions", () => {
     const counts = Object.fromEntries(
       buildColorOptions(cards, { ...noFilters, types: ["Creature"] }).map((o) => [o.code, o.count]),
     );
-    expect(counts).toEqual({ W: 0, U: 0, B: 0, R: 0, G: 1 });
+    expect(counts).toEqual({ W: 0, U: 0, B: 0, R: 0, G: 1, C: 0 });
   });
 
   it("ignores the free-text search, so counts hold still while typing", () => {

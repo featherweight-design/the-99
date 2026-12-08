@@ -15,7 +15,7 @@ import { useAuth } from "@clerk/nextjs";
 import { addPrecons } from "../../../app/decks/precon-actions";
 import { preconAddedDay, preconsCopy, preconMonth } from "../../../lib/copy/precons";
 import { colorNames } from "../../../lib/copy/color-labels";
-import { PIP_ORDER, type PipCode } from "../../../lib/copy/filter-chassis";
+import { togglePip, type PipCode } from "../../../lib/copy/filter-chassis";
 import { WUBRG_COLOR } from "../../../lib/collection/browse";
 import { filterPrecons, groupByYear, orderPrecons, type PreconBox, type PreconRow as Row } from "../../../lib/precons/list";
 import {
@@ -149,8 +149,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
   }
   const onSearch = (next: string) => { setQ(next); mirror({ q: next, colours }); };
   const onColour = (code: PipCode) => {
-    const on = colours.includes(code) ? colours.filter((c) => c !== code) : [...colours, code];
-    const next = PIP_ORDER.filter((c) => on.includes(c));
+    const next = togglePip(colours, code) as PipCode[];
     setColours(next);
     mirror({ q, colours: next });
   };
@@ -267,7 +266,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
           </div>
           {wide
             ? <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />
-            : <ColourPips form="sheet" value={colours} onToggle={onColour} />}
+            : <ColourPips form="sheet" value={colours} onToggle={onColour} narrowStep />}
         </div>
         <p className="m-[10px_0_0] font-mono text-[10.5px] text-[color:var(--fg-faint)] md:text-[11px]">
           {preconsCopy.list.result(shown.length, rows.length, "newest")}

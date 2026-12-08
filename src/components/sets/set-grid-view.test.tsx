@@ -948,15 +948,15 @@ describe("SetGridView — the rack, chassis-conformant", () => {
   // ——— The pips ———
   it("mounts the chassis pips rather than a dimmed token square", () => {
     stubDesktop(true);
-    // One card of every hue, so no pip is UNAVAILABLE: the chassis dims those at .42 by
+    // One card of every hue and one colorless, so no pip is UNAVAILABLE: the chassis dims those at .42 by
     // its own contract, and this test is about the old unlit-but-available dimming that
     // measured 1.49:1.
     const { container } = view(
-      ["W", "U", "B", "R", "G"].map((c, i) => p(String(i + 1), { colorIdentity: [c] })),
+      [...["W", "U", "B", "R", "G"].map((c) => [c]), []].map((ci, i) => p(String(i + 1), { colorIdentity: ci })),
       [],
     );
     const pips = [...container.querySelectorAll<HTMLElement>('[role="switch"]')];
-    expect(pips.length).toBeGreaterThanOrEqual(5);
+    expect(pips.length).toBeGreaterThanOrEqual(6);
     // An unlit pip carries no opacity, no tint and no rim — the dimming is exactly what
     // the shipped control got wrong, at 1.38:1.
     for (const pip of pips) {

@@ -56,10 +56,12 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
   const nameOf = (options: readonly { code: string; label: string }[], code: string) => options.find((o) => o.code === code)?.label ?? code;
   const chips: FilterChip[] = [
     ...(filters.colors.length > 0 ? [{
-      key: "colors", label: copy.chip.colours(filters.colors.length), spoken: filters.colors.map((c) => nameOf(colorOptions, c)).join(", "),
+      key: "colors",
+      label: filters.colors[0] === "C" ? nameOf(colorOptions, "C") : copy.chip.colours(filters.colors.length),
+      spoken: filters.colors[0] === "C" ? undefined : filters.colors.map((c) => nameOf(colorOptions, c)).join(", "),
       onRemove: () => onFilters({ ...filters, colors: [], match: "contains" }),
     }] : []),
-    ...(filters.colors.length > 0 && filters.match === "exactly" ? [{
+    ...(filters.colors.length > 0 && filters.colors[0] !== "C" && filters.match === "exactly" ? [{
       key: "match", label: "Exactly", onRemove: () => onFilters({ ...filters, match: "contains" }),
     }] : []),
     ...(filters.types.length > 0 ? [{

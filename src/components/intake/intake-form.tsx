@@ -190,7 +190,9 @@ export function IntakeForm({
   const colorsCaption =
     colors.length === 0
       ? copy.intake.colorsNone
-      : match === "exactly"
+      : colors[0] === "c"
+        ? copy.intake.colorsColorless
+        : match === "exactly"
         ? copy.intake.colorsExactly(names)
         : copy.intake.colorsAny(names);
 

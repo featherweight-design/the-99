@@ -69,8 +69,8 @@ export type ColourPipsProps = {
    */
   touchSlots?: boolean;
   /**
-   * The `sheet` form on a row that shares its line, under 390px: 40px pips at 8px gaps (232px) where the 44px at
-   * 10px (260px) would push the neighbouring control off a 296px row. The size comes from classes rather than the
+   * The `sheet` form under 390px: 40px pips at 8px gaps (6 x 40 + 5 x 8 = 280px) where the 44px at 10px
+   * (314px) would not fit a 288px row at 320px. The size comes from classes rather than the
    * inline style, which no breakpoint class can outrank. Ignored by the `wide` form.
    */
   narrowStep?: boolean;

@@ -28,7 +28,7 @@ describe("the mana sprite", () => {
   it("is what the cost pips and the colour pips both draw", () => {
     expect(manaSymbolBackground("2/R")).toEqual(manaSpriteBackground("2R"));
     expect(manaSymbolBackground("{nonsense}")).toBeNull();
-    expect(Object.values(PIP_BACKGROUND)).toEqual(["W", "U", "B", "R", "G"].map((s) => manaSpriteBackground(s)));
+    expect(Object.values(PIP_BACKGROUND)).toEqual(["W", "U", "B", "R", "G", "C"].map((s) => manaSpriteBackground(s)));
     expect(PIP_BACKGROUND.W.backgroundImage).toBe(`url(${MANA_SPRITE_PATH})`);
   });
 

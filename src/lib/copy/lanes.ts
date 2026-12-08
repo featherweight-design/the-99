@@ -21,7 +21,7 @@ export const filterCopy = {
 
   colour: {
     legend: "Color identity",
-    names: { w: "White", u: "Blue", b: "Black", r: "Red", g: "Green" },
+    names: { w: "White", u: "Blue", b: "Black", r: "Red", g: "Green", c: "Colorless" },
     // Chip label past one pip — never one chip per hue.
     collapsed: (count: number) => `${count} colors`,
   },

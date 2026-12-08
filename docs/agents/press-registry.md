@@ -29,6 +29,7 @@ Rows were seeded on 2026-12-05 from what shipped, each class checked against the
 | Change store (set page strip) | `src/components/stores/store-door.tsx`, drawn by `cost-strip.tsx` | Waits | A navigation to `/settings#settings-store`, no Server Action; `PendingReporter` acknowledges at 400 ms. It fits no Instant class because the destination is another route, and no Design class because it changes nothing in place. | not measured | `pnpm probe:store-change` |
 | Send N to store / Cart i of n, Open paste page (set page) | `cost-strip.tsx`, `store-paste-row.tsx` | Instant | Link-outs that open a new tab; the page does not wait on them. | n/a | `pnpm probe:store-sets` |
 | Cost strip fold (phone) | `cost-strip.tsx` | Instant | Local disclosure state; the fold's 220 ms transition is the lit state. Shipped before this row. | n/a | `pnpm probe:store-sets` opens it on a press |
+| Colorless pip (every colour filter) | `src/components/ui/colour-pips.tsx`, `src/lib/colour-pips.ts`, and the eight mounts: Collection, commander rack, intake, Decks, Precons, Sets, Spares, announcements | Instant | A pure client filter: the lit state and the URL (via `mirrorUrl`) change at the press, nothing is written, and there is no refusal to roll back. Colorless stands alone: pressing it clears the colours, pressing a colour clears it. | n/a | #3771 handoff; component tests `colour-pips.test.tsx`, `colour-control.test.tsx`; `pnpm probe:precons-pip-row` (cannot run without a browser in the lane that built it) |
 
 ## Adding a row
 
