@@ -22,6 +22,13 @@ const withTokens = (copyCount: number, tokensAdded: number, unit: "copy" | "card
   tokensAdded === 0 ? copies(copyCount)
     : copyCount === 0 ? tokens(tokensAdded)
     : `${unit === "card" ? cards(copyCount) : copies(copyCount)} and ${tokens(tokensAdded)}`;
+/** The receipt's count: cards as `3 cards` (or copies), with the tokens added when there are any. */
+const addedCount = (copyCount: number, tokensAdded: number) => (tokensAdded > 0 ? withTokens(copyCount, tokensAdded, "card") : copies(copyCount));
+/** `Discard 3 cards?` counts cards and, when the list holds tokens, tokens as well. */
+const discardCount = (cardCount: number, tokensAdded: number) =>
+  tokensAdded > 0 ? withTokens(cardCount, tokensAdded, "card") : cards(cardCount);
+/** `1 token is` / `4 tokens are`. */
+const tokensAre = (x: number) => `${tokens(x)} ${x === 1 ? "is" : "are"}`;
 const copiesOf = (x: number) => (x === 1 ? "1 copy" : `${n(x)} copies`);
 const tokens = (x: number) => (x === 1 ? "1 token" : `${n(x)} tokens`);
 
@@ -531,12 +538,12 @@ export const collectionEditCopy = {
     saving: "Saving…",
     retry: "Try again",
     discardTitle: (cardCount: number, tokensAdded = 0) =>
-      `Discard ${tokensAdded > 0 ? withTokens(cardCount, tokensAdded, "card") : `${n(cardCount)} ${cardCount === 1 ? "card" : "cards"}`}?`,
+      `Discard ${discardCount(cardCount, tokensAdded)}?`,
     discardBody: "They’re not saved yet. Close now and the list is gone.",
     discard: "Discard",
     keep: "Keep adding",
-    savedTitle: (copyCount: number, tokensAdded = 0) => `${tokensAdded > 0 ? withTokens(copyCount, tokensAdded, "card") : copies(copyCount)} added`,
-    savedBodyTokens: (tokensAdded: number) => `${n(tokensAdded)} ${tokensAdded === 1 ? "token is" : "tokens are"} in your collection now.`,
+    savedTitle: (copyCount: number, tokensAdded = 0) => `${addedCount(copyCount, tokensAdded)} added`,
+    savedBodyTokens: (tokensAdded: number) => `${tokensAre(tokensAdded)} in your collection now.`,
     savedBody: (cardCount: number) => `${n(cardCount)} ${cardCount === 1 ? "card is" : "cards are"} in your collection now.`,
     countsAfter: (from: number, to: number) => `${n(from)} → ${cards(to)}`,
     addMore: "Add more",
@@ -547,7 +554,7 @@ export const collectionEditCopy = {
     printingsFailed: "We couldn’t load that card’s printings. Try picking it again.",
     announceChoose: (card: string, printingCount: number) => `${card}: choose a printing. ${n(printingCount)} printings.`,
     announceAdded: (card: string) => `${card} added to the list`,
-    announceSaved: (copyCount: number, tokensAdded = 0) => `${tokensAdded > 0 ? withTokens(copyCount, tokensAdded, "card") : copies(copyCount)} added to your collection`,
+    announceSaved: (copyCount: number, tokensAdded = 0) => `${addedCount(copyCount, tokensAdded)} added to your collection`,
     /** The required printing step (B4a/B4m). */
     choose: {
       intro: (printingCount: number) => `Which printing are you adding? ${n(printingCount)} printings.`,
