@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One dim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;min-height:3060px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">One dim: 0.5, everywhere</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Round 2. The filter panel put a 0.42 option beside a 0.5 control on one surface (#3798 Q1). Ruling: the app has <b>one</b> unavailable dim, 0.5, on every control that dims: buttons and checkboxes (#3798), and filter values and life tracker controls (#3795), which move from 0.42 and 35&#8211;60%. Two values would only read as intentional if they meant different things, and they don&#8217;t: both say &#8220;can&#8217;t press this now&#8221;. 0.42 vs 0.5 is too close to see as a signal, but far enough to look like a mistake side by side. Frames are main with #3798&#8217;s diff (left, two values) and with this round&#8217;s diff on top (right, one value).</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Why 0.5 and not 0.42</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>0.5 keeps every dimmed --fg label at 3:1 or better.</b> At 0.42 Kaldheim&#8217;s falls to 2.81:1. Dimmed text is an inactive component, so 4.5:1 doesn&#8217;t apply, but 3:1 keeps it readable rather than ghosted.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Still clearly off.</b> At 0.5 a zero-count option sits well below the live ones (Creature reads 13&#8211;15:1 at full ink).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The chassis&#8217; other greyed controls take the same dim.</b> The panel&#8217;s Clear with nothing picked (drawn in --border-dashed ink, 1.3&#8211;1.6:1), Clear all filters with nothing on, Any / Exactly with no colour lit, and a panel trigger on an empty collection (--fg-locked, 2.5&#8211;2.8:1) all keep their rest look at 0.5. The picked match mode still shows, as it did.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A reason line never dims.</b> The words beside an unavailable control that say why (&#8220;no cards match your other filters&#8221;, a group&#8217;s note) stay at full ink in --fg-muted: 5.2:1 or better in every theme.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Contrast at 0.5, all six themes</h2>
+<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:110px">Theme</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:90px">--fg label .42</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:90px">--fg label .50</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:100px">--fg-body label .50</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:80px">Box edge .42</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:80px">Box edge .50</th><th style="text-align:left;padding:10px 12px;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35;width:100px">Reason line (full)</th></tr></thead><tbody><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Amonkhet</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.39</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>4.20</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.04</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.91</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.17</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.65</td></tr><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Kamigawa</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.46</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>4.31</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.03</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.89</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.15</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.67</td></tr><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Ixalan</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.31</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>4.08</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.12</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.93</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.20</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.79</td></tr><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Phyrexia</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.41</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>4.26</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.03</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.85</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.12</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.83</td></tr><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Eldraine</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">3.28</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>4.04</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">2.97</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.91</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.17</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.35</td></tr><tr><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">Kaldheim</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">2.81</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>3.37</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">2.97</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">1.96</td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29"><b>2.22</b></td><td style="vertical-align:top;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#C9CDDA;border-bottom:1px solid #1C1F29">5.24</td></tr></tbody></table><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA">Worst of --bg, --surface and --elevated. Kaldheim is the worst case: label 3.37:1, checkbox edge 2.22:1. The box edge is a non-text part of an inactive control, so it is exempt from 1.4.11; the tick or the label carries the state. A --fg-body label (chip and option names) sits at 2.97&#8211;3.12:1 at 0.5.</p>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Filter panel &#183; desktop 1300</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Collection &#8250; Cards, Set filter STX, Type open: five types with no cards, Colorless with none, nothing picked, so Clear is unavailable.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:830px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Two values (main + #3798)</p></div>
+<img src="art/od-two-1300.webp" alt="Two values (main + #3798)" style="width:830px;height:415px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Options at 0.42; Clear drawn in --border-dashed, nearly invisible; Any / Exactly greyed on a sunken fill.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:830px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">O1&#8211;O3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">One value</p></div>
+<img src="art/od-one-1300.webp" alt="One value" style="width:830px;height:415px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Options, Clear and Any / Exactly all at 0.5 on their rest look.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Filter sheet &#183; phone 390</h2></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Two values</p></div>
+<img src="art/od-two-390.webp" alt="Two values" style="width:390px;height:725px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">O1 O3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">One value</p></div>
+<img src="art/od-one-390.webp" alt="One value" style="width:390px;height:725px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Chips, Colorless and Any / Exactly at 0.5.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">All six themes, one value</h2></div><div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet</p></div>
+<img src="art/od-th-amonkhet.webp" alt="Amonkhet" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa</p></div>
+<img src="art/od-th-kamigawa.webp" alt="Kamigawa" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ixalan</p></div>
+<img src="art/od-th-ixalan.webp" alt="Ixalan" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phyrexia</p></div>
+<img src="art/od-th-phyrexia.webp" alt="Phyrexia" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Eldraine</p></div>
+<img src="art/od-th-eldraine.webp" alt="Eldraine" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kaldheim</p></div>
+<img src="art/od-th-kaldheim.webp" alt="Kaldheim" style="width:560px;height:280px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":3060}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

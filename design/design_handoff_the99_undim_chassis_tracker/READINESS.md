@@ -13,7 +13,7 @@ No new component and no new copy. Two waiting states stop being silent or dimmed
 - 🟡 **Typecheck.** Bundled cleanly with esbuild for the renders; not typechecked here (the private `fwd-stack` dependency does not install in this sandbox). Run `pnpm typecheck && pnpm lint`.
 - 🟡 **`browser.tsx` timing.** `pressedValue` must clear on `complete`, and on a press the cache answers at once it must never be set visibly (no one-frame flash). The diff sets it from `pressedValueOf(prev, next)`; check against the list cache.
 - 🟡 **Registry.** Collection filter presses stay Instant; add the F5 sentence (edge while withheld rows resolve) to their `press-registry.md` row. The tracker result row's Undo gains the T6 sentence.
-- 🟡 **Not drawn, same file:** `tracker/result.tsx` "Open the game log" while the result saves is a waiting control still at `opacity-60`. By W it should keep its look with `aria-busy` and the edge; take it in the same PR or the sweep.
+- 🟢 **Game log while saving (T6b, PR #3801 amend).** `tracker/result.tsx` "Log this game" span: `opacity-60` → full opacity, `aria-busy` + `aria-disabled`, `BusyEdge` child. Drawn on the Tracker board. `play-surface.test.tsx` reads only its test id; nothing pins `opacity-60`.
 - 🟢 **Tests.** `play-surface.test.tsx` reads the Undo row's `aria-label` and `aria-disabled` only; nothing pins `opacity-60`. New tests in the diff: busy pip, waiting option.
 - 🟢 **Themes.** Edge in each theme's `--busy-ink` (Chassis board, six themes).
 - 🟢 **Parity.** Phone and desktop are the same components; one PR.

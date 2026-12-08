@@ -12,6 +12,7 @@ The pending pattern (`design_handoff_the99_pending_pattern/`) said no control is
 
 - **W: Waiting never dims.** A control waiting on an answer keeps its look at full opacity, takes `aria-busy` (+ `aria-disabled`, never native `disabled`) and draws the busy edge. Unchanged (K1).
 - **U: Unavailable splits by kind.** A button or CTA that can't be pressed takes the dashed outline and `--fg-muted` ink (K5, `ui/button.tsx` `UNAVAILABLE_*`, shipped in #3791). A filter value (colour pip, panel option, sheet chip; C9) and a life tracker control (C13) keep their shipped dim: 0.42 on the chassis, 35–60% in the tracker. A dashed edge there would also read as the app's "add here" mark (the Who's playing guest row).
+- **Superseded the same day** (`design_handoff_the99_unavailable_look/` R1 and R2): unavailable controls all dim, buttons and checkboxes included, and to **one value, 0.5**. The chassis's 0.42 (dead pip, zero-count option, out chip, degraded availability group) and the tracker's 35–60% move to 0.5; so do the chassis's greyed inks (panel Clear, Clear all filters, Any / Exactly, a disabled panel trigger), which keep their rest look at 0.5. See `SURFACES.md` here and `docs/agents/pending-pattern.md`.
 - `AGENTS.md` and `docs/agents/pending-pattern.md` say this now; both are committed in this PR.
 
 ## F5: a filter value pressed while Collection's rows are still arriving
@@ -26,19 +27,24 @@ The pending pattern (`design_handoff_the99_pending_pattern/`) said no control is
 
 ## T6: the result's "Undo the last change"
 
-`tracker/result.tsx` `UndoRow`, while the result saves or the Undo is out: full opacity (was `opacity-60`), `aria-busy`, and a `BusyEdge` child along its foot. It is the tracker's only waiting control drawn here; every other tracker state is unavailable and keeps its dim.
+`tracker/result.tsx` `UndoRow`, while the result saves or the Undo is out: full opacity (was `opacity-60`), `aria-busy`, and a `BusyEdge` child along its foot. Every other tracker state is unavailable and dims (0.5, after the one-dim ruling).
+
+## T6b: "Log this game" while the result saves
+
+`tracker/result.tsx`'s game-log link (its `copy.log`, "Log this game") is the same wait: while the result saves it was a span at `opacity-60`. It keeps its look at full opacity, takes `aria-busy` + `aria-disabled`, and draws a `BusyEdge` child along its foot (`relative` host). Drawn on the Tracker board (one and two seats, 390 and 1300). Added in the PR #3801 amend.
 
 ## Found along the way
 
 The global `button[aria-busy=true]` strip is a background. A control ringed with an inset `box-shadow` (the result row) paints the ring over it, so at 1.5px it disappears. Such a control draws `BusyEdge` as a child instead; `pending-pattern.md` now says so.
 
-## Proposal diff (`scratch-gen/proposal.diff`, on main 2f62ebf6; applies cleanly on de531614)
+## Proposal diff (`scratch-gen/proposal.diff`, regenerated on main 664aa5fc)
 
 - `collection/browser.tsx`, `collection/filter-bar.tsx`, `collection/filter-sheet.tsx`, `commanders/rack/colour-control.tsx`: the `busy` plumbing above.
 - `ui/colour-pips.tsx`, `ui/filter-panel.tsx`, `ui/set-list-sheet.tsx`: F5. Dims unchanged.
-- `tracker/result.tsx`: T6.
+- `tracker/result.tsx`: T6 and T6b.
+- `collection/filter-bar.tsx` keeps main's new `menu` prop beside `busy`.
 - `ui/colour-pips.test.tsx`, `ui/filter-panel.test.tsx`: a waiting pip / option test each.
-- `AGENTS.md`, `docs/agents/pending-pattern.md`: in the diff too, and already committed here.
+- `AGENTS.md`, `docs/agents/pending-pattern.md`: committed with #3795, so no longer in the diff (src only).
 
 ## Copy
 

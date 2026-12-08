@@ -14,7 +14,7 @@
    "x": 0,
    "y": 0,
    "w": 2000,
-   "h": 1560,
+   "h": 1600,
    "title": "Waiting only"
   },
   "Chassis.dc.html": {
@@ -28,7 +28,7 @@
    "x": 4160,
    "y": 0,
    "w": 2000,
-   "h": 1520,
+   "h": 1820,
    "title": "Life tracker"
   }
  },

@@ -14,7 +14,7 @@
    "x": 0,
    "y": 0,
    "w": 2000,
-   "h": 2080,
+   "h": 2120,
    "title": "Unavailable look"
   },
   "Frames.dc.html": {
@@ -23,11 +23,19 @@
    "w": 2000,
    "h": 4450,
    "title": "Frames"
+  },
+  "OneDim.dc.html": {
+   "x": 4160,
+   "y": 0,
+   "w": 2000,
+   "h": 3060,
+   "title": "One dim"
   }
  },
  "order": [
   "Main.dc.html",
-  "Frames.dc.html"
+  "Frames.dc.html",
+  "OneDim.dc.html"
  ],
  "notes": {},
  "designSystems": []

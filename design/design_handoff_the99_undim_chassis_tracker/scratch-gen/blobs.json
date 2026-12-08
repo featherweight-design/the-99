@@ -86,5 +86,9 @@
  "tr-prop-t-result-1300-r2": "/_blob/de2b24702eccdec9c5486cca2b634f8a",
  "tr-prop-t-result-390-r2": "/_blob/31e3cb7590ec8a740c8e969c9b744ffd",
  "tr-prop-t-result-1300-full-r2": "/_blob/dbc583bba40030b161ad1b5111ef8a56",
- "tr-prop-t-result-390-full-r2": "/_blob/a1d64db68b7bc2ac4a47fe8d79e375d8"
+ "tr-prop-t-result-390-full-r2": "/_blob/a1d64db68b7bc2ac4a47fe8d79e375d8",
+ "tr-two-log-390": "/_blob/29fbb90e0ebcad8820b13a5a73b0b3c5",
+ "tr-one-log-390": "/_blob/2b80bcbeac1d93e747726b61b189cf74",
+ "tr-two-log-1300": "/_blob/210c303a3c952ac7a6c009e4066c413b",
+ "tr-one-log-1300": "/_blob/c9d22d5ee8db73abb72315a7e0675982"
 }
