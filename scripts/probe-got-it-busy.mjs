@@ -4,7 +4,7 @@
 // edge at full opacity (no dim, no `adding…`), takes no second press, and a refusal arrives as a line under the row (error
 // placement W1 and W3, got-it pending, press-registry.md).
 // The door ("Bought this card?" in card details) waits the same way while the card's Add is out: aria-busy + aria-disabled,
-// never the native attribute, the busy edge under its words, ink and underline at full opacity (pending pattern B1).
+// never the native attribute, the busy edge under its words, ink and underline at full opacity (pending pattern K1, K4).
 //
 // Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; it also clears the About gate in user_prefs), opens a fixture deck it builds (unowned one-printing cards) and I got it from its Shopping tab, holds the
 // markBought server action 2s with page.route, and reads the page while it waits. No collection write ever lands (the fixture deck and its rows are the probe's own, dropped after): the failed
