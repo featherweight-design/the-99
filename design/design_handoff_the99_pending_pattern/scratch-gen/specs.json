@@ -1,0 +1,744 @@
+[
+ {
+  "id": "u-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "u-wait-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "u-answered-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "js": "__undo()",
+    "wait": 900
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "u-answered-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "js": "__undo()",
+    "wait": 900
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "u-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck",
+   "undo": "fail"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "js": "__undo()",
+    "wait": 900
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "u-refused-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck",
+   "undo": "fail"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "js": "__undo()",
+    "wait": 900
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "button:has-text(\"All details\")",
+    "wait": 900
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-rest-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-add-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "button:has-text(\"All details\")",
+    "wait": 900
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "d-add-wait-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "d-undo-wait-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "button:has-text(\"All details\")",
+    "wait": 900
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "d-undo-wait-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   },
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "d-answered-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "button:has-text(\"All details\")",
+    "wait": 900
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 1500
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-answered-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 1500
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "button:has-text(\"All details\")",
+    "wait": 900
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   },
+   {
+    "js": "__answer(\"fail\")",
+    "wait": 1200
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "d-refused-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "text=\"Ghalta, Primal Hunger\" >> nth=0",
+    "wait": 1200
+   },
+   {
+    "click": "[data-testid=\"got-it-details-link\"]",
+    "wait": 800
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape",
+    "wait": 800
+   },
+   {
+    "js": "__answer(\"fail\")",
+    "wait": 1200
+   }
+  ],
+  "motion": false
+ },
+ {
+  "id": "cart-390",
+  "w": 390,
+  "h": 520,
+  "fix": {
+   "state": "cart"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "cart-1300",
+  "w": 1300,
+  "h": 400,
+  "fix": {
+   "state": "cart"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "spec",
+  "w": 760,
+  "h": 320,
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-amonkhet",
+  "w": 390,
+  "h": 844,
+  "theme": "amonkhet",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-amonkhet",
+  "w": 760,
+  "h": 320,
+  "theme": "amonkhet",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-eldraine",
+  "w": 390,
+  "h": 844,
+  "theme": "eldraine",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-eldraine",
+  "w": 760,
+  "h": 320,
+  "theme": "eldraine",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-ixalan",
+  "w": 390,
+  "h": 844,
+  "theme": "ixalan",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-ixalan",
+  "w": 760,
+  "h": 320,
+  "theme": "ixalan",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-kaldheim",
+  "w": 390,
+  "h": 844,
+  "theme": "kaldheim",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-kaldheim",
+  "w": 760,
+  "h": 320,
+  "theme": "kaldheim",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-kamigawa",
+  "w": 390,
+  "h": 844,
+  "theme": "kamigawa",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-kamigawa",
+  "w": 760,
+  "h": 320,
+  "theme": "kamigawa",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ },
+ {
+  "id": "th-phyrexia",
+  "w": 390,
+  "h": 844,
+  "theme": "phyrexia",
+  "fix": {
+   "state": "deck"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Bought Ghalta\"]"
+   },
+   {
+    "click": "[role=dialog] button:has-text(\"Add \"):has-text(\"cop\")"
+   },
+   {
+    "key": "Escape"
+   },
+   {
+    "js": "__answer(\"ok\")",
+    "wait": 900
+   },
+   {
+    "click": "button[aria-label^=\"Undo adding Ghalta\"]",
+    "wait": 500
+   }
+  ],
+  "motion": true
+ },
+ {
+  "id": "ths-phyrexia",
+  "w": 760,
+  "h": 320,
+  "theme": "phyrexia",
+  "fix": {
+   "state": "spec"
+  },
+  "motion": true,
+  "steps": []
+ }
+]

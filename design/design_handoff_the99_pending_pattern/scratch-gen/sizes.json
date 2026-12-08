@@ -1,0 +1,190 @@
+{
+"pp-base-u-wait-390": [
+390,
+342
+],
+"pp-base-u-wait-1300": [
+740,
+322
+],
+"pp-prop-u-wait-390": [
+390,
+342
+],
+"pp-prop-u-wait-1300": [
+740,
+322
+],
+"pp-prop-u-answered-390": [
+390,
+342
+],
+"pp-prop-u-answered-1300": [
+740,
+322
+],
+"pp-prop-u-refused-390": [
+390,
+342
+],
+"pp-prop-u-refused-1300": [
+740,
+322
+],
+"pp-base-cart-390": [
+390,
+330
+],
+"pp-base-cart-1300": [
+1120,
+230
+],
+"pp-prop-cart-390": [
+390,
+330
+],
+"pp-prop-cart-1300": [
+1120,
+230
+],
+"pp-base-d-add-wait-390": [
+390,
+844
+],
+"pp-base-d-add-wait-1300": [
+1300,
+900
+],
+"pp-base-d-undo-wait-390": [
+390,
+844
+],
+"pp-base-d-undo-wait-1300": [
+1300,
+900
+],
+"pp-prop-d-rest-390": [
+390,
+844
+],
+"pp-prop-d-rest-1300": [
+1300,
+900
+],
+"pp-prop-d-add-wait-390": [
+390,
+844
+],
+"pp-prop-d-add-wait-1300": [
+1300,
+900
+],
+"pp-prop-d-undo-wait-390": [
+390,
+844
+],
+"pp-prop-d-undo-wait-1300": [
+1300,
+900
+],
+"pp-prop-d-answered-390": [
+390,
+844
+],
+"pp-prop-d-answered-1300": [
+1300,
+900
+],
+"pp-prop-d-refused-390": [
+390,
+844
+],
+"pp-prop-d-refused-1300": [
+1300,
+900
+],
+"pp-z-tag-base": [
+380,
+80
+],
+"pp-z-tag-prop": [
+380,
+80
+],
+"pp-z-undo-base": [
+440,
+160
+],
+"pp-z-undo-prop": [
+440,
+160
+],
+"pp-z-door-base": [
+660,
+142
+],
+"pp-z-door-prop": [
+660,
+142
+],
+"pp-z-door-refused": [
+660,
+202
+],
+"pp-spec": [
+760,
+320
+],
+"pp-th-amonkhet": [
+390,
+52
+],
+"pp-ths-amonkhet": [
+760,
+320
+],
+"pp-th-kamigawa": [
+390,
+52
+],
+"pp-ths-kamigawa": [
+760,
+320
+],
+"pp-th-ixalan": [
+390,
+52
+],
+"pp-ths-ixalan": [
+760,
+320
+],
+"pp-th-phyrexia": [
+390,
+52
+],
+"pp-ths-phyrexia": [
+760,
+320
+],
+"pp-th-eldraine": [
+390,
+52
+],
+"pp-ths-eldraine": [
+760,
+320
+],
+"pp-th-kaldheim": [
+390,
+52
+],
+"pp-ths-kaldheim": [
+760,
+320
+],
+"pp-z-door-undo": [
+660,
+142
+]
+}

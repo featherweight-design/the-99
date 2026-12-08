@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T17:30:00Z"
+ },
+ "title": "Pending pattern: no dims",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 2250,
+   "title": "The pending pattern"
+  },
+  "UndoTag.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 2000,
+   "h": 3150,
+   "title": "Undo-in-flight tag"
+  },
+  "Door.dc.html": {
+   "x": 4160,
+   "y": 0,
+   "w": 2000,
+   "h": 5040,
+   "title": "I got it door"
+  },
+  "Audit.dc.html": {
+   "x": 6240,
+   "y": 0,
+   "w": 2000,
+   "h": 1830,
+   "title": "Audit: classes and shipped dims"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "UndoTag.dc.html",
+  "Door.dc.html",
+  "Audit.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
