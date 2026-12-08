@@ -3,7 +3,7 @@ import type { Finish } from "./key";
 /**
  * The collection export file (design handoff `collection_export`): one row per holding, cards then tokens, in the
  * columns the upload parser (`src/lib/manabox/parse.ts`) reads back, so the file re-uploaded in Replace mode gives
- * the same counts (`export-roundtrip.test.ts` proves it). Pure: no database, no request.
+ * the same counts (`export-csv.test.ts` proves it). Pure: no database, no request.
  *
  * Format: UTF-8 with a byte-order mark (Excel reads accents), CRLF line ends, RFC 4180 quoting. The parser splits
  * the text by line before it splits a line by comma, so a field never holds a line break: a name's is folded to a
@@ -40,11 +40,15 @@ export function csvField(value: string): string {
 }
 
 /**
- * A spreadsheet runs a cell that starts with one of these as a formula. The condition is free text from the
- * player's own upload file, so it is defanged; a card name is not (`+2 Mace` is a card), and the other fields are
- * catalog values.
+ * A spreadsheet runs a cell that starts with one of these as a formula. The condition, set code and collector number
+ * are text from the player's own upload file (only trimmed on the way in), so each is defanged with a leading quote.
+ * A card name is not (`+2 Mace` is a card; names come from the catalog), and the Scryfall id column is a uuid.
  */
 const FORMULA_START = /^[=+\-@\t\r]/;
+/** Collector numbers such as `-1` are not real, but `★` and `1a` are: only the unambiguous starts are defanged there. */
+const FORMULA_START_CODE = /^[=+@\t\r]/;
+
+const defang = (value: string, start: RegExp) => (start.test(value) ? `'${value}` : value);
 
 function oneLine(value: string): string {
   return value.replace(/[\r\n]+/g, " ");
@@ -67,13 +71,13 @@ export function exportHead(): string {
 export function exportLines(rows: readonly ExportRow[]): string {
   let out = "";
   for (const r of rows) {
-    const condition = r.condition === null ? "" : oneLine(FORMULA_START.test(r.condition) ? `'${r.condition}` : r.condition);
+    const condition = r.condition === null ? "" : oneLine(defang(r.condition, FORMULA_START));
     for (const quantity of pieces(r.quantity)) {
       out += [
         r.type,
         csvField(oneLine(r.name)),
-        csvField(r.setCode.toUpperCase()),
-        csvField(oneLine(r.collectorNumber)),
+        csvField(defang(r.setCode.toUpperCase(), FORMULA_START_CODE)),
+        csvField(defang(oneLine(r.collectorNumber), FORMULA_START_CODE)),
         String(quantity),
         FOIL_WORD[r.finish],
         csvField(condition),

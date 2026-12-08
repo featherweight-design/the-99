@@ -99,3 +99,11 @@ describe("round trip through the upload parser (Replace semantics)", () => {
     expect(Object.fromEntries(byToken)).toEqual({ t1: 2, t2: 12_000 });
   });
 });
+
+describe("formula defanging", () => {
+  it("quotes a set code or collector number a spreadsheet would run, and leaves real ones alone", () => {
+    const line = buildExport([card({ setCode: "=cmd", collectorNumber: "@SUM(1)" }), card({ collectorNumber: "1★" })]).split("\r\n");
+    expect(line[1]).toContain(",'=CMD,'@SUM(1),");
+    expect(line[2]).toContain(",C21,1★,");
+  });
+});

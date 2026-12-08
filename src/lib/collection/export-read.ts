@@ -14,6 +14,10 @@ import type { Finish } from "./key";
  * whole. The token layer is small and is read whole, BEFORE the response's first byte, so a failure there is a
  * plain error response and not a file cut short.
  *
+ * The pages are separate statements, not one snapshot: a Replace upload landing mid-download can leave a file that
+ * mixes the old and new collection. The download is one short read in practice and the player starts it themselves;
+ * a pooled HTTP driver cannot hold one transaction across a stream.
+ *
  * Never read `collection_history.token_rows`: that column is the History's record of changes, not what is held.
  */
 
