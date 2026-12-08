@@ -959,10 +959,9 @@ export async function applyCollectionChange(
         target = row;
         // A precon's tokens go with its cards, and come back with them when a revert is reverted.
         await syncPreconTokens(tx, userId);
-        // The token counts the entry set by hand go back as they were; the revert's own entry records the inverse, so reverting the revert restores them.
+        // The token counts the entry set by hand go back as they were; the revert's own entry records what it actually applied (a row a later edit changed is skipped), so reverting the revert restores them.
         if (row.tokenRows && row.tokenRows.length > 0) {
-          await revertTokenRows(tx, userId, row.tokenRows);
-          tokenRows = row.tokenRows.map((r) => ({ ...r, before: r.after, after: r.before }));
+          tokenRows = await revertTokenRows(tx, userId, row.tokenRows);
         }
         // And the copies a start with "I own this precon" reserved to its deck: they are leaving. Locked here, in
         // the order every reservation write takes them, and DROPPED only after the deck check reads its "before":

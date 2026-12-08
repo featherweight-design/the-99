@@ -10,10 +10,10 @@ import type { db } from "../../db";
 
 type Exec = Pick<typeof db, "execute">;
 
-/** One token the sheet changes. `quantity` is the new total on an edit and the amount added on an add. */
 /** The largest count a token can hold: the integer column's ceiling, which an edit's own bound matches. */
 export const MAX_TOKEN_COUNT = 2_147_483_647;
 
+/** One token the sheet changes. `quantity` is the new total on an edit and the amount added on an add. */
 export type TokenLine = {
   tokenOracleId: string;
   quantity: number;
@@ -88,7 +88,8 @@ function dedupe(sets: HandSet[]): HandSet[] {
   return [...by.values()];
 }
 
-/** Puts the hand layer back as an entry found it: each row's `before` (null deletes it), last change first. */
-export async function revertTokenRows(runner: Exec, userId: string, rows: readonly HandRow[]): Promise<void> {
-  await setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before, onlyIfCurrent: r.after })));
+/** Puts the hand layer back as an entry found it: each row's `before` (null deletes it), last change first.
+ * Returns the rows it applied, which are the entry's inverse (a row a later edit changed is skipped, so it is not in it). */
+export async function revertTokenRows(runner: Exec, userId: string, rows: readonly HandRow[]): Promise<HandRow[]> {
+  return setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before, onlyIfCurrent: r.after })));
 }

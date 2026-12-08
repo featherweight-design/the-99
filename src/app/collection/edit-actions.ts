@@ -15,7 +15,7 @@ import {
 } from "../../lib/collection/write";
 import type { AssignRefusal } from "../../lib/decks/assign";
 import { existingTokens, loadTokenEditSheetData, resolveTokenPrintings, searchCollectionTokens, type TokenHolding, type TokenPrintingChoice, type TokenSearchResult } from "../../lib/tokens/catalog-read";
-import type { TokenLine, TokenStale } from "../../lib/tokens/edit";
+import { MAX_TOKEN_COUNT, type TokenLine, type TokenStale } from "../../lib/tokens/edit";
 import { warmCommanderScores } from "../../lib/recs/warm";
 import { isUuid } from "../../lib/uuid";
 import { placedOf, type AddedPlacement } from "../../lib/collection/add-placements";
@@ -55,7 +55,7 @@ const MAX_SEEN = 5000;
 /** What one add line may bring in. A typo bound, not a holding bound: holdings can grow past it. */
 const MAX_ADDED = 9999;
 /** `collection_items.quantity` is a Postgres integer. An edit names a holding of any size. */
-const MAX_HELD = 2_147_483_647;
+const MAX_HELD = MAX_TOKEN_COUNT;
 /** Conditions are short codes (`NM`, `LP`, `near_mint`); anything longer is not one. */
 const MAX_CONDITION = 32;
 
