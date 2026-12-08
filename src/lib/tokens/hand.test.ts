@@ -69,5 +69,8 @@ describe("effectivePrintings", () => {
     expect(q).toContain("coalesce(hp.quantity, h.total)");
     expect(q).toContain("hp.token_printing_id = tp.scryfall_id");
     expect(q).toContain("coalesce(hp.quantity, h.total) > 0");
+    // A hand zero on the token hides its printings, and the holdings sum is scoped before it groups.
+    expect(q).toContain("hc.token_oracle_id = tp.token_oracle_id and hc.quantity = 0");
+    expect(q).toContain("token_printing_id in (select tp.scryfall_id from token_printings tp where");
   });
 });

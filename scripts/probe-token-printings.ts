@@ -199,6 +199,8 @@ async function cleanup() {
     ["decks", () => fixture.execute(sql`delete from decks where user_id = ${USER}`)],
     ["printing rows", () => fixture.execute(sql`delete from token_printing_holdings where user_id = ${USER}`)],
     ["ownership", () => fixture.execute(sql`delete from token_ownership where user_id = ${USER}`)],
+    ["hand printings", () => fixture.execute(sql`delete from token_hand_printings where user_id = ${USER}`)],
+    ["hand counts", () => fixture.execute(sql`delete from token_hand_counts where user_id = ${USER}`)],
     ["reads", () => fixture.execute(sql`delete from token_reads where user_id = ${USER}`)],
     ["history", () => fixture.execute(sql`delete from collection_history where user_id = ${USER}`)],
     ["card tokens", () => fixture.execute(sql`delete from card_tokens where token_oracle_id in (${A}::uuid, ${B}::uuid)`)],

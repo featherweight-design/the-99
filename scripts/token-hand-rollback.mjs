@@ -35,6 +35,7 @@ const inserted = await sql`
   insert into token_ownership (user_id, token_oracle_id, quantity, source)
   select hc.user_id, hc.token_oracle_id, hc.quantity, 'manual' from token_hand_counts hc
   where hc.quantity > 0
+    and not exists (select 1 from token_ownership o where o.user_id = hc.user_id and o.token_oracle_id = hc.token_oracle_id)
   on conflict do nothing
   returning 1`;
 console.log(`restored ${inserted.length} manual row(s).`);

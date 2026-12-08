@@ -38,7 +38,7 @@ async function main() {
 
   // The account's own rows are kept and PUT BACK, in a finally: the probe starts from nothing so the three states
   // are reachable, and must leave the account as it found it even when a check throws.
-  const TABLES = ["deck_token_joins", "token_ownership", "token_reads"] as const;
+  const TABLES = ["deck_token_joins", "token_ownership", "token_hand_counts", "token_reads"] as const;
   const saved = new Map<string, unknown>();
   for (const t of TABLES) {
     const { rows: r } = await db.execute<{ j: unknown }>(

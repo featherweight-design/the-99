@@ -7,8 +7,9 @@ import { db } from "../../db";
  * are what the player set by hand, and they WIN: a token's effective count is its hand row when one exists, else its
  * ownership row, and a printing's is its hand row, else the sum of its holdings. Zero in the hand layer is an
  * unmark: not owned, whatever an upload or a precon says, and no upload, Sync or precon revert ever writes the hand
- * tables, so a hand count survives them all. This file and `ownership.ts` are the only readers of the four tables
- * (`hand-guard.test.ts`).
+ * tables, so a hand count survives them all. This file and `ownership.ts` are the only code that uses the four tables as Drizzle tables
+ * (`hand-guard.test.ts`); `read.ts`'s held-by-deck query reads them in SQL and must keep the same effective rule. The marks
+ * below read, then write: every caller holds the player's advisory lock (`joins.ts`), which is what makes them safe.
  */
 
 type Exec = Pick<typeof db, "execute">;
@@ -80,7 +81,12 @@ export async function effectivePrintings(
     from token_printings tp
     left join token_hand_printings hp on hp.user_id = ${userId} and hp.token_printing_id = tp.scryfall_id
     left join (select token_printing_id, sum(quantity) as total from token_printing_holdings
-      where user_id = ${userId} group by token_printing_id) h on h.token_printing_id = tp.scryfall_id
-    where ${where} and coalesce(hp.quantity, h.total) > 0`);
+      where user_id = ${userId}
+        and token_printing_id in (select tp.scryfall_id from token_printings tp where ${where})
+      group by token_printing_id) h on h.token_printing_id = tp.scryfall_id
+    where ${where} and coalesce(hp.quantity, h.total) > 0
+      -- A hand zero on the token (an unmark) hides every printing of it, one a later upload added included.
+      and not exists (select 1 from token_hand_counts hc
+        where hc.user_id = ${userId} and hc.token_oracle_id = tp.token_oracle_id and hc.quantity = 0)`);
   return rows;
 }

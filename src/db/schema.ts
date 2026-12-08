@@ -640,7 +640,7 @@ export const collectionHistory = pgTable("collection_history", {
   // Each token the add read, and (since token printings TP1) the printings it read them at; an entry
   // from before that carries no `printings`, and its tokens name no printing.
   preconTokens: jsonb("precon_tokens").$type<{ tokenOracleId: string; quantity: number; printings?: { tokenPrintingId: string; quantity: number }[] }[]>(),
-  // A token edit's before and after, HAND-layer values only (null: no hand row); a revert restores them.
+  // A token edit's before and after, HAND-layer values only (null: no hand row); a revert restores them. Written by the edit path (task 8.12 PR 3); the column ships with the tables so one migration covers both.
   tokenRows: jsonb("token_rows").$type<{ tokenOracleId: string; tokenPrintingId: string | null; before: number | null; after: number | null }[]>(),
   prunedAt: timestamp("pruned_at"),
   raised: integer("raised").notNull(),
