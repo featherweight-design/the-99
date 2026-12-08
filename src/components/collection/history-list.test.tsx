@@ -51,7 +51,7 @@ const row = (name: string, before: number | null, after: number | null): History
   before: before === null ? null : { quantity: before, scryfallId: null, condition: null },
   after: after === null ? null : { quantity: after, scryfallId: null, condition: null },
 });
-const detail = (e: HistoryListEntry, rows: HistoryRow[], rowDecks: Record<string, string> = {}, sync: HistoryEntry["sync"] = null): HistoryEntry => ({ ...e, rows, rowDecks, sync });
+const detail = (e: HistoryListEntry, rows: HistoryRow[], rowDecks: Record<string, string> = {}, sync: HistoryEntry["sync"] = null): HistoryEntry => ({ ...e, rows, tokens: [], rowDecks, sync });
 
 function draw(entries: HistoryListEntry[], over: Partial<React.ComponentProps<typeof HistoryList>> = {}) {
   return render(
@@ -156,6 +156,25 @@ describe("HistoryList", () => {
     expect(await screen.findByText(collectionEditCopy.history.rowFinishChanged)).toBeTruthy();
     expect(screen.getByText(collectionEditCopy.history.rowWas("nonfoil"))).toBeTruthy();
     expect(screen.getAllByText("Sol Ring").length).toBeGreaterThan(0);
+  });
+
+  it("opens a token-only entry on its tokens with the tag after each name, and offers Revert on it", async () => {
+    const e = entry({ rowCount: 2, firstName: "Treasure", copiesUp: 3, copiesDown: 0 });
+    loadEntry.mockResolvedValue({
+      ...detail(e, []),
+      tokens: [
+        { tokenOracleId: "t1", name: "Treasure", before: null, after: 3 },
+        { tokenOracleId: "t2", name: "Goblin", before: 2, after: 0 },
+      ],
+    });
+    draw([e]);
+    expect(screen.getByRole("button", { name: "Revert Treasure and 1 more" })).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
+    expect(await screen.findByText("Goblin")).toBeTruthy();
+    expect(document.querySelectorAll("[data-history-token] [data-token-tag]")).toHaveLength(2);
+    expect(screen.getByText("+3")).toBeTruthy();
+    expect(screen.getByText("−2")).toBeTruthy();
+    expect(screen.queryByText(collectionEditCopy.history.noRows)).toBeNull();
   });
 
   it("offers Revert on an entry that is not reverted, and opens the confirmation from it", async () => {

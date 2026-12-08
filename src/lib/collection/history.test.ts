@@ -59,7 +59,10 @@ describe("the list's copies figure", () => {
   });
 
   it("sums wide, since a sum of integer moves need not fit an integer", () => {
-    expect(text.match(/\) end\), 0\)::bigint from jsonb_array_elements\(h\.rows\) e \) as copies_(up|down)/g)).toHaveLength(2);
+    expect(text.match(/\) end\), 0\)::bigint from jsonb_array_elements\(h\.rows\) e \) \+ \(/g)).toHaveLength(2);
+    expect(
+      text.match(/::bigint from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null \) as copies_(up|down)/g),
+    ).toHaveLength(2);
   });
 
   it("names an upload entry by its filename, qualified on both sides and scoped to the entry's own user", () => {
@@ -70,7 +73,7 @@ describe("the list's copies figure", () => {
     expect(text).toContain("and u.id = case when h.source ~ '^csv_uploads:");
     expect(text).toContain("then substr(h.source, 13)::uuid end ) as upload_filename");
     expect(text).not.toContain("'csv_uploads:' || u.id");
-    expect(text).toContain("h.rows -> 0 ->> 'name' as first_name");
+    expect(text).toContain("coalesce( h.rows -> 0 ->> 'name',");
   });
 
   it("resolves a Shopping source to the deck's name now, qualified and scoped to the entry's own user", () => {
