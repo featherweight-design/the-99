@@ -100,7 +100,7 @@ export function formReachCaption(args: {
   const n = args.bracket;
   if (n < 3) return null;
   const copy = helpMeChooseCopy.intake.bracketReach;
-  const where = copy.colorsWhere(args.match === "exactly" || isColorless(args.colors), args.colors.length);
+  const where = copy.colorsWhere(args.match === "exactly", args.colors.length, isColorless(args.colors));
   const reach = formReach({ target: n, colors: args.colors, match: args.match, data: args.data });
   if (reach.kind !== "short") return reach.kind === "above" ? null : { text: copy.reached(n, where), short: false };
   return { text: copy.none(n, where, helpMeChooseCopy.results.rowBracketValue(reach.collectionPermits)), short: true };

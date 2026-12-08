@@ -316,5 +316,6 @@ describe("Colorless in the lane URL", () => {
   it("counts Colorless as one active control, with no Exactly beside it", () => {
     const p = parseLaneParams(new URLSearchParams("c=c&m=exact"), "owned");
     expect(activeControlCount(p, "owned")).toBe(1);
+    expect(new URLSearchParams(serializeLaneParams(p, "owned")).get("m")).toBeNull();
   });
 });

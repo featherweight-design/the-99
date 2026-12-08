@@ -122,7 +122,7 @@ export function serializeChooseParams(p: ChooseParams): string {
   const sp = new URLSearchParams();
   if (p.words) sp.set("w", p.words);
   if (p.colors.length > 0) sp.set("c", p.colors.join(","));
-  if (p.colors.length > 0 && p.match === "exactly") sp.set("m", "exact");
+  if (p.colors.length > 0 && !isColorless(p.colors) && p.match === "exactly") sp.set("m", "exact");
   if (p.themes.length > 0) sp.set("t", p.themes.join(","));
   if (p.themes.length >= 2 && p.themeJoin === "any") sp.set("tj", "any");
   if (p.sets.length > 0) sp.set("p", p.sets.join(","));

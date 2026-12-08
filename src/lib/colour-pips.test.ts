@@ -45,6 +45,11 @@ describe("identityMatches", () => {
     expect(identityMatches(["W"], ["C"], false)).toBe(false);
   });
 
+  it("drops a stray C beside colours", () => {
+    expect(identityMatches(["W"], ["W", "C"], false)).toBe(true);
+    expect(identityMatches(["W"], ["W", "C"], true)).toBe(true);
+  });
+
   it("isColorless is true only for exactly C", () => {
     expect(isColorless(["c"])).toBe(true);
     expect(isColorless(["C", "W"])).toBe(false);

@@ -126,7 +126,8 @@ export function serializeLaneParams(p: LaneParams, lane: Lane, saved: Avail = "a
   const sp = new URLSearchParams();
   if (p.q) sp.set("q", p.q);
   if (p.colors.length > 0) sp.set("c", p.colors.join(","));
-  if (p.match === "exactly") sp.set("m", "exact");
+  // Colorless reads the same under either mode and shows no Exactly chip, so it never carries one.
+  if (p.match === "exactly" && !isColorless(p.colors)) sp.set("m", "exact");
   if (lane === "owned" && p.avail !== saved) sp.set("a", p.avail);
   if (p.order !== ORDERS[lane][0]) sp.set("o", p.order);
   if (p.printedIn.length > 0) sp.set("p", normalizeSetCodes(p.printedIn).join(","));

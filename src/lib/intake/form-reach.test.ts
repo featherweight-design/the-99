@@ -71,3 +71,12 @@ describe("formReach: Colorless keeps only colorless cards, under either mode", (
     }
   });
 });
+
+describe("formReachCaption: Colorless names its own where", () => {
+  it("says colorless, never 'these colors'", () => {
+    const d = data([card("rock", { gameChanger: true, identity: [] })]);
+    const text = formReachCaption({ bracket: 3, colors: ["c"], match: "contains", data: d })?.text ?? "";
+    expect(text).toContain("colorless");
+    expect(text).not.toContain("these colors");
+  });
+});

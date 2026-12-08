@@ -106,7 +106,8 @@ export const helpMeChooseCopy = {
      * reads every owned card and names no colors.
      */
     bracketReach: {
-      colorsWhere: (narrowed: boolean, picked: number) => (narrowed && picked > 0 ? " in these colors" : ""),
+      colorsWhere: (narrowed: boolean, picked: number, colorless = false) =>
+        colorless ? " that are colorless" : narrowed && picked > 0 ? " in these colors" : "",
       reached: (bracket: 1 | 2 | 3 | 4 | 5, where: string) => `${bracket} · ${BRACKET_NAMES[bracket]}. Your cards${where} would reach it.`,
       none: (bracket: 1 | 2 | 3 | 4 | 5, where: string, deckBracket: string) =>
         `${bracket} · ${BRACKET_NAMES[bracket]}. From your cards${where}, a deck would be bracket ${deckBracket}. What reaching ${bracket} takes depends on the commander: the new deck shows it once you pick one.`,

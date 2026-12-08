@@ -41,7 +41,9 @@ export function togglePip(current: readonly string[], code: string): string[] {
 export function identityMatches(identity: readonly string[], selected: readonly string[], exactly: boolean): boolean {
   if (selected.length === 0) return true;
   if (isColorless(selected)) return identity.length === 0;
+  // Stand-alone (R1): a stray C beside colours is dropped, as the URL parser drops it (R2).
+  const picks = selected.filter((c) => c.toUpperCase() !== COLORLESS);
   const has = new Set(identity.map((c) => c.toUpperCase()));
-  if (exactly && has.size !== selected.length) return false;
-  return selected.every((c) => has.has(c.toUpperCase()));
+  if (exactly && has.size !== picks.length) return false;
+  return picks.every((c) => has.has(c.toUpperCase()));
 }
