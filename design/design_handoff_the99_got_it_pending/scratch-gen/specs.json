@@ -1,0 +1,292 @@
+[
+ {
+  "id": "rest-390",
+  "w": 390,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  }
+ },
+ {
+  "id": "open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]"
+  ]
+ },
+ {
+  "id": "wait-390",
+  "w": 390,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true
+ },
+ {
+  "id": "answered-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "js": "__answer(\"ok\")"
+ },
+ {
+  "id": "refused-390",
+  "w": 390,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "js": "__answer(\"failed\")"
+ },
+ {
+  "id": "cart-rest-390",
+  "w": 390,
+  "h": 420,
+  "fix": {
+   "state": "cart-rest"
+  },
+  "motion": false
+ },
+ {
+  "id": "cart-wait-390",
+  "w": 390,
+  "h": 420,
+  "fix": {
+   "state": "cart-wait"
+  },
+  "motion": true
+ },
+ {
+  "id": "cart-refused-390",
+  "w": 390,
+  "h": 420,
+  "fix": {
+   "state": "cart-refused"
+  },
+  "motion": false
+ },
+ {
+  "id": "rest-1300",
+  "w": 1300,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  }
+ },
+ {
+  "id": "open-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]"
+  ]
+ },
+ {
+  "id": "wait-1300",
+  "w": 1300,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true
+ },
+ {
+  "id": "answered-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "js": "__answer(\"ok\")"
+ },
+ {
+  "id": "refused-1300",
+  "w": 1300,
+  "h": 520,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "js": "__answer(\"failed\")"
+ },
+ {
+  "id": "cart-rest-1300",
+  "w": 1300,
+  "h": 420,
+  "fix": {
+   "state": "cart-rest"
+  },
+  "motion": false
+ },
+ {
+  "id": "cart-wait-1300",
+  "w": 1300,
+  "h": 420,
+  "fix": {
+   "state": "cart-wait"
+  },
+  "motion": true
+ },
+ {
+  "id": "cart-refused-1300",
+  "w": 1300,
+  "h": 420,
+  "fix": {
+   "state": "cart-refused"
+  },
+  "motion": false
+ },
+ {
+  "id": "theme-amonkhet",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "amonkhet"
+ },
+ {
+  "id": "theme-kamigawa",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "kamigawa"
+ },
+ {
+  "id": "theme-ixalan",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "ixalan"
+ },
+ {
+  "id": "theme-phyrexia",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "phyrexia"
+ },
+ {
+  "id": "theme-eldraine",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "eldraine"
+ },
+ {
+  "id": "theme-kaldheim",
+  "w": 390,
+  "h": 300,
+  "fix": {
+   "state": "gi"
+  },
+  "click": [
+   "button[aria-label^=\"Bought Ghalta\"]",
+   "button:has-text(\"Add \"):has-text(\"cop\")"
+  ],
+  "keys": [
+   "Escape"
+  ],
+  "motion": true,
+  "theme": "kaldheim"
+ }
+]

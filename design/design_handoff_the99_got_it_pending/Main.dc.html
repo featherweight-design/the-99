@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The waiting state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;min-height:1600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">&#8220;I got it&#8221; waiting, without dimming</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Between the Add press and the server&#8217;s answer, the Shopping row and its buy tag say the card is being added and can&#8217;t be pressed again, with nothing below full opacity. It uses what the app already has: the open wash the tag wears while its confirm is up (A7), the row&#8217;s hover ground (A7), and the busy edge, the app&#8217;s one loader for a waiting control. Every frame is main&#8217;s components with the proposal applied (scratch-gen/proposal.diff).</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:1000px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The waiting state (G1&#8211;G6)</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The tag holds its open look and draws the busy edge.</b> From the Add press until the answer, after the confirm closes too: the 24% wash it had while the confirm was up, and the busy edge sweeping along the plate&#8217;s foot. Full opacity. It takes no press (aria-busy, aria-disabled), and loses its hover and press washes, so it never reads as at rest.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The words stay.</b> The plate keeps <i>buy &#183; $2.89</i>; the shipped <i>adding&#8230;</i> swap goes (pending-presses P5). A screen reader hears &#8220;Adding to your collection.&#8221; from the tag.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The row keeps its hover ground</b> until the answer, as it does while the confirm is up. Never dimmed: the name still opens details, the &#10005; and every other row stay live.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Refused after the confirm closed</b>: the edge stops, the tag is at rest and pressable again, and a line goes under the row (error placement W3: the row is back in its place). This replaces the shipped deck toast. The line clears on the row&#8217;s next press. A refusal while the confirm is still up stays in it, on its banner (W1), as shipped.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The answer</b>, as shipped: the row leaves into its held slot and the receipt is the deck toast (closed early) or the modal (still open).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The cart row</b> draws the same tag. Cart rows have no hover ground, so the tag alone changes. A refusal line runs under the whole row, across every column.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy, and a question</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>Spoken while waiting</b>, <code>gotItCopy.row.pending</code>: &#8220;Adding to your collection.&#8221; (was the drawn <i>adding&#8230;</i>).</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>The line under the row</b>, new <code>gotItCopy.row.refused</code>, the confirm&#8217;s own words without the card&#8217;s name, since the row names it:<br>failed: &#8220;We couldn&#8217;t confirm that was added. Check your collection before you try again.&#8221;<br>stale: &#8220;This changed while it was open. Nothing was added.&#8221;</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><code>gotItCopy.away.detail</code> is no longer drawn.</p><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Out of scope here, but on the same tag: while an Undo of this card is out (A9) the tag still drops to 45% opacity. Want it to take the same G1 look in a follow-up?</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The tag, close up</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Zoomed 2&#215; from the phone frames. Shipped today on the left, the proposal on the right.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped (#3766)</p></div>
+<img src="art/gp-base-zoom.webp" alt="Shipped (#3766)" style="width:560px;height:120px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Row at 60%, tag at 75%, figure swapped for <i>adding&#8230;</i>.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:560px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">G1 G2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/gp-prop-zoom.webp" alt="Proposed" style="width:560px;height:120px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Full opacity, open wash, words kept, busy edge along the plate.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">All six themes</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">The waiting row on the phone. The edge is drawn in each theme&#8217;s --busy-ink.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet</p></div>
+<img src="art/gp-th-amonkhet.webp" alt="Amonkhet" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa</p></div>
+<img src="art/gp-th-kamigawa.webp" alt="Kamigawa" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ixalan</p></div>
+<img src="art/gp-th-ixalan.webp" alt="Ixalan" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phyrexia</p></div>
+<img src="art/gp-th-phyrexia.webp" alt="Phyrexia" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Eldraine</p></div>
+<img src="art/gp-th-eldraine.webp" alt="Eldraine" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:440px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kaldheim</p></div>
+<img src="art/gp-th-kaldheim.webp" alt="Kaldheim" style="width:440px;height:50px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
