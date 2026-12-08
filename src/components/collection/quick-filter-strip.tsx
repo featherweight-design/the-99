@@ -8,6 +8,7 @@ import { noteAppScroll } from "../../lib/ui/reveal";
 import { FitsGlyph } from "../cards/fits-glyph";
 import { ComboGlyph } from "../cards/combo-glyph";
 import { FoilMark } from "../cards/foil-mark";
+import { TokenGlyph } from "../decks/token-glyph";
 import { quickFilterCopy } from "../../lib/copy/quick-filters";
 import type { QuickCounts } from "../../lib/collection/quick-counts";
 import type { QuickKey } from "../../lib/collection/quick-filters";
@@ -19,8 +20,8 @@ export type QuickPressed = "free" | "combos" | QuickKey;
 /** The strip's figures: the list's chip counts plus the combos chip's own-both pair count. */
 export type StripCounts = QuickCounts & { combos: number };
 
-// Design's order: In no deck, Two-card combos, Game changers, Tutors, Extra turns, Mass land denial, Foil.
-const ORDER: readonly QuickPressed[] = ["free", "combos", "gc", "tutor", "turns", "mld", "foil"];
+// Design's order: In no deck, Two-card combos, Game changers, Tutors, Extra turns, Mass land denial, Foil, Tokens.
+const ORDER: readonly QuickPressed[] = ["free", "combos", "gc", "tutor", "turns", "mld", "foil", "token"];
 const LABEL: Record<QuickPressed, string> = {
   free: quickFilterCopy.chips.free,
   combos: quickFilterCopy.chips.combos,
@@ -29,6 +30,7 @@ const LABEL: Record<QuickPressed, string> = {
   turns: quickFilterCopy.chips.extraTurns,
   mld: quickFilterCopy.chips.massLandDenial,
   foil: quickFilterCopy.chips.foil,
+  token: quickFilterCopy.chips.token,
 };
 const FACT: Partial<Record<QuickPressed, CardFact>> = {
   gc: "gameChanger",
@@ -49,7 +51,7 @@ function Glyph({ id }: { id: QuickPressed }) {
   const fact = FACT[id];
   return (
     <span aria-hidden className="flex h-[12px] min-w-[12px] flex-none items-center justify-center [&>svg]:size-[12px]">
-      {id === "free" ? <FitsGlyph /> : id === "combos" ? <ComboGlyph size={12} /> : id === "foil" ? <FoilMark finish="foil" silent /> : fact ? <CardFactMark fact={fact} silent /> : null}
+      {id === "free" ? <FitsGlyph /> : id === "combos" ? <ComboGlyph size={12} /> : id === "foil" ? <FoilMark finish="foil" silent /> : id === "token" ? <TokenGlyph size={12} /> : fact ? <CardFactMark fact={fact} silent /> : null}
     </span>
   );
 }

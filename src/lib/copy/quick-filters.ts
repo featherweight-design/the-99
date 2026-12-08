@@ -11,6 +11,7 @@ export const quickFilterCopy = {
     extraTurns: "Extra turns",
     massLandDenial: "Mass land denial",
     foil: "Foil",
+    token: "Tokens",
   },
   announceOn: (label: string, shown: number) => `${label} on. ${shown} ${shown === 1 ? "card" : "cards"} shown.`,
   announceOff: (shown: number) => `Quick filter off. ${shown} ${shown === 1 ? "card" : "cards"} shown.`,

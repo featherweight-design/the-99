@@ -10,13 +10,14 @@ import type { CardFact } from "../copy/card-mark";
 // Types only from `browse.ts`, which imports this file; the counts that need `filterCards` live in `quick-counts.ts`.
 import type { BrowseFilters, BrowseListCard, Finish } from "./browse";
 
-export const QUICK_KEYS = ["gc", "tutor", "turns", "mld", "foil"] as const;
+// `token` is the odd chip out: it keeps the tokens, which ride the list as `kind: "token"` rows, so it has no bit.
+export const QUICK_KEYS = ["gc", "tutor", "turns", "mld", "foil", "token"] as const;
 export type QuickKey = (typeof QUICK_KEYS)[number];
 
-const BIT: Record<QuickKey, number> = { gc: 1, tutor: 2, turns: 4, mld: 8, foil: 16 };
+const BIT: Record<Exclude<QuickKey, "token">, number> = { gc: 1, tutor: 2, turns: 4, mld: 8, foil: 16 };
 
 /** The standing bracket fact each fact-backed chip keeps. */
-const FACT_OF: Record<Exclude<QuickKey, "foil">, CardFact> = {
+const FACT_OF: Record<Exclude<QuickKey, "foil" | "token">, CardFact> = {
   gc: "gameChanger",
   tutor: "tutor",
   turns: "extraTurns",
@@ -39,7 +40,8 @@ export function quickMask(
   return q;
 }
 
-export const matchesQuick = (card: Pick<BrowseListCard, "q">, key: QuickKey): boolean => ((card.q ?? 0) & BIT[key]) !== 0;
+export const matchesQuick = (card: Pick<BrowseListCard, "q" | "kind">, key: QuickKey): boolean =>
+  key === "token" ? card.kind === "token" : ((card.q ?? 0) & BIT[key]) !== 0;
 
 /** An unknown or absent value is no chip: a shared URL can carry anything. */
 export function parseQuick(param: string | null): QuickKey | undefined {

@@ -13,6 +13,7 @@
 // Missing art → color-identity gradient (READINESS #4).
 
 import { memo } from "react";
+import { TokenTag } from "../cards/token-tag";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { readCardPrice } from "../../lib/cards/copy-price";
@@ -312,7 +313,13 @@ export const GridView = memo(function GridView({
                also shows the rarity on a phone, where the meta line had only had room for
                the set code. */
             nameSub={
-              showPrice || showAdded ? (
+              c.kind === "token" ? (
+                // A token has no rarity, price or added date: the tag takes rarity's place, then its set.
+                <span className="flex min-w-0 items-center gap-[6px]">
+                  <TokenTag compact className="self-center" />
+                  <span className="truncate">{c.primarySetCode}</span>
+                </span>
+              ) : showPrice || showAdded ? (
                 <span className="flex min-w-0">
                   {showPrice ? (
                     <PriceFigure code={c.price} className="font-semibold" noStockClassName="font-medium" />

@@ -1,0 +1,192 @@
+// probe:token-edit-optimistic: a token's Edit copies Save and the Tokens chip answer at the press (task 8.12, PR 6;
+// design P1, P2, P3; press-registry rows "Edit copies Save (token)" and "Tokens chip (Cards)").
+//
+// WHAT IT PROVES, per width (1300x900 and 390x844), on /collection with one fixture token the account holds 3 of
+// (a hand count), with every server-action POST HELD for 2 s (or failed outright):
+//  - CHIP: pressing Tokens lights it (`aria-pressed=true`), mirrors `?quick=token` and shows the token row within two frames.
+//  - SAVE (raise to 4): the sheet closes within two frames, action unanswered; the Undo toast `Saved. <name> ×4.` draws once answered.
+//  - SAVE REFUSED: the sheet still closes within two frames, and the shipped "We couldn't confirm that saved" toast says so once.
+//  - REMOVE (to 0): the sheet closes within two frames, action unanswered; the removal toast draws once answered.
+//
+// Fixture: one token, one printing and a hand count of 3 for the signed-in account; deleted in a `finally`. Needs a
+// server on local-dev or a scratch branch. Refuses staging and production by `neon.branch_id`.
+//
+//   pnpm dev -p 3611      PROBE_BASE=http://localhost:3611 pnpm probe:token-edit-optimistic
+import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
+import { neon } from "@neondatabase/serverless";
+import { randomUUID } from "node:crypto";
+import { chromium } from "playwright";
+import { requireEnv } from "./lib/env.mjs";
+import { onPageRole } from "./lib/surface.mjs";
+
+const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
+const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
+const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
+if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
+const sql = neon(DATABASE_URL);
+const PRODUCTION = "br-noisy-violet-a6vw4ess";
+const STAGING = "br-polished-pond-a6e63y0b";
+const [{ branch }] = await sql`select current_setting('neon.branch_id', true) as branch`;
+if (!branch || branch === PRODUCTION || branch === STAGING) throw new Error(`refusing branch ${branch ?? "(unknown)"}`);
+
+const WIDTHS = [{ width: 1300, height: 900 }, { width: 390, height: 844 }];
+let failures = 0;
+function report(label, ok, detail) {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label} — ${detail}`);
+  if (!ok) failures += 1;
+}
+async function signIn(page) {
+  await clerkSetup();
+  await setupClerkTestingToken({ page });
+  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 30_000 });
+  const failure = await page.evaluate(
+    async ([email, password]) => {
+      try {
+        const signIn = window.Clerk.client.signIn;
+        let attempt = email.includes("+clerk_test") ? await signIn.create({ identifier: email }) : await signIn.create({ identifier: email, password });
+        if (attempt.status === "needs_first_factor" || attempt.status === "needs_client_trust") {
+          const factor = attempt.supportedFirstFactors?.find((f) => f.strategy === "email_code");
+          if (!factor?.emailAddressId) return `${email} offers no email_code first factor.`;
+          await signIn.prepareFirstFactor({ strategy: "email_code", emailAddressId: factor.emailAddressId });
+          attempt = await signIn.attemptFirstFactor({ strategy: "email_code", code: "424242" });
+        }
+        if (attempt.status !== "complete") return `sign-in status: ${attempt.status}`;
+        await window.Clerk.setActive({ session: attempt.createdSessionId });
+        return null;
+      } catch (error) {
+        return error?.errors?.[0]?.longMessage ?? String(error);
+      }
+    },
+    [EMAIL, PASSWORD ?? ""],
+  );
+  if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
+  const id = await page.evaluate(() => window.Clerk.user?.id ?? null);
+  if (!id) throw new Error("Clerk sign-in finished with no user id");
+  return id;
+}
+
+const made = { token: null };
+let userId = null;
+const NAME = "Probe Edit Treasure";
+
+async function seed() {
+  const id = randomUUID();
+  made.token = id;
+  const [art] = await sql`select image_uri from cards where image_uri is not null limit 1`;
+  await sql`insert into tokens (oracle_id, name, type_line, colors, power, toughness, layout) values (${id}, ${NAME}, ${"Token Artifact — Treasure"}, ${[]}, ${null}, ${null}, ${"token"})`;
+  await sql`insert into token_printings (scryfall_id, token_oracle_id, set_code, collector_number, image_uri, image_uri_small, finishes) values (${randomUUID()}, ${id}, ${"tprb"}, ${"1"}, ${art.image_uri}, ${art.image_uri}, ${["nonfoil"]})`;
+  await sql`insert into token_hand_counts (user_id, token_oracle_id, quantity) values (${userId}, ${id}, ${3})`;
+}
+
+async function cleanup() {
+  if (!made.token) return;
+  const id = made.token;
+  for (const [label, run] of [
+    ["hand printings", () => sql`delete from token_hand_printings where token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${id})`],
+    ["hand counts", () => sql`delete from token_hand_counts where token_oracle_id = ${id}`],
+    ["ownership", () => sql`delete from token_ownership where token_oracle_id = ${id}`],
+    ["printings", () => sql`delete from token_printings where token_oracle_id = ${id}`],
+    ["token", () => sql`delete from tokens where oracle_id = ${id}`],
+  ]) {
+    try { await run(); } catch (error) { report(`cleanup: ${label}`, false, String(error?.message ?? error)); }
+  }
+}
+
+async function holdActions(page) {
+  const held = [];
+  let mode = "hold";
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    if (req.method() !== "POST" || !req.headers()["next-action"] || mode === "pass") return route.fallback();
+    held.push(route);
+  });
+  return {
+    async release() { mode = "pass"; for (const r of held.splice(0)) await r.fallback(); await page.unroute("**/*"); },
+    async fail() { mode = "pass"; for (const r of held.splice(0)) await r.abort("failed"); await page.unroute("**/*"); },
+  };
+}
+const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+/** From /collection with the Tokens chip on: open the token's details, then its Edit copies sheet. */
+async function openSheet(page) {
+  await page.getByRole("button", { name: new RegExp(NAME) }).locator("visible=true").first().click();
+  // On a phone the details sheet opens at its peek; "All details" lifts it to where Edit copies is.
+  const all = page.getByRole("button", { name: /^All details/ }).locator("visible=true").first();
+  if (await all.waitFor({ timeout: 4000 }).then(() => true, () => false)) await all.click();
+  await page.getByRole("button", { name: /Edit copies/ }).locator("visible=true").first().click();
+  const edit = page.getByRole("dialog", { name: "Edit copies" });
+  await edit.waitFor({ timeout: 30_000 });
+  await edit.getByRole("button", { name: /^Save$|^Remove from collection$/ }).first().waitFor({ timeout: 30_000 });
+  return edit;
+}
+
+async function leg(browser, size) {
+  const tag = `@${size.width}`;
+  const context = await browser.newContext({ viewport: size });
+  const page = await context.newPage();
+  try {
+    await signIn(page);
+    await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
+    const chip = page.getByRole("button", { name: /^Tokens/ }).locator("visible=true").first();
+    await chip.waitFor({ timeout: 60_000 });
+    let gate = await holdActions(page);
+    await chip.click();
+    await frame(page);
+    const c = { pressed: await chip.getAttribute("aria-pressed"), url: new URL(page.url()).searchParams.get("quick"), row: await page.getByText(NAME).count() };
+    report(`${tag} Tokens chip: lit, mirrored and the token listed within two frames`, c.pressed === "true" && c.url === "token" && c.row >= 1, JSON.stringify(c));
+    await gate.release();
+
+    for (const mode of ["raise held 2 s", "raise refused", "remove held 2 s"]) {
+      const edit = await openSheet(page);
+      const refused = mode.includes("refused");
+      const remove = mode.startsWith("remove");
+      const field = edit.locator('button[aria-label="More"]:not([disabled])').first();
+      if (remove) {
+        await edit.getByRole("button", { name: "Remove from collection" }).click();
+      } else {
+        await field.click();
+      }
+      gate = await holdActions(page);
+      await edit.getByRole("button", { name: /^(Save|Remove \d+ cop(y|ies))$/ }).first().click();
+      await frame(page);
+      const closed = (await page.getByRole("dialog", { name: "Edit copies" }).count()) === 0;
+      report(`${tag} token Save (${mode}): sheet closed within two frames, action unanswered`, closed, `closed ${closed}`);
+      if (refused) {
+        await gate.fail();
+        await page.waitForTimeout(1500);
+        const said = (await page.getByText(/couldn.t confirm that saved/i).count()) >= 1;
+        report(`${tag} token Save (refused): the refusal toast says so`, said, `toast ${said}`);
+      } else {
+        await page.waitForTimeout(2000);
+        await gate.release();
+        await page.waitForTimeout(2500);
+        const toast = remove ? /removed/i : /Saved\./;
+        const up = (await page.getByText(toast).count()) >= 1;
+        report(`${tag} token Save (${mode}): the receipt toast draws once answered`, up, `toast ${up}`);
+      }
+      // Put the count back to 3 for the next pass.
+      await sql`delete from token_hand_printings where token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${made.token})`;
+      await sql`update token_hand_counts set quantity = 3 where user_id = ${userId} and token_oracle_id = ${made.token}`;
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByText(NAME).first().waitFor({ timeout: 60_000 });
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+const browser = await chromium.launch();
+try {
+  const ctx0 = await browser.newContext();
+  const page0 = await ctx0.newPage();
+  userId = await signIn(page0);
+  await ctx0.close();
+  await seed();
+  for (const size of WIDTHS) await leg(browser, size);
+} finally {
+  await browser.close();
+  await cleanup();
+}
+console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) FAILED`);
+process.exit(failures === 0 ? 0 : 1);

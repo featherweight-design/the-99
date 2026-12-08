@@ -4,7 +4,7 @@ import { QuickFilterStrip, drawnQuickChips } from "./quick-filter-strip";
 import { quickFilterCopy } from "../../lib/copy/quick-filters";
 import type { StripCounts } from "./quick-filter-strip";
 
-const counts: StripCounts = { combos: 0, free: 4, gc: 1, tutor: 0, turns: 2, mld: 0, foil: 3 };
+const counts: StripCounts = { combos: 0, free: 4, gc: 1, tutor: 0, turns: 2, mld: 0, foil: 3, token: 0 };
 
 describe("QuickFilterStrip", () => {
   it("draws the chips in design's order and leaves out a chip with no cards", () => {
@@ -20,7 +20,7 @@ describe("QuickFilterStrip", () => {
   });
 
   it("draws nothing when every count is zero", () => {
-    const zero: StripCounts = { combos: 0, free: 0, gc: 0, tutor: 0, turns: 0, mld: 0, foil: 0 };
+    const zero: StripCounts = { combos: 0, free: 0, gc: 0, tutor: 0, turns: 0, mld: 0, foil: 0, token: 0 };
     const { container } = render(<QuickFilterStrip counts={zero} pressed={undefined} onPress={() => {}} layout="wide" />);
     expect(container.firstChild).toBeNull();
   });

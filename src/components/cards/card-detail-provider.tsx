@@ -226,7 +226,7 @@ import { cardDragLive, onCardDragFree } from "./card-sheet-gesture";
 import { useCollectionEditScope } from "./collection-edit-scope";
 export { STACK_DROP_MS };
 
-type EditCardRef = { oracleId: string; name: string; imageUri: string | null; printingId?: string };
+type EditCardRef = { oracleId: string; name: string; imageUri: string | null; printingId?: string; kind?: "token" };
 type OpenAt = {
   oracleId: string;
   printing: ViewPrinting;
@@ -1216,7 +1216,7 @@ export function CardDetailProvider({
   const editCount = useRef(0);
   const startEdit = useCallback(
     (c: BrowseCard, printingId?: string) => {
-      setEditing({ card: { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, ...(printingId ? { printingId } : {}) }, siblings, n: ++editCount.current });
+      setEditing({ card: { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, ...(printingId ? { printingId } : {}), ...(c.kind ? { kind: c.kind } : {}) }, siblings, n: ++editCount.current });
       close();
     },
     [siblings, close],

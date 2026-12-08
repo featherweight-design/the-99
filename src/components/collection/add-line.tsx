@@ -16,6 +16,7 @@ import { Chevron } from "../ui/chevron";
 import { ArtLayer } from "../ui/art-layer";
 import { FilterPanel } from "../ui/filter-panel";
 import { FoilMark } from "../cards/foil-mark";
+import { TokenTag } from "../cards/token-tag";
 
 const copy = collectionEditCopy.add;
 
@@ -136,6 +137,7 @@ export function AddLine(props: AddLineProps) {
       <div className="flex items-start gap-[12px]">
         <Thumb uri={p?.imageUri ?? line.imageUri} />
         <div className="flex min-w-0 flex-1 flex-col gap-[6px] md:gap-[4px]">
+          {line.kind === "token" && <TokenTag />}
           {props.fix && line.scan ? (
             <button
               type="button"
@@ -193,7 +195,7 @@ export function AddLine(props: AddLineProps) {
       {choosing ? null : (
         <>
           <div className="flex flex-wrap items-center gap-[8px]">
-            {(synthetic ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
+            {(synthetic || line.kind === "token" ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
               const available = specials.length > 0;
               const on = line.finish === f;
               // F3: on two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice panel): how many

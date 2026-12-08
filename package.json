@@ -514,6 +514,7 @@
     "probe:maybe-entry": "node scripts/probe-maybe-entry.mjs",
     "probe:press-group-f": "node scripts/probe-press-group-f.mjs",
     "probe:tokens-group": "node scripts/probe-tokens-group.mjs",
+    "probe:token-edit-optimistic": "node scripts/probe-token-edit-optimistic.mjs",
     "probe:tokens-optimistic": "node scripts/probe-tokens-optimistic.mjs",
     "probe:stats-press": "node scripts/probe-stats-press.mjs",
     "probe:card-view-radius": "node scripts/probe-card-view-radius.mjs",

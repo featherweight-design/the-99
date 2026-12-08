@@ -33,6 +33,8 @@ export type AddLineState = {
   /** Auto's optimistic scan (Hugh, 2026-10-16): on the list while its printings are read, then given the first, or
    * taken back off when they cannot be. Never saved: a pending line has no printing. */
   pending?: true;
+  /** A token, which the Edit copies sheet draws with its TOKEN tag and no finish chips (task 8.12). */
+  kind?: "token";
 };
 
 /**

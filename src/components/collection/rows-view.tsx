@@ -6,6 +6,7 @@
 // Rarity dot colors per §Rarity Dot Colors.
 
 import { memo } from "react";
+import { TokenTag } from "../cards/token-tag";
 import { hasFrontFaceCost } from "../../lib/cards/faces";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { printedFaceName, printedNameOf } from "../../lib/collection/browse";
@@ -224,6 +225,8 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
           >
             {printedFaceName(c)}
           </span>
+          {/* A token in Cards says so, first after its name. */}
+          {c.kind === "token" && <TokenTag className="self-center" />}
           {/* The standing bracket facts, AFTER the name and BEFORE the availability
               marker. Both already live inline in this same `min-w-0` cell, so the
               order is the reading order: what the card is, then what this player's
