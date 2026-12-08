@@ -68,6 +68,12 @@ export type CollectionFilterSheetProps = {
   availabilityOk: boolean;
   shown: number;
   total: number;
+  /**
+   * The value whose press the list is still answering, as `dimension:code` (`colors:R`, `types:creature`,
+   * `setCodes:blb`, `availability:free`): the pip or chip it names draws the busy edge until the rows land
+   * (pending pattern K1). Null when the list is whole.
+   */
+  busy?: string | null;
 };
 
 /** Closed renders nothing: a sheet is never a hidden duplicate of the row. */
@@ -97,7 +103,9 @@ function SheetBody({
   availabilityOk,
   shown,
   total,
+  busy = null,
 }: CollectionFilterSheetProps) {
+  const busyIn = (dim: string) => (busy?.startsWith(dim + ":") ? busy.slice(dim.length + 1) : null);
   const dialog = useRef<HTMLDivElement>(null);
   // The set list is a PANEL OF ITS OWN now, above this sheet (#6). Listing
   // hundreds of sets under a search field made them most of the sheet, and
@@ -193,6 +201,7 @@ function SheetBody({
             options={setOptions}
             selected={filters.setCodes}
             onToggle={(code) => onChange({ ...filters, setCodes: toggle(filters.setCodes, code) })}
+            busy={busyIn("setCodes")}
             shown={shown}
             total={total}
             returnFocusTo={setTrigger}
@@ -222,6 +231,7 @@ function SheetBody({
             onColorsChange={(c) => onChange({ ...filters, colors: c.map((v) => v.toUpperCase()) })}
             onMatchChange={(m) => onChange({ ...filters, match: m })}
             unavailable={colorOptions.filter((o) => o.disabled).map((o) => o.code)}
+            busy={busyIn("colors")}
             // The Group above already draws "Color identity" as its own h3; the control's
             // matching built-in caption would repeat it (the round-3 finding).
             hideColourCaption
@@ -242,6 +252,7 @@ function SheetBody({
                 count={option.count}
                 on={filters.types.includes(option.code)}
                 disabled={option.disabled}
+                busy={busyIn("types") === option.code}
                 unavailableAria={collectionFilterCopy.type.optionAriaUnavailable(option.label)}
                 onClick={() => onChange({ ...filters, types: toggle(filters.types, option.code) })}
               />
@@ -285,6 +296,7 @@ function SheetBody({
                 // fainter than the selected chips beside them. Dimmed at one
                 // level only.
                 dimmed={availabilityOk}
+                busy={busyIn("availability") === option.code}
                 // The value's own name leads either way. The degraded sentence
                 // says why filtering is out but never which value it is
                 // attached to, so on its own it would replace the name rather

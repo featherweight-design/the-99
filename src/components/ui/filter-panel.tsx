@@ -39,6 +39,7 @@ import { SearchField } from "./text-field";
 import { escapeDismisses } from "../../lib/ui/search-dismiss";
 import { useIsDesktop } from "./use-is-desktop";
 import { Chevron } from "./chevron";
+import { BusyEdge } from "./pending-mark";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { NO_CAPTURE, PersonName, PersonText, isThirdPartyName, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { reveal } from "../../lib/person-name/reveal";
@@ -153,6 +154,7 @@ export function FilterPanel({
   selectionOrnament = true,
   showCounts = true,
   onAnnounce,
+  busy = null,
   portalSheet = false,
   note,
   headExtra,
@@ -263,6 +265,12 @@ export function FilterPanel({
   disabledAriaLabel?: string;
   /** Writes to the filter bar's single live region. */
   onAnnounce?: (message: string) => void;
+  /**
+   * The option whose press the list is still answering (list payload plan: the rows a filter reaches whose draw
+   * fields have not landed). It keeps the look the press gave it and draws the busy edge along its foot (pending
+   * pattern K1); every row stays pressable. Waiting is never a dim; the .42 above is for a zero-count row only.
+   */
+  busy?: string | null;
   /**
    * Portal the phone sheet out of the head this trigger sits in (collection surfaces E1).
    * Opt-in: from a STICKY head the sheet is fixed inside the head's stacking context and the
@@ -673,6 +681,7 @@ export function FilterPanel({
   function renderRow(option: FilterPanelPersonOption, posInSet: number, setSize: number) {
     const isSelected = selected.includes(option.code);
     const isActive = activeCode === option.code;
+    const waiting = !option.disabled && busy === option.code;
     return (
       // No key handler here on purpose: it lives on the panel. Rows are named
       // by aria-activedescendant and are deliberately not focusable, because DOM
@@ -684,6 +693,7 @@ export function FilterPanel({
         role="option"
         aria-selected={isSelected}
         aria-disabled={option.disabled || undefined}
+        aria-busy={waiting || undefined}
         aria-label={optionAria(option, isSelected)}
         // Position over the FLAT list of currently visible options: the options
         // sit two levels down (group → inner ul), so AT cannot infer "2 of 254".
@@ -703,6 +713,8 @@ export function FilterPanel({
           "min-h-[48px]",
           isThirdPartyName(option.label) ? NO_CAPTURE : "",
           option.disabled ? "pointer-events-none opacity-[0.42]" : "cursor-pointer",
+          // The busy edge's host (K1).
+          "relative",
           // The keyboard-active row never also takes the hover fill (§Keyboard-
           // active: "Hover fill — none, never combined"). The class is withheld
           // rather than overridden, so nothing rests on generated-CSS order.
@@ -768,6 +780,7 @@ export function FilterPanel({
             {option.count.toLocaleString("en-US")}
           </span>
         ) : null}
+        <BusyEdge busy={waiting} />
       </li>
     );
   }

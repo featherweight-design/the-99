@@ -1,0 +1,23 @@
+{
+  "feature": "Undim chassis: Collection filter values wait at full ink",
+  "note": "The waiting state (edge on the pressed pip, aria-busy) needs the withheld-fields reply held: probe:filter-busy photographs it (PROBE_SHOTS). The tracker result's Undo waiting and refusal line need a finished game: covered by play-surface.test.tsx.",
+  "rows": [
+    {
+      "id": "filters-desktop-rest",
+      "label": "/collection Cards, filter bar at rest",
+      "widths": ["desktop"],
+      "steps": [
+        { "goto": "/collection", "wait": "main, [role=main], h1", "settle": 4000 }
+      ]
+    },
+    {
+      "id": "filters-sheet-rest",
+      "label": "/collection Cards, Filter sheet open (colour pips, types, availability)",
+      "widths": ["phone"],
+      "steps": [
+        { "goto": "/collection", "wait": "main, [role=main], h1", "settle": 4000 },
+        { "clickRole": "button", "name": "^Filter cards", "wait": "[role=dialog]", "settle": 1200 }
+      ]
+    }
+  ]
+}

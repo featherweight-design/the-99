@@ -7,6 +7,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { MutationError } from "../decks/mutation-error";
+import { BusyEdge } from "../ui/pending-mark";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { joinNames, PersonInitials, PersonName, personAttrs, PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import type { GameLogged } from "../../lib/social/rule-zero-result";
@@ -78,7 +80,7 @@ export function Result({
   /** The table's 6 am, when it stops logging; null with no table (entry addendum), where nothing stops it. */
   closesAt: number | null;
   /** Undo the last change (U1): the line naming the change that ended the game, and whether a save or an Undo is in flight. */
-  undo: { line: PersonParts; busy: boolean; onUndo: () => void } | null;
+  undo: { line: PersonParts; busy: boolean; onUndo: () => void; error: string | null } | null;
   /** Who seated logged this game first (U3), from the server; once anyone has, the ending stays. */
   logged: GameLogged | null;
   onRematch: () => void;
@@ -183,6 +185,7 @@ export function Result({
         {offerUndo || notes.length ? (
           <div className="flex flex-col gap-[10px]" data-testid="result-undo-slot">
             {offerUndo ? <UndoRow line={undo.line} busy={undo.busy} onUndo={undo.onUndo} /> : null}
+            {offerUndo && undo.error ? <MutationError message={undo.error} /> : null}
             {notes.map((n) => <Note key={n.id} icon={n.icon} text={n.text} testId={n.id} />)}
           </div>
         ) : null}
@@ -219,8 +222,10 @@ export function Result({
         <div className="mt-auto flex flex-col gap-[10px]">
           {live && saved === "saving" ? (
             // Until the result is saved, the Games tab would open blank, so the button waits.
-            <span aria-disabled="true" className={logCls + " opacity-60"} data-testid="result-log">
+            // Waiting keeps its look (full opacity, `aria-busy`) and draws the busy edge (pending pattern K1).
+            <span aria-disabled="true" aria-busy="true" className={logCls + " relative cursor-default"} data-testid="result-log">
               {copy.log}
+              <BusyEdge busy />
             </span>
           ) : live ? (
             <Link href={logHref} className={logCls} onClick={onLog} data-testid="result-log">
@@ -269,18 +274,21 @@ export function loggedNoteText(logged: GameLogged): string | PersonParts {
 }
 
 /** Undo the last change (U1): a full-width row, the arrow in its circle, the label over the line naming the change. While
- *  the result saves or the Undo is in flight it waits, as Log does (clarifications 3 and 4). */
+ *  the result saves or the Undo is in flight it waits, as Log does (clarifications 3 and 4): the pending pattern's K1, its
+ *  look kept at full opacity, `aria-busy` + `aria-disabled`, and the busy edge along its foot. `BusyEdge` rather than the
+ *  global `aria-busy` strip: that one is a background, which the row's inset hairline (a box-shadow) paints over at 1.5px. */
 export function UndoRow({ line, busy, onUndo, sunken = false }: { line: PersonParts; busy: boolean; onUndo: () => void; sunken?: boolean }) {
   return (
     <button
       type="button"
       aria-disabled={busy || undefined}
+      aria-busy={busy || undefined}
       onClick={() => (busy ? undefined : onUndo())}
       {...personAttrs(
         { "aria-label": trackerCopy.undo.aria(line) },
-        "flex min-h-[60px] w-full items-center gap-3 rounded-[12px] py-2 pl-2 pr-[14px] text-left text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] " +
+        "relative flex min-h-[60px] w-full items-center gap-3 rounded-[12px] py-2 pl-2 pr-[14px] text-left text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] " +
           (sunken ? "bg-[color:var(--surface-sunken)] " : "bg-[color:var(--surface)] ") +
-          (busy ? "cursor-default opacity-60" : "cursor-pointer"),
+          (busy ? "cursor-default" : "cursor-pointer"),
       )}
       data-testid="result-undo"
     >
@@ -293,6 +301,7 @@ export function UndoRow({ line, busy, onUndo, sunken = false }: { line: PersonPa
           <PersonText text={line} />
         </small>
       </span>
+      <BusyEdge busy={busy} />
     </button>
   );
 }

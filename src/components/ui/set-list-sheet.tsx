@@ -77,6 +77,7 @@ export function SetListSheet({
   shown,
   total,
   returnFocusTo,
+  busy = null,
 }: {
   /** A module-level constant, never a literal built in render: two effects depend on it, and a
       fresh object each render would restart their 300ms announcement timers. */
@@ -93,6 +94,8 @@ export function SetListSheet({
   total: number;
   /** The Set row, which is inert by the time this panel's own capture runs. */
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
+  /** The set code whose press the list is still answering: that row draws the busy edge (pending pattern K1). */
+  busy?: string | null;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const wrapRef = useInertWhileOpen(true);
@@ -227,6 +230,7 @@ export function SetListSheet({
                 count={option.count}
                 on={selected.includes(option.code)}
                 disabled={option.disabled}
+                busy={busy === option.code}
                 // The code joins the name as the wide panel's does, so the row that is out still
                 // says which set it is.
                 unavailableAria={copy.optionAriaUnavailable(
@@ -262,6 +266,7 @@ export function SheetChip({
   on,
   disabled,
   dimmed = true,
+  busy = false,
   unavailableAria,
   glyph,
   fill = false,
@@ -275,6 +280,11 @@ export function SheetChip({
   disabled?: boolean;
   /** False when an ancestor already dims — opacity compounds through a parent. */
   dimmed?: boolean;
+  /**
+   * The list is still answering this chip's press (the rows it reached are still arriving): it keeps the look the
+   * press gave it and draws the busy edge along its foot (pending pattern K1, never a dim). It stays pressable.
+   */
+  busy?: boolean;
   /** Why this value is out, in its dimension's own words. */
   unavailableAria?: string;
   glyph?: React.ReactNode;
@@ -299,6 +309,7 @@ export function SheetChip({
       // tappable. A LIT one stays live, or the filter that emptied the list is
       // the one nobody can turn off.
       aria-disabled={out ? true : undefined}
+      aria-busy={busy && !out ? true : undefined}
       // The wide panel explains a zero-count option in its dimension's own
       // words; a chip carrying only its label and count leaves a screen-reader
       // user with an unexplained dead control.

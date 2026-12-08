@@ -27,6 +27,7 @@ export function ColourControl({
   onMatchChange,
   wide,
   unavailable,
+  busy = null,
   shyHidesMatch = false,
   hideColourCaption = false,
 }: {
@@ -42,6 +43,8 @@ export function ColourControl({
    * not take that away.
    */
   unavailable?: readonly string[];
+  /** The hue whose press the list is still answering (`ColourPips`' `busy`). */
+  busy?: string | null;
   /**
    * Opt-in, for the set page: marks the hairline and the Any / Exactly segments with
    * `data-set-shy-hides-narrow`, so the page's COLLAPSED head can hide them below 1000px
@@ -133,6 +136,7 @@ export function ColourControl({
         legend={filterCopy.colour.legend}
         value={colors}
         unavailable={unavailable}
+        busy={busy}
         onToggle={(code) => toggle(code)}
       />
 

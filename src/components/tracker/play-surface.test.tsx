@@ -223,31 +223,31 @@ describe("PlaySurface Undo the last change", () => {
     expect(screen.queryAllByRole("status").some((el) => el.textContent?.includes(trackerCopy.undo.backOn))).toBe(false);
   });
 
-  it("leaves the game over and offers Try again when the Undo fails (clarification 4)", async () => {
+  it("leaves the game over and says so under the Undo row when the Undo fails, no toast (clarification 4)", async () => {
     vi.mocked(undoTableResultAction).mockRejectedValueOnce(new Error("offline"));
     open();
     await settle();
     fireEvent.click(screen.getByTestId("result-undo"));
     await settle();
-    expect(screen.getByTestId("tracker-result")).toBeTruthy();
-    const alert = screen.getByRole("alert");
+    const result = screen.getByTestId("tracker-result");
+    const alert = within(result).getByRole("alert");
     expect(alert.textContent).toContain(trackerCopy.undo.failed);
-    fireEvent.click(within(alert).getByRole("button", { name: trackerCopy.undo.retry }));
+    expect(within(result).getByTestId("result-undo-slot").contains(alert)).toBe(true);
+    // Pressing the row again is the retry, and it clears the line.
+    fireEvent.click(screen.getByTestId("result-undo"));
     await settle();
     expect(undoTableResultAction).toHaveBeenCalledTimes(2);
     expect(screen.queryByTestId("tracker-result")).toBeNull();
   });
 
-  it("offers no Try again when the server refuses the Undo, since a retry cannot change its answer", async () => {
+  it("draws the same line when the server refuses the Undo", async () => {
     vi.mocked(undoTableResultAction).mockResolvedValueOnce({ result: "refused" } as Awaited<ReturnType<typeof undoTableResultAction>>);
     open();
     await settle();
     fireEvent.click(screen.getByTestId("result-undo"));
     await settle();
-    expect(screen.getByTestId("tracker-result")).toBeTruthy();
-    const alert = screen.getByRole("alert");
+    const alert = within(screen.getByTestId("tracker-result")).getByRole("alert");
     expect(alert.textContent).toContain(trackerCopy.undo.failed);
-    expect(within(alert).queryByRole("button", { name: trackerCopy.undo.retry })).toBeNull();
   });
 
   it("undoes on arrival from the Last game card's Undo (U5), once", async () => {

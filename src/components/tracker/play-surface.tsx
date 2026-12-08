@@ -149,8 +149,9 @@ export function PlaySurface({
   /** Saves and Undos run one at a time, in order, so an Undo's delete never lands before the save it takes back (clarification 3). */
   const chain = useRef<Promise<unknown>>(Promise.resolve());
   const [undoing, setUndoing] = useState(false);
-  // The guard itself is a ref: the toast's Try again keeps the closure of the render that failed.
   const undoingRef = useRef(false);
+  /** A refused or failed Undo, drawn as a line under the Undo row inside the result (error-placement W1: pressed in a modal, answered in it). The next press clears it. */
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [logged, setLogged] = useState<GameLogged | null>(null);
   const [toast, setToast] = useState<SocialToastState | null>(null);
   /** The seat whose panel takes focus once an Undo has reopened the game (clarification 10). */
@@ -345,12 +346,13 @@ export function PlaySurface({
     }
     undoingRef.current = true;
     setUndoing(true);
+    setUndoError(null);
     const done = () => {
       undoingRef.current = false;
       setUndoing(false);
     };
-    // A refusal is the server's decision (the night closed, or the seat changed under the game), so it offers no retry.
-    const fail = (retry: boolean) => setToast({ id: Date.now(), text: copy.undo.failed, retry: retry ? { label: copy.undo.retry, run: runUndo } : undefined });
+    // A refusal or a failure leaves the game over and says so under the row; pressing the row again is the retry.
+    const fail = () => setUndoError(copy.undo.failed);
     const call = chain.current.then(() => undoTableResultAction(serverTable, sealedRoster));
     chain.current = call.catch((e) => {
       captureClientError("tracker.result-undo", e);
@@ -360,7 +362,7 @@ export function PlaySurface({
         done();
         if (saveSeq.current !== seq) return;
         if (result === "logged") return readLogged(seq);
-        if (result !== "undone") return fail(false);
+        if (result !== "undone") return fail();
         const back = replay({ config: game.config, log: game.log.slice(0, -1) });
         const flipped = back.seats.find((x) => before.has(x.seat) && !x.out);
         refocus.current = flipped?.seat ?? players.find((p) => p.you)?.seat ?? null;
@@ -372,7 +374,7 @@ export function PlaySurface({
       },
       () => {
         done();
-        fail(true);
+        fail();
       },
     );
   };
@@ -640,7 +642,7 @@ export function PlaySurface({
           closesAt={quick ? null : expiresAt}
           backLabel={quick ? copy.entry.backHome : undefined}
           logSub={quick ? copy.entry.logSub : undefined}
-          undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo } : null}
+          undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo, error: undoError } : null}
           logged={logged}
           onLog={quick ? markLogged : undefined}
           onNewGame={quick?.onNewGame}
@@ -653,7 +655,7 @@ export function PlaySurface({
           }}
         />
       ) : null}
-      <SocialToast toast={toast} onDone={() => setToast(null)} role={toast?.text === copy.undo.failed ? "alert" : "status"} />
+      <SocialToast toast={toast} onDone={() => setToast(null)} role="status" />
     </div>
   );
 }

@@ -74,9 +74,16 @@ export type ColourPipsProps = {
    * inline style, which no breakpoint class can outrank. Ignored by the `wide` form.
    */
   narrowStep?: boolean;
+  /**
+   * The pip whose press the list is still answering: the pip lit (or went out) at the press, and the rows it asked
+   * for are still arriving (list payload plan: a filter that reaches rows whose draw fields have not landed). That
+   * pip says so with `aria-busy` and the busy edge under it until they land (pending pattern K1). Nothing else on
+   * the control changes, and every pip stays pressable: a second press simply asks again.
+   */
+  busy?: string | null;
 };
 
-export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots, narrowStep }: ColourPipsProps) {
+export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots, narrowStep, busy }: ColourPipsProps) {
   // Read is case-tolerant so a lowercase caller still lights its pips; the
   // WRITE is always canonical uppercase (`PIP_ORDER`). A caller whose state is
   // lowercase maps on the way out — the commander rack is the only one.
@@ -96,6 +103,8 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
         // A lit hue stays interactive even with no matches left, or the reader
         // could not turn off the filter that emptied the list.
         const dead = !lit && off.has(code);
+        // Waiting is never a dim (pending pattern K1): the pip keeps its look and draws the busy edge.
+        const waiting = !dead && busy?.toUpperCase() === code;
         return (
           <button
             key={code}
@@ -122,6 +131,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
             // system's own disabled convention, and the table records that it
             // fails AA deliberately.
             aria-disabled={dead || undefined}
+            aria-busy={waiting || undefined}
             aria-label={
               dead
                 ? chassisCopy.colour.pipAriaUnavailable(
@@ -178,6 +188,19 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
           >
             {/* The second cue: the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg tick) pinned on the
                 ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
+            {/* The busy edge (K1), under the pip rather than along its foot: the pip is a circle, so a foot strip
+                would sit on the symbol. The shared .pending-track height, 6px under the sheet's pip, just clear of the
+                lit ring; 4px under the wide form's, where the well's hairline is 6px off (on a lit pip it runs along
+                the ring's foot). The width of the pip less a 3px inset each side; still under reduced motion. */}
+            {waiting && (
+              <span
+                aria-hidden
+                data-busy-edge
+                className={`anim-pending-in pointer-events-none pending-track absolute inset-x-[3px] overflow-hidden rounded-full ${form === "wide" ? "-bottom-[4px]" : "-bottom-[6px]"}`}
+              >
+                <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--busy-ink)]" />
+              </span>
+            )}
             {lit && (
               <span
                 aria-hidden
