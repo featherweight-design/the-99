@@ -90,7 +90,9 @@ describe("filterEarly under Colorless (R3)", () => {
     expect(filterEarly([known, unknown, green], { q: "", colours: ["C"] }, false).map((l) => l.name)).toEqual(["Known"]);
   });
 
-  it("an unknown identity still matches no filter at all", () => {
+  it("an unknown identity is kept with no colour filter, and dropped under a colour or Colorless, Any or Exactly", () => {
     expect(filterEarly([unknown], { q: "", colours: [] }, false)).toHaveLength(1);
+    expect(filterEarly([unknown], { q: "", colours: ["W"] }, false)).toHaveLength(0);
+    expect(filterEarly([unknown], { q: "", colours: ["C"] }, false)).toHaveLength(0);
   });
 });

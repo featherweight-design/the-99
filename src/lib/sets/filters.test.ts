@@ -430,6 +430,11 @@ describe("Colorless in the set grid filters", () => {
     expect(parseFilters(new URLSearchParams("c=C,W")).colors).toEqual(["W"]);
   });
 
+  it("keeps only empty-identity cells under C with Exactly in client state too", () => {
+    const cells = [cell({ colorIdentity: [] }), cell({ collectorNumber: "2", colorIdentity: ["W"] })];
+    expect(applyFilters(cells, { ...EMPTY_FILTERS, colors: ["C"], match: "exactly" }).map((c) => c.collectorNumber)).toEqual(["1"]);
+  });
+
   it("keeps only empty-identity cells under C", () => {
     const cells = [cell({ colorIdentity: [] }), cell({ collectorNumber: "2", colorIdentity: ["W"] })];
     expect(applyFilters(cells, { ...EMPTY_FILTERS, colors: ["C"] }).map((c) => c.collectorNumber)).toEqual(["1"]);

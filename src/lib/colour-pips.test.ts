@@ -41,6 +41,11 @@ describe("identityMatches", () => {
     }
   });
 
+  it("a repeated C is still only Colorless", () => {
+    expect(identityMatches(["W"], ["C", "C"], false)).toBe(false);
+    expect(identityMatches([], ["C", "C"], true)).toBe(true);
+  });
+
   it("a coloured identity never matches Colorless", () => {
     expect(identityMatches(["W"], ["C"], false)).toBe(false);
   });
