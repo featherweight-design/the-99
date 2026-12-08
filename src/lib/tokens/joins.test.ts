@@ -14,6 +14,11 @@ vi.mock("./read", () => ({ deckMakerIds: async () => stub.makers }));
 vi.mock("./ownership", async (actual) => ({
   ...(await actual<typeof import("./ownership")>()),
   syncPreconTokens: async () => { stub.log.push({ op: "sync", table: "precon" }); return []; },
+  tokenIsHeld: async () => stub.owned,
+}));
+vi.mock("./hand", () => ({
+  markTokenOwned: async (userId: string, tokenOracleId: string) => { stub.log.push({ op: "mark", table: "hand", values: { userId, tokenOracleId } }); },
+  unmarkTokenOwned: async (userId: string, tokenOracleId: string) => { stub.log.push({ op: "unmark", table: "hand", values: { userId, tokenOracleId } }); },
 }));
 vi.mock("../../db", () => {
   const tx = {
@@ -29,10 +34,7 @@ vi.mock("../../db", () => {
         return Object.assign(Promise.resolve(), { returning: async () => [] });
       },
     }),
-    select: () => ({ from: (t: object) => ({ where: () => ({ limit: async () => {
-      const on = getTableName(t as never) === "token_ownership" ? stub.owned : stub.linked;
-      return on ? [{ id: "t" }] : [];
-    } }) }) }),
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => (stub.linked ? [{ id: "t" }] : []) }) }) }),
   };
   return { db: { ...tx, transaction: async (fn: (t: typeof tx) => Promise<void>) => fn(tx) } };
 });
@@ -82,8 +84,8 @@ describe("leaveToken", () => {
 describe("markOwnedOnDeck", () => {
   it("records the hand mark and takes the token off EVERY deck's list in one transaction", async () => {
     expect(await markOwnedOnDeck("u1", "d1", T)).toBe("done");
-    expect(stub.log.map((l) => `${l.op}:${l.table}`)).toEqual(["lock:user", "delete:deck_token_joins", "insert:token_ownership"]);
-    expect(stub.log[2].values).toMatchObject({ userId: "u1", tokenOracleId: T, quantity: 1, source: "manual" });
+    expect(stub.log.map((l) => `${l.op}:${l.table}`)).toEqual(["lock:user", "delete:deck_token_joins", "mark:hand"]);
+    expect(stub.log[2].values).toEqual({ userId: "u1", tokenOracleId: T });
     // By token and player alone: no deck id, so every deck's join for this token goes (lock 8).
     const q = dialect.sqlToQuery(stub.log[1].where as SQL);
     expect(q.params).toEqual([T, "u1"]);
@@ -104,10 +106,10 @@ describe("unmarkOwned", () => {
     expect(stub.log).toEqual([]);
   });
 
-  it("deletes the hand mark only, for a token the deck makes, and clears any join left from before the rule", async () => {
+  it("unmarks through the hand layer (nothing deleted from upload or precon rows), and clears any join left from before the rule", async () => {
     expect(await unmarkOwned("u1", "d1", T)).toBe("done");
-    expect(stub.log.map((l) => `${l.op}:${l.table}`)).toEqual(["lock:user", "delete:deck_token_joins", "delete:token_ownership", "sync:precon"]);
+    expect(stub.log.map((l) => `${l.op}:${l.table}`)).toEqual(["lock:user", "delete:deck_token_joins", "unmark:hand", "sync:precon"]);
     expect(dialect.sqlToQuery(stub.log[1].where as SQL).params).toEqual([T, "u1"]);
-    expect(dialect.sqlToQuery(stub.log[2].where as SQL).params).toEqual(["u1", T, "manual"]);
+    expect(stub.log[2].values).toEqual({ userId: "u1", tokenOracleId: T });
   });
 });

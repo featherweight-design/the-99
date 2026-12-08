@@ -122,6 +122,7 @@ async function cleanup() {
   for (const id of made.tokens) {
     await tidy(`joins of ${id}`, () => sql`delete from deck_token_joins where token_oracle_id = ${id}`);
     await tidy(`ownership of ${id}`, () => sql`delete from token_ownership where token_oracle_id = ${id}`);
+    await tidy(`hand counts of ${id}`, () => sql`delete from token_hand_counts where token_oracle_id = ${id}`);
     await tidy(`links of ${id}`, () => sql`delete from card_tokens where token_oracle_id = ${id}`);
     await tidy(`printings of ${id}`, () => sql`delete from token_printings where token_oracle_id = ${id}`);
     await tidy(`token ${id}`, () => sql`delete from tokens where oracle_id = ${id}`);

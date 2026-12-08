@@ -2052,6 +2052,13 @@
       "when": 1796691498630,
       "tag": "0295_refused_model_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1796693250508,
+      "tag": "0296_token_hand_layer",
+      "breakpoints": true
     }
   ]
 }

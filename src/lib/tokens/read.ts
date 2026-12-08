@@ -200,10 +200,18 @@ export function userTokenStateQuery(deckId: string, userId: string, tokenIds: st
   // `ownershipReady` includes `deck_token_joins`, so a database that lags a migration reads none of the three.
   if (!ownershipReady) return sql`select '[]'::jsonb as held, false as read, '[]'::jsonb as joined`;
   return sql`select
-    (select coalesce(jsonb_agg(jsonb_build_object('id', o.token_oracle_id, 'source', o.source)), '[]'::jsonb)
-      from token_ownership o where o.user_id = ${userId} and (o.token_oracle_id = any(${ids}::uuid[])
-        or o.token_oracle_id in (select j2.token_oracle_id from deck_token_joins j2
-          where j2.deck_id = ${deckId} and j2.user_id = ${userId}))) as held,
+    (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'source', e.source)), '[]'::jsonb) from (
+      -- The EFFECTIVE holdings (hand layer, 'hand.ts'): a hand count replaces its token's ownership row, and a hand
+      -- zero (an unmark) hides it; a token held by hand alone reads as a hand mark.
+      select coalesce(hc.token_oracle_id, o.token_oracle_id) as id,
+        case when hc.token_oracle_id is not null then 'manual' else o.source end as source
+      from (select token_oracle_id, quantity, source from token_ownership where user_id = ${userId}) o
+      full join (select token_oracle_id, quantity from token_hand_counts where user_id = ${userId}) hc
+        on hc.token_oracle_id = o.token_oracle_id
+      where coalesce(hc.quantity, o.quantity) > 0
+        and (coalesce(hc.token_oracle_id, o.token_oracle_id) = any(${ids}::uuid[])
+          or coalesce(hc.token_oracle_id, o.token_oracle_id) in (select j2.token_oracle_id from deck_token_joins j2
+            where j2.deck_id = ${deckId} and j2.user_id = ${userId}))) e) as held,
     exists (select 1 from token_reads r where r.user_id = ${userId}) as read,
     ${joined} as joined`;
 }

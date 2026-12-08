@@ -1,6 +1,7 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { deckTokenPrintings, tokenPrintingHoldings, tokenPrintings } from "../../db/schema";
+import { deckTokenPrintings, tokenPrintings } from "../../db/schema";
+import { effectivePrintings } from "./hand";
 
 /**
  * Which printing a deck shows for each of its tokens (token printings plan, TP2). The same chain a card
@@ -74,7 +75,7 @@ export function chooseTokenPrinting(
   return groups[0] ? { tokenPrintingId: groups[0].tokenPrintingId, source: "held" } : null;
 }
 
-type Reader = Pick<typeof db, "select">;
+type Reader = Pick<typeof db, "select" | "execute">;
 
 /** The printings a player holds of each of `tokenIds`, summed across sources, by token. */
 export async function loadHeldTokenPrintings(
@@ -84,17 +85,9 @@ export async function loadHeldTokenPrintings(
 ): Promise<Map<string, HeldTokenPrinting[]>> {
   const out = new Map<string, HeldTokenPrinting[]>();
   if (tokenIds.length === 0) return out;
-  const rows = await runner
-    .select({
-      tokenOracleId: tokenPrintings.tokenOracleId,
-      tokenPrintingId: tokenPrintingHoldings.tokenPrintingId,
-      quantity: sql<number>`sum(${tokenPrintingHoldings.quantity})::int`,
-    })
-    .from(tokenPrintingHoldings)
-    .innerJoin(tokenPrintings, eq(tokenPrintings.scryfallId, tokenPrintingHoldings.tokenPrintingId))
-    .where(and(eq(tokenPrintingHoldings.userId, userId), inArray(tokenPrintings.tokenOracleId, [...tokenIds])))
-    .groupBy(tokenPrintings.tokenOracleId, tokenPrintingHoldings.tokenPrintingId);
-  for (const r of rows) out.set(r.tokenOracleId, [...(out.get(r.tokenOracleId) ?? []), { tokenPrintingId: r.tokenPrintingId, quantity: r.quantity }]);
+  for (const r of await effectivePrintings(runner, userId, { tokenIds })) {
+    out.set(r.tokenOracleId, [...(out.get(r.tokenOracleId) ?? []), { tokenPrintingId: r.tokenPrintingId, quantity: r.quantity }]);
+  }
   return out;
 }
 
@@ -114,7 +107,7 @@ export async function loadDeckTokenPicks(deckId: string, userId: string, runner:
   return new Map(rows.map((r) => [r.tokenOracleId, r.tokenPrintingId]));
 }
 
-type Writer = Pick<typeof db, "select" | "insert">;
+type Writer = Pick<typeof db, "select" | "insert" | "execute">;
 
 /**
  * Whether this player's deck holds a card (its commanders included) that makes the token, read through `tx` so
@@ -148,19 +141,16 @@ export async function heldPrintingByNumber(
   setCode: string,
   collectorNumber: string,
 ): Promise<string | null> {
-  const [p] = await tx.select({ id: tokenPrintings.scryfallId }).from(tokenPrintings)
-    .innerJoin(tokenPrintingHoldings, and(
-      eq(tokenPrintingHoldings.tokenPrintingId, tokenPrintings.scryfallId),
-      eq(tokenPrintingHoldings.userId, userId),
-    ))
+  const named = await tx.select({ id: tokenPrintings.scryfallId, imageUri: tokenPrintings.imageUri }).from(tokenPrintings)
     .where(and(
       eq(tokenPrintings.tokenOracleId, tokenOracleId),
       eq(sql`lower(${tokenPrintings.setCode})`, setCode.toLowerCase()),
       eq(tokenPrintings.collectorNumber, collectorNumber),
-    ))
-    .groupBy(tokenPrintings.scryfallId, tokenPrintings.imageUri)
-    .orderBy(sql`(${tokenPrintings.imageUri} is null)`, sql`sum(${tokenPrintingHoldings.quantity}) desc`, tokenPrintings.scryfallId)
-    .limit(1);
+    ));
+  if (named.length === 0) return null;
+  const counts = new Map((await effectivePrintings(tx, userId, { printingIds: named.map((n) => n.id) })).map((c) => [c.tokenPrintingId, c.quantity]));
+  const p = named.filter((n) => counts.has(n.id))
+    .sort((a, b) => Number(a.imageUri === null) - Number(b.imageUri === null) || (counts.get(b.id)! - counts.get(a.id)!) || (a.id < b.id ? -1 : 1))[0];
   return p?.id ?? null;
 }
 
@@ -181,9 +171,7 @@ export async function writeDeckTokenPrintingIn(
   const [of] = await tx.select({ id: tokenPrintings.scryfallId }).from(tokenPrintings)
     .where(and(eq(tokenPrintings.scryfallId, w.tokenPrintingId), eq(tokenPrintings.tokenOracleId, w.tokenOracleId)));
   if (!of) return "notOfToken";
-  const [held] = await tx.select({ id: tokenPrintingHoldings.tokenPrintingId }).from(tokenPrintingHoldings)
-    .where(and(eq(tokenPrintingHoldings.userId, w.userId), eq(tokenPrintingHoldings.tokenPrintingId, w.tokenPrintingId)))
-    .limit(1);
+  const held = (await effectivePrintings(tx, w.userId, { printingIds: [w.tokenPrintingId] })).length > 0;
   if (!held) return "notHeld";
   await tx.insert(deckTokenPrintings)
     .values({ deckId: w.deckId, tokenOracleId: w.tokenOracleId, tokenPrintingId: w.tokenPrintingId, userId: w.userId })

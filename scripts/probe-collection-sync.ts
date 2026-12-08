@@ -352,10 +352,12 @@ async function run() {
   check("j · and that confirm applies it", [(await confirm(jChange, pj2.sync!.planDigest)).status, await tokenRows()],
     ["applied", ["0:upload=7", "2:upload=3"]]);
 
-  // k · a hand mark is never lowered by a Sync: T1 held by hand at 2, the file lists it at 1.
+  // k · a held row is never lowered by a Sync (T1 a legacy manual row at 2, the file lists it at 1), and a Sync never writes the
+  // hand layer (T2 carries a hand count of 4 that the file's 3 must leave alone).
   await pool.query(
     "insert into token_ownership (user_id, token_oracle_id, quantity, source) values ($1, $2, 2, 'manual')", [USER, T[1]],
   );
+  await pool.query("insert into token_hand_counts (user_id, token_oracle_id, quantity) values ($1, $2, 4)", [USER, T[2]]);
   const kTokens = [tok(0, 8), tok(1, 1), tok(2, 3)];
   const kUpload = await newUpload([], kTokens);
   const kChange = syncChange(kUpload, [], { pick: "tokens", tokens: kTokens });
@@ -365,6 +367,9 @@ async function run() {
   check("k · and the confirm writes none: the hand mark stays at 2",
     [(await confirm(kChange, pk.sync!.planDigest)).status, await tokenRows()],
     ["applied", ["0:upload=8", "1:manual=2", "2:upload=3"]]);
+  check("k · and the hand layer is untouched: T2 stays at 4",
+    (await pool.query("select token_oracle_id::text t, quantity::int q from token_hand_counts where user_id = $1", [USER])).rows
+      .map((r) => `${T.indexOf(r.t)}=${r.q}`), ["2=4"]);
 }
 
 run()

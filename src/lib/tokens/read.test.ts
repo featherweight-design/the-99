@@ -152,23 +152,26 @@ describe("userTokenStateQuery", () => {
     const q = render(true);
     expect(q.sql.match(/^\s*select/gi)?.length).toBe(1);
     expect(q.sql).toContain("from token_ownership");
+    expect(q.sql).toContain("from token_hand_counts");
     expect(q.sql).toContain("from token_reads");
     expect(q.sql).toContain("from deck_token_joins");
     expect(q.params).toContain("d1");
-    expect(q.params.filter((p) => p === "u1").length).toBe(4);
+    expect(q.params.filter((p) => p === "u1").length).toBe(5);
   });
 
   it("scopes every read to the player and the holdings to the deck's tokens", () => {
     const q = render(true);
-    expect(q.sql).toContain("o.user_id =");
+    expect(q.sql).toContain("from token_ownership where user_id =");
+    expect(q.sql).toContain("from token_hand_counts where user_id =");
     expect(q.sql).toContain("r.user_id =");
     expect(q.sql).toContain("j.user_id =");
-    expect(q.sql).toContain("o.token_oracle_id = any(");
+    expect(q.sql).toContain("coalesce(hc.token_oracle_id, o.token_oracle_id) = any(");
   });
 
   it("names none of the three player tables where they do not exist yet (the readiness check covers the joins too)", () => {
     const q = render(false);
     expect(q.sql).not.toContain("token_ownership");
+    expect(q.sql).not.toContain("token_hand_counts");
     expect(q.sql).not.toContain("token_reads");
     expect(q.sql).not.toContain("deck_token_joins");
   });

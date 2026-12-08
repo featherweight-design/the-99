@@ -167,6 +167,7 @@ let artPrefs: Record<string, unknown>[] = [];
 let uploads: Record<string, unknown>[] = [];
 let tokenOwned: Record<string, unknown>[] = [];
 let tokenReads: Record<string, unknown>[] = [];
+let tokenHand: Record<string, unknown>[] = [];
 let tokenJoins: Record<string, unknown>[] = [];
 
 try {
@@ -218,6 +219,7 @@ try {
   // simply has none, which is the state it is in.
   const has = async (t: string) => (await rows("select to_regclass($1) is not null as ok", [`public.${t}`]))[0].ok === true;
   if (await has("token_ownership")) tokenOwned = await rows("select * from token_ownership where user_id = $1", [owner]);
+  if (await has("token_hand_counts")) tokenHand = await rows("select * from token_hand_counts where user_id = $1", [owner]);
   if (await has("token_reads")) tokenReads = await rows("select * from token_reads where user_id = $1", [owner]);
   if (await has("deck_token_joins")) tokenJoins = await byDeck("deck_token_joins");
 
@@ -267,7 +269,7 @@ for (const [name, rows] of [
   ["fill_passes", fillPasses], ["fill_pass_cards", fillPassCards],
   ["deck_unresolved_rows", unresolved], ["collection_items", collection],
   ["card_art_preferences", artPrefs], ["csv_uploads", uploads],
-  ["token_ownership", tokenOwned], ["token_reads", tokenReads], ["deck_token_joins", tokenJoins],
+  ["token_ownership", tokenOwned], ["token_hand_counts", tokenHand], ["token_reads", tokenReads], ["deck_token_joins", tokenJoins],
 ] as const) {
   console.log(`  ${String(rows.length).padStart(6)}  ${name}`);
 }
@@ -345,6 +347,7 @@ try {
     "csv_uploads",
     "pull_releases",
     ...((await targetHas("token_ownership")) ? ["token_ownership"] : []),
+    ...((await targetHas("token_hand_counts")) ? ["token_hand_counts"] : []),
     ...((await targetHas("token_reads")) ? ["token_reads"] : []),
   ];
   let otherRows = 0;
@@ -416,6 +419,11 @@ try {
     const keep = knownOnly(tokenOwned);
     tokenSkipped += tokenOwned.length - keep.length;
     await insert("token_ownership", keep);
+  }
+  if (await targetHas("token_hand_counts")) {
+    const keep = knownOnly(tokenHand);
+    tokenSkipped += tokenHand.length - keep.length;
+    await insert("token_hand_counts", keep);
   }
   if (await targetHas("token_reads")) await insert("token_reads", tokenReads);
   if (await targetHas("deck_token_joins")) {

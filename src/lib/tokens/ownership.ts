@@ -12,8 +12,8 @@ import { standingPreconAdds } from "../precons/added";
  *   - the token has an ownership row                       -> owned
  *   - else, the account has a READ marker                  -> not
  *   - else                                                 -> unknown
- * A manual mark makes ITS token `owned` and never writes the marker, so one mark cannot turn every
- * other token on the account from unknown into not owned.
+ * A hand mark (the hand layer, `hand.ts`) makes ITS token `owned` and never writes the marker, so one mark cannot
+ * turn every other token on the account from unknown into not owned.
  */
 export type TokenOwnership = "owned" | "not" | "unknown";
 
@@ -209,34 +209,6 @@ export function planTokenWrite(mode: TokenWriteMode, state: TokenState, holdings
   return { final: { owned, uploadPrintings, preconPrintings }, changes };
 }
 
-/**
- * The file's holdings a Sync under Everything or Only its tokens may WRITE over the player's hand marks
- * (`I have one`, the Shopping buy tag: source `manual`). Cards merge three ways against the base; tokens
- * follow the same rule through the base file's own token list (`baseTokens`, the anchor upload's payload):
- * a hand-marked token the file did not change since the base keeps the hand count, and one the file did
- * change is never LOWERED, so it is taken only when the file reads more than the hand mark. A token with no
- * hand mark follows Replace's rule as before. When `baseTokens` is unknown only the unchanged-file test is skipped: a hand count at or above the file's still stays. Applied to both
- * the plan and the write, so the review's count is what the confirm writes. The file's PRINTINGS for a kept
- * token are still recorded (callers pass the whole list as `printingsOf`): they say which printings the file
- * held, whoever owns the count. Asks nothing: a hand mark is a
- * count of copies, so the greater of the two is the only answer that never loses a copy.
- */
-export function keepHandMarks(
-  state: Pick<TokenState, "owned">,
-  holdings: readonly TokenHolding[],
-  baseTokens?: readonly TokenHolding[],
-): TokenHolding[] {
-  const hand = new Map(state.owned.filter((o) => o.source === "manual").map((o) => [o.tokenOracleId, o.quantity]));
-  if (hand.size === 0) return [...holdings];
-  const was = baseTokens ? new Map(baseTokens.map((b) => [b.tokenOracleId, b.quantity])) : null;
-  return holdings.filter((h) => {
-    const held = hand.get(h.tokenOracleId);
-    if (held === undefined) return true;
-    const unchanged = was !== null && (was.get(h.tokenOracleId) ?? 0) === h.quantity;
-    return !(unchanged || held >= h.quantity);
-  });
-}
-
 /** `planTokenWrite`'s changes alone. */
 export function tokenWritePlan(mode: TokenWriteMode, state: TokenState, holdings: readonly TokenHolding[], printingsOf: readonly TokenHolding[] = holdings): TokenChange[] {
   return planTokenWrite(mode, state, holdings, printingsOf).changes;
@@ -290,6 +262,9 @@ export async function tokenOwnershipTablesExist(runner: Pick<Runner, "execute"> 
         and to_regclass('public.deck_token_joins') is not null
         -- 0118's per-printing detail: written beside every ownership write.
         and to_regclass('public.token_printing_holdings') is not null
+        -- 0296's hand layer: every effective read joins it.
+        and to_regclass('public.token_hand_counts') is not null
+        and to_regclass('public.token_hand_printings') is not null
         -- 0117's column: every ownership write and the revert's clear name it.
         and exists (select 1 from information_schema.columns
           where table_schema = 'public' and table_name = 'token_ownership' and column_name = 'entry_id')) as ok
@@ -302,13 +277,12 @@ export async function tokenOwnershipTablesExist(runner: Pick<Runner, "execute"> 
  * per-user lock and has stamped the upload), so a failure here rolls the whole confirm back and never
  * leaves a replaced collection without its marker.
  *
- *   Replace: every UPLOAD row the player had is removed and the upload's holdings are written. A MANUAL
- *     row is left alone, unless the upload read the same token, in which case it becomes an upload row.
- *   Add: the upload's holdings are added to the upload rows; a manual row the upload also read becomes
- *     an upload row of exactly what the upload read.
+ *   Replace: every UPLOAD row the player had is removed and the upload's holdings are written. Precon
+ *     rows and the hand layer are left alone.
+ *   Add: the upload's holdings are added to the upload rows; the hand layer is never written.
  *   Additive (a Sync under **Only what it adds**, plan `2026-10-15-collection-sync.md`, ruling 2): the
  *     file is a whole export, so it is IDEMPOTENT rather than Add's accumulate, and it never LOWERS a row of
- *     any source. A token row (upload, manual or precon) at or above what the file reads stands exactly as it
+ *     any source. A token row (upload or precon) at or above what the file reads stands exactly as it
  *     is; one below it becomes an upload row of what the file read, `greatest(held, file)`. Each upload printing
  *     row takes the greater too. Nothing is deleted, and an unchanged re-sync changes nothing.
  *
@@ -359,7 +333,7 @@ export async function writeUploadTokens(
     await tx.insert(tokenOwnership).values(rows).onConflictDoUpdate({
       target: [tokenOwnership.userId, tokenOwnership.tokenOracleId],
       set: {
-        // Add accumulates onto an UPLOAD row; anything else (a manual row, or a Replace that left no
+        // Add accumulates onto an UPLOAD row; anything else (a Replace that left no
         // upload row behind) is replaced by what this upload read.
         quantity: mode === "add"
           ? sql`case when ${tokenOwnership.source} = 'upload' then ${tokenOwnership.quantity} + excluded.quantity else excluded.quantity end`
@@ -444,7 +418,10 @@ export async function syncPreconTokens(tx: Runner, userId: string, entryId?: str
   // Printings LAST, after every join and ownership write: the order uploads and the purge lock in
   // (joins, then ownership, then printings), so two of them never wait on each other the other way round.
   await syncPreconPrintings(tx, userId, adds);
-  return marked.filter((m) => m.entryId === entryId).map((m) => m.id);
+  // A token the hand layer names (a count, or a zero from an unmark) was not newly marked by this add.
+  const byHand = marked.length === 0 ? new Set<string>() : new Set((await tx.execute<{ id: string }>(sql`
+    select token_oracle_id as id from token_hand_counts where user_id = ${userId}`)).rows.map((r) => r.id));
+  return marked.filter((m) => m.entryId === entryId && !byHand.has(m.id)).map((m) => m.id);
 }
 
 /**
@@ -462,31 +439,23 @@ async function syncPreconPrintings(tx: Runner, userId: string, adds: readonly { 
   }
 }
 
-/** The player's own `I have one`. Never writes the read marker; never touches an upload row. */
-export async function markTokenOwned(
-  userId: string,
-  tokenOracleId: string,
-  runner: Pick<typeof db, "insert"> = db,
-): Promise<void> {
-  await runner.insert(tokenOwnership)
-    .values({ userId, tokenOracleId, quantity: 1, source: "manual" })
-    .onConflictDoNothing();
+/** Whether the token is effectively held: its hand count when it has one, else its ownership row. Read under the caller's lock. */
+export async function tokenIsHeld(runner: Pick<Runner, "execute">, userId: string, tokenOracleId: string): Promise<boolean> {
+  const { rows } = await runner.execute<{ held: boolean }>(sql`
+    select coalesce(
+      (select hc.quantity > 0 from token_hand_counts hc where hc.user_id = ${userId} and hc.token_oracle_id = ${tokenOracleId}::uuid),
+      exists (select 1 from token_ownership o where o.user_id = ${userId} and o.token_oracle_id = ${tokenOracleId}::uuid)) as held`);
+  return rows[0]?.held === true;
 }
 
-/** Unmarks a HAND mark. An upload row is the upload's to change, so it is left standing. */
-export async function unmarkTokenOwned(
-  userId: string,
-  tokenOracleId: string,
-  runner: Pick<typeof db, "delete"> = db,
-): Promise<number> {
-  const gone = await runner.delete(tokenOwnership)
-    .where(and(
-      eq(tokenOwnership.userId, userId),
-      eq(tokenOwnership.tokenOracleId, tokenOracleId),
-      eq(tokenOwnership.source, "manual"),
-    ))
-    .returning({ id: tokenOwnership.tokenOracleId });
-  return gone.length;
+/** The names of the tokens a precon add (`entryId`) holds, those the player's hand layer did not override. */
+export async function preconTokenNames(userId: string, entryId: string, runner: Pick<Runner, "execute"> = db): Promise<string[]> {
+  if (!(await tokenOwnershipTablesExist(runner))) return [];
+  const { rows } = await runner.execute<{ name: string }>(sql`
+    select t.name from token_ownership o join tokens t on t.oracle_id = o.token_oracle_id
+    where o.user_id = ${userId} and o.entry_id = ${entryId}::uuid
+      and not exists (select 1 from token_hand_counts hc where hc.user_id = o.user_id and hc.token_oracle_id = o.token_oracle_id)`);
+  return rows.map((r) => r.name);
 }
 
 /**
