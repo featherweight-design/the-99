@@ -131,9 +131,9 @@ const typeCopy = collectionFilterCopy.type;
 const colorCopy = collectionFilterCopy.color;
 const availCopy = collectionFilterCopy.availability;
 
-/** Sum of quantities, i.e. the "2,933 cards" figure the announcements quote. */
+/** Sum of card quantities, i.e. the "2,933 cards" figure the announcements quote. A token row is not a card: it stays out. */
 function quantityOf(list: BrowseListCard[]): number {
-  return list.reduce((sum, c) => sum + c.quantity, 0);
+  return list.reduce((sum, c) => (c.kind === "token" ? sum : sum + c.quantity), 0);
 }
 
 /**
@@ -405,7 +405,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   // Where the latest press of Show more began (E9). Dropped by anything that is not a press: a filter, a search, a sort.
   const [revealFrom, setRevealFrom] = useState<number | null>(null);
 
-  const totalQuantity = useMemo(() => cards.reduce((sum, c) => sum + c.quantity, 0), [cards]);
+  const totalQuantity = useMemo(() => quantityOf(cards), [cards]);
 
   // Options are rebuilt when the OTHER filters move (counts are filter-aware)
   // but not when the set selection or the search box changes — see set-filter.ts.
