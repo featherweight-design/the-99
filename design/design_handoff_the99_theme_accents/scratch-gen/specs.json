@@ -1,0 +1,248 @@
+[
+{
+"id": "c-390-amonkhet",
+"w": 390,
+"h": 844,
+"theme": "amonkhet",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-amonkhet",
+"w": 1300,
+"h": 860,
+"theme": "amonkhet",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-amonkhet",
+"w": 390,
+"h": 844,
+"theme": "amonkhet",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-amonkhet",
+"w": 1300,
+"h": 860,
+"theme": "amonkhet",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "c-390-kamigawa",
+"w": 390,
+"h": 844,
+"theme": "kamigawa",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-kamigawa",
+"w": 1300,
+"h": 860,
+"theme": "kamigawa",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-kamigawa",
+"w": 390,
+"h": 844,
+"theme": "kamigawa",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-kamigawa",
+"w": 1300,
+"h": 860,
+"theme": "kamigawa",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "c-390-ixalan",
+"w": 390,
+"h": 844,
+"theme": "ixalan",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-ixalan",
+"w": 1300,
+"h": 860,
+"theme": "ixalan",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-ixalan",
+"w": 390,
+"h": 844,
+"theme": "ixalan",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-ixalan",
+"w": 1300,
+"h": 860,
+"theme": "ixalan",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "c-390-phyrexia",
+"w": 390,
+"h": 844,
+"theme": "phyrexia",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-phyrexia",
+"w": 1300,
+"h": 860,
+"theme": "phyrexia",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-phyrexia",
+"w": 390,
+"h": 844,
+"theme": "phyrexia",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-phyrexia",
+"w": 1300,
+"h": 860,
+"theme": "phyrexia",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "c-390-eldraine",
+"w": 390,
+"h": 844,
+"theme": "eldraine",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-eldraine",
+"w": 1300,
+"h": 860,
+"theme": "eldraine",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-eldraine",
+"w": 390,
+"h": 844,
+"theme": "eldraine",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-eldraine",
+"w": 1300,
+"h": 860,
+"theme": "eldraine",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "c-390-kaldheim",
+"w": 390,
+"h": 844,
+"theme": "kaldheim",
+"fix": {
+"state": "rest",
+"path": "/collection"
+}
+},
+{
+"id": "c-1300-kaldheim",
+"w": 1300,
+"h": 860,
+"theme": "kaldheim",
+"fix": {
+"state": "rest",
+"path": "/collection",
+"search": "c=G"
+}
+},
+{
+"id": "d-390-kaldheim",
+"w": 390,
+"h": 844,
+"theme": "kaldheim",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+},
+{
+"id": "d-1300-kaldheim",
+"w": 1300,
+"h": 860,
+"theme": "kaldheim",
+"fix": {
+"kind": "decks",
+"path": "/decks"
+}
+}
+]

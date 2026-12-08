@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T22:00:00Z"
+ },
+ "title": "Theme accents across the app",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 1520,
+   "title": "Place and choice"
+  },
+  "Option-A.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 2000,
+   "h": 5200,
+   "title": "Option A in six themes"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Option-A.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place and choice</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;min-height:1520px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Theme accents: place and choice (option A, approved 2026-12-08)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Hugh (2026-12-08): pull each theme&#8217;s accent into the UI more intentionally; he picked option A. Every frame is the real Collection or Decks page rendered from main (de531614) with proposal.diff applied, beside main as it ships, in all six themes.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The rule</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where you are and what&#8217;s picked wear the accent.</b> They take the chosen look the pressed filter chip already ships: a 16% accent wash (<code>color-mix(in oklab, var(--accent) 16%, transparent)</code>) with a 1px accent ring, or accent ink on a nav slot.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nav:</b> the rail&#8217;s and the phone tab bar&#8217;s current page take the wash and <code>--accent-text</code> on icon and label (was <code>--elevated</code> / <code>--surface-inset</code> and <code>--fg</code>).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Switches and toggles:</b> <code>SegmentedSwitch</code>&#8217;s chosen segment (28 mounts), <code>ViewToggle</code>&#8217;s pressed view and the desktop Any/Exactly pair in <code>ColourControl</code> take the wash and a 1px accent ring; label stays <code>--fg</code>.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unchanged:</b> buttons stay bone (refresh ruling 2), the six statuses keep their inks (ruling 3), tab underlines, chips, busy edge and focus rings as shipped. Ruling 3 now reads: colour is status, plus the accent for place and choice.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>To buy beside a chosen switch</b> share a hue; shape keeps them apart. Seen on every Decks frame.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phyrexia murmurs:</b> Oil Haze&#8217;s low-chroma accent makes A faint there. A follow-up could lift its wash; the token is untouched.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Tab bar label:</b> takes the accent with the icon; clears 4.5:1 on the solid ground in all six themes but sits on the wash. Icon-only accent is a one-line change.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet, Decks at 1300</h2></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<div style="width:880px;height:360px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/d13-today-amonkhet.webp" alt="Today" style="width:880px;height:474px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">A</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A</p></div>
+<div style="width:880px;height:360px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/d13-a-amonkhet.webp" alt="A" style="width:880px;height:474px;display:block">
+</div>
+
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa, Collection at 1300</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Green lit, so the desktop Any/Exactly pair shows its chosen segment; grid view chosen.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<div style="width:880px;height:210px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/c13-today-kamigawa.webp" alt="Today" style="width:880px;height:210px;display:block">
+</div>
+
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px;white-space:nowrap">A</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A</p></div>
+<div style="width:880px;height:210px;overflow:hidden;border-radius:14px;border:1px solid #262A35">
+<img src="art/c13-a-kamigawa.webp" alt="A" style="width:880px;height:210px;display:block">
+</div>
+
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1520}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
