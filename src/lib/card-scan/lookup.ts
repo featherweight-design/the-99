@@ -47,8 +47,8 @@ export async function lookupGuesses(embedding: Float32Array, model: string): Pro
         const hit = (
           await tx.execute(sql`
             select n.oracle_id::text as "oracleId", n.scryfall_id::text as "scryfallId",
-                   coalesce(c.name, '') as name, coalesce(c.type_line, '') as "typeLine",
-                   coalesce(p.image_uri, c.image_uri) as "imageUri", n.distance::float8 as distance
+                   coalesce(c.name, t.name, '') as name, coalesce(c.type_line, t.type_line, '') as "typeLine",
+                   coalesce(p.image_uri, c.image_uri, tp.image_uri) as "imageUri", n.distance::float8 as distance
             from (
               select s.oracle_id, s.scryfall_id, s.embedding <=> ${vec}::halfvec(256) as distance
               from scan_index s
@@ -56,7 +56,9 @@ export async function lookupGuesses(embedding: Float32Array, model: string): Pro
               order by s.embedding <=> ${vec}::halfvec(256)
               limit 1
             ) n left join cards c on c.oracle_id = n.oracle_id
-              left join printings p on p.scryfall_id = n.scryfall_id`)
+              left join printings p on p.scryfall_id = n.scryfall_id
+              left join tokens t on t.oracle_id = n.oracle_id
+              left join token_printings tp on tp.scryfall_id = n.scryfall_id`)
         ).rows[0] as NearRow | undefined;
         if (!hit) break;
         rows.push(hit);
