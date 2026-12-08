@@ -102,6 +102,30 @@ def th(t):
     return f'<h3 style="margin:0;font:600 16px \'IBM Plex Sans\',sans-serif;color:#E6E8F0">{t}</h3>'
 
 
+CON = json.load(open(os.path.join(HERE, "contrast.json")))
+NAMES = dict(THEMES)
+
+
+def table(headers, rows):
+    th = "".join(f'<th style="text-align:left;padding:10px 12px;font:600 12px \'IBM Plex Mono\',monospace;letter-spacing:.04em;color:#959AAD;border-bottom:1px solid #262A35">{h}</th>' for h in headers)
+    trs = "".join("<tr>" + "".join(f'<td style="padding:10px 12px;font-size:13.5px;line-height:1.5;color:#C9CDDA;border-bottom:1px solid #1C1F29">{c}</td>' for c in r) + "</tr>" for r in rows)
+    return f'<table style="border-collapse:collapse;width:100%"><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>'
+
+
+def sw(h):
+    return f'<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{h};border:1px solid #3A3F4D;vertical-align:-1px;margin-right:6px"></span><code>{h}</code>'
+
+
+def label_section():
+    rows = [[NAMES[r["theme"]], sw(r["ground"]), sw(r["wash"]), f'<b>{r["label"]:.2f}</b> (<code>--fg</code>)', f'{r["icon"]:.2f} (<code>--accent-text</code>)', f'{r["old"]:.2f}' + (" &#10007;" if r["old"] < 4.5 else ""), f'{r["idle"]:.2f}'] for r in CON]
+    x = row(panel("A5: accent on the icon, label stays --fg", "".join([
+        rule("A5", "<b>The current page&#8217;s label is <code>--fg</code>; the accent stays on the icon and the wash.</b> Phone tab bar and the touch rail&#8217;s label alike (<code>[data-rail-label]</code>). Before, the 9px label took <code>--accent-text</code> with the icon and measured 4.38 on Oil Haze&#8217;s wash. No token changes: the wash keeps 16% in every theme."),
+        rule("Grounds", "Both bars sit on <code>--surface-rail</code> in every theme (TabBar and NavRail <code>background</code>). The wash is <code>color-mix(in oklab, var(--accent) 16%, transparent)</code>, so the active slot&#8217;s ground is 16% accent over <code>--surface-rail</code>, given below and checked against the rendered pixels."),
+        rule("Why not a stronger wash", "Lifting Phyrexia&#8217;s wash to clear 4.5 on the label needs a theme-only exception and still leaves the label near the floor; <code>--fg</code> clears 8.88:1 at worst, and the icon only needs 3:1."),
+    ]), w=900), panel("Contrast on the active slot (AA: text 4.5, icon 3.0)", table(["Theme", "Ground (--surface-rail)", "Active slot (16% wash)", "Label, now", "Icon", "Label before", "Idle label (--fg-faint on ground)"], rows)))
+    x += row(*[fig(f"tb-a2-{k}", n, show=600) for k, n in THEMES], gap=24)
+    return x
+
 boards, order = {}, []
 
 
@@ -125,11 +149,13 @@ if REPO:
         rule("Q2", "<b>Phyrexia murmurs:</b> Oil Haze&#8217;s low-chroma accent makes A faint there. A follow-up could lift its wash; the token is untouched."),
         rule("Q3", "<b>Tab bar label:</b> takes the accent with the icon; clears 4.5:1 on the solid ground in all six themes but sits on the wash. Icon-only accent is a one-line change."),
     ])))
+    m += h2("Tab bar label (A5, 2026-12-08)", "Audit follow-up: the label in --accent-text failed AA on Oil Haze. The label is --fg now; the icon keeps the accent.")
+    m += label_section()
     m += h2("Amonkhet, Decks at 1300")
-    m += row(fig("d13-today-amonkhet", "Today", show=880, clip=360), fig("d13-a-amonkhet", "A", show=880, clip=360, t="A"))
+    m += row(fig("d13-today-amonkhet", "Today", show=880, clip=360), fig("d13-a2-amonkhet", "A", show=880, clip=360, t="A"))
     m += h2("Kamigawa, Collection at 1300", "Green lit, so the desktop Any/Exactly pair shows its chosen segment; grid view chosen.")
-    m += row(fig("c13-today-kamigawa", "Today", show=880), fig("c13-a-kamigawa", "A", show=880, t="A"))
-    emit("Main.dc.html", "Place and choice", 2000, 1520, m, 0, 0)
+    m += row(fig("c13-today-kamigawa", "Today", show=880), fig("c13-a2-kamigawa", "A", show=880, t="A"))
+    emit("Main.dc.html", "Place and choice", 2000, 2540, m, 0, 0)
 else:
     m = head("Theme accents: three ways to go further",
         "Hugh (2026-12-08): pull each theme&#8217;s accent into the UI more intentionally across the app. Every frame below is the real Collection or Decks page rendered from main (de531614); &#8220;Today&#8221; is main as it ships, A is a code change in the worktree, B and C are A plus one more layer. Each option is drawn in all six themes on its own board.")
@@ -159,15 +185,16 @@ else:
     emit("Main.dc.html", "Three ways to go further", 2000, 2220, m, 0, 0)
 
 # ---------------- A ----------------
+AK = "a2" if REPO else "a"
 a = head("Option A: place, choice and progress", "Collection at 1300 (rail, Any/Exactly with green lit, grid toggle) and Decks at 390 (tab bar, Decks/Games/Stats switch), today beside A, in all six themes.")
 for k, n in THEMES:
     a += th(n)
-    a += row(fig(f"c13-today-{k}", "Today", show=900), fig(f"c13-a-{k}", "A", show=900, t="A"))
+    a += row(fig(f"c13-today-{k}", "Today", show=900), fig(f"c13-{AK}-{k}", "A", show=900, t="A"))
 a += h2("Phones: Decks at 390", "Each theme: today, then A.")
-pairs = [row(fig(f"d39-today-{k}", n, show=290), fig(f"d39-a-{k}", "A", show=290, t="A"), gap=16) for k, n in THEMES]
+pairs = [row(fig(f"d39-today-{k}", n, show=290), fig(f"d39-{AK}-{k}", "A", show=290, t="A"), gap=16) for k, n in THEMES]
 a += row(*pairs[:3], gap=48) + row(*pairs[3:], gap=48)
 a += h2("Phones: Collection at 390", "The list/grid toggle and the Collection tab in the tab bar.")
-pairs = [row(fig(f"c39-today-{k}", n, show=290), fig(f"c39-a-{k}", "A", show=290, t="A"), gap=16) for k, n in THEMES]
+pairs = [row(fig(f"c39-today-{k}", n, show=290), fig(f"c39-{AK}-{k}", "A", show=290, t="A"), gap=16) for k, n in THEMES]
 a += row(*pairs[:3], gap=48) + row(*pairs[3:], gap=48)
 emit("Option-A.dc.html", "Option A in six themes", 2000, 5200, a, 2080, 0)
 
@@ -192,6 +219,14 @@ if not REPO:
     c += row(*pairs[:3], gap=48) + row(*pairs[3:], gap=48)
     emit("Option-C.dc.html", "Option C in six themes", 2000, 3300, c, 6240, 0)
 
+
+if not REPO:
+    lb = head("Tab bar label contrast (A5)", "Audit follow-up on #3797 (2026-12-08): the 9px label in --accent-text on the 16% wash measured 4.38:1 on Oil Haze. Fix: the label stays --fg, the icon keeps the accent. Rendered from main with the updated proposal diff.")
+    lb += label_section()
+    lb += h2("Phones: Decks at 390 with A5", "Tab bar at the foot of each frame.")
+    pairs = [fig(f"d39-a2-{k}", n, show=290, t="A5") for k, n in THEMES]
+    lb += row(*pairs, gap=24)
+    emit("Label.dc.html", "Tab bar label (A5)", 2000, 1960, lb, 8320, 0)
 
 json.dump({"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-08T22:00:00Z"}, "title": "Theme accents across the app", "launch": {"view": "canvas"}, "pages": [], "boards": boards, "order": order, "notes": {}, "designSystems": []}, open(os.path.join(out, "canvas.json"), "w"), indent=1)
 print("ok", order)
