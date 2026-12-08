@@ -156,7 +156,8 @@ counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One r
   refusing transaction holds one, hence the timeout.
 - **Capped**: one row per player, feature and five minutes (`REFUSED_LOG_WINDOW_MS`), by a `where not exists` inside the
   insert. Two refusals racing are held apart by the per-user advisory lock the refusing transaction already holds, which
-  lasts past the first write's commit.
+  lasts past the first write's commit. On the timeout path the abandoned write may still commit after the lock is
+  released, so a second row in a window is possible then: the cap is best effort under a saturated pool, never a guarantee.
 - **Not logged**: `paused` (the model-call switch is off) and `ownerShare` (the owner's monthly share is spent). Neither is
   a player hitting a limit.
 - **Reading it**, on a branch you may read (staging for measurement):

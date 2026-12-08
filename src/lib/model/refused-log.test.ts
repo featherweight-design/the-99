@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
-import type { SQL } from "drizzle-orm";
+import { getTableColumns, type SQL } from "drizzle-orm";
+import { refusedModelCalls } from "../../db/schema";
 
 const execute = vi.hoisted(() => vi.fn());
 vi.mock("../../db", () => ({ db: { execute } }));
@@ -24,6 +25,14 @@ describe("recordRefusedCall", () => {
     expect(q.params).toEqual(expect.arrayContaining(["user_a", "tuning", "pack", "paid-limit", 20, new Date(call.now.getTime() - REFUSED_LOG_WINDOW_MS)]));
     // Nothing about the run's content or the player's name goes in.
     expect(q.sql).not.toMatch(/prompt|name|email/i);
+  });
+
+  it("names the table's own columns, which a raw insert would not follow through a rename", async () => {
+    execute.mockResolvedValue({ rows: [] });
+    await recordRefusedCall(call);
+    const q = new PgDialect().sqlToQuery(execute.mock.calls[0][0] as SQL);
+    const named = Object.values(getTableColumns(refusedModelCalls)).map((c) => c.name).filter((n) => n !== "id");
+    expect(q.sql).toContain(`(${named.join(", ")})`);
   });
 
   it("runs the query once, though drizzle's execute runs a lazy thenable once per then", async () => {

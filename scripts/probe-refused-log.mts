@@ -9,8 +9,8 @@
 //
 //   PROBE_DB_BRANCH=br-… pnpm probe:refused-log
 import "./lib/env.mjs";
+import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 
-const PROTECTED = new Set(["br-polished-pond-a6e63y0b", "br-noisy-violet-a6vw4ess", "br-patient-hall-a6nbonvo"]);
 const U = `probe_refused_${Date.now().toString(36)}`;
 
 let failed = 0;
@@ -22,7 +22,7 @@ const check = (label: string, ok: boolean, detail = "") => {
 async function main() {
   const named = process.env.PROBE_DB_BRANCH;
   if (!named) throw new Error("probe:refused-log: set PROBE_DB_BRANCH");
-  if (PROTECTED.has(named)) throw new Error(`probe:refused-log: ${named} is staging, production or local-dev; it writes`);
+  assertScratchBranch(named, "probe:refused-log");
   const { db } = await import("../src/db");
   const { sql } = await import("drizzle-orm");
   const { rows: b } = await db.execute<{ b: string | null }>(sql`select current_setting('neon.branch_id', true) as b`);
