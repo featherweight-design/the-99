@@ -96,7 +96,7 @@ describe("encodeCollection / decodeCollection", () => {
   it("gives a token row back with its kind, and a card beside it without one", () => {
     const rows = [card("a"), card("t", { kind: "token", typeLine: "Token Artifact - Treasure", imageUri: null, quantity: 3 })];
     const decoded = decodeCollection(encodeCollection(rows, null));
-    expect(decoded).toEqual(rows);
+    expect(decoded).toEqual(rows.map((r) => ({ ...r, availability: null })));
     expect(Object.hasOwn(decoded[0], "kind")).toBe(false);
     expect(decoded[1].kind).toBe("token");
   });
