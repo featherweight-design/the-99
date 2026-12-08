@@ -25,10 +25,17 @@ describe("the token hand layer has two readers", () => {
 });
 
 describe("an upload, a Sync and a precon revert never write the hand layer", () => {
-  // A hand count survives them because their code cannot name the hand tables or the hand module.
-  it.each(["src/lib/collection/write.ts", "src/lib/precons/add.ts"])("%s names neither the hand tables nor the hand module", (f) => {
-    const text = readFileSync(join(ROOT, f), "utf8");
+  // A hand count survives them because their code cannot name the hand tables or the hand module. The collection write
+  // path reaches the hand layer only through the edit module (an edit, an add's token lines, a revert's inverse), and
+  // only through the two functions below; the precon add path reaches none of it.
+  it("src/lib/precons/add.ts names neither the hand tables nor the hand or edit module", () => {
+    const text = readFileSync(join(ROOT, "src/lib/precons/add.ts"), "utf8");
+    expect(text).not.toMatch(/token_hand_|tokenHand|tokens\/hand["']|tokens\/edit["']/);
+  });
+  it("src/lib/collection/write.ts names no hand table and no hand module, and takes only the named imports from the edit module", () => {
+    const text = readFileSync(join(ROOT, "src/lib/collection/write.ts"), "utf8");
     expect(text).not.toMatch(/token_hand_|tokenHand|tokens\/hand["']/);
+    const imports = [...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"\.\.\/tokens\/edit"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim().replace(/^type\s+/, "")));
+    expect(imports.sort()).toEqual(["HandRow", "TokenLine", "TokenStale", "applyTokenLines", "revertTokenRows"]);
   });
 });
-

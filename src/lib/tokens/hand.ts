@@ -44,6 +44,7 @@ export async function markTokenOwned(userId: string, tokenOracleId: string, runn
  */
 export async function unmarkTokenOwned(userId: string, tokenOracleId: string, runner: Exec = db): Promise<void> {
   if ((await effectiveTotal(runner, userId, tokenOracleId)) === 0) return;
+  await readAfterUnmark(runner, userId, [tokenOracleId]);
   await runner.execute(sql`
     insert into token_hand_counts (user_id, token_oracle_id, quantity)
     values (${userId}, ${tokenOracleId}::uuid, 0)
@@ -58,6 +59,80 @@ export async function unmarkTokenOwned(userId: string, tokenOracleId: string, ru
     update token_hand_printings set quantity = 0, updated_at = now()
     where user_id = ${userId} and quantity > 0
       and token_printing_id in (select tp.scryfall_id from token_printings tp where tp.token_oracle_id = ${tokenOracleId}::uuid)`);
+}
+
+/**
+ * An unmark of a token an ownership row held (a precon add on an account no upload has read) records the read marker in
+ * the same transaction: the player has now looked at their tokens, and without it the zeroed token would read as unknown
+ * instead of not owned. A token held by hand alone writes nothing: one hand mark never says the rest were read.
+ */
+export async function readAfterUnmark(runner: Exec, userId: string, tokenOracleIds: readonly string[]): Promise<void> {
+  if (tokenOracleIds.length === 0) return;
+  await runner.execute(sql`
+    insert into token_reads (user_id)
+    select ${userId} where exists (select 1 from token_ownership o
+      where o.user_id = ${userId} and o.token_oracle_id = any(${sql.param([...tokenOracleIds])}::uuid[]))
+    on conflict (user_id) do nothing`);
+}
+
+/** The effective total of each token named: the hand row, else the ownership row, else 0. */
+export async function effectiveTotals(runner: Exec, userId: string, tokenIds: readonly string[]): Promise<Map<string, number>> {
+  if (tokenIds.length === 0) return new Map();
+  const { rows } = await runner.execute<{ id: string; total: number }>(sql`
+    select t.id, coalesce(
+      (select hc.quantity from token_hand_counts hc where hc.user_id = ${userId} and hc.token_oracle_id = t.id),
+      (select o.quantity from token_ownership o where o.user_id = ${userId} and o.token_oracle_id = t.id),
+      0)::int as total
+    from unnest(${sql.param([...tokenIds])}::uuid[]) as t(id)`);
+  return new Map(rows.map((r) => [r.id, r.total]));
+}
+
+/** The printings of these tokens that carry a hand ZERO: an unmark's mark on each printing it held. */
+export async function handZeroPrintings(runner: Exec, userId: string, tokenIds: readonly string[]): Promise<{ tokenOracleId: string; tokenPrintingId: string }[]> {
+  if (tokenIds.length === 0) return [];
+  const { rows } = await runner.execute<{ tokenOracleId: string; tokenPrintingId: string }>(sql`
+    select tp.token_oracle_id as "tokenOracleId", tp.scryfall_id as "tokenPrintingId"
+    from token_hand_printings hp join token_printings tp on tp.scryfall_id = hp.token_printing_id
+    where hp.user_id = ${userId} and hp.quantity = 0 and tp.token_oracle_id = any(${sql.param([...tokenIds])}::uuid[])`);
+  return rows;
+}
+
+/**
+ * One hand row of a token's: its total (`tokenPrintingId` null) or one printing's count. `before` and `after` are the HAND
+ * layer's values, null for no hand row, which is what a revert puts back (History's `token_rows`).
+ */
+export type HandRow = { tokenOracleId: string; tokenPrintingId: string | null; before: number | null; after: number | null };
+/** `onlyIfCurrent` (a revert) skips the row when the hand layer no longer holds the value the entry wrote, so a later edit stands. */
+export type HandSet = { tokenOracleId: string; tokenPrintingId: string | null; quantity: number | null; onlyIfCurrent?: number | null };
+
+/**
+ * Sets hand rows (null deletes the row) and returns each one that changed, with the value it had. The caller holds the
+ * player's lock. An edit and a revert both come through here, so the inverse of a write is the same write.
+ */
+export async function setHandRows(runner: Exec, userId: string, sets: readonly HandSet[]): Promise<HandRow[]> {
+  const out: HandRow[] = [];
+  for (const s of sets) {
+    const { rows } = s.tokenPrintingId === null
+      ? await runner.execute<{ quantity: number }>(sql`select quantity from token_hand_counts where user_id = ${userId} and token_oracle_id = ${s.tokenOracleId}::uuid`)
+      : await runner.execute<{ quantity: number }>(sql`select quantity from token_hand_printings where user_id = ${userId} and token_printing_id = ${s.tokenPrintingId}::uuid`);
+    const before = rows[0]?.quantity ?? null;
+    if (before === s.quantity) continue;
+    if (s.onlyIfCurrent !== undefined && before !== s.onlyIfCurrent) continue;
+    if (s.tokenPrintingId === null) {
+      if (s.quantity === null) await runner.execute(sql`delete from token_hand_counts where user_id = ${userId} and token_oracle_id = ${s.tokenOracleId}::uuid`);
+      else await runner.execute(sql`
+        insert into token_hand_counts (user_id, token_oracle_id, quantity) values (${userId}, ${s.tokenOracleId}::uuid, ${s.quantity})
+        on conflict (user_id, token_oracle_id) do update set quantity = ${s.quantity}, updated_at = now()`);
+    } else if (s.quantity === null) {
+      await runner.execute(sql`delete from token_hand_printings where user_id = ${userId} and token_printing_id = ${s.tokenPrintingId}::uuid`);
+    } else {
+      await runner.execute(sql`
+        insert into token_hand_printings (user_id, token_printing_id, quantity) values (${userId}, ${s.tokenPrintingId}::uuid, ${s.quantity})
+        on conflict (user_id, token_printing_id) do update set quantity = ${s.quantity}, updated_at = now()`);
+    }
+    out.push({ tokenOracleId: s.tokenOracleId, tokenPrintingId: s.tokenPrintingId, before, after: s.quantity });
+  }
+  return out;
 }
 
 /** One printing the player effectively holds, with its effective count. */

@@ -51,7 +51,8 @@ describe("unmarkTokenOwned", () => {
     expect(text).toContain("insert into token_hand_printings");
     expect(text).not.toMatch(/delete from/i);
     expect(text).not.toContain("update token_ownership");
-    expect(text).not.toContain("token_reads");
+    // The read marker is written only when an ownership row held the token (a precon add no upload has read).
+    expect(text).toMatch(/insert into token_reads \(user_id\) select \$\d+ where exists \(select 1 from token_ownership/);
   });
 
   it("writes nothing for a token no layer holds, so a stale unmark never masks a later upload", async () => {
