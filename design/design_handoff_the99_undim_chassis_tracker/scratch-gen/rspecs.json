@@ -1,0 +1,100 @@
+[
+ {
+  "id": "t-result-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": [
+    {
+     "t": "life",
+     "seat": 1,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 2,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 3,
+     "delta": -40
+    }
+   ]
+  },
+  "steps": [
+   {
+    "wait": 900
+   }
+  ],
+  "fix": {
+   "hangSave": true,
+   "logHref": "/decks/d1/games"
+  },
+  "motion": true,
+  "zooms": [
+   {
+    "name": "foot",
+    "sel": "[data-testid=result-log]",
+    "pad": 24
+   }
+  ]
+ },
+ {
+  "id": "t-result-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": [
+    {
+     "t": "life",
+     "seat": 1,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 2,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 3,
+     "delta": -40
+    }
+   ]
+  },
+  "steps": [
+   {
+    "wait": 900
+   }
+  ],
+  "fix": {
+   "hangSave": true,
+   "logHref": "/decks/d1/games"
+  },
+  "motion": true,
+  "zooms": [
+   {
+    "name": "foot",
+    "sel": "[data-testid=result-log]",
+    "pad": 24
+   }
+  ]
+ }
+]

@@ -1,57 +1,8 @@
-diff --git a/AGENTS.md b/AGENTS.md
-index e0d29f19..bab421ef 100644
---- a/AGENTS.md
-+++ b/AGENTS.md
-@@ -65,7 +65,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in
- - **`pnpm.overrides`**: an override can force a version its parent never tested, so exercise it (`brace-expansion@5` broke ESLint). `docs/agents/ci.md`.
- - **Every press is classed Instant, Design, Waits or Heavy, tested in that order; an Instant press is optimistic** (lit state within a frame, refusal rolls back and shows where `error-placement.md` puts it, never a loading state), a Waits press still acknowledges within one frame, a Heavy one (p95 over 1 s on staging, credits, or a model call) loads, and a press reaching another player is optimistic on the presser's screen only. Every UI PR that adds or changes a press cites its row in `docs/agents/press-registry.md`; the probe holds the Server Action reply 2 s and must fail with the fix reverted. `docs/agents/code-rules.md`.
- - **Where an error shows** (Hugh's ruling, 2026-12-05): pressed in a modal, sheet or confirm pane → in it (line under the row, or the form's banner), never a toast over it; typed → words stay, line under the field; on the page and back in place after rollback → line under it; nothing left on screen to hold a line → the page's toast, naming the thing. One line look (MutationError, `--warning`). `docs/agents/error-placement.md`.
--- **Nothing pending or disabled is drawn below full opacity** (Hugh, 2026-12-08): a waiting control keeps its look, takes `aria-busy` + `aria-disabled` (never native `disabled`) and draws the busy edge; an unavailable one goes to a dashed outline with `--fg-muted` ink (`ui/button.tsx` `UNAVAILABLE_*`). `docs/agents/pending-pattern.md`.
-+- **Nothing waiting is drawn below full opacity** (Hugh, 2026-12-08): a waiting control keeps its look, takes `aria-busy` + `aria-disabled` (never native `disabled`) and draws the busy edge. An unavailable button goes to a dashed outline with `--fg-muted` ink (`ui/button.tsx` `UNAVAILABLE_*`); an unavailable filter value (pip, option, chip) or life tracker control keeps its dim (Hugh, 2026-12-08, narrowing the rule). `docs/agents/pending-pattern.md`.
- - **Design pipeline**: no UI until its `design/design_handoff_the99_*` handoff exists and has a READINESS verdict (backend/API/DB work may proceed). Every UI PR passes the design-review skill before `gh pr create`; mobile + desktop parity ships in the same PR. An About label only at Hugh's discretion. `design/` is reference material, never shipped code: never import from it or copy its assets into `public/`. `docs/agents/design-pipeline.md`.
- 
- ## Where the rest lives (`docs/agents/`)
-diff --git a/docs/agents/pending-pattern.md b/docs/agents/pending-pattern.md
-index 06f9ffc3..16cb3d9c 100644
---- a/docs/agents/pending-pattern.md
-+++ b/docs/agents/pending-pattern.md
-@@ -1,6 +1,6 @@
- # Pending and unavailable controls (the pending pattern)
- 
--Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no control is ever drawn below full opacity** to say it is waiting or cannot be pressed. A waiting control draws the busy edge; an unavailable one goes to a dashed outline and muted ink. This doc is the rule engineering audits the app against. Error placement (`error-placement.md`) says where a refusal shows; the press classes (`press-registry.md`) say which presses wait at all.
-+Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no control is drawn below full opacity to say it is waiting.** A waiting control draws the busy edge. An unavailable button goes to a dashed outline and muted ink. Narrowed the same day (`design/design_handoff_the99_undim_chassis_tracker/`): an unavailable filter value (colour pip, filter option, sheet chip) and an unavailable life tracker control keep their dim, the convention a reader already knows for "nothing here"; a dashed edge there would also read as the app's "add here" mark (the Who's playing guest row). This doc is the rule engineering audits the app against. Error placement (`error-placement.md`) says where a refusal shows; the press classes (`press-registry.md`) say which presses wait at all.
- 
- ## Two states, never one look
- 
-@@ -18,7 +18,7 @@ Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no
- - **K2 Everything stays legible.** Label, figure, icon and ink are unchanged, and the control never changes width. No `Adding…`, `Saving…`, `Checking…` or `Undoing…` swaps: the waiting is spoken (`aria-busy`, and a visually hidden line or `aria-label` from shipped copy), not drawn.
- - **K3 Only the edge moves.** Its 40% segment sweeps after the shared 120 ms beat (900 ms). Under reduced motion it is a still full-width strip. No opacity transition, no layout shift, nothing else animates.
- - **K4 It cannot be pressed twice, and nothing else locks.** `aria-disabled` + `aria-busy` and a click guard; cursor default; focus stays on it (native `disabled` would drop focus to the body). Other rows, Cancel and fields the write does not read stay live (pending presses P2).
--- **K5 Unavailable is an outline, not a fade.** Filled button: no fill, 1px dashed `--border-strong`, label `--fg-muted`. Outlined button: its border goes dashed, label `--fg-muted`. Text press: `--fg-muted`, no underline. Checkbox: dashed box; a set box keeps its ✓ in `--accent-text` on no fill. `--fg-muted` reads 5.2:1 to 7.4:1 on `--bg`, `--surface` and `--elevated` in all six themes. A shipped reason line stays beside it. The primitives carry it (`ui/button.tsx` `UNAVAILABLE_*`, `ui/checkbox.tsx`); callers drop their own `disabled:opacity-*`.
-+- **K5 Unavailable is an outline, not a fade.** Filled button: no fill, 1px dashed `--border-strong`, label `--fg-muted`. Outlined button: its border goes dashed, label `--fg-muted`. Text press: `--fg-muted`, no underline. Checkbox: dashed box; a set box keeps its ✓ in `--accent-text` on no fill. `--fg-muted` reads 5.2:1 to 7.4:1 on `--bg`, `--surface` and `--elevated` in all six themes. A shipped reason line stays beside it. The primitives carry it (`ui/button.tsx` `UNAVAILABLE_*`, `ui/checkbox.tsx`); callers drop their own `disabled:opacity-*`. Not for C9 or C13, which keep their dim (see the classes).
- - **K6 The answer.** The edge stops. Answered: the answered state, focus to it (P3). Refused: the control is back at rest and pressable, and the refusal goes where `error-placement.md` puts it (W1 in the modal or sheet it was pressed in, W3 a line under the thing, W4 the page toast naming it).
- - **K7 A waiting region stays at full ink.** A sheet saving or a list re-reading never takes `opacity` or `pointer-events-none` over its contents. Fields the write reads go `readOnly`/`aria-disabled` at full ink; the pressed control carries the edge.
- - **K8 Content is not a control.** A card that is out, gone or unpicked (a trade line taken out, a dim result) is not this pattern, but it follows the same no-opacity rule: line-through or a dashed edge with `--fg-muted` (About diagrams si3).
-@@ -35,10 +35,12 @@ Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no
- | C6 Toast action | Undo in the I got it, token held, partner add, deck upgrade and edit receipts | K1, word kept | n/a (a toast action that cannot act is not drawn) |
- | C7 Checkbox, tick, toggle | `ui/checkbox.tsx`, overflow ticks, share ticks | Instant: lit at the press, no waiting look | K5 checkbox |
- | C8 Stepper | `count-stepper.tsx`, `want-stepper.tsx` | Instant | K5 outlined at the floor or ceiling |
--| C9 Chip, pip, filter | filter chassis, colour pips | Instant | already no opacity (chassis decision 7) |
-+| C9 Chip, pip, filter | `ui/colour-pips.tsx`, `ui/filter-panel.tsx`, `ui/set-list-sheet.tsx` `SheetChip` | Instant; while the rows a press reached are still arriving, the pressed pip, option or chip draws the edge (a pip under itself, `busy` prop) and the list stays at full ink (K7) | Keeps its dim (0.42): the one exception to K5. An unlit pip is still never dimmed (chassis decision 7) |
- | C10 Form submit | feedback forms, delete account, settings dialogs, admin forms | K1 on send | K5 until the form is ready |
- | C11 Sheet or region | Add cards, Edit copies, Sync review, copy editor tray, games filters, precon pick | K7 | n/a |
- | C12 Navigation press | links, `PendingReporter`, `PendingTrack` | already the link track (navigation pending P2) | n/a |
--| C13 Life tracker controls | `tracker/sheet.tsx`, `spine.tsx`, `who-sheet.tsx`, `panel.tsx` | K1 | K5, not drawn yet (its own visual language) |
-+| C13 Life tracker controls | `tracker/sheet.tsx`, `spine.tsx`, `who-sheet.tsx`, `panel.tsx`, `result.tsx` | K1 (the result's Undo row draws `BusyEdge`) | Keeps its dim (steppers at a floor, strip Undo, Concede, a full Who's playing) |
- 
- `rg -n "opacity" src/components | rg -i "disabled|pending|busy|saving|sending|undoing|frozen|PENDING_OPACITY"` finds the sites; `commanders/pending.ts` `PENDING_OPACITY` goes once its five readers draw the edge.
-+
-+The global `aria-busy` strip is a background, so an inset `box-shadow` hairline paints over it (at 1.5px it is gone). A control ringed that way draws `BusyEdge` as a child instead.
 diff --git a/src/components/collection/browser.tsx b/src/components/collection/browser.tsx
-index bf70ce6b..ad0ad945 100644
+index 1fe121ab..dc7ead08 100644
 --- a/src/components/collection/browser.tsx
 +++ b/src/components/collection/browser.tsx
-@@ -503,8 +503,12 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
+@@ -509,8 +509,12 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
  
    // Any filter/sort change resets the window — folded into the update
    // callbacks (not an effect) to avoid a cascading render.
@@ -64,7 +15,7 @@ index bf70ce6b..ad0ad945 100644
        // Turning the last pip off returns the mode to Any, as Sets does (#1172) and as removing
        // the colour chip does: `Exactly` with nothing lit filters nothing, the control greys it,
        // and the URL does not write it, so state that kept it would disagree with both.
-@@ -698,6 +702,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
+@@ -704,6 +708,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
    // `memo`, so a render of this component that changed no row draws none of them again.
    const resolvedWanted = useMemo(() => wanted.map(resolve), [wanted, resolve]);
    const complete = resolvedWanted.every((r) => r !== null);
@@ -74,7 +25,7 @@ index bf70ce6b..ad0ad945 100644
    // The last rows drawn WHOLE, kept as drawn.
    const [held, setHeld] = useState<{ from: CollectionRow[]; rows: BrowseListCard[] }>(() => ({
      from: wanted,
-@@ -790,6 +797,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
+@@ -796,6 +803,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
      <>
        <OpenCardSync siblings={siblings} siblingIds={siblingIds} listKey={listKey} mirror={mirror} combos={combosSide !== null} />
        <FilterBar
@@ -82,7 +33,7 @@ index bf70ce6b..ad0ad945 100644
          colorOptions={colorOptions}
          shown={combosSide ? (comboShown ?? 0) : shownCardRows}
          total={cardRows}
-@@ -948,3 +956,20 @@ function OpenCardSync({ siblings, siblingIds, listKey, mirror, combos }: {
+@@ -955,3 +963,20 @@ function OpenCardSync({ siblings, siblingIds, listKey, mirror, combos }: {
    }, [mirror, openOracleId, openInList]);
    return null;
  }
@@ -104,15 +55,17 @@ index bf70ce6b..ad0ad945 100644
 +  return null;
 +}
 diff --git a/src/components/collection/filter-bar.tsx b/src/components/collection/filter-bar.tsx
-index c920a557..2bf98198 100644
+index fe73f405..89e7a301 100644
 --- a/src/components/collection/filter-bar.tsx
 +++ b/src/components/collection/filter-bar.tsx
-@@ -109,7 +109,13 @@ export function FilterBar({
-   onFiltersChange,
+@@ -110,9 +110,15 @@ export function FilterBar({
    onSortChange,
    onViewChange,
+   menu = null,
 +  busy = null,
  }: {
+   /** The Cards toolbar's ⋯ (collection export): the compact toolbar's last control, after the count; phones only (the head's buttons from md). */
+   menu?: React.ReactNode;
 +  /**
 +   * The value whose press the list is still answering, as `dimension:code` (`colors:R`, `types:creature`): its pip,
 +   * option or chip draws the busy edge until the rows it reached land (pending pattern K1). Null when the list is whole.
@@ -121,7 +74,7 @@ index c920a557..2bf98198 100644
    filters: BrowseFilters;
    sort: SortKey;
    sortDirection: SortDirection;
-@@ -183,6 +189,7 @@ export function FilterBar({
+@@ -186,6 +192,7 @@ export function FilterBar({
      () => true,
      () => false,
    );
@@ -129,7 +82,7 @@ index c920a557..2bf98198 100644
    const [sheetOpen, setSheetOpen] = useState(false);
  
    // Crossing to wide unmounts the sheet, so leaving `open` true would reopen it
-@@ -388,6 +395,7 @@ export function FilterBar({
+@@ -391,6 +398,7 @@ export function FilterBar({
                  onColorsChange={setColours}
                  onMatchChange={(m) => onFiltersChange({ ...filters, match: m })}
                  unavailable={colorOptions.filter((o) => o.disabled).map((o) => o.code)}
@@ -137,7 +90,7 @@ index c920a557..2bf98198 100644
                />
                <FilterPanel
                  key="type-wide"
-@@ -407,6 +415,7 @@ export function FilterBar({
+@@ -410,6 +418,7 @@ export function FilterBar({
                        : [...filters.types, code],
                    })
                  }
@@ -145,7 +98,7 @@ index c920a557..2bf98198 100644
                  onClear={() => onFiltersChange({ ...filters, types: [] }, "clear-types")}
                  onAnnounce={onAnnounce}
                />
-@@ -426,6 +435,7 @@ export function FilterBar({
+@@ -429,6 +438,7 @@ export function FilterBar({
                        : [...filters.setCodes, code],
                    })
                  }
@@ -153,7 +106,7 @@ index c920a557..2bf98198 100644
                  onClear={() => onFiltersChange({ ...filters, setCodes: [] }, "clear-sets")}
                  onAnnounce={onAnnounce}
                />
-@@ -456,6 +466,7 @@ export function FilterBar({
+@@ -459,6 +469,7 @@ export function FilterBar({
                      ),
                    })
                  }
@@ -161,7 +114,7 @@ index c920a557..2bf98198 100644
                  onClear={() => onFiltersChange({ ...filters, availability: [] }, "clear-availability")}
                  onAnnounce={onAnnounce}
                />
-@@ -629,6 +640,7 @@ export function FilterBar({
+@@ -633,6 +644,7 @@ export function FilterBar({
          availabilityOk={availabilityOk}
          shown={shown}
          total={total}
@@ -258,7 +211,7 @@ index 45ca65e7..06ca879e 100644
        />
  
 diff --git a/src/components/tracker/result.tsx b/src/components/tracker/result.tsx
-index c2039930..004ea261 100644
+index c2039930..74a99902 100644
 --- a/src/components/tracker/result.tsx
 +++ b/src/components/tracker/result.tsx
 @@ -5,6 +5,7 @@
@@ -269,7 +222,19 @@ index c2039930..004ea261 100644
  import Link from "next/link";
  import { useEffect, useRef, useState } from "react";
  import { trackerCopy } from "../../lib/copy/tracker";
-@@ -269,18 +270,21 @@ export function loggedNoteText(logged: GameLogged): string | PersonParts {
+@@ -219,8 +220,10 @@ export function Result({
+         <div className="mt-auto flex flex-col gap-[10px]">
+           {live && saved === "saving" ? (
+             // Until the result is saved, the Games tab would open blank, so the button waits.
+-            <span aria-disabled="true" className={logCls + " opacity-60"} data-testid="result-log">
++            // Waiting (pending pattern K1): the look kept at full opacity, aria-busy, and the busy edge along its foot.
++            <span aria-disabled="true" aria-busy="true" className={logCls + " relative"} data-testid="result-log">
+               {copy.log}
++              <BusyEdge busy />
+             </span>
+           ) : live ? (
+             <Link href={logHref} className={logCls} onClick={onLog} data-testid="result-log">
+@@ -269,18 +272,21 @@ export function loggedNoteText(logged: GameLogged): string | PersonParts {
  }
  
  /** Undo the last change (U1): a full-width row, the arrow in its circle, the label over the line naming the change. While
@@ -294,7 +259,7 @@ index c2039930..004ea261 100644
        )}
        data-testid="result-undo"
      >
-@@ -293,6 +297,7 @@ export function UndoRow({ line, busy, onUndo, sunken = false }: { line: PersonPa
+@@ -293,6 +299,7 @@ export function UndoRow({ line, busy, onUndo, sunken = false }: { line: PersonPa
            <PersonText text={line} />
          </small>
        </span>

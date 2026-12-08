@@ -106,7 +106,7 @@ main += row(panel("The ruling", "".join([
     rule("D2", "<b>Colour comes off first.</b> Accent means &#8220;in use&#8221; and danger means &#8220;this destroys&#8221;, and neither is true of a button you can&#8217;t press. An accent or danger fill goes to the bone fill, and accent or danger text goes to --fg, then the dim. Every unavailable control ends up at the same contrast and reads the same."),
     rule("D3", "<b>A checkbox dims with its words.</b> The box and the label beside it both go to 0.5, ticked or not, and the row loses its pointer."),
     rule("D4", "<b>Waiting never dims.</b> A CTA that&#8217;s waiting keeps its look at full opacity with aria-busy and the busy edge (K1), as shipped. A control that is waiting must not use native disabled, or it would dim."),
-    rule("D5", "<b>Filter values and tracker controls keep their shipped dims</b> (0.42 and 35&#8211;60%, #3795). This doc names them, and nothing about them changes here."),
+    rule("D5", "<b>Filter values and tracker controls take the same dim, 0.5</b> (one dim, round 2; they were 0.42 and 35&#8211;60% in #3795). See the One dim board."),
 ]), w=900), panel("CTA or not", "".join([
     para("<b>A CTA sends or commits something:</b> primary and secondary buttons, accent buttons, text presses, form submits, tag and plate presses, toast actions."),
     para("<b>A non-CTA sets a value or a view:</b> checkboxes and toggles, steppers, filter values (pip, option, chip), life tracker controls."),
@@ -118,18 +118,18 @@ main += table(["Control", "CTA?", "Unavailable", "Label contrast while dim"], [
     ["Accent or danger filled button", "Yes", "Goes to the bone fill, then 0.5", "3.8:1 (left in accent it would be 2.0:1)"],
     ["Secondary button (outlined)", "Yes", "Whole button 0.5; border and label hold through hover", "3.4:1"],
     ["Text press", "Yes", "Ink to --fg, underline off, then 0.5", "3.4:1 (accent text left coloured 1.9:1, danger 1.7:1)"],
-    ["Checkbox and its label", "No", "Box and label 0.5, ticked or not", "3.4:1 on a --fg label; box edge 2.1:1"],
+    ["Checkbox and its label", "No", "Box and label 0.5, ticked or not", "2.97&#8211;3.12:1 on its --fg-body label (under 3:1 in Eldraine and Kaldheim); box edge 2.1&#8211;2.2:1"],
     ["Stepper at a floor or ceiling", "No", "Its pad 0.5", "3.4:1"],
-    ["Filter value (pip, option, chip)", "No", "Shipped 0.42, kept", "2.8:1"],
-    ["Life tracker control", "No", "Shipped dims, kept", "as shipped"],
+    ["Filter value (pip, option, chip)", "No", "Whole value 0.5 (was 0.42)", "2.97&#8211;3.12:1 on a --fg-body name"],
+    ["Life tracker control", "No", "Whole control 0.5 (was 35&#8211;60%)", "3.4:1"],
 ], [300, 70, 520, 520])
 main += row(panel("AA", "".join([
-    para("WCAG 2.2 exempts inactive controls from 1.4.3 (text) and 1.4.11 (non-text), so no dim here fails AA. Hugh asked for labels that stay readable rather than ghosted, so 0.5 was picked as the lowest dim where a bone label still clears 3:1 on every theme and ground. At 0.42, the filter value&#8217;s dim, a secondary label drops to 2.8:1."),
+    para("WCAG 2.2 exempts inactive controls from 1.4.3 (text) and 1.4.11 (non-text), so no dim here fails AA. Hugh asked for labels that stay readable rather than ghosted, so 0.5 was picked as the lowest dim where a --fg (bone) label still clears 3:1 on every theme and ground (Kaldheim 3.37:1). A --fg-body label (option and chip names, checkbox labels) lands at 2.97&#8211;3.12:1: just under 3:1 in Eldraine and Kaldheim (2.97:1), visibly the same as its neighbours, and exempt. It is left as is: no new colour, and the words a player must read sit in the reason line, which never dims (4.5:1 or better)."),
     para("D2 exists for contrast too. Left in its own colour at 0.5, an accent fill&#8217;s label falls to 2.0:1 in Phyrexia, accent text to 1.9:1 and danger text to 1.7:1. Taken to bone first, they all match the primary button."),
 ]), w=900), panel("Q1", rule("Q1", "<b>Settled in round 2:</b> one dim, 0.5, everywhere. See the One dim board.")))
 main += h2("At a glance &#183; desktop 1300", "The real primitives on --surface. Main as shipped on the left, proposed on the right. On main, the accent button is a hand-rolled control with no unavailable look of its own, so it&#8217;s drawn with the shipped filled form.")
 main += row(fig("ul-base-sp-1300", "Shipped (K5 dashed)", "", show=900), fig("ul-prop-sp-1300", "Proposed (dim)", "", "D1 D2 D3", show=900))
-emit("Main.dc.html", "Unavailable look", 2000, 2080, main, 0, 0)
+emit("Main.dc.html", "Unavailable look", 2000, 2120, main, 0, 0)
 
 fr = head("Frames", "Phone 390 and desktop 1300. The New folder dialog is a real surface: with no name typed, Create is unavailable (<code>folder-create-dialog.tsx</code>).")
 fr += h2("New folder, nothing typed")

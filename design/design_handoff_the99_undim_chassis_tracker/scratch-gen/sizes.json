@@ -1,354 +1,370 @@
 {
-"ch-base-dead-pips": [
-420,
-100
-],
-"ch-base-dead-panel": [
-644,
-664
-],
-"ch-base-dead-sheet": [
-780,
-1450
-],
-"ch-base-cd-1300": [
-1300,
-900
-],
-"ch-base-busy-pips": [
-420,
-100
-],
-"ch-base-busy-panel": [
-644,
-664
-],
-"ch-base-busy-pips-390": [
-772,
-144
-],
-"ch-base-busy-chips-390": [
-764,
-448
-],
-"tr-base-t-start-1300": [
-240,
-240
-],
-"tr-base-t-start-390": [
-240,
-240
-],
-"tr-base-t-quick-1300": [
-464,
-464
-],
-"tr-base-t-quick-390": [
-448,
-448
-],
-"tr-base-t-counters-1300": [
-368,
-368
-],
-"tr-base-t-counters-390": [
-368,
-368
-],
-"tr-base-t-mana-1300": [
-286,
-248
-],
-"tr-base-t-mana-390": [
-278,
-248
-],
-"tr-base-t-result-1300": [
-936,
-176
-],
-"tr-base-t-result-390": [
-772,
-176
-],
-"tr-base-t-zero-1300": [
-384,
-332
-],
-"tr-base-t-zero-390": [
-314,
-288
-],
-"tr-base-t-table-1300": [
-384,
-208
-],
-"tr-base-t-table-390": [
-384,
-208
-],
-"tr-base-who-1300": [
-640,
-640
-],
-"tr-base-who-390": [
-390,
-725
-],
-"ch-prop-dead-pips": [
-420,
-100
-],
-"ch-prop-dead-panel": [
-644,
-664
-],
-"ch-prop-dead-sheet": [
-780,
-1450
-],
-"ch-prop-cd-1300": [
-1300,
-900
-],
-"ch-prop-busy-pips": [
-420,
-100
-],
-"ch-prop-busy-panel": [
-644,
-664
-],
-"ch-prop-busy-pips-390": [
-772,
-144
-],
-"ch-prop-busy-chips-390": [
-764,
-448
-],
-"tr-prop-t-start-1300": [
-240,
-240
-],
-"tr-prop-t-start-390": [
-240,
-240
-],
-"tr-prop-t-quick-1300": [
-464,
-464
-],
-"tr-prop-t-quick-390": [
-448,
-448
-],
-"tr-prop-t-counters-1300": [
-368,
-368
-],
-"tr-prop-t-counters-390": [
-368,
-368
-],
-"tr-prop-t-mana-1300": [
-290,
-248
-],
-"tr-prop-t-mana-390": [
-282,
-248
-],
-"tr-prop-t-result-1300": [
-936,
-176
-],
-"tr-prop-t-result-390": [
-772,
-176
-],
-"tr-prop-t-zero-1300": [
-384,
-332
-],
-"tr-prop-t-zero-390": [
-314,
-288
-],
-"tr-prop-t-table-1300": [
-384,
-208
-],
-"tr-prop-t-table-390": [
-384,
-208
-],
-"tr-prop-who-1300": [
-640,
-640
-],
-"tr-prop-who-390": [
-390,
-725
-],
-"ch-prop-cd-390": [
-390,
-844
-],
-"ch-prop-cb-pip-1300": [
-1300,
-900
-],
-"ch-prop-cb-opt-1300": [
-1300,
-900
-],
-"ch-prop-cb-pip-390": [
-390,
-844
-],
-"ch-prop-cb-chip-390": [
-390,
-844
-],
-"ch-base-cd-390": [
-390,
-844
-],
-"tr-prop-t-start-390-full": [
-390,
-844
-],
-"tr-prop-t-start-1300-full": [
-1300,
-900
-],
-"tr-prop-t-quick-390-full": [
-390,
-844
-],
-"tr-prop-t-quick-1300-full": [
-1300,
-900
-],
-"tr-prop-t-counters-390-full": [
-390,
-844
-],
-"tr-prop-t-counters-1300-full": [
-1300,
-900
-],
-"tr-prop-t-result-390-full": [
-390,
-844
-],
-"tr-prop-t-result-1300-full": [
-1300,
-900
-],
-"tr-prop-who-390-full": [
-390,
-844
-],
-"tr-prop-who-1300-full": [
-1300,
-900
-],
-"ch-th-amonkhet": [
-390,
-725
-],
-"ch-th-kamigawa": [
-390,
-725
-],
-"ch-th-ixalan": [
-390,
-725
-],
-"ch-th-phyrexia": [
-390,
-725
-],
-"ch-th-eldraine": [
-390,
-725
-],
-"ch-th-kaldheim": [
-390,
-725
-],
-"ch-prop-busy-pips-r2": [
-420,
-100
-],
-"ch-prop-busy-panel-r2": [
-644,
-664
-],
-"ch-prop-busy-pips-390-r2": [
-772,
-144
-],
-"ch-prop-busy-chips-390-r2": [
-764,
-448
-],
-"ch-prop-cb-pip-1300-r2": [
-1300,
-900
-],
-"ch-prop-cb-opt-1300-r2": [
-1300,
-900
-],
-"ch-prop-cb-pip-390-r2": [
-390,
-844
-],
-"ch-prop-cb-chip-390-r2": [
-390,
-844
-],
-"ch-th-amonkhet-r2": [
-390,
-725
-],
-"ch-th-kamigawa-r2": [
-390,
-725
-],
-"ch-th-ixalan-r2": [
-390,
-725
-],
-"ch-th-phyrexia-r2": [
-390,
-725
-],
-"ch-th-eldraine-r2": [
-390,
-725
-],
-"ch-th-kaldheim-r2": [
-390,
-725
-],
-"tr-prop-t-result-1300-r2": [
-936,
-176
-],
-"tr-prop-t-result-390-r2": [
-772,
-176
-],
-"tr-prop-t-result-1300-full-r2": [
-1300,
-900
-],
-"tr-prop-t-result-390-full-r2": [
-390,
-844
-]
+ "ch-base-dead-pips": [
+  420,
+  100
+ ],
+ "ch-base-dead-panel": [
+  644,
+  664
+ ],
+ "ch-base-dead-sheet": [
+  780,
+  1450
+ ],
+ "ch-base-cd-1300": [
+  1300,
+  900
+ ],
+ "ch-base-busy-pips": [
+  420,
+  100
+ ],
+ "ch-base-busy-panel": [
+  644,
+  664
+ ],
+ "ch-base-busy-pips-390": [
+  772,
+  144
+ ],
+ "ch-base-busy-chips-390": [
+  764,
+  448
+ ],
+ "tr-base-t-start-1300": [
+  240,
+  240
+ ],
+ "tr-base-t-start-390": [
+  240,
+  240
+ ],
+ "tr-base-t-quick-1300": [
+  464,
+  464
+ ],
+ "tr-base-t-quick-390": [
+  448,
+  448
+ ],
+ "tr-base-t-counters-1300": [
+  368,
+  368
+ ],
+ "tr-base-t-counters-390": [
+  368,
+  368
+ ],
+ "tr-base-t-mana-1300": [
+  286,
+  248
+ ],
+ "tr-base-t-mana-390": [
+  278,
+  248
+ ],
+ "tr-base-t-result-1300": [
+  936,
+  176
+ ],
+ "tr-base-t-result-390": [
+  772,
+  176
+ ],
+ "tr-base-t-zero-1300": [
+  384,
+  332
+ ],
+ "tr-base-t-zero-390": [
+  314,
+  288
+ ],
+ "tr-base-t-table-1300": [
+  384,
+  208
+ ],
+ "tr-base-t-table-390": [
+  384,
+  208
+ ],
+ "tr-base-who-1300": [
+  640,
+  640
+ ],
+ "tr-base-who-390": [
+  390,
+  725
+ ],
+ "ch-prop-dead-pips": [
+  420,
+  100
+ ],
+ "ch-prop-dead-panel": [
+  644,
+  664
+ ],
+ "ch-prop-dead-sheet": [
+  780,
+  1450
+ ],
+ "ch-prop-cd-1300": [
+  1300,
+  900
+ ],
+ "ch-prop-busy-pips": [
+  420,
+  100
+ ],
+ "ch-prop-busy-panel": [
+  644,
+  664
+ ],
+ "ch-prop-busy-pips-390": [
+  772,
+  144
+ ],
+ "ch-prop-busy-chips-390": [
+  764,
+  448
+ ],
+ "tr-prop-t-start-1300": [
+  240,
+  240
+ ],
+ "tr-prop-t-start-390": [
+  240,
+  240
+ ],
+ "tr-prop-t-quick-1300": [
+  464,
+  464
+ ],
+ "tr-prop-t-quick-390": [
+  448,
+  448
+ ],
+ "tr-prop-t-counters-1300": [
+  368,
+  368
+ ],
+ "tr-prop-t-counters-390": [
+  368,
+  368
+ ],
+ "tr-prop-t-mana-1300": [
+  290,
+  248
+ ],
+ "tr-prop-t-mana-390": [
+  282,
+  248
+ ],
+ "tr-prop-t-result-1300": [
+  936,
+  176
+ ],
+ "tr-prop-t-result-390": [
+  772,
+  176
+ ],
+ "tr-prop-t-zero-1300": [
+  384,
+  332
+ ],
+ "tr-prop-t-zero-390": [
+  314,
+  288
+ ],
+ "tr-prop-t-table-1300": [
+  384,
+  208
+ ],
+ "tr-prop-t-table-390": [
+  384,
+  208
+ ],
+ "tr-prop-who-1300": [
+  640,
+  640
+ ],
+ "tr-prop-who-390": [
+  390,
+  725
+ ],
+ "ch-prop-cd-390": [
+  390,
+  844
+ ],
+ "ch-prop-cb-pip-1300": [
+  1300,
+  900
+ ],
+ "ch-prop-cb-opt-1300": [
+  1300,
+  900
+ ],
+ "ch-prop-cb-pip-390": [
+  390,
+  844
+ ],
+ "ch-prop-cb-chip-390": [
+  390,
+  844
+ ],
+ "ch-base-cd-390": [
+  390,
+  844
+ ],
+ "tr-prop-t-start-390-full": [
+  390,
+  844
+ ],
+ "tr-prop-t-start-1300-full": [
+  1300,
+  900
+ ],
+ "tr-prop-t-quick-390-full": [
+  390,
+  844
+ ],
+ "tr-prop-t-quick-1300-full": [
+  1300,
+  900
+ ],
+ "tr-prop-t-counters-390-full": [
+  390,
+  844
+ ],
+ "tr-prop-t-counters-1300-full": [
+  1300,
+  900
+ ],
+ "tr-prop-t-result-390-full": [
+  390,
+  844
+ ],
+ "tr-prop-t-result-1300-full": [
+  1300,
+  900
+ ],
+ "tr-prop-who-390-full": [
+  390,
+  844
+ ],
+ "tr-prop-who-1300-full": [
+  1300,
+  900
+ ],
+ "ch-th-amonkhet": [
+  390,
+  725
+ ],
+ "ch-th-kamigawa": [
+  390,
+  725
+ ],
+ "ch-th-ixalan": [
+  390,
+  725
+ ],
+ "ch-th-phyrexia": [
+  390,
+  725
+ ],
+ "ch-th-eldraine": [
+  390,
+  725
+ ],
+ "ch-th-kaldheim": [
+  390,
+  725
+ ],
+ "ch-prop-busy-pips-r2": [
+  420,
+  100
+ ],
+ "ch-prop-busy-panel-r2": [
+  644,
+  664
+ ],
+ "ch-prop-busy-pips-390-r2": [
+  772,
+  144
+ ],
+ "ch-prop-busy-chips-390-r2": [
+  764,
+  448
+ ],
+ "ch-prop-cb-pip-1300-r2": [
+  1300,
+  900
+ ],
+ "ch-prop-cb-opt-1300-r2": [
+  1300,
+  900
+ ],
+ "ch-prop-cb-pip-390-r2": [
+  390,
+  844
+ ],
+ "ch-prop-cb-chip-390-r2": [
+  390,
+  844
+ ],
+ "ch-th-amonkhet-r2": [
+  390,
+  725
+ ],
+ "ch-th-kamigawa-r2": [
+  390,
+  725
+ ],
+ "ch-th-ixalan-r2": [
+  390,
+  725
+ ],
+ "ch-th-phyrexia-r2": [
+  390,
+  725
+ ],
+ "ch-th-eldraine-r2": [
+  390,
+  725
+ ],
+ "ch-th-kaldheim-r2": [
+  390,
+  725
+ ],
+ "tr-prop-t-result-1300-r2": [
+  936,
+  176
+ ],
+ "tr-prop-t-result-390-r2": [
+  772,
+  176
+ ],
+ "tr-prop-t-result-1300-full-r2": [
+  1300,
+  900
+ ],
+ "tr-prop-t-result-390-full-r2": [
+  390,
+  844
+ ],
+ "tr-two-log-390": [
+  780,
+  200
+ ],
+ "tr-one-log-390": [
+  780,
+  200
+ ],
+ "tr-two-log-1300": [
+  976,
+  200
+ ],
+ "tr-one-log-1300": [
+  976,
+  200
+ ]
 }

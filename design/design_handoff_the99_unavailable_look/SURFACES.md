@@ -1,6 +1,13 @@
-# Surfaces the unavailable-look ruling changes (main 8406e772)
+# Surfaces the unavailable-look ruling changes (main 664aa5fc)
 
 Round 2 (2026-12-08): one dim value, 0.5, everywhere. Filter chassis and life tracker surfaces are in `../design_handoff_the99_undim_chassis_tracker/SURFACES.md`.
+
+## 0. Other 0.42 dims (drawn in one-dim.diff)
+- `sets/set-grid-view.tsx`: dead filter value `opacity-[0.42]` + `--fg-locked` → `opacity-50` + `--fg-muted`.
+- `decks/cart/cart-filter-sheet.tsx`: dead filter value → `opacity-50`.
+- `rule-zero/setup-sheet.tsx`: seat that can't be picked → `opacity-50`.
+- `tracker/who-sheet.tsx`: guest row at six seated (`aria-disabled:opacity-[0.42]`) and seat tile (`off`) → `opacity-50`.
+- Kept at 0.42: `social/friend-card.tsx` `CardBack` dim. It is card-back content (K8), not a control, and `join-flow-flyer.test.tsx` pins it.
 
 ## 1. Primitives (in proposal.diff)
 - `src/components/ui/button.tsx`: `UNAVAILABLE` (0.5) and its `_FILLED`, `_TONED` (new), `_OUTLINED`, `_TEXT` forms; `PRIMARY`, `GHOST`. Tests: `button.test.tsx`.

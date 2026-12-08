@@ -102,25 +102,25 @@ def pair(kb, kp, lb, lp, cap, t, show, gap=24):
     return row(fig(kb, lb, "", show=show), fig(kp, lp, cap, t, show=show), gap=gap)
 
 main = head("Filter chassis and life tracker: waiting only",
-    "Round 2. Hugh&#8217;s call (2026-12-08): a dimmed filter value or tracker control reads as &#8220;off&#8221; more plainly than a dashed outline, so they keep the dim they ship with. What changes is the waiting state only: nothing that is waiting on an answer dims. Every proposed frame is main at 2f62ebf6 with the proposal diff applied, beside main as it ships.")
+    "Round 2. Hugh&#8217;s call (2026-12-08): a dimmed filter value or tracker control reads as &#8220;off&#8221; more plainly than a dashed outline, so unavailable ones dim. Later the same day the app settled on <b>one dim, 0.5</b> (<code>design_handoff_the99_unavailable_look/</code>), so these move from 0.42 and 35&#8211;60% to 0.5; see SURFACES.md. What this handoff draws is the waiting state: nothing that is waiting on an answer dims. Every proposed frame is main at 2f62ebf6 with the proposal diff applied, beside main as it ships.")
 main += row(panel("The narrowed rule", "".join([
     rule("W", "<b>Waiting never dims.</b> A control waiting on an answer keeps its look at full opacity, takes aria-busy and draws the busy edge (K1). This is unchanged from the pending pattern."),
-    rule("U", "<b>Unavailable splits by kind.</b> A button or CTA that can&#8217;t be pressed takes the dashed outline and --fg-muted ink (K5, <code>UNAVAILABLE_*</code>), as shipped in #3791. A filter value (colour pip, panel option, sheet chip) and a life tracker control keep their shipped dim: 0.42 on the chassis, 35&#8211;60% in the tracker."),
-    rule("Why", "A filter value is one of a set; a dimmed one next to lit ones says &#8220;none here&#8221; at a glance. A button stands alone, so it needs the outline to read as present but off. AGENTS.md and <code>docs/agents/pending-pattern.md</code> say this now (K5 names C9 and C13 as keeping their dim)."),
+    rule("U", "<b>Unavailable dims, to one value: 0.5.</b> Every control that can&#8217;t be pressed, filter values and tracker controls included: 0.42 on the chassis and 35&#8211;60% in the tracker move to 0.5 (<code>design_handoff_the99_unavailable_look/</code>, rounds 1 and 2). The dashed outline is retired."),
+    rule("Why", "A dim reads as &#8220;off&#8221; at a glance, and one value keeps a 0.42 option from sitting beside a 0.5 button on the same panel. AGENTS.md and <code>docs/agents/pending-pattern.md</code> carry the rule."),
 ]), w=900), panel("What the diff changes", "".join([
     rule("F5", "<b>A filter value pressed while Collection&#8217;s rows are still arriving.</b> The value lights at the press (Instant, as shipped). While the rows it reaches are still loading (about one round trip), that one value draws the busy edge until they land: under a pip, since a pip is a circle (4px down on desktop, 6px in the phone sheet); along the foot of a panel option or sheet chip. The list keeps its drawn rows at full ink, aria-busy (K7). Everything stays pressable; a press the cache answers at once draws nothing. Commanders has the same wait and takes the same <code>busy</code> prop; the diff wires Collection only."),
-    rule("T6", "<b>The result&#8217;s &#8220;Undo the last change&#8221;</b> while the result saves or the Undo is out: full opacity, aria-busy and the busy edge along its foot (was 60%). It is the tracker&#8217;s only waiting control; every other tracker state is unavailable and keeps its dim."),
+    rule("T6", "<b>The result&#8217;s &#8220;Undo the last change&#8221;</b> while the result saves or the Undo is out: full opacity, aria-busy and the busy edge along its foot (was 60%). The result&#8217;s other waiting control, &#8220;Log this game&#8221; while the result saves, does the same (T6b, Tracker board). Every other tracker state is unavailable and dims to 0.5."),
     rule("Q1", "<b>A pip&#8217;s edge sits under it</b>, not along the whole colour well, so it names the hue that was pressed. My recommendation: keep it there."),
 ])))
 main += row(panel("Found along the way", "".join([
     para("<b>The global busy strip hides under an inset hairline.</b> <code>aria-busy</code>&#8217;s strip is a background, and a control ringed with an inset box-shadow (the tracker&#8217;s result row) paints the ring over it, so at 1.5px it disappears. The result row draws <code>BusyEdge</code> as a child instead, and the pattern doc now says so."),
-    para("<b>A correction to the pattern&#8217;s README:</b> it said the chassis had no opacity. It does (0.42 on a dead pip and a zero-count option). The doc&#8217;s C9 row now records that as kept on purpose."),
+    para("<b>A correction to the pattern&#8217;s README:</b> it said the chassis had no opacity. It does (0.42 on a dead pip and a zero-count option). Those move to the one dim, 0.5."),
 ])))
-main += h2("At a glance", "Collection &#8250; Cards at 1300. Planeswalker pressed while its rows load; Colorless and the zero-count types keep their 0.42.")
+main += h2("At a glance", "Collection &#8250; Cards at 1300. Planeswalker pressed while its rows load; Colorless and the zero-count types are drawn at the shipped 0.42; they move to the one dim, 0.5, in the sweep.")
 main += row(fig("ch-base-cd-1300", "Shipped", "Nothing says the list is catching up.", show=900), fig("ch-prop-cb-opt-1300-r2", "Proposed", "The busy edge along Planeswalker&#8217;s foot. Dims unchanged.", "F5", show=900))
-emit("Main.dc.html", "Waiting only", 2000, 1560, main, 0, 0)
+emit("Main.dc.html", "Waiting only", 2000, 1600, main, 0, 0)
 
-ch = head("Filter chassis &#183; waiting", "Collection &#8250; Cards, the chassis&#8217;s busiest mount. Close-ups at 2&#215;; full frames at 1&#215;. The dead pip and zero-count options in these frames are shipped dims, unchanged.")
+ch = head("Filter chassis &#183; waiting", "Collection &#8250; Cards, the chassis&#8217;s busiest mount. Close-ups at 2&#215;; full frames at 1&#215;. The dead pip and zero-count options in these frames are at the shipped 0.42; they move to 0.5 (one dim).")
 ch += h2("Desktop 1300", "The press lights at once. While the rows it reached are still arriving, that value draws the edge. Shipped draws nothing here (aria-busy only).")
 ch += row(fig("ch-base-busy-pips", "Pips, shipped", "Blue just turned off.", show=420), fig("ch-prop-busy-pips-r2", "Pips, proposed", "The edge under Blue, 4px down, inside the well.", "F5", show=420),
           fig("ch-base-busy-panel", "Type panel, shipped", "", show=322), fig("ch-prop-busy-panel-r2", "Type panel, proposed", "Planeswalker pressed: the edge along its foot.", "F5", show=322))
@@ -134,13 +134,15 @@ ch += h2("All six themes", "The phone sheet with Planeswalker waiting.")
 ch += row(*[fig(f"ch-th-{k}-r2", n, "", show=300) for k, n in THEMES], gap=24)
 emit("Chassis.dc.html", "Filter chassis", 2000, 4030, ch, 2080, 0)
 
-tr = head("Life tracker &#183; T6", "The tracker&#8217;s one waiting control. Strip Undo, steppers, Clear all, Undo last change, Concede, Who&#8217;s playing and a counter back at 0 are unavailable, not waiting, so they keep their shipped dim and aren&#8217;t drawn.")
+tr = head("Life tracker &#183; T6", "The tracker&#8217;s waiting controls. Strip Undo, steppers, Clear all, Undo last change, Concede, Who&#8217;s playing and a counter back at 0 are unavailable, not waiting: they dim to the one value, 0.5, and aren&#8217;t drawn.")
 tr += h2("The result&#8217;s Undo while the result saves")
 tr += row(fig("tr-base-t-result-1300", "Desktop, shipped", "60%.", show=702), fig("tr-prop-t-result-1300-r2", "Desktop, proposed", "Full opacity, the edge along its foot.", "T6", show=702))
 tr += row(fig("tr-base-t-result-390", "Phone, shipped", "", show=579), fig("tr-prop-t-result-390-r2", "Phone, proposed", "", "T6", show=579))
+tr += h2("T6b &#183; Log this game while the result saves", "It was the one waiting control still at 60%. Now its look is kept at full opacity, aria-busy, and the busy edge along its foot (a <code>BusyEdge</code> child, since it is a span, not a button).")
+tr += row(fig("tr-two-log-1300", "Desktop, shipped", "60%.", show=488), fig("tr-one-log-1300", "Desktop, proposed", "", "T6b", show=488), fig("tr-two-log-390", "Phone, shipped", "", show=390), fig("tr-one-log-390", "Phone, proposed", "", "T6b", show=390))
 tr += h2("Full frames, proposed")
 tr += row(fig("tr-prop-t-result-1300-full-r2", "Tablet 1300", "", show=900), fig("tr-prop-t-result-390-full-r2", "Phone 390", "", show=300))
-emit("Tracker.dc.html", "Life tracker", 2000, 1520, tr, 4160, 0)
+emit("Tracker.dc.html", "Life tracker", 2000, 1820, tr, 4160, 0)
 
 idx = {"v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-08T22:30:00Z"}, "title": "Undim filter chassis and life tracker", "launch": {"view": "canvas"}, "pages": [], "boards": boards, "order": order, "notes": {}, "designSystems": []}
 json.dump(idx, open(os.path.join(out, "canvas.json"), "w"), indent=1)

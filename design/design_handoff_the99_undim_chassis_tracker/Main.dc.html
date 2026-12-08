@@ -13,10 +13,10 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="width:2000px;min-height:1560px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="width:2000px;min-height:1600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
 <div style="display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Filter chassis and life tracker: waiting only</h1>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Round 2. Hugh&#8217;s call (2026-12-08): a dimmed filter value or tracker control reads as &#8220;off&#8221; more plainly than a dashed outline, so they keep the dim they ship with. What changes is the waiting state only: nothing that is waiting on an answer dims. Every proposed frame is main at 2f62ebf6 with the proposal diff applied, beside main as it ships.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Round 2. Hugh&#8217;s call (2026-12-08): a dimmed filter value or tracker control reads as &#8220;off&#8221; more plainly than a dashed outline, so unavailable ones dim. Later the same day the app settled on <b>one dim, 0.5</b> (<code>design_handoff_the99_unavailable_look/</code>), so these move from 0.42 and 35&#8211;60% to 0.5; see SURFACES.md. What this handoff draws is the waiting state: nothing that is waiting on an answer dims. Every proposed frame is main at 2f62ebf6 with the proposal diff applied, beside main as it ships.</p>
 </div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:900px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
 <h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The narrowed rule</h2>
 <div style="display:flex;gap:14px;align-items:flex-start">
@@ -24,10 +24,10 @@ body{margin:0}
 <p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Waiting never dims.</b> A control waiting on an answer keeps its look at full opacity, takes aria-busy and draws the busy edge (K1). This is unchanged from the pending pattern.</p>
 </div><div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">U</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unavailable splits by kind.</b> A button or CTA that can&#8217;t be pressed takes the dashed outline and --fg-muted ink (K5, <code>UNAVAILABLE_*</code>), as shipped in #3791. A filter value (colour pip, panel option, sheet chip) and a life tracker control keep their shipped dim: 0.42 on the chassis, 35&#8211;60% in the tracker.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unavailable dims, to one value: 0.5.</b> Every control that can&#8217;t be pressed, filter values and tracker controls included: 0.42 on the chassis and 35&#8211;60% in the tracker move to 0.5 (<code>design_handoff_the99_unavailable_look/</code>, rounds 1 and 2). The dashed outline is retired.</p>
 </div><div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Why</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A filter value is one of a set; a dimmed one next to lit ones says &#8220;none here&#8221; at a glance. A button stands alone, so it needs the outline to read as present but off. AGENTS.md and <code>docs/agents/pending-pattern.md</code> say this now (K5 names C9 and C13 as keeping their dim).</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A dim reads as &#8220;off&#8221; at a glance, and one value keeps a 0.42 option from sitting beside a 0.5 button on the same panel. AGENTS.md and <code>docs/agents/pending-pattern.md</code> carry the rule.</p>
 </div>
 </section>
 <section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
@@ -37,15 +37,15 @@ body{margin:0}
 <p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A filter value pressed while Collection&#8217;s rows are still arriving.</b> The value lights at the press (Instant, as shipped). While the rows it reaches are still loading (about one round trip), that one value draws the busy edge until they land: under a pip, since a pip is a circle (4px down on desktop, 6px in the phone sheet); along the foot of a panel option or sheet chip. The list keeps its drawn rows at full ink, aria-busy (K7). Everything stays pressable; a press the cache answers at once draws nothing. Commanders has the same wait and takes the same <code>busy</code> prop; the diff wires Collection only.</p>
 </div><div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T6</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The result&#8217;s &#8220;Undo the last change&#8221;</b> while the result saves or the Undo is out: full opacity, aria-busy and the busy edge along its foot (was 60%). It is the tracker&#8217;s only waiting control; every other tracker state is unavailable and keeps its dim.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The result&#8217;s &#8220;Undo the last change&#8221;</b> while the result saves or the Undo is out: full opacity, aria-busy and the busy edge along its foot (was 60%). The result&#8217;s other waiting control, &#8220;Log this game&#8221; while the result saves, does the same (T6b, Tracker board). Every other tracker state is unavailable and dims to 0.5.</p>
 </div><div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A pip&#8217;s edge sits under it</b>, not along the whole colour well, so it names the hue that was pressed. My recommendation: keep it there.</p>
 </div>
 </section></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
 <h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Found along the way</h2>
-<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>The global busy strip hides under an inset hairline.</b> <code>aria-busy</code>&#8217;s strip is a background, and a control ringed with an inset box-shadow (the tracker&#8217;s result row) paints the ring over it, so at 1.5px it disappears. The result row draws <code>BusyEdge</code> as a child instead, and the pattern doc now says so.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>A correction to the pattern&#8217;s README:</b> it said the chassis had no opacity. It does (0.42 on a dead pip and a zero-count option). The doc&#8217;s C9 row now records that as kept on purpose.</p>
-</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">At a glance</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Collection &#8250; Cards at 1300. Planeswalker pressed while its rows load; Colorless and the zero-count types keep their 0.42.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:900px;flex:none">
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>The global busy strip hides under an inset hairline.</b> <code>aria-busy</code>&#8217;s strip is a background, and a control ringed with an inset box-shadow (the tracker&#8217;s result row) paints the ring over it, so at 1.5px it disappears. The result row draws <code>BusyEdge</code> as a child instead, and the pattern doc now says so.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>A correction to the pattern&#8217;s README:</b> it said the chassis had no opacity. It does (0.42 on a dead pip and a zero-count option). Those move to the one dim, 0.5.</p>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">At a glance</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Collection &#8250; Cards at 1300. Planeswalker pressed while its rows load; Colorless and the zero-count types are drawn at the shipped 0.42; they move to the one dim, 0.5, in the sweep.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:900px;flex:none">
 <div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Shipped</p></div>
 <img src="art/ch-base-cd-1300.webp" alt="Shipped" style="width:900px;height:623px;display:block;border-radius:14px;border:1px solid #262A35">
 <figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Nothing says the list is catching up.</figcaption>
@@ -57,7 +57,7 @@ body{margin:0}
 </figure></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":1600}}'>
 class Component extends DCLogic {
 renderVals() { return {}; }
 }
