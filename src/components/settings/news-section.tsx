@@ -396,13 +396,14 @@ export function NewsSection({ kinds, push = null }: { kinds: NewsSetting[]; push
                 </span>
               </span>
               <label className={CELL}>
-                <Checkbox checked={on.includes(kind)} disabled={saving} ariaLabel={c.inAppAria(k.name)} onChange={(v) => toggle(kind, v)} />
+                <Checkbox checked={on.includes(kind)} busy={saving} ariaLabel={c.inAppAria(k.name)} onChange={(v) => toggle(kind, v)} />
               </label>
               {column && (!push?.kinds || push.kinds.includes(kind) ? (
                 <label className={CELL}>
                   <Checkbox
                     checked={pushOn.includes(kind)}
-                    disabled={saving || device === null}
+                    disabled={device === null}
+                    busy={saving}
                     ariaLabel={p.kindAria(kind)}
                     onChange={(v) => togglePush(kind, v)}
                   />
