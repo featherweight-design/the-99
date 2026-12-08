@@ -42,6 +42,20 @@ describe("StorePasteRow", () => {
     expect(screen.getByRole("button", { name: storeCopy.copyAria(3) })).toHaveTextContent(storeCopy.copyList);
   });
 
+  it("calls onFailed on a refused copy, and never on a good one", async () => {
+    const onFailed = vi.fn();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+    const { unmount } = render(<StorePasteRow store={STORE_INFO.cardkingdom} lines={lines} onFailed={onFailed} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(3) })));
+    expect(onFailed).not.toHaveBeenCalled();
+    unmount();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+    render(<StorePasteRow store={STORE_INFO.cardkingdom} lines={lines} onFailed={onFailed} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(3) })));
+    expect(onFailed).toHaveBeenCalledTimes(1);
+  });
+
   it("opens each store's own paste page, from the one constant", () => {
     const { rerender } = render(<StorePasteRow store={STORE_INFO.tcgplayer} lines={lines} />);
     expect(screen.getByRole("link", { name: new RegExp(storeCopy.openPaste(STORE_INFO.tcgplayer)) })).toHaveAttribute("href", PASTE_URLS.tcgplayer);

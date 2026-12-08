@@ -4,6 +4,9 @@ import { CostStrip } from "./cost-strip";
 import type { CostToComplete } from "../../lib/sets/cost";
 import { StoreProvider } from "../stores/store-provider";
 import { setPageCopy } from "../../lib/copy/set-collections";
+import { storeCopy } from "../../lib/copy/store";
+import { STORE_INFO } from "../../lib/stores/info";
+import type { Store } from "../../lib/stores/rows";
 
 const cost = (over: Partial<CostToComplete> = {}): CostToComplete => ({
   totalCents: 128_440, pricedCount: 193, missingCount: 214, absentCount: 21,
@@ -262,14 +265,15 @@ describe("CostStrip — the accessible name with no send link", () => {
     render(<CostStrip cost={cost({ absentCount: 0 })} href={null} />);
     const label = opener()?.getAttribute("aria-label") ?? "";
     expect(label).toMatch(/Show the full cost/);
-    expect(label).not.toMatch(/Mana Pool/);
+    expect(label).toMatch(/at Mana Pool\. Show the full cost/);
+    expect(label).not.toMatch(/link/);
   });
 
   // A LINK, not a button: the expanded action is an `<a>`, and naming a control type the
   // reader will not find is worse than naming none.
   it("names it a link when there is, because that is what it is", () => {
     render(<CostStrip cost={cost({ absentCount: 0 })} href="https://manapool.com/x" />);
-    expect(opener()?.getAttribute("aria-label")).toMatch(/Mana Pool link/);
+    expect(opener()?.getAttribute("aria-label")).toMatch(/with the Mana Pool link/);
     expect(opener()?.getAttribute("aria-label")).not.toMatch(/button/);
   });
 
@@ -291,7 +295,7 @@ describe("CostStrip — the accessible name with no send link", () => {
       setPageCopy.cost.cart(1, 2),
       setPageCopy.cost.cart(2, 2),
     ]);
-    expect(links[1].getAttribute("aria-label")).toBe(setPageCopy.cost.cartAria(2, 2, 21));
+    expect(links[1].getAttribute("aria-label")).toBe(setPageCopy.cost.cartAria("Mana Pool", 2, 2, 21));
   });
 
   it("draws the single send button for one cart", () => {
@@ -303,7 +307,7 @@ describe("CostStrip — the accessible name with no send link", () => {
         carts={[{ href: "https://manapool.com/add-deck?x=1", cardCount: 99 }]}
       />,
     );
-    expect(container.textContent).toContain(setPageCopy.cost.send(99));
+    expect(container.textContent).toContain(setPageCopy.cost.send("Mana Pool", 99));
     expect(container.textContent).not.toContain(setPageCopy.cost.cart(1, 1));
   });
 
@@ -327,5 +331,57 @@ describe("CostStrip at another store (store preference)", () => {
     );
     expect(screen.queryByText(/never been stocked/)).toBeNull();
     expect(screen.getByText(setPageCopy.cost.noFigure(23, "TCGplayer"))).toBeInTheDocument();
+  });
+});
+
+// Store choice sets addendum: the strip names its store once, offers the door, and a store with no cart gets the paste foot.
+describe("CostStrip: the chosen store", () => {
+  const lines = [{ name: "Sol Ring", quantity: 1 }, { name: "Arcane Signet", quantity: 1 }];
+  const withStore = (store: Store, ui: React.ReactElement, canChange = true) =>
+    render(<StoreProvider store={store} canChange={canChange}>{ui}</StoreProvider>);
+
+  it("draws the provenance line and the door, Mana Pool included", () => {
+    withStore("manapool", <CostStrip cost={cost()} href="https://manapool.com/x" />);
+    const line = document.querySelector("[data-set-cost-store]");
+    expect(line?.textContent).toContain(storeCopy.provenance(STORE_INFO.manapool));
+    expect(line?.textContent).toContain(storeCopy.change);
+  });
+
+  it("draws no door when the reader cannot change store, and keeps the line", () => {
+    withStore("manapool", <CostStrip cost={cost()} href={null} />, false);
+    const line = document.querySelector("[data-set-cost-store]");
+    expect(line?.textContent).toContain(storeCopy.provenance(STORE_INFO.manapool));
+    expect(line?.textContent).not.toContain(storeCopy.change);
+  });
+
+  it("adds the market note on TCGplayer, only beside a figure", () => {
+    withStore("tcgplayer", <CostStrip cost={cost()} href={null} />);
+    expect(document.querySelector("[data-set-cost-store]")?.textContent).toContain(storeCopy.marketNote);
+  });
+
+  it("with nothing priced says so in the store line and drops the count line", () => {
+    withStore("cardkingdom", <CostStrip cost={cost({ pricedCount: 0, absentCount: 5, inconclusiveCount: 0, missingCount: 5 })} href={null} />);
+    expect(document.querySelector("[data-set-cost-store]")?.textContent)
+      .toContain(storeCopy.provenanceUnpriced(STORE_INFO.cardkingdom));
+    expect(screen.queryByText(/have no price from/)).toBeNull();
+  });
+
+  it("speaks the store in the toggle's name", () => {
+    withStore("cardkingdom", <CostStrip cost={cost({ absentCount: 0 })} href={null} />);
+    const label = screen.getAllByRole("button").find((b) => b.hasAttribute("data-set-cost-toggle"))?.getAttribute("aria-label");
+    expect(label).toMatch(/at Card Kingdom\. Show the full cost/);
+  });
+
+  it.each(["tcgplayer", "cardkingdom"] as const)("%s: paste foot with Copy the list and no Send", (store) => {
+    withStore(store, <CostStrip cost={cost()} href={null} pasteLines={lines} />);
+    const foot = document.querySelector("[data-no-cart]");
+    expect(foot?.textContent).toContain(storeCopy.noCart(STORE_INFO[store]));
+    expect(screen.getByRole("button", { name: storeCopy.copyAria(2) })).toBeInTheDocument();
+    expect(screen.queryByText(/^Send /)).toBeNull();
+  });
+
+  it("Mana Pool draws no paste foot", () => {
+    withStore("manapool", <CostStrip cost={cost()} href="https://manapool.com/x" pasteLines={lines} />);
+    expect(document.querySelector("[data-no-cart]")).toBeNull();
   });
 });

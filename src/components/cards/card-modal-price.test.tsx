@@ -9,6 +9,8 @@ import type { BrowseCard, BrowsePrinting } from "../../lib/collection/browse";
 import { indexPriceRows, type PrintingPriceRow } from "../../lib/cards/price-lookup";
 import { setPageCopy } from "../../lib/copy/set-collections";
 import { priceCopy } from "../../lib/copy/price";
+import { storeCopy } from "../../lib/copy/store";
+import { STORE_INFO } from "../../lib/stores/info";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
 vi.mock("../../app/collection/actions", () => ({
@@ -350,7 +352,7 @@ describe("the price under the art", () => {
     }));
 
     expect(screen.getByTestId("modal-price-desktop").querySelector(".sr-only")?.textContent)
-      .toBe(setPageCopy.cellPrice.neverStocked);
+      .toBe(storeCopy.noStockAria(STORE_INFO.manapool, "neverStocked"));
   });
 
   it("follows the pick, because four things move together or none do", async () => {

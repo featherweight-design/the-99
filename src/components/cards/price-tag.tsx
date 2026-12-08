@@ -25,7 +25,7 @@ import {
 import { priceCopy } from "../../lib/copy/price";
 import { setPageCopy } from "../../lib/copy/set-collections";
 import { storeCopy } from "../../lib/copy/store";
-import type { StoreInfo } from "../../lib/stores/info";
+import { STORE_INFO, type StoreInfo } from "../../lib/stores/info";
 
 export function PriceTag({
   fact,
@@ -91,7 +91,7 @@ export function PriceTag({
     // carried with no usable figure. `priceState` returns `absent` for the first
     // and the third, and the presence of a row is what tells them apart.
     const history = state === "soldOut" ? "soldOut" : fact ? "noFigure" : "neverStocked";
-    const label = store ? storeCopy.noStockAria(store, history) : setPageCopy.cellPrice[history];
+    const label = storeCopy.noStockAria(store ?? STORE_INFO.manapool, history);
     const visual = (
       <span
         className={className ? `${base} ${className}` : base}

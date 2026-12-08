@@ -8,6 +8,7 @@ import { setPageCopy, setFilterCopy } from "../../lib/copy/set-collections";
 import { StoreProvider } from "../stores/store-provider";
 import { filterCopy } from "../../lib/copy/lanes";
 import { chassisCopy } from "../../lib/copy/filter-chassis";
+import { storeCopy } from "../../lib/copy/store";
 
 const replace = vi.fn();
 let search = "";
@@ -398,7 +399,7 @@ describe("SetGridView — the cost strip's scope", () => {
         staleAsOf={null}
       />,
     );
-    expect(screen.getByText(setPageCopy.cost.send(1))).toBeInTheDocument();
+    expect(screen.getByText(setPageCopy.cost.send("Mana Pool", 1))).toBeInTheDocument();
     expect(screen.getByText("over 1 of the 1 missing")).toBeInTheDocument();
   });
 
@@ -422,7 +423,7 @@ describe("SetGridView — the cost strip's scope", () => {
       />,
     );
     expect(screen.getByText(setPageCopy.cost.labelExtras)).toBeInTheDocument();
-    expect(screen.getByText(setPageCopy.cost.send(2))).toBeInTheDocument();
+    expect(screen.getByText(setPageCopy.cost.send("Mana Pool", 2))).toBeInTheDocument();
   });
 
   it("offers no send at a store with no cart, and still costs the missing cards there", () => {
@@ -446,6 +447,21 @@ describe("SetGridView — the cost strip's scope", () => {
     );
     expect(screen.queryByText(/^Send \d+ to/)).toBeNull();
     expect(screen.getByText("over 1 of the 1 missing")).toBeInTheDocument();
+  });
+
+  it("hands a no-cart store the shown missing cells to copy, and a cart store none", () => {
+    // Store choice sets addendum: the paste foot carries the same selection Send would (1 card here).
+    const props = {
+      code: "dsk", name: "Duskmourn", iconSvgUri: null, releasedAt: "2026-09-01", ownedFingerprint: "",
+      artGeneration: 0, cells: placeCells([p("1"), p("2")], []), prices: priced(["s-1", "s-2"]),
+      newestAsOf: "2026-09-08 09:00:00", baseSetSize: 2, staleAsOf: null,
+    };
+    const { unmount } = render(<StoreProvider store="cardkingdom"><SetGridView {...props} /></StoreProvider>);
+    expect(screen.getByRole("button", { name: storeCopy.copyAria(2) })).toBeInTheDocument();
+    unmount();
+    render(<StoreProvider store="manapool"><SetGridView {...props} /></StoreProvider>);
+    expect(screen.queryByRole("button", { name: /^Copy the list/ })).toBeNull();
+    expect(screen.getByText(setPageCopy.cost.send("Mana Pool", 2))).toBeInTheDocument();
   });
 });
 
@@ -1354,7 +1370,7 @@ describe("SetGridView — the name search", () => {
     view([p("1", { name: "Plains" }), p("2", { name: "Mountain" })], []);
     // One missing cell matches, so the button offers one and not two — and the link it
     // builds carries that one card, not the whole set.
-    expect(screen.getByText(setPageCopy.cost.send(1))).toBeInTheDocument();
+    expect(screen.getByText(setPageCopy.cost.send("Mana Pool", 1))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /1 missing card,/ })).toBeInTheDocument();
   });
 

@@ -6,6 +6,8 @@
 //     (Mana Pool's cart) and names no Mana Pool caveat, and no cell's spoken name says Mana Pool.
 //   - Pressing a cell opens card details that buy at TCGplayer.
 //   - /collection/proxies draws the proxied card's figure from TCGplayer's rows, not Mana Pool's.
+//   - The store line, its Change store door, the paste foot (Copy the list, no Send), the copied `1 Name` lines, the toast
+//     on a refused copy, and the door's landing on /settings#settings-store.
 // Fails on main: the strip offers `Send N to Mana Pool`, never-stocked and owned cells say Mana Pool, and the proxy
 // figure is a Mana Pool figure.
 //
@@ -104,6 +106,41 @@ async function run(size) {
     const send = await painted(strip.getByRole("link"));
     check(send === 0, `${size.name} the strip offers no Mana Pool send`, `${send} link(s); ${JSON.stringify(stripText)}`);
     check(!/Mana Pool|never been stocked/.test(stripText), `${size.name} the strip names no Mana Pool caveat`, JSON.stringify(stripText));
+
+    // Store choice sets addendum: the strip names the store once, offers the door, and a store with no cart draws the
+    // paste foot (Copy the list + the store's paste page) in place of Send.
+    const storeLine = (await strip.locator("[data-set-cost-store]").first().innerText()).replace(/\s+/g, " ");
+    check(/TCGplayer market prices/.test(storeLine), `${size.name} the store line names TCGplayer`, JSON.stringify(storeLine));
+    check(/Change store/.test(storeLine), `${size.name} the store line carries the door`, JSON.stringify(storeLine));
+    const foot = strip.locator("[data-no-cart]");
+    check((await painted(foot)) === 1, `${size.name} the paste foot is drawn`, `${await foot.count()} foot(s)`);
+    check((await painted(strip.getByText(/^Send \d+ to/))) === 0, `${size.name} no Send at a no-cart store`, "Send absent");
+    // Copy writes the shown missing cells as `1 Name` lines, and a refused copy raises the page toast.
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+    await page.evaluate(() => navigator.clipboard.writeText(""));
+    await foot.locator("[data-copy-list]").click();
+    await page.waitForTimeout(500);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    const copiedLines = copied.split("\n").filter(Boolean);
+    check(copiedLines.length > 0 && copiedLines.every((l) => /^1 \S/.test(l)), `${size.name} Copy writes "1 Name" lines`, `${copiedLines.length} line(s), first ${JSON.stringify(copiedLines[0] ?? "")}`);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("denied")) }, configurable: true });
+      document.execCommand = () => false;
+    });
+    await foot.locator("[data-copy-list]").click();
+    const toast = page.getByRole("alert").filter({ hasText: /copy the list/i });
+    await toast.first().waitFor({ timeout: 5_000 }).catch(() => {});
+    check((await toast.count()) > 0, `${size.name} a refused copy raises the page toast`, `${await toast.count()} toast(s)`);
+    // The door lands on Settings' store section, washed.
+    await strip.getByRole("link", { name: /^Change store/ }).filter({ visible: true }).first().click();
+    await page.waitForURL(/\/settings#settings-store/, { timeout: 30_000 }).catch(() => {});
+    check(/\/settings#settings-store/.test(page.url()), `${size.name} Change store lands on /settings#settings-store`, page.url());
+    await page.goto(`${BASE}/collection/sets/${SET}`, { waitUntil: "domcontentloaded" });
+    await strip.waitFor({ timeout: 60_000 });
+    if (size.width < 768) {
+      await strip.locator("[data-set-cost-toggle]").filter({ visible: true }).first().click();
+      await page.waitForTimeout(1000);
+    }
 
     const labels = await page.locator("button[aria-label]").evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label")));
     const mana = labels.filter((l) => /Mana Pool/.test(l));

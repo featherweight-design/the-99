@@ -314,11 +314,11 @@ export const setPageCopy = {
     // action removed the very audit information this row exists to keep.
     // `hasSend` because the strip renders without a link when the filters left nothing to
     // buy, and a name promising a send button there announces an action that is not there.
-    expandAria: (figure: string, caveats: number, hasSend: boolean) =>
-      `${figure}. Show the full cost`
+    expandAria: (store: string, figure: string, caveats: number, hasSend: boolean) =>
+      `${figure} at ${store}. Show the full cost`
       // "link", not "button": the expanded action is an `<a>` to ManaPool, and naming a
       // control type the reader will not find is worse than naming none.
-      + (hasSend ? ", with the Mana Pool link" : "")
+      + (hasSend ? `, with the ${store} link` : "")
       + (caveats === 0 ? "" : caveats === 1 ? " and 1 note" : ` and ${caveats} notes`),
     collapseAria: "Hide the full cost",
     // R3: at 100% the same strip re-scopes to the extras rather than being
@@ -349,15 +349,15 @@ export const setPageCopy = {
     // Page-level staleness. Prints only when the feed itself trails.
     stale: (asOf: string) => `prices as of ${asOf}`,
     // The page's one selector. Its count always equals the sentence's.
-    send: (cardCount: number) => (cardCount === 1 ? "Send 1 to Mana Pool" : `Send ${cardCount} to Mana Pool`),
+    send: (store: string, cardCount: number) => `Send ${cardCount} to ${store}`,
     // More than one cart: a send over 99 cards splits into carts of 99 (Hugh, 2026-12-02), one button each.
     cart: (index: number, count: number) => `Cart ${index} of ${count}`,
-    cartAria: (index: number, count: number, cardCount: number) =>
-      `Open Mana Pool Mass Entry with cart ${index} of ${count}, ${cardCount} in this cart. Opens in a new tab`,
+    cartAria: (store: string, index: number, count: number, cardCount: number) =>
+      `Open ${store} Mass Entry with cart ${index} of ${count}, ${cardCount} in this cart. Opens in a new tab`,
     // Mass Entry, not a cart: #330 ships no cart or checkout, and the link goes to
     // /add-deck. Telling a screen-reader user "cart" names an action that does not exist.
-    sendAria: (cardCount: number, totalPrice: string) =>
-      `Open Mana Pool Mass Entry with ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}, ${totalPrice}.`
+    sendAria: (store: string, cardCount: number, totalPrice: string) =>
+      `Open ${store} Mass Entry with ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}, ${totalPrice}.`
       + " Opens in a new tab",
     emptyTotal: "$0.00 over 0 of 0",
     // Stands in for the figure when nothing missing can be costed. A zero would read as a
@@ -390,13 +390,6 @@ export const setPageCopy = {
       `${cardCount} yours · numbers skip, because the cards you are missing are hidden`,
     filtered: (shown: number, total: number) =>
       `${shown} of ${total} ${total === 1 ? "card" : "cards"}`,
-  },
-
-  // A printing the feed has never carried, as distinct from one that has sold out.
-  cellPrice: {
-    neverStocked: "Never stocked at Mana Pool",
-    soldOut: "Sold out at Mana Pool",
-    noFigure: "No price from Mana Pool",
   },
 
   cell: {

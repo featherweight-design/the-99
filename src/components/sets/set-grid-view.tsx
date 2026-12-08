@@ -57,6 +57,8 @@ import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { UNDER_HEADER } from "../ui/under-header";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
+import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { storeCopy } from "../../lib/copy/store";
 
 export type SetGridViewProps = {
   code: string;
@@ -135,6 +137,9 @@ export function SetGridView(props: SetGridViewProps) {
     if (local !== null) setLocal(null);
   }
   const [sheetOpen, setSheetOpen] = useState(false);
+  // A refused Copy the list raises the page toast (error placement W4): nothing is left on screen to hold the line.
+  const [copyToast, setCopyToast] = useState<SocialToastState | null>(null);
+  const copyToastSeq = useRef(0);
   // Sort moves rows without moving the completion count, so the visible result region's
   // own text never changes when the reader picks a new order — nothing announced it
   // (round 5 finding). d9's ruling (round 6): no timer on a live region and no swap of
@@ -440,6 +445,8 @@ export function SetGridView(props: SetGridViewProps) {
     ? []
     : manapoolCartUrls(missingShown.map((c) => ({ name: c.name, quantity: 1 })));
   const buyHref = carts[0]?.href ?? null;
+  // Store choice sets addendum, V3: a store with no cart takes the same list by paste.
+  const pasteLines = store.cart ? [] : missingShown.map((c) => ({ name: c.name, quantity: 1 }));
 
   // Canonical WUBRG order, not click order. `serialiseFilters` writes the URL in WUBRG and
   // the pips draw in WUBRG, so a list kept in click order left the collapsed chip speaking
@@ -995,6 +1002,8 @@ export function SetGridView(props: SetGridViewProps) {
             carts={carts}
             scope={complete ? "extras" : "base"}
             staleAsOf={staleAsOf}
+            pasteLines={pasteLines}
+            onCopyFailed={() => setCopyToast({ id: ++copyToastSeq.current, text: storeCopy.copyFailed })}
           />
           ) : null}
         </div>
@@ -1712,6 +1721,7 @@ export function SetGridView(props: SetGridViewProps) {
           ) : null}
         </>
       )}
+      <SocialToast toast={copyToast} onDone={() => setCopyToast(null)} />
     </div>
   );
 }
