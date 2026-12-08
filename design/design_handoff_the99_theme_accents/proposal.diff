@@ -1,0 +1,96 @@
+diff --git a/src/components/commanders/rack/colour-control.tsx b/src/components/commanders/rack/colour-control.tsx
+index 45ca65e7..aacabcb0 100644
+--- a/src/components/commanders/rack/colour-control.tsx
++++ b/src/components/commanders/rack/colour-control.tsx
+@@ -207,7 +207,7 @@ export function ColourControl({
+                     ].join(" ")
+                   : selected
+                     ? wide
+-                      ? "bg-[color:var(--elevated)] border-[color:var(--border-strong)] text-[color:var(--fg)]"
++                      ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"
+                       : "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"
+                     : wide
+                       ? "bg-transparent border-transparent text-[color:var(--fg-muted)]"
+diff --git a/src/components/shell/nav.tsx b/src/components/shell/nav.tsx
+index 49679e30..74b72687 100644
+--- a/src/components/shell/nav.tsx
++++ b/src/components/shell/nav.tsx
+@@ -846,7 +846,7 @@ export function NavRail({
+               // lands, not fade out over it (audit correction 4).
+               className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${RAIL_TOUCH_SLOT} ${
+                 active
+-                  ? "bg-elevated text-[color:var(--fg)]"
++                  ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)]"
+                   : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover has-[[data-pending]]:bg-elevated-hover has-[[data-pending]]:text-[color:var(--fg)]"
+               }`}
+             >
+@@ -908,15 +908,14 @@ export function TabBar({
+         name={undefined}
+         href={href}
+         active={active}
+-        // The active fill is a surface, not a coloured label: locked ruling
+-        // 13 reserves colour for status. One `color` on the slot serves both
+-        // the icon (currentColor) and the label.
++        // The active slot is the shipped "chosen" look (theme accents A1): a 16% accent wash and the
++        // accent ink. One `color` on the slot serves both the icon (currentColor) and the label.
+         pip="tab"
+         moment={momentOnSlot(friendsMoment, href)}
+         badge={slotBadge(shown, href)}
+         className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] ${
+           active
+-            ? "bg-[color:var(--surface-inset)] text-[color:var(--fg)]"
++            ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)]"
+             : "bg-transparent text-[color:var(--fg-faint)] has-[[data-pending]]:text-[color:var(--fg)]"
+         }`}
+       >
+diff --git a/src/components/ui/segmented-switch.tsx b/src/components/ui/segmented-switch.tsx
+index b3391ae7..a145166e 100644
+--- a/src/components/ui/segmented-switch.tsx
++++ b/src/components/ui/segmented-switch.tsx
+@@ -153,7 +153,7 @@ export function SegmentedSwitch<T extends string>({
+             onClick={() => pick(s.value)}
+             {...s.data}
+             style={own ? ({ "--seg-ink": own } as CSSProperties) : undefined}
+-            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color:var(--elevated)]" : rest}`}
++            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest}`}
+           >
+             {s.label}
+             {s.count !== undefined && s.count !== null ? <>{" "}{s.count}</> : null}
+diff --git a/src/components/ui/view-toggle.tsx b/src/components/ui/view-toggle.tsx
+index 6b33271e..711fe840 100644
+--- a/src/components/ui/view-toggle.tsx
++++ b/src/components/ui/view-toggle.tsx
+@@ -62,7 +62,7 @@ export function ViewToggle<T extends string>({
+         // `aria-pressed` stays false either way — this is paint only, and the
+         // real value still resolves to one segment within the same render.
+         const activeClasses =
+-          "font-semibold text-[color:var(--fg)] bg-[color:var(--elevated)] [box-shadow:inset_0_0_0_1px_var(--border-strong)] transition-colors";
++          "font-semibold text-[color:var(--fg)] bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)] transition-colors";
+         const inactiveClasses = "bg-transparent text-[color:var(--fg-faint)] md:hover:text-[color:var(--fg-body)] transition-colors";
+         // Tailwind's scanner reads the raw source text for class-like tokens — it cannot see a
+         // `variant:` prefix assembled at runtime (`prefixEach`), so the unresolved paint below is
+@@ -74,10 +74,10 @@ export function ViewToggle<T extends string>({
+               ? activeClasses
+               : inactiveClasses
+             : i === 0
+-              ? "font-semibold text-[color:var(--fg)] bg-[color:var(--elevated)] [box-shadow:inset_0_0_0_1px_var(--border-strong)] " +
++              ? "font-semibold text-[color:var(--fg)] bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)] " +
+                 "md:font-normal md:text-[color:var(--fg-faint)] md:bg-transparent md:[box-shadow:none] md:hover:text-[color:var(--fg-body)] transition-colors"
+               : "font-normal bg-transparent text-[color:var(--fg-faint)] " +
+-                "md:font-semibold md:text-[color:var(--fg)] md:bg-[color:var(--elevated)] md:[box-shadow:inset_0_0_0_1px_var(--border-strong)] transition-colors";
++                "md:font-semibold md:text-[color:var(--fg)] md:bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] md:[box-shadow:inset_0_0_0_1px_var(--accent)] transition-colors";
+         return (
+           <button
+             key={option.value}
+@@ -93,9 +93,8 @@ export function ViewToggle<T extends string>({
+                 : compact
+                   ? "w-[44px] h-[44px]"
+                   : "w-[32px] h-[32px]",
+-              // Selected is bone on `--elevated` with a ring, never accent: the
+-              // builder's control bar spends accent on nothing, and the two
+-              // surfaces draw the same control.
++              // Selected takes the shipped "chosen" look (theme accents A1): 16% accent wash, 1px accent
++              // ring, `--fg` glyph, as the quick chips and the phone match segments draw it.
+               paintClasses,
+             ].join(" ")}
+           >
