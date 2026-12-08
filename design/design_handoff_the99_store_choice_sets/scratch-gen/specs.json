@@ -1,0 +1,242 @@
+[
+ {
+  "id": "mp-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "manapool"
+  }
+ },
+ {
+  "id": "mp-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "manapool"
+  }
+ },
+ {
+  "id": "mp-open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "manapool"
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ },
+ {
+  "id": "tcg-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "tcgplayer"
+  }
+ },
+ {
+  "id": "tcg-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "tcgplayer"
+  }
+ },
+ {
+  "id": "tcg-open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "tcgplayer"
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ },
+ {
+  "id": "ck-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "cardkingdom"
+  }
+ },
+ {
+  "id": "ck-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "cardkingdom"
+  }
+ },
+ {
+  "id": "ck-open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "cardkingdom"
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ },
+ {
+  "id": "mp-send-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "manapool"
+  },
+  "press": "[data-set-cost] a[target=_blank]"
+ },
+ {
+  "id": "mp-send-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "manapool"
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ],
+  "press": "[data-set-cost] a[target=_blank]"
+ },
+ {
+  "id": "tcg-copied-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "tcgplayer"
+  },
+  "click": [
+   "[data-copy-list]"
+  ]
+ },
+ {
+  "id": "tcg-copied-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "tcgplayer"
+  },
+  "click": [
+   "[data-set-cost-toggle]",
+   "[data-copy-list]"
+  ]
+ },
+ {
+  "id": "ck-copied-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "cardkingdom"
+  },
+  "click": [
+   "[data-copy-list]"
+  ]
+ },
+ {
+  "id": "ck-copied-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "cardkingdom"
+  },
+  "click": [
+   "[data-set-cost-toggle]",
+   "[data-copy-list]"
+  ]
+ },
+ {
+  "id": "ck-copyfail-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "cardkingdom",
+   "toast": "Couldn\u2019t copy the list. Try again."
+  }
+ },
+ {
+  "id": "ck-copyfail-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "cardkingdom",
+   "toast": "Couldn\u2019t copy the list. Try again."
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ },
+ {
+  "id": "ck-door-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "cardkingdom"
+  },
+  "press": "[data-store-door]"
+ },
+ {
+  "id": "ck-door-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "store": "cardkingdom"
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ],
+  "press": "[data-store-door]"
+ },
+ {
+  "id": "ck-mixed-1300",
+  "w": 1300,
+  "h": 1250,
+  "fix": {
+   "store": "cardkingdom",
+   "nosale": [
+    1,
+    6,
+    13
+   ]
+  }
+ },
+ {
+  "id": "ck-mixed-390",
+  "w": 390,
+  "h": 1500,
+  "fix": {
+   "store": "cardkingdom",
+   "nosale": [
+    1,
+    6,
+    13
+   ]
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ },
+ {
+  "id": "tcg-none-1300",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "store": "tcgplayer",
+   "none": true
+  }
+ },
+ {
+  "id": "tcg-none-390",
+  "w": 390,
+  "h": 1500,
+  "fix": {
+   "store": "tcgplayer",
+   "none": true
+  },
+  "click": [
+   "[data-set-cost-toggle]"
+  ]
+ }
+]
