@@ -1,0 +1,39 @@
+{
+  "feature": "Theme accents: place and choice wear the accent",
+  "note": "Photographed once per theme (THEME=<key>, six passes). The nav slot, the Cards/Sets/Wishlist switch, the grid/list view toggle and the Commanders Any/Exactly pair draw the 16% accent wash and ring; the tab bar label stays --fg.",
+  "rows": [
+    {
+      "id": "collection-rest",
+      "label": "/collection: current nav slot, chosen tab, chosen view",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        }
+      ]
+    },
+    {
+      "id": "decks-rest",
+      "label": "/decks: current nav slot, chosen switch, chosen view",
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": "main, [role=main], h1",
+          "settle": 3000
+        }
+      ]
+    },
+    {
+      "id": "commanders-rest",
+      "label": "/commanders: current nav slot",
+      "steps": [
+        {
+          "goto": "/commanders",
+          "wait": "main, [role=main], h1",
+          "settle": 3000
+        }
+      ]
+    }
+  ]
+}

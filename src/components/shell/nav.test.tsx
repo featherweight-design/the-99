@@ -115,6 +115,17 @@ describe("NavRail", () => {
     );
     expect(screen.getByRole("link", { name: "Collection" })).not.toHaveAttribute("aria-current");
   });
+
+  // Theme accents A2/A5: the current slot wears the accent wash and ink; its label stays --fg.
+  it("draws the current touch-rail slot as the accent wash with an --fg label", () => {
+    pathname = "/decks";
+    render(<NavRail locked={false} theme="amonkhet" />);
+    const cls = screen.getByRole("link", { name: "Decks" }).className;
+    expect(cls).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    expect(cls).toContain("text-[color:var(--accent-text)]");
+    expect(cls).toContain("[&_[data-rail-label]]:text-[color:var(--fg)]");
+    expect(screen.getByRole("link", { name: "Collection" }).className).not.toContain("--accent");
+  });
 });
 
 // Desktop nav labels (R2 for the input split, R1 as the touch rail, V1 for short touch screens).
@@ -195,6 +206,19 @@ describe("TabBar", () => {
     pathname = "/decks";
     const { container } = render(<TabBar locked={false} />);
     expect(container.innerHTML).not.toMatch(/touch(-short)?:/);
+  });
+
+  // Theme accents A2/A5: wash and accent ink on the slot (the icon takes currentColor), --fg on the label.
+  it("draws the current slot as the accent wash with an --fg label", () => {
+    pathname = "/decks";
+    render(<TabBar locked={false} />);
+    const decks = screen.getByRole("link", { name: "Decks" });
+    expect(decks.className).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    expect(decks.className).toContain("text-[color:var(--accent-text)]");
+    expect(within(decks).getByText("Decks").className).toContain("text-[color:var(--fg)]");
+    const other = screen.getByRole("link", { name: "Collection" });
+    expect(other.className).not.toContain("--accent");
+    expect(within(other).getByText("Collection").className).not.toContain("text-[color:var(--fg)]");
   });
 
   it("keeps its visible labels, the way the touch rail draws them", () => {
