@@ -340,7 +340,7 @@ function AddMode({
   }
 
   /** A card onto the list: its printings read, then the printing step (or the one printing taken). */
-  async function addCard(card: InitialAddCard) {
+  async function addCard(card: InitialAddCard, picked = true) {
     // A search pick is a new line of its own: an open fix closes rather than coming back once the pick is done.
     setFixing(null);
     setRemoved(null);
@@ -358,8 +358,9 @@ function AddMode({
       setNotice({ text: copy.printingsFailed, kind: "error" });
       return;
     }
-    // A card put on the list by name, the search add (a scanned one is `card_scan_added`).
-    captureEngagement("card_manual_added", {});
+    // A card the reader picked from the search results (a scanned one is `card_scan_added`; the opener's seeded card is
+    // not a pick).
+    if (picked) captureEngagement("card_manual_added", {});
     const id = crypto.randomUUID();
     setQuery("");
     setResults([]);
@@ -381,7 +382,7 @@ function AddMode({
   useEffect(() => {
     if (seeded.current || !initialCard) return;
     seeded.current = true;
-    void addCard(initialCard);
+    void addCard(initialCard, false);
     // On open only: the card is the opener's, not a value the sheet follows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
