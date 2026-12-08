@@ -42,15 +42,16 @@ describe.each([
     expect(reveals(container).every((x) => x === null)).toBe(true);
   });
 
-  it("keeps a pending card's own dimming beside its place in the reveal", () => {
+  it("draws a pending card waiting, never dimmed, beside its place in the reveal", () => {
     const { container, rerender } = render(draw(cards(20)));
     rerender(draw(cards(40), "o25", 20));
     const tile = buttons(container)[25];
-    expect(tile.style.opacity).toBe("0.55");
+    expect(tile).toHaveAttribute("aria-busy", "true");
+    expect(tile.style.opacity).toBe("");
     expect(tile.style.getPropertyValue("--reveal-n")).toBe("5");
-    // And one that is already on screen keeps only its dimming.
+    // And one that is already on screen keeps only its waiting state.
     rerender(draw(cards(40), "o3", 20));
-    expect(buttons(container)[3].style.opacity).toBe("0.55");
+    expect(buttons(container)[3]).toHaveAttribute("aria-busy", "true");
     expect(buttons(container)[3].style.getPropertyValue("--reveal-n")).toBe("");
   });
 });

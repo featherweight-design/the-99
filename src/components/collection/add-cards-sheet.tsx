@@ -684,7 +684,9 @@ function AddMode({
               placeholder={copy.searchPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              disabled={searchDisabled}
+              disabled={searchDisabled && !saving}
+              readOnly={saving}
+              {...held(saving)}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onClear={() => setQuery("")}
