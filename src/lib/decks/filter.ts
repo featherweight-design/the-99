@@ -19,11 +19,12 @@
 //      filter the app already ships behaves, and neither surface offers a
 //      control that could say otherwise.
 
+import { identityMatches, readPips } from "../colour-pips";
 import { deckIdentity } from "./format";
 import { parseDeckSort, serializeDeckSort, type DeckSort } from "./sort";
 import { TO_BUY_STATUS, type StatusPill } from "./status";
 
-export type ColourCode = "W" | "U" | "B" | "R" | "G";
+export type ColourCode = "W" | "U" | "B" | "R" | "G" | "C";
 export type PlayedWindow = "thisMonth" | "never";
 /**
  * A committed deck whose draft has moved since its version.
@@ -51,7 +52,7 @@ export const STATUS_ORDER: readonly StatusPill[] = [
     every other one here and a second member needs no new shape. */
 export const STATE_ORDER: readonly DeckState[] = ["pending"];
 
-/** WUBRG. The pips render in this order and nothing else. */
+/** WUBRG. The pips render in this order and nothing else (PR 4 draws Colorless after them). */
 export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G"];
 
 const PLAYED_WINDOWS: readonly PlayedWindow[] = ["thisMonth", "never"];
@@ -134,7 +135,7 @@ export function filterDecks<T extends FilterableDeck>(
     // per deck on the common unfiltered render would be work for no result.
     if (f.colours.length) {
       const identity = deckIdentity(d.commanderColorIdentity, d.partnerColorIdentity);
-      if (!f.colours.every((c) => identity.includes(c))) return false;
+      if (!identityMatches(identity, f.colours, false)) return false;
     }
     if (f.played === "never" && d.lastPlayedAt) return false;
     if (f.played === "thisMonth" && (!d.lastPlayedAt || !inCurrentMonth(d.lastPlayedAt, now))) {
@@ -192,7 +193,7 @@ export function filtersFromParams(params: URLSearchParams): {
     filters: {
       statuses: readList(params, "status", STATUS_ORDER),
       states: readList(params, "state", STATE_ORDER),
-      colours: readList(params, "colour", COLOUR_ORDER),
+      colours: readPips((params.get("colour") ?? "").split(",")) as ColourCode[],
       played: PLAYED_WINDOWS.find((w) => w === played) ?? null,
       search: params.get("q")?.trim() ?? "",
     },

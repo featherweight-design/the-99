@@ -125,3 +125,22 @@ describe("filter, order, group", () => {
     expect(parsePreconParams(new URLSearchParams("view=grid")).view).toBeNull();
   });
 });
+
+describe("Colorless in the precon list", () => {
+  const colourless = source("COL", { cards: [card("col-cmd", { isCommander: true, colorIdentity: [] }), card("sol-ring")] });
+  const unflagged = source("NOCMD", { cards: [card("sol-ring"), card("arcane-signet")] });
+  const green = source("GRN", { cards: [card("grn-cmd", { isCommander: true, colorIdentity: ["G"] }), card("sol-ring")] });
+  const rows = summarisePrecons([colourless, unflagged, green], new Set(), []);
+
+  it("keeps a precon whose commanders are colorless, never one with no flagged commander or a coloured one", () => {
+    expect(filterPrecons(rows, "", ["C"]).map((r) => r.name)).toEqual(["COL"]);
+  });
+
+  it("round-trips colour=C", () => {
+    expect(parsePreconParams(new URLSearchParams("colour=C")).colours).toEqual(["C"]);
+  });
+
+  it("drops C when colours ride with it (R2)", () => {
+    expect(parsePreconParams(new URLSearchParams("colour=C,G")).colours).toEqual(["G"]);
+  });
+});

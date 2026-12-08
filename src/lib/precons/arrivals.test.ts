@@ -310,3 +310,13 @@ describe("filterAnnounced", () => {
     expect(m.early).toMatchObject({ posted: 1, promised: 1, toCome: 0 });
   });
 });
+
+describe("filterAnnounced under Colorless", () => {
+  it("keeps only colorless commanders, and no coloured one", () => {
+    const trc = set({ code: "trc", name: "Star Trek Commander" });
+    const data = commander({ oracleId: "data", name: "Data", colorIdentity: [], collectorNumber: "1" });
+    const kirk = commander({ oracleId: "kirk", name: "James T. Kirk", colorIdentity: ["R", "W"], collectorNumber: "2" });
+    const out = filterAnnounced([trc], { trc: [data, kirk] }, { q: "", colours: ["C"] });
+    expect(out[0].commanders.map((c) => c.oracleId)).toEqual(["data"]);
+  });
+});

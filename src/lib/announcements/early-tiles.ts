@@ -7,6 +7,7 @@
  * already stands for, how many promised lists are still to come, and the filter. The database half is
  * `early-tiles-read.ts`.
  */
+import { identityMatches, isColorless } from "../colour-pips";
 import { fold, type PreconCommander } from "../precons/list";
 
 /** One posted list as the set block draws it: the precon tile's figures, read from the early page's own assembly. */
@@ -122,6 +123,7 @@ export function filterEarly(
 ): EarlyTile[] {
   const needle = fold(q.trim());
   return lists.filter((l) =>
-    colours.every((x) => l.identity.includes(x))
+    // Colorless needs a known identity: an empty one may be a commander the catalog has not got (R3).
+    (!isColorless(colours) || l.identityKnown) && identityMatches(l.identity, colours, false)
     && (needle === "" || setMatches || fold(l.name).includes(needle) || l.commanders.some((c) => fold(c.name).includes(needle))));
 }

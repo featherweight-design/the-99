@@ -80,3 +80,17 @@ describe("earlyPosted", () => {
     expect(earlySeenKeys({ trc: { lists: [], promised: 5, releasedLists: 3 } })).toEqual([]);
   });
 });
+
+describe("filterEarly under Colorless (R3)", () => {
+  const known = tile(0, "Known", "Kozilek", []);
+  const unknown = { ...tile(1, "Unknown", "Not yet in catalog", []), identityKnown: false };
+  const green = tile(2, "Green", "Ezuri", ["G"]);
+
+  it("keeps a known empty identity and never an unknown one", () => {
+    expect(filterEarly([known, unknown, green], { q: "", colours: ["C"] }, false).map((l) => l.name)).toEqual(["Known"]);
+  });
+
+  it("an unknown identity still matches no filter at all", () => {
+    expect(filterEarly([unknown], { q: "", colours: [] }, false)).toHaveLength(1);
+  });
+});

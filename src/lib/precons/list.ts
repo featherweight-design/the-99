@@ -7,6 +7,7 @@
  * printing. The figure counts the precon's DISTINCT non-basic cards, its commanders included
  * (design G4); basics are left out and every figure says so.
  */
+import { identityMatches, isColorless, readPips } from "../colour-pips";
 import { sharedCount, sharedWith } from "./shared";
 
 export type PreconCardFact = {
@@ -153,7 +154,9 @@ export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toL
 export function filterPrecons(rows: readonly PreconRow[], q: string, colours: readonly string[]): PreconRow[] {
   const needle = fold(q.trim());
   return rows.filter((r) => {
-    if (colours.some((c) => !r.identity.includes(c))) return false;
+    // A precon with no flagged commander has an empty derived identity that is unknown, not colorless.
+    if (isColorless(colours) && r.commanders.length === 0) return false;
+    if (!identityMatches(r.identity, colours, false)) return false;
     if (needle === "") return true;
     const hay = [r.name, r.twinName ?? "", r.setCode, ...r.commanders.map((c) => c.name)];
     return hay.some((h) => fold(h).includes(needle));
@@ -182,7 +185,6 @@ export function groupByYear(rows: readonly PreconRow[]): { year: string; rows: P
   return out;
 }
 
-const PIPS = ["W", "U", "B", "R", "G"];
 
 /** The list's two views (R4 §2). Tiles is the default, so only `rows` is ever written to the URL. */
 export type PreconView = "tiles" | "rows";
@@ -198,7 +200,7 @@ export function parsePreconParams(params: URLSearchParams): {
   const view = params.get("view");
   return {
     q: params.get("q") ?? "",
-    colours: PIPS.filter((c) => on.includes(c)),
+    colours: readPips(on),
     // `sort=newest` is never written by the list's own mirror (Newest is the default), but a link that must
     // land on the year heads and the Announced group names it (the arrivals banner): explicit, it beats the
     // order this browser saved.

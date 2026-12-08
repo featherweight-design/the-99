@@ -2,6 +2,7 @@
 // reader sees and the count the buy button quotes are the same computation in the same place.
 
 import type { Cell } from "./completion";
+import { isColorless, readPips } from "../colour-pips";
 import { filterByColors, type JoinMode } from "../commanders/filter";
 import type { SortDirection } from "../collection/browse";
 
@@ -133,7 +134,7 @@ export function applyFilters(cells: Cell[], f: SetGridFilters): Cell[] {
 /** Defaults serialise as absences, so a bare URL is the unfiltered page. */
 export function serialiseFilters(f: SetGridFilters): URLSearchParams {
   const params = new URLSearchParams();
-  const colors = WUBRG.filter((c) => f.colors.includes(c));
+  const colors = readPips(f.colors);
   if (colors.length > 0) params.set("c", colors.join(","));
   const rarities = RARITIES.filter((r) => f.rarities.includes(r));
   if (rarities.length > 0) params.set("r", rarities.join(","));
@@ -142,7 +143,7 @@ export function serialiseFilters(f: SetGridFilters): URLSearchParams {
   // Only beside a lit pip. Exactly with nothing lit is a mode the reader cannot see (the
   // control greys its selector) that still decides which pips are offered, so the page never
   // holds it: the last pip off returns to Any, and a URL naming it alone is read as Any.
-  if (f.match === "exactly" && colors.length > 0) params.set("m", "exact");
+  if (f.match === "exactly" && colors.length > 0 && !isColorless(colors)) params.set("m", "exact");
   // `own`, never `m` again. `m=1` was missing-only until H10 needed `m` for the colour
   // modifier; it is still READ as missing below, so an old link keeps working, and never
   // written, so it retires as links are rewritten.
@@ -171,7 +172,7 @@ export function parseFilters(params: URLSearchParams): SetGridFilters {
   const list = (key: string) => (params.get(key) ?? "").split(",").filter(Boolean);
   const colors = list("c").map((v) => v.toUpperCase());
   const rarities = list("r").map((v) => v.toLowerCase());
-  const lit = WUBRG.filter((c) => colors.includes(c));
+  const lit = readPips(colors);
   const own = params.get("own");
   const sortRaw = params.get("sort");
   const sort: SetSort = SET_SORTS.find((s) => s === sortRaw) ?? "number";
@@ -179,7 +180,7 @@ export function parseFilters(params: URLSearchParams): SetGridFilters {
   return {
     colors: lit,
     // Exactly only beside a recognized colour: `?m=exact`, or `?m=exact&c=Z`, is Any.
-    match: params.get("m") === "exact" && lit.length > 0 ? "exactly" : "contains",
+    match: params.get("m") === "exact" && lit.length > 0 && !isColorless(lit) ? "exactly" : "contains",
     // Multi-select since H13, so the whole list is kept, in canonical order. A single value
     // — every link written while the control was single-select — is a list of one.
     rarities: RARITIES.filter((r) => rarities.includes(r)),

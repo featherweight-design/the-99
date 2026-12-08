@@ -286,3 +286,24 @@ describe("the status facet", () => {
     expect(got.map((d) => d.id)).toEqual(["new", "draft"]);
   });
 });
+
+describe("Colorless in the Decks filter", () => {
+  const plain = deck({ id: "plain", commanderColorIdentity: [] });
+  const white = deck({ id: "white", commanderColorIdentity: ["W"] });
+
+  it("keeps only an empty-identity deck under C", () => {
+    const kept = filterDecks([plain, white], { ...EMPTY_FILTERS, colours: ["C"] }, NOW);
+    expect(kept.map((d) => d.id)).toEqual(["plain"]);
+  });
+
+  it("round-trips colour=C through the URL", () => {
+    const { filters } = filtersFromParams(new URLSearchParams("colour=C"));
+    expect(filters.colours).toEqual(["C"]);
+    expect(filtersToParams(filters, DEFAULT_DECK_SORT).get("colour")).toBe("C");
+  });
+
+  it("drops C when colours ride with it (R2)", () => {
+    const { filters } = filtersFromParams(new URLSearchParams("colour=C,W"));
+    expect(filters.colours).toEqual(["W"]);
+  });
+});

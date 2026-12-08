@@ -7,6 +7,7 @@
  * for the first time (`PreconArrival`). A baseline stamp (`arrivedAt` null) is never one: it was already there
  * when stamping began.
  */
+import { identityMatches } from "../colour-pips";
 import { allListsPosted, earlyPosted, filterEarly, listedCommanderIds, listsToCome, type EarlySet, type EarlyTile } from "../announcements/early-tiles";
 import { nameKey } from "../announcements/match-names";
 import { deckSlots, filterSlots, type DeckSlot } from "../announcements/named-decks";
@@ -190,7 +191,7 @@ export function filterAnnounced(
     const all = commandersByCode[set.code] ?? [];
     const setMatches = needle !== "" && [set.name, set.code].some((h) => fold(h).includes(needle));
     const commanders = all.filter((c) =>
-      colours.every((x) => c.colorIdentity.includes(x)) && (needle === "" || setMatches || fold(c.name).includes(needle)));
+      identityMatches(c.colorIdentity, colours, false) && (needle === "" || setMatches || fold(c.name).includes(needle)));
     const posted = earlyByCode[set.code];
     const lists = posted ? filterEarly(posted.lists, { q, colours }, setMatches) : [];
     // A list that matches keeps its set, as a matching commander does.
