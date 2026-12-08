@@ -1538,6 +1538,7 @@ describe("DecklistRow with I got it", () => {
     renderRow(<GotItProvider deckId="d1"><DecklistRow deckId="d1" card={priced(300)} shoppingFigure={24} inShopping newestAsOf={asOf} /></GotItProvider>);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: tagName })));
     const add = await screen.findByRole("button", { name: gotItCopy.confirm.add(1) });
+    await act(async () => fireEvent.click(add));
     // Esc closes the confirm; the write is still out.
     await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
     expect(screen.queryByRole("dialog", { name: gotItCopy.confirm.title })).toBeNull();
