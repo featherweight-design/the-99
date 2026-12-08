@@ -46,7 +46,7 @@ export const storeCopy = {
   copyList: "Copy the list",
   /** The swapped label and the role=status announcement. */
   copied: "Copied",
-  copyFailed: "Couldn’t copy. Try again.",
+  copyFailed: "Couldn’t copy the list. Try again.",
   copyAria: (cardCount: number) => `Copy the list, ${cardCount} ${cardCount === 1 ? "card" : "cards"}`,
   /** An ExternalLink, so it draws the link-out icon and the new-tab suffix. */
   openPaste: (s: StoreInfo) => `Open ${s.paste?.name ?? s.name}`,

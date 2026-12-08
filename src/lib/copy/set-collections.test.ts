@@ -55,8 +55,8 @@ describe("setPageCopy.cost", () => {
   });
 
   it("labels the one selector with its own count", () => {
-    expect(setPageCopy.cost.send(1)).toBe("Send 1 to Mana Pool");
-    expect(setPageCopy.cost.send(193)).toBe("Send 193 to Mana Pool");
+    expect(setPageCopy.cost.send("Mana Pool", 1)).toBe("Send 1 to Mana Pool");
+    expect(setPageCopy.cost.send("Card Kingdom", 193)).toBe("Send 193 to Card Kingdom");
   });
 
   it("re-scopes to the extras rather than naming a different verb", () => {
@@ -163,8 +163,8 @@ describe("set-collections copy — counts of one", () => {
   });
 
   it("sends one missing card, not one missing cards", () => {
-    expect(setPageCopy.cost.sendAria(1, "$2.00")).toContain("1 missing card,");
-    expect(setPageCopy.cost.sendAria(2, "$4.00")).toContain("2 missing cards,");
+    expect(setPageCopy.cost.sendAria("Mana Pool", 1, "$2.00")).toContain("1 missing card,");
+    expect(setPageCopy.cost.sendAria("Mana Pool", 2, "$4.00")).toContain("2 missing cards,");
   });
 
   // Reachable the moment a collection holds one card, which is every collection's first

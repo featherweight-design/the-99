@@ -21,10 +21,22 @@ const PRESS =
   "transition-[color,text-decoration-color,text-decoration-thickness] " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]";
 
-export function StorePasteRow({ store, lines }: { store: StoreInfo; lines: readonly { name: string; quantity: number }[] }) {
+export function StorePasteRow({
+  store,
+  lines,
+  onFailed,
+}: {
+  store: StoreInfo;
+  lines: readonly { name: string; quantity: number }[];
+  /** A refused copy, for a page that raises its toast (error placement W4). The status line stays for screen readers. */
+  onFailed?: () => void;
+}) {
   const [status, setStatus] = useState("");
   const { copied, copy } = useCopyText(
-    (ok) => setStatus(ok ? storeCopy.copied : storeCopy.copyFailed),
+    (ok) => {
+      setStatus(ok ? storeCopy.copied : storeCopy.copyFailed);
+      if (!ok) onFailed?.();
+    },
     () => setStatus(""),
   );
   if (!store.paste || lines.length === 0) return null;

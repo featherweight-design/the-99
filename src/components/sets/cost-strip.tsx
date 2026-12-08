@@ -16,6 +16,10 @@ import { setPageCopy } from "../../lib/copy/set-collections";
 import type { CostToComplete } from "../../lib/sets/cost";
 import { Chevron } from "../ui/chevron";
 import { useStoreInfo } from "../stores/store-provider";
+import { storeCopy } from "../../lib/copy/store";
+import { CopyLines } from "../copy-lines";
+import { StoreDoor } from "../stores/store-door";
+import { StorePasteRow } from "../stores/store-paste-row";
 
 // Left-aligned on the phone (H15), where it wraps onto its own line and a right-pinned button
 // sat apart from everything it acts on; right from `md`.
@@ -30,6 +34,8 @@ export function CostStrip({
   carts = [],
   scope = "base",
   staleAsOf = null,
+  pasteLines = [],
+  onCopyFailed,
 }: {
   cost: CostToComplete;
   /**
@@ -46,6 +52,10 @@ export function CostStrip({
   scope?: "base" | "extras";
   /** Set only when the feed itself trails. Staleness is a page fact, not a cell fact. */
   staleAsOf?: string | null;
+  /** A store with no cart (store choice sets addendum, V3): the shown missing cards as `1 Name` lines for Copy the list. */
+  pasteLines?: readonly { name: string; quantity: number }[];
+  /** The page raises its toast when Copy the list is refused (W4). */
+  onCopyFailed?: () => void;
 }) {
   // R3 finding 6, move 3. The phone form is ONE 44px row that expands in place; the
   // desktop form is the card below, unchanged and always open.
@@ -61,7 +71,8 @@ export function CostStrip({
   const store = useStoreInfo();
   const history = store.id === "manapool";
   const absent = history ? cost.absentCount : 0;
-  const noFigure = history ? cost.inconclusiveCount : cost.absentCount + cost.inconclusiveCount;
+  // V4: with nothing priced, the store line already says "no prices from {store} for these", so no count repeats it.
+  const noFigure = cost.pricedCount === 0 ? 0 : history ? cost.inconclusiveCount : cost.absentCount + cost.inconclusiveCount;
   // Three cases, and only the middle one is "no price". Nothing missing is a real zero.
   // Missing cards that cannot be costed is unavailable pricing, and $0.00 there would read
   // as a set that costs nothing to finish.
@@ -98,6 +109,7 @@ export function CostStrip({
         aria-label={expanded
           ? setPageCopy.cost.collapseAria
           : setPageCopy.cost.expandAria(
+              store.name,
               `${total} ${(scope === "extras"
                 ? setPageCopy.cost.collapsedTailExtras
                 : setPageCopy.cost.collapsedTail)(cost.pricedCount, cost.missingCount)}`,
@@ -150,6 +162,17 @@ export function CostStrip({
               : setPageCopy.cost.line(cost.pricedCount, cost.missingCount)}
           </span>
         </span>
+        {/* Store choice sets addendum, V1: the store named once, in the Shopping strip's own words and door. */}
+        <span data-set-cost-store="" className="font-mono text-[10px]" style={{ color: "var(--fg-locked)" }}>
+          <CopyLines
+            lines={[
+              cost.pricedCount > 0 ? storeCopy.provenance(store) : storeCopy.provenanceUnpriced(store),
+              ...(cost.pricedCount > 0 && store.figure === "market" ? [storeCopy.marketNote] : []),
+            ]}
+            sep=" · "
+          />
+          <StoreDoor />
+        </span>
         {absent > 0 ? (
           <span className="font-mono text-[10px]" style={{ color: "var(--fg-locked)" }}>
             {setPageCopy.cost.unpriced(absent)}
@@ -182,7 +205,7 @@ export function CostStrip({
             href={cart.href}
             target="_blank"
             rel="noreferrer noopener"
-            aria-label={setPageCopy.cost.cartAria(index + 1, carts.length, cart.cardCount)}
+            aria-label={setPageCopy.cost.cartAria(store.name, index + 1, carts.length, cart.cardCount)}
             className={`${SEND_CLASS} ${index === 0 ? "md:ml-auto" : ""}`}
           >
             {setPageCopy.cost.cart(index + 1, carts.length)}
@@ -193,13 +216,20 @@ export function CostStrip({
         href={href}
         target="_blank"
         rel="noreferrer noopener"
-        aria-label={setPageCopy.cost.sendAria(sending, total)}
+        aria-label={setPageCopy.cost.sendAria(store.name, sending, total)}
         className={`${SEND_CLASS} md:ml-auto`}
       >
-        {setPageCopy.cost.send(sending)}
+        {setPageCopy.cost.send(store.name, sending)}
       </a>
       ) : null}
       </div>
+      {/* V3: no cart at this store. The Shopping strip's foot: the line, then Copy the list and the store's paste page. */}
+      {!store.cart && pasteLines.length > 0 ? (
+        <div data-no-cart="" className="flex flex-col gap-[2px] px-[12px] pb-[6px] pt-[8px] [border-top:1px_solid_var(--border)]">
+          <p className="m-0 text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{storeCopy.noCart(store)}</p>
+          <StorePasteRow store={store} lines={pasteLines} onFailed={onCopyFailed} />
+        </div>
+      ) : null}
       </div>
       </div>
     </div>

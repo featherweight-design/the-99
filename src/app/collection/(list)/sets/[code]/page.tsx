@@ -11,6 +11,7 @@ import Link from "next/link";
 import { requireUserId } from "../../../../../lib/auth";
 import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
+import { storePreferenceEnabled } from "../../../../../lib/stores/flag";
 import { StoreProvider } from "../../../../../components/stores/store-provider";
 import { cacheForUser } from "../../../../../lib/cache/user-lists";
 import { loadSetGrid } from "../../../../../lib/sets/read";
@@ -49,7 +50,8 @@ export default async function SetGridPage({
   //
   // The reader's store (store preference) prices the grid and keys the entry, so a store change can never serve
   // another store's figures from a warm cache. Mana Pool while the switch is off for them or the read fails.
-  const store = await readerStoreForPage(userId, await requestFlags(userId));
+  const env = await requestFlags(userId);
+  const store = await readerStoreForPage(userId, env);
   const grid = await cacheForUser(userId, ["set-grid-3", code.toLowerCase(), store], () =>
     loadSetGrid(userId, code, store));
 
@@ -91,7 +93,7 @@ export default async function SetGridPage({
           which printing is owned. `SetGridClient` turns that signal into the recheck the
           delta strip needs, including when the reader closes the modal before the write
           returns. */}
-      <StoreProvider store={store}>
+      <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
       <SetGridClient
         code={grid.set.code}
         name={grid.set.name}
