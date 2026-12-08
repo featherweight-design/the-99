@@ -78,7 +78,7 @@ describe("ColourPips", () => {
     expect(screen.getAllByRole("switch")[0].style.width).toBe("44px");
   });
 
-  it("presses the desktop's 22px pip as 28px, a ring that meets the next pip's across the gap (WCAG 2.5.8)", () => {
+  it("presses the desktop's 22px pip as 28px, a 3px inset, 4px clear of the next hit across the 10px gap (WCAG 2.5.8)", () => {
     const { rerender } = render(<ColourPips value={[]} onToggle={() => {}} form="wide" />);
     expect(screen.getAllByRole("switch").every((p) => p.className.includes("after:-inset-[3px]") && p.className.includes("relative"))).toBe(true);
     rerender(<ColourPips value={[]} onToggle={() => {}} form="sheet" />);
