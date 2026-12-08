@@ -76,7 +76,7 @@ export type EngagementEvents = {
   // Question: do players use the scanner? Started, then a card landed on the list, vs. the search add below.
   card_scan_started: Record<never, never>;
   card_scan_added: { mode: (typeof CARD_SCAN_MODE)[number] };
-  // Question: how many add by search instead of the scanner? Distinct from `deck_card_added` (decks only).
+  // Question: how many sessions add by search instead of the scanner (adoption, once per session, not volume)? Distinct from `deck_card_added` (decks only).
   card_manual_added: Record<never, never>;
   // Question: do players search or filter their collection at all, and with which control first?
   collection_filter_used: { control: (typeof COLLECTION_FILTER_CONTROL)[number] };
@@ -137,7 +137,7 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   csv_preview_shown: 2,
   csv_abandoned: 1,
   card_scan_started: 1,
-  // Both modes are told apart in a session, so two.
+  // Adoption, not volume: the first two scanned cards of a session, so a reader who tries both modes shows up in both.
   card_scan_added: 2,
   card_manual_added: 1,
   // "First used in a session": the first control only.

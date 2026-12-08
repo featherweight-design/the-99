@@ -887,13 +887,15 @@ export function ReplaceFlow({
           // A press that lands while the write is in flight is ignored, as the disabled
           // controls say: the confirm would still land and still open its receipt.
           if (pending) return;
-          captureEngagement("csv_abandoned", {});
           setConfirming(false);
-          // With the choice, a review's Cancel steps back to it; without, to the upload step.
+          // With the choice, a review's Cancel steps back to it (not an abandon); without, to the upload step.
           if (choosing) {
             setChange(null);
             setReviewing(false);
-          } else setPreview(null);
+          } else {
+            captureEngagement("csv_abandoned", {});
+            setPreview(null);
+          }
         }}
         onContinue={pressConfirm}
         pending={pending && !confirming}
