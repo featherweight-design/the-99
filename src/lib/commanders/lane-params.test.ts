@@ -301,3 +301,21 @@ describe("themes (t, tm)", () => {
     expect(laneQuery(live, defaultParams("discover"), "discover")).toBe("?utm=x");
   });
 });
+
+describe("Colorless in the lane URL", () => {
+  it("round-trips c=c as the lowercase colorless pip", () => {
+    const p = parseLaneParams(new URLSearchParams("c=c"), "owned");
+    expect(p.colors).toEqual(["c"]);
+    expect(new URLSearchParams(serializeLaneParams(p, "owned")).get("c")).toBe("c");
+  });
+
+  it("lets the colours win when one rides with it", () => {
+    expect(parseLaneParams(new URLSearchParams("c=c,w"), "owned").colors).toEqual(["w"]);
+  });
+
+  it("counts Colorless as one active control, with no Exactly beside it", () => {
+    const p = parseLaneParams(new URLSearchParams("c=c&m=exact"), "owned");
+    expect(activeControlCount(p, "owned")).toBe(1);
+    expect(new URLSearchParams(serializeLaneParams(p, "owned")).get("m")).toBeNull();
+  });
+});

@@ -16,3 +16,15 @@ describe("parseColors", () => {
     expect(parseColors("")).toEqual([]);
   });
 });
+
+describe("parseColors: Colorless (colorless-pip R2)", () => {
+  it("reads C alone as Colorless, either case", () => {
+    expect(parseColors("C")).toEqual(["C"]);
+    expect(parseColors("c")).toEqual(["C"]);
+  });
+
+  it("drops Colorless when a colour rides with it: the colours win", () => {
+    expect(parseColors("WC")).toEqual(["W"]);
+    expect(parseColors("cbg")).toEqual(["B", "G"]);
+  });
+});

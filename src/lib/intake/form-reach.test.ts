@@ -61,3 +61,22 @@ describe("formReachCaption: board A's caption, from 3 up", () => {
       .toBe("5 · cEDH. From your cards in these colors, a deck would be bracket 3. What reaching 5 takes depends on the commander: the new deck shows it once you pick one.");
   });
 });
+
+describe("formReach: Colorless keeps only colorless cards, under either mode", () => {
+  const d = data([card("rift", { gameChanger: true, identity: ["U"] }), card("rock", { gameChanger: true, identity: [] })]);
+  it("reads the colorless card alone", () => {
+    for (const match of ["contains", "exactly"] as const) {
+      expect(formReach({ match, target: 3, colors: ["c"], data: data([card("rift", { gameChanger: true, identity: ["U"] })]) }).kind).toBe("short");
+      expect(formReach({ match, target: 3, colors: ["c"], data: d }).kind).toBe("collection");
+    }
+  });
+});
+
+describe("formReachCaption: Colorless names its own where", () => {
+  it("says colorless, never 'these colors'", () => {
+    const d = data([card("rock", { gameChanger: true, identity: [] })]);
+    const text = formReachCaption({ bracket: 3, colors: ["c"], match: "contains", data: d })?.text ?? "";
+    expect(text).toContain("colorless");
+    expect(text).not.toContain("these colors");
+  });
+});

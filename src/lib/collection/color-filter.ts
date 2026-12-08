@@ -9,13 +9,16 @@ import { filterCards, type BrowseListCard, type BrowseFilters } from "./browse";
 
 export const WUBRG = ["W", "U", "B", "R", "G"] as const;
 
-/** Colorless is deliberately absent: the pip row has never offered it either. */
+/** The five hues, then Colorless: the sixth pip, the empty identity. */
+export const PIPS = [...WUBRG, "C"] as const;
+
 export const COLOR_NAMES: Record<string, string> = {
   W: "White",
   U: "Blue",
   B: "Black",
   R: "Red",
   G: "Green",
+  C: "Colorless",
 };
 
 /** One option row in the Color panel. `code` is the single WUBRG letter. */
@@ -46,6 +49,7 @@ export function buildColorOptions(cards: BrowseListCard[], filters: BrowseFilter
     quick: filters.quick,
   });
 
+  // PR 4 draws the Colorless row by iterating PIPS; until then the panel stays five rows.
   return WUBRG.map((code) => {
     let count = 0;
     for (const c of surviving) {
