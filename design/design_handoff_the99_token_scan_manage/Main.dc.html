@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The calls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Scan and manage tokens (R2)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Brief 8.12, Hugh 12-08. R2: no Tokens tab (Hugh 5:42 PM MT); tokens sit in Cards as ManaBox keeps them. Drawn with the app's own components from the proposal on main 5c2ac11: phone 390 and desktop 1300.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The answer</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Tokens live in Cards, among your cards, the way ManaBox keeps them.</b> No tab of their own. A token is an ordinary tile or row with a <b>TOKEN</b> tag (the deck's token glyph and the word, in the mono kicker) where a card shows its rarity. A <b>Tokens</b> chip in the shipped Quick strip, last after Foil, shows them on their own; with no tokens it is not drawn, as every Quick chip. A token's count changes the way a card's does: open it, <i>Edit copies</i>, the shipped sheet with − / + and <i>Remove from collection</i>, then the shipped toast with Undo. Scanning is the shipped card scanner, which now reads tokens and tags them; Save puts them in Cards. The deck's hand mark reads the same count: none is <i>I have one</i>, one is <i>✓ I have one</i>, two or more is <i>✓ I have 3 ›</i>, a link to Cards with the Tokens chip on.</p>
+</section><div style="display:flex;gap:32px;align-items:flex-start"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where: inside Cards (R2, Hugh 12-08: no Tokens tab).</b> ManaBox, Moxfield and Archidekt all keep tokens in the one collection list. The tab strip is unchanged: Cards · Sets · Proxies · History · Wishlist.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A token stays out of every card figure.</b> The head's <i>2,790 cards · 1,984 unique</i>, the collection's value and every Sets figure count cards alone. The list's own line counts what it shows (<i>Showing 4 of 18</i>). Decks claim cards, never tokens, so <i>In no deck</i> and the Availability menu leave tokens out (14, not 18).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The tile and the row.</b> The tile's sub-line draws the tag (compact, 14px, to fit the line) and the set where a card has <i>set · rarity</i>; the name keeps ×N. The row draws the tag after the name, type line as Scryfall writes it (<i>Token Creature — Goblin</i>), ×N and set as any row. A to Z among the cards by name.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Empty, few, many are the Tokens chip.</b> No tokens: no chip (the Quick rule: a chip with nothing is not drawn). Few: <i>Tokens 4</i>, pressed it lists the four. Many: <i>Tokens 17</i>, the grid at any count, no fold. URL <code>?quick=token</code>, as the other chips.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Card details for a token</b> (shipped <code>loadTokenDetail</code>) gains the receipt every owned card has: <i>IN YOUR COLLECTION ×3</i> with <i>Edit copies</i>. Nothing else on the token's details changes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Edit copies is the shipped sheet.</b> The line carries the TOKEN tag and no Foil chip (as the scan line, T7). − / + / <i>Remove from collection</i> / Save as shipped. <i>Add another printing</i> stays: a token's printings are already held per printing (Q2).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A scanned token reads as a token.</b> <code>TokenTag</code>: drawn above the name in the scanner's answer, under each Not sure pick, above the name on the Add cards line and at the end of a search result. Token lines draw no Foil chip.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Hit, ambiguous, not found are the shipped scanner panels</b> (Scan board, unchanged from R1).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The deck's hand mark reads the same count.</b> 0: <i>I have one</i>. 1, any source: <i>✓ I have one</i>, whose press unmarks. 2 or more: <i>✓ I have 3 ›</i>, a link to <code>/collection?quick=token</code>, never an unmark. The upload-only fact <i>in your collection</i> retires.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Undo.</b> Edit copies' toast: <i>Saved. Treasure ×4.</i> + Undo; <i>Treasure removed · 3 copies</i> + Undo. The deck's mark keeps #3610's <i>Elemental token marked as yours.</i> + Undo.</p>
+</div>
+</section><div style="width:760px;flex:none;display:flex;flex-direction:column;gap:32px"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Presses and errors</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Save on a raise is Instant (shipped).</b> The sheet closes, details reopen at ×4 at the press, the write goes behind, the toast with Undo follows.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A token's lower and remove go Instant too (new).</b> A card's lower waits on <i>Checking decks…</i> because the server may answer <code>wouldShort</code>; no deck claims a token, so nothing can ask. Remove closes the sheet onto the list, the row leaves on the list's re-read, the toast names it with Undo. <code>edit-copies-sheet</code> / <code>-host</code>: <code>removed</code> on the optimistic result. Press-registry row: <i>Edit copies Save (token)</i>, Instant.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Refused: rolled back, said once.</b> The count goes back on the re-read and the shipped toast says <i>We couldn’t confirm that saved…</i> (W4: the sheet is gone, nothing holds a line). Same for a refused removal: the row comes back.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Save in the Add cards sheet stays Waits</b> (shipped). Scanned tokens ride the same save and History entry.</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The tag inside the Tokens chip view.</b> Every tile there is a token, so the tag repeats. Drawn: kept, one look everywhere. Drop it while the chip is on?</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Printings.</b> A token is held per printing (<code>token_printing_holdings</code>); Edit copies keeps <i>Add another printing</i> and the set chip. Drawn: yes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Export.</b> Should Export include tokens (ManaBox's CSV does)? Proposed: yes, after the cards.</p>
+</div>
+</section></div></div><div style="display:flex;gap:32px;align-items:flex-start"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Gaps for engineering</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The list payload has no tokens.</b> <code>loadCollectionList</code> reads cards alone; it gains the reader's tokens as <code>BrowseListCard</code>s with <code>kind: "token"</code> (set, quantity, art). <code>quickMask</code> stays cards'; the chip reads <code>kind</code>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every card figure filters <code>kind</code>.</b> Head stats, value, Sets, Set ▾ counts, colour and type filters and the CSV export read cards; tokens join none of them (export: Q3).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One count, several sources.</b> <code>token_ownership</code> is one row with one source; a hand-edited upload count needs per-source quantities summed, so Replace removes only what the upload wrote.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Edit copies for a token.</b> <code>loadEditSheet</code> / <code>editCollection</code> read and write <code>token_printing_holdings</code> + <code>token_ownership</code> for a token oracle id; the History entry and Undo take tokens back.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The scan index has no tokens.</b> <code>scan-plan.ts</code> takes game layouts only; token printings need rows and the match answers <code>kind: "token"</code>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Receipt copy.</b> Add cards' saved receipt counts cards only; with tokens: <i>3 cards and 2 tokens added</i>.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Fixture art.</b> Scryfall's image host is blocked here: only Treasure, Goblin, Elemental and Thopter carry real art. Others draw the colour ground; real art fills them in the build.</p>
+</div>
+</section><section style="width:760px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Copy (new, for /copy-review)</h2>
+<table style="border-collapse:collapse"><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">quickFilterCopy.chips.token</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Tokens</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">tokensCopy.collection.tag</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Token</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">row.haveMany(n)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">✓ I have 3</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">row.haveManyAria(name, n)</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">You have 3 Treasure tokens. See them in your collection.</td></tr><tr><td style="padding:6px 14px 6px 0;font:500 12px 'IBM Plex Mono',monospace;color:#959AAD;vertical-align:top;white-space:nowrap">(shipped) copies.saved / remove.toast</td><td style="padding:6px 0;font-size:13.5px;color:#E6E8F0">Saved. Treasure ×4. · Treasure removed · 3 copies</td></tr></table>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
