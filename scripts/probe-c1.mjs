@@ -64,10 +64,10 @@ try {
     await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(2_500);
     if (vp.wide) {
-      const door = page.locator('a[href="/collection/replace"]:visible', { hasText: "Update collection" }).first();
+      const door = page.locator('a[href="/collection/replace"]:visible', { hasText: /^Update( collection)?$/ }).first();
       check(await door.count() > 0, `${vp.label}: the head draws a door to /collection/replace`);
       if (await door.count()) {
-        check((await door.innerText()).trim() === "Update collection", `${vp.label}: the door is named "Update collection"`);
+        check((await door.innerText()).trim() === "Update", `${vp.label}: the door is named "Update" (the head drops "collection" for room, collection export R5)`);
         const box = await door.boundingBox();
         check(box.x >= 0 && box.x + box.width <= vp.width && box.height >= 30, `${vp.label}: the door sits inside the viewport at a usable size (${JSON.stringify(box)})`);
         if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-collection-${vp.label}.png` });

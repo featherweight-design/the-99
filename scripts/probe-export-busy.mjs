@@ -6,7 +6,7 @@
 // dialog while it waits aborts the request and draws nothing. The door is the head's Export at 1300 and the Cards toolbar's
 // ⋯ then Export collection at 390.
 //
-// READ-ONLY: signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; clears the About gate in user_prefs, as the other probes do)
+// Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; its only write is the About gate in user_prefs, as the other probes do)
 // and presses; the export route only reads. The account needs a collection. Local dev only (PROBE_BASE must be localhost).
 //
 //   PROBE_BASE=http://localhost:3187 pnpm probe:export-busy [--expect-fail]

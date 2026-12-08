@@ -459,6 +459,10 @@ describe("CollectionPlaceHead \u00b7 Export (collection export)", () => {
     expect(exportButton).toHaveAccessibleName(collectionExportCopy.headExportAria);
     expect(exportButton.getAttribute("aria-haspopup")).toBe("dialog");
     expect(exportButton.getAttribute("disabled")).toBeNull();
+    const update = screen.getByText(collectionExportCopy.headUpdate);
+    const add = screen.getByTestId("collection-add");
+    expect(update.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(exportButton.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(exportButton);
     const dialog = await screen.findByTestId("collection-export-dialog");
     expect(dialog).toHaveTextContent(collectionExportCopy.line(OWNED.totalCards, 3));
