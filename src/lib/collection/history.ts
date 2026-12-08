@@ -7,6 +7,7 @@ import { cartDecksOf, type CartDecks } from "./deck-line";
 import { collectionItemKey, type CollectionItemIdentity } from "./key";
 import { HISTORY_RETENTION_DAYS } from "./write";
 import { readSyncSummary, type SyncEntrySummary } from "./sync";
+import type { HandRow } from "../tokens/hand";
 import { standingIds } from "../precons/added";
 
 /**
@@ -272,8 +273,18 @@ async function withDeckLines(
   return { entries, living };
 }
 
+/** One token an entry changed, named at read time (`token_rows` carries ids only): its hand-layer count before and after. */
+export type HistoryTokenRow = {
+  tokenOracleId: string;
+  name: string;
+  before: number | null;
+  after: number | null;
+};
+
 export type HistoryEntry = HistoryListEntry & {
   rows: HistoryRow[];
+  /** The tokens the entry changed, one line each (a token's total row; its printings' counts are not lines). */
+  tokens: HistoryTokenRow[];
   /**
    * A Sync's kept, decided and token figures, from its upload's `preview_payload.syncSummary`
    * (G9: they are not ledger rows). The opened entry leads with them; null for any other kind.
@@ -300,6 +311,7 @@ type ListRow = {
   first_oracle_id: string | null;
   placed_oracle_ids: string[] | null;
   rows?: HistoryRow[];
+  token_rows?: HandRow[] | null;
   sync_summary?: unknown;
 };
 
@@ -320,7 +332,9 @@ export const listColumns = sql`
   -- A finish or set correction is two rows and one line: the row its copies left is not counted.
   (
     case when h.rows is null then null
-    else (select count(*) from jsonb_array_elements(h.rows) e where e ->> 'movedOut' is null)::int end
+    else (select count(*) from jsonb_array_elements(h.rows) e where e ->> 'movedOut' is null)::int
+      -- A token the entry changed is a row of its own: its total and its printings' counts are one line.
+      + (select count(distinct tr ->> 'tokenOracleId') from jsonb_array_elements(h.token_rows) tr)::int end
   ) as row_count,
   h.reverts_id, h.reverted_by,
   (
@@ -337,6 +351,10 @@ export const listColumns = sql`
         - coalesce((e -> 'before' ->> 'quantity')::int, (e -> 'moved' ->> 'quantity')::int, 0), 0
     ) end), 0)::bigint
     from jsonb_array_elements(h.rows) e
+  ) + (
+    -- A token's total rows only (a printing's count is a part of it): the hand layer's before and after, null as 0.
+    select coalesce(sum(greatest(coalesce((tr ->> 'after')::int, 0) - coalesce((tr ->> 'before')::int, 0), 0)), 0)::bigint
+    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null
   ) as copies_up,
   (
     select coalesce(sum(case when e ->> 'movedOut' is not null then 0 else greatest(
@@ -344,6 +362,9 @@ export const listColumns = sql`
         - coalesce((e -> 'after' ->> 'quantity')::int, 0), 0
     ) end), 0)::bigint
     from jsonb_array_elements(h.rows) e
+  ) + (
+    select coalesce(sum(greatest(coalesce((tr ->> 'before')::int, 0) - coalesce((tr ->> 'after')::int, 0), 0)), 0)::bigint
+    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null
   ) as copies_down,
   -- Set when the entry is exactly one finish or set correction (its two marked rows and nothing else).
   (
@@ -420,7 +441,11 @@ export const listColumns = sql`
     select coalesce(bool_and(coalesce(r.v -> 'wentTo' ->> 'soft', '') = 'true'), false)
     from jsonb_array_elements(h.rows) as r(v) where r.v -> 'wentTo' is not null
   ) as went_soft,
-  h.rows -> 0 ->> 'name' as first_name,
+  -- A token-only entry has no card rows: its title is the first token's name, read from the token table by its own key.
+  coalesce(
+    h.rows -> 0 ->> 'name',
+    (select tk.name from tokens tk where tk.oracle_id = (h.token_rows -> 0 ->> 'tokenOracleId')::uuid)
+  ) as first_name,
   h.rows -> 0 ->> 'oracleId' as first_oracle_id,
   -- Move a copy: the distinct cards of a multi-row entry that kept a HELD placement, one more than the cap so the list can say it was cut.
   case when jsonb_array_length(h.rows) > 1 then (
@@ -499,7 +524,7 @@ export async function listHistory(
 /** One entry with every row it changed, or null when it is not the player's or has aged out. */
 export async function getHistoryEntry(userId: string, id: string): Promise<HistoryEntry | null> {
   const rows = await db.execute<ListRow>(sql`
-    select ${listColumns}, h.rows, ${syncSummaryColumn}
+    select ${listColumns}, h.rows, h.token_rows, ${syncSummaryColumn}
     from collection_history h
     where ${inWindow(userId)} and h.id = ${id}
   `);
@@ -510,9 +535,27 @@ export async function getHistoryEntry(userId: string, id: string): Promise<Histo
   return {
     ...entry,
     rows: r.rows ?? [],
+    tokens: await readTokenRows(r.token_rows ?? []),
     sync: r.kind === "upload_sync" ? readSyncSummary(r.sync_summary) : null,
     rowDecks: Object.fromEntries(rowIds.filter((id) => living.has(id)).map((id) => [id, living.get(id)!])),
   };
+}
+
+/**
+ * Names for the tokens an entry changed, one row per token (its total row; a printing's row is part of the same
+ * line). The ids come from the player's own entry, and the read is keyed by id alone: catalog facts only.
+ */
+async function readTokenRows(rows: readonly HandRow[]): Promise<HistoryTokenRow[]> {
+  const totals = rows.filter((t) => t.tokenPrintingId === null);
+  if (totals.length === 0) return [];
+  const { rows: named } = await db.execute<{ id: string; name: string }>(sql`
+    select tk.oracle_id as id, tk.name from tokens tk
+    where tk.oracle_id = any(${sql.param(totals.map((t) => t.tokenOracleId))}::uuid[])`);
+  const byId = new Map(named.map((n) => [n.id, n.name]));
+  return totals.flatMap((t) => {
+    const name = byId.get(t.tokenOracleId);
+    return name === undefined ? [] : [{ tokenOracleId: t.tokenOracleId, name, before: t.before, after: t.after }];
+  });
 }
 
 /**

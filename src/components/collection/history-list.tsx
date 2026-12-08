@@ -12,8 +12,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { loadCollectionHistory, loadCollectionHistoryEntry, loadHistoryLiveFor } from "../../app/collection/history-actions";
 import { HISTORY_LIVE_MAX, cardsWithChoice, nowHolderNames, type HistoryLive } from "../../lib/collection/history-live-view";
 import { moveCopyCopy } from "../../lib/copy/move-copy";
+import { TokenTag } from "../cards/token-tag";
 import { ChangeCopyDoor } from "../cards/change-copy-door";
-import type { HistoryEntry, HistoryListEntry } from "../../lib/collection/history";
+import type { HistoryEntry, HistoryListEntry, HistoryTokenRow } from "../../lib/collection/history";
 import { historyKindOf, type HistoryKind } from "../../lib/collection/history-kind";
 import {
   GROUP_FIRST, GROUP_STEP, SHORT_ENTRY_ROWS, dayLabel, entryTitle, fullStamp, groupByDay, groupRows, displayRows, hasRecent, movedSet, msToLocalMidnight, rowDelta,
@@ -111,6 +112,22 @@ function RowLine({ row, rowDecks, live, onWritten }: {
       </div>
       <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--fg-muted)" }}>
         {d === 0 ? (row.moved ? (movedSet(row) ? c.rowSetChanged : c.rowFinishChanged) : c.rowDetails) : c.rowDelta(d)}
+      </span>
+    </li>
+  );
+}
+
+/** A token an entry changed: the card row's name and figure, the tag after the name. Its figure is the hand layer's change (`token_rows`). */
+function TokenLine({ token }: { token: HistoryTokenRow }) {
+  const d = (token.after ?? 0) - (token.before ?? 0);
+  return (
+    <li data-history-token="" className="flex min-h-[40px] items-center gap-[10px] border-b border-b-[color:var(--border)] py-[6px] last:border-b-0">
+      <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+        <span className="truncate text-[13.5px] text-[color:var(--fg)]">{token.name}</span>
+        <TokenTag />
+      </div>
+      <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--fg-muted)" }}>
+        {d === 0 ? c.rowDetails : c.rowDelta(d)}
       </span>
     </li>
   );
@@ -475,7 +492,10 @@ export function HistoryEntryItem({
                   {c.syncNote(detail.sync.kept, detail.sync.decided, detail.sync.tokens)}
                 </p>
               ) : null}
-              <EntryRows revert={e.kind === "revert"} picked={tab} onPick={setTab} rows={detail.rows} rowDecks={detail.rows.length > 1 || !e.wentTo ? detail.rowDecks : null} live={live} onWritten={onWritten} />
+              {detail.rows.length > 0 || detail.tokens.length === 0 ? (
+                <EntryRows revert={e.kind === "revert"} picked={tab} onPick={setTab} rows={detail.rows} rowDecks={detail.rows.length > 1 || !e.wentTo ? detail.rowDecks : null} live={live} onWritten={onWritten} />
+              ) : null}
+              {detail.tokens.length > 0 ? <ul className="m-0 list-none p-0">{detail.tokens.map((t) => <TokenLine key={t.tokenOracleId} token={t} />)}</ul> : null}
             </>
           ) : detail === "failed" ? (
             <p role="alert" className="m-0 text-[13px] text-[color:var(--fg-body)]">

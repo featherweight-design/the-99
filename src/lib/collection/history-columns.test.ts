@@ -55,3 +55,27 @@ describe("listColumns: the entry's time", () => {
     expect(new Date("2026-12-01T02:24:00.000000Z").toISOString()).toBe("2026-12-01T02:24:00.000Z");
   });
 });
+
+// A token an entry changed rides `token_rows`, not `rows`: a token-only entry has no card rows, so the counts, the
+// title and the revert control read the token rows too. Its name is a correlated subquery on `h`, aliased and
+// qualified on both sides (AGENTS.md), and its counts read the token rows' own alias, never the card rows'.
+describe("listColumns: the tokens an entry changed", () => {
+  const { sql } = new PgDialect().sqlToQuery(listColumns as SQL);
+
+  it("counts a token once, however many of its printings the entry changed", () => {
+    expect(sql).toContain("select count(distinct tr ->> 'tokenOracleId') from jsonb_array_elements(h.token_rows) tr");
+  });
+
+  it("adds a token's total row to the copies up and down, and leaves its printings' counts out", () => {
+    const totals = sql.match(/from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null/g) ?? [];
+    expect(totals).toHaveLength(2);
+    expect(sql).toContain("greatest(coalesce((tr ->> 'after')::int, 0) - coalesce((tr ->> 'before')::int, 0), 0)");
+    expect(sql).toContain("greatest(coalesce((tr ->> 'before')::int, 0) - coalesce((tr ->> 'after')::int, 0), 0)");
+  });
+
+  it("titles a token-only entry by the first token's name, read by that token's own key", () => {
+    expect(sql).toContain("select tk.name from tokens tk where tk.oracle_id = (h.token_rows -> 0 ->> 'tokenOracleId')::uuid");
+    expect(sql).toContain("h.rows -> 0 ->> 'name',");
+    expect(sql).toContain(") as first_name");
+  });
+});
