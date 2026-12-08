@@ -57,7 +57,7 @@ describe("buildColorOptions", () => {
     const counts = Object.fromEntries(
       buildColorOptions(cards, { ...noFilters, types: ["Creature"] }).map((o) => [o.code, o.count]),
     );
-    expect(counts).toEqual({ W: 0, U: 0, B: 0, R: 0, G: 1 });
+    expect(counts).toEqual({ W: 0, U: 0, B: 0, R: 0, G: 1, C: 0 });
   });
 
   it("ignores the free-text search, so counts hold still while typing", () => {

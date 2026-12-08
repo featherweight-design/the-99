@@ -233,7 +233,7 @@ describe("DecksView", () => {
     // Search, status, colour, last-played — then sort, past the hairline,
     // because sort is not a filter.
     expect(screen.getByLabelText(refreshCopy.filters.searchPlaceholder)).toBeInTheDocument();
-    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    expect(screen.getAllByRole("switch")).toHaveLength(6);
     expect(container.querySelector("[data-chassis-hairline]")).toBeTruthy();
   });
 
