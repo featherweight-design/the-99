@@ -156,10 +156,13 @@ export async function attachComboPartners(
 }
 
 async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[]> {
-  return (await import("../tokens/list-cards")).loadTokenListCards(userId, store).catch(() => {
+  // The import and the read both sit inside the guard: either failing leaves the cards and marks the list unstorable.
+  try {
+    return await (await import("../tokens/list-cards")).loadTokenListCards(userId, store);
+  } catch {
     recordSoftFailure();
     return [];
-  });
+  }
 }
 
 export const loadBrowseCards = cache(async function loadBrowseCards(

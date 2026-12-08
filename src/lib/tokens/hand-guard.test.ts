@@ -48,7 +48,8 @@ describe("a token write retires the /collection list (task 8.12, PR 4)", () => {
     const offenders = walk(join(ROOT, "src", "app"))
       .map((f) => f.slice(ROOT.length + 1))
       .filter((f) => {
-        const text = readFileSync(join(ROOT, f), "utf8");
+        // Comments stripped, so a mention in one never satisfies the call.
+        const text = readFileSync(join(ROOT, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
         return /\b(markOwnedOnDeck|unmarkOwned)\b/.test(text) && !/\binvalidateCollectionReaders\(/.test(text);
       });
     expect(offenders).toEqual([]);
