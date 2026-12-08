@@ -89,7 +89,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
     <div
       role="group"
       aria-label={legend ?? chassisCopy.colour.legend}
-      className={form === "wide" ? `flex items-center gap-[6px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : `flex items-center gap-[10px]${stepped ? " max-[389px]:gap-[8px]" : ""}`}
+      className={form === "wide" ? `flex items-center gap-[10px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : `flex items-center gap-[10px]${stepped ? " max-[389px]:gap-[8px]" : ""}`}
     >
       {PIP_ORDER.map((code) => {
         const lit = on.has(code);
@@ -132,7 +132,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
                   )
             }
             onClick={() => { if (!dead) onToggle(code); }}
-            // The ring is the entire lit treatment. No opacity separates lit
+            // The ring and its tick are the lit treatment. No opacity separates lit
             // from unlit: an unlit pip is the symbol at full strength, which is
             // what makes it legible on every ground in every theme. The one
             // opacity here says UNAVAILABLE, which is a different question.
@@ -143,16 +143,24 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               // below the 44px the phone form promises as a touch target.
               // No transition on the ring. READINESS 19 forbids motion on this
               // surface outright, and the selected state changes instantly.
-              "shrink-0 rounded-full border-0 p-0",
+              "relative shrink-0 rounded-full border-0 p-0",
+              // Focus draws outside the lit ring, so the two never sit on the same circle.
+              "focus-visible:outline-offset-[6px]",
               // `.42` is the system's disabled dimming, reasoned about on the
               // `aria-disabled` line above — the one opacity on this control,
               // and not the one decision 7 rules out.
               dead ? "cursor-default opacity-[0.42]" : "cursor-pointer",
-              lit ? "shadow-[0_0_0_2px_var(--accent)]" : "shadow-none",
-              // The wide form draws 22px, under WCAG 2.5.8's 24. A 3px ring past it makes the hit 28px, which
-              // exactly meets the next pip's ring across the 6px gap without overlapping it. On a coarse pointer
-              // the touch slots' 44px hit (TOUCH_HIT) sets its own box over this one.
-              form === "wide" ? "relative after:absolute after:-inset-[3px] after:rounded-full after:content-['']" : "",
+              // Lit: a 2px accent ring held 2px OFF the pip. Tight on the pip it sat on the symbol's own ground,
+              // where --accent measures 1.0-2.8:1 in every theme and Red under Low Sun all but vanished. Off the
+              // pip it sits on the page ground, 4.5-9.4:1 in all six themes. The gap is transparent (a
+              // pseudo-element, not a shadow), so it is right on any surface it lands on.
+              lit
+                ? "before:pointer-events-none before:absolute before:-inset-[4px] before:rounded-full before:border-2 before:border-solid before:border-[color:var(--accent)] before:content-['']"
+                : "",
+              // The wide form draws 22px, under WCAG 2.5.8's 24. A 3px inset makes the hit 28px. Across the 10px
+              // gap the neighbouring hits no longer meet, so the target stays 28px. On a coarse pointer the touch
+              // slots' 44px hit (TOUCH_HIT) sets its own box over this one.
+              form === "wide" ? "after:absolute after:-inset-[3px] after:rounded-full after:content-['']" : "",
               touchSlots ? `pointer-coarse:mx-[11px] ${TOUCH_HIT}` : "",
               stepped ? "size-[44px] max-[389px]:size-[40px]" : "",
             ].join(" ")}
@@ -167,7 +175,23 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               // longhands set only the image, so nothing here outranks a hover colour.
               ...PIP_BACKGROUND[code],
             }}
-          />
+          >
+            {/* The second cue: the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg tick) pinned on the
+                ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
+            {lit && (
+              <span
+                aria-hidden
+                className={[
+                  "pointer-events-none absolute flex items-center justify-center rounded-full bg-[color:var(--accent)] font-bold leading-none text-[color:var(--bg)]",
+                  form === "wide"
+                    ? "-right-[5px] -bottom-[5px] size-[11px] text-[8px]"
+                    : "-right-[4px] -bottom-[4px] size-[17px] text-[11px]",
+                ].join(" ")}
+              >
+                ✓
+              </span>
+            )}
+          </button>
         );
       })}
     </div>
