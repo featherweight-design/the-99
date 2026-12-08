@@ -427,7 +427,7 @@ describe("AccountMenu items", () => {
     // About is a link and carries no disabled state — leaving the menu for a
     // reference page cannot double-fire a sign-out, and a link that pretended
     // to be disabled would still navigate.
-    expect(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut })).toHaveAttribute("aria-busy", "true");
     // A second press cannot double-fire.
     fireEvent.click(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut }));
     expect(signOut).toHaveBeenCalledOnce();
@@ -457,7 +457,7 @@ describe("AccountMenu items", () => {
     fireEvent.click(trigger());
     fireEvent.click(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut }));
     await waitFor(() =>
-      expect(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut })).toBeEnabled(),
+      expect(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut })).not.toHaveAttribute("aria-busy"),
     );
   });
 

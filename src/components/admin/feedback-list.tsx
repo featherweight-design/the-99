@@ -17,6 +17,7 @@ import {
 } from "../../lib/admin/feedback-rule";
 import { feedbackAdminCopy as copy } from "../../lib/copy/admin";
 import { usePublishedHeight } from "./admin-head";
+import { waiting } from "../ui/pending-mark";
 
 // The Feedback tab (flyer trial, board 11; `Admin-Feedback.dc.html` F1 desktop, F2 phone). One component at both widths.
 // The shell scrolls the document, so the pill row and summary are pinned under the head at `--admin-head-h`, as on
@@ -198,6 +199,7 @@ export function FeedbackList({ filter, read, nowMs }: { filter: FeedbackFilter; 
   };
 
   const next = () => {
+    if (loading) return;
     setMoreFailed(false);
     startLoading(async () => {
       let res: Awaited<ReturnType<typeof loadMore>>;
@@ -274,9 +276,8 @@ export function FeedbackList({ filter, read, nowMs }: { filter: FeedbackFilter; 
           <button
             type="button"
             onClick={next}
-            disabled={loading}
-            aria-busy={loading || undefined}
-            className="inline-flex h-[44px] cursor-pointer items-center justify-center self-start rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[13.5px] font-medium text-[color:var(--fg)] disabled:opacity-60 md:h-[38px]"
+            {...waiting(loading)}
+            className="inline-flex h-[44px] cursor-pointer items-center justify-center self-start rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[13.5px] font-medium text-[color:var(--fg)] md:h-[38px]"
           >
             {copy.loadMore}
           </button>

@@ -163,7 +163,7 @@ export function GiftForm({ accounts, clerkDown }: { accounts: readonly PickAccou
             setDone(null);
           }}
           invalid={unitsBad}
-          disabled={inFlight}
+          pending={inFlight}
           edited={units.trim() !== ""}
         />
         {unitsBad && <p role="alert" className={ERROR}>{f.errors.units}</p>}

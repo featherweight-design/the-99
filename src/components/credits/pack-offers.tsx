@@ -11,6 +11,7 @@ import { buyPackAction, type CheckoutOutcome } from "../../app/credits/actions";
 import { creditsPageCopy, type PackOffer } from "../../lib/copy/credits-page";
 import { OfferArt } from "./offer-art";
 import { HomeSectionHead } from "../home/home-section-head";
+import { waiting } from "../ui/pending-mark";
 
 const c = creditsPageCopy;
 
@@ -85,10 +86,9 @@ function PackCard({ offer, onFailure }: { offer: PackOffer; onFailure: (reason: 
         <button
           type="button"
           onClick={() => void buy()}
-          disabled={busy}
-          aria-busy={busy || undefined}
+          {...waiting(busy)}
           aria-label={c.pack.buyAria(offer.units, offer.price)}
-          className="flex h-[44px] cursor-pointer items-center justify-center rounded-[8px] border-0 bg-[color:var(--accent)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] disabled:cursor-default disabled:opacity-70 md:h-[40px]"
+          className="flex h-[44px] cursor-pointer items-center justify-center rounded-[8px] border-0 bg-[color:var(--accent)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default md:h-[40px]"
         >
           {c.pack.buy}
         </button>

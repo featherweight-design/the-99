@@ -10,6 +10,7 @@ import type { FeedKind } from "../../lib/feed/kinds";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { Checkbox } from "../ui/checkbox";
 import { PrimaryButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 
 const c = feedCopy.home;
 
@@ -70,8 +71,11 @@ export function KindBoxes({ offer }: { offer: FeedKind[] }) {
               <label className="flex min-h-[44px] cursor-pointer items-start gap-[12px] py-[8px]">
                 <Checkbox
                   checked={on.includes(kind)}
-                  disabled={busy}
-                  onChange={(v) => setOn((prev) => (v ? [...prev.filter((x) => x !== kind), kind] : prev.filter((x) => x !== kind)))}
+                  busy={busy}
+                  onChange={(v) => {
+                    if (busy) return;
+                    setOn((prev) => (v ? [...prev.filter((x) => x !== kind), kind] : prev.filter((x) => x !== kind)));
+                  }}
                   className="mt-[1px]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
@@ -86,9 +90,9 @@ export function KindBoxes({ offer }: { offer: FeedKind[] }) {
       <div className="mt-[8px] flex gap-[8px]">
         <PrimaryButton
           onClick={save}
-          disabled={on.length === 0 || busy}
-          aria-busy={busy || undefined}
-          className="h-[44px] flex-1 whitespace-nowrap rounded-[10px] px-[16px] text-[14px] font-medium disabled:opacity-50 md:h-[32px] md:flex-none md:rounded-[8px] md:px-[14px] md:text-[12.5px]"
+          disabled={on.length === 0}
+          {...waiting(busy)}
+          className="h-[44px] flex-1 whitespace-nowrap rounded-[10px] px-[16px] text-[14px] font-medium md:h-[32px] md:flex-none md:rounded-[8px] md:px-[14px] md:text-[12.5px]"
         >
           {c.offer.save}
         </PrimaryButton>

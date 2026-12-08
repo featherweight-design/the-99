@@ -73,3 +73,21 @@ export function PendingLabel({
     </>
   );
 }
+
+/**
+ * The markup of a control that is waiting (pending pattern K1, K4): `aria-busy` + `aria-disabled`, never native
+ * `disabled`, so the control keeps its look at full opacity and keeps focus. The global `button[aria-busy]` rule in
+ * `globals.css` draws the busy edge. `aria-disabled` only announces the state, so the handler must also return early
+ * while `pending` (the click guard); a form submit button needs it in the form's `onSubmit` too.
+ */
+export function waiting(pending: boolean): { "aria-busy"?: true; "aria-disabled"?: true } {
+  return pending ? { "aria-busy": true, "aria-disabled": true } : {};
+}
+
+/**
+ * A control held by a press elsewhere on the same card, row or form (K1, K4): it keeps its rest look and takes no
+ * edge, `aria-disabled` and a click guard only.
+ */
+export function held(on: boolean): { "aria-disabled"?: true } {
+  return on ? { "aria-disabled": true } : {};
+}

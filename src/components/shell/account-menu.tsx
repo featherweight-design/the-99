@@ -41,6 +41,7 @@ import { CreditChip } from "./credit-chip";
 import { chipAction } from "../../app/credits/actions";
 import type { ChipState } from "../../lib/payments/chip-rule";
 import { clearSignOutPressed, noteSignOutPressed } from "../../lib/analytics/sign-out-evidence";
+import { waiting } from "../ui/pending-mark";
 
 const { signOut: signOutLabel, triggerLabel, settings: settingsLabel } = shellCopy.accountMenu;
 
@@ -139,7 +140,7 @@ function MenuItems({ kind, busy, onSignOut, onClose, onAbout, admin, onAdmin, on
   // the session and has no URL to offer. Account management lives in Settings
   // (account in Settings handoff, README call 2), so the menu has no row for it.
   const rowClass = (i: number) =>
-    `flex w-full items-center text-left text-[color:var(--fg)] transition-colors duration-[120ms] hover:bg-[color:var(--elevated)] focus-visible:bg-[color:var(--elevated)] disabled:opacity-60 ${
+    `flex w-full items-center text-left text-[color:var(--fg)] transition-colors duration-[120ms] hover:bg-[color:var(--elevated)] focus-visible:bg-[color:var(--elevated)] aria-disabled:cursor-default ${
       popover
         ? "gap-[11px] rounded-lg px-3 py-[11px] text-[14px]"
         : // Sheet rows are divided; the first row has no top rule.
@@ -198,10 +199,12 @@ function MenuItems({ kind, busy, onSignOut, onClose, onAbout, admin, onAdmin, on
           type="button"
           role="menuitem"
           tabIndex={active === links.length + i ? 0 : -1}
-          disabled={busy}
+          {...waiting(busy)}
           onFocus={() => setActive(links.length + i)}
           onKeyDown={onKeyDown}
-          onClick={item.onClick}
+          onClick={() => {
+            if (!busy) item.onClick();
+          }}
           className={rowClass(links.length + i)}
         >
           <ItemDiamond danger={item.danger} />

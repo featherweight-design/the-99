@@ -168,7 +168,7 @@ describe("the Buy press", () => {
     press();
     await waitFor(() => expect(m.buy).toHaveBeenCalledTimes(1));
     expect(capture).not.toHaveBeenCalledWith("checkout_started", expect.anything());
-    await waitFor(() => expect((screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }).getAttribute("aria-busy")).toBeNull());
     press();
     await waitFor(() => expect(capture).toHaveBeenCalledExactlyOnceWith("checkout_started", { kind: "pack" }));
     vi.unstubAllGlobals();
@@ -179,7 +179,7 @@ describe("the Buy press", () => {
     render(<CreditsView suggestedV2={false} model={model()} ret={null} />);
     press();
     await waitFor(() => expect(m.buy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }).getAttribute("aria-busy")).toBeNull());
     press();
     await waitFor(() => expect(m.buy).toHaveBeenCalledTimes(2));
     expect(m.buy.mock.calls[0][1]).not.toBe(m.buy.mock.calls[1][1]);
@@ -196,7 +196,7 @@ describe("the Buy press", () => {
     render(<CreditsView suggestedV2={false} model={model()} ret={null} />);
     press();
     expect((await screen.findByRole("alert")).textContent).toBe(text);
-    expect((screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }).getAttribute("aria-busy")).toBeNull();
   });
 
   it("gives the press back when the page is restored from the back/forward cache after a successful Buy", async () => {
@@ -205,11 +205,12 @@ describe("the Buy press", () => {
     render(<CreditsView suggestedV2={false} model={model()} ret={null} />);
     press();
     const buy = () => screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement;
-    await waitFor(() => expect(buy().disabled).toBe(true));
+    const waiting = () => buy().getAttribute("aria-busy") === "true";
+    await waitFor(() => expect(waiting()).toBe(true));
     act(() => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false })); });
-    expect(buy().disabled).toBe(true);
+    expect(waiting()).toBe(true);
     act(() => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); });
-    expect(buy().disabled).toBe(false);
+    expect(waiting()).toBe(false);
     vi.unstubAllGlobals();
   });
 

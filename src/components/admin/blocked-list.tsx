@@ -7,6 +7,7 @@ import { clearBlock } from "../../app/admin/payments/actions";
 import type { ClearBlockResult } from "../../lib/payments/clear-block";
 import { adminCopy } from "../../lib/copy/admin";
 import { PendingBar } from "./invites-section";
+import { held } from "../ui/pending-mark";
 
 // Buying paused (admin plan A3): each account a dispute paused, with Let them buy. The press opens the group editor's
 // pending bar (what it will do, the open disputes it leaves standing, Undo and the press), as Grant credits does.
@@ -15,7 +16,7 @@ const c = adminCopy.payments;
 export type BlockedRow = { userId: string; name: string; since: string; openDisputes: number };
 
 const LINE = "flex min-h-[44px] flex-wrap items-center justify-between gap-[10px] border-0 border-t border-solid border-[color:var(--border)] py-[8px] first:border-t-0";
-const TEXT_BUTTON = "inline-flex min-h-[44px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] disabled:opacity-60 md:min-h-[32px]";
+const TEXT_BUTTON = "inline-flex min-h-[44px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] aria-disabled:cursor-default md:min-h-[32px]";
 
 export function BlockedList({ rows, emptyClassName }: { rows: readonly BlockedRow[]; emptyClassName: string }) {
   const router = useRouter();
@@ -60,9 +61,10 @@ export function BlockedList({ rows, emptyClassName }: { rows: readonly BlockedRo
               <button
                 type="button"
                 className={TEXT_BUTTON}
-                disabled={inFlight}
+                {...held(inFlight)}
                 aria-expanded={open === r.userId}
                 onClick={() => {
+                  if (inFlight) return;
                   setOpen(r.userId);
                   setFailure(null);
                   setSaid(null);

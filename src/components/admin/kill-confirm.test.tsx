@@ -40,8 +40,8 @@ describe("KillConfirm", () => {
   it("holds both buttons while the write is in flight, and draws a failure inside the dialog", () => {
     render(<KillConfirm label={"Fixture push flag"} who={WHO} pending failure={<p role="alert">Fixture failure</p>} onConfirm={vi.fn()} onCancel={vi.fn()} />);
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: adminCopy.killConfirm.confirm })).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: adminCopy.killConfirm.confirm })).toHaveAttribute("aria-busy", "true");
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveAttribute("aria-disabled", "true");
     expect(within(dialog).getByRole("alert").textContent).toBe("Fixture failure");
   });
 });

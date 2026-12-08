@@ -62,7 +62,8 @@ describe("GroupDelete", () => {
   it("holds the press dimmed and inert, with the reason, when the group has members or a live code", () => {
     const { rerender } = render(<GroupDelete id={T} name="testers" members={2} codes={[]} overrides={[]} remove={remove} />);
     expect(press()).toHaveAttribute("aria-disabled", "true");
-    expect(press().className).toContain("aria-disabled:opacity-45");
+    expect(press().className).toContain("aria-disabled:text-[color:var(--fg-muted)]");
+    expect(press().className).not.toContain("opacity");
     expect(screen.getByText("It still has 2 members. Unselect them above and save, then delete it.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: adminCopy.groups.delete.codesLink })).toBeNull();
     fireEvent.click(press());
@@ -86,7 +87,7 @@ describe("GroupDelete", () => {
     expect(remove).toHaveBeenCalledWith(T);
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: adminCopy.groups.delete.confirm })).toBeDisabled();
+    expect(screen.getByRole("button", { name: adminCopy.groups.delete.confirm })).toHaveAttribute("aria-busy", "true");
   });
 
   it("leaves for Groups when the group was already deleted elsewhere", async () => {
