@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T22:10:00Z"
+ },
+ "title": "Unavailable button and checkbox look",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 2080,
+   "title": "Unavailable look"
+  },
+  "Frames.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 2000,
+   "h": 4450,
+   "title": "Frames"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Frames.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

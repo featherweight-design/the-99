@@ -1,16 +1,34 @@
 # Pending and unavailable controls (the pending pattern)
 
-Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no control is drawn below full opacity to say it is waiting.** A waiting control draws the busy edge. An unavailable button goes to a dashed outline and muted ink. Narrowed the same day (`design/design_handoff_the99_undim_chassis_tracker/`): an unavailable filter value (colour pip, filter option, sheet chip) and an unavailable life tracker control keep their dim, the convention a reader already knows for "nothing here"; a dashed edge there would also read as the app's "add here" mark (the Who's playing guest row). This doc is the rule engineering audits the app against. Error placement (`error-placement.md`) says where a refusal shows; the press classes (`press-registry.md`) say which presses wait at all.
+Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no control is drawn below full opacity to say it is waiting.** A waiting control draws the busy edge. Settled the same day for unavailable (`design/design_handoff_the99_undim_chassis_tracker/`, then `design/design_handoff_the99_unavailable_look/`): **an unavailable control dims.** A dim is the convention a reader already knows for "off"; the dashed outline that K5 first drew is retired, because a dashed edge is the app's "add here" mark (the Who's playing guest row) and Hugh found it less clear on filters. So waiting and unavailable still never share a look: one keeps full ink and moves, the other fades and holds still. This doc is the rule engineering audits the app against. Error placement (`error-placement.md`) says where a refusal shows; the press classes (`press-registry.md`) say which presses wait at all.
 
 ## Two states, never one look
 
 | | Waiting (K1–K4) | Unavailable (K5) |
 | --- | --- | --- |
 | Means | A write on this thing is out: this control's own press, or another press on the same card, row or form | Nothing to send yet: no change to save, a floor or ceiling reached, a pick needed first, out of credits |
-| Look | The look it had at the press, at full opacity, plus the busy edge | Fill and underline go; dashed hairline (`--border-strong`); label `--fg-muted` |
+| Look | The look it had at the press, at full opacity, plus the busy edge | The whole control at 0.5 (coloured ink to bone first); filter values and tracker controls keep their shipped dim |
 | Moves | Only the edge's segment | Nothing |
 | Markup | `aria-busy="true"` + `aria-disabled="true"`, never native `disabled` | Native `disabled` (or `aria-disabled` without `aria-busy` where focus must stay) |
 | Ends | At the answer (K6) | When the reason goes |
+
+## Unavailable look by control type
+
+A **CTA** is a press that sends or commits something: a primary or secondary button, a text press, a form submit, a tag or plate press, a toast action. A **non-CTA control** sets a value or a view: a checkbox or toggle, a stepper, a filter value, a life tracker control. Both dim; the split decides only which ones may have a waiting state (a non-CTA is Instant, except C9's arriving rows and the tracker result's Undo).
+
+| Control type | CTA? | Unavailable look | Label contrast while unavailable (worst of six themes, on `--bg` / `--surface` / `--elevated`) |
+| --- | --- | --- | --- |
+| Primary button (bone fill), `PRIMARY` / `UNAVAILABLE_FILLED` | Yes | Whole button 0.5; hover holds the rest fill | 3.8:1 label on its fill; fill 3.4:1 on the ground |
+| Accent or danger filled button, `UNAVAILABLE_TONED` | Yes | Fill goes to bone, label `--bg`, then 0.5 (colour says "in use" or "destroys"; neither holds while it can't be pressed) | 3.8:1 (as primary; left in accent it would fall to 2.0:1) |
+| Secondary button (outlined), `GHOST` / `UNAVAILABLE_OUTLINED` | Yes | Whole button 0.5; border and label hold through hover | 3.4:1 |
+| Text press, `UNAVAILABLE_TEXT` | Yes | Ink to `--fg`, underline goes, then 0.5 | 3.4:1 (accent text left coloured: 1.9:1; danger: 1.7:1) |
+| Form submit, tag or plate press | Yes | As the button it is drawn as | As above |
+| Checkbox and its label, `ui/checkbox.tsx` + `UNAVAILABLE_LABEL` | No | Box and the label text beside it 0.5, set or not; the row loses its pointer (`UNAVAILABLE_ROW`) | 3.4:1 on a `--fg` label; box edge 2.1:1 |
+| Stepper at a floor or ceiling (C8) | No | Its pad 0.5 | 3.4:1 |
+| Filter value: pip, option, sheet chip (C9) | No | Shipped 0.42, kept (#3795) | 2.8:1 |
+| Life tracker control (C13) | No | Shipped dims (35–60%), kept (#3795) | as shipped |
+
+WCAG 2.2 exempts an inactive control from 1.4.3 and 1.4.11, so none of these is a failure. The 0.5 is chosen so a bone label still clears 3:1 everywhere: readable, not ghosted. One value for every new dim; the sweep moves the shipped spread (`disabled:opacity-35` to `-80`) to it.
 
 ## The rule
 
@@ -18,7 +36,7 @@ Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no
 - **K2 Everything stays legible.** Label, figure, icon and ink are unchanged, and the control never changes width. No `Adding…`, `Saving…`, `Checking…` or `Undoing…` swaps: the waiting is spoken (`aria-busy`, and a visually hidden line or `aria-label` from shipped copy), not drawn.
 - **K3 Only the edge moves.** Its 40% segment sweeps after the shared 120 ms beat (900 ms). Under reduced motion it is a still full-width strip. No opacity transition, no layout shift, nothing else animates.
 - **K4 It cannot be pressed twice, and nothing else locks.** `aria-disabled` + `aria-busy` and a click guard; cursor default; focus stays on it (native `disabled` would drop focus to the body). Other rows, Cancel and fields the write does not read stay live (pending presses P2).
-- **K5 Unavailable is an outline, not a fade.** Filled button: no fill, 1px dashed `--border-strong`, label `--fg-muted`. Outlined button: its border goes dashed, label `--fg-muted`. Text press: `--fg-muted`, no underline. Checkbox: dashed box; a set box keeps its ✓ in `--accent-text` on no fill. `--fg-muted` reads 5.2:1 to 7.4:1 on `--bg`, `--surface` and `--elevated` in all six themes. A shipped reason line stays beside it. The primitives carry it (`ui/button.tsx` `UNAVAILABLE_*`, `ui/checkbox.tsx`); callers drop their own `disabled:opacity-*`. Not for C9 or C13, which keep their dim (see the classes).
+- **K5 Unavailable dims.** The whole control at 0.5, native `disabled`, nothing moving, a shipped reason line beside it where there is one. Coloured ink (accent, danger) goes to bone or `--fg` first. The primitives carry it (`ui/button.tsx` `UNAVAILABLE` and its `_FILLED`, `_TONED`, `_OUTLINED`, `_TEXT` forms; `ui/checkbox.tsx` with `UNAVAILABLE_LABEL` and `UNAVAILABLE_ROW`); a hand-rolled control uses `UNAVAILABLE` rather than its own `disabled:opacity-*`. Never on a waiting control: a control that is waiting AND unavailable afterwards draws waiting until the answer. Filter values (C9) and tracker controls (C13) keep their shipped dim.
 - **K6 The answer.** The edge stops. Answered: the answered state, focus to it (P3). Refused: the control is back at rest and pressable, and the refusal goes where `error-placement.md` puts it (W1 in the modal or sheet it was pressed in, W3 a line under the thing, W4 the page toast naming it).
 - **K7 A waiting region stays at full ink.** A sheet saving or a list re-reading never takes `opacity` or `pointer-events-none` over its contents. Fields the write reads go `readOnly`/`aria-disabled` at full ink; the pressed control carries the edge.
 - **K8 Content is not a control.** A card that is out, gone or unpicked (a trade line taken out, a dim result) is not this pattern, but it follows the same no-opacity rule: line-through or a dashed edge with `--fg-muted` (About diagrams si3).
@@ -27,15 +45,15 @@ Hugh's ruling (2026-12-08, `design/design_handoff_the99_pending_pattern/`): **no
 
 | Class | Where (examples) | Waiting | Unavailable |
 | --- | --- | --- | --- |
-| C1 Primary button | `ui/button.tsx` PRIMARY, `credit-button.tsx`, sheet Saves | K1 edge (global strip) | K5 filled |
+| C1 Primary button | `ui/button.tsx` PRIMARY, `credit-button.tsx`, sheet Saves | K1 edge (global strip) | K5 filled (toned if accent or danger) |
 | C2 Ghost / hairline button | GHOST, HAIRLINE, Ask/Offer | K1 | K5 outlined |
 | C3 Text press | `RECEIPT_LINK_CLASS` (Bought this card?, Edit copies), Change, Open History | K1 edge under the words | K5 text |
 | C4 Tag or plate press | buy tag, Fits stamps, spare markers | K1 on the plate | K5 outlined |
-| C5 Row press | decklist row, picker rows, collection rows and tiles, signature picker | K1 on the pressed row only; the others stay live | K5 text on the name |
+| C5 Row press | decklist row, picker rows, collection rows and tiles, signature picker | K1 on the pressed row only; the others stay live | K5: the row 0.5 |
 | C6 Toast action | Undo in the I got it, token held, partner add, deck upgrade and edit receipts | K1, word kept | n/a (a toast action that cannot act is not drawn) |
 | C7 Checkbox, tick, toggle | `ui/checkbox.tsx`, overflow ticks, share ticks | Instant: lit at the press, no waiting look | K5 checkbox |
-| C8 Stepper | `count-stepper.tsx`, `want-stepper.tsx` | Instant | K5 outlined at the floor or ceiling |
-| C9 Chip, pip, filter | `ui/colour-pips.tsx`, `ui/filter-panel.tsx`, `ui/set-list-sheet.tsx` `SheetChip` | Instant; while the rows a press reached are still arriving, the pressed pip, option or chip draws the edge (a pip under itself, `busy` prop) and the list stays at full ink (K7) | Keeps its dim (0.42): the one exception to K5. An unlit pip is still never dimmed (chassis decision 7) |
+| C8 Stepper | `count-stepper.tsx`, `want-stepper.tsx` | Instant | K5: the pad 0.5 at the floor or ceiling |
+| C9 Chip, pip, filter | `ui/colour-pips.tsx`, `ui/filter-panel.tsx`, `ui/set-list-sheet.tsx` `SheetChip` | Instant; while the rows a press reached are still arriving, the pressed pip, option or chip draws the edge (a pip under itself, `busy` prop) and the list stays at full ink (K7) | Keeps its shipped dim (0.42). An unlit pip is still never dimmed (chassis decision 7) |
 | C10 Form submit | feedback forms, delete account, settings dialogs, admin forms | K1 on send | K5 until the form is ready |
 | C11 Sheet or region | Add cards, Edit copies, Sync review, copy editor tray, games filters, precon pick | K7 | n/a |
 | C12 Navigation press | links, `PendingReporter`, `PendingTrack` | already the link track (navigation pending P2) | n/a |

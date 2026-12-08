@@ -1,0 +1,88 @@
+[
+ {
+  "id": "sp-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 24
+ },
+ {
+  "id": "sp-390",
+  "w": 390,
+  "h": 1400,
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "dlg-1300",
+  "w": 1300,
+  "h": 800,
+  "fix": {
+   "kind": "dialog"
+  }
+ },
+ {
+  "id": "dlg-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "kind": "dialog"
+  }
+ },
+ {
+  "id": "th-amonkhet",
+  "w": 390,
+  "h": 1400,
+  "theme": "amonkhet",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "th-kamigawa",
+  "w": 390,
+  "h": 1400,
+  "theme": "kamigawa",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "th-ixalan",
+  "w": 390,
+  "h": 1400,
+  "theme": "ixalan",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "th-phyrexia",
+  "w": 390,
+  "h": 1400,
+  "theme": "phyrexia",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "th-eldraine",
+  "w": 390,
+  "h": 1400,
+  "theme": "eldraine",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ },
+ {
+  "id": "th-kaldheim",
+  "w": 390,
+  "h": 1400,
+  "theme": "kaldheim",
+  "fix": {},
+  "sel": "[data-specimen]",
+  "pad": 16
+ }
+]
