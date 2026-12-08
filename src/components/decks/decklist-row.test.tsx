@@ -1526,22 +1526,65 @@ describe("DecklistRow with I got it", () => {
     expect(row().className).toContain("bg-[color:var(--elevated-hover)] [--row-bg:var(--elevated-hover)]");
   });
 
-  it("dims the row to 0.6 while its write is in flight, and only then", async () => {
+  const GROUND = "bg-[color:var(--elevated-hover)] [--row-bg:var(--elevated-hover)]";
+  const only = { scryfallId: "a0000000-0000-4000-8000-000000000000", setCode: "mom", setName: "March of the Machine", collectorNumber: "137", releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil" as const], owned: {} };
+
+  it("never dims the row while its write is in flight: it keeps its hover ground until the answer", async () => {
     const { markBought } = await import("../../app/decks/mark-bought-actions");
     const { loadPrintingChoices } = await import("../../app/collection/edit-actions");
-    const only = { scryfallId: "a0000000-0000-4000-8000-000000000000", setCode: "mom", setName: "March of the Machine", collectorNumber: "137", releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil" as const], owned: {} };
     vi.mocked(loadPrintingChoices).mockResolvedValueOnce([only]);
     let resolve!: (v: unknown) => void;
     vi.mocked(markBought).mockReturnValueOnce(new Promise((r) => { resolve = r; }) as never);
     renderRow(<GotItProvider deckId="d1"><DecklistRow deckId="d1" card={priced(300)} shoppingFigure={24} inShopping newestAsOf={asOf} /></GotItProvider>);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: tagName })));
-    expect(row().style.opacity).toBe("");
     const add = await screen.findByRole("button", { name: gotItCopy.confirm.add(1) });
-    await act(async () => fireEvent.click(add));
-    expect(row().style.opacity).toBe("0.6");
-    expect(screen.getByText(gotItCopy.row.pending)).toBeInTheDocument();
+    // Esc closes the confirm; the write is still out.
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    expect(screen.queryByRole("dialog", { name: gotItCopy.confirm.title })).toBeNull();
+    expect(add).not.toBeInTheDocument();
+    expect(row().style.opacity).toBe("");
+    expect(row().className).toContain(GROUND);
+    const tag = screen.getByRole("button", { name: tagName });
+    expect(tag).toHaveAttribute("aria-busy", "true");
+    expect(tag.style.opacity).toBe("");
+    expect((tag.firstElementChild as HTMLElement).style.opacity).toBe("");
+    expect(within(tag).queryByText("adding…")).toBeNull();
     await act(async () => resolve({ refused: "notInDeck" }));
     expect(row().style.opacity).toBe("");
+    expect(row().className).not.toContain(GROUND);
+  });
+
+  it("answers a stale refusal after the confirm closed with a line under the row, not a toast, and clears it on the next press", async () => {
+    const { markBought } = await import("../../app/decks/mark-bought-actions");
+    const { loadPrintingChoices } = await import("../../app/collection/edit-actions");
+    vi.mocked(loadPrintingChoices).mockResolvedValue([only]);
+    let resolve!: (v: unknown) => void;
+    vi.mocked(markBought).mockReturnValueOnce(new Promise((r) => { resolve = r; }) as never);
+    renderRow(<GotItProvider deckId="d1"><DecklistRow deckId="d1" card={priced(300)} shoppingFigure={24} inShopping newestAsOf={asOf} /></GotItProvider>);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: tagName })));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    expect(screen.queryByText(gotItCopy.row.refused("stale"))).toBeNull();
+    await act(async () => resolve({ stale: [{ scryfallId: only.scryfallId, finish: "nonfoil", quantity: 1 }] }));
+    expect(screen.getByText(gotItCopy.row.refused("stale"))).toBeInTheDocument();
+    // The row is back at rest and the tag takes a press again.
+    expect(row().className).not.toContain(GROUND);
+    const tag = screen.getByRole("button", { name: tagName });
+    expect(tag).not.toHaveAttribute("aria-busy");
+    await act(async () => fireEvent.click(tag));
+    expect(screen.queryByText(gotItCopy.row.refused("stale"))).toBeNull();
+  });
+
+  it("keeps a refusal in the confirm's banner while the confirm is still up: no line under the row", async () => {
+    const { markBought } = await import("../../app/decks/mark-bought-actions");
+    const { loadPrintingChoices } = await import("../../app/collection/edit-actions");
+    vi.mocked(loadPrintingChoices).mockResolvedValue([only]);
+    vi.mocked(markBought).mockRejectedValueOnce(new Error("down"));
+    renderRow(<GotItProvider deckId="d1"><DecklistRow deckId="d1" card={priced(300)} shoppingFigure={24} inShopping newestAsOf={asOf} /></GotItProvider>);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: tagName })));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
+    expect(screen.getByText(gotItCopy.confirm.failedTitle)).toBeInTheDocument();
+    expect(screen.queryByText(gotItCopy.row.refused("failed"))).toBeNull();
   });
 
   it("disables the tag while an undo for its card is in flight, and only then", async () => {

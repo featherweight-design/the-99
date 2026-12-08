@@ -12,22 +12,18 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import type { DeckDetailCard } from "../../lib/decks/grouping";
-import { gotItCopy } from "../../lib/copy/i-got-it";
 import { GotItConfirm } from "./got-it-confirm";
 import { GotItContext, type GotIt, type GotItOpenOptions } from "./got-it-context";
 import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "./got-it-receipt";
-import { DeckRefusalToast } from "./token-refusal-toast";
 
 type Target = { card: DeckDetailCard; name: string; newestAsOf: Date | null; onClose?: (wrote: boolean) => void; onWrote?: () => void };
 
 /** `away`: the confirm had closed before the write answered, so the receipt is the deck toast, not the modal's. */
 type Receipt = { card: DeckDetailCard; name: string; written: GotItWritten; failed?: boolean; away?: boolean };
 
-/** A refusal that came after the confirm closed (error placement W4): the deck toast, naming the card. */
-type Away = { key: number; name: string; answer: "stale" | "failed" };
-
 const NONE: ReadonlyMap<string, DeckDetailCard> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
+const NO_REFUSALS: ReadonlyMap<string, "stale" | "failed"> = new Map();
 
 export { useGotIt, type GotIt, type GotItOpenOptions } from "./got-it-context";
 
@@ -37,8 +33,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
   // pressed again before the answer (A8); the ref is the same set for `open`, which must not wait for a render.
   const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
   const inflight = useRef(new Set<string>());
-  const [away, setAway] = useState<Away | null>(null);
-  const awayKey = useRef(0);
+  // A write refused after its confirm closed: the row is back in its place, so the line goes under it (W3, G4).
+  const [refused, setRefused] = useState<ReadonlyMap<string, "stale" | "failed">>(NO_REFUSALS);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   // One baseline per card, the row as first drawn, until the list is read again: a second press
   // keeps the first snapshot (it pins the row's group), and an undo releases nothing. The decklist
@@ -75,6 +71,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
       opts?.onClose(false);
       return;
     }
+    // A new press clears the row's last refusal line.
+    setRefused((r) => (r.has(card.oracleId) ? new Map([...r].filter(([k]) => k !== card.oracleId)) : r));
     // Replacing an open confirm closes it unwritten, so a caller holding a card hears that.
     current.current?.onClose?.(false);
     trigger.current = from;
@@ -100,14 +98,15 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
     setHeld((h) => (h.has(id) ? h : new Map(h).set(id, t.card)));
     setReceipt({ card: t.card, name: t.name, written, ...(stillOpen ? {} : { away: true }) });
   }, [close]);
-  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
-    setAway({ key: ++awayKey.current, name: t.name, answer });
+  const refusedAway = useCallback((t: Target, answer: "stale" | "failed") => {
+    setRefused((r) => new Map(r).set(t.card.oracleId, answer));
   }, []);
   const undoHost = useMemo(() => ({
     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
     end: (id: string) => setUndoing((u) => (u.has(id) ? new Set([...u].filter((x) => x !== id)) : u)),
   }), []);
-  const clearHeld = useCallback(() => setHeld(NONE), []);
+  // A re-read of the list takes every held slot and every refusal line with it: a line never outlives its row.
+  const clearHeld = useCallback(() => { setHeld(NONE); setRefused(NO_REFUSALS); }, []);
   const expire = useCallback(() => setReceipt(null), []);
   // An undo that fails after a newer write replaced its toast brings that receipt back in its
   // failed form (an alert pointing to History), so the failure is never silent.
@@ -116,8 +115,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
     failedAway: () => setReceipt((cur) => (cur?.written.entryId === r.written.entryId ? cur : { ...r, failed: true })),
   });
   const value = useMemo<GotIt>(
-    () => ({ deckId, openFor: target?.card.oracleId ?? null, pending, open, held, undoing, clearHeld }),
-    [deckId, target, pending, open, held, undoing, clearHeld],
+    () => ({ deckId, openFor: target?.card.oracleId ?? null, pending, open, held, refused, undoing, clearHeld }),
+    [deckId, target, pending, open, held, refused, undoing, clearHeld],
   );
   return (
     <GotItContext.Provider value={value}>
@@ -137,15 +136,6 @@ export function GotItProvider({ deckId, children }: { deckId: string; children: 
           // write in it: the row leaves into its held slot, or redraws in place if it stays.
           onDone={(written) => done(target, written)}
           onAway={(answer) => refusedAway(target, answer)}
-        />
-      ) : null}
-      {away ? (
-        <DeckRefusalToast
-          key={away.key}
-          kind="got-it-away"
-          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
-          detail={gotItCopy.away.detail(away.name, away.answer)}
-          onDone={() => setAway(null)}
         />
       ) : null}
       {receipt ? (

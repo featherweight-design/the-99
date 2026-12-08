@@ -1,0 +1,24 @@
+{
+  "feature": "I got it pending row, no dim (handoff got_it_pending)",
+  "clearAbout": true,
+  "note": "At-rest presence of the cart By card surface, the one cart surface that draws the tag and the line's refusal slot (By friend draws an Ask, not a tag, and is untouched). The waiting and refused states are held states a sheet cannot photograph: `pnpm probe:got-it-busy` photographs them (PROBE_SHOTS) on the deck Shopping tab at 390 and 1300 and measures the opacity, the edge and the line under the row.",
+  "shares": {
+    "binding": "BuyTag",
+    "module": "src/components/decks/buy-tag.tsx",
+    "note": "The one tag every surface draws."
+  },
+  "rows": [
+    {
+      "id": "cart-by-card",
+      "label": "/decks/shopping, By card, at rest",
+      "view": "src/components/decks/cart/cart-line.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "h1",
+          "settle": 2000
+        }
+      ]
+    }
+  ]
+}

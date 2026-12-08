@@ -11,12 +11,10 @@ import type { ContestedCard } from "../../../lib/collection/summary-read";
 import { CopyLines } from "../../copy-lines";
 import { ContestedCardRow } from "../contested-card-row";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
-import { gotItCopy } from "../../../lib/copy/i-got-it";
 import type { SelectedLine } from "../../../lib/decks/cart";
 import type { CartReceiptFacts } from "../../../lib/decks/mark-bought";
 import { GotItConfirmForm, type GotItFormState } from "../got-it-confirm";
 import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "../got-it-receipt";
-import { DeckRefusalToast } from "../token-refusal-toast";
 import { lineFact } from "./cart-line";
 
 const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
@@ -63,9 +61,7 @@ function summed(line: SelectedLine, purchases: CartHeld["purchases"]): CartHeld 
 
 const NONE: ReadonlyMap<string, CartHeld> = new Map();
 const NO_IDS: ReadonlySet<string> = new Set();
-
-/** A refusal that came after the confirm closed (error placement W4): the cart's toast, naming the card. */
-type Away = { key: number; name: string; answer: "stale" | "failed" };
+const NO_REFUSALS: ReadonlyMap<string, "stale" | "failed"> = new Map();
 
 export type CartGotIt = {
   /** The line whose confirm is open, or null. */
@@ -78,6 +74,10 @@ export type CartGotIt = {
    * read no longer lists it, and an `added this visit` note under it while it does.
    */
   held: ReadonlyMap<string, CartHeld>;
+  /** A write refused after its confirm closed, by line (error placement W3): the line draws the refusal under its name. */
+  refused: ReadonlyMap<string, "stale" | "failed">;
+  /** A line left the cart: its refusal goes with it. */
+  clearRefused: (id: string) => void;
   /** The lines an undo is in flight for: their tags are disabled (A9). */
   undoing: ReadonlySet<string>;
   /**
@@ -139,8 +139,8 @@ export function CartGotItProvider({
   // A line stays in `pending` after its confirm closes, so its tag cannot be pressed again before the answer.
   const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
   const inflight = useRef(new Set<string>());
-  const [away, setAway] = useState<Away | null>(null);
-  const awayKey = useRef(0);
+  // A write refused after its confirm closed: the line is back in its place, so the refusal goes under it (W3, G4).
+  const [refused, setRefused] = useState<ReadonlyMap<string, "stale" | "failed">>(NO_REFUSALS);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [held, setHeld] = useState<ReadonlyMap<string, CartHeld>>(NONE);
   const [undoing, setUndoing] = useState<ReadonlySet<string>>(NO_IDS);
@@ -172,6 +172,8 @@ export function CartGotItProvider({
   const open = useCallback((line: SelectedLine, from: HTMLElement) => {
     // A write for this line is still out: a second confirm could buy the copies twice.
     if (inflight.current.has(line.oracleId)) return;
+    // A new press clears the line's last refusal.
+    setRefused((r) => (r.has(line.oracleId) ? new Map([...r].filter(([k]) => k !== line.oracleId)) : r));
     trigger.current = from;
     current.current = { line, names: namesRef.current };
     setTarget(current.current);
@@ -197,8 +199,11 @@ export function CartGotItProvider({
     });
     setReceipt({ line: t.line, written, names: t.names, picked, pickCreated, ...(pickDisplaced ? { pickDisplaced } : {}), ...(stillOpen ? {} : { away: true }) });
   }, [close]);
-  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
-    setAway({ key: ++awayKey.current, name: t.line.name, answer });
+  const clearRefused = useCallback((id: string) => {
+    setRefused((r) => (r.has(id) ? new Map([...r].filter(([k]) => k !== id)) : r));
+  }, []);
+  const refusedAway = useCallback((t: Target, answer: "stale" | "failed") => {
+    setRefused((r) => new Map(r).set(t.line.oracleId, answer));
   }, []);
   const undoHost = useMemo(() => ({
     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
@@ -222,8 +227,8 @@ export function CartGotItProvider({
     failedAway: () => setReceipt((cur) => (cur?.written.entryId === r.written.entryId ? cur : { ...r, failed: true })),
   });
   const value = useMemo<CartGotIt>(
-    () => ({ openFor: target?.line.oracleId ?? null, pending, open, held, undoing, receiptOpen: receipt !== null }),
-    [target, pending, open, held, undoing, receipt],
+    () => ({ openFor: target?.line.oracleId ?? null, pending, open, held, refused, clearRefused, undoing, receiptOpen: receipt !== null }),
+    [target, pending, open, held, refused, clearRefused, undoing, receipt],
   );
   return (
     <CartGotItContext.Provider value={value}>
@@ -239,16 +244,6 @@ export function CartGotItProvider({
           onClose={close}
           onDone={(written, picked, pickCreated, pickDisplaced) => done(target, written, picked, pickCreated, pickDisplaced)}
           onAway={(answer) => refusedAway(target, answer)}
-        />
-      ) : null}
-      {away ? (
-        <DeckRefusalToast
-          key={away.key}
-          kind="got-it-away"
-          placement="cart"
-          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
-          detail={gotItCopy.away.detail(away.name, away.answer)}
-          onDone={() => setAway(null)}
         />
       ) : null}
       {receipt ? (

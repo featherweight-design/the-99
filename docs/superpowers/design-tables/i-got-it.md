@@ -1,3 +1,5 @@
+> **Superseded in part by got-it pending (2026-12-07):** the pending state no longer shows `adding…` or dims (row 0.6, tag 0.75); the tag keeps its figure and the open wash and draws the busy edge. A refusal after the confirm closed is a line under the row or cart line (W3), not the deck toast (W4). Rows below that say otherwise are history. Source: `docs/agents/press-registry.md` row 21.
+
 # Design Property Table — I got it (sub-project 4), §A row + §B confirm
 
 Source: `design/design_handoff_the99_i_got_it/` — `The 99 - I Got It (R2) · A Row and B Confirm.dc.html`,
