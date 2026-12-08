@@ -36,7 +36,7 @@ export const collectionExportCopy = {
   /** On the answer; names the file so it can be found in Downloads. */
   saved: (file: string) => `Saved ${file} to your downloads.`,
   /** After a save, when the file left some tokens out. */
-  skippedTokens: (count: number) => `${n(count)} ${count === 1 ? "token" : "tokens"} could not be exported.`,
+  skippedTokens: (count: number) => (count === 1 ? "1 token could not be exported." : `${n(count)} tokens could not be exported.`),
   /** Pressed in the dialog, so the refusal is a line in it. */
   refused: "We couldn’t make your file. Try again.",
   fileName: (isoDay: string) => `the-99-collection-${isoDay}.csv`,
