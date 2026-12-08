@@ -655,6 +655,8 @@ describe("the view", () => {
     // `✓ In Shopping` is still the Shopping press: the toggle that takes the token off the list (the details box has no Shopping press).
     const joined = document.querySelectorAll<HTMLElement>("[data-token-foot=shopping] button")[1];
     expect(joined.getAttribute("aria-pressed")).toBe("true");
+    // Two or more held: the foot is a link to the collection's tokens, as the row's is.
+    expect(document.querySelector("a[data-token-foot=owned]")?.getAttribute("href")).toBe("/collection?quick=token");
     // An ownership fact is a word, not a control.
     expect(document.querySelectorAll("[data-token-foot=owned] button")).toHaveLength(0);
   });
