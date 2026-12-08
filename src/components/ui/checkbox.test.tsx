@@ -21,4 +21,11 @@ describe("Checkbox", () => {
     expect(input).toBeDisabled();
     expect(input).toHaveAttribute("aria-busy", "true");
   });
+
+  it("draws unavailable as a dashed box, never an opacity (pending pattern K5)", () => {
+    const { container } = render(<Checkbox checked disabled ariaLabel="Include" onChange={() => {}} />);
+    const box = container.querySelector("[aria-hidden]") as HTMLElement;
+    expect(box.className).toContain("peer-disabled:[border-style:dashed]");
+    expect(box.className).not.toMatch(/opacity/);
+  });
 });

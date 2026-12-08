@@ -144,7 +144,8 @@ export const OVER_LIMIT_RING = "inset 0 0 0 1px color-mix(in oklab, var(--warnin
  * I got it (R2 call 1): the Shopping row's tag becomes the button that opens the confirm. `open`
  * holds the hover wash while the confirm is up (A7), `pending` keeps that wash and draws the busy edge
  * while the write is in flight, after the confirm closes too (got-it pending G1), and `disabled` is
- * another write for this card in flight (A9). Neither of the last two accepts a press.
+ * another write for this card in flight (A9), which waits the same way at the idle wash (pending pattern K1). Neither
+ * of the last two accepts a press, and neither is dimmed.
  */
 export type BuyTagPressState = "rest" | "open" | "pending" | "disabled";
 
@@ -353,6 +354,9 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
   const underId = useId();
   const { state: pressState, onPress, cardName, under } = press;
   const live = pressState === "rest" || pressState === "open";
+  // Pending pattern K1: a tag that cannot take a press because a write on its card is out (its own
+  // Add, or an Undo of it) is waiting, not off. It draws the busy edge at full opacity.
+  const waiting = pressState === "pending" || pressState === "disabled";
   return (
     // The button is the stack: below `lg` an invisible 44px box centred on it is the hit area,
     // whatever the stack's own height (a plain plate is about 16px, one with `over $X` about 32px),
@@ -364,7 +368,7 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
       aria-describedby={under ? `${descriptionId} ${underId}` : descriptionId}
       aria-haspopup="dialog"
       aria-expanded={pressState === "open"}
-      aria-busy={pressState === "pending" || undefined}
+      aria-busy={waiting || undefined}
       // Not the native attribute: a disabled button drops focus to the body, and pending is drawn
       // while focus is in the confirm. Neither pending nor disabled accepts a press.
       aria-disabled={!live || undefined}
@@ -387,14 +391,15 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
         style={{
           color: "var(--warning)",
           ...(overLimit ? { boxShadow: OVER_LIMIT_RING } : {}),
-          // Pending is never dimmed (got-it pending G1): the open wash holds and the busy edge runs along the plate.
-          ...(pressState === "disabled" ? { opacity: 0.45 } : {}),
+          // Nothing waiting is dimmed (got-it pending G1, pending pattern K1): the pressed tag holds the open wash, a tag
+          // held by an Undo keeps its idle wash, and the busy edge runs along the plate for both.
         }}
       >
         {children}
         {/* Spoken while the write is out; the plate keeps its words (G2). */}
         {pressState === "pending" ? <span className="sr-only">{gotItCopy.row.pending}</span> : null}
-        <BusyEdge busy={pressState === "pending"} />
+        {pressState === "disabled" ? <span className="sr-only">{gotItCopy.receipt.undoing}</span> : null}
+        <BusyEdge busy={waiting} />
       </span>
       {under ? (
         <span id={underId} className={`${foldOver ? "sr-only" : "block md:hidden"} font-mono text-[10px] leading-none whitespace-nowrap`} style={{ color: "var(--warning)" }}>

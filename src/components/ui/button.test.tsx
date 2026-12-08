@@ -36,11 +36,13 @@ describe("PrimaryButton", () => {
     );
   });
 
-  it("pins the fill through hover when disabled", () => {
+  it("draws unavailable as a dashed outline, never an opacity, and keeps it through hover (pending pattern K5)", () => {
     render(<PrimaryButton disabled>Go</PrimaryButton>);
-    expect(screen.getByRole("button", { name: "Go" }).className).toContain(
-      "disabled:hover:bg-[color:var(--fg)]",
-    );
+    const cls = screen.getByRole("button", { name: "Go" }).className;
+    expect(cls).toContain("disabled:hover:bg-transparent");
+    expect(cls).toContain("disabled:[border:1px_dashed_var(--border-strong)]");
+    expect(cls).toContain("disabled:text-[color:var(--fg-muted)]");
+    expect(cls).not.toMatch(/opacity/);
   });
 
   it("drops a style smuggled in past the type ban", () => {
@@ -122,7 +124,9 @@ describe("GhostButton", () => {
     expect(el.className).toContain(
       "disabled:hover:[border-color:var(--border-strong)]",
     );
-    expect(el.className).toContain("disabled:hover:[color:var(--fg)]");
+    expect(el.className).toContain("disabled:hover:[color:var(--fg-muted)]");
+    expect(el.className).toContain("disabled:[border-style:dashed]");
+    expect(el.className).not.toMatch(/opacity/);
   });
 
   it("carries the border and hover in classes, not inline style", () => {

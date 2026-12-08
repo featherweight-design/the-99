@@ -3,6 +3,8 @@
 // shows as the banner right above the buttons with no toast; and once the confirm is closed the tag keeps its wash and busy
 // edge at full opacity (no dim, no `adding…`), takes no second press, and a refusal arrives as a line under the row (error
 // placement W1 and W3, got-it pending, press-registry.md).
+// The door ("Bought this card?" in card details) waits the same way while the card's Add is out: aria-busy + aria-disabled,
+// never the native attribute, the busy edge under its words, ink and underline at full opacity (pending pattern B1).
 //
 // Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; it also clears the About gate in user_prefs), opens a fixture deck it builds (unowned one-printing cards) and I got it from its Shopping tab, holds the
 // markBought server action 2s with page.route, and reads the page while it waits. No collection write ever lands (the fixture deck and its rows are the probe's own, dropped after): the failed
@@ -15,7 +17,7 @@
 // MUTATION (run one at a time, each restored after): dropping `<BusyEdge busy={pending} />` from Add fails the aria-busy,
 // busy-edge and second-press checks; dropping the `!mounted.current` stale branch in `got-it-confirm.tsx`, or the `refused`
 // render under the row, fails "stale after close: the line sits under the row"; restoring the row's 0.6 opacity or
-// `WASH.open` for pending fails the no-dim and wash checks; putting `disabled={pending}` back on Cancel fails the live-controls checks.
+// `WASH.open` for pending fails the no-dim and wash checks; restoring the native `disabled` or an opacity on the door link fails the door checks; putting `disabled={pending}` back on Cancel fails the live-controls checks.
 import { join } from "node:path";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
@@ -316,6 +318,48 @@ async function away(page, tag, mode, line) {
   await page.keyboard.press("Escape");
 }
 
+
+// Card details open from a Shopping row, the door opens the confirm over them, and the confirm's Add is held 2 s: the
+// card sits under the confirm, inert, with its door link in the DOM carrying the waiting state.
+const DOOR = '[data-testid="got-it-details-link"]';
+async function door(page, tag) {
+  const open = await openConfirm(page);
+  if (!open) return console.log(` SKIP  ${tag} door: no buy tag`);
+  await page.keyboard.press("Escape");
+  await dialog(page).waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
+  const filter = page.locator("[data-shopping-filter]");
+  if (await filter.count()) {
+    await filter.first().click(); // a segment: pressing the one already on changes nothing
+    await page.waitForTimeout(600);
+  }
+  const row = page.locator("[data-decklist-row]").filter({ has: page.getByRole("button", { name: open.tagLabel }) }).first();
+  await row.getByRole("button", { name: /^View details for / }).first().click({ force: true });
+  // The phone's sheet opens collapsed: the receipt sits under "All details".
+  const more = page.getByRole("button", { name: /^All details/ }).first();
+  if (await more.waitFor({ timeout: 4000 }).then(() => true, () => false)) await more.click();
+  const link = page.locator(`${DOOR}:visible`).first(); // the phone and desktop each draw one; the other is display:none
+  if (!(await link.waitFor({ timeout: 6000 }).then(() => true, () => false))) {
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `door-missing-${tag}.png`) }).catch(() => {});
+    const seen = await page.evaluate(() => ({ dialogs: [...document.querySelectorAll("[role=dialog]")].map((d) => d.textContent.replace(/\s+/g, " ").trim().slice(0, 160)), links: document.querySelectorAll("[data-testid=got-it-details-link]").length }));
+    return report(`${tag} door: card details drew "Bought this card?"`, false, `no door link: ${JSON.stringify(seen)}`);
+  }
+  await link.click();
+  const { held } = await pressAdd(page, "fail");
+  await page.waitForTimeout(250);
+  const s = await page.evaluate((sel) => {
+    const el = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
+    return { busy: el.getAttribute("aria-busy"), aria: el.getAttribute("aria-disabled"), native: el.disabled, edge: !!el.querySelector("[data-busy-edge]"),
+      dim: Number(getComputedStyle(el).opacity), underline: getComputedStyle(el).textDecorationLine, text: el.textContent.trim().slice(0, 40) };
+  }, DOOR);
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, `door-${tag}.png`) }).catch(() => {});
+  report(`${tag} door, Add out: says it is busy`, s.busy === "true" && s.aria === "true", JSON.stringify(s));
+  report(`${tag} door, Add out: draws the busy edge at full opacity, underline kept`, s.edge && s.dim >= 0.99 && /underline/.test(s.underline), JSON.stringify(s));
+  report(`${tag} door, Add out: not the native attribute (focus stays)`, s.native === false, `disabled=${s.native}`);
+  await page.waitForTimeout(2300);
+  await held.off();
+  await page.keyboard.press("Escape");
+}
+
 const browser = await chromium.launch();
 try {
   await clerkSetup();
@@ -330,6 +374,7 @@ try {
       uid = await page.evaluate(() => window.Clerk.user.id);
       fixtureHref = `/decks/${await makeFixture(uid)}`;
       for (const step of [
+        () => door(page, tag),
         async () => { const open = await openConfirm(page); if (!open) return console.log(` SKIP  ${tag} busy: no buy tag`); const held = await busyAndLive(page, tag); await held.off?.(); },
         () => closeWays(page, tag),
         () => banners(page, tag, "fail", FAILED_TITLE),

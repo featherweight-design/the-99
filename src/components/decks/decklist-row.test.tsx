@@ -1605,7 +1605,10 @@ describe("DecklistRow with I got it", () => {
     expect(tag).not.toHaveAttribute("aria-disabled");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.receipt.undoAria("Sol Ring") })));
     expect(tag).toHaveAttribute("aria-disabled", "true");
-    expect((tag.firstElementChild as HTMLElement).style.opacity).toBe("0.45");
+    // Pending pattern K1: waiting, never dimmed. The plate keeps full opacity and draws the busy edge.
+    expect(tag).toHaveAttribute("aria-busy", "true");
+    expect((tag.firstElementChild as HTMLElement).style.opacity).toBe("");
+    expect(tag).toHaveTextContent(gotItCopy.receipt.undoing);
     // A press while the undo is in flight opens nothing.
     await act(async () => fireEvent.click(tag));
     expect(screen.queryByRole("dialog", { name: gotItCopy.confirm.title })).toBeNull();
