@@ -18,7 +18,7 @@
 //    from globals.css), keyboard-active at -2px (inside the row).
 // 3. Esc is dismiss, never undo. Selections apply live; there is no Apply.
 //
-// Zero-count rows stay in the list at opacity .42 with aria-disabled and fail AA
+// Zero-count rows stay in the list at opacity .5 (the one dim, pending pattern K5) with aria-disabled and fail AA
 // BY DESIGN, per the WCAG exemption for inactive controls. That is not a bug.
 //
 // The sub-renders below are plain functions called inline, not nested
@@ -712,7 +712,7 @@ export function FilterPanel({
           // interpolated class and this value is a prop.
           "min-h-[48px]",
           isThirdPartyName(option.label) ? NO_CAPTURE : "",
-          option.disabled ? "pointer-events-none opacity-[0.42]" : "cursor-pointer",
+          option.disabled ? "pointer-events-none opacity-50" : "cursor-pointer",
           // The busy edge's host (K1).
           "relative",
           // The keyboard-active row never also takes the hover fill (§Keyboard-
@@ -910,7 +910,7 @@ export function FilterPanel({
           `font-sans ${bp("text-[12.5px]", "text-[13.5px]")} font-medium`,
           selected.length > 0
             ? "text-[color:var(--accent-text)] cursor-pointer"
-            : "text-[color:var(--border-dashed)] cursor-default",
+            : "text-[color:var(--fg)] opacity-50 cursor-default", // the one dim (pending pattern K5)
         ].join(" ")}
       >
         {copy.clear}
@@ -1115,7 +1115,7 @@ export function FilterPanel({
         className={(triggerLook === "field" ? [
           "flex h-[40px] w-full items-center justify-between gap-[6px] whitespace-nowrap rounded-[9px] px-[10px] font-sans text-[13px] border border-solid",
           disabled
-            ? "cursor-not-allowed bg-[color:var(--surface-raised)] text-[color:var(--fg-locked)] border-[color:var(--border)]"
+            ? "cursor-default text-[color:var(--fg)] bg-[color:var(--surface)] border-[color:var(--border-strong)] opacity-50"
             : `cursor-pointer text-[color:var(--fg)] bg-[color:var(--surface)] ${open ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]"}`,
         ].join(" ") : [
           "inline-flex items-center gap-[8px] whitespace-nowrap",
@@ -1132,7 +1132,7 @@ export function FilterPanel({
               : "text-[12.5px] px-[13px] py-[8px] min-h-[44px]",
           "border border-solid",
           disabled
-            ? "cursor-not-allowed bg-[color:var(--surface-raised)] text-[color:var(--fg-locked)] border-[color:var(--border)]"
+            ? "cursor-default text-[color:var(--fg)] bg-[color:var(--elevated)] border-[color:var(--border-strong)] opacity-50"
             : open
               ? "cursor-pointer text-[color:var(--fg)] bg-[color:var(--border-strong)] border-[color:var(--accent)]"
               // See `selectionOrnament`. The `open` branch above keeps its

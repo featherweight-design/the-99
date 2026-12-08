@@ -24,7 +24,7 @@ import { TOUCH_HIT } from "./touch-hit";
  * prevent; dimming an available pip is what the shipped controls did wrong.
  *
  * The single exception is the UNAVAILABLE state, which takes the design
- * system's own `.42` disabled dimming — reasoned about at the `aria-disabled`
+ * system's own `.5` disabled dimming (the one dim, pending pattern K5) — reasoned about at the `aria-disabled`
  * line below. Decision 7 rules on how an available filter is drawn; a filter
  * with nothing to match is not one.
  */
@@ -116,7 +116,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
             // the control this replaces.
             role="switch"
             aria-checked={lit}
-            // `aria-disabled`, not the native attribute, and `opacity .42` —
+            // `aria-disabled`, not the native attribute, and `opacity .5` (the one dim) —
             // the treatment the design table already gives a zero-count filter
             // option (`collection-filter-panel.md` row · disabled), which is
             // what the retired mobile Color panel drew for exactly this state.
@@ -156,10 +156,10 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               "relative shrink-0 rounded-full border-0 p-0",
               // Focus draws outside the lit ring, so the two never sit on the same circle.
               "focus-visible:outline-offset-[6px]",
-              // `.42` is the system's disabled dimming, reasoned about on the
+              // `.5` is the system's one disabled dimming, reasoned about on the
               // `aria-disabled` line above — the one opacity on this control,
               // and not the one decision 7 rules out.
-              dead ? "cursor-default opacity-[0.42]" : "cursor-pointer",
+              dead ? "cursor-default opacity-50" : "cursor-pointer",
               // Lit: a 2px accent ring held 2px OFF the pip. Tight on the pip it sat on the symbol's own ground,
               // where --accent measures 1.0-2.8:1 in every theme and Red under Low Sun all but vanished. Off the
               // pip it sits on the page ground, 4.5-9.4:1 in all six themes. The gap is transparent (a

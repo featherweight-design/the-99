@@ -345,7 +345,7 @@ export function FilterChassis({
             "after:absolute after:left-1/2 after:top-1/2 after:h-[44px] after:min-w-[44px]",
             "after:w-full after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']",
             chips.length === 0 && !quickActive
-              ? "cursor-default text-[color:var(--fg-locked)]"
+              ? "cursor-default text-[color:var(--fg)] no-underline opacity-50"
               : "cursor-pointer text-[color:var(--fg-muted)]",
           ].join(" ")}
         >

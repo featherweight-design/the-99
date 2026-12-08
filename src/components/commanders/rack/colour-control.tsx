@@ -202,14 +202,9 @@ export function ColourControl({
                 // Greying removes emphasis; it must not erase state, or a
                 // player lights a pip and the mode appears to change by itself.
                 // The selected segment keeps its border either way.
-                !live
-                  ? [
-                      "bg-[color:var(--surface-sunken)] text-[color:var(--fg-locked)]",
-                      selected
-                        ? "border-[color:var(--border-strong)]"
-                        : "border-[color:var(--border)]",
-                    ].join(" ")
-                  : selected
+                // Unavailable is the one dim (pending pattern K5): the segment keeps its look, so the picked mode still shows.
+                live ? "" : "opacity-50",
+                selected
                     ? wide
                       ? "bg-[color:var(--elevated)] border-[color:var(--border-strong)] text-[color:var(--fg)]"
                       : "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"

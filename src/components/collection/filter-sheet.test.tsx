@@ -241,11 +241,11 @@ describe("CollectionFilterSheet", () => {
   });
 
   it("dims a degraded group once, not twice", () => {
-    // CSS opacity compounds through a parent: 0.42 × 0.42 is 0.18, far fainter
+    // CSS opacity compounds through a parent: 0.5 × 0.5 is 0.25, far fainter
     // than the selected chips beside them.
     render(sheet({ availabilityOk: false }));
     const chip = screen.getByRole("switch", { name: /Free/ });
-    expect(chip.className).not.toContain("opacity-[0.42]");
+    expect(chip.className).not.toContain("opacity-50");
   });
 
   it("keeps the status region atomic, so a count is read in its sentence", () => {

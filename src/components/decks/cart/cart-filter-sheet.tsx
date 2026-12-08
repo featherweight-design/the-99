@@ -230,7 +230,7 @@ function Pill({ on, onPress, label, count, face, wide = false, dim = false }: {
         on
           ? "border-[color:var(--accent)] bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-[color:var(--fg)]"
           : "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]",
-        dim ? "cursor-default opacity-[0.42]" : "cursor-pointer",
+        dim ? "cursor-default opacity-50" : "cursor-pointer",
       ].join(" "))}
     >
       {face}

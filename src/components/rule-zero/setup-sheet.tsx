@@ -270,7 +270,7 @@ function MemberTile({ member, on, off, noDecks, onToggle }: { member: SetupMembe
       aria-checked={on}
       aria-disabled={off || member.kind === "you" || undefined}
       onClick={onToggle}
-      className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-[.42]" : ""}`}
+      className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-50" : ""}`}
     >
       <SeatArt art={member.commander?.artCropUri ?? null} name={member.displayName} ring={on}>
         {noDecks ? null : (

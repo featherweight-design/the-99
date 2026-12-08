@@ -273,7 +273,7 @@ function SheetBody({
               than a reader who can. */}
           <div
             data-chip-row="col-avail"
-            className={`${CHIP_GRID} ${availabilityOk ? "" : "opacity-[0.42]"}`}
+            className={`${CHIP_GRID} ${availabilityOk ? "" : "opacity-50"}`}
             role="group"
             aria-label={
               availabilityOk
@@ -292,7 +292,7 @@ function SheetBody({
                 // be the one surface where a dead value is tappable.
                 disabled={option.count === 0 || !availabilityOk}
                 // The GROUP already carries the degraded dimming, and CSS
-                // opacity compounds through a parent: 0.42 × 0.42 is 0.18, far
+                // opacity compounds through a parent: 0.5 × 0.5 is 0.25, far
                 // fainter than the selected chips beside them. Dimmed at one
                 // level only.
                 dimmed={availabilityOk}

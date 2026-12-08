@@ -1799,7 +1799,7 @@ function OwnershipToggles({
             className={[
               "shrink-0 min-h-[32px] rounded-[6px] px-[10px] text-[12px] border",
               o.disabled
-                ? "cursor-default opacity-[0.42] text-[color:var(--fg-locked)] border-[color:var(--border)]"
+                ? "cursor-default opacity-50 text-[color:var(--fg-muted)] border-[color:var(--border)]" // the one dim, on its rest look (pending pattern K5)
                 : on
                   ? "text-[color:var(--accent-text)] border-[color:var(--accent)] hover:bg-[color:var(--elevated)] transition-colors"
                   : "text-[color:var(--fg-muted)] border-[color:var(--border)] hover:bg-[color:var(--elevated)] transition-colors",

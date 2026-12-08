@@ -323,7 +323,7 @@ export function SheetChip({
         CHIP,
         fill ? "w-full min-w-0 justify-between" : "",
         out ? "cursor-default" : "",
-        out && dimmed ? "opacity-[0.42]" : "",
+        out && dimmed ? "opacity-50" : "",
         on
           ? "border-[color:var(--accent)] bg-[color:var(--elevated)] text-[color:var(--fg)]"
           : "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]",
