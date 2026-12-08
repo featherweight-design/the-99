@@ -57,7 +57,7 @@ export function defaultFinish(p: PrintingChoice): Finish {
 export const SPECIAL_FINISHES = ["foil", "etched"] as const;
 
 export const holdingKeyOf = (l: AddLineState): string | null =>
-  l.kind === "token" ? `token|${l.oracleId}` : l.printing === null ? null : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
+  l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
 
 /** A token line has no printing step: the count is all it asks (task 8.12). */
 export const isComplete = (l: AddLineState) => l.printing !== null || l.kind === "token";

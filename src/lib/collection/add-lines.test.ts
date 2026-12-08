@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrintingChoice } from "./catalog-read";
 import {
   canSave, choosePrinting, defaultFinish, openLine, ownedNote, removeLine, setFinish, setQuantity, summarize,
-  swapScannedCard, toPayload, addTokenLine, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
+  swapScannedCard, toPayload, addTokenLine, holdingKeyOf, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
 } from "./add-lines";
 
 const OID = "11111111-1111-4111-8111-111111111111";
@@ -239,6 +239,15 @@ describe("token lines (task 8.12, 7a-2)", () => {
     expect(canSave(lines)).toBe(true);
     expect(toPayload(lines)).toEqual([]);
     expect(tokenPayload(lines)).toEqual([{ tokenOracleId: TOK, quantity: 1 }]);
+  });
+
+  it("keys a count-only token line by token, and a token line that holds a printing by that printing", () => {
+    const line = addTokenLine([], tok()).lines[0];
+    expect(holdingKeyOf(line)).toBe(`token|${TOK}`);
+    const a = { ...line, printing: choice({ setCode: "tc21", collectorNumber: "1" }) };
+    const b = { ...line, printing: choice({ setCode: "tc21", collectorNumber: "2" }) };
+    expect(holdingKeyOf(a)).not.toBe(holdingKeyOf(b));
+    expect(holdingKeyOf(a)).toContain("tc21|1");
   });
 
   it("merges a repeat tap into the twin, moves it to the top and caps it", () => {

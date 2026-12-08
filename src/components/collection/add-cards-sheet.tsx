@@ -66,10 +66,10 @@ const SEARCH_DEBOUNCE_MS = 150;
 
 type Phase = "editing" | "saving" | "failed" | "saved";
 
-/** A card the sheet opens with already on its list (add a card from anywhere, READINESS O5): what a pick needs of it. */
 /** A search row: a card, or a token (task 8.12) listed after the cards, its tag at the end. */
 type SearchRow = { kind: "card"; card: CatalogCardResult } | { kind: "token"; token: TokenSearchResult };
 
+/** A card the sheet opens with already on its list (add a card from anywhere, READINESS O5): what a pick needs of it. */
 export type InitialAddCard = Pick<CatalogCardResult, "oracleId" | "name" | "imageUri">;
 
 export type AddCardsSheetProps =
@@ -886,7 +886,7 @@ function AddMode({
         {phase !== "saved" && (
           <div inert={covered} className="flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] px-[18px] pb-[16px] pt-[12px] md:px-[22px] md:pb-[18px] md:pt-[14px]">
             <span className="flex-1 text-[12px] text-[color:var(--fg-muted)]">
-              {choosing ? copy.needsPrinting(choosing.name) : lines.length > 0 ? copy.summary(lines.length, stats.copies, stats.tokens) : copy.nothingYet}
+              {choosing ? copy.needsPrinting(choosing.name) : lines.length > 0 ? copy.summary(stats.lines + stats.tokenLines, stats.copies, stats.tokens) : copy.nothingYet}
             </span>
             <button
               type="button"
@@ -914,7 +914,7 @@ function AddMode({
             aria-describedby={`${titleId}-discard-body`}
             className="anim-sheet-in-phone w-full rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[360px] md:rounded-[12px]"
           >
-            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length)}</p>
+            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
             <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{copy.discardBody}</p>
             <div className="mt-[16px] flex gap-[10px]">
               <button

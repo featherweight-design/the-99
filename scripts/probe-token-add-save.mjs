@@ -10,7 +10,7 @@
 //  - REFUSED: an aborted action keeps the list, shows the failure line inside the sheet and offers Try again.
 //
 // Fixture: one token and one printing for the signed-in account, plus any history/hand rows the presses wrote; all
-// deleted in a `finally`. Needs a server on a scratch branch (it writes). Refuses staging and production by branch id.
+// deleted in a `finally`. Needs a server on a branch that is not production or staging (it writes only its own rows). Refuses both by branch id.
 //
 //   pnpm dev -p 3611      PROBE_BASE=http://localhost:3611 pnpm probe:token-add-save
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";

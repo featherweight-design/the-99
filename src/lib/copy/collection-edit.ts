@@ -530,7 +530,8 @@ export const collectionEditCopy = {
     save: (copyCount: number, tokensAdded = 0) => `Save ${withTokens(copyCount, tokensAdded)}`,
     saving: "Saving…",
     retry: "Try again",
-    discardTitle: (cardCount: number) => `Discard ${n(cardCount)} ${cardCount === 1 ? "card" : "cards"}?`,
+    discardTitle: (cardCount: number, tokensAdded = 0) =>
+      `Discard ${tokensAdded > 0 ? withTokens(cardCount, tokensAdded, "card") : `${n(cardCount)} ${cardCount === 1 ? "card" : "cards"}`}?`,
     discardBody: "They’re not saved yet. Close now and the list is gone.",
     discard: "Discard",
     keep: "Keep adding",
