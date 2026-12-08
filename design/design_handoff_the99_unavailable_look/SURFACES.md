@@ -1,5 +1,7 @@
 # Surfaces the unavailable-look ruling changes (main 8406e772)
 
+Round 2 (2026-12-08): one dim value, 0.5, everywhere. Filter chassis and life tracker surfaces are in `../design_handoff_the99_undim_chassis_tracker/SURFACES.md`.
+
 ## 1. Primitives (in proposal.diff)
 - `src/components/ui/button.tsx`: `UNAVAILABLE` (0.5) and its `_FILLED`, `_TONED` (new), `_OUTLINED`, `_TEXT` forms; `PRIMARY`, `GHOST`. Tests: `button.test.tsx`.
 - `src/components/ui/checkbox.tsx`: box `peer-disabled:opacity-50`; `UNAVAILABLE_LABEL`, `UNAVAILABLE_ROW` (new). Tests: `checkbox.test.tsx`.
@@ -55,7 +57,7 @@ Every `PrimaryButton` / `GhostButton` / `PRIMARY` caller that passes native `dis
 - `ui/filter-panel.tsx`: disabled={disabled} disabled={option.disabled || undefined} disabled={selected.length === 0} 
 
 ## 3. Sweep: remaining `disabled:opacity-*` (35 to 80) by file
-Each unavailable one moves to `UNAVAILABLE` (0.5; `_TONED` / `_TEXT` where its ink is accent or danger). Each waiting one moves to `waiting()` + the busy edge. Filter values (C9) and tracker controls (C13) keep theirs.
+Each unavailable one moves to `UNAVAILABLE` (0.5; `_TONED` / `_TEXT` where its ink is accent or danger). Each waiting one moves to `waiting()` + the busy edge. Round 2: filter values (C9) and tracker controls (C13) move to 0.5 too; their list is `../design_handoff_the99_undim_chassis_tracker/SURFACES.md`.
 - `cards/card-combo-sheet.tsx`: 1
 - `cards/fits-rows.tsx`: 2
 - `collection/add-cards-sheet.tsx`: 1
