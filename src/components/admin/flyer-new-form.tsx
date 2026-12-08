@@ -131,7 +131,7 @@ export function FlyerNewForm({ groups, onClose }: { groups: readonly FlyerGroupC
         </button>
         <button
           type="submit"
-          disabled={!ready}
+          disabled={!ready && !pending}
           {...waiting(pending)}
           className={`${BUTTON} flex-1 border-0 bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:flex-none ${UNAVAILABLE_FILLED}`}
         >

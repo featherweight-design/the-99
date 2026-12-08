@@ -285,6 +285,9 @@ describe("WhatsNew, nothing in the window and something to offer (small items 5,
     fireEvent.click(screen.getByRole("checkbox", { name: /New sets/ }));
     fireEvent.click(screen.getByRole("button", { name: o.save }));
     await waitFor(() => expect(screen.getByRole("checkbox", { name: /Combos you can make/ })).toHaveAttribute("aria-busy", "true"));
+    // A change while the write is out is ignored: the visible choice stays the saved one.
+    fireEvent.click(screen.getByRole("checkbox", { name: /Combos you can make/ }));
+    expect(screen.getByRole("checkbox", { name: /Combos you can make/ })).not.toBeChecked();
     finish({ ok: true, changed: true });
   });
 

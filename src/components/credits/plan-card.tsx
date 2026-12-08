@@ -119,7 +119,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
   }
 
   async function subscribe() {
-    if (busy) return;
+    if (busy || waiting) return;
     setBusy("subscribe");
     let sent = false;
     try {
@@ -143,7 +143,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
   }
 
   async function updateCard() {
-    if (busy) return;
+    if (busy || waiting) return;
     setBusy("card");
     let sent = false;
     try {

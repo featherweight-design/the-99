@@ -97,7 +97,7 @@ export function PendingBar({ testId, sentence, failure, press, onUndo, onPress, 
           onClick={() => {
             if (!inFlight) onPress();
           }}
-          disabled={pressDisabled}
+          disabled={pressDisabled && !inFlight}
           {...waiting(inFlight)}
           className={`h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:flex-none md:rounded-[8px] ${UNAVAILABLE_FILLED}`}
         >

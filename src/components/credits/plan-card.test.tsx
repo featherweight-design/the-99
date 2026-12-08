@@ -156,7 +156,7 @@ describe("Subscribe", () => {
     render(<PlanCard plan={plan("offer")} onToast={onToast} />);
     fireEvent.click(screen.getByRole("button", { name: /^Subscribe/ }));
     await waitFor(() => expect(onToast).toHaveBeenCalledWith(text));
-    await waitFor(() => expect((screen.getByRole("button", { name: /^Subscribe/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Subscribe/ }).getAttribute("aria-busy")).toBeNull());
   });
 });
 
@@ -204,7 +204,7 @@ describe("Cancel plan and Keep my plan", () => {
     await new Promise((r) => setTimeout(r, 60));
     expect(m.refresh.mock.calls.length).toBe(calls);
     expect(onToast).toHaveBeenCalledTimes(1);
-    expect((screen.getByRole("button", { name: creditsPageCopy.plan.cancel }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: creditsPageCopy.plan.cancel }).getAttribute("aria-busy")).toBeNull();
   });
 
   it("stops re-reading when the card unmounts", async () => {
@@ -239,7 +239,7 @@ describe("Cancel plan and Keep my plan", () => {
     await waitFor(() => expect(onToast).toHaveBeenCalledWith(text));
     expect(screen.queryByText(creditsPageCopy.plan.working)).toBeNull();
     expect(m.refresh).not.toHaveBeenCalled();
-    await waitFor(() => expect((screen.getByRole("button", { name: creditsPageCopy.plan.cancel }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: creditsPageCopy.plan.cancel }).getAttribute("aria-busy")).toBeNull());
   });
 
   it("a thrown action is the failed line", async () => {
@@ -282,7 +282,7 @@ describe("the card update action", () => {
     render(<PlanCard plan={plan("active")} onToast={onToast} />);
     fireEvent.click(screen.getByRole("button", { name: /Update card/ }));
     await waitFor(() => expect(onToast).toHaveBeenCalledWith(text));
-    await waitFor(() => expect((screen.getByRole("button", { name: /Update card/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Update card/ }).getAttribute("aria-busy")).toBeNull());
   });
 });
 
