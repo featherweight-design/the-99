@@ -1,3 +1,5 @@
+import { identityMatches } from "../colour-pips";
+
 /**
  * How a colour selection is matched against a commander's identity.
  *
@@ -38,7 +40,5 @@ export function filterByColors<T extends { colorIdentity: string[] }>(
  * both modes, for the reason `filterByColors` gives.
  */
 export function matchesColors(identity: readonly string[], selected: readonly string[], mode: JoinMode): boolean {
-  if (selected.length === 0) return true;
-  if (mode === "exactly" && identity.length !== selected.length) return false;
-  return selected.every((c) => identity.includes(c));
+  return identityMatches(identity, selected, mode === "exactly");
 }

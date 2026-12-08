@@ -101,12 +101,12 @@ export const helpMeChooseCopy = {
     /**
      * Bracket reach R1b, board A: from 3 up the caption goes on to say what the player's cards in these
      * colors reach, before any commander exists. An ESTIMATE (the commander can move it), so every
-     * line says "would", and promises the choice on the new deck. Under Exactly the cards are those in
-     * the picked colors (`colorsWhere`); under Any a commander may carry more colors, so the estimate
+     * line says "would", and promises the choice on the new deck. Under Exactly (and under Colorless, which
+     * is the empty identity in either mode) the cards are those in the picked colors (`colorsWhere`); under Any a commander may carry more colors, so the estimate
      * reads every owned card and names no colors.
      */
     bracketReach: {
-      colorsWhere: (exactly: boolean, picked: number) => (exactly && picked > 0 ? " in these colors" : ""),
+      colorsWhere: (narrowed: boolean, picked: number) => (narrowed && picked > 0 ? " in these colors" : ""),
       reached: (bracket: 1 | 2 | 3 | 4 | 5, where: string) => `${bracket} · ${BRACKET_NAMES[bracket]}. Your cards${where} would reach it.`,
       none: (bracket: 1 | 2 | 3 | 4 | 5, where: string, deckBracket: string) =>
         `${bracket} · ${BRACKET_NAMES[bracket]}. From your cards${where}, a deck would be bracket ${deckBracket}. What reaching ${bracket} takes depends on the commander: the new deck shows it once you pick one.`,

@@ -3,6 +3,7 @@ import type { ComboEdge } from "./fill-gate";
 import type { Bracket } from "./rank";
 import { helpMeChooseCopy } from "../copy/help-me-choose";
 import type { JoinMode } from "../commanders/filter";
+import { isColorless } from "../colour-pips";
 
 /**
  * THE FORM'S HEADS-UP (bracket reach R1b, board A; Hugh's ruling, 2026-10-21): before a credit is
@@ -43,9 +44,12 @@ export type FormReachData = { cards: FormCard[] };
  * A card a commander these answers allow could play. Under Exactly the commander's identity IS the
  * picked colors; under Any (`contains`, `matchesColors`) it holds them and may hold more, so every
  * card is playable by some eligible commander, and the estimate is the widest one. No colors picked
- * reads all five, as the search does.
+ * reads all five, as the search does. Colorless (alone) keeps only cards with an empty identity,
+ * under either mode.
  */
 function within(identity: readonly string[], colors: readonly string[], match: JoinMode): boolean {
+  // Colorless is the empty identity under either mode: only a commander with no colour qualifies.
+  if (isColorless(colors)) return identity.length === 0;
   if (colors.length === 0 || match === "contains") return true;
   const allowed = new Set(colors.map((c) => c.toUpperCase()));
   return identity.every((c) => allowed.has(c.toUpperCase()));
@@ -96,7 +100,7 @@ export function formReachCaption(args: {
   const n = args.bracket;
   if (n < 3) return null;
   const copy = helpMeChooseCopy.intake.bracketReach;
-  const where = copy.colorsWhere(args.match === "exactly", args.colors.length);
+  const where = copy.colorsWhere(args.match === "exactly" || isColorless(args.colors), args.colors.length);
   const reach = formReach({ target: n, colors: args.colors, match: args.match, data: args.data });
   if (reach.kind !== "short") return reach.kind === "above" ? null : { text: copy.reached(n, where), short: false };
   return { text: copy.none(n, where, helpMeChooseCopy.results.rowBracketValue(reach.collectionPermits)), short: true };

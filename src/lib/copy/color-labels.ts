@@ -5,6 +5,7 @@ const MONO_NAMES: Record<string, string> = {
   B: "Black",
   R: "Red",
   G: "Green",
+  C: "Colorless",
 };
 
 // Two-color guild names (sorted WUBRG key)
@@ -50,6 +51,7 @@ const COLOR_WORDS: Record<string, string> = {
   B: "black",
   R: "red",
   G: "green",
+  C: "colorless",
 };
 
 const WUBRG = "WUBRG";

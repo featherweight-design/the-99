@@ -1,5 +1,6 @@
 import type { JoinMode } from "./filter";
 import { parseColors } from "../color-param";
+import { isColorless } from "../colour-pips";
 import { normalizeSetCodes } from "../sets/printed-in";
 import { normalizeThemeSlugs, type ThemeMatch } from "../themes/commander-themes";
 
@@ -91,7 +92,7 @@ export function parseLaneParams(
   // Re-ordered to WUBRG here so the chip, the URL and the pips agree whichever
   // order the letters arrived in.
   const raw = parseColors(sp.get("c"));
-  const colors = WUBRG.filter((c) => raw.includes(c.toUpperCase()));
+  const colors = isColorless(raw) ? ["c"] : WUBRG.filter((c) => raw.includes(c.toUpperCase()));
   // `?s=new` was the scope control's novelty ranking for the one build that
   // shipped it. It now names an order, so it is read as `o=new` and never
   // written back. `sort=new` needs no case of its own: `read` already falls back
@@ -170,7 +171,7 @@ export function laneQuery(
 export function activeControlCount(p: LaneParams, lane: Lane): number {
   let n = 0;
   if (p.colors.length > 0) n += 1;
-  if (p.colors.length > 0 && p.match === "exactly") n += 1;
+  if (p.colors.length > 0 && !isColorless(p.colors) && p.match === "exactly") n += 1;
   if (lane === "owned" && p.avail === "free") n += 1;
   if (p.printedIn.length > 0) n += 1;
   if (p.themes.length > 0) n += 1;

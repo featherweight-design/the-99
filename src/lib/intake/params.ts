@@ -1,5 +1,6 @@
 import type { JoinMode } from "../commanders/filter";
 import { parseColors } from "../color-param";
+import { isColorless } from "../colour-pips";
 import { isUuid } from "../uuid";
 import { MAX_BUDGET_DOLLARS } from "./answers";
 import type { Chip } from "./match";
@@ -100,7 +101,7 @@ export function parseChooseParams(sp: URLSearchParams): ChooseParams {
   const card = sp.get("a");
   return {
     words: capBody(sp.get("w") ?? "", READ_WORDS_MAX_CHARS, { measure: wordsLength, maxTags: READ_TAGS_MAX }),
-    colors: WUBRG.filter((c) => raw.includes(c.toUpperCase())),
+    colors: isColorless(raw) ? ["c"] : WUBRG.filter((c) => raw.includes(c.toUpperCase())),
     match: sp.get("m") === "exact" ? "exactly" : "contains",
     themes: [...new Set((sp.get("t") ?? "").split(",").filter((s) => SLUG.test(s)))],
     themeJoin: sp.get("tj") === "any" ? "any" : "all",

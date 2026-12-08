@@ -123,3 +123,12 @@ describe("hasAnswers", () => {
     expect(hasAnswers({ ...emptyParams(), bracket: 3 })).toBe(true);
   });
 });
+
+describe("Colorless in the choose URL", () => {
+  it("round-trips c=c and lets colours beside it win", () => {
+    const p = parseChooseParams(new URLSearchParams("c=c"));
+    expect(p.colors).toEqual(["c"]);
+    expect(new URLSearchParams(serializeChooseParams(p)).get("c")).toBe("c");
+    expect(parseChooseParams(new URLSearchParams("c=c,u")).colors).toEqual(["u"]);
+  });
+});

@@ -169,6 +169,9 @@ export const deckChassisCopy = {
  */
 export const PIP_ORDER = ["W", "U", "B", "R", "G"] as const;
 
+// The pips' pure rules live in `src/lib/colour-pips.ts`; the chassis re-exports them for its mounts.
+export { COLORLESS, isColorless, togglePip, identityMatches } from "../colour-pips";
+
 /**
  * The five hues' art, beside the order rather than beside the component.
  *

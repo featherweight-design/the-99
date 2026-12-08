@@ -119,9 +119,11 @@ export function shortlistSystem(listText: string): string {
 export function describeFilters(f: ReadFilters): string[] {
   const lines: string[] = [];
   if (f.colors.length > 0) {
-    lines.push(f.match === "exactly"
-      ? `Color identity: exactly ${f.colors.join("")}.`
-      : `Color identity: includes ${f.colors.join("")}.`);
+    lines.push(f.colors.length === 1 && f.colors[0].toUpperCase() === "C"
+      ? "Color identity: colorless only."
+      : f.match === "exactly"
+        ? `Color identity: exactly ${f.colors.join("")}.`
+        : `Color identity: includes ${f.colors.join("")}.`);
   }
   if (f.themes.length > 0) lines.push(`Themes (${f.themeJoin === "any" && f.themes.length > 1 ? "any of" : "all of"}): ${f.themes.join(", ")}.`);
   if (f.sets && f.sets.length > 0) lines.push(`Printed in any of these sets: ${f.sets.join(", ")}.`);

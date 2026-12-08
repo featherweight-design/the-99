@@ -76,18 +76,20 @@ export function collectionChips(
     });
   }
 
+  const colorless = filters.colors.length === 1 && filters.colors[0].toUpperCase() === "C";
   if (filters.colors.length > 0) {
     chips.push({
       key: "colors",
-      label: copy.colours(filters.colors.length),
+      // Colorless names itself, like a single set or type: a count of one would say "1 colour".
+      label: colorless ? colourName("C") : copy.colours(filters.colors.length),
       // The swatches say which hues with colour alone, and they are
       // `aria-hidden`. The row this replaces named each one, so the names go
       // here rather than being lost to a count.
       // Colours are named at EVERY count, unlike sets and types. Their label is
       // `1 colour` even at one — a count, never the name — where a single set
       // or type renders as itself and a spoken copy would say it twice.
-      spoken: filters.colors.map((c) => colourName(c)).join(", "),
-      dots: filters.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
+      spoken: colorless ? undefined : filters.colors.map((c) => colourName(c)).join(", "),
+      dots: filters.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
       // Dropping the pips drops the modifier with them, the rack's rule (`chip-line.tsx`).
       next: { ...filters, colors: [], match: "contains" },
     });
@@ -95,7 +97,7 @@ export function collectionChips(
 
   // The modifier's own chip, the rack's and Sets' rule (H10): only while there are pips for it
   // to modify, and removing it returns to Any and keeps the pips.
-  if (filters.colors.length > 0 && filters.match === "exactly") {
+  if (filters.colors.length > 0 && !colorless && filters.match === "exactly") {
     chips.push({
       key: "m",
       label: filterCopy.match.exactlyShort,
