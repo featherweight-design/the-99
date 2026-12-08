@@ -32,13 +32,14 @@ export const tokensCopy = {
   row: {
     type: (type: string, powerToughness: string | null) => (powerToughness ? `${type} · ${powerToughness}` : type),
     from: (first: string, count: number) => (count === 1 ? `from ${first}` : `from ${first} and ${n(count - 1)} more`),
-    /** Ownership fact, on upload-read tokens only. Never a verdict word, never --warning. */
-    owned: "in your collection",
     join: "Add to Shopping",
     joined: "✓ In Shopping",
     /** Manual ownership: the same record an upload writes, source "manual". */
     have: "I have one",
     haveOn: "✓ I have one",
+    /** Two or more held, whatever holds them: a link to the collection's tokens, never an unmark (T9). */
+    haveMany: (count: number) => `✓ I have ${n(count)} ›`,
+    haveManyAria: (name: string, count: number) => `You have ${n(count)} ${name} tokens. See them in your collection`,
     haveAria: (name: string) => `Mark the ${name} token as in your collection`,
     haveOffAria: (name: string) => `Unmark the ${name} token`,
     /** The receipt after `I have one` lands (walkthrough 8.12a): what happened, and the one Undo that unmarks it. */

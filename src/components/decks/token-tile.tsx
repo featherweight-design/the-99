@@ -103,17 +103,20 @@ const FOOT = "mt-auto border-x-0 border-b-0 border-t-[1px] border-solid border-t
 const FOOT_WORD = `${FOOT} flex min-h-[44px] items-center px-[10px] font-mono text-[10.5px] md:min-h-[30px]`;
 
 /**
- * The one line under the caption: `Add to Shopping`, `✓ In Shopping`, `in your collection` or `✓ I have one`. The
- * Shopping press is the tile's alone (a card's tile has the one tag); the hand mark, and unmarking it, is in the token's
- * details. A token an upload or a precon holds, or one held by hand, offers no Shopping press: owned means owned for every deck.
+ * The one line under the caption: `Add to Shopping`, `✓ In Shopping`, `✓ I have one` or, at two or more, `✓ I have 3 ›`.
+ * The Shopping press is the tile's alone (a card's tile has the one tag); the hand mark, and unmarking it, is in the
+ * token's details. A held token offers no Shopping press: owned means owned for every deck.
  */
 function TokenFoot({ deckId, token, press }: {
   deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"];
 }) {
   const { view, join } = useOptimisticToken(token);
   if (view.owned) {
-    const byHand = view.byHand;
-    return <span className={`${FOOT_WORD} text-[color:var(--fg-muted)]`} data-token-foot="owned">{byHand ? tokensCopy.row.haveOn : tokensCopy.row.owned}</span>;
+    return (
+      <span className={`${FOOT_WORD} text-[color:var(--fg-muted)]`} data-token-foot="owned">
+        {view.count >= 2 ? tokensCopy.row.haveMany(view.count) : tokensCopy.row.haveOn}
+      </span>
+    );
   }
   return (
     <div className={`${FOOT} p-[6px_8px] md:p-[3px_8px]`} data-token-foot="shopping">

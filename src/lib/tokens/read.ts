@@ -37,6 +37,12 @@ export type DeckToken = {
   state: TokenOwnership;
   /** What holds it, when held: an upload row, the player's own mark, or an added precon. Null when not held. */
   source: TokenSource | null;
+  /**
+   * The player's effective total of the token, summed across sources: 0 not held, 1 one copy, 2+ many. The deck's hand
+   * mark reads it (T9): one copy is a mark that unmarks, many is a link to the collection's tokens. Absent reads as
+   * 1 when `state` is owned, else 0.
+   */
+  count?: number;
   /** On THIS deck's Shopping list. An owned token is never drawn as joined, whatever the row says. */
   joined: boolean;
   picture: TokenPictured | null;
@@ -82,6 +88,8 @@ export type DeckTokenInputs = {
   read: boolean;
   /** Tokens on this deck's Shopping list. */
   joined: Set<string>;
+  /** The effective total of each held token; a held token missing here counts one. */
+  counts?: ReadonlyMap<string, number>;
   printings: TokenPrintingFacts[];
   prices: Map<string, TokenPriceFact>;
   newestPriceAsOf: Date | null;
@@ -154,6 +162,7 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
       makers: makers ? sortMakers([...makers.values()]) : [],
       state,
       source,
+      count: state === "owned" ? (i.counts?.get(t.oracleId) ?? 1) : 0,
       joined: state !== "owned" && i.joined.has(t.oracleId),
       picture: chosen
         ? {
@@ -181,7 +190,7 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
 }
 
 export type UserTokenState = {
-  held: { id: string; source: TokenSource }[];
+  held: { id: string; source: TokenSource; quantity: number }[];
   read: boolean;
   joined: string[];
 };
@@ -200,11 +209,12 @@ export function userTokenStateQuery(deckId: string, userId: string, tokenIds: st
   // `ownershipReady` includes `deck_token_joins`, so a database that lags a migration reads none of the three.
   if (!ownershipReady) return sql`select '[]'::jsonb as held, false as read, '[]'::jsonb as joined`;
   return sql`select
-    (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'source', e.source)), '[]'::jsonb) from (
+    (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'source', e.source, 'quantity', e.quantity)), '[]'::jsonb) from (
       -- The EFFECTIVE holdings (hand layer, 'hand.ts'): a hand count replaces its token's ownership row, and a hand
       -- zero (an unmark) hides it; a token held by hand alone reads as a hand mark.
       select coalesce(hc.token_oracle_id, o.token_oracle_id) as id,
-        case when hc.token_oracle_id is not null then 'manual' else o.source end as source
+        case when hc.token_oracle_id is not null then 'manual' else o.source end as source,
+        coalesce(hc.quantity, o.quantity) as quantity
       from (select token_oracle_id, quantity, source from token_ownership where user_id = ${userId}) o
       full join (select token_oracle_id, quantity from token_hand_counts where user_id = ${userId}) hc
         on hc.token_oracle_id = o.token_oracle_id
@@ -292,6 +302,7 @@ export async function loadDeckTokens(
       links,
       tokens: tokenRows,
       held: new Map(state.held.map((h) => [h.id, h.source])),
+      counts: new Map(state.held.map((h) => [h.id, h.quantity])),
       read: state.read,
       joined: new Set(state.joined),
       printings: printingRows,
