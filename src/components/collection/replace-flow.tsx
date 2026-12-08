@@ -172,6 +172,11 @@ export function ReplaceFlow({
   const reviewFile = preview?.filename;
   const reviewRows = preview?.rowCount ?? null;
   const pickedName = picking?.file.name;
+  // The review opened for this upload: the funnel's second step (the confirm is `collection_imported`). Keyed on the
+  // upload, so a server refusal re-setting the same preview does not count twice.
+  useEffect(() => {
+    if (reviewId) captureEngagement("csv_preview_shown", {});
+  }, [reviewId]);
   // A LAYOUT effect: the parent's card changes shape with the review (the fan steps aside, the
   // padding goes), so its state has to land before the frame paints, or the review opens once
   // in the rest-state card and closes once in the reviewing one.
@@ -697,6 +702,7 @@ export function ReplaceFlow({
   if (choosing && !reviewing && !confirming) {
     const cancel = () => {
       if (pending) return;
+      captureEngagement("csv_abandoned", {});
       setConfirming(false);
       setPreview(null);
     };
@@ -881,6 +887,7 @@ export function ReplaceFlow({
           // A press that lands while the write is in flight is ignored, as the disabled
           // controls say: the confirm would still land and still open its receipt.
           if (pending) return;
+          captureEngagement("csv_abandoned", {});
           setConfirming(false);
           // With the choice, a review's Cancel steps back to it; without, to the upload step.
           if (choosing) {

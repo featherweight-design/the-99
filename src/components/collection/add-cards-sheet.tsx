@@ -23,6 +23,7 @@ import {
 } from "../../lib/collection/add-lines";
 import { identityGradient } from "../../lib/cards/gradients";
 import type { CatalogCardResult, PrintingChoice } from "../../lib/collection/catalog-read";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { PendingReporter } from "../shell/pending-reporter";
 import { usePendingPush } from "../shell/pending-push";
@@ -179,6 +180,16 @@ function AddMode({
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null);
   // The scanner over the sheet (phone) or in place of the search (desktop), card-scan PR 3.
   const [scanning, setScanning] = useState(scan && initialScan);
+  // The sheet opened with the scanner already up (the first run's Scan your cards row) is a scan started as well, once
+  // (a remount in development runs the effect again; the ref holds across it).
+  const scanOpened = useRef(false);
+  useEffect(() => {
+    if (scanOpened.current || !scanning) return;
+    scanOpened.current = true;
+    captureEngagement("card_scan_started", {});
+    // On open only: the button's press sends its own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Whether the scanner is still up when a scanned add's printings answer: it says its own failures, the sheet the rest.
   const scanningRef = useRef(false);
   useEffect(() => {
@@ -347,6 +358,8 @@ function AddMode({
       setNotice({ text: copy.printingsFailed, kind: "error" });
       return;
     }
+    // A card put on the list by name, the search add (a scanned one is `card_scan_added`).
+    captureEngagement("card_manual_added", {});
     const id = crypto.randomUUID();
     setQuery("");
     setResults([]);
@@ -414,6 +427,7 @@ function AddMode({
     setResults([]);
     setSearched(null);
     const base = { id, oracleId: guess.oracleId, name: guess.name, imageUri: guess.imageUri, choices, scan };
+    captureEngagement("card_scan_added", { mode });
     const printing = picked?.printing ?? (mode === "fast" || choices.length === 1 ? matchedPrinting(choices, guess.printings ?? []) : null);
     writeLines((ls) => (printing ? choosePrinting(openLine(ls, base), id, printing).lines : openLine(ls, base)));
     return true;
@@ -447,6 +461,7 @@ function AddMode({
           return false;
         }
         writeLines((ls) => choosePrinting(ls.map((l) => (l.id === id ? { ...l, choices, pending: undefined } : l)), id, matchedPrinting(choices, guess.printings ?? [])!).lines);
+        captureEngagement("card_scan_added", { mode: "fast" });
         return true;
       } finally {
         setScanPending((n) => n - 1);
@@ -639,7 +654,10 @@ function AddMode({
               <button
                 type="button"
                 disabled={searchDisabled}
-                onClick={() => setScanning(true)}
+                onClick={() => {
+                  captureEngagement("card_scan_started", {});
+                  setScanning(true);
+                }}
                 className="inline-flex h-[48px] flex-none cursor-pointer items-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] text-[15px] font-medium text-[color:var(--fg)] md:h-[46px] md:text-[14px]"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
