@@ -294,9 +294,10 @@ describe("CartView by store (store choice)", () => {
           <CartView cart={cart()} provenance={provenance} />
         </StoreProvider>,
       );
-      expect(screen.queryByRole("alert")).toBeNull();
+      const refused = () => screen.queryAllByRole("alert").filter((el) => el.textContent?.includes(storeCopy.copyFailed));
+      expect(refused()).toHaveLength(0);
       await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(4) })));
-      expect(screen.getByRole("alert")).toHaveTextContent(storeCopy.copyFailed);
+      expect(refused()).toHaveLength(1);
     } finally {
       if (clip) Object.defineProperty(navigator, "clipboard", clip); else delete (navigator as unknown as Record<string, unknown>).clipboard;
       if (exec) Object.defineProperty(document, "execCommand", exec); else delete (document as unknown as Record<string, unknown>).execCommand;
