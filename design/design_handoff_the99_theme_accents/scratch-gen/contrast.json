@@ -1,0 +1,68 @@
+[
+ {
+  "theme": "amonkhet",
+  "ground": "#1A1611",
+  "wash": "#372819",
+  "fg": "#EDE6D8",
+  "accentText": "#CF8745",
+  "label": 11.42,
+  "icon": 4.86,
+  "old": 4.86,
+  "idle": 5.33
+ },
+ {
+  "theme": "kamigawa",
+  "ground": "#12141B",
+  "wash": "#381D2F",
+  "fg": "#E6E8F0",
+  "accentText": "#FF4D9A",
+  "label": 12.38,
+  "icon": 4.89,
+  "old": 4.89,
+  "idle": 5.28
+ },
+ {
+  "theme": "ixalan",
+  "ground": "#121814",
+  "wash": "#29341C",
+  "fg": "#E0E7DE",
+  "accentText": "#A3C445",
+  "label": 10.45,
+  "icon": 6.61,
+  "old": 6.61,
+  "idle": 5.6
+ },
+ {
+  "theme": "phyrexia",
+  "ground": "#110F13",
+  "wash": "#1B2123",
+  "fg": "#E4E2E6",
+  "accentText": "#5D8E85",
+  "label": 12.61,
+  "icon": 4.38,
+  "old": 4.38,
+  "idle": 5.14
+ },
+ {
+  "theme": "eldraine",
+  "ground": "#15121B",
+  "wash": "#2D253B",
+  "fg": "#E4DEEE",
+  "accentText": "#AE88E6",
+  "label": 11.09,
+  "icon": 5.18,
+  "old": 5.18,
+  "idle": 5.48
+ },
+ {
+  "theme": "kaldheim",
+  "ground": "#181920",
+  "wash": "#252D3E",
+  "fg": "#C6D2D3",
+  "accentText": "#6C97DB",
+  "label": 8.88,
+  "icon": 4.64,
+  "old": 4.64,
+  "idle": 5.93
+ }
+]
