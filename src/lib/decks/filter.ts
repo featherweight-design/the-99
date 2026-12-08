@@ -53,7 +53,7 @@ export const STATUS_ORDER: readonly StatusPill[] = [
 export const STATE_ORDER: readonly DeckState[] = ["pending"];
 
 /** WUBRG. The pips render in this order and nothing else (PR 4 draws Colorless after them). */
-export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G"];
+export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G", "C"];
 
 const PLAYED_WINDOWS: readonly PlayedWindow[] = ["thisMonth", "never"];
 

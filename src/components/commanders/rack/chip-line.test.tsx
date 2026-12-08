@@ -38,6 +38,14 @@ describe("chipsFor", () => {
     expect(chips.find((c) => c.key === "colors")?.spoken).toBe("Black, Green");
   });
 
+  it("names Colorless on its own chip, with no Exactly chip beside it", () => {
+    const chips = chipsFor({ ...defaultParams("owned"), colors: ["c"], match: "exactly" }, "owned");
+    const colour = chips.find((c) => c.key === "colors")!;
+    expect(colour.label).toBe("Colorless");
+    expect(colour.dots).toEqual(["var(--fg-faint)"]);
+    expect(chips.some((c) => c.key === "match")).toBe(false);
+  });
+
   it("leaves a single hue unspoken, since the label already names it", () => {
     const chips = chipsFor({ ...defaultParams("owned"), colors: ["r"] }, "owned");
     const colour = chips.find((c) => c.key === "colors")!;

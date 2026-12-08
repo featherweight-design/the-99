@@ -22,7 +22,7 @@ import {
 import { colorNames } from "../../lib/copy/color-labels";
 import { refreshCopy } from "../../lib/copy/refresh";
 import {
-  COLOUR_ORDER,
+  type ColourCode,
   EMPTY_FILTERS,
   STATE_ORDER,
   STATUS_ORDER,
@@ -56,7 +56,7 @@ import { ColourPips } from "../ui/colour-pips";
 import { FilterChassis, type FilterChip } from "../ui/filter-chassis";
 import { FilterPanel } from "../ui/filter-panel";
 import { useMinWidth } from "../ui/use-min-width";
-import { deckChassisCopy } from "../../lib/copy/filter-chassis";
+import { deckChassisCopy, togglePip } from "../../lib/copy/filter-chassis";
 import { DeckCard } from "./deck-card";
 
 /** Tiles above this position draw their commander's art eagerly: three rows of the three-column grid,
@@ -1188,7 +1188,7 @@ export function DecksView({
                     onToggle={(code) =>
                       onFilters({
                         ...state.filters,
-                        colours: toggleIn(COLOUR_ORDER, state.filters.colours, code),
+                        colours: togglePip(state.filters.colours, code) as ColourCode[],
                       })
                     }
                   />

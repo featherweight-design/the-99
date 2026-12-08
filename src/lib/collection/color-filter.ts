@@ -49,11 +49,10 @@ export function buildColorOptions(cards: BrowseListCard[], filters: BrowseFilter
     quick: filters.quick,
   });
 
-  // PR 4 draws the Colorless row by iterating PIPS; until then the panel stays five rows.
-  return WUBRG.map((code) => {
+  return PIPS.map((code) => {
     let count = 0;
     for (const c of surviving) {
-      if (c.colorIdentity.includes(code)) count += c.quantity;
+      if (code === "C" ? c.colorIdentity.length === 0 : c.colorIdentity.includes(code)) count += c.quantity;
     }
     return { code, label: COLOR_NAMES[code], hint: code, count, disabled: count === 0 };
   });

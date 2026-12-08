@@ -15,7 +15,7 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL, E2E_AUDIT_USER_PASSWORD: PASSWORD } = requi
   "CLERK_SECRET_KEY",
 ]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3002";
-const WIDTHS = [360, 390, 768, 1300];
+const WIDTHS = [320, 360, 390, 768, 1300];
 
 async function signIn(page) {
   await setupClerkTestingToken({ page });

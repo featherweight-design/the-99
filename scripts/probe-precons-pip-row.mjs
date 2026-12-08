@@ -1,6 +1,6 @@
 // The precon colour row draws what the Filters sheets draw below 768px: 44px pips at 10px gaps (40 at 8 under 390), never
 // wrapping, with the sort trigger staying on the row's line; 768 and up keeps the wide 22px pips at 10px gaps. Signs in as the audit user,
-// opens the list (/decks/precons) and the pick view (/decks/precons?pick=own) at 360, 390, 768 and 1300, and measures the pips,
+// opens the list (/decks/precons) and the pick view (/decks/precons?pick=own) at 320, 360, 390, 768 and 1300, and measures the pips,
 // the gaps, the sort trigger and horizontal overflow. On main the phone row draws 22px pips in 44px slots, so the size checks
 // miss and this exits 1. `PROBE_BASE=http://localhost:3231 node scripts/probe-precons-pip-row.mjs` (read-only; webpack dev:
 // `pnpm dev --webpack`). PROBE_SHOTS=<dir> keeps each screen as a PNG.
@@ -15,7 +15,7 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL, E2E_AUDIT_USER_PASSWORD: PASSWORD } = requi
   "CLERK_SECRET_KEY",
 ]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3002";
-const WIDTHS = [360, 390, 768, 1300];
+const WIDTHS = [320, 360, 390, 768, 1300];
 const ROUTES = [{ name: "list", path: "/decks/precons" }, { name: "pick", path: "/decks/precons?pick=own" }];
 
 async function signIn(page) {
@@ -67,10 +67,10 @@ function read() {
 function check(route, width, m) {
   const out = [];
   const add = (label, ok, detail) => out.push({ label: `${route.name} ${width}: ${label}`, ok, detail });
-  add("five pips", m.pips.length === 5, `${m.pips.length}`);
+  add("six pips", m.pips.length === 6, `${m.pips.length}`);
   const phone = width < 768;
-  // Only the list's row shares its line with the sort trigger, so only it takes the narrow step; the pick view's pips have their own line.
-  const narrow = route.name === "list" && width < 390;
+  // Six pips take their row whole (colorless-pip P6), so both views step down under 390: 6x40 + 5x8 = 280px fits a 288px row at 320.
+  const narrow = width < 390;
   const size = !phone ? 22 : narrow ? 40 : 44;
   const gap = !phone ? 10 : narrow ? 8 : 10;
   const round = (n) => Math.round(n * 10) / 10;
@@ -81,10 +81,10 @@ function check(route, width, m) {
   if (phone && m.group) {
     add("pips start inside the 16px gutter", m.group.left >= 15.5, `${round(m.group.left)}`);
     if (route.name === "list") {
-      const sameLine = m.sort && Math.abs((m.sort.top + m.sort.bottom) / 2 - (m.group.top + m.group.bottom) / 2) < 6;
-      add("sort trigger stays on the pips' line", Boolean(sameLine), JSON.stringify(m.sort));
+      // The sort moved up beside the search and the well, so the pips own their line.
+      add("sort trigger sits on the search line, above the pips", Boolean(m.sort) && m.searchBottom !== null && m.sort.top < m.searchBottom && m.sort.bottom <= m.group.top, JSON.stringify(m.sort));
       add("sort trigger clears the right gutter", Boolean(m.sort) && m.sort.right <= width - 16 + 1, m.sort ? `${round(m.sort.right)}` : "none");
-      add("pips clear the sort trigger", Boolean(m.sort) && m.group.right <= m.sort.left, `${round(m.group.right)} vs ${m.sort ? round(m.sort.left) : "none"}`);
+      add("pips end inside the right gutter", m.group.right <= width - 15.5, `${round(m.group.right)}`);
     } else {
       add("pips sit on their own line under the search", m.searchBottom !== null && m.group.top >= m.searchBottom, `${m.searchBottom === null ? "none" : round(m.searchBottom)} vs ${round(m.group.top)}`);
     }

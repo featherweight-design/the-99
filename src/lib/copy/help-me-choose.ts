@@ -62,6 +62,8 @@ export const helpMeChooseCopy = {
     colors: "Colors", // canvas
     colorsNone: "No preference: every identity, five-color included.",
     colorsAny: (colorNames: string) => `Any identity that includes ${colorNames}.`,
+    // ◇ alone: the empty identity, whatever the match says (colorless-pip P2).
+    colorsColorless: "Only colorless commanders.",
     colorsExactly: (colorNames: string) => `Exactly ${colorNames}, nothing more.`,
     colorsJoin: (names: readonly string[]) => names.join(" and "), // HANDOFF §2
     theme: "Theme", // canvas

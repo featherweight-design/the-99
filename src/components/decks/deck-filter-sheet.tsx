@@ -17,10 +17,10 @@ import { CHIP_GRID } from "../ui/set-list-sheet";
 import { useEffect, useRef, useState } from "react";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { deckStateMarksCopy } from "../../lib/copy/deck-state-marks";
-import { deckChassisCopy } from "../../lib/copy/filter-chassis";
+import { deckChassisCopy, togglePip } from "../../lib/copy/filter-chassis";
 import { refreshCopy } from "../../lib/copy/refresh";
 import {
-  COLOUR_ORDER,
+  type ColourCode,
   EMPTY_FILTERS,
   STATE_ORDER,
   STATUS_ORDER,
@@ -229,7 +229,7 @@ function SheetBody({
             form="sheet"
             value={filters.colours}
             onToggle={(code) =>
-              onChange({ ...filters, colours: toggleIn(COLOUR_ORDER, filters.colours, code) })
+              onChange({ ...filters, colours: togglePip(filters.colours, code) as ColourCode[] })
             }
           />
         </Group>

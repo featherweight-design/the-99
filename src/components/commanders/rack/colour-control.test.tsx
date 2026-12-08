@@ -1,14 +1,33 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 // `vi` is not imported: the plan's version of this file imported it and never
 // used it, which lints as an unused binding. The six assertions are otherwise
 // verbatim.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ColourControl } from "./colour-control";
 import { filterCopy } from "../../../lib/copy/lanes";
 
 const noop = () => {};
 
 describe("ColourControl", () => {
+  it("presses Colorless in lowercase, putting the colours out", () => {
+    const onColorsChange = vi.fn();
+    render(<ColourControl colors={["w", "u"]} match="contains" onColorsChange={onColorsChange} onMatchChange={noop} wide />);
+    fireEvent.click(screen.getByRole("switch", { name: "Colorless" }));
+    expect(onColorsChange).toHaveBeenCalledWith(["c"]);
+  });
+
+  it("puts Colorless out when a colour is pressed", () => {
+    const onColorsChange = vi.fn();
+    render(<ColourControl colors={["c"]} match="contains" onColorsChange={onColorsChange} onMatchChange={noop} wide />);
+    fireEvent.click(screen.getByRole("switch", { name: "Green" }));
+    expect(onColorsChange).toHaveBeenCalledWith(["g"]);
+  });
+
+  it("keeps the modifier inert while only Colorless is lit", () => {
+    render(<ColourControl colors={["c"]} match="exactly" onColorsChange={noop} onMatchChange={noop} wide />);
+    expect(screen.getByRole("radiogroup", { name: filterCopy.match.legend })).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("renders the colour-match control with no pip lit, greyed rather than absent", () => {
     render(
       <ColourControl

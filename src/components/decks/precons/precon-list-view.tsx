@@ -12,7 +12,7 @@ import { useTarget } from "../../discovery/targets-provider";
 import { acknowledgeArrivals } from "../../home/arrivals-seen";
 import { preconsCopy } from "../../../lib/copy/precons";
 import { colorNames } from "../../../lib/copy/color-labels";
-import { PIP_ORDER, type PipCode } from "../../../lib/copy/filter-chassis";
+import { togglePip, type PipCode } from "../../../lib/copy/filter-chassis";
 import {
   filterPrecons, groupByYear, isPreconOrder, isPreconView, orderPrecons, parsePreconParams, PRECON_ORDERS,
   type PreconOrder, type PreconRow as Row, type PreconView,
@@ -143,8 +143,7 @@ export function PreconListView({
 
   const onSearch = (next: string) => { setQ(next); mirror({ q: next, colours, order }); };
   const onColour = (code: PipCode) => {
-    const on = colours.includes(code) ? colours.filter((c) => c !== code) : [...colours, code];
-    const next = PIP_ORDER.filter((c) => on.includes(c));
+    const next = togglePip(colours, code) as PipCode[];
     setColours(next);
     mirror({ q, colours: next, order });
   };
@@ -250,6 +249,8 @@ export function PreconListView({
             <div ref={searchTarget} className="min-w-0 flex-1 rounded-[9px]">
               <DeckSearchField value={q} onChange={onSearch} size="sheet" placeholder={copy.list.search} />
             </div>
+            {/* Six pips take the pip row whole (colorless-pip P6), so sort joins search and the well, as /decks' phone row. */}
+            {sortMenu}
             {toggle}
           </div>
         )}
@@ -265,7 +266,7 @@ export function PreconListView({
               </>
             ) : pips
           }
-          sort={sort}
+          sort={wide ? sort : undefined}
           chips={chips}
           onClearAll={clearAll}
           resultLine={copy.list.result(shown.length, rows.length, order)

@@ -3,12 +3,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ColourPips } from "./colour-pips";
 
 describe("ColourPips", () => {
-  it("draws five pips in WUBRG order", () => {
+  it("draws six pips, WUBRG then Colorless", () => {
     render(<ColourPips value={[]} onToggle={() => {}} form="wide" />);
     const pips = screen.getAllByRole("switch");
-    expect(pips).toHaveLength(5);
+    expect(pips).toHaveLength(6);
     expect(pips.map((p) => p.getAttribute("aria-label"))).toEqual([
-      "White", "Blue", "Black", "Red", "Green",
+      "White", "Blue", "Black", "Red", "Green", "Colorless",
     ]);
   });
 
@@ -17,6 +17,15 @@ describe("ColourPips", () => {
     render(<ColourPips value={["g"]} onToggle={onToggle} form="wide" />);
     fireEvent.click(screen.getByRole("switch", { name: "Green" }));
     expect(onToggle).toHaveBeenCalledWith("G");
+  });
+
+  it("presses Colorless as C and lights it from a lowercase value", () => {
+    const onToggle = vi.fn();
+    render(<ColourPips value={["c"]} onToggle={onToggle} form="wide" />);
+    const pip = screen.getByRole("switch", { name: "Colorless" });
+    expect(pip.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(pip);
+    expect(onToggle).toHaveBeenCalledWith("C");
   });
 
   it("names the colour, never the hue letter", () => {

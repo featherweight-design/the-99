@@ -7,7 +7,7 @@
 
 import { frontFace } from "../cards/facet";
 import { AVAILABLE_TYPES, matchesSearch } from "../collection/browse";
-import { COLOR_NAMES, WUBRG } from "../collection/color-filter";
+import { COLOR_NAMES, PIPS } from "../collection/color-filter";
 import { isColorless, readPips } from "../colour-pips";
 import { matchesColors, type JoinMode } from "../commanders/filter";
 import type { FriendSpareLine } from "./spares";
@@ -98,8 +98,8 @@ export function buildSpareTypeOptions(lines: readonly SpareBrowseLine[], f: Spar
 
 export function buildSpareColorOptions(lines: readonly SpareBrowseLine[], f: SpareFilters): SpareOption[] {
   const surviving = filterLines(lines, f, new Set(["search", "colors"]));
-  return WUBRG.map((code) => {
-    const count = surviving.filter((l) => l.colorIdentity.includes(code)).length;
+  return PIPS.map((code) => {
+    const count = surviving.filter((l) => (code === "C" ? l.colorIdentity.length === 0 : l.colorIdentity.includes(code))).length;
     return { code, label: COLOR_NAMES[code], hint: code, count, disabled: count === 0 };
   });
 }
