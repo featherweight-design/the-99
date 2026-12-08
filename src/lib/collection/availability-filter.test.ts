@@ -240,6 +240,11 @@ describe("filterCards: a token row (task 8.12 PR 4)", () => {
     expect(filterCards([base, token], { ...filters, types: ["token"] })).toEqual([token]);
   });
 
+  it("is in no Availability count, so the counts match what each filter lists", () => {
+    const counts = buildAvailabilityOptions([base, token], { search: "", colors: [], types: [], setCodes: [] });
+    expect(counts.find((o) => o.code === "free")?.count).toBe(1);
+  });
+
   it("is left out by a pressed Availability filter, which a token has no state for, and by every card chip", () => {
     expect(filterCards([base, token], { ...filters, availability: ["free"] })).toEqual([base]);
     expect(filterCards([base, token], { ...filters, quick: "foil" })).toEqual([]);

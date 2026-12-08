@@ -80,6 +80,8 @@ export function buildAvailabilityOptions(
 
   const counts = new Map<AvailabilityState, number>(AVAILABILITY_STATES.map((s) => [s, 0]));
   for (const c of surviving) {
+    // A token has no availability, and a pressed filter drops it (`filterCards`), so it is in no state's count.
+    if (c.kind === "token") continue;
     const state = cardAvailabilityState(c);
     counts.set(state, (counts.get(state) ?? 0) + 1);
   }
