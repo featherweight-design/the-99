@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { PriceStrip, stripDate } from "./price-strip";
 import { priceCopy } from "../../lib/copy/price";
 import { exportLinkOutCopy } from "../../lib/copy/decks-builder";
@@ -262,6 +262,23 @@ describe("PriceStrip by store (store choice)", () => {
     expect(container.textContent).toContain(`${priceCopy.strip.box.lastChecked}Monday`);
     expect(container.textContent).not.toContain(storeCopy.marketNote);
     expect(container.querySelector('[data-store-paste="cardkingdom"]')).toBeTruthy();
+  });
+
+  it("a refused Copy the list raises the deck's toast, an alert naming the failure (error placement W4)", async () => {
+    // jsdom has no execCommand; the fallback copy fails too. Both overrides are restored in `finally`.
+    const clip = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const exec = Object.getOwnPropertyDescriptor(document, "execCommand");
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+    try {
+      strip("cardkingdom");
+      expect(screen.queryByRole("alert")).toBeNull();
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(3) })));
+      expect(screen.getByRole("alert")).toHaveTextContent(storeCopy.copyFailed);
+    } finally {
+      if (clip) Object.defineProperty(navigator, "clipboard", clip); else delete (navigator as unknown as Record<string, unknown>).clipboard;
+      if (exec) Object.defineProperty(document, "execCommand", exec); else delete (document as unknown as Record<string, unknown>).execCommand;
+    }
   });
 
   it("under Mana Pool draws exactly what it drew before stores", () => {

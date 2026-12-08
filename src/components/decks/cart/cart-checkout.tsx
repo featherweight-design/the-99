@@ -2,6 +2,7 @@
 // box is PriceStrip's, copied rather than mounted: PriceStrip draws nothing on a failed price read,
 // and the cart keeps its link then (T2), because the link carries names and quantities only.
 
+import { useRef, useState } from "react";
 import { captureEngagement } from "../../../lib/analytics/posthog";
 import { CopyLines } from "../../copy-lines";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
@@ -14,6 +15,8 @@ import { storeCopy } from "../../../lib/copy/store";
 import { StoreDoor } from "../../stores/store-door";
 import { StorePasteRow } from "../../stores/store-paste-row";
 import { useStoreInfo } from "../../stores/store-provider";
+import { SocialToast, type SocialToastState } from "../../social/social-toast";
+import { useCartGotIt } from "./cart-got-it";
 
 export function CartCheckout({
   total,
@@ -33,6 +36,11 @@ export function CartCheckout({
   pasteLines?: readonly { name: string; quantity: number }[];
 }) {
   const store = useStoreInfo();
+  // A refused Copy the list raises the cart's toast (error placement W4, which names a copy to the clipboard): the press keeps its button, so no line is drawn under it.
+  const [copyToast, setCopyToast] = useState<SocialToastState | null>(null);
+  const copyToastSeq = useRef(0);
+  const receiptOpen = useCartGotIt()?.receiptOpen ?? false;
+  const onCopyFailed = () => setCopyToast({ id: ++copyToastSeq.current, text: storeCopy.copyFailed });
   // Whether ManaPool priced anything and whether the sum is worth drawing are two questions: a
   // live copy at $0.00 is priced, and draws no figure (as the tile draws none for a zero total).
   const anyPriced = priced && total.pricedCopies > 0;
@@ -88,7 +96,7 @@ export function CartCheckout({
                 <p data-no-cart="" className={`m-0 mt-[6px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] ${store.paste && pasteLines.length > 0 ? "" : "pb-[12px]"}`}>
                   {storeCopy.noCart(store)}
                 </p>
-                {store.paste && pasteLines.length > 0 ? <div className="pb-[6px]"><StorePasteRow store={store} lines={pasteLines} /></div> : null}
+                {store.paste && pasteLines.length > 0 ? <div className="pb-[6px]"><StorePasteRow store={store} lines={pasteLines} onFailed={onCopyFailed} /></div> : null}
               </>
             ) : null}
             {links.map((link, i) => (
@@ -112,6 +120,7 @@ export function CartCheckout({
           </div>
         </>
       )}
+      <SocialToast toast={copyToast} onDone={() => setCopyToast(null)} placement={receiptOpen ? "cart" : "center"} />
     </div>
   );
 }

@@ -282,6 +282,28 @@ describe("CartView by store (store choice)", () => {
     expect(screen.getByRole("link", { name: new RegExp(storeCopy.openPaste(STORE_INFO.tcgplayer)) })).toBeTruthy();
   });
 
+  it("a refused Copy the list raises the cart's toast, an alert naming the failure (error placement W4)", async () => {
+    // jsdom has no execCommand; the fallback copy fails too. Both overrides are restored in `finally`.
+    const clip = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const exec = Object.getOwnPropertyDescriptor(document, "execCommand");
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+    try {
+      render(
+        <StoreProvider store="tcgplayer">
+          <CartView cart={cart()} provenance={provenance} />
+        </StoreProvider>,
+      );
+      const refused = () => screen.queryAllByRole("alert").filter((el) => el.textContent?.includes(storeCopy.copyFailed));
+      expect(refused()).toHaveLength(0);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(4) })));
+      expect(refused()).toHaveLength(1);
+    } finally {
+      if (clip) Object.defineProperty(navigator, "clipboard", clip); else delete (navigator as unknown as Record<string, unknown>).clipboard;
+      if (exec) Object.defineProperty(document, "execCommand", exec); else delete (document as unknown as Record<string, unknown>).execCommand;
+    }
+  });
+
   it("under Mana Pool keeps its link and draws no paste row", () => {
     const { container } = render(
       <StoreProvider store="manapool">
