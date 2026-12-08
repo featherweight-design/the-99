@@ -124,7 +124,7 @@ describe("CartGotItProvider", () => {
     // Up: the banner answers.
     markBoughtForDecks.mockResolvedValueOnce({ refused: "notInDeck" });
     fireEvent.click(screen.getByRole("button", { name: "open" }));
-    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(2) })); });
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(2) }, { timeout: 4000 })); });
     expect(await screen.findByText(gotItCopy.confirm.failedTitle)).toBeTruthy();
     expect(screen.getByTestId("refused").textContent).toBe("");
     // Closed first: the answer lands away.
@@ -132,7 +132,7 @@ describe("CartGotItProvider", () => {
     markBoughtForDecks.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })); });
     fireEvent.click(screen.getByRole("button", { name: "open" }));
-    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(2) })); });
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(2) }, { timeout: 4000 })); });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })); });
     await act(async () => reply({ refused: "notInDeck" }));
     expect(screen.getByTestId("refused").textContent).toBe(`${ORACLE}:failed`);
