@@ -1,0 +1,106 @@
+{
+  "feature": "Add cards: tokens in the search, on the line and in the Save receipt (task 8.12, PR 7a-2)",
+  "note": "Run on a scratch branch; types a real catalog token name ('Treasure'). The saved row writes a hand count and a History entry, so it is last and the branch is deleted afterwards.",
+  "out": "contact-sheets/token-add-sheet",
+  "rows": [
+    {
+      "id": "search",
+      "label": "Add cards: the token result at the end of the search, with its Token tag",
+      "view": "src/components/collection/add-cards-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "settle": 1500
+        },
+        {
+          "wait": "[role=dialog] input[role=combobox]"
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "settle": 2500
+        },
+        {
+          "wait": "[role=dialog] [role=option]"
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "label": "Add cards: the picked token line, Token tag above the name, no Foil chip, no printing step",
+      "view": "src/components/collection/add-cards-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "settle": 1500
+        },
+        {
+          "wait": "[role=dialog] input[role=combobox]"
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "settle": 2500
+        },
+        {
+          "wait": "[role=dialog] [role=option]"
+        },
+        {
+          "clickRole": "option",
+          "name": "Token",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "saved",
+      "label": "Add cards: the receipt after Save, 1 token added",
+      "view": "src/components/collection/add-cards-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "settle": 1500
+        },
+        {
+          "wait": "[role=dialog] input[role=combobox]"
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "settle": 2500
+        },
+        {
+          "wait": "[role=dialog] [role=option]"
+        },
+        {
+          "clickRole": "option",
+          "name": "Token",
+          "settle": 1200
+        },
+        {
+          "clickRole": "button",
+          "name": "^Save",
+          "settle": 3000
+        }
+      ]
+    }
+  ]
+}

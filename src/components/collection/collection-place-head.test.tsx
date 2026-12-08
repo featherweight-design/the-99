@@ -32,6 +32,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: vi.fn(),
+  searchCollectionTokenNames: vi.fn(),
   loadPrintingChoices: vi.fn(),
   addToCollection: vi.fn(),
   settleCollectionWrite: vi.fn(),

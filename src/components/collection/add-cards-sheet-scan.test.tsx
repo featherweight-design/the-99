@@ -21,6 +21,7 @@ const choices = vi.fn();
 const search = vi.fn(async (_q: string) => [] as unknown[]);
 vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: (q: string) => search(q),
+  searchCollectionTokenNames: async () => [],
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: vi.fn(),
 }));

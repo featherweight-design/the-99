@@ -13,8 +13,10 @@ const OID2 = "22222222-2222-4222-8222-222222222222";
 const search = vi.fn();
 const choices = vi.fn();
 const add = vi.fn();
+const searchTokens = vi.fn();
 vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: (...a: unknown[]) => search(...a),
+  searchCollectionTokenNames: (...a: unknown[]) => searchTokens(...a),
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: (...a: unknown[]) => add(...a),
 }));
@@ -60,6 +62,7 @@ async function pickFirst(printingsFor: PrintingChoice[] = THREE) {
 
 beforeEach(() => {
   search.mockReset().mockResolvedValue([]);
+  searchTokens.mockReset().mockResolvedValue([]);
   choices.mockReset();
   add.mockReset();
 });
@@ -464,5 +467,31 @@ describe("AddCardsSheet (add): the precon row", () => {
     fireEvent.click((await screen.findAllByRole("radio"))[0]);
     await screen.findByText(copy.listHeading(1));
     expect(precon()).toBeNull();
+  });
+
+  describe("tokens (task 8.12)", () => {
+    const TOK = "99999999-9999-4999-8999-999999999999";
+    const token = { tokenOracleId: TOK, name: "Treasure", typeLine: "Token Artifact — Treasure", imageUri: null, owned: 2 };
+
+    it("lists a token after the cards, picks it with no printing step, and saves it with the cards on one call", async () => {
+      add.mockResolvedValueOnce({ applied: { id: "e1" } });
+      mount();
+      searchTokens.mockResolvedValueOnce([token]);
+      await find("treasure", []);
+      expect(screen.getByRole("option", { name: /Treasure/ })).toBeInTheDocument();
+      fireEvent.keyDown(field(), { key: "Enter" });
+      expect(await screen.findByText(copy.listHeading(1))).toBeInTheDocument();
+      expect(choices).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: copy.save(0, 1) }));
+      expect(await screen.findByText(copy.savedTitle(0, 1))).toBeInTheDocument();
+      expect(add).toHaveBeenCalledWith(expect.any(String), [], [{ tokenOracleId: TOK, quantity: 1 }]);
+    });
+
+    it("keeps the cards when the token search fails", async () => {
+      mount();
+      searchTokens.mockRejectedValueOnce(new Error("down"));
+      await find("sol", [card()]);
+      expect(screen.getByRole("option", { name: /Sol Ring/ })).toBeInTheDocument();
+    });
   });
 });

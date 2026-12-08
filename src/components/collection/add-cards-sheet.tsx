@@ -13,16 +13,18 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { addToCollection, loadPrintingChoices, searchCollectionCards } from "../../app/collection/edit-actions";
+import { addToCollection, loadPrintingChoices, searchCollectionCards, searchCollectionTokenNames } from "../../app/collection/edit-actions";
 import { useInertPage } from "../../lib/a11y/inert-page";
 import { leaveDialogsForNavigation, useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
 import { PICK_FROM_COLLECTION_HREF } from "../../lib/precons/pick";
 import {
-  canSave, choosePrinting, openLine, removeLine, setFinish, setQuantity, summarize, swapScannedCard, toPayload,
-  type AddLineState,
+  addTokenLine, asksPrinting, canSave, choosePrinting, openLine, removeLine, setFinish, setQuantity, summarize, swapScannedCard,
+  toPayload, tokenPayload, type AddLineState,
 } from "../../lib/collection/add-lines";
 import { identityGradient } from "../../lib/cards/gradients";
 import type { CatalogCardResult, PrintingChoice } from "../../lib/collection/catalog-read";
+import type { TokenSearchResult } from "../../lib/tokens/catalog-read";
+import { TokenTag } from "../cards/token-tag";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -63,6 +65,9 @@ function BoxIcon() {
 const SEARCH_DEBOUNCE_MS = 150;
 
 type Phase = "editing" | "saving" | "failed" | "saved";
+
+/** A search row: a card, or a token (task 8.12) listed after the cards, its tag at the end. */
+type SearchRow = { kind: "card"; card: CatalogCardResult } | { kind: "token"; token: TokenSearchResult };
 
 /** A card the sheet opens with already on its list (add a card from anywhere, READINESS O5): what a pick needs of it. */
 export type InitialAddCard = Pick<CatalogCardResult, "oracleId" | "name" | "imageUri">;
@@ -169,7 +174,7 @@ function AddMode({
     phaseRef.current = phase;
   }, [phase]);
   // `went`: what the block is built from, so its foot can follow each row's Change (`whereItWent`).
-  const [saved, setSaved] = useState<{ copies: number; cards: number; entryId: string; went: WentInputs | null } | null>(null);
+  const [saved, setSaved] = useState<{ copies: number; cards: number; tokens: number; entryId: string; went: WentInputs | null } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [pickerChosen, setPickerFor] = useState<string | null>(null);
   // 3.10: the line last taken off, and where it stood, so its place on the list offers it back until the next add or Save.
@@ -204,7 +209,7 @@ function AddMode({
   // The line whose printing is being asked for: the one opened, else (Normal mode's scanned lines wait for theirs)
   // the first still without one, once the scanner is closed and every scanned add has landed.
   const pickerFor =
-    pickerChosen ?? (!scanning && scanPending === 0 ? (lines.find((l) => l.printing === null && !l.pending)?.id ?? null) : null);
+    pickerChosen ?? (!scanning && scanPending === 0 ? (lines.find(asksPrinting)?.id ?? null) : null);
 
   // The fix is open only while its line is on the list with its scan and nothing else is being asked: a line folded
   // into a twin (by a swap, a printing or a finish) takes its fix with it, a line a search pick joined keeps no scan,
@@ -232,7 +237,7 @@ function AddMode({
 
   // Seeded once, at open: the sheet's own search takes it from there.
   const [query, setQuery] = useState(() => initialCard ? "" : (initialQuery ?? ""));
-  const [results, setResults] = useState<CatalogCardResult[]>([]);
+  const [results, setResults] = useState<SearchRow[]>([]);
   const [searched, setSearched] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   // A failed search is not an empty one: it must not tell the player the card does not exist.
@@ -241,7 +246,7 @@ function AddMode({
   const ticket = useRef(0);
 
   // A pending line (Auto's scan, its printings still being read) asks nothing: it gets its printing or leaves the list.
-  const choosing = lines.find((l) => l.printing === null && !l.pending) ?? null;
+  const choosing = lines.find(asksPrinting) ?? null;
   const blocked = choosing !== null || loadingCard !== null;
   const saving = phase === "saving";
   // A scanned card still loading its printings lands on the list later: a search pick in the meantime would build
@@ -257,10 +262,18 @@ function AddMode({
     }
     const mine = ++ticket.current;
     const t = setTimeout(() => {
-      searchCollectionCards(trimmed)
-        .then((r) => {
+      // The token read never holds the cards back: its failure leaves the cards, and is reported.
+      const tokens = searchCollectionTokenNames(trimmed).catch((e) => {
+        captureClientError("collection.add-search-tokens", e);
+        return [] as TokenSearchResult[];
+      });
+      Promise.all([searchCollectionCards(trimmed), tokens])
+        .then(([cardRows, tokenRows]) => {
           if (mine !== ticket.current) return;
-          setResults(r);
+          setResults([
+            ...cardRows.map((card): SearchRow => ({ kind: "card", card })),
+            ...tokenRows.map((token): SearchRow => ({ kind: "token", token })),
+          ]);
           setSearched(trimmed);
           setSearchFailed(false);
           setActive(0);
@@ -333,10 +346,32 @@ function AddMode({
   // it throws away an unsaved list.
   useBackDismiss(true, requestClose);
 
-  async function pick(card: CatalogCardResult) {
+  async function pick(row: SearchRow) {
     // Rows from an earlier query stay drawn while the next is pending: they are not this search.
     if (searchDisabled || searched !== trimmed) return;
-    await addCard(card);
+    if (row.kind === "card") await addCard(row.card);
+    else addToken(row.token);
+  }
+
+  /** A token onto the list: no printing step, one tap (a second tap adds one more). */
+  function addToken(token: TokenSearchResult) {
+    setFixing(null);
+    setRemoved(null);
+    const r = addTokenLine(linesRef.current, {
+      id: crypto.randomUUID(), tokenOracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, owned: token.owned,
+    });
+    writeLines(r.lines);
+    setQuery("");
+    setResults([]);
+    setSearched(null);
+    if (r.merged) {
+      setPulse({ id: r.merged.id, n: (pulse?.n ?? 0) + 1 });
+      setNotice({ text: copy.combined(r.merged.name, r.merged.quantity), kind: "combined" });
+      setAnnounce("");
+    } else {
+      setNotice(null);
+      setAnnounce(copy.announceAdded(token.name));
+    }
   }
 
   /** A card onto the list: its printings read, then the printing step (or the one printing taken). */
@@ -535,8 +570,8 @@ function AddMode({
       e.preventDefault();
       // Typing past the rows on screen and pressing Enter must not add the previous query's top row.
       if (searched !== trimmed) return;
-      const card = results[active];
-      if (card) void pick(card);
+      const row = results[active];
+      if (row) void pick(row);
     } else {
       // The first Escape clears the query; the sheet's own handler never sees it.
       escapeDismisses(e, query !== "", () => setQuery(""));
@@ -559,18 +594,25 @@ function AddMode({
     setScanning(false);
     setNotice(null);
     const payload = toPayload(lines);
-    const json = JSON.stringify(payload);
+    const tokenLines = tokenPayload(lines);
+    const json = JSON.stringify([payload, tokenLines]);
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
     try {
-      const out = await addToCollection(attempt.current.id, payload);
+      // Cards and tokens ride one save and one History entry (P4: Save stays Waits). No tokens: the call is the old one.
+      const out = tokenLines.length > 0
+        ? await addToCollection(attempt.current.id, payload, tokenLines)
+        : await addToCollection(attempt.current.id, payload);
       if ("applied" in out) {
         setRemoved(null);
         const s = summarize(lines);
         // Where each copy went, when the save said (collection edit on): absent, nothing is drawn.
         const placed = out.applied.placed;
-        setSaved({ copies: s.copies, cards: s.lines, entryId: out.applied.id, went: placed ? { lines, placed } : null });
+        setSaved({
+          copies: s.copies, cards: s.lines, tokens: s.tokens, entryId: out.applied.id,
+          went: placed && s.lines > 0 ? { lines: lines.filter((l) => l.kind !== "token"), placed } : null,
+        });
         setPhase("saved");
-        setAnnounce(copy.announceSaved(s.copies));
+        setAnnounce(copy.announceSaved(s.copies, s.tokens));
         onSaved?.(s.copies);
         return;
       }
@@ -690,9 +732,9 @@ function AddMode({
 
           {phase === "saved" && saved ? (
             <AddedReceipt
-              title={copy.savedTitle(saved.copies)}
-              body={copy.savedBody(saved.cards)}
-              counts={baseline !== undefined ? copy.countsAfter(baseline, baseline + saved.copies) : null}
+              title={copy.savedTitle(saved.copies, saved.tokens)}
+              body={saved.cards > 0 ? copy.savedBody(saved.cards) : copy.savedBodyTokens(saved.tokens)}
+              counts={baseline !== undefined && saved.copies > 0 ? copy.countsAfter(baseline, baseline + saved.copies) : null}
               went={saved.went}
               historyHref={`/collection/history?entry=${saved.entryId}`}
               historyLabel={copy.seeInHistory}
@@ -726,9 +768,9 @@ function AddMode({
               <ul id={listId} role="listbox" aria-label={copy.resultsAria} className="m-0 flex list-none flex-col gap-[6px] p-0">
                 {results.map((r, i) => (
                   <ResultRow
-                    key={r.oracleId}
+                    key={r.kind === "card" ? r.card.oracleId : `token-${r.token.tokenOracleId}`}
                     id={`${listId}-${i}`}
-                    result={r}
+                    row={r}
                     query={trimmed}
                     active={i === active}
                     onHover={() => setActive(i)}
@@ -844,7 +886,7 @@ function AddMode({
         {phase !== "saved" && (
           <div inert={covered} className="flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] px-[18px] pb-[16px] pt-[12px] md:px-[22px] md:pb-[18px] md:pt-[14px]">
             <span className="flex-1 text-[12px] text-[color:var(--fg-muted)]">
-              {choosing ? copy.needsPrinting(choosing.name) : lines.length > 0 ? copy.summary(stats.lines, stats.copies) : copy.nothingYet}
+              {choosing ? copy.needsPrinting(choosing.name) : lines.length > 0 ? copy.summary(stats.lines + stats.tokenLines, stats.copies, stats.tokens) : copy.nothingYet}
             </span>
             <button
               type="button"
@@ -857,7 +899,7 @@ function AddMode({
               }}
               className={`h-[46px] cursor-pointer rounded-[10px] px-[22px] text-[15px] font-semibold aria-disabled:cursor-default aria-disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}
             >
-              <SteadyLabel hold={[copy.saving, copy.retry, copy.save(stats.copies)]}>{saving ? copy.saving : phase === "failed" ? copy.retry : copy.save(stats.copies)}</SteadyLabel>
+              <SteadyLabel hold={[copy.saving, copy.retry, copy.save(stats.copies, stats.tokens)]}>{saving ? copy.saving : phase === "failed" ? copy.retry : copy.save(stats.copies, stats.tokens)}</SteadyLabel>
             </button>
           </div>
         )}
@@ -872,7 +914,7 @@ function AddMode({
             aria-describedby={`${titleId}-discard-body`}
             className="anim-sheet-in-phone w-full rounded-t-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] p-[20px] md:w-[360px] md:rounded-[12px]"
           >
-            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length)}</p>
+            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
             <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{copy.discardBody}</p>
             <div className="mt-[16px] flex gap-[10px]">
               <button
@@ -922,16 +964,18 @@ function RemovedLine({ line, onUndo }: { line: AddLineState; onUndo: () => void 
 }
 
 function ResultRow({
-  id, result, query, active, onHover, onPick,
+  id, row, query, active, onHover, onPick,
 }: {
   id: string;
-  result: CatalogCardResult;
+  row: SearchRow;
   query: string;
   active: boolean;
   onHover: () => void;
   onPick: () => void;
 }) {
-  const name = result.flavorName ? `${result.flavorName} (${result.name})` : result.name;
+  const result = row.kind === "card" ? row.card : row.token;
+  const flavorName = row.kind === "card" ? row.card.flavorName : null;
+  const name = flavorName ? `${flavorName} (${result.name})` : result.name;
   const at = name.toLowerCase().indexOf(query.toLowerCase());
   const meta = [result.typeLine, result.owned > 0 ? collectionEditCopy.add.choose.tileOwned(result.owned) : ""].filter(Boolean).join(" · ");
   return (
@@ -965,6 +1009,7 @@ function ResultRow({
         </span>
         <span className="truncate text-[10.5px] text-[color:var(--fg-faint)]">{meta}</span>
       </span>
+      {row.kind === "token" && <TokenTag compact />}
       {active && <span aria-hidden className="text-[11px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.resultAdd}</span>}
     </li>
   );

@@ -17,6 +17,18 @@ const tokensChange = (x: number) => (x === 1 ? "1 token changes" : `${n(x)} toke
 const tokenChanges = (x: number) => (x === 1 ? "1 token change" : `${n(x)} token changes`);
 /** Decimal megabytes (how the models' 3.2 and 14.8 are quoted) to one decimal, a trailing .0 dropped: 7.2, 18. */
 const mb = (bytes: number) => String(Math.round(bytes / 1e5) / 10);
+/** `3 copies`, `3 copies and 2 tokens` or `2 tokens`; the receipt counts cards as `3 cards and 2 tokens` (task 8.12, G6). */
+const withTokens = (copyCount: number, tokensAdded: number, unit: "copy" | "card" = "copy") =>
+  tokensAdded === 0 ? copies(copyCount)
+    : copyCount === 0 ? tokens(tokensAdded)
+    : `${unit === "card" ? cards(copyCount) : copies(copyCount)} and ${tokens(tokensAdded)}`;
+/** The receipt's count: cards as `3 cards` (or copies), with the tokens added when there are any. */
+const addedCount = (copyCount: number, tokensAdded: number) => (tokensAdded > 0 ? withTokens(copyCount, tokensAdded, "card") : copies(copyCount));
+/** `Discard 3 cards?` counts cards and, when the list holds tokens, tokens as well. */
+const discardCount = (cardCount: number, tokensAdded: number) =>
+  tokensAdded > 0 ? withTokens(cardCount, tokensAdded, "card") : cards(cardCount);
+/** `1 token is` / `4 tokens are`. */
+const tokensAre = (x: number) => `${tokens(x)} ${x === 1 ? "is" : "are"}`;
 const copiesOf = (x: number) => (x === 1 ? "1 copy" : `${n(x)} copies`);
 const tokens = (x: number) => (x === 1 ? "1 token" : `${n(x)} tokens`);
 
@@ -499,7 +511,7 @@ export const collectionEditCopy = {
     preconLead: "Own precon boxes?",
     preconPress: "Pick them",
     noResultsTitle: (searchText: string) => `No card is named “${searchText}”`,
-    noResultsBody: "Check the spelling, or try part of the name. Tokens and emblems aren’t in the catalog.",
+    noResultsBody: "Check the spelling, or try part of the name.",
     searchFailed: "We couldn’t search just now. Check your connection and try again.",
     resultAdd: "↵ add",
     listHeading: (cardCount: number) => `On the list · ${n(cardCount)}`,
@@ -520,15 +532,18 @@ export const collectionEditCopy = {
     ownedElsewhere: (have: number) => `you own ×${n(have)} in other printings`,
     newToYou: "new to you",
     combined: (card: string, copyCount: number) => `${card} was already on the list · now ×${n(copyCount)}`,
-    summary: (lines: number, copyCount: number) => `${n(lines)} ${lines === 1 ? "line" : "lines"} · ${copies(copyCount)}`,
-    save: (copyCount: number) => `Save ${copies(copyCount)}`,
+    summary: (lines: number, copyCount: number, tokensAdded = 0) =>
+      `${n(lines)} ${lines === 1 ? "line" : "lines"} · ${withTokens(copyCount, tokensAdded)}`,
+    save: (copyCount: number, tokensAdded = 0) => `Save ${withTokens(copyCount, tokensAdded)}`,
     saving: "Saving…",
     retry: "Try again",
-    discardTitle: (cardCount: number) => `Discard ${n(cardCount)} ${cardCount === 1 ? "card" : "cards"}?`,
+    discardTitle: (cardCount: number, tokensAdded = 0) =>
+      `Discard ${discardCount(cardCount, tokensAdded)}?`,
     discardBody: "They’re not saved yet. Close now and the list is gone.",
     discard: "Discard",
     keep: "Keep adding",
-    savedTitle: (copyCount: number) => `${copies(copyCount)} added`,
+    savedTitle: (copyCount: number, tokensAdded = 0) => `${addedCount(copyCount, tokensAdded)} added`,
+    savedBodyTokens: (tokensAdded: number) => `${tokensAre(tokensAdded)} in your collection now.`,
     savedBody: (cardCount: number) => `${n(cardCount)} ${cardCount === 1 ? "card is" : "cards are"} in your collection now.`,
     countsAfter: (from: number, to: number) => `${n(from)} → ${cards(to)}`,
     addMore: "Add more",
@@ -539,7 +554,7 @@ export const collectionEditCopy = {
     printingsFailed: "We couldn’t load that card’s printings. Try picking it again.",
     announceChoose: (card: string, printingCount: number) => `${card}: choose a printing. ${n(printingCount)} printings.`,
     announceAdded: (card: string) => `${card} added to the list`,
-    announceSaved: (copyCount: number) => `${copies(copyCount)} added to your collection`,
+    announceSaved: (copyCount: number, tokensAdded = 0) => `${addedCount(copyCount, tokensAdded)} added to your collection`,
     /** The required printing step (B4a/B4m). */
     choose: {
       intro: (printingCount: number) => `Which printing are you adding? ${n(printingCount)} printings.`,
