@@ -35,6 +35,8 @@ export type AddLineState = {
   pending?: true;
   /** A token, which the Edit copies sheet draws with its TOKEN tag and no finish chips (task 8.12). */
   kind?: "token";
+  /** What the player holds of a token line's token (its `oracleId` carries the token's oracle id). */
+  tokenOwned?: number;
 };
 
 /**
@@ -55,9 +57,13 @@ export function defaultFinish(p: PrintingChoice): Finish {
 export const SPECIAL_FINISHES = ["foil", "etched"] as const;
 
 export const holdingKeyOf = (l: AddLineState): string | null =>
-  l.printing === null ? null : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
+  l.kind === "token" ? `token|${l.oracleId}` : l.printing === null ? null : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
 
-export const isComplete = (l: AddLineState) => l.printing !== null;
+/** A token line has no printing step: the count is all it asks (task 8.12). */
+export const isComplete = (l: AddLineState) => l.printing !== null || l.kind === "token";
+
+/** A line still asking its printing step (a token never does). */
+export const asksPrinting = (l: AddLineState) => l.printing === null && l.kind !== "token" && !l.pending;
 
 /**
  * Folds a line that now names a holding another line already names into that line (B5: one line
@@ -74,6 +80,25 @@ function fold<L extends AddLineState>(lines: L[], id: string, cap = MAX_LINE_QUA
   // A scan's fix moves every copy on its line, so a line holding a search pick keeps no scan, whichever came first.
   if (!line.scan || !twin.scan) delete merged.scan;
   return { lines: [merged, ...lines.filter((l) => l.id !== id && l.id !== twin.id)], merged };
+}
+
+/**
+ * A token onto the list: a count and no printing. One line per token (B5's rule), so one already there takes one more
+ * and moves to the top, and the line is reported so the sheet can pulse it.
+ */
+export function addTokenLine(
+  lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number },
+): { lines: AddLineState[]; merged: AddLineState | null } {
+  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId);
+  if (twin) {
+    const merged = { ...twin, quantity: Math.min(MAX_LINE_QUANTITY, twin.quantity + 1) };
+    return { lines: [merged, ...lines.filter((l) => l.id !== twin.id)], merged };
+  }
+  const line: AddLineState = {
+    id: token.id, oracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, choices: [], printing: null,
+    finish: "nonfoil", quantity: 1, kind: "token", tokenOwned: token.owned,
+  };
+  return { lines: [line, ...lines], merged: null };
 }
 
 /** A new line opens with its printing step, newest first. */
@@ -152,9 +177,14 @@ export function setQuantity<L extends AddLineState>(lines: L[], id: string, quan
 
 export const removeLine = <L extends AddLineState>(lines: L[], id: string) => lines.filter((l) => l.id !== id);
 
-export function summarize(lines: AddLineState[]): { lines: number; copies: number } {
+export function summarize(lines: AddLineState[]): { lines: number; copies: number; tokenLines: number; tokens: number } {
   const done = lines.filter(isComplete);
-  return { lines: done.length, copies: done.reduce((n, l) => n + l.quantity, 0) };
+  const cards = done.filter((l) => l.kind !== "token");
+  const tokens = done.filter((l) => l.kind === "token");
+  return {
+    lines: cards.length, copies: cards.reduce((n, l) => n + l.quantity, 0),
+    tokenLines: tokens.length, tokens: tokens.reduce((n, l) => n + l.quantity, 0),
+  };
 }
 
 /** Saving waits on every printing step being answered, and on there being something to save. */
@@ -164,7 +194,7 @@ export function canSave(lines: AddLineState[]): boolean {
 
 /** What `addToCollection` takes. The server resolves the printing's id; the client never names it. */
 export function toPayload(lines: AddLineState[]) {
-  return lines.filter(isComplete).map((l) => ({
+  return lines.filter((l) => l.printing !== null && l.kind !== "token").map((l) => ({
     oracleId: l.oracleId,
     setCode: l.printing!.setCode,
     collectorNumber: l.printing!.collectorNumber,
@@ -182,7 +212,16 @@ export type OwnedNote =
   | { kind: "elsewhere"; have: number }
   | { kind: "new" };
 
+/** What `addToCollection` takes for its tokens: the amount each adds, with no printing (a token's printings are the Edit sheet's). */
+export function tokenPayload(lines: AddLineState[]) {
+  return lines.filter((l) => l.kind === "token").map((l) => ({ tokenOracleId: l.oracleId, quantity: l.quantity }));
+}
+
 export function ownedNote(l: AddLineState): OwnedNote | null {
+  if (l.kind === "token") {
+    const have = l.tokenOwned ?? 0;
+    return have > 0 ? { kind: "holding", have, after: have + l.quantity } : { kind: "new" };
+  }
   if (l.printing === null) return null;
   const have = l.printing.owned[l.finish] ?? 0;
   if (have > 0) return { kind: "holding", have, after: have + l.quantity };

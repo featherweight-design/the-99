@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrintingChoice } from "./catalog-read";
 import {
   canSave, choosePrinting, defaultFinish, openLine, ownedNote, removeLine, setFinish, setQuantity, summarize,
-  swapScannedCard, toPayload, MAX_LINE_QUANTITY, type AddLineState,
+  swapScannedCard, toPayload, addTokenLine, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
 } from "./add-lines";
 
 const OID = "11111111-1111-4111-8111-111111111111";
@@ -24,7 +24,7 @@ describe("add lines", () => {
     expect(lines[0].printing).toBeNull();
     expect(canSave(lines)).toBe(false);
     expect(toPayload(lines)).toEqual([]);
-    expect(summarize(lines)).toEqual({ lines: 0, copies: 0 });
+    expect(summarize(lines)).toEqual({ lines: 0, copies: 0, tokenLines: 0, tokens: 0 });
   });
 
   it("chooses a printing at ×1 in the default finish and sends no scryfall id", () => {
@@ -225,5 +225,44 @@ describe("splitting a line's finish (scan finish F3)", () => {
     // A count under the line's copies on a switch to nonfoil is not a split: the whole line takes it and folds.
     const back = setFinish(setQuantity(split, "a~foil", 3), "a~foil", "nonfoil", undefined, 1);
     expect(back.lines.map((l) => [l.id, l.finish, l.quantity])).toEqual([["a", "nonfoil", 5], ["z", "nonfoil", 1]]);
+  });
+});
+
+describe("token lines (task 8.12, 7a-2)", () => {
+  const TOK = "99999999-9999-4999-8999-999999999999";
+  const tok = (id = "t1", owned = 0) => ({ id, tokenOracleId: TOK, name: "Treasure", imageUri: null, owned });
+
+  it("opens a count-only line that saves without a printing and stays out of the card payload", () => {
+    const { lines, merged } = addTokenLine([], tok());
+    expect(merged).toBeNull();
+    expect(lines[0]).toMatchObject({ kind: "token", printing: null, quantity: 1, oracleId: TOK });
+    expect(canSave(lines)).toBe(true);
+    expect(toPayload(lines)).toEqual([]);
+    expect(tokenPayload(lines)).toEqual([{ tokenOracleId: TOK, quantity: 1 }]);
+  });
+
+  it("merges a repeat tap into the twin, moves it to the top and caps it", () => {
+    const first = addTokenLine(openLine([], base([choice()])), tok()).lines;
+    const again = addTokenLine(first, tok("t2"));
+    expect(again.merged?.quantity).toBe(2);
+    expect(again.lines).toHaveLength(2);
+    expect(again.lines[0].id).toBe("t1");
+    const full = addTokenLine([{ ...first[0], quantity: MAX_LINE_QUANTITY }], tok("t3"));
+    expect(full.lines[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
+
+  it("counts cards and tokens apart, and a card line still waits on its printing", () => {
+    const withCard = choosePrinting(openLine([], base([choice()])), "a", choice(), MAX_LINE_QUANTITY).lines;
+    const mixed = addTokenLine(withCard, tok()).lines;
+    expect(summarize(mixed)).toEqual({ lines: 1, copies: 1, tokenLines: 1, tokens: 1 });
+    expect(toPayload(mixed)).toHaveLength(1);
+    const pending = addTokenLine(openLine([], base([choice()])), tok()).lines;
+    expect(canSave(pending)).toBe(false);
+  });
+
+  it("notes a held token as holding, and an unheld one as new", () => {
+    const held = addTokenLine([], tok("t1", 3)).lines[0];
+    expect(ownedNote(held)).toMatchObject({ kind: "holding" });
+    expect(ownedNote(addTokenLine([], tok("t2", 0)).lines[0])).toMatchObject({ kind: "new" });
   });
 });

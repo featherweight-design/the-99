@@ -91,7 +91,9 @@ export type AddLineProps = {
 export function AddLine(props: AddLineProps) {
   const { line, picking, collapsed, pulse, phone, disabled } = props;
   const p = line.printing;
-  const choosing = p === null;
+  const isToken = line.kind === "token";
+  // A token has no printing step: its line is the count (task 8.12).
+  const choosing = p === null && !isToken;
   // Edit mode names its own note (`props.note`), even when it has none to give: the add mode's
   // `you own ×3 → ×4` would describe the line against a count the sheet already shows.
   const note = props.note !== undefined ? null : ownedNote(line);
@@ -111,11 +113,12 @@ export function AddLine(props: AddLineProps) {
         <Thumb uri={p?.imageUri ?? line.imageUri} />
         <span className="flex min-w-0 flex-1 items-center gap-[6px]">
           <span className="min-w-0 truncate text-[14px] font-semibold">{line.name}</span>
+          {isToken && <TokenTag />}
           {props.finishCounts && <LineGlint line={line} />}
         </span>
         {p ? (
           <span className="font-mono text-[11px] text-[color:var(--fg-body)]">{printingLabel(p)}</span>
-        ) : line.pending ? null : (
+        ) : line.pending || isToken ? null : (
           // Normal mode's scanned lines wait their turn for the printing step (L3).
           <span className="font-mono text-[11px]" style={{ color: "var(--warning)" }}>{copy.choosePrinting}</span>
         )}
@@ -158,7 +161,7 @@ export function AddLine(props: AddLineProps) {
               {props.finishCounts && <LineGlint line={line} />}
             </span>
           )}
-          {choosing ? (
+          {isToken ? null : p === null ? (
             <span
               className="inline-flex h-[32px] items-center self-start rounded-[7px] border border-dashed px-[10px] text-[11.5px] md:h-[24px] md:rounded-[6px] md:text-[11px]"
               style={{ borderColor: "var(--warning)", color: "var(--warning)" }}

@@ -18,6 +18,7 @@ const search = vi.fn(async (_q: string) => [] as unknown[]);
 const save = vi.fn(async (..._a: unknown[]) => ({ applied: { id: "e1" } }) as unknown);
 vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: (q: string) => search(q),
+  searchCollectionTokenNames: async () => [],
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: (...a: unknown[]) => save(...a),
 }));
