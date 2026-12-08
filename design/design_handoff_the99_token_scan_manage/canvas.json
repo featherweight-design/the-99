@@ -1,0 +1,58 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T01:40:00Z"
+ },
+ "title": "Scan and manage tokens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1900,
+   "h": 2700,
+   "title": "The calls"
+  },
+  "Scan.dc.html": {
+   "x": 5940,
+   "y": 0,
+   "w": 1900,
+   "h": 4000,
+   "title": "Scan a token"
+  },
+  "Deck.dc.html": {
+   "x": 7920,
+   "y": 0,
+   "w": 1900,
+   "h": 2100,
+   "title": "Deck hand mark"
+  },
+  "Cards.dc.html": {
+   "x": 1980,
+   "y": 0,
+   "w": 1900,
+   "h": 3600,
+   "title": "Tokens in Cards"
+  },
+  "Edit.dc.html": {
+   "x": 3960,
+   "y": 0,
+   "w": 1900,
+   "h": 5200,
+   "title": "Change a count"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Cards.dc.html",
+  "Edit.dc.html",
+  "Scan.dc.html",
+  "Deck.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
