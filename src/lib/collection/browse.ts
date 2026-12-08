@@ -1023,6 +1023,8 @@ export function filterCards(list: BrowseListCard[], f: BrowseFilters): BrowseLis
       !c.setCounts.some(([code]) => setCodes.has(code.toLowerCase()))
     ) return false;
     if (f.quick && !matchesQuick(c, f.quick)) return false;
+    // A token has no availability (no deck's free pool holds it), so a pressed Availability filter leaves it out.
+    if (c.kind === "token" && f.availability && f.availability.length > 0) return false;
     if (f.availability && f.availability.length > 0) {
       // No entry reads as free — an unclaimed card and a failed read are the
       // same silence everywhere else in this feature.

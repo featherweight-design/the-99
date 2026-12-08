@@ -155,6 +155,16 @@ export async function attachComboPartners(
   return { cards, comboPairCount };
 }
 
+async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[]> {
+  // The import and the read both sit inside the guard: either failing leaves the cards and marks the list unstorable.
+  try {
+    return await (await import("../tokens/list-cards")).loadTokenListCards(userId, store);
+  } catch {
+    recordSoftFailure();
+    return [];
+  }
+}
+
 export const loadBrowseCards = cache(async function loadBrowseCards(
   userId: string,
   /** The price read, injected for tests, as `attachBracketFacts`' flags read is. */
@@ -164,6 +174,10 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   /** Filled with each phase's milliseconds, for the rebuild's log line. Left out, nothing is timed. */
   phases?: Phases,
 ): Promise<{ cards: BrowseListCard[]; pricesFailed: boolean; comboPairCount: number }> {
+  // THE TOKENS THE READER HOLDS (task 8.12, PR 4), read beside the cards and appended after them: `kind: "token"` rows
+  // over the effective totals. QUIET ON FAILURE like the facts, and never cached (`recordSoftFailure`): a list that
+  // lost its tokens must not be stored as the reader's whole collection.
+  const tokenRows = loadTokens(userId, store);
   // Spans for the miss-path breakdown (PERF_TIMING=1 only; a pass-through otherwise).
   const aggregated = aggregateCollection(await timePhase(phases, "rows", () => perfRead("browse.rows", () => selectCollectionRows(userId))));
   // STARTED BEFORE THE TWO PASSES AND AWAITED AFTER THEM, keyed on the cards of the snapshot just
@@ -183,7 +197,7 @@ export const loadBrowseCards = cache(async function loadBrowseCards(
   const read = await timePhase(phases, "pricesWait", () => perfRead("browse.pricesWait", () => prices));
   const cards = toListCards(attached);
   attachPrices(attached, cards, read);
-  return { cards, pricesFailed: read === null, comboPairCount };
+  return { cards: [...cards, ...(await tokenRows)], pricesFailed: read === null, comboPairCount };
 });
 
 /**

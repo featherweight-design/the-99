@@ -31,6 +31,10 @@ vi.mock("../combos/near-miss", async () => {
   const actual = await vi.importActual<typeof import("../combos/near-miss")>("../combos/near-miss");
   return { ...actual, loadOwnBothPartners: (a: unknown) => partnersRead(a) };
 });
+const softFailures = vi.hoisted(() => vi.fn());
+vi.mock("../cache/soft-failure", () => ({ recordSoftFailure: softFailures, watchSoftFailures: async (fn: () => unknown) => ({ value: await fn(), fellBack: false }) }));
+const tokensRead = vi.fn(async (_userId: string, _store: string): Promise<unknown[]> => []);
+vi.mock("../tokens/list-cards", () => ({ loadTokenListCards: (userId: string, store: string) => tokensRead(userId, store) }));
 const pricesRead = vi.fn();
 vi.mock("../cards/prices", () => ({ loadOwnedPrintingPrices: (ids: string[]) => pricesRead(ids) }));
 
@@ -102,6 +106,9 @@ beforeEach(() => {
   flagsRead.mockClear();
   partnersRead.mockReset();
   pricesRead.mockReset();
+  tokensRead.mockReset();
+  softFailures.mockReset();
+  tokensRead.mockResolvedValue([]);
   flagsByOracle.clear();
   flagsByOracle.set(D, { ...NO_FLAGS, tutor: true });
   flagsByOracle.set(E, { ...NO_FLAGS, extraTurn: true });
@@ -279,5 +286,31 @@ describe("loadBrowseCardsFor", () => {
     const cards = await loadBrowseCardsFor("u1", [A, B, C, D, E, F]);
     expect(pricesRead).not.toHaveBeenCalled();
     for (const card of cards) expect(Object.hasOwn(card, "price")).toBe(false);
+  });
+});
+
+describe("loadBrowseCards: the reader's tokens", () => {
+  const TOKEN = { oracleId: "tok-1", name: "Treasure", kind: "token", quantity: 3 };
+
+  it("appends the token rows after the cards, for the signed-in reader and the store asked", async () => {
+    tokensRead.mockResolvedValueOnce([TOKEN]);
+    const { cards, pricesFailed } = await loadBrowseCards("u1", async () => new Map(), "tcgplayer");
+    expect(cards.at(-1)).toEqual(TOKEN);
+    expect(cards.slice(0, -1).every((c) => c.kind === undefined)).toBe(true);
+    expect(tokensRead).toHaveBeenCalledWith("u1", "tcgplayer");
+    expect(pricesFailed).toBe(false);
+  });
+
+  it("is quiet on a failed token read: the cards still come back, and the miss is recorded so the list is not stored", async () => {
+    tokensRead.mockRejectedValueOnce(new Error("db down"));
+    const { cards } = await loadBrowseCards("u1", async () => new Map());
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.some((c) => c.kind === "token")).toBe(false);
+    expect(softFailures).toHaveBeenCalled();
+  });
+
+  it("is not read by the fields route, which answers for named card ids only", async () => {
+    await loadBrowseCardsFor("u1", [A]);
+    expect(tokensRead).not.toHaveBeenCalled();
   });
 });

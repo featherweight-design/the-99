@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const stub = vi.hoisted(() => ({
   join: vi.fn(), leave: vi.fn(), mark: vi.fn(), unmark: vi.fn(), revalidate: vi.fn(), requireDeck: vi.fn(),
-  refresh: vi.fn(), makes: vi.fn(), write: vi.fn(), execute: vi.fn(),
+  refresh: vi.fn(), invalidate: vi.fn(), makes: vi.fn(), write: vi.fn(), execute: vi.fn(),
   // The printing the token's own lookup returns: none, or one id.
   found: [] as { id: string }[],
 }));
@@ -20,6 +20,7 @@ vi.mock("../../lib/tokens/deck-printings", () => ({
   deckMakesTokenIn: async () => stub.makes(),
   heldPrintingByNumber: async () => stub.found[0]?.id ?? null,
 }));
+vi.mock("../../lib/collection/invalidate", () => ({ invalidateCollectionReaders: stub.invalidate }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../lib/decks/read", () => ({ requireDeck: stub.requireDeck }));
 vi.mock("../../lib/tokens/joins", () => ({
@@ -125,6 +126,17 @@ describe("token actions", () => {
     stub.revalidate.mockReset();
     await setTokenHeld(DECK, TOKEN, false);
     expect(stub.revalidate.mock.calls).toContainEqual(["/decks/[id]", "page"]);
+  });
+
+  it("retire the reader's /collection list on a hold or unhold, which moves a token row there, and on nothing else", async () => {
+    await setTokenHeld(DECK, TOKEN, true);
+    await setTokenHeld(DECK, TOKEN, false);
+    expect(stub.invalidate.mock.calls).toEqual([["user_1"], ["user_1"]]);
+    stub.invalidate.mockClear();
+    await setTokenJoined(DECK, TOKEN, true);
+    stub.mark.mockResolvedValueOnce("notThisDeck");
+    await setTokenHeld(DECK, TOKEN, true);
+    expect(stub.invalidate).not.toHaveBeenCalled();
   });
 
   it("report a token the deck does not make, and revalidate nothing", async () => {

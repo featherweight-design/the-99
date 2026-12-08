@@ -87,6 +87,25 @@ export async function effectiveTotals(runner: Exec, userId: string, tokenIds: re
   return new Map(rows.map((r) => [r.id, r.total]));
 }
 
+/** One token the player effectively holds: its total (above 0) and when that figure was last written. */
+export type HeldTokenTotal = { tokenOracleId: string; total: number; updatedAt: Date };
+
+/**
+ * Every token the player effectively holds (the `/collection` list's token rows): the hand row where there is one,
+ * else the ownership row, and a hand zero (an unmark) or no row at all is not held. One statement, so the list never
+ * reads a total from one layer and the figure's date from another.
+ */
+export async function heldTokenTotals(runner: Exec, userId: string): Promise<HeldTokenTotal[]> {
+  const { rows } = await runner.execute<{ tokenOracleId: string; total: number; updatedAt: string | Date }>(sql`
+    select hc.token_oracle_id as "tokenOracleId", hc.quantity::int as total, hc.updated_at as "updatedAt"
+    from token_hand_counts hc where hc.user_id = ${userId} and hc.quantity > 0
+    union all
+    select o.token_oracle_id, o.quantity::int, o.updated_at
+    from token_ownership o where o.user_id = ${userId} and o.quantity > 0
+      and not exists (select 1 from token_hand_counts hc where hc.user_id = ${userId} and hc.token_oracle_id = o.token_oracle_id)`);
+  return rows.map((r) => ({ tokenOracleId: r.tokenOracleId, total: r.total, updatedAt: new Date(r.updatedAt) }));
+}
+
 /** The printings of these tokens that carry a hand ZERO: an unmark's mark on each printing it held. */
 export async function handZeroPrintings(runner: Exec, userId: string, tokenIds: readonly string[]): Promise<{ tokenOracleId: string; tokenPrintingId: string }[]> {
   if (tokenIds.length === 0) return [];

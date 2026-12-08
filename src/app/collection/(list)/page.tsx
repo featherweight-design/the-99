@@ -74,6 +74,8 @@ export default async function CollectionPage({
     // (`cache/deployment.ts`), a deploy retires the previous build's entry on its own, and
     // a new field needs no new `browse-N`. The record of why each one moved:
     //
+    // "browse-8" because the entry gained the reader's tokens (`kind: "token"` rows); an entry written before has none.
+    //
     // "browse-7" because the entry gained `comboPairCount` beside the packed cards (the Two-card combos
     // chip's figure); an entry written by the previous deploy has none, and the deployment id retires it.
     //
@@ -144,6 +146,8 @@ export default async function CollectionPage({
   }
   const strip = receipt ? <PreconPickReceipt receipt={receipt} /> : null;
   const keep = pageWindowIds(cards, availability, withStoredSort((key) => query.get(key), viewHint.sort));
+  // A token row's draw fields always ship: `/api/collection-fields` answers for card ids only, and a reader holds few tokens.
+  for (const c of cards) if (c.kind === "token") keep.add(c.oracleId);
   const wire = await perf.timed("encode", async () => encodeCollection(cards, availability, keep));
 
   // Empty collection — the shell's state, kept intact, under the group's place head (shared

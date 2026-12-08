@@ -39,3 +39,19 @@ describe("an upload, a Sync and a precon revert never write the hand layer", () 
     expect(imports.sort()).toEqual(["HandRow", "TokenLine", "TokenStale", "applyTokenLines", "revertTokenRows"]);
   });
 });
+
+describe("a token write retires the /collection list (task 8.12, PR 4)", () => {
+  // The list carries the reader's tokens (`loadTokenListCards`), cached per user. An action that marks or unmarks a
+  // token by hand moves a row there, so it must call the invalidator that drops the list's tag. A new action file that
+  // imports the joins module without it would leave a stale token row on `/collection` until the ceiling.
+  it("every action file that imports the joins module's hand marks calls invalidateCollectionReaders", () => {
+    const offenders = walk(join(ROOT, "src", "app"))
+      .map((f) => f.slice(ROOT.length + 1))
+      .filter((f) => {
+        // Comments stripped, so a mention in one never satisfies the call.
+        const text = readFileSync(join(ROOT, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+        return /\b(markOwnedOnDeck|unmarkOwned)\b/.test(text) && !/\binvalidateCollectionReaders\(/.test(text);
+      });
+    expect(offenders).toEqual([]);
+  });
+});
