@@ -284,7 +284,6 @@ export const trackerCopy = {
     backOn: "Game back on",
     undid: (line: PersonParts): PersonParts => personText`Undid ${line}`,
     failed: "Undo didn’t go through. The game is still over.",
-    retry: "Try again",
     loggedYou: (loggedTime: string) => `You logged this game at ${loggedTime}, so this ending stays.`,
     loggedBy: (who: Name, at: string): PersonParts => personText`${who} logged this game at ${at}, so this ending stays.`,
     loggedUnknown: (loggedTime: string) => `This game was logged at ${loggedTime}, so this ending stays.`,

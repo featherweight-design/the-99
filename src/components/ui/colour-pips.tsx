@@ -24,7 +24,7 @@ import { TOUCH_HIT } from "./touch-hit";
  * prevent; dimming an available pip is what the shipped controls did wrong.
  *
  * The single exception is the UNAVAILABLE state, which takes the design
- * system's own `.42` disabled dimming — reasoned about at the `aria-disabled`
+ * system's own `.5` disabled dimming (the one dim, pending pattern K5) — reasoned about at the `aria-disabled`
  * line below. Decision 7 rules on how an available filter is drawn; a filter
  * with nothing to match is not one.
  */
@@ -74,9 +74,16 @@ export type ColourPipsProps = {
    * inline style, which no breakpoint class can outrank. Ignored by the `wide` form.
    */
   narrowStep?: boolean;
+  /**
+   * The pip whose press the list is still answering: the pip lit (or went out) at the press, and the rows it asked
+   * for are still arriving (list payload plan: a filter that reaches rows whose draw fields have not landed). That
+   * pip says so with `aria-busy` and the busy edge under it until they land (pending pattern K1). Nothing else on
+   * the control changes, and every pip stays pressable: a second press simply asks again.
+   */
+  busy?: string | null;
 };
 
-export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots, narrowStep }: ColourPipsProps) {
+export function ColourPips({ value, onToggle, form, unavailable, legend, touchSlots, narrowStep, busy }: ColourPipsProps) {
   // Read is case-tolerant so a lowercase caller still lights its pips; the
   // WRITE is always canonical uppercase (`PIP_ORDER`). A caller whose state is
   // lowercase maps on the way out — the commander rack is the only one.
@@ -96,6 +103,8 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
         // A lit hue stays interactive even with no matches left, or the reader
         // could not turn off the filter that emptied the list.
         const dead = !lit && off.has(code);
+        // Waiting is never a dim (pending pattern K1): the pip keeps its look and draws the busy edge.
+        const waiting = !dead && busy?.toUpperCase() === code;
         return (
           <button
             key={code}
@@ -107,7 +116,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
             // the control this replaces.
             role="switch"
             aria-checked={lit}
-            // `aria-disabled`, not the native attribute, and `opacity .42` —
+            // `aria-disabled`, not the native attribute, and `opacity .5` (the one dim) —
             // the treatment the design table already gives a zero-count filter
             // option (`collection-filter-panel.md` row · disabled), which is
             // what the retired mobile Color panel drew for exactly this state.
@@ -122,6 +131,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
             // system's own disabled convention, and the table records that it
             // fails AA deliberately.
             aria-disabled={dead || undefined}
+            aria-busy={waiting || undefined}
             aria-label={
               dead
                 ? chassisCopy.colour.pipAriaUnavailable(
@@ -146,10 +156,10 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               "relative shrink-0 rounded-full border-0 p-0",
               // Focus draws outside the lit ring, so the two never sit on the same circle.
               "focus-visible:outline-offset-[6px]",
-              // `.42` is the system's disabled dimming, reasoned about on the
+              // `.5` is the system's one disabled dimming, reasoned about on the
               // `aria-disabled` line above — the one opacity on this control,
               // and not the one decision 7 rules out.
-              dead ? "cursor-default opacity-[0.42]" : "cursor-pointer",
+              dead ? "cursor-default opacity-50" : "cursor-pointer",
               // Lit: a 2px accent ring held 2px OFF the pip. Tight on the pip it sat on the symbol's own ground,
               // where --accent measures 1.0-2.8:1 in every theme and Red under Low Sun all but vanished. Off the
               // pip it sits on the page ground, 4.5-9.4:1 in all six themes. The gap is transparent (a
@@ -176,6 +186,19 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               ...PIP_BACKGROUND[code],
             }}
           >
+            {/* The busy edge (K1), under the pip rather than along its foot: the pip is a circle, so a foot strip
+                would sit on the symbol. The shared .pending-track height, 6px under the sheet's pip, just clear of the
+                lit ring; 4px under the wide form's, where the well's hairline is 6px off (on a lit pip it runs along
+                the ring's foot). The width of the pip less a 3px inset each side; still under reduced motion. */}
+            {waiting && (
+              <span
+                aria-hidden
+                data-busy-edge
+                className={`anim-pending-in pointer-events-none pending-track absolute inset-x-[3px] overflow-hidden rounded-full ${form === "wide" ? "-bottom-[4px]" : "-bottom-[6px]"}`}
+              >
+                <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--busy-ink)]" />
+              </span>
+            )}
             {/* The second cue: the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg tick) pinned on the
                 ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
             {lit && (

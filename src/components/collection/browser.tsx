@@ -509,8 +509,12 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
 
   // Any filter/sort change resets the window — folded into the update
   // callbacks (not an effect) to avoid a cascading render.
+  // The value the reader last pressed, as `dimension:code`, so that pip, option or chip can say the list is still
+  // answering it (pending pattern K1). Cleared the moment the rows are whole, below.
+  const [pressedValue, setPressedValue] = useState<string | null>(null);
   const updateFilters = useCallback(
     (next: BrowseFilters, intent?: FilterChangeIntent, leavingCombos = false) => {
+      setPressedValue(pressedValueOf(filters, next));
       // Turning the last pip off returns the mode to Any, as Sets does (#1172) and as removing
       // the colour chip does: `Exactly` with nothing lit filters nothing, the control greys it,
       // and the URL does not write it, so state that kept it would disagree with both.
@@ -704,6 +708,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   // `memo`, so a render of this component that changed no row draws none of them again.
   const resolvedWanted = useMemo(() => wanted.map(resolve), [wanted, resolve]);
   const complete = resolvedWanted.every((r) => r !== null);
+  // A press the cache answered at once never draws the edge; one whose rows are still arriving draws it until they land.
+  if (complete && pressedValue !== null) setPressedValue(null);
+  const filterBusy = complete ? null : pressedValue;
   // The last rows drawn WHOLE, kept as drawn.
   const [held, setHeld] = useState<{ from: CollectionRow[]; rows: BrowseListCard[] }>(() => ({
     from: wanted,
@@ -796,6 +803,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
     <>
       <OpenCardSync siblings={siblings} siblingIds={siblingIds} listKey={listKey} mirror={mirror} combos={combosSide !== null} />
       <FilterBar
+        busy={filterBusy}
         colorOptions={colorOptions}
         shown={combosSide ? (comboShown ?? 0) : shownCardRows}
         total={cardRows}
@@ -953,5 +961,22 @@ function OpenCardSync({ siblings, siblingIds, listKey, mirror, combos }: {
   useEffect(() => {
     mirror(openInList ? openOracleId : null);
   }, [mirror, openOracleId, openInList]);
+  return null;
+}
+
+/**
+ * The one value a filter change pressed, as `dimension:code`, or null for anything else (a search, Clear all, a
+ * chip's ✕ over several values). A value turned on wins over the ones it turned off, so pressing Colorless over two
+ * lit colours names Colorless.
+ */
+function pressedValueOf(prev: BrowseFilters, next: BrowseFilters): string | null {
+  for (const dim of ["colors", "types", "setCodes", "availability"] as const) {
+    const was = new Set<string>(prev[dim] ?? []);
+    const now = new Set<string>(next[dim] ?? []);
+    const on = [...now].filter((v) => !was.has(v));
+    const off = [...was].filter((v) => !now.has(v));
+    if (on.length === 1) return `${dim}:${on[0]}`;
+    if (on.length === 0 && off.length === 1) return `${dim}:${off[0]}`;
+  }
   return null;
 }

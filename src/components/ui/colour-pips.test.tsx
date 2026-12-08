@@ -179,4 +179,17 @@ describe("chassisCopy.colour", () => {
     rerender(<ColourPips value={[]} onToggle={() => {}} form="wide" />);
     expect(screen.getAllByRole("switch").some((p) => p.className.includes("pointer-coarse"))).toBe(false);
   });
+
+  it("draws the busy edge under the pip the list is still answering, and only that one (K1)", () => {
+    const onToggle = vi.fn();
+    const { container } = render(<ColourPips value={["R"]} busy="r" onToggle={onToggle} form="sheet" />);
+    const red = screen.getByRole("switch", { name: "Red" });
+    expect(red).toHaveAttribute("aria-busy", "true");
+    expect(red.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-busy-edge]")).toHaveLength(1);
+    // Waiting is never a dim, and the pip stays pressable: a second press simply asks again.
+    expect(red.className).not.toMatch(/opacity/);
+    fireEvent.click(red);
+    expect(onToggle).toHaveBeenCalledWith("R");
+  });
 });

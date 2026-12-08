@@ -1307,3 +1307,19 @@ describe("FilterPanel third-party names", () => {
     unmount();
   });
 });
+
+describe("FilterPanel waiting option (pending pattern K1)", () => {
+  it("draws the busy edge on the option the list is still answering, at full opacity, and it stays pressable", () => {
+    setViewport(true);
+    const { onToggle } = renderPanel({ busy: "MH3", selected: ["MH3"] });
+    const dialog = openPanel();
+    const row = within(dialog).getAllByRole("option").find((o) => o.getAttribute("data-code") === "MH3")!;
+    expect(row).toHaveAttribute("aria-busy", "true");
+    expect(row.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(dialog.querySelectorAll("[data-busy-edge]")).toHaveLength(1);
+    expect(row.className).not.toMatch(/opacity/);
+    fireEvent.click(row);
+    expect(onToggle).toHaveBeenCalledWith("MH3");
+  });
+});
+

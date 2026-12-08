@@ -18,7 +18,7 @@
 //    from globals.css), keyboard-active at -2px (inside the row).
 // 3. Esc is dismiss, never undo. Selections apply live; there is no Apply.
 //
-// Zero-count rows stay in the list at opacity .42 with aria-disabled and fail AA
+// Zero-count rows stay in the list at opacity .5 (the one dim, pending pattern K5) with aria-disabled and fail AA
 // BY DESIGN, per the WCAG exemption for inactive controls. That is not a bug.
 //
 // The sub-renders below are plain functions called inline, not nested
@@ -39,6 +39,7 @@ import { SearchField } from "./text-field";
 import { escapeDismisses } from "../../lib/ui/search-dismiss";
 import { useIsDesktop } from "./use-is-desktop";
 import { Chevron } from "./chevron";
+import { BusyEdge } from "./pending-mark";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { NO_CAPTURE, PersonName, PersonText, isThirdPartyName, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { reveal } from "../../lib/person-name/reveal";
@@ -153,6 +154,7 @@ export function FilterPanel({
   selectionOrnament = true,
   showCounts = true,
   onAnnounce,
+  busy = null,
   portalSheet = false,
   note,
   headExtra,
@@ -263,6 +265,12 @@ export function FilterPanel({
   disabledAriaLabel?: string;
   /** Writes to the filter bar's single live region. */
   onAnnounce?: (message: string) => void;
+  /**
+   * The option whose press the list is still answering (list payload plan: the rows a filter reaches whose draw
+   * fields have not landed). It keeps the look the press gave it and draws the busy edge along its foot (pending
+   * pattern K1); every row stays pressable. Waiting is never a dim; the .5 above is for a zero-count row only.
+   */
+  busy?: string | null;
   /**
    * Portal the phone sheet out of the head this trigger sits in (collection surfaces E1).
    * Opt-in: from a STICKY head the sheet is fixed inside the head's stacking context and the
@@ -673,6 +681,7 @@ export function FilterPanel({
   function renderRow(option: FilterPanelPersonOption, posInSet: number, setSize: number) {
     const isSelected = selected.includes(option.code);
     const isActive = activeCode === option.code;
+    const waiting = !option.disabled && busy === option.code;
     return (
       // No key handler here on purpose: it lives on the panel. Rows are named
       // by aria-activedescendant and are deliberately not focusable, because DOM
@@ -684,6 +693,7 @@ export function FilterPanel({
         role="option"
         aria-selected={isSelected}
         aria-disabled={option.disabled || undefined}
+        aria-busy={waiting || undefined}
         aria-label={optionAria(option, isSelected)}
         // Position over the FLAT list of currently visible options: the options
         // sit two levels down (group → inner ul), so AT cannot infer "2 of 254".
@@ -702,7 +712,9 @@ export function FilterPanel({
           // interpolated class and this value is a prop.
           "min-h-[48px]",
           isThirdPartyName(option.label) ? NO_CAPTURE : "",
-          option.disabled ? "pointer-events-none opacity-[0.42]" : "cursor-pointer",
+          option.disabled ? "pointer-events-none opacity-50" : "cursor-pointer",
+          // The busy edge's host (K1).
+          "relative",
           // The keyboard-active row never also takes the hover fill (§Keyboard-
           // active: "Hover fill — none, never combined"). The class is withheld
           // rather than overridden, so nothing rests on generated-CSS order.
@@ -768,6 +780,7 @@ export function FilterPanel({
             {option.count.toLocaleString("en-US")}
           </span>
         ) : null}
+        <BusyEdge busy={waiting} />
       </li>
     );
   }
@@ -897,7 +910,7 @@ export function FilterPanel({
           `font-sans ${bp("text-[12.5px]", "text-[13.5px]")} font-medium`,
           selected.length > 0
             ? "text-[color:var(--accent-text)] cursor-pointer"
-            : "text-[color:var(--border-dashed)] cursor-default",
+            : "text-[color:var(--fg)] opacity-50 cursor-default", // the one dim (pending pattern K5)
         ].join(" ")}
       >
         {copy.clear}
@@ -1102,7 +1115,7 @@ export function FilterPanel({
         className={(triggerLook === "field" ? [
           "flex h-[40px] w-full items-center justify-between gap-[6px] whitespace-nowrap rounded-[9px] px-[10px] font-sans text-[13px] border border-solid",
           disabled
-            ? "cursor-not-allowed bg-[color:var(--surface-raised)] text-[color:var(--fg-locked)] border-[color:var(--border)]"
+            ? "cursor-default text-[color:var(--fg)] bg-[color:var(--surface)] border-[color:var(--border-strong)] opacity-50"
             : `cursor-pointer text-[color:var(--fg)] bg-[color:var(--surface)] ${open ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]"}`,
         ].join(" ") : [
           "inline-flex items-center gap-[8px] whitespace-nowrap",
@@ -1119,7 +1132,7 @@ export function FilterPanel({
               : "text-[12.5px] px-[13px] py-[8px] min-h-[44px]",
           "border border-solid",
           disabled
-            ? "cursor-not-allowed bg-[color:var(--surface-raised)] text-[color:var(--fg-locked)] border-[color:var(--border)]"
+            ? "cursor-default text-[color:var(--fg)] bg-[color:var(--elevated)] border-[color:var(--border-strong)] opacity-50"
             : open
               ? "cursor-pointer text-[color:var(--fg)] bg-[color:var(--border-strong)] border-[color:var(--accent)]"
               // See `selectionOrnament`. The `open` branch above keeps its

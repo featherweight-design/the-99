@@ -27,6 +27,7 @@ export function ColourControl({
   onMatchChange,
   wide,
   unavailable,
+  busy = null,
   shyHidesMatch = false,
   hideColourCaption = false,
 }: {
@@ -42,6 +43,8 @@ export function ColourControl({
    * not take that away.
    */
   unavailable?: readonly string[];
+  /** The hue whose press the list is still answering (`ColourPips`' `busy`). */
+  busy?: string | null;
   /**
    * Opt-in, for the set page: marks the hairline and the Any / Exactly segments with
    * `data-set-shy-hides-narrow`, so the page's COLLAPSED head can hide them below 1000px
@@ -133,6 +136,7 @@ export function ColourControl({
         legend={filterCopy.colour.legend}
         value={colors}
         unavailable={unavailable}
+        busy={busy}
         onToggle={(code) => toggle(code)}
       />
 
@@ -198,14 +202,9 @@ export function ColourControl({
                 // Greying removes emphasis; it must not erase state, or a
                 // player lights a pip and the mode appears to change by itself.
                 // The selected segment keeps its border either way.
-                !live
-                  ? [
-                      "bg-[color:var(--surface-sunken)] text-[color:var(--fg-locked)]",
-                      selected
-                        ? "border-[color:var(--border-strong)]"
-                        : "border-[color:var(--border)]",
-                    ].join(" ")
-                  : selected
+                // Unavailable is the one dim (pending pattern K5): the segment keeps its look, so the picked mode still shows.
+                live ? "" : "opacity-50",
+                selected
                     ? wide
                       ? "bg-[color:var(--elevated)] border-[color:var(--border-strong)] text-[color:var(--fg)]"
                       : "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"

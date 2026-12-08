@@ -388,7 +388,7 @@ export function WhoSheet({
               setAdding(true);
               requestAnimationFrame(() => field.current?.focus());
             }}
-            className="flex min-h-[56px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-transparent px-[12px] py-[8px] text-left aria-disabled:cursor-default aria-disabled:opacity-[.42] text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] [border:1.5px_dashed_var(--border-dashed)]"
+            className="flex min-h-[56px] w-full cursor-pointer items-center gap-[12px] rounded-[10px] bg-transparent px-[12px] py-[8px] text-left aria-disabled:cursor-default aria-disabled:opacity-50 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] [border:1.5px_dashed_var(--border-dashed)]"
             data-testid="who-guest-open"
           >
             <span aria-hidden className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-[9px] text-[16px] text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)]">
@@ -478,7 +478,7 @@ function Tile({
         aria-disabled={off || locked || undefined}
         onClick={off || locked ? undefined : onToggle}
         // A guest's name is a plain string, which PersonName leaves unmarked: the tile marks it for PostHog itself.
-        className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-[.42]" : ""} ${tag ? NO_CAPTURE : ""}`}
+        className={`relative block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--fg)] aria-disabled:cursor-default ${off ? "opacity-50" : ""} ${tag ? NO_CAPTURE : ""}`}
         data-testid={tag ? "who-guest-tile" : undefined}
       >
         <SeatArt art={art} name={name} ring={on}>

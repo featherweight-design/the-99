@@ -201,7 +201,7 @@ function SheetBody({ open, onDismiss, shown, of, offer, friend, onFriend, owned,
 
 /**
  * Controls B1's `.pill`: 44 tall, round, the face's disc 6px in, the count pushed to the end. Any friend has no face
- * (`.np`, 14px in) and spans both columns, its words centred. A friend with none of the drawn cards dims at .42, as a
+ * (`.np`, 14px in) and spans both columns, its words centred. A friend with none of the drawn cards dims at .5, as a
  * zero-count row does in the desktop panel.
  */
 function Pill({ on, onPress, label, count, face, wide = false, dim = false }: {
@@ -218,8 +218,8 @@ function Pill({ on, onPress, label, count, face, wide = false, dim = false }: {
       type="button"
       role="checkbox"
       aria-checked={on}
-      // The desktop panel's unavailable row (`FilterPanel`): dimmed at .42, never toggled. Native `disabled` also takes
-      // it out of the tab order, where a row there is never a stop; the .42 contrast is WCAG's inactive-control exemption.
+      // The desktop panel's unavailable row (`FilterPanel`): dimmed at .5, never toggled. Native `disabled` also takes
+      // it out of the tab order, where a row there is never a stop; the .5 contrast is WCAG's inactive-control exemption.
       disabled={dim}
       aria-disabled={dim || undefined}
       onClick={onPress}
@@ -230,7 +230,7 @@ function Pill({ on, onPress, label, count, face, wide = false, dim = false }: {
         on
           ? "border-[color:var(--accent)] bg-[color-mix(in_oklab,var(--accent)_12%,transparent)] text-[color:var(--fg)]"
           : "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]",
-        dim ? "cursor-default opacity-[0.42]" : "cursor-pointer",
+        dim ? "cursor-default opacity-50" : "cursor-pointer",
       ].join(" "))}
     >
       {face}

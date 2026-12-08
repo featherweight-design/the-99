@@ -110,7 +110,13 @@ export function FilterBar({
   onSortChange,
   onViewChange,
   menu = null,
+  busy = null,
 }: {
+  /**
+   * The value whose press the list is still answering, as `dimension:code` (`colors:R`, `types:creature`): its pip,
+   * option or chip draws the busy edge until the rows it reached land (pending pattern K1). Null when the list is whole.
+   */
+  busy?: string | null;
   /** The Cards toolbar's ⋯ (collection export): the compact toolbar's last control, after the count; phones only (the head's buttons from md). */
   menu?: React.ReactNode;
   filters: BrowseFilters;
@@ -186,6 +192,7 @@ export function FilterBar({
     () => true,
     () => false,
   );
+  const busyIn = (dim: string) => (busy?.startsWith(dim + ":") ? busy.slice(dim.length + 1) : null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Crossing to wide unmounts the sheet, so leaving `open` true would reopen it
@@ -391,6 +398,7 @@ export function FilterBar({
                 onColorsChange={setColours}
                 onMatchChange={(m) => onFiltersChange({ ...filters, match: m })}
                 unavailable={colorOptions.filter((o) => o.disabled).map((o) => o.code)}
+                busy={busyIn("colors")}
               />
               <FilterPanel
                 key="type-wide"
@@ -410,6 +418,7 @@ export function FilterBar({
                       : [...filters.types, code],
                   })
                 }
+                busy={busyIn("types")}
                 onClear={() => onFiltersChange({ ...filters, types: [] }, "clear-types")}
                 onAnnounce={onAnnounce}
               />
@@ -429,6 +438,7 @@ export function FilterBar({
                       : [...filters.setCodes, code],
                   })
                 }
+                busy={busyIn("setCodes")}
                 onClear={() => onFiltersChange({ ...filters, setCodes: [] }, "clear-sets")}
                 onAnnounce={onAnnounce}
               />
@@ -459,6 +469,7 @@ export function FilterBar({
                     ),
                   })
                 }
+                busy={busyIn("availability")}
                 onClear={() => onFiltersChange({ ...filters, availability: [] }, "clear-availability")}
                 onAnnounce={onAnnounce}
               />
@@ -633,6 +644,7 @@ export function FilterBar({
         availabilityOk={availabilityOk}
         shown={shown}
         total={total}
+        busy={busy}
       />
     </>
   );
