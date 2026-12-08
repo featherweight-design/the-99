@@ -1,0 +1,467 @@
+diff --git a/src/components/collection/browser.tsx b/src/components/collection/browser.tsx
+index bf70ce6b..6ebd6ddf 100644
+--- a/src/components/collection/browser.tsx
++++ b/src/components/collection/browser.tsx
+@@ -32,6 +32,7 @@ import {
+   serializeAvailability,
+ } from "../../lib/collection/availability-filter";
+ import { collectionFilterCopy, type FilterPanelCopy } from "../../lib/copy/collection";
++import { CollectionCardsMenu } from "./collection-cards-menu";
+ import {
+   COLLECTION_VIEW_KEY,
+   FilterBar,
+@@ -408,6 +409,11 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
+   const totalQuantity = useMemo(() => quantityOf(cards), [cards]);
+   // The figures beside it count cards, so a token row (drawn in the list) stays out of them too.
+   const cardRows = useMemo(() => cards.filter((c) => c.kind !== "token").length, [cards]);
++  // Collection export R4: what the file holds, cards and tokens apart (the menu sheet's head and the dialog's line).
++  const holdingCounts = useMemo(
++    () => ({ cards: totalQuantity, tokens: cards.reduce((sum, c) => (c.kind === "token" ? sum + c.quantity : sum), 0) }),
++    [cards, totalQuantity],
++  );
+ 
+   // Options are rebuilt when the OTHER filters move (counts are filter-aware)
+   // but not when the set selection or the search box changes — see set-filter.ts.
+@@ -834,6 +840,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
+         sortDirection={sortDirection}
+         onSortChange={updateSort}
+         onViewChange={chooseAndKeepView}
++        // Collection export R4 (X1): the toolbar's ⋯, Update collection and Export collection. The counts are the whole
++        // collection's, never the filtered list's: the file is the whole collection.
++        menu={<CollectionCardsMenu counts={holdingCounts} filtered={anyFilterActive} />}
+       />
+       {pricesFailed && sort === "price" ? (
+         <p className="px-[12px] md:px-[34px] pt-[6px] md:pt-[10px] font-mono text-[11.5px] md:text-[11px]" style={{ color: "var(--fg-faint)" }}>
+diff --git a/src/components/collection/collection-cards-menu.tsx b/src/components/collection/collection-cards-menu.tsx
+new file mode 100644
+index 00000000..3070e1cf
+--- /dev/null
++++ b/src/components/collection/collection-cards-menu.tsx
+@@ -0,0 +1,94 @@
++"use client";
++// The Cards toolbar's ⋯ (collection export handoff R5, X1): phones only (below md), the last control of the Cards toolbar, at the right
++// end of row B (Filters · Sort · count · ⋯). From md the head draws Update · Export · Add cards instead, so the ⋯ is not drawn there.
++// The deck ⋯'s phone sheet (`DeckMenuSheet`, `SHEET_ROW`).
++//
++// Two rows, both about the collection as a whole: Update collection (the upload's door, the same href as the head's button and
++// the Add cards sheet's row, which both stay) and Export collection, which closes the menu and opens the Export collection dialog.
++// Drawn only where Cards draws (a collection with anything in it); the empty page has no toolbar, so it has no ⋯ (X7).
++
++import { useId, useRef, useState } from "react";
++import { createPortal } from "react-dom";
++import Link from "next/link";
++import { COVERED_WITH_MAIN } from "../shell/covered-layer";
++import { collectionExportCopy as x } from "../../lib/copy/collection-export";
++import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
++import { DeckMenuSheet, SHEET_ROW } from "../decks/deck-menu-sheet";
++import { CollectionExportDialog, type ExportCounts } from "./collection-export-dialog";
++
++export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts; filtered: boolean }) {
++  const [open, setOpen] = useState(false);
++  const [exporting, setExporting] = useState(false);
++  const triggerRef = useRef<HTMLButtonElement>(null);
++  const panelId = useId();
++  const headId = useId();
++
++  function toggle() {
++    setOpen((o) => !o);
++  }
++  function openExport() {
++    setOpen(false);
++    setExporting(true);
++  }
++
++  const row = `${SHEET_ROW} cursor-pointer bg-transparent text-[color:var(--fg)] no-underline`;
++  const rows = () => {
++    const sheetRow = { "data-sheet-row": "" };
++    return (
++      <div data-menu-group>
++        <Link href="/collection/replace" className={row} {...sheetRow} onClickCapture={() => leaveDialogsForNavigation()}>
++          <span className="truncate">{x.update}</span>
++        </Link>
++        <button type="button" onClick={openExport} aria-haspopup="dialog" data-testid="collection-export-phone" className={row} {...sheetRow}>
++          <span className="truncate">{x.row}</span>
++        </button>
++      </div>
++    );
++  };
++
++  return (
++    <div className="relative flex-none md:hidden" data-collection-cards-menu>
++      <button
++        ref={triggerRef}
++        type="button"
++        onClick={toggle}
++        aria-label={x.menuAria}
++        aria-expanded={open}
++        aria-controls={open ? panelId : undefined}
++        data-testid="collection-cards-menu"
++        // The deck header's ⋯ plate at 44px, row B's height.
++        className={`flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] p-0 font-mono text-[13px] tracking-[1px] transition-colors ${
++          open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "bg-transparent text-[color:var(--fg-body)] hover:bg-[color:var(--elevated)]"
++        }`}
++      >
++        …
++      </button>
++      {open ? (
++        <DeckMenuSheet
++          panelId={panelId}
++          headId={headId}
++          deckName={x.menuHead}
++          commanderName={x.menuSub(counts.cards, counts.tokens)}
++          step={null}
++          busy={false}
++          onClose={() => setOpen(false)}
++          onBackStep={() => false}
++          returnFocusRef={triggerRef}
++          mode="menu"
++        >
++          {rows()}
++        </DeckMenuSheet>
++      ) : null}
++      {/* On the body, as the deck ⋯ portals its Export dialog: the toolbar is a sticky z-2 layer, and a dialog inside it sits
++          under the tab bar (z-40). Outside <main>, so it goes inert with it under a navigation's screen. */}
++      {exporting
++        ? createPortal(
++            <div {...{ [COVERED_WITH_MAIN]: "" }}>
++              <CollectionExportDialog counts={counts} filtered={filtered} returnFocusRef={triggerRef} onClose={() => setExporting(false)} />
++            </div>,
++            document.body,
++          )
++        : null}
++    </div>
++  );
++}
+diff --git a/src/components/collection/collection-export-dialog.tsx b/src/components/collection/collection-export-dialog.tsx
+new file mode 100644
+index 00000000..1040176c
+--- /dev/null
++++ b/src/components/collection/collection-export-dialog.tsx
+@@ -0,0 +1,125 @@
++"use client";
++// Export collection (collection export handoff R2, calls X1 to X8): the deck Export dialog's chrome (`export-dialog.tsx`),
++// a modal at md and a bottom sheet on the phone, opened from Export collection in the Cards ⋯ menu (R4). Its body says what the file
++// holds (counts, the file's header line, the Type column); its foot is one primary press, Download CSV.
++//
++// Download CSV is a Waits press (press registry): the file is the server's answer. The press draws the busy edge at once,
++// label kept, nothing dims or locks; a second press while it waits is ignored (`aria-busy`). Past 2 s a line beside it
++// says a big collection takes a few seconds. On the answer the browser saves the file and the line names it. A refusal is
++// a `MutationError` line in the dialog's foot (error placement W1: pressed in a modal, answered in it).
++
++import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
++import { useDialogA11y } from "../../lib/a11y/dialog";
++import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
++import { collectionExportCopy as x } from "../../lib/copy/collection-export";
++import { EXPORT_HEADERS } from "../../lib/collection/export-csv";
++import { captureClientError } from "../../lib/sentry/capture-client";
++import { MutationError } from "../decks/mutation-error";
++import { PrimaryButton } from "../ui/button";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
++import { TOUCH_HIT } from "../ui/touch-hit";
++
++export const SLOW_MS = 2000;
++type State = { at: "idle" } | { at: "busy"; slow: boolean } | { at: "saved"; file: string } | { at: "refused" };
++export type ExportCounts = { cards: number; tokens: number };
++
++export function CollectionExportDialog({
++  counts,
++  filtered = false,
++  onClose,
++  returnFocusRef,
++  download = downloadCollection,
++}: {
++  counts: ExportCounts;
++  /** Filters or a search are on in Cards: the file still holds the whole collection, and the dialog says so. */
++  filtered?: boolean;
++  onClose: () => void;
++  returnFocusRef?: RefObject<HTMLElement | null>;
++  download?: () => Promise<string>;
++}) {
++  const dialogRef = useRef<HTMLDivElement | null>(null);
++  useDialogA11y(dialogRef, onClose, { lockScroll: true, returnFocusRef });
++  const inertRef = useInertWhileOpen(true);
++  const host = useCallback((el: HTMLDivElement | null) => { dialogRef.current = el; inertRef(el); }, [inertRef]);
++
++  const [state, setState] = useState<State>({ at: "idle" });
++  const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
++  useEffect(() => () => void (slowTimer.current && clearTimeout(slowTimer.current)), []);
++  const busy = state.at === "busy";
++
++  async function press() {
++    if (busy) return;
++    setState({ at: "busy", slow: false });
++    slowTimer.current = setTimeout(() => setState((s) => (s.at === "busy" ? { at: "busy", slow: true } : s)), SLOW_MS);
++    try {
++      setState({ at: "saved", file: await download() });
++    } catch (e) {
++      captureClientError("collection.export", e);
++      setState({ at: "refused" });
++    } finally {
++      if (slowTimer.current) clearTimeout(slowTimer.current);
++    }
++  }
++
++  const body = (phone: boolean) => (
++    <>
++      <div className="flex flex-none items-center justify-between" style={{ padding: phone ? "8px 18px 14px" : "20px 24px 16px", borderBottom: phone ? "1px solid var(--border)" : undefined }}>
++        <div>
++          <p className="m-0 font-display font-bold text-[color:var(--fg)]" style={{ fontSize: phone ? 19 : 22 }}>{x.title}</p>
++          {!phone && <p className="m-0 mt-[3px] font-mono text-[11px] text-[color:var(--fg-faint)]">{x.sub}</p>}
++        </div>
++        <button type="button" onClick={onClose} aria-label={x.closeAria}
++          className={phone ? `${TOUCH_HIT} border-none bg-transparent text-[17px] text-[color:var(--fg-faint)]` : "-mr-[8px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-none bg-transparent text-[15px] text-[color:var(--fg-muted)]"}>
++          ✕
++        </button>
++      </div>
++      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ padding: phone ? "14px 18px" : "0 24px 18px" }}>
++        <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{x.line(counts.cards, counts.tokens)}</p>
++        {filtered ? <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{x.whole}</p> : null}
++        <p className="m-0 mt-[14px] font-mono text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)]">{x.columns}</p>
++        <pre className="m-0 mt-[6px] whitespace-pre-wrap rounded-[10px] bg-[color:var(--bg)] font-mono text-[color:var(--fg-body)] [border:1px_solid_var(--border)]"
++          style={{ fontSize: phone ? 11.5 : 12.5, lineHeight: 1.8, padding: phone ? "12px 14px" : "14px 16px" }}>
++          {EXPORT_HEADERS.join(", ")}
++        </pre>
++        <p className="m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)]">{x.typeNote}</p>
++      </div>
++      <div className="flex-none" style={{ borderTop: "1px solid var(--border)", padding: phone ? "14px 18px" : "16px 24px" }}>
++        <div className="flex flex-col gap-[10px] md:flex-row md:items-center md:gap-[14px]">
++          <PrimaryButton type="button" aria-busy={busy || undefined} onClick={() => void press()}
++            className={`${BUSY_HOST} flex-none whitespace-nowrap text-[14px] ${phone ? "w-full px-[16px] py-[12px]" : "px-[18px] py-[11px]"}`}>
++            {x.download}
++            <BusyEdge busy={busy} />
++          </PrimaryButton>
++          {state.at === "busy" && state.slow ? <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{x.slow}</p> : null}
++          {state.at === "saved" ? <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)] [overflow-wrap:anywhere]">{x.saved(state.file)}</p> : null}
++          {state.at === "refused" ? <div className="-mt-[6px] md:mt-0"><MutationError message={x.refused} /></div> : null}
++        </div>
++      </div>
++    </>
++  );
++
++  return (
++    <>
++      <div className="fixed inset-0 z-40 bg-[color-mix(in_oklab,var(--bg)_60%,transparent)] md:bg-[color-mix(in_oklab,var(--bg)_68%,transparent)]" onClick={onClose} aria-hidden {...inertExemptProps} />
++      <div ref={host} role="dialog" aria-modal="true" aria-label={x.title} className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
++        <div className="pointer-events-auto hidden md:flex md:flex-col" style={{ width: 560, maxHeight: "min(85dvh, 760px)", background: "var(--surface-rail)", border: "1px solid var(--border-strong)", borderRadius: 16, boxShadow: "var(--modal-shadow)", overflow: "hidden" }}>
++          {body(false)}
++        </div>
++        <div className="anim-sheet-in-phone pointer-events-auto absolute bottom-0 left-0 right-0 flex flex-col md:hidden" style={{ background: "var(--surface-rail)", borderTop: "1px solid var(--border-strong)", borderRadius: "22px 22px 0 0", boxShadow: "0 -20px 50px rgba(0,0,0,0.5)" }}>
++          {body(true)}
++        </div>
++      </div>
++    </>
++  );
++}
++
++/** Fetches the file and hands it to the browser's own download. Engineering owns the route (README G1). */
++async function downloadCollection(): Promise<string> {
++  const r = await fetch("/api/collection/export", { cache: "no-store" });
++  if (!r.ok) throw new Error(`export ${r.status}`);
++  const file = x.fileName(new Date().toLocaleDateString("en-CA"));
++  const url = URL.createObjectURL(await r.blob());
++  Object.assign(document.createElement("a"), { href: url, download: file }).click();
++  setTimeout(() => URL.revokeObjectURL(url), 10_000);
++  return file;
++}
+diff --git a/src/components/collection/collection-place-head.tsx b/src/components/collection/collection-place-head.tsx
+index 18aba4a9..a11d9c01 100644
+--- a/src/components/collection/collection-place-head.tsx
++++ b/src/components/collection/collection-place-head.tsx
+@@ -44,6 +44,9 @@ import { settleCollectionWrite } from "../../app/collection/edit-actions";
+ import { AddCardsSheet } from "./add-cards-sheet";
+ import { COLLECTION_SAVED_EVENT } from "./edit-toast";
+ import { ReplaceIcon } from "./replace-icon";
++import { ExportIcon } from "./export-icon";
++import { CollectionExportDialog } from "./collection-export-dialog";
++import { collectionExportCopy } from "../../lib/copy/collection-export";
+ import { PlaceStrip } from "../place/place-strip";
+ import { collectionTabsCopy } from "../../lib/copy/collection";
+ import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
+@@ -119,7 +122,8 @@ export function CollectionPlaceHead({
+   scan = false,
+   wishlistEnabled = false,
+ }: {
+-  stats: { totalCards: number; uniqueCards: number };
++  /** `tokens`: copies of tokens held (collection export handoff G2), for the Export dialog's counts. */
++  stats: { totalCards: number; uniqueCards: number; tokens?: number };
+   // Pre-formatted on the server ("today", "yesterday", or a dated string) rather than a raw
+   // `Date` — this component runs in the browser now, and `formatLastUpdated`'s `now` default
+   // reads the BROWSER's clock and local timezone on every (re)render; recomputed there it can
+@@ -208,6 +212,10 @@ export function CollectionPlaceHead({
+       .catch((e) => captureClientError("collection.head-reread", e));
+   };
+   const hasCollection = stats.totalCards > 0;
++  // Export (collection export handoff R5, X2): the deck header's Update · Export, in this head, from md. Phones reach it from
++  // the Cards toolbar's ⋯ (`CollectionCardsMenu`).
++  const [exporting, setExporting] = useState(false);
++  const exportTrigger = useRef<HTMLElement | null>(null);
+   // The group's layout mounts this only on the routes `placeFromPathname` answers for
+   // (see the file header) — a null here would mean this component were reached from
+   // somewhere it was never meant to be, which is a build-time wiring question, not a state
+@@ -248,7 +256,20 @@ export function CollectionPlaceHead({
+               className="inline-block text-[13px] px-[16px] py-[9px]"
+             >
+               <ReplaceIcon />
+-              {collectionEditCopy.head.update}
++              {collectionExportCopy.headUpdate}
++            </GhostButton>
++            <GhostButton
++              onClick={(e: React.MouseEvent<HTMLElement>) => {
++                exportTrigger.current = e.currentTarget;
++                setExporting(true);
++              }}
++              aria-haspopup="dialog"
++              aria-label={collectionExportCopy.headExportAria}
++              data-testid="collection-export"
++              className="inline-flex items-center text-[13px] px-[16px] py-[9px]"
++            >
++              <ExportIcon />
++              {collectionExportCopy.headExport}
+             </GhostButton>
+             <GhostButton
+               onClick={openAdd}
+@@ -303,6 +324,13 @@ export function CollectionPlaceHead({
+           </a>
+         ) : null}
+       </PlaceStrip>
++      {exporting ? (
++        <CollectionExportDialog
++          counts={{ cards: stats.totalCards, tokens: stats.tokens ?? 0 }}
++          returnFocusRef={exportTrigger}
++          onClose={() => setExporting(false)}
++        />
++      ) : null}
+       {editEnabled && adding ? (
+         <AddCardsSheet
+           mode="add"
+diff --git a/src/components/collection/export-icon.tsx b/src/components/collection/export-icon.tsx
+new file mode 100644
+index 00000000..a2d5de5c
+--- /dev/null
++++ b/src/components/collection/export-icon.tsx
+@@ -0,0 +1,11 @@
++// The download mark the deck header's Export draws (`spine-mobile.tsx`), at ReplaceIcon's sizes so the
++// collection head's two marks match.
++export function ExportIcon({ size = 14, className = "inline-block align-[-2px] mr-[6px]" }: { size?: number; className?: string }) {
++  return (
++    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
++      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
++      <polyline points="7 10 12 15 17 10" />
++      <line x1="12" y1="15" x2="12" y2="3" />
++    </svg>
++  );
++}
+diff --git a/src/components/collection/filter-bar.tsx b/src/components/collection/filter-bar.tsx
+index c920a557..ef4ab498 100644
+--- a/src/components/collection/filter-bar.tsx
++++ b/src/components/collection/filter-bar.tsx
+@@ -109,7 +109,10 @@ export function FilterBar({
+   onFiltersChange,
+   onSortChange,
+   onViewChange,
++  menu = null,
+ }: {
++  /** The Cards toolbar's ⋯ (collection export R5): the compact toolbar's last control, after the count; phones only (the head's buttons from md). */
++  menu?: React.ReactNode;
+   filters: BrowseFilters;
+   sort: SortKey;
+   sortDirection: SortDirection;
+@@ -572,6 +575,7 @@ export function FilterBar({
+               silent={sheetOpen}
+             />
+           </div>
++          {menu}
+         </div>
+       </div>
+ 
+diff --git a/src/lib/collection/export-csv.ts b/src/lib/collection/export-csv.ts
+new file mode 100644
+index 00000000..253f934e
+--- /dev/null
++++ b/src/lib/collection/export-csv.ts
+@@ -0,0 +1,36 @@
++// What the collection export file holds (collection export handoff R1, "The file"). One row per holding, cards first
++// then tokens, each by name. The headers are ones the upload already reads (`src/lib/manabox/parse.ts`), so the file
++// uploads back unchanged; `Type` is new and the upload ignores it. Column order is engineering's call.
++//
++// - A card row is one `collection_items` holding: its set, collector number, finish, condition and Scryfall id.
++// - A token row is the count Cards shows (`heldTokenTotals`: the hand count wins over the upload's). Its Scryfall id is
++//   REQUIRED: the upload knows a token only by its printing id (`matchRows`), so a token held by hand with no printing
++//   names the printing its deck chain would draw (most-held with art, else the catalog's).
++// - Tokens have no finish in the app (Edit copies draws no Foil), so a token row is always `normal`.
++export type ExportRow = {
++  type: "Card" | "Token";
++  name: string;
++  setCode: string;
++  collectorNumber: string;
++  quantity: number;
++  finish: "nonfoil" | "foil" | "etched";
++  condition: string | null;
++  scryfallId: string | null;
++};
++
++export const EXPORT_HEADERS = ["Type", "Name", "Set code", "Collector number", "Quantity", "Foil", "Condition", "Scryfall ID"] as const;
++
++const FOIL_WORD = { nonfoil: "normal", foil: "foil", etched: "etched" } as const;
++
++function cell(v: string): string {
++  return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
++}
++
++export function exportCsv(rows: readonly ExportRow[]): string {
++  const sorted = [...rows].sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "Card" ? -1 : 1));
++  const lines = sorted.map((r) =>
++    [r.type, r.name, r.setCode.toUpperCase(), r.collectorNumber, String(r.quantity), FOIL_WORD[r.finish], r.condition ?? "", r.scryfallId ?? ""].map(cell).join(","),
++  );
++  // A byte-order mark so Excel reads accented names; the upload already drops one.
++  return "﻿" + [EXPORT_HEADERS.join(","), ...lines].join("\r\n") + "\r\n";
++}
+diff --git a/src/lib/copy/collection-export.ts b/src/lib/copy/collection-export.ts
+new file mode 100644
+index 00000000..6bb9625e
+--- /dev/null
++++ b/src/lib/copy/collection-export.ts
+@@ -0,0 +1,43 @@
++// Collection export (collection export handoff R5): Export in Collection's desktop head (Update · Export · Add cards), or on the phone the ⋯ at the
++// end of Cards' toolbar row B (the deck menu sheet) and its Export collection row, opens the Export collection dialog,
++// the deck Export dialog's chrome (`exportDialogCopy`). DRAFT for /copy-review.
++const n = (v: number) => v.toLocaleString("en-US");
++const cards = (v: number) => `${n(v)} ${v === 1 ? "card" : "cards"}`;
++const tokens = (v: number) => `${n(v)} ${v === 1 ? "token" : "tokens"}`;
++/** "2,431 cards and 46 tokens", "12 cards", "3 tokens". */
++export const holdings = (c: number, t: number) => (c > 0 && t > 0 ? `${cards(c)} and ${tokens(t)}` : c > 0 ? cards(c) : tokens(t));
++
++export const collectionExportCopy = {
++  /** The desktop head's buttons (R5): the deck header's Update · Export, "collection" dropped for room. */
++  headUpdate: "Update",
++  headExport: "Export",
++  headExportAria: "Export your collection",
++  /** The phone Cards toolbar's ⋯ (R4). */
++  menuAria: "Collection options",
++  /** The phone sheet's head. */
++  menuHead: "Your collection",
++  /** Under it: what the collection holds. */
++  menuSub: (c: number, t: number) => holdings(c, t),
++  /** The menu's rows: the upload's own door, then this one. */
++  update: "Update collection",
++  row: "Export collection",
++  title: "Export collection",
++  sub: "CSV · cards and tokens",
++  closeAria: "Close export dialog",
++  /** The body's line over the column box. */
++  line: (c: number, t: number) => `${holdings(c, t)}, one row per printing. Open it in a spreadsheet, or upload it here or to another app.`,
++  /** Filters or a search are on in Cards: the file is not the filtered list. */
++  whole: "Your filters don’t change the file. It holds your whole collection.",
++  /** The mono box's caption: the file's first line follows it. */
++  columns: "Columns",
++  /** The Type column, said in words under the box. */
++  typeNote: "Type says Card or Token on every row.",
++  download: "Download CSV",
++  /** Beside the press once it has waited 2 s (a big collection). */
++  slow: "A big collection takes a few seconds.",
++  /** Beside the press on the answer; names the file so it can be found in Downloads. */
++  saved: (file: string) => `Saved ${file} to your downloads.`,
++  /** W1: pressed in the dialog, so the refusal is a line in it. */
++  refused: "We couldn’t make your file. Try again.",
++  fileName: (isoDay: string) => `the-99-collection-${isoDay}.csv`,
++} as const;

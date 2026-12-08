@@ -1,0 +1,245 @@
+[
+ {
+  "id": "rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "rest-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "menu-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "menu-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "filtered-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "open",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]"
+  ],
+  "prefill": [
+   [
+    "[data-collection-search-row] input",
+    "g"
+   ]
+  ]
+ },
+ {
+  "id": "open-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "open",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]"
+  ]
+ },
+ {
+  "id": "open-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "open",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-export]"
+  ]
+ },
+ {
+  "id": "busy-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "busy",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]",
+   "button:visible:has-text(\"Download CSV\")"
+  ],
+  "motion": true
+ },
+ {
+  "id": "busy-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "busy",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-export]",
+   "button:visible:has-text(\"Download CSV\")"
+  ],
+  "motion": true
+ },
+ {
+  "id": "slow-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "slow",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]",
+   "button:visible:has-text(\"Download CSV\")"
+  ],
+  "js": "new Promise(r=>setTimeout(r,2300))",
+  "motion": true
+ },
+ {
+  "id": "slow-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "slow",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-export]",
+   "button:visible:has-text(\"Download CSV\")"
+  ],
+  "js": "new Promise(r=>setTimeout(r,2300))",
+  "motion": true
+ },
+ {
+  "id": "saved-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "saved",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]",
+   "button:visible:has-text(\"Download CSV\")"
+  ]
+ },
+ {
+  "id": "saved-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "saved",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-export]",
+   "button:visible:has-text(\"Download CSV\")"
+  ]
+ },
+ {
+  "id": "refused-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "refused",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]",
+   "[data-testid=collection-export-phone]",
+   "button:visible:has-text(\"Download CSV\")"
+  ]
+ },
+ {
+  "id": "refused-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "refused",
+   "path": "/collection"
+  },
+  "click": [
+   "[data-testid=collection-export]",
+   "button:visible:has-text(\"Download CSV\")"
+  ]
+ },
+ {
+  "id": "empty-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "empty",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "empty-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "empty",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "rest-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "file-1100",
+  "w": 1100,
+  "h": 420,
+  "fix": {
+   "state": "file"
+  }
+ },
+ {
+  "id": "file-hand-1100",
+  "w": 1100,
+  "h": 420,
+  "fix": {
+   "state": "file-hand"
+  }
+ }
+]
