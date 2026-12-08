@@ -8,8 +8,8 @@ const m = vi.hoisted(() => ({ cards: 4, seen: null as Date | null, down: false }
 vi.mock("../../../lib/home/summary", () => ({
   getCollectionStats: async () => ({ uniqueCards: m.cards, totalCards: m.cards }),
   getCollectionLastUpdated: async () => null,
-  getHeldTokenCopies: async () => 7,
 }));
+vi.mock("../../../lib/collection/held-token-copies", () => ({ getHeldTokenCopies: async () => 7 }));
 vi.mock("../../../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../../../lib/collection/history", () => ({ collectionHasHistory: async () => false }));
 vi.mock("../../../components/collection/collection-place-head", () => ({ CollectionPlaceHead: () => null }));

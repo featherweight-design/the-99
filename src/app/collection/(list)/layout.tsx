@@ -15,7 +15,8 @@
 // dedupe to one query per request; nothing is fetched twice.
 
 import { requireUserId } from "../../../lib/auth";
-import { getCollectionLastUpdated, getCollectionStats, getHeldTokenCopies } from "../../../lib/home/summary";
+import { getCollectionLastUpdated, getCollectionStats } from "../../../lib/home/summary";
+import { getHeldTokenCopies } from "../../../lib/collection/held-token-copies";
 import { formatLastUpdated } from "../../../lib/collection/browse";
 import { ZoneProvider } from "../../../components/zone-context";
 import { resolveZone } from "../../../lib/zone/server";
