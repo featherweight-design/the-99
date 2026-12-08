@@ -286,6 +286,8 @@ async function leg(browser, size, deck) {
         await holdByUpload(made.tokens[3], 1);
         await page.goto(`${BASE}/decks/${deck}`, { waitUntil: "domcontentloaded" });
         await row(page, "Probe Clue").waitFor({ timeout: 60_000 });
+        // The page is server-drawn first: a press before it hydrates does nothing, so let it settle.
+        await page.waitForLoadState("networkidle");
       }
     }
 
