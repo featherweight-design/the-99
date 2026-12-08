@@ -33,6 +33,8 @@ export function ExternalLink({ href, label, className, onOpen }: ExternalLinkPro
       target="_blank"
       rel="noopener"
       onClick={onOpen}
+      // A middle-click opens the link in a new tab without a click event.
+      onAuxClick={onOpen ? (e) => { if (e.button === 1) onOpen(); } : undefined}
       // A one-line link drawn at its text's height; a coarse pointer gets a 44px-tall hit that stays off its neighbours.
       className={twMerge("group", TOUCH_HIT_INLINE, LINK, className)}
     >

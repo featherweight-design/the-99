@@ -104,7 +104,7 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   // A night's games run in a row, so a few sends per session; the cap still bounds the volume.
   tracker_start: 3,
   tracker_finish: 3,
-  checkout_started: 1,
+  checkout_started: 2,
   checkout_abandoned: 1,
   shopping_list_opened: 1,
   // A reader may shop at one store from several controls: a few sends, still bounded.

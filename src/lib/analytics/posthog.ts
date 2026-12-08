@@ -209,7 +209,10 @@ const engagementSent = new Map<string, number>();
 export function captureEngagement<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): void {
   // A probe's seam (`scripts/probe-analytics-events.mjs`): PostHog is dormant off the production hostname, so a probe sets
   // `window.__engagementProbe = []` before the page loads and reads the sends here, under the same ceiling. Never set in the app.
-  const probe = typeof window === "undefined" ? undefined : (window as { __engagementProbe?: { name: string; props: object }[] }).__engagementProbe;
+  // Refused on the production hostnames, so a stray script there can never swallow the real sends.
+  const probe = typeof window === "undefined" || isProductionHostname(window.location?.hostname ?? "")
+    ? undefined
+    : (window as { __engagementProbe?: { name: string; props: object }[] }).__engagementProbe;
   if (probe) {
     const done = engagementSent.get(name) ?? 0;
     if (done >= ENGAGEMENT_SEND_CEILING[name]) return;

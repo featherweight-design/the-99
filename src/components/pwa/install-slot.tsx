@@ -33,8 +33,7 @@ function stampInstalled(): void {
   } catch {
     // silent-catch: expected: refusal, storage blocked: stamp anyway. The write is a no-op once the stamp is set.
   }
-  captureEngagement("pwa_install_accepted", { how: "first_launch" });
-  markInstalledAction().catch((e) => {
+  markInstalledAction().then(() => captureEngagement("pwa_install_accepted", { how: "first_launch" })).catch((e) => {
     captureClientError("pwa.installed-stamp", e);
     try {
       window.sessionStorage.removeItem(INSTALLED_STAMP_KEY);
@@ -106,8 +105,8 @@ export function InstallSlot({ installed }: { installed: boolean }) {
       return;
     }
     try {
-      captureEngagement("pwa_install_shown", { how: "native" });
       await held.prompt();
+      captureEngagement("pwa_install_shown", { how: "native" });
       await held.userChoice;
     } catch {
       // silent-catch: expected: refusal, the browser refused the prompt; the slot just goes.

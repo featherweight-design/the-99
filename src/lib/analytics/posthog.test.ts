@@ -346,7 +346,7 @@ describe("captureEngagement", () => {
   it("hands a probe's page its sends, under the same ceiling, and sends nothing to PostHog", async () => {
     const m = await load();
     const sink: { name: string; props: object }[] = [];
-    vi.stubGlobal("window", { __engagementProbe: sink });
+    vi.stubGlobal("window", { __engagementProbe: sink, location: { hostname: "localhost" } });
     try {
       void m.startAnalytics(LIVE);
       for (let i = 0; i < 5; i++) m.captureEngagement("shopping_linkout", { store: "manapool", via: "cart" });
