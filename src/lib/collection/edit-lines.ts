@@ -62,7 +62,7 @@ function syntheticPrinting(h: CardHolding): PrintingChoice {
 }
 
 /** `printingId`: the catalog printing the reader was previewing when they pressed Add to collection (#3002); the sheet opens with it chosen. */
-export type EditCard = { oracleId: string; name: string; imageUri: string | null; printingId?: string };
+export type EditCard = { oracleId: string; name: string; imageUri: string | null; printingId?: string; kind?: "token" };
 
 /** One line per holding, in the order the catalog lists printings (newest set first). */
 export function linesFromHoldings(card: EditCard, choices: PrintingChoice[], holdings: CardHolding[]): EditLineState[] {
@@ -78,6 +78,7 @@ export function linesFromHoldings(card: EditCard, choices: PrintingChoice[], hol
         oracleId: card.oracleId,
         name: card.name,
         imageUri: card.imageUri,
+        ...(card.kind ? { kind: card.kind } : {}),
         // Every catalog printing: re-picking a line's printing may land on any of them.
         choices,
         printing,
@@ -107,6 +108,7 @@ export function openNewLine(
       oracleId: card.oracleId,
       name: card.name,
       imageUri: card.imageUri,
+      ...(card.kind ? { kind: card.kind } : {}),
       choices: choices.filter((c) => !held.has(`${c.setCode}|${c.collectorNumber}`)),
       printing: null,
       finish: "nonfoil",

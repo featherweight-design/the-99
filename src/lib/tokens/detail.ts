@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { tokenPrintings, tokens } from "../../db/schema";
 import type { BrowseCard } from "../collection/browse";
+import { effectiveTotals } from "./hand";
 import { heldGroups, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
 import { manapoolAddDeckUrl } from "../manapool/links";
 import { loadTokenPrices, type TokenPriceFact } from "./price";
@@ -37,7 +38,7 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
     if (!token) return null;
     // Each read fails on its own, as the card's side reads do: a failed printing read costs the art
     // and the set line, a failed price read costs the price and the link, and neither costs the token.
-    const [printings, priced, held] = await Promise.all([
+    const [printings, priced, held, total] = await Promise.all([
       db
         .select({
           scryfallId: tokenPrintings.scryfallId, setCode: tokenPrintings.setCode,
@@ -62,8 +63,15 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
           console.error("[tokens] token detail holdings failed", err instanceof Error ? err.message : err);
           return [] as HeldTokenPrinting[];
         }),
+      // The player's copies of the token (the hand count, else the upload's): the receipt's figure. A failed read costs the figure, never the token.
+      effectiveTotals(db, userId, [oracleId])
+        .then((m) => m.get(oracleId) ?? 0)
+        .catch((err: unknown) => {
+          console.error("[tokens] token detail total failed", err instanceof Error ? err.message : err);
+          return 0;
+        }),
     ]);
-    return assembleTokenDetail(token, printings, priced.prices.get(oracleId) ?? null, priced.newestAsOf, held, store);
+    return assembleTokenDetail(token, printings, priced.prices.get(oracleId) ?? null, priced.newestAsOf, held, store, total);
   } catch (err) {
     console.error("[tokens] loadTokenDetail failed", err instanceof Error ? err.message : err);
     return null;
@@ -105,6 +113,7 @@ export function assembleTokenDetail(
   newestAsOf: Date | null,
   held: readonly HeldTokenPrinting[] = [],
   store: Store = "manapool",
+  total = 0,
 ): BrowseCard {
   const byId = new Map(printings.map((p) => [p.scryfallId, p]));
   // The picker's tiles, one per set and number, from the same list the deck's row reads (`heldGroups`).
@@ -141,7 +150,8 @@ export function assembleTokenDetail(
     printedName: null,
     layout: token.layout,
     backImageUri: chosen?.backImageUri ?? null,
-    quantity: 0,
+    // The copies the player holds: the receipt reads it, and Edit copies opens from it.
+    quantity: total,
     availability: null,
     commanderLegal: false,
     hasDecks: false,

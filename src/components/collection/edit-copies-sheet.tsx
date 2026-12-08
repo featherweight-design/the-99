@@ -16,7 +16,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { SteadyLabel } from "../ui/steady-label";
 import { createPortal } from "react-dom";
-import { editCollection, loadEditSheet } from "../../app/collection/edit-actions";
+import { editCollection, loadEditSheet, loadTokenEditSheet } from "../../app/collection/edit-actions";
 import { useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertPage } from "../../lib/a11y/inert-page";
 import { removeLine } from "../../lib/collection/add-lines";
@@ -25,6 +25,7 @@ import {
   diffParts, diffRows, editChoosePrinting, editSetFinish, editSetQuantity, holdingKey, lineNote, linesFromHoldings, openNewLine, printingLabel, summarizeEdit,
   type EditCard, type EditLineState,
 } from "../../lib/collection/edit-lines";
+import { tokenLineOf, tokenSheetShapes } from "../../lib/tokens/edit-sheet";
 import type { ShortChoice, ShortDeck } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { PRIMARY } from "../ui/button";
@@ -49,12 +50,12 @@ export type EditResult = {
    * A save that needs no confirmation (it lowers nothing and removes nothing) closes the sheet at once and hands the write to the
    * host: `send` runs it in the background, and nothing waits on it. `total` and `held` are the card's copies after and before.
    */
-  optimistic?: { total: number; held: number; send: () => Promise<OptimisticOutcome> };
+  optimistic?: { total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean };
 };
 
 export type OptimisticOutcome = { k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" };
 
-type Loaded = { choices: PrintingChoice[]; holdings: CardHolding[] };
+type Loaded = { choices: PrintingChoice[]; holdings: CardHolding[]; tokenTotal?: number };
 type Read = { k: "loading" } | { k: "failed" } | ({ k: "ready" } & Loaded);
 type Phase = "editing" | "saving" | "failed";
 type Warning = { decks: ShortDeck[]; fresh: ReadonlySet<string>; changed: boolean; choice?: ShortChoice };
@@ -106,7 +107,10 @@ export function EditCopiesSheet({
   // counts that are no longer true.
   useEffect(() => {
     let live = true;
-    loadEditSheet(card.oracleId)
+    (card.kind === "token"
+      ? loadTokenEditSheet(card.oracleId).then((t) => (t ? tokenSheetShapes(t) : null))
+      : loadEditSheet(card.oracleId)
+    )
       .then((out) => {
         if (!live) return;
         if (!out) return setRead({ k: "failed" });
@@ -228,7 +232,11 @@ export function EditCopiesSheet({
     setPhase("saving");
     setNotice(null);
     const rows = diffRows(card.oracleId, holdings, lines, removing);
-    const json = JSON.stringify(rows);
+    // A token's save is one token line (the sheet's lines read back as a total and the printings it changed).
+    const tokenLine = card.kind === "token" && loaded?.tokenTotal !== undefined
+      ? tokenLineOf(card.oracleId, { choices: loaded.choices, holdings, tokenTotal: loaded.tokenTotal }, lines, removing)
+      : null;
+    const json = JSON.stringify(tokenLine ?? rows);
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
     // `seen` is every holding the sheet drew, with its count: one added or changed elsewhere since
     // (a holding this save never touches included) answers `stale`.
@@ -237,16 +245,18 @@ export function EditCopiesSheet({
     }));
     // Never make the reader wait on a write that cannot ask them anything: only a save that lowers or removes can come back with
     // a question (`wouldShort`, `assignRefused`), so every other save goes back to the card at once and the host sends it.
-    if (!sum.lowers && !isRemoval && !confirmShort && !keep) {
+    // A token is in no deck's count, so none of its saves can come back with a question: lower and remove go at once too.
+    if (tokenLine || (!sum.lowers && !isRemoval && !confirmShort && !keep)) {
       const id = attempt.current.id;
       onClose({
         saved: null,
         optimistic: {
           total: sum.total,
           held: sum.held,
+          ...(tokenLine && isRemoval ? { removed: true } : {}),
           send: async () => {
             try {
-              const out = await editCollection(id, rows, undefined, seen);
+              const out = tokenLine ? await editCollection(id, [], undefined, undefined, undefined, [tokenLine]) : await editCollection(id, rows, undefined, seen);
               if ("applied" in out) return { k: "applied", entryId: out.applied.id };
               if ("unchanged" in out) return { k: "unchanged" };
               if ("stale" in out) return { k: "stale" };

@@ -113,6 +113,7 @@ describe("quickCounts equals the list the chip's press shows", () => {
     listCard("b", { q: quickMask(["gameChanger", "tutor"], []), colorIdentity: ["R"] }),
     listCard("c", { q: quickMask(["extraTurns"], []), availability: free }),
     listCard("d", { q: quickMask(undefined, [{ finishes: { foil: 1 } }]) }),
+    listCard("t", { kind: "token" }),
   ];
   const press = (f: BrowseFilters, key: "free" | (typeof QUICK_KEYS)[number]): BrowseFilters =>
     key === "free"

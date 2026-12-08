@@ -81,14 +81,19 @@ export function EditCopiesHost({
   // which is the roll back. This host stays mounted until then so the card's reread has its edit to name.
   async function optimisticSave(o: NonNullable<EditResult["optimistic"]>) {
     setSheet(false);
-    onReopen(o.total - o.held);
+    // A removed token has no details to go back to (the card is gone from the list), as a removed card does.
+    if (!o.removed) onReopen(o.total - o.held);
     const out: OptimisticOutcome = await o.send();
     if (out.k === "applied") {
       let fresh = false;
       for (let attempt = 0; attempt < 3 && !fresh; attempt++) {
         fresh = await settleCollectionWrite().then(() => true, () => false);
       }
-      announceEditToast({ entryId: out.entryId, removed: false, text: c.saved(card.name, o.total) });
+      announceEditToast({
+        entryId: out.entryId,
+        removed: o.removed === true,
+        text: o.removed ? r.toast(card.name, o.held) : c.saved(card.name, o.total),
+      });
     } else if (out.k === "stale") {
       announceEditToast({ entryId: "", removed: false, done: true, text: c.stale });
     } else if (out.k === "failed") {
@@ -97,7 +102,7 @@ export function EditCopiesHost({
     armEditToast();
     announceCollectionSaved();
     // An unchanged answer with nothing patched needs no re-read; one that follows a patched count does, to take the count back.
-    if (out.k !== "unchanged" || o.total !== o.held) onRefresh();
+    if (!o.removed && (out.k !== "unchanged" || o.total !== o.held)) onRefresh();
     onDone();
   }
 

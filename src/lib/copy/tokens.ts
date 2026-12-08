@@ -91,6 +91,11 @@ export const tokensCopy = {
     linkAria: "Show this deck’s tokens",
   },
 
+  /** The TOKEN tag a token carries wherever it shares a list with cards (the collection's Cards tiles and rows, the Add cards line). */
+  collection: {
+    tag: "Token",
+  },
+
   /** The buy box's own lines, where tokens are joined. */
   strip: {
     /** Under the figure: what the deck's cards cost and what the tokens cost, apart. Costs drop when unpriced. */

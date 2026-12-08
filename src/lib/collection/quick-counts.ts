@@ -16,8 +16,8 @@ export function quickCounts(list: BrowseListCard[], f: BrowseFilters): QuickCoun
   // Available only when there is a selection to remove; otherwise it is `rest`.
   const unclaimed = f.availability?.length ? filterCards(list, { ...withoutQuick, availability: [] }) : rest;
   const factBase = isFreeAlone(f) ? unclaimed : rest;
-  const counts: QuickCounts = { free: 0, gc: 0, tutor: 0, turns: 0, mld: 0, foil: 0 };
+  const counts: QuickCounts = { free: 0, gc: 0, tutor: 0, turns: 0, mld: 0, foil: 0, token: 0 };
   for (const card of factBase) for (const key of QUICK_KEYS) if (matchesQuick(card, key)) counts[key]++;
-  counts.free = unclaimed.reduce((n, c) => n + (cardAvailabilityState(c) === "free" ? 1 : 0), 0);
+  counts.free = unclaimed.reduce((n, c) => n + (c.kind !== "token" && cardAvailabilityState(c) === "free" ? 1 : 0), 0);
   return counts;
 }

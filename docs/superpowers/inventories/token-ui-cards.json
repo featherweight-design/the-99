@@ -1,0 +1,47 @@
+{
+  "feature": "Token scan and manage, PR 6: tokens in Cards (Tokens chip, token rows and tiles, details receipt, Edit copies)",
+  "note": "Needs a database with migration 0296 and the +clerk_test account owning at least one token (a scratch branch off local-dev, migrated). Run against the lane's local dev server.",
+  "out": "contact-sheets/token-ui-cards",
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844 },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "cards-chip-off",
+      "label": "/collection, Tokens chip at rest (off), last in the strip",
+      "view": "src/components/collection/quick-filter-strip.tsx",
+      "steps": [
+        { "goto": "/collection", "wait": "button[aria-label^=\"Tokens\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "cards-tokens-rows",
+      "label": "/collection?quick=token, rows view: token rows with the TOKEN tag",
+      "view": "src/components/collection/rows-view.tsx",
+      "steps": [
+        { "goto": "/collection?quick=token", "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]", "settle": 2000 }
+      ]
+    },
+    {
+      "id": "cards-tokens-grid",
+      "label": "/collection?quick=token, grid view: token tiles with the compact tag",
+      "view": "src/components/collection/grid-view.tsx",
+      "steps": [
+        { "goto": "/collection?quick=token", "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]", "settle": 1000 },
+        { "clickRole": "button", "name": "^Grid view" },
+        { "settle": 2000 }
+      ]
+    },
+    {
+      "id": "token-details",
+      "label": "a token's card details: the IN YOUR COLLECTION receipt and Edit copies",
+      "view": "src/components/cards/card-modal.tsx",
+      "steps": [
+        { "goto": "/collection?quick=token", "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]", "settle": 1500 },
+        { "clickRole": "button", "name": "^Treasure" },
+        { "settle": 2000 }
+      ]
+    }
+  ]
+}
