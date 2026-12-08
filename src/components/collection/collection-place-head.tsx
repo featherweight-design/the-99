@@ -44,6 +44,9 @@ import { settleCollectionWrite } from "../../app/collection/edit-actions";
 import { AddCardsSheet } from "./add-cards-sheet";
 import { COLLECTION_SAVED_EVENT } from "./edit-toast";
 import { ReplaceIcon } from "./replace-icon";
+import { ExportIcon } from "./export-icon";
+import { CollectionExportDialog } from "./collection-export-dialog";
+import { collectionExportCopy } from "../../lib/copy/collection-export";
 import { PlaceStrip } from "../place/place-strip";
 import { collectionTabsCopy } from "../../lib/copy/collection";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
@@ -119,7 +122,8 @@ export function CollectionPlaceHead({
   scan = false,
   wishlistEnabled = false,
 }: {
-  stats: { totalCards: number; uniqueCards: number };
+  /** `tokens`: copies of tokens held, for the Export dialog's counts and the Export button's gate. */
+  stats: { totalCards: number; uniqueCards: number; tokens?: number };
   // Pre-formatted on the server ("today", "yesterday", or a dated string) rather than a raw
   // `Date` — this component runs in the browser now, and `formatLastUpdated`'s `now` default
   // reads the BROWSER's clock and local timezone on every (re)render; recomputed there it can
@@ -208,6 +212,12 @@ export function CollectionPlaceHead({
       .catch((e) => captureClientError("collection.head-reread", e));
   };
   const hasCollection = stats.totalCards > 0;
+  // Export (collection export): the deck header's Update · Export, in this head from md; phones reach it from the Cards toolbar's ⋯.
+  // A collection of tokens alone has a file too, so Export gates on cards or tokens (Update and Add keep `hasCollection`).
+  const tokenCopies = stats.tokens ?? 0;
+  const canExport = hasCollection || tokenCopies > 0;
+  const [exporting, setExporting] = useState(false);
+  const exportTrigger = useRef<HTMLElement | null>(null);
   // The group's layout mounts this only on the routes `placeFromPathname` answers for
   // (see the file header) — a null here would mean this component were reached from
   // somewhere it was never meant to be, which is a build-time wiring question, not a state
@@ -241,25 +251,42 @@ export function CollectionPlaceHead({
             {lastUpdatedLabel ? collectionPlaceCopy.lastUpdated(lastUpdatedLabel) : ""}
           </p>
         </div>
-        {hasCollection && editEnabled ? (
+        {canExport && editEnabled ? (
           <div className="hidden md:flex md:gap-[10px]">
+            {hasCollection ? (
+              <GhostButton
+                href="/collection/replace"
+                className="inline-block text-[13px] px-[16px] py-[9px]"
+              >
+                <ReplaceIcon />
+                {collectionExportCopy.headUpdate}
+              </GhostButton>
+            ) : null}
             <GhostButton
-              href="/collection/replace"
-              className="inline-block text-[13px] px-[16px] py-[9px]"
-            >
-              <ReplaceIcon />
-              {collectionEditCopy.head.update}
-            </GhostButton>
-            <GhostButton
-              onClick={openAdd}
+              onClick={(e: React.MouseEvent<HTMLElement>) => {
+                exportTrigger.current = e.currentTarget;
+                setExporting(true);
+              }}
               aria-haspopup="dialog"
-              data-testid="collection-add"
-              className="relative inline-flex items-center gap-[6px] text-[13px] px-[16px] py-[9px]"
+              aria-label={collectionExportCopy.headExportAria}
+              data-testid="collection-export"
+              className="inline-flex items-center text-[13px] px-[16px] py-[9px]"
             >
-              <span aria-hidden className="text-[15px] leading-none">+</span>
-              {collectionEditCopy.head.add}
-              <TargetBox id="tour:collection-add" />
+              <ExportIcon />
+              {collectionExportCopy.headExport}
             </GhostButton>
+            {hasCollection ? (
+              <GhostButton
+                onClick={openAdd}
+                aria-haspopup="dialog"
+                data-testid="collection-add"
+                className="relative inline-flex items-center gap-[6px] text-[13px] px-[16px] py-[9px]"
+              >
+                <span aria-hidden className="text-[15px] leading-none">+</span>
+                {collectionEditCopy.head.add}
+                <TargetBox id="tour:collection-add" />
+              </GhostButton>
+            ) : null}
           </div>
         ) : hasCollection ? (
           <GhostButton
@@ -303,6 +330,13 @@ export function CollectionPlaceHead({
           </a>
         ) : null}
       </PlaceStrip>
+      {exporting && canExport ? (
+        <CollectionExportDialog
+          counts={{ cards: stats.totalCards, tokens: tokenCopies }}
+          returnFocusRef={exportTrigger}
+          onClose={() => setExporting(false)}
+        />
+      ) : null}
       {editEnabled && adding ? (
         <AddCardsSheet
           mode="add"

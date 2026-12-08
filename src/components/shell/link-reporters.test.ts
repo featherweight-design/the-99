@@ -27,6 +27,8 @@ const EXEMPT: Record<string, string> = {
     "its press closes the sheet, which unmounts the row, so the navigation runs through usePendingPush and the provider reports it",
   "components/card-search/ask-results.tsx :: ABOUT_TOOLS_HREF":
     "Every tool, in About: its press closes the search, which unmounts the link before any mark could paint",
+  "components/collection/collection-cards-menu.tsx :: \"/collection/replace\"":
+    "its press closes the Cards menu sheet, which unmounts the row, so the navigation runs through the shell's pending push and the provider reports it",
   "components/shell/credit-chip.tsx :: \"/credits\"":
     "its press closes the menu, which unmounts the chip, so the navigation runs through usePendingPush and the provider reports it",
   "components/tracker/spine.tsx :: back.href":

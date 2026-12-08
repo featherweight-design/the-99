@@ -9,6 +9,7 @@ vi.mock("../../../lib/home/summary", () => ({
   getCollectionStats: async () => ({ uniqueCards: m.cards, totalCards: m.cards }),
   getCollectionLastUpdated: async () => null,
 }));
+vi.mock("../../../lib/collection/held-token-copies", () => ({ getHeldTokenCopies: async () => 7 }));
 vi.mock("../../../lib/zone/server", () => ({ resolveZone: async () => null }));
 vi.mock("../../../lib/collection/history", () => ({ collectionHasHistory: async () => false }));
 vi.mock("../../../components/collection/collection-place-head", () => ({ CollectionPlaceHead: () => null }));
@@ -40,6 +41,12 @@ describe("the collection layout: collection editing (S18)", () => {
     vi.stubEnv("COLLECTION_EDIT_ENABLED", "");
     const props = (await head()).props;
     expect([props.editEnabled, props.preconPick, props.scan]).toEqual([true, true, true]);
+  });
+});
+
+describe("the collection layout: Export (collection export)", () => {
+  it("hands the head the held token copies beside the card counts", async () => {
+    expect((await head()).props.stats).toEqual({ uniqueCards: 4, totalCards: 4, tokens: 7 });
   });
 });
 

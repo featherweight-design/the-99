@@ -32,6 +32,7 @@ import {
   serializeAvailability,
 } from "../../lib/collection/availability-filter";
 import { collectionFilterCopy, type FilterPanelCopy } from "../../lib/copy/collection";
+import { CollectionCardsMenu } from "./collection-cards-menu";
 import {
   COLLECTION_VIEW_KEY,
   FilterBar,
@@ -408,6 +409,11 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   const totalQuantity = useMemo(() => quantityOf(cards), [cards]);
   // The figures beside it count cards, so a token row (drawn in the list) stays out of them too.
   const cardRows = useMemo(() => cards.filter((c) => c.kind !== "token").length, [cards]);
+  // What the export file holds, cards and tokens apart (the ⋯ sheet's head and the dialog's line): the whole collection, never the filtered list.
+  const holdingCounts = useMemo(
+    () => ({ cards: totalQuantity, tokens: cards.reduce((sum, c) => (c.kind === "token" ? sum + c.quantity : sum), 0) }),
+    [cards, totalQuantity],
+  );
 
   // Options are rebuilt when the OTHER filters move (counts are filter-aware)
   // but not when the set selection or the search box changes — see set-filter.ts.
@@ -834,6 +840,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         sortDirection={sortDirection}
         onSortChange={updateSort}
         onViewChange={chooseAndKeepView}
+        menu={<CollectionCardsMenu counts={holdingCounts} filtered={anyFilterActive} />}
       />
       {pricesFailed && sort === "price" ? (
         <p className="px-[12px] md:px-[34px] pt-[6px] md:pt-[10px] font-mono text-[11.5px] md:text-[11px]" style={{ color: "var(--fg-faint)" }}>

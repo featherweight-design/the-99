@@ -1,0 +1,223 @@
+{
+  "feature": "Collection export UI (head Export, Cards ⋯, Export collection dialog)",
+  "note": "Busy, past 2 s and Saved cannot be held by the sheet: probe:export-busy photographs them (PROBE_SHOTS). A token-only and an empty collection need their own accounts: covered by unit tests (page.test, collection-place-head.test).",
+  "rows": [
+    {
+      "id": "cards-rest",
+      "label": "/collection Cards at rest (head Update · Export · Add at md; ⋯ below md)",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        }
+      ]
+    },
+    {
+      "id": "cards-rest-narrow",
+      "label": "/collection Cards toolbar at 360",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        }
+      ]
+    },
+    {
+      "id": "phone-menu",
+      "label": "Phone ⋯ sheet open (Your collection)",
+      "view": "src/components/collection/collection-cards-menu.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-cards-menu]"
+        },
+        {
+          "waitDialog": "Your collection"
+        }
+      ]
+    },
+    {
+      "id": "dialog-head",
+      "label": "Export dialog from the head Export",
+      "view": "src/components/collection/collection-place-head.tsx",
+      "widths": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-export]"
+        },
+        {
+          "waitDialog": "Export collection"
+        },
+        {
+          "settle": 1000
+        }
+      ]
+    },
+    {
+      "id": "dialog-menu",
+      "label": "Export dialog from the phone ⋯",
+      "view": "src/components/collection/collection-cards-menu.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-cards-menu]"
+        },
+        {
+          "click": "[data-testid=collection-export-phone]"
+        },
+        {
+          "waitDialog": "Export collection"
+        },
+        {
+          "settle": 1000
+        }
+      ]
+    },
+    {
+      "id": "dialog-menu-filtered",
+      "label": "Export dialog from the ⋯ with a search on (the whole-collection line)",
+      "view": "src/components/collection/collection-cards-menu.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "goto": "/collection?q=a",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-cards-menu]"
+        },
+        {
+          "click": "[data-testid=collection-export-phone]"
+        },
+        {
+          "waitDialog": "Export collection"
+        },
+        {
+          "settle": 1000
+        }
+      ]
+    },
+    {
+      "id": "dialog-refused",
+      "label": "Download refused (401 JSON): the one line under the press",
+      "view": "src/components/collection/collection-place-head.tsx",
+      "widths": [
+        "desktop"
+      ],
+      "steps": [
+        {
+          "route": "**/api/collection/export",
+          "status": 401,
+          "body": {
+            "error": "sign in"
+          }
+        },
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-export]"
+        },
+        {
+          "waitDialog": "Export collection"
+        },
+        {
+          "clickDialog": "[data-testid=collection-export-download]"
+        },
+        {
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "dialog-refused-phone",
+      "label": "Download refused at 390, from the ⋯",
+      "view": "src/components/collection/collection-cards-menu.tsx",
+      "widths": [
+        "phone"
+      ],
+      "steps": [
+        {
+          "route": "**/api/collection/export",
+          "status": 401,
+          "body": {
+            "error": "sign in"
+          }
+        },
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        },
+        {
+          "click": "[data-testid=collection-cards-menu]"
+        },
+        {
+          "click": "[data-testid=collection-export-phone]"
+        },
+        {
+          "waitDialog": "Export collection"
+        },
+        {
+          "clickDialog": "[data-testid=collection-export-download-phone]"
+        },
+        {
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "sets-tab",
+      "label": "/collection/sets: no ⋯, no Export in the toolbar",
+      "steps": [
+        {
+          "goto": "/collection/sets",
+          "wait": "main, [role=main], h1",
+          "settle": 4000
+        }
+      ]
+    },
+    {
+      "id": "wishlist-tab",
+      "label": "/collection/wishlist: no ⋯ in the toolbar",
+      "steps": [
+        {
+          "goto": "/collection/wishlist",
+          "wait": "div",
+          "settle": 4000
+        }
+      ]
+    }
+  ]
+}

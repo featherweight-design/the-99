@@ -10,8 +10,8 @@ vi.mock("../../../lib/flags/request", async () => {
   const { ENV_VIEW } = await import("@/test/env-view");
   return { requestFlags: async () => ENV_VIEW };
 });
-const h = vi.hoisted(() => ({ unique: 0, receiptReads: [] as unknown[], receiptFails: false }));
-vi.mock("../../../lib/home/summary", () => ({ getCollectionStats: async () => ({ uniqueCards: h.unique, totalCards: h.unique }) }));
+// `rows` is what the loader returns: the page tests the loaded rows, so a collection of tokens alone still draws the browser.
+const h = vi.hoisted(() => ({ rows: [] as { kind?: string }[], receiptReads: [] as unknown[], receiptFails: false }));
 vi.mock("../../../lib/precons/pick-receipt-read", () => ({
   readPickReceipt: async (_u: string, claim: unknown) => {
     h.receiptReads.push(claim);
@@ -26,7 +26,7 @@ vi.mock("../../../lib/collection/browse-read", async (orig) => ({
   ...(await orig<typeof import("../../../lib/collection/browse-read")>()),
   loadOwnedSetMeta: async () => [],
 }));
-vi.mock("../../../lib/collection/payload", () => ({ loadCollectionList: async () => ({ cards: [], pricesFailed: false, comboPairCount: 0 }) }));
+vi.mock("../../../lib/collection/payload", () => ({ loadCollectionList: async () => ({ cards: h.rows, pricesFailed: false, comboPairCount: 0 }) }));
 vi.mock("../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../../../lib/decks/availability-query", () => ({ loadAvailability: async () => null }));
 vi.mock("../../../components/collection/add-cards-sheet", () => ({ AddCardsSheet: () => null }));
@@ -54,12 +54,23 @@ describe("/collection, empty collection", () => {
 });
 
 // S19: a pick opened from Collection lands here with Home's receipt strip under the tabs, above the collection.
+describe("/collection, a collection of tokens alone", () => {
+  afterEach(() => { h.rows = []; });
+
+  it("draws the browser, not the empty page: Export has a file to make", async () => {
+    h.rows = [{ kind: "token" }];
+    render(await CollectionPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByTestId("browser")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Upload a file/ })).toBeNull();
+  });
+});
+
 describe("/collection, after a precon pick", () => {
   const visit = async (query: Record<string, string>) => render(await CollectionPage({ searchParams: Promise.resolve(query) }));
-  afterEach(() => { vi.unstubAllEnvs(); h.unique = 0; h.receiptReads = []; h.receiptFails = false; });
+  afterEach(() => { vi.unstubAllEnvs(); h.rows = []; h.receiptReads = []; h.receiptFails = false; });
 
   it("draws the receipt the address claims, first, above the collection", async () => {
-    h.unique = 40;
+    h.rows = [{}];
     const { container } = await visit({ precons: "e1" });
     expect(h.receiptReads).toEqual(["e1"]);
     const strip = screen.getByRole("status");
@@ -69,14 +80,14 @@ describe("/collection, after a precon pick", () => {
   });
 
   it("reads nothing and draws nothing without a claim", async () => {
-    h.unique = 40;
+    h.rows = [{}];
     await visit({});
     expect(h.receiptReads).toEqual([]);
     expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("draws the collection without a strip when the receipt cannot be read", async () => {
-    h.unique = 40;
+    h.rows = [{}];
     h.receiptFails = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
     await visit({ precons: "e1" });
