@@ -29,7 +29,6 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { DECK_TOAST_CLAIM, ToastFrame, useToastClock } from "../collection/edit-toast";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
-import { SteadyLabel } from "../ui/steady-label";
 
 const c = gotItCopy.receipt;
 
@@ -493,14 +492,16 @@ export function GotItReceipt({
           <button
             ref={undoRef}
             type="button"
-            aria-label={busy ? undefined : c.undoAria(cardName)}
+            aria-label={phase.k === "checking" ? c.checking : phase.k === "undoing" ? c.undoing : c.undoAria(cardName)}
             // Not the native attribute: the button keeps focus while it reads Checking or Undoing.
             aria-disabled={held || undefined}
             aria-busy={held || undefined}
             onClick={() => { if (!held) void check(); }}
-            className={`${btn} font-semibold ${held ? "cursor-default text-[color:var(--fg-muted)] opacity-80" : "cursor-pointer text-[color:var(--accent-text)]"}`}
+            // Pending pattern K1/K2: the pressed Undo keeps its word and its ink at full opacity, and the busy edge (the
+            // global `aria-busy` strip) says it is waiting; the check and the write are its spoken name, not swapped in.
+            className={`${btn} relative font-semibold text-[color:var(--accent-text)] ${held ? "cursor-default" : "cursor-pointer"}`}
           >
-            <SteadyLabel hold={[c.checking, c.undoing, c.undo]}>{phase.k === "checking" ? c.checking : phase.k === "undoing" ? c.undoing : c.undo}</SteadyLabel>
+            {c.undo}
           </button>
         </>
       }

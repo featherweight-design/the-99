@@ -211,7 +211,11 @@ describe("Undo", () => {
     const button = undo();
     act(() => button.focus());
     await act(async () => fireEvent.click(button));
-    expect(button.textContent).toBe(c.checking);
+    // Pending pattern K2: the word stays; the check is the spoken name.
+    expect(button.textContent).toBe(c.undo);
+    expect(button).toHaveAccessibleName(c.checking);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button.className).not.toMatch(/opacity/);
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveFocus();
     expect(screen.queryByRole("link", { name: c.history })).toBeNull();

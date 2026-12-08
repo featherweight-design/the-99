@@ -211,7 +211,8 @@ export function ReceiptHeading({ owned, onEditCopies, link = null }: { owned: nu
   // Without a link the heading is exactly what shipped: no wrapper, nothing reserved.
   if (!onEditCopies && !link) return heading;
   return (
-    <div className="flex items-center justify-between gap-[12px]">
+    // Wraps so a link's refusal line (pending pattern K6) takes the whole width under the label line.
+    <div className="flex flex-wrap items-center justify-between gap-x-[12px]">
       {heading}
       {onEditCopies ? (
         <button type="button" data-testid="edit-copies-link" onClick={onEditCopies} className={RECEIPT_LINK_CLASS}>

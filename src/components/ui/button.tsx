@@ -27,6 +27,18 @@ const BASE =
 // utilities are paired: :disabled suppresses the click but not :hover, so a
 // disabled button would otherwise still light up under the pointer and read as
 // interactive.
+// Pending pattern K5, unavailable (nothing to send yet: no change to save, a floor reached, no credits): never an
+// opacity. A filled button gives up its fill for a dashed hairline (the About diagrams' "dim" edge, si3) and its label
+// takes --fg-muted, which reads at 4.5:1 on every theme's --surface, so the words stay legible. Only the native
+// `disabled` attribute draws it: a waiting button is `aria-busy` + `aria-disabled` and keeps its own look (K1).
+export const UNAVAILABLE_FILLED =
+  "disabled:bg-transparent disabled:hover:bg-transparent disabled:text-[color:var(--fg-muted)] " +
+  "disabled:[border:1px_dashed_var(--border-strong)]";
+export const UNAVAILABLE_OUTLINED =
+  "disabled:[border-style:dashed] disabled:text-[color:var(--fg-muted)] disabled:hover:[color:var(--fg-muted)]";
+/** A text press (link-styled button): the ink goes to --fg-muted and the underline goes; full opacity. */
+export const UNAVAILABLE_TEXT = "disabled:text-[color:var(--fg-muted)] disabled:no-underline disabled:cursor-default";
+
 // Bone, not accent: accent means "in use / to buy" everywhere else in the app,
 // so a filled CTA wearing it claims a status it does not have. --fg-body is the
 // hover because it is the only token that is a step off bone in the same family
@@ -37,12 +49,14 @@ const BASE =
 // than a second one that drifts.
 export const PRIMARY =
   "bg-[color:var(--fg)] text-[color:var(--bg)] hover:bg-[color:var(--fg-body)] " +
-  "disabled:hover:bg-[color:var(--fg)] transition-colors";
+  "transition-colors " +
+  UNAVAILABLE_FILLED;
 
 const GHOST =
   "bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] " +
   "hover:[border-color:var(--accent)] hover:[color:var(--accent-hover)] " +
-  "disabled:hover:[border-color:var(--border-strong)] disabled:hover:[color:var(--fg)] transition-colors";
+  "disabled:hover:[border-color:var(--border-strong)] transition-colors " +
+  UNAVAILABLE_OUTLINED;
 
 // The refresh's conformance geometry: "a 32px hairline pill (--border-strong,
 // 12.5px label, 14px side padding)". Prefixed at sm: because the figure is a

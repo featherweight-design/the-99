@@ -165,11 +165,20 @@ describe("Bought this card? in card details (A11)", () => {
     expect(links()).toHaveLength(0);
   });
 
-  it("is disabled while an undo for the card is in flight (A9)", async () => {
+  it("waits, undimmed, while an undo for the card is in flight (A9, pending pattern K1)", async () => {
     undoing = new Set(["o-poly"]);
     draw();
     await press(screen.getByText("shop poly"));
-    expect(links()[0]).toBeDisabled();
+    const link = links()[0];
+    // Not the native attribute (focus stays), and no opacity class: it keeps its ink and draws the busy edge.
+    expect(link).not.toBeDisabled();
+    expect(link).toHaveAttribute("aria-disabled", "true");
+    expect(link).toHaveAttribute("aria-busy", "true");
+    expect(link.className).not.toMatch(/opacity/);
+    expect(link).toHaveTextContent(gotItCopy.receipt.undoing);
+    gotItOpen.mockClear();
+    fireEvent.click(link);
+    expect(gotItOpen).not.toHaveBeenCalled();
     undoing = new Set();
   });
 });

@@ -19,7 +19,9 @@ import { deckRowTag } from "../../lib/decks/row-tag";
 import { isSpokenFor } from "../../lib/decks/shopping";
 import { RECEIPT_LINK_CLASS } from "../cards/card-modal-shared";
 import { useCardDetail } from "../cards/card-detail-provider";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { useGotIt } from "./got-it";
+import { MutationError } from "./mutation-error";
 
 const LINK = "got-it-details-link";
 
@@ -54,15 +56,25 @@ function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAs
   const gotIt = useGotIt();
   const { registerSheet, evict } = useCardDetail();
   if (!gotIt) return null;
-  // While an undo for this card is in flight a second write would go stale (A9), as on the tag.
-  const disabled = gotIt.undoing.has(card.oracleId) || gotIt.pending.has(card.oracleId);
+  // While a write for this card is out (its Add, or an Undo of it) a second write would go stale (A9), as on the tag.
+  // Pending pattern K1: the link waits, it is not switched off. It keeps its ink and underline, draws the busy edge
+  // and takes no press; `aria-disabled`, not the native attribute, so focus stays on it (K4).
+  const undoing = gotIt.undoing.has(card.oracleId);
+  const adding = gotIt.pending.has(card.oracleId);
+  const waiting = undoing || adding;
+  // K6: a write the confirm closed on, refused while this card is up, answers here (error placement W1: the press
+  // was made in this modal), with the row's own line under it on the page.
+  const refused = gotIt.refused.get(card.oracleId);
   return (
+    <>
     <button
       type="button"
       data-testid={LINK}
-      disabled={disabled}
-      className={`${RECEIPT_LINK_CLASS} disabled:cursor-default disabled:opacity-45`}
+      aria-disabled={waiting || undefined}
+      aria-busy={waiting || undefined}
+      className={`${RECEIPT_LINK_CLASS} ${BUSY_HOST} aria-disabled:cursor-default`}
       onClick={(e) => {
+        if (waiting) return;
         const id = card.oracleId;
         const withdraw = registerSheet(undefined, undefined, true);
         gotIt.open(card, printedNameOf(card), newestAsOf, e.currentTarget, {
@@ -78,7 +90,12 @@ function GotItDetailsLink({ card, newestAsOf }: { card: DeckDetailCard; newestAs
       }}
     >
       {gotItCopy.row.detailsLink}
+      {adding ? <span className="sr-only">{gotItCopy.row.pending}</span> : undoing ? <span className="sr-only">{gotItCopy.receipt.undoing}</span> : null}
+      {/* The text's own foot: the link is 44 (32 from md) tall, so the edge runs under the words, as the nav link track does. */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-[24px] -translate-y-1/2 rounded-[1px]"><BusyEdge busy={waiting} /></span>
     </button>
+    {refused ? <div className="basis-full"><MutationError message={gotItCopy.row.refused(refused)} /></div> : null}
+    </>
   );
 }
 
