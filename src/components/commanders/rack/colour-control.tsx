@@ -205,9 +205,7 @@ export function ColourControl({
                 // Unavailable is the one dim (pending pattern K5): the segment keeps its look, so the picked mode still shows.
                 live ? "" : "opacity-50",
                 selected
-                    ? wide
-                      ? "bg-[color:var(--elevated)] border-[color:var(--border-strong)] text-[color:var(--fg)]"
-                      : "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"
+                    ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] border-[color:var(--accent)] text-[color:var(--fg)]"
                     : wide
                       ? "bg-transparent border-transparent text-[color:var(--fg-muted)]"
                       : "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-body)]",

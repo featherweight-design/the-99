@@ -9,7 +9,7 @@
 // and the arrow, Home and End keys move the choice and the focus together (`onSegmentKeys`).
 //
 // Two tones. `accent` lets a segment carry its own ink, selected or not (the bar's warm Shopping); `neutral`
-// draws every segment alike, muted at rest and bone on the raised fill when chosen, for a quieter switch.
+// draws every segment alike, muted at rest and `--fg` on the accent wash and ring when chosen, for a quieter switch.
 
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { BUSY_HOST, BusyEdge } from "./pending-mark";
@@ -129,7 +129,7 @@ export function SegmentedSwitch<T extends string>({
         // read in the source, and an inline `color` would outrank every state utility.
         const own = tone === "accent" && s.ink ? s.ink : null;
         const ink = own ? "text-[color:var(--seg-ink)]" : filled ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]";
-        const rest = pressFill ? `${sized.rest} active:bg-[color:var(--elevated)] active:text-[color:var(--fg)]` : sized.rest;
+        const rest = pressFill ? `${sized.rest} active:bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] active:text-[color:var(--fg)]` : sized.rest;
         return [
           s.divideBefore ? (
             <span
@@ -153,7 +153,7 @@ export function SegmentedSwitch<T extends string>({
             onClick={() => pick(s.value)}
             {...s.data}
             style={own ? ({ "--seg-ink": own } as CSSProperties) : undefined}
-            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color:var(--elevated)]" : rest}`}
+            className={`${BUSY_HOST} ${segment} ${share} ${ink} ${filled ? "font-semibold bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)]" : rest}`}
           >
             {s.label}
             {s.count !== undefined && s.count !== null ? <>{" "}{s.count}</> : null}

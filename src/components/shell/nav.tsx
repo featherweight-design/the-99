@@ -846,7 +846,7 @@ export function NavRail({
               // lands, not fade out over it (audit correction 4).
               className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${RAIL_TOUCH_SLOT} ${
                 active
-                  ? "bg-elevated text-[color:var(--fg)]"
+                  ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)] [&_[data-rail-label]]:text-[color:var(--fg)]"
                   : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover has-[[data-pending]]:bg-elevated-hover has-[[data-pending]]:text-[color:var(--fg)]"
               }`}
             >
@@ -908,15 +908,15 @@ export function TabBar({
         name={undefined}
         href={href}
         active={active}
-        // The active fill is a surface, not a coloured label: locked ruling
-        // 13 reserves colour for status. One `color` on the slot serves both
-        // the icon (currentColor) and the label.
+        // The active slot is the shipped "chosen" look (theme accents A1): a 16% accent wash,
+        // `--accent-text` on the icon (currentColor) and `--fg` on the label (A5): 9px text in the accent is
+        // too thin to hold 4.5:1 on the wash in every theme, the icon only needs 3:1.
         pip="tab"
         moment={momentOnSlot(friendsMoment, href)}
         badge={slotBadge(shown, href)}
         className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] ${
           active
-            ? "bg-[color:var(--surface-inset)] text-[color:var(--fg)]"
+            ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)]"
             : "bg-transparent text-[color:var(--fg-faint)] has-[[data-pending]]:text-[color:var(--fg)]"
         }`}
       >
@@ -927,7 +927,7 @@ export function TabBar({
             tracking, which buys 3px back and takes 320pt from 3.4px of
             clearance to 4.9px. Truncation is rejected — `Commanders` and
             `Collection` share a prefix. */}
-        <span className="font-mono text-[9px] tracking-[0.06em] max-[359px]:text-[8.5px] max-[359px]:tracking-normal">
+        <span className={`font-mono text-[9px] tracking-[0.06em] max-[359px]:text-[8.5px] max-[359px]:tracking-normal ${active ? "text-[color:var(--fg)]" : ""}`}>
           {label}
         </span>
       </NavSlot>

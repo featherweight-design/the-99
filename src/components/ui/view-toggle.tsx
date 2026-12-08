@@ -62,7 +62,7 @@ export function ViewToggle<T extends string>({
         // `aria-pressed` stays false either way — this is paint only, and the
         // real value still resolves to one segment within the same render.
         const activeClasses =
-          "font-semibold text-[color:var(--fg)] bg-[color:var(--elevated)] [box-shadow:inset_0_0_0_1px_var(--border-strong)] transition-colors";
+          "font-semibold text-[color:var(--fg)] bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)] transition-colors";
         const inactiveClasses = "bg-transparent text-[color:var(--fg-faint)] md:hover:text-[color:var(--fg-body)] transition-colors";
         // Tailwind's scanner reads the raw source text for class-like tokens — it cannot see a
         // `variant:` prefix assembled at runtime (`prefixEach`), so the unresolved paint below is
@@ -74,10 +74,10 @@ export function ViewToggle<T extends string>({
               ? activeClasses
               : inactiveClasses
             : i === 0
-              ? "font-semibold text-[color:var(--fg)] bg-[color:var(--elevated)] [box-shadow:inset_0_0_0_1px_var(--border-strong)] " +
+              ? "font-semibold text-[color:var(--fg)] bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] [box-shadow:inset_0_0_0_1px_var(--accent)] " +
                 "md:font-normal md:text-[color:var(--fg-faint)] md:bg-transparent md:[box-shadow:none] md:hover:text-[color:var(--fg-body)] transition-colors"
               : "font-normal bg-transparent text-[color:var(--fg-faint)] " +
-                "md:font-semibold md:text-[color:var(--fg)] md:bg-[color:var(--elevated)] md:[box-shadow:inset_0_0_0_1px_var(--border-strong)] transition-colors";
+                "md:font-semibold md:text-[color:var(--fg)] md:bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] md:[box-shadow:inset_0_0_0_1px_var(--accent)] transition-colors";
         return (
           <button
             key={option.value}
@@ -93,9 +93,8 @@ export function ViewToggle<T extends string>({
                 : compact
                   ? "w-[44px] h-[44px]"
                   : "w-[32px] h-[32px]",
-              // Selected is bone on `--elevated` with a ring, never accent: the
-              // builder's control bar spends accent on nothing, and the two
-              // surfaces draw the same control.
+              // Selected takes the shipped "chosen" look (theme accents A1): 16% accent wash, 1px accent
+              // ring, `--fg` glyph (the quick chips draw the same wash with a plain border).
               paintClasses,
             ].join(" ")}
           >

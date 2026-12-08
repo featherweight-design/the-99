@@ -42,10 +42,10 @@ describe("ViewToggle", () => {
     render(<ViewToggle options={OPTIONS} value={null} onChange={() => {}} />);
     const a = screen.getByRole("button", { name: "A view" });
     const b = screen.getByRole("button", { name: "B view" });
-    expect(a.className).toContain("bg-[color:var(--elevated)]");
+    expect(a.className).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     expect(a.className).toContain("md:bg-transparent");
     expect(b.className).toContain("bg-transparent");
-    expect(b.className).toContain("md:bg-[color:var(--elevated)]");
+    expect(b.className).toContain("md:bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     // The `md:` step has to reset weight and shadow too, not only colour — both are part of
     // the active skin, and literal classes (not a runtime-assembled `variant:` prefix, which
     // Tailwind's static scanner cannot discover) are what let this reset exist at all.
@@ -54,7 +54,7 @@ describe("ViewToggle", () => {
     expect(a.className).toContain("md:[box-shadow:none]");
     expect(b.className).toContain("font-normal");
     expect(b.className).toContain("md:font-semibold");
-    expect(b.className).toContain("md:[box-shadow:inset_0_0_0_1px_var(--border-strong)]");
+    expect(b.className).toContain("md:[box-shadow:inset_0_0_0_1px_var(--accent)]");
   });
 
   it("reports the segment pressed", () => {
@@ -79,13 +79,14 @@ describe("ViewToggle", () => {
     }
   });
 
-  // Accent is spent elsewhere in the builder's bar; selected reads as bone on
-  // `--elevated` with a ring, the same skin the grouping pills already draw.
-  it("never fills the selected segment with accent", () => {
-    const { container } = render(
-      <ViewToggle options={OPTIONS} value="a" onChange={() => {}} />,
-    );
-    expect(container.innerHTML).not.toContain("--accent");
+  // Selected takes the shipped "chosen" look (theme accents A1): a 16% accent wash and a 1px accent ring.
+  it("draws the selected segment as the accent wash with an accent ring", () => {
+    render(<ViewToggle options={OPTIONS} value="a" onChange={() => {}} />);
+    const a = screen.getByRole("button", { name: "A view" });
+    expect(a.className).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    expect(a.className).toContain("[box-shadow:inset_0_0_0_1px_var(--accent)]");
+    expect(a.className).not.toContain("--elevated");
+    expect(screen.getByRole("button", { name: "B view" }).className).not.toContain("--accent");
   });
 
   // The chassis switches form at 1000px and `md:` is 768, so a chassis-mounted

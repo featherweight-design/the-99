@@ -84,7 +84,7 @@ describe("SegmentedSwitch", () => {
     const beta = screen.getByRole("tab", { name: "Beta" });
     expect(beta.style.getPropertyValue("--seg-ink")).toBe("");
     expect(beta.className).toContain("text-[color:var(--fg-muted)]");
-    expect(screen.getByRole("tab", { name: "Alpha" }).className).toContain("bg-[color:var(--elevated)]");
+    expect(screen.getByRole("tab", { name: "Alpha" }).className).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
   });
 
   it("draws a hairline before a segment that asks for one, hidden from the accessibility tree", () => {
@@ -102,7 +102,7 @@ describe("SegmentedSwitch, compact and pending", () => {
   it("draws the compact segment: 40px at phone, 30px from md, a 2px well and normal weight at rest", () => {
     render(<SegmentedSwitch kind="radio" size="compact" ariaLabel="Two" segments={TWO} value="x" onChange={() => {}} />);
     const [x, y] = screen.getAllByRole("radio");
-    expect(x).toHaveClass("h-[40px]", "md:h-[30px]", "font-semibold", "bg-[color:var(--elevated)]");
+    expect(x).toHaveClass("h-[40px]", "md:h-[30px]", "font-semibold", "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     expect(y).toHaveClass("font-normal");
     expect(y).not.toHaveClass("min-h-[44px]");
     expect(screen.getByRole("radiogroup")).toHaveClass("p-[2px]");
@@ -111,8 +111,8 @@ describe("SegmentedSwitch, compact and pending", () => {
   it("fills a segment it is told to draw before its value moves, while the selected state follows the value", () => {
     render(<SegmentedSwitch kind="tabs" size="compact" ariaLabel="Two" segments={TWO} value="x" drawn="y" onChange={() => {}} />);
     const [x, y] = screen.getAllByRole("tab");
-    expect(y).toHaveClass("bg-[color:var(--elevated)]");
-    expect(x).not.toHaveClass("bg-[color:var(--elevated)]");
+    expect(y).toHaveClass("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    expect(x).not.toHaveClass("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     expect(x.getAttribute("aria-selected")).toBe("true");
     expect(x.tabIndex).toBe(0);
   });
