@@ -10,6 +10,8 @@ import { adminCopy } from "../../lib/copy/admin";
 import { PendingReporter } from "../shell/pending-reporter";
 import { SectionHead } from "./costs-detail";
 import { HistoryList } from "./flag-page";
+import { held, waiting } from "../ui/pending-mark";
+import { UNAVAILABLE_FILLED } from "../ui/button";
 
 // Invites in the admin (plan `2026-10-16-invites.md`, PR 6; handoff Admin-Desktop and Admin-Phone M2, M3): an
 // account's Invites section (the field SETS what it has left; who invited it, whom it invited, each invite still
@@ -26,10 +28,10 @@ const LINE = "flex min-h-[44px] items-center gap-[10px] border-0 border-t border
 // Dates are desktop only (the phone frames draw none).
 const META = "hidden font-mono text-[11px] text-[color:var(--fg-faint)] md:inline";
 const FACE = "flex h-[26px] w-[26px] flex-none items-center justify-center overflow-hidden rounded-[7px] md:h-[28px] md:w-[28px]";
-const TEXT_BUTTON = "inline-flex min-h-[44px] md:min-h-[32px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] disabled:opacity-60";
+const TEXT_BUTTON = "inline-flex min-h-[44px] md:min-h-[32px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] aria-disabled:cursor-default";
 
 /** The numeric field, its label and its help line, as the group editor draws a field. */
-export function NumberField({ label, help, helpPhone, value, onChange, invalid, disabled, edited }: { label: string; help: string; helpPhone?: string; value: string; onChange: (v: string) => void; invalid: boolean; disabled: boolean; edited: boolean }) {
+export function NumberField({ label, help, helpPhone, value, onChange, invalid, pending, edited }: { label: string; help: string; helpPhone?: string; value: string; onChange: (v: string) => void; invalid: boolean; pending: boolean; edited: boolean }) {
   return (
     <label className="flex min-w-0 flex-col gap-[6px]">
       <span className="text-[13px] font-semibold text-[color:var(--fg)]">{label}</span>
@@ -38,7 +40,8 @@ export function NumberField({ label, help, helpPhone, value, onChange, invalid, 
         onChange={(e) => onChange(e.target.value)}
         inputMode="numeric"
         autoComplete="off"
-        disabled={disabled}
+        readOnly={pending}
+        aria-busy={pending || undefined}
         aria-invalid={invalid ? true : undefined}
         className={`${FIELD} ${edited ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]"}`}
       />
@@ -81,17 +84,22 @@ export function PendingBar({ testId, sentence, failure, press, onUndo, onPress, 
       <div className="flex flex-none justify-end gap-[10px]">
         <button
           type="button"
-          onClick={onUndo}
-          disabled={inFlight}
-          className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60 md:h-[40px] md:flex-none"
+          onClick={() => {
+            if (!inFlight) onUndo();
+          }}
+          {...held(inFlight)}
+          className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px] md:flex-none"
         >
           {adminCopy.groups.undo}
         </button>
         <button
           type="button"
-          onClick={onPress}
-          disabled={inFlight || pressDisabled}
-          className="h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px]"
+          onClick={() => {
+            if (!inFlight) onPress();
+          }}
+          disabled={pressDisabled}
+          {...waiting(inFlight)}
+          className={`h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:flex-none md:rounded-[8px] ${UNAVAILABLE_FILLED}`}
         >
           {press}
         </button>
@@ -184,7 +192,7 @@ export function AccountInvitesSection({
     <>
       <SectionHead title={inv.section} id={headId} />
       <section data-testid="account-invites" aria-labelledby={headId} className={CARD}>
-        <NumberField label={inv.field} help={inv.fieldHelp(shownName ?? name)} value={draft} onChange={(v) => { setDraftText(v); setFailure(null); }} invalid={state.kind === "invalid"} disabled={inFlight} edited={draft !== String(invites.left)} />
+        <NumberField label={inv.field} help={inv.fieldHelp(shownName ?? name)} value={draft} onChange={(v) => { setDraftText(v); setFailure(null); }} invalid={state.kind === "invalid"} pending={inFlight} edited={draft !== String(invites.left)} />
         {state.kind === "invalid" && (
           <p role="alert" className={ERROR}>
             {inv.invalid}
@@ -240,7 +248,9 @@ export function AccountInvitesSection({
             <WhoLine
               face="empty"
               action={
-                <button type="button" onClick={() => revoke(w.id)} disabled={revoking !== null} className={TEXT_BUTTON}>
+                <button type="button" onClick={() => {
+                  if (revoking === null) revoke(w.id);
+                }} {...held(revoking !== null)} className={TEXT_BUTTON}>
                   {inv.revoke}
                 </button>
               }
@@ -305,7 +315,7 @@ export function GroupTopUp({ groupId, members }: { groupId: string; members: rea
     <>
       <SectionHead title={inv.groupSection} id={headId} />
       <section data-testid="group-top-up" aria-labelledby={headId} className={CARD}>
-        <NumberField label={inv.groupField} help={inv.groupHelp} helpPhone={inv.groupHelpPhone} value={draft} onChange={(v) => { setDraftText(v); setFailure(null); }} invalid={state.kind === "invalid"} disabled={inFlight} edited={draft !== ""} />
+        <NumberField label={inv.groupField} help={inv.groupHelp} helpPhone={inv.groupHelpPhone} value={draft} onChange={(v) => { setDraftText(v); setFailure(null); }} invalid={state.kind === "invalid"} pending={inFlight} edited={draft !== ""} />
         {state.kind === "invalid" && (
           <p role="alert" className={ERROR}>
             {inv.invalid}

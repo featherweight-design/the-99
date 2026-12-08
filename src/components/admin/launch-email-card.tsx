@@ -7,6 +7,7 @@ import { launchEmailDryRun, sendLaunchEmailBatch, type LaunchEmailActionResult }
 import { launchEmailAdminCopy as copy } from "../../lib/copy/admin";
 import { LAUNCH_BATCH_MAX } from "../../lib/flyer/launch-rule";
 import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting as waitingProps } from "../ui/pending-mark";
 
 // The launch email's card on /admin/invites (launch email R2c G3). Eng-drawn admin tooling (orchestrator ruling
 // 2026-11-20), styled as the launch-list card above it: a dry run first, then Send next N behind a confirm that names the
@@ -14,7 +15,7 @@ import { SteadyLabel } from "../ui/steady-label";
 const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 const MONO_FAINT = "font-mono text-[11px] text-[color:var(--fg-faint)]";
 const TEXT_BUTTON =
-  "inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent px-[6px] text-[13px] font-medium text-[color:var(--accent-text)] disabled:cursor-default disabled:opacity-60 md:min-h-[32px]";
+  "inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent px-[6px] text-[13px] font-medium text-[color:var(--accent-text)] aria-disabled:cursor-default md:min-h-[32px]";
 const LINE = "m-0 px-[14px] pb-[12px] text-[12.5px] leading-[1.5] md:px-[16px]";
 
 const MAX = LAUNCH_BATCH_MAX;
@@ -31,6 +32,7 @@ export function LaunchEmailCard() {
   const [line, setLine] = useState<{ text: string; danger: boolean } | null>(null);
 
   async function run(work: () => Promise<LaunchEmailActionResult>) {
+    if (pending) return;
     setPending(true);
     try {
       const r = await work();
@@ -64,7 +66,7 @@ export function LaunchEmailCard() {
           <span className={MONO_FAINT}>{copy.meta}</span>
         </span>
         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
-          <button type="button" data-testid="launch-email-dry-run" disabled={pending} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
+          <button type="button" data-testid="launch-email-dry-run" {...(pending && !confirming ? waitingProps(true) : held(pending))} onClick={() => run(launchEmailDryRun)} className={TEXT_BUTTON}>
             <SteadyLabel hold={[copy.checking, copy.check]}>{pending && !confirming ? copy.checking : copy.check}</SteadyLabel>
           </button>
         </span>
@@ -87,7 +89,9 @@ export function LaunchEmailCard() {
               className="min-h-[44px] w-[72px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[10px] text-[16px] [@media(pointer:fine)]:text-[13px] text-[color:var(--fg)] md:min-h-[32px]"
             />
           </label>
-          <button type="button" data-testid="launch-email-send" disabled={pending} onClick={() => setConfirming(true)} className={TEXT_BUTTON}>
+          <button type="button" data-testid="launch-email-send" {...held(pending)} onClick={() => {
+            if (!pending) setConfirming(true);
+          }} className={TEXT_BUTTON}>
             {copy.send(count)}
           </button>
         </div>
@@ -95,10 +99,12 @@ export function LaunchEmailCard() {
       {canSend && confirming && (
         <div role="alertdialog" aria-label={copy.confirm(count)} className="flex flex-wrap items-center gap-[10px] px-[14px] pb-[12px] md:px-[16px]">
           <span className="text-[12.5px] text-[color:var(--fg)]">{copy.confirm(count)}</span>
-          <button type="button" data-testid="launch-email-confirm" disabled={pending} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
+          <button type="button" data-testid="launch-email-confirm" {...waitingProps(pending)} onClick={() => run(() => sendLaunchEmailBatch(count))} className={TEXT_BUTTON}>
             <SteadyLabel hold={[copy.sending, copy.confirmYes(count)]}>{pending ? copy.sending : copy.confirmYes(count)}</SteadyLabel>
           </button>
-          <button type="button" disabled={pending} onClick={() => setConfirming(false)} className={TEXT_BUTTON}>
+          <button type="button" {...held(pending)} onClick={() => {
+            if (!pending) setConfirming(false);
+          }} className={TEXT_BUTTON}>
             {copy.cancel}
           </button>
         </div>

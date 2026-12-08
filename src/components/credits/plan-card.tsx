@@ -27,6 +27,7 @@ import type { BuyFailure } from "./pack-offers";
 import { OfferArt } from "./offer-art";
 import { HomeSectionHead } from "../home/home-section-head";
 import { LinkOutLabel } from "../ui/link-out-icon";
+import { held as heldProps, waiting as waitingProps } from "../ui/pending-mark";
 
 const c = creditsPageCopy;
 
@@ -39,11 +40,11 @@ const BORDER = {
   on: "border-[color:color-mix(in_srgb,var(--accent)_55%,var(--border-strong))]",
   warn: "border-[color:color-mix(in_srgb,var(--warning)_60%,var(--border-strong))]",
 } as const;
-const BTN = "flex h-[44px] cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-[20px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-70 md:h-[40px] md:self-start pointer-coarse:h-[44px]";
+const BTN = "flex h-[44px] cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-[20px] text-[14px] font-semibold aria-disabled:cursor-default md:h-[40px] md:self-start pointer-coarse:h-[44px]";
 const FILLED = `${BTN} border-0 bg-[color:var(--accent)] text-[color:var(--bg)]`;
 const OUTLINE = `${BTN} border border-solid border-[color:var(--accent)] bg-transparent text-[color:var(--accent-text)]`;
 const NEUTRAL = `${BTN} border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)]`;
-const TEXT = "inline-flex min-h-[44px] cursor-pointer items-center gap-[6px] self-start border-0 bg-transparent p-0 text-[13.5px] font-semibold disabled:cursor-default disabled:opacity-70 md:min-h-[32px] pointer-coarse:min-h-[44px]";
+const TEXT = "inline-flex min-h-[44px] cursor-pointer items-center gap-[6px] self-start border-0 bg-transparent p-0 text-[13.5px] font-semibold aria-disabled:cursor-default md:min-h-[32px] pointer-coarse:min-h-[44px]";
 const SAYS = "m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]";
 
 export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast, onFailure }: {
@@ -166,6 +167,8 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
   }
 
   const held = busy !== null || waiting;
+  // The pressed control is waiting (busy edge); every other press on the card is held (K4). Handlers guard both.
+  const pressing = (here: boolean) => (here ? waitingProps(true) : heldProps(held));
   const cancelling = state === "cancelled" || state === "ending";
   // Set to end, whatever the state: past due and cancelling shows the scheduled expiry as well as the payment warning.
   const scheduled = plan.cancelling && state !== "offer";
@@ -174,13 +177,13 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
   const liveText = waiting || pending === null ? "" : pending === "cancel" ? p.cancelledLive(credits, on) : p.keptLive(on);
 
   const updateButton = presses.updateCard && !cardHidden ? (
-    <button type="button" onClick={() => void updateCard()} disabled={held} aria-busy={busy === "card" || undefined}
+    <button type="button" onClick={() => void updateCard()} {...pressing(busy === "card")}
       className={state === "pastDue" ? FILLED : `${TEXT} text-[color:var(--accent-text)]`}>
       <LinkOutLabel>{p.updateCard}</LinkOutLabel>
     </button>
   ) : null;
   const cancelButton = presses.cancel ? (
-    <button type="button" onClick={() => void change("cancel")} disabled={held} aria-busy={busy === "cancel" || (waiting && pending === "cancel") || undefined}
+    <button type="button" onClick={() => void change("cancel")} {...pressing(busy === "cancel" || (waiting && pending === "cancel"))}
       className={state === "pastDue" ? `${TEXT} md:self-center text-[color:var(--fg-body)]` : `${NEUTRAL} ring-2 ring-[color:color-mix(in_srgb,var(--accent)_35%,transparent)]`}>
       {p.cancel}
     </button>
@@ -202,7 +205,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
           {cancelling ? <span className={`font-mono text-[12px] ${state === "ending" ? warnText : "text-[color:var(--fg-muted)]"}`}>{p.ended(on)}</span> : null}
           {state === "pastDue" ? <span className={`font-mono text-[12px] ${warnText}`}>{p.dueTitle}</span> : null}
         </div>
-        <span className={cancelling ? "opacity-45 saturate-[.3]" : undefined}><OfferArt count={offer.units} crown /></span>
+        <span><OfferArt count={offer.units} crown /></span>
       </div>
 
       {state === "offer" ? (
@@ -218,13 +221,13 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
 
       {presses.subscribe ? (
         <div className="mt-auto flex flex-col gap-[8px] md:flex-row md:flex-wrap md:items-center md:gap-[16px]">
-          <button type="button" onClick={() => void subscribe()} disabled={busy !== null} aria-busy={busy === "subscribe" || undefined} className={FILLED}>{p.subscribe(price)}</button>
+          <button type="button" onClick={() => void subscribe()} {...pressing(busy === "subscribe")} className={FILLED}>{p.subscribe(price)}</button>
           <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{p.via}</span>
         </div>
       ) : null}
       {presses.keep && state !== "pastDue" ? (
         <>
-          <button type="button" onClick={() => void change("keep")} disabled={held} aria-busy={busy === "keep" || (waiting && pending === "keep") || undefined} className={OUTLINE}>{p.keep}</button>
+          <button type="button" onClick={() => void change("keep")} {...pressing(busy === "keep" || (waiting && pending === "keep"))} className={OUTLINE}>{p.keep}</button>
           <p className={SAYS}>{p.keepSays(on)}</p>
         </>
       ) : null}
@@ -241,7 +244,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
         <div className="flex flex-col gap-[8px] md:flex-row md:flex-wrap md:items-center md:gap-[16px]">
           {updateButton}
           {cancelButton}
-          {presses.keep ? <button type="button" onClick={() => void change("keep")} disabled={held} aria-busy={busy === "keep" || (waiting && pending === "keep") || undefined} className={OUTLINE}>{p.keep}</button> : null}
+          {presses.keep ? <button type="button" onClick={() => void change("keep")} {...pressing(busy === "keep" || (waiting && pending === "keep"))} className={OUTLINE}>{p.keep}</button> : null}
         </div>
       ) : null}
       {waiting ? <p role="status" className={`${SAYS} font-mono`}>{p.working}</p> : null}

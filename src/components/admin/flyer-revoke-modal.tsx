@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { revokeCode } from "../../app/admin/invites/flyer-actions";
 import { flyerAdminCopy } from "../../lib/copy/admin";
 import { ModalChrome } from "../decks/receipt-modal";
+import { held, waiting } from "../ui/pending-mark";
 
 // The Revoke confirm (flyer trial PR 4b; handoff Admin-Desktop A3, Admin-Phone P3): `ModalChrome` at 480 on desktop, its
 // sheet on the phone, a bare close. Revoking ends new sign-ups only; the people who joined keep everything. The boards
@@ -13,7 +14,7 @@ import { ModalChrome } from "../decks/receipt-modal";
 // 7, Revoke-Failed.dc.html: the alert is 13px with a 12px top margin on top of the body gap).
 
 const copy = flyerAdminCopy;
-const BUTTON = "flex h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] border border-solid px-[14px] text-[14px] disabled:opacity-60 md:h-[32px] md:flex-none md:rounded-[8px] md:text-[12.5px]";
+const BUTTON = "flex h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-[10px] border border-solid px-[14px] text-[14px] md:h-[32px] md:flex-none md:rounded-[8px] md:text-[12.5px]";
 
 export type RevokeTarget = { id: string; store: string; code: string; taken: number };
 
@@ -52,10 +53,12 @@ export function FlyerRevokeModal({ target, onClose }: { target: RevokeTarget; on
       titleClassName="!font-sans !font-semibold text-[15px] leading-tight md:text-[16px] md:leading-[17px]"
       foot={
         <div className="flex gap-[10px] px-[16px] pb-[24px] md:justify-end md:px-[18px] md:pb-[18px]">
-          <button type="button" onClick={onClose} disabled={pending} className={`${BUTTON} border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)]`}>
+          <button type="button" onClick={() => {
+            if (!pending) onClose();
+          }} {...held(pending)} className={`${BUTTON} border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)]`}>
             {copy.keep}
           </button>
-          <button type="button" onClick={revoke} disabled={pending} data-testid="flyer-revoke-confirm" className={`${BUTTON} border-[color-mix(in_srgb,var(--danger)_40%,var(--bg))] bg-transparent text-[color:var(--danger)]`}>
+          <button type="button" onClick={revoke} {...waiting(pending)} data-testid="flyer-revoke-confirm" className={`${BUTTON} border-[color-mix(in_srgb,var(--danger)_40%,var(--bg))] bg-transparent text-[color:var(--danger)]`}>
             {copy.revokeConfirm}
           </button>
         </div>

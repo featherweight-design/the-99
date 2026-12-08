@@ -205,11 +205,12 @@ describe("the Buy press", () => {
     render(<CreditsView suggestedV2={false} model={model()} ret={null} />);
     press();
     const buy = () => screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement;
-    await waitFor(() => expect(buy().disabled).toBe(true));
+    const waiting = () => buy().getAttribute("aria-busy") === "true";
+    await waitFor(() => expect(waiting()).toBe(true));
     act(() => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false })); });
-    expect(buy().disabled).toBe(true);
+    expect(waiting()).toBe(true);
     act(() => { window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); });
-    expect(buy().disabled).toBe(false);
+    expect(waiting()).toBe(false);
     vi.unstubAllGlobals();
   });
 

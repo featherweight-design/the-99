@@ -25,6 +25,7 @@ import { SectionHead } from "./costs-detail";
 import { CopyLines } from "../copy-lines";
 import { ModelConfirm } from "./model-confirm";
 import { SearchField } from "../ui/text-field";
+import { held, waiting } from "../ui/pending-mark";
 
 // A group's editor (admin STATES G2 to G4; design table, Groups): the fields, every account in the
 // universe as a member row, and the pending bar. It holds the whole desired state and sends it on
@@ -191,6 +192,7 @@ export function GroupEditor({ saved, rows }: { saved: SavedGroup | null; rows: M
   };
 
   function submit() {
+    if (inFlight) return;
     const bad = checkDraft(draft);
     if (bad) {
       setFieldError(bad);
@@ -341,17 +343,19 @@ export function GroupEditor({ saved, rows }: { saved: SavedGroup | null; rows: M
           <div className="flex flex-none justify-end gap-[10px]">
             <button
               type="button"
-              onClick={undo}
-              disabled={inFlight}
-              className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60 md:h-[40px] md:flex-none"
+              onClick={() => {
+                if (!inFlight) undo();
+              }}
+              {...held(inFlight)}
+              className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px] md:flex-none"
             >
               {copy.undo}
             </button>
             <button
               type="button"
               onClick={() => submit()}
-              disabled={inFlight}
-              className="h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px]"
+              {...waiting(inFlight)}
+              className="h-[46px] flex-1 whitespace-nowrap rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:flex-none md:rounded-[8px]"
             >
               {groupId ? copy.save : copy.create}
             </button>

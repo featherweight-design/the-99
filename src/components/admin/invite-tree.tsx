@@ -9,6 +9,7 @@ import { childRails, filterTree, nodeMeta, treeDepth, type RailCell, type TreeNo
 import { adminCopy, flyerAdminCopy } from "../../lib/copy/admin";
 import { PendingReporter } from "../shell/pending-reporter";
 import { SearchField } from "../ui/text-field";
+import { held } from "../ui/pending-mark";
 
 // The Invites tab (plan `2026-10-16-invites.md`, PR 6b; handoff Admin-Desktop and Admin-Phone M4): who invited whom.
 // The tree is nested lists (an always-open hierarchy of ordinary links and buttons, which a screen reader announces
@@ -30,7 +31,7 @@ const CELL: Record<RailCell, string> = {
 const ROW = "relative flex min-h-[52px] items-center gap-[8px] border-0 border-t-0 border-solid [border-bottom:1px_solid_var(--border)] text-[13.5px] text-[color:var(--fg-body)] md:h-[46px] md:min-h-0 md:gap-[10px]";
 const FACE = "flex h-[26px] w-[26px] flex-none items-center justify-center overflow-hidden rounded-[7px] md:h-[28px] md:w-[28px]";
 const SMALL = "font-mono text-[10.5px] text-[color:var(--fg-faint)] md:text-[11px]";
-const TEXT_BUTTON = "inline-flex min-h-[44px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] no-underline disabled:opacity-60 md:min-h-[32px]";
+const TEXT_BUTTON = "inline-flex min-h-[44px] items-center border-0 bg-transparent px-[4px] text-[13px] font-medium text-[color:var(--accent-text)] no-underline aria-disabled:cursor-default md:min-h-[32px]";
 
 function Rails({ cells }: { cells: readonly RailCell[] }) {
   if (cells.length === 0) return null;
@@ -134,7 +135,9 @@ function DeletedRow({ row }: { row: Extract<TreeRow, { kind: "deleted" }> }) {
 
 function WaitingRow({ row, onRevoke, busy }: { row: Extract<TreeRow, { kind: "waiting" }>; onRevoke: (id: string) => void; busy: boolean }) {
   const revoke = (
-    <button type="button" onClick={() => onRevoke(row.id)} disabled={busy} className={TEXT_BUTTON}>
+    <button type="button" onClick={() => {
+      if (!busy) onRevoke(row.id);
+    }} {...held(busy)} className={TEXT_BUTTON}>
       {inv.revoke}
     </button>
   );

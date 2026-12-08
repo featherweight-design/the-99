@@ -48,8 +48,10 @@ describe("ConfirmFrame", () => {
     const onConfirm = vi.fn();
     render(<ConfirmFrame {...base} tone="danger" pending onConfirm={onConfirm} onCancel={vi.fn()} />);
     const go = screen.getByRole("button", { name: "Fixture confirm" });
-    expect(go).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Fixture keep" })).toBeDisabled();
+    expect(go).toHaveAttribute("aria-busy", "true");
+    expect(go).toHaveAttribute("aria-disabled", "true");
+    expect(go).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Fixture keep" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(go);
     expect(onConfirm).not.toHaveBeenCalled();
   });

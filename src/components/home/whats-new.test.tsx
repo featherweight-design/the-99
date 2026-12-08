@@ -284,7 +284,7 @@ describe("WhatsNew, nothing in the window and something to offer (small items 5,
     pick();
     fireEvent.click(screen.getByRole("checkbox", { name: /New sets/ }));
     fireEvent.click(screen.getByRole("button", { name: o.save }));
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Combos you can make/ })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Combos you can make/ })).toHaveAttribute("aria-busy", "true"));
     finish({ ok: true, changed: true });
   });
 

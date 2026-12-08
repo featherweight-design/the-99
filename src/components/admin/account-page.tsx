@@ -12,6 +12,8 @@ import { joinAnd } from "../../lib/admin/groups-rule";
 import type { ConfirmPreview } from "../../lib/admin/rise-confirm";
 import { adminCopy } from "../../lib/copy/admin";
 import { PendingReporter } from "../shell/pending-reporter";
+import { held, waiting } from "../ui/pending-mark";
+import { UNAVAILABLE_FILLED } from "../ui/button";
 import { Avatar } from "./accounts-list";
 import { RevealFailedToast, ShowButton } from "./show-button";
 import { useReveal, utcHourMinute } from "./use-reveal";
@@ -79,6 +81,7 @@ function GroupSection({ page }: { page: AccountPage }) {
   const targetName = page.groups.find((g) => g.id === target)?.name ?? null;
 
   async function submit(confirmed?: number) {
+    if (inFlight) return;
     setFailure(null);
     setSaving(true);
     let result: MoveResult;
@@ -152,8 +155,10 @@ function GroupSection({ page }: { page: AccountPage }) {
           <select
             aria-label={copy.pickGroup}
             value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            disabled={inFlight}
+            onChange={(e) => {
+              if (!inFlight) setTarget(e.target.value);
+            }}
+            {...held(inFlight)}
             className="h-[44px] w-full rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[12px] text-[16px] text-[color:var(--fg)] md:h-[36px] md:w-[220px] [@media(pointer:fine)]:md:text-[13.5px]"
           >
             <option value="">{copy.noGroup}</option>
@@ -166,17 +171,20 @@ function GroupSection({ page }: { page: AccountPage }) {
           <div className="flex gap-[10px] md:ml-auto">
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              disabled={inFlight}
-              className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60 md:h-[36px] md:flex-none"
+              onClick={() => {
+                if (!inFlight) setOpen(false);
+              }}
+              {...held(inFlight)}
+              className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[36px] md:flex-none"
             >
               {copy.cancel}
             </button>
             <button
               type="button"
               onClick={() => submit()}
-              disabled={inFlight || target === (page.group?.id ?? "")}
-              className="h-[46px] flex-1 rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-60 md:h-[36px] md:flex-none md:rounded-[8px]"
+              disabled={!inFlight && target === (page.group?.id ?? "")}
+              {...waiting(inFlight)}
+              className={`h-[46px] flex-1 rounded-[10px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[36px] md:flex-none md:rounded-[8px] ${UNAVAILABLE_FILLED}`}
             >
               {copy.save}
             </button>

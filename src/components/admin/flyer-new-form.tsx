@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { makeCode } from "../../app/admin/invites/flyer-actions";
 import { adminCopy, flyerAdminCopy } from "../../lib/copy/admin";
 import { flyerGroupName, parseStore } from "../../lib/flyer/admin-rule";
+import { held, waiting } from "../ui/pending-mark";
+import { UNAVAILABLE_FILLED } from "../ui/button";
 
 // The New flyer code form (flyer trial PR 4b; handoff Admin-Desktop A2, Admin-Phone P2): opens in place under the
 // section head. Store (Hugh's own label), Group (a new group named from the store, or any existing one), the fixed
@@ -119,16 +121,19 @@ export function FlyerNewForm({ groups, onClose }: { groups: readonly FlyerGroupC
         <small className="basis-full font-mono text-[11px] text-[color:var(--fg-faint)] md:flex-1 md:basis-0 md:leading-[14px]">{copy.spends}</small>
         <button
           type="button"
-          onClick={onClose}
-          disabled={pending}
-          className={`${BUTTON} flex-1 border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)] disabled:opacity-60 md:flex-none`}
+          onClick={() => {
+            if (!pending) onClose();
+          }}
+          {...held(pending)}
+          className={`${BUTTON} flex-1 border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)] md:flex-none`}
         >
           {copy.cancel}
         </button>
         <button
           type="submit"
-          disabled={!ready || pending}
-          className={`${BUTTON} flex-1 border-0 bg-[color:var(--fg)] font-medium text-[color:var(--bg)] disabled:opacity-60 md:flex-none`}
+          disabled={!ready}
+          {...waiting(pending)}
+          className={`${BUTTON} flex-1 border-0 bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:flex-none ${UNAVAILABLE_FILLED}`}
         >
           {copy.make}
         </button>

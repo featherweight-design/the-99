@@ -8,6 +8,7 @@ import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
 import { adminCopy } from "../../lib/copy/admin";
+import { held, waiting } from "../ui/pending-mark";
 
 // The settings dialog (admin STATES C7): Change the cap and Change the org cap take an amount and a
 // note; Change the ceiling takes an amount, the month it starts (this UTC month or a later one) and
@@ -36,6 +37,7 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
 
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = new FormData(e.currentTarget);
     const amount = String(form.get("amount") ?? "");
     const note = String(form.get("note") ?? "");
@@ -98,10 +100,12 @@ function SettingDialog({ kind, title, onClose }: { kind: SettingKind; title: str
             {message && <p role="alert" className="m-0 text-[13px] text-[color:var(--danger)]">{message}</p>}
           </div>
           <div className="mt-[6px] flex flex-none flex-col-reverse gap-[10px] md:flex-row md:justify-end">
-            <button type="button" onClick={onClose} disabled={pending} className="h-[44px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60 md:h-[38px]">
+            <button type="button" onClick={() => {
+              if (!pending) onClose();
+            }} {...held(pending)} className="h-[44px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[38px]">
               {copy.cancel}
             </button>
-            <button type="submit" disabled={pending} className="h-[46px] rounded-[8px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-60 md:h-[38px]">
+            <button type="submit" {...waiting(pending)} className="h-[46px] rounded-[8px] bg-[color:var(--fg)] px-[20px] text-[14px] font-semibold text-[color:var(--bg)] md:h-[38px]">
               {copy.save}
             </button>
           </div>

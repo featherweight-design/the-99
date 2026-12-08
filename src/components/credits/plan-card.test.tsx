@@ -168,7 +168,7 @@ describe("Cancel plan and Keep my plan", () => {
     await waitFor(() => expect(m.cancel).toHaveBeenCalledWith());
     expect((await screen.findByText(creditsPageCopy.plan.working))).toBeTruthy();
     // Held while it waits: no second press can go out.
-    expect((screen.getByRole("button", { name: creditsPageCopy.plan.cancel }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: creditsPageCopy.plan.cancel })).toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(m.refresh.mock.calls.length).toBeGreaterThan(1));
     view.rerender(<PlanCard plan={plan("cancelled", { days: 20 })} timing={SLOW} onToast={vi.fn()} />);
     expect(screen.queryByText(creditsPageCopy.plan.working)).toBeNull();

@@ -94,7 +94,7 @@ export function GroupDelete({
           onClick={press}
           aria-disabled={line.refused || undefined}
           aria-describedby={lineId}
-          className="inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-[14px] font-medium text-[color:var(--danger)] aria-disabled:cursor-default aria-disabled:opacity-45 md:min-h-[32px]"
+          className="inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent p-0 font-sans text-[14px] font-medium text-[color:var(--danger)] aria-disabled:cursor-default aria-disabled:text-[color:var(--fg-muted)] md:min-h-[32px]"
         >
           {copy.action}
         </button>

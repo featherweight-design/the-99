@@ -8,13 +8,14 @@ import { emailPreviewAdminCopy as copy } from "../../lib/copy/admin";
 import { CopyLines } from "../copy-lines";
 import { lineFor } from "../../lib/admin/email-preview-line";
 import { SteadyLabel } from "../ui/steady-label";
+import { waiting } from "../ui/pending-mark";
 
 // The "send every email template to me" card on /admin/invites. Eng-drawn admin tooling, styled as the launch email card
 // beside it. One press sends three emails to the admin's own address; the server decides the cooldown and the caps.
 const CARD = "overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]";
 const MONO_FAINT = "font-mono text-[11px] text-[color:var(--fg-faint)]";
 const TEXT_BUTTON =
-  "inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent px-[6px] text-[13px] font-medium text-[color:var(--accent-text)] disabled:cursor-default disabled:opacity-60";
+  "inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap border-0 bg-transparent px-[6px] text-[13px] font-medium text-[color:var(--accent-text)] aria-disabled:cursor-default";
 const LINE = "m-0 px-[14px] pb-[12px] text-[12.5px] leading-[1.5] md:px-[16px]";
 
 export function EmailPreviewCard() {
@@ -22,6 +23,7 @@ export function EmailPreviewCard() {
   const [line, setLine] = useState<{ lines: string[]; danger: boolean } | null>(null);
 
   async function send() {
+    if (pending) return;
     setPending(true);
     try {
       setLine(lineFor(await sendEmailPreviews()));
@@ -41,7 +43,7 @@ export function EmailPreviewCard() {
           <span className={MONO_FAINT}>{copy.meta}</span>
         </span>
         <span className="-ml-[6px] flex justify-start md:m-0 md:justify-end">
-          <button type="button" data-testid="email-preview-send" disabled={pending} onClick={send} className={TEXT_BUTTON}>
+          <button type="button" data-testid="email-preview-send" {...waiting(pending)} onClick={send} className={TEXT_BUTTON}>
             <SteadyLabel hold={[copy.sending, copy.send]}>{pending ? copy.sending : copy.send}</SteadyLabel>
           </button>
         </span>

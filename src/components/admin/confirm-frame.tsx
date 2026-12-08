@@ -6,6 +6,7 @@ import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
+import { held, waiting } from "../ui/pending-mark";
 
 // The admin confirm frame (design table, Confirm; small items 9, the shared confirm): a dialog at desktop, a sheet at
 // phone, as `setting-dialog.tsx` draws them. It owns the shell, the title, the lead, the facts and the two buttons; what
@@ -87,17 +88,21 @@ export function ConfirmFrame({
           <button
             ref={cancelRef}
             type="button"
-            onClick={onCancel}
-            disabled={pending}
-            className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60 md:h-[40px] md:flex-none"
+            onClick={() => {
+              if (!pending) onCancel();
+            }}
+            {...held(pending)}
+            className="h-[46px] flex-1 rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] md:h-[40px] md:flex-none"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={pending}
-            className={`h-[46px] flex-1 rounded-[10px] ${CONFIRM_TONE[tone]} px-[20px] text-[14px] font-semibold disabled:opacity-60 md:h-[40px] md:flex-none`}
+            onClick={() => {
+              if (!pending) onConfirm();
+            }}
+            {...waiting(pending)}
+            className={`h-[46px] flex-1 rounded-[10px] ${CONFIRM_TONE[tone]} px-[20px] text-[14px] font-semibold md:h-[40px] md:flex-none`}
           >
             {confirmLabel}
           </button>
