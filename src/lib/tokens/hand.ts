@@ -102,7 +102,8 @@ export async function handZeroPrintings(runner: Exec, userId: string, tokenIds: 
  * layer's values, null for no hand row, which is what a revert puts back (History's `token_rows`).
  */
 export type HandRow = { tokenOracleId: string; tokenPrintingId: string | null; before: number | null; after: number | null };
-export type HandSet = { tokenOracleId: string; tokenPrintingId: string | null; quantity: number | null };
+/** `onlyIfCurrent` (a revert) skips the row when the hand layer no longer holds the value the entry wrote, so a later edit stands. */
+export type HandSet = { tokenOracleId: string; tokenPrintingId: string | null; quantity: number | null; onlyIfCurrent?: number | null };
 
 /**
  * Sets hand rows (null deletes the row) and returns each one that changed, with the value it had. The caller holds the
@@ -116,6 +117,7 @@ export async function setHandRows(runner: Exec, userId: string, sets: readonly H
       : await runner.execute<{ quantity: number }>(sql`select quantity from token_hand_printings where user_id = ${userId} and token_printing_id = ${s.tokenPrintingId}::uuid`);
     const before = rows[0]?.quantity ?? null;
     if (before === s.quantity) continue;
+    if (s.onlyIfCurrent !== undefined && before !== s.onlyIfCurrent) continue;
     if (s.tokenPrintingId === null) {
       if (s.quantity === null) await runner.execute(sql`delete from token_hand_counts where user_id = ${userId} and token_oracle_id = ${s.tokenOracleId}::uuid`);
       else await runner.execute(sql`

@@ -108,8 +108,10 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
     });
     return { tokenOracleId: id, quantity: quantity as number, ...(mode === "edit" ? { expected: expected as number } : {}), ...(named.length > 0 ? { printings: named } : {}) };
   });
-  const known = await existingTokens(lines.map((l) => l.tokenOracleId));
-  const owner = await resolveTokenPrintings(lines.flatMap((l) => (l.printings ?? []).map((p) => p.tokenPrintingId)));
+  const [known, owner] = await Promise.all([
+    existingTokens(lines.map((l) => l.tokenOracleId)),
+    resolveTokenPrintings(lines.flatMap((l) => (l.printings ?? []).map((p) => p.tokenPrintingId))),
+  ]);
   for (const l of lines) {
     if (!known.has(l.tokenOracleId)) throw new Error("not a catalog token");
     for (const p of l.printings ?? []) if (owner.get(p.tokenPrintingId) !== l.tokenOracleId) throw new Error("not a printing of that token");

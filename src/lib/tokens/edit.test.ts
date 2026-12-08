@@ -122,4 +122,10 @@ describe("revertTokenRows", () => {
     expect(r2.writes[0].params).toContain(2);
     expect(sqlOf(r2)).toContain("insert into token_hand_counts");
   });
+
+  it("skips a row a later edit changed, so the revert leaves the player's newer count", async () => {
+    const r = runner({ hand: { [`${T1}|`]: 5 } });
+    await revertTokenRows(r as never, U, [{ tokenOracleId: T1, tokenPrintingId: null, before: 2, after: 3 }]);
+    expect(r.writes).toEqual([]);
+  });
 });

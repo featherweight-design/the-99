@@ -11,6 +11,9 @@ import type { db } from "../../db";
 type Exec = Pick<typeof db, "execute">;
 
 /** One token the sheet changes. `quantity` is the new total on an edit and the amount added on an add. */
+/** The largest count a token can hold: the integer column's ceiling, which an edit's own bound matches. */
+export const MAX_TOKEN_COUNT = 2_147_483_647;
+
 export type TokenLine = {
   tokenOracleId: string;
   quantity: number;
@@ -54,7 +57,7 @@ export async function applyTokenLines(
   const raised: string[] = [];
   for (const l of lines) {
     const now = current.get(l.tokenOracleId) ?? 0;
-    const next = mode === "add" ? now + l.quantity : l.quantity;
+    const next = mode === "add" ? Math.min(now + l.quantity, MAX_TOKEN_COUNT) : l.quantity;
     if (next !== now) {
       sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, quantity: next });
       if (next === 0) unmarked.push(l.tokenOracleId);
@@ -87,5 +90,5 @@ function dedupe(sets: HandSet[]): HandSet[] {
 
 /** Puts the hand layer back as an entry found it: each row's `before` (null deletes it), last change first. */
 export async function revertTokenRows(runner: Exec, userId: string, rows: readonly HandRow[]): Promise<void> {
-  await setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before })));
+  await setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before, onlyIfCurrent: r.after })));
 }

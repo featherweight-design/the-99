@@ -28,7 +28,7 @@ export function tokenSearchQuery(q: string) {
       name: tokens.name,
       typeLine: tokens.typeLine,
       // The newest printing with art; one subquery per candidate, bounded by the limit below. Aliased and qualified.
-      imageUri: sql<string | null>`(select tp.image_uri from token_printings tp where tp.token_oracle_id = ${tokens}.oracle_id and tp.image_uri is not null order by tp.set_code desc, tp.collector_number limit 1)`,
+      imageUri: sql<string | null>`(select tp.image_uri from token_printings tp left join sets s on s.code = tp.set_code where tp.token_oracle_id = ${tokens}.oracle_id and tp.image_uri is not null order by s.released_at desc nulls last, tp.set_code, tp.collector_number limit 1)`,
     })
     .from(tokens)
     .where(ilike(tokens.name, `%${escaped}%`))
