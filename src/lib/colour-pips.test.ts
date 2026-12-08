@@ -41,7 +41,7 @@ describe("identityMatches", () => {
     }
   });
 
-  it("an unknown identity never matches Colorless (R3)", () => {
+  it("a coloured identity never matches Colorless", () => {
     expect(identityMatches(["W"], ["C"], false)).toBe(false);
   });
 
