@@ -1,0 +1,98 @@
+{
+ "gp-prop-rest-390": [
+  390,
+  260
+ ],
+ "gp-prop-rest-1300": [
+  940,
+  230
+ ],
+ "gp-prop-wait-390": [
+  390,
+  260
+ ],
+ "gp-prop-wait-1300": [
+  940,
+  230
+ ],
+ "gp-prop-refused-390": [
+  390,
+  260
+ ],
+ "gp-prop-refused-1300": [
+  940,
+  230
+ ],
+ "gp-prop-answered-390": [
+  390,
+  844
+ ],
+ "gp-prop-answered-1300": [
+  1300,
+  860
+ ],
+ "gp-base-wait-390": [
+  390,
+  260
+ ],
+ "gp-cart-rest-390": [
+  390,
+  300
+ ],
+ "gp-cart-rest-1300": [
+  1120,
+  230
+ ],
+ "gp-cart-wait-390": [
+  390,
+  300
+ ],
+ "gp-cart-wait-1300": [
+  1120,
+  230
+ ],
+ "gp-cart-refused-390": [
+  390,
+  300
+ ],
+ "gp-cart-refused-1300": [
+  1120,
+  230
+ ],
+ "gp-base-cart-wait-390": [
+  390,
+  300
+ ],
+ "gp-prop-zoom": [
+  280,
+  60
+ ],
+ "gp-base-zoom": [
+  280,
+  60
+ ],
+ "gp-th-amonkhet": [
+  368,
+  42
+ ],
+ "gp-th-kamigawa": [
+  368,
+  42
+ ],
+ "gp-th-ixalan": [
+  368,
+  42
+ ],
+ "gp-th-phyrexia": [
+  368,
+  42
+ ],
+ "gp-th-eldraine": [
+  368,
+  42
+ ],
+ "gp-th-kaldheim": [
+  368,
+  42
+ ]
+}

@@ -1,0 +1,458 @@
+diff --git a/src/components/decks/buy-tag.tsx b/src/components/decks/buy-tag.tsx
+index e37205f7..b68185f0 100644
+--- a/src/components/decks/buy-tag.tsx
++++ b/src/components/decks/buy-tag.tsx
+@@ -6,6 +6,7 @@
+ 
+ import { useId, type ReactNode } from "react";
+ import { CARD_TILE_SLOT_BOX } from "../ui/card-tile-caption";
++import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+ import { addPanelCopy } from "../../lib/copy/decks-builder";
+ import { gotItCopy } from "../../lib/copy/i-got-it";
+ import { priceCopy } from "../../lib/copy/price";
+@@ -89,17 +90,13 @@ function Tail({
+   reserveSlot: boolean;
+   /** True where the tag already speaks the price in its own sentence. */
+   silent: boolean;
+-  /**
+-   * I got it's write is in flight: the slot reads `adding…` in place of the figure, in the
+-   * slot `sold out` already sizes, so the tag keeps its width on the Shopping column (A8). Drawn
+-   * on a bare `buy` too, which has no slot of its own otherwise.
+-   */
+-  pending?: boolean;
+ }) {
+-  if (!pending && (state === "absent" || fact === null)) return null;
++  // I got it's write in flight no longer swaps the figure for `adding…` (got-it pending G2): the plate keeps its
++  // words and the busy edge says it is waiting.
++  if (state === "absent" || fact === null) return null;
+ 
+-  const cents = fact && !pending ? priceOf(fact, state) : null;
+-  const qualifier = fact && !pending ? priceQualifier(fact, state) : null;
++  const cents = priceOf(fact, state);
++  const qualifier = priceQualifier(fact, state);
+ 
+   return (
+     <span aria-hidden={silent ? "true" : undefined}>
+@@ -119,13 +116,13 @@ function Tail({
+           FIGURE_SLOT is what that column actually needs — see the constant. */}
+       <span
+         style={{
+-          color: pending ? "var(--fg-muted)" : FIGURE_INK[variant],
++          color: FIGURE_INK[variant],
+           ...(reserveSlot === true
+             ? { display: "inline-block", minWidth: FIGURE_SLOT, textAlign: "right" as const }
+             : null),
+         }}
+       >
+-        {pending ? gotItCopy.row.pending : cents === null ? priceCopy.tag.soldOut : formatCents(cents)}
++        {cents === null ? priceCopy.tag.soldOut : formatCents(cents)}
+         {qualifier ? (
+           <span style={{ color: "var(--fg-faint)" }}>{` ${qualifier}`}</span>
+         ) : null}
+@@ -146,9 +143,9 @@ export const OVER_LIMIT_RING = "inset 0 0 0 1px color-mix(in oklab, var(--warnin
+ 
+ /**
+  * I got it (R2 call 1): the Shopping row's tag becomes the button that opens the confirm. `open`
+- * holds the hover wash while the confirm is up (A7), `pending` reads `adding…` while the write is
+- * in flight (A8), and `disabled` is another write for this card in flight (A9). Neither of the last
+- * two accepts a press.
++ * holds the hover wash while the confirm is up (A7), `pending` keeps that wash and draws the busy edge
++ * while the write is in flight, after the confirm closes too (got-it pending G1), and `disabled` is
++ * another write for this card in flight (A9). Neither of the last two accepts a press.
+  */
+ export type BuyTagPressState = "rest" | "open" | "pending" | "disabled";
+ 
+@@ -280,7 +277,7 @@ export function BuyTag({
+       ) : (
+         word
+       )}
+-      {price || press?.state === "pending" ? (
++      {price ? (
+         <Tail
+           fact={price ?? null}
+           state={state}
+@@ -289,7 +286,6 @@ export function BuyTag({
+           // Hidden only where the sentence above already carries the figure.
+           // `sold out` is never in that sentence, so it stays readable.
+           silent={speaksPrice}
+-          pending={press?.state === "pending"}
+         />
+       ) : null}
+     </>
+@@ -387,15 +383,19 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
+       <span
+         id={descriptionId}
+         className={`font-mono rounded-[4px] px-[5px] py-[1px] ${PLACEMENT.row} group-focus-visible/buy:outline-2 group-focus-visible/buy:outline-offset-2 group-focus-visible/buy:[outline-style:solid] group-focus-visible/buy:outline-[color:var(--accent)] ${
+-          pressState === "rest" ? (foldOver ? WASH.restFolded : WASH.rest) : pressState === "open" ? WASH.open : foldOver ? WASH.idleFolded : WASH.idle
+-        }`}
++          pressState === "rest" ? (foldOver ? WASH.restFolded : WASH.rest) : pressState === "open" || pressState === "pending" ? WASH.open : foldOver ? WASH.idleFolded : WASH.idle
++        } ${BUSY_HOST}`}
+         style={{
+           color: "var(--warning)",
+           ...(overLimit ? { boxShadow: OVER_LIMIT_RING } : {}),
+-          ...(pressState === "disabled" ? { opacity: 0.45 } : pressState === "pending" ? { opacity: 0.75 } : {}),
++          // Pending is never dimmed (got-it pending G1): the open wash holds and the busy edge runs along the plate.
++          ...(pressState === "disabled" ? { opacity: 0.45 } : {}),
+         }}
+       >
+         {children}
++        {/* Spoken while the write is out; the plate keeps its words (G2). */}
++        {pressState === "pending" ? <span className="sr-only">{gotItCopy.row.pending}</span> : null}
++        <BusyEdge busy={pressState === "pending"} />
+       </span>
+       {under ? (
+         <span id={underId} className={`${foldOver ? "sr-only" : "block md:hidden"} font-mono text-[10px] leading-none whitespace-nowrap`} style={{ color: "var(--warning)" }}>
+diff --git a/src/components/decks/cart/cart-got-it.tsx b/src/components/decks/cart/cart-got-it.tsx
+index e7c9e4cc..e6be5a46 100644
+--- a/src/components/decks/cart/cart-got-it.tsx
++++ b/src/components/decks/cart/cart-got-it.tsx
+@@ -16,7 +16,6 @@ import type { SelectedLine } from "../../../lib/decks/cart";
+ import type { CartReceiptFacts } from "../../../lib/decks/mark-bought";
+ import { GotItConfirmForm, type GotItFormState } from "../got-it-confirm";
+ import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "../got-it-receipt";
+-import { DeckRefusalToast } from "../token-refusal-toast";
+ import { lineFact } from "./cart-line";
+ 
+ const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
+@@ -63,9 +62,8 @@ function summed(line: SelectedLine, purchases: CartHeld["purchases"]): CartHeld
+ 
+ const NONE: ReadonlyMap<string, CartHeld> = new Map();
+ const NO_IDS: ReadonlySet<string> = new Set();
++const NO_REFUSALS: ReadonlyMap<string, "stale" | "failed"> = new Map();
+ 
+-/** A refusal that came after the confirm closed (error placement W4): the cart's toast, naming the card. */
+-type Away = { key: number; name: string; answer: "stale" | "failed" };
+ 
+ export type CartGotIt = {
+   /** The line whose confirm is open, or null. */
+@@ -78,6 +76,8 @@ export type CartGotIt = {
+    * read no longer lists it, and an `added this visit` note under it while it does.
+    */
+   held: ReadonlyMap<string, CartHeld>;
++  /** A write refused after its confirm closed, by line (error placement W3): the line draws the refusal under its name. */
++  refused: ReadonlyMap<string, "stale" | "failed">;
+   /** The lines an undo is in flight for: their tags are disabled (A9). */
+   undoing: ReadonlySet<string>;
+   /**
+@@ -139,8 +139,8 @@ export function CartGotItProvider({
+   // A line stays in `pending` after its confirm closes, so its tag cannot be pressed again before the answer.
+   const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
+   const inflight = useRef(new Set<string>());
+-  const [away, setAway] = useState<Away | null>(null);
+-  const awayKey = useRef(0);
++  // A write refused after its confirm closed: the line is back in its place, so the refusal goes under it (W3, G4).
++  const [refused, setRefused] = useState<ReadonlyMap<string, "stale" | "failed">>(NO_REFUSALS);
+   const [receipt, setReceipt] = useState<Receipt | null>(null);
+   const [held, setHeld] = useState<ReadonlyMap<string, CartHeld>>(NONE);
+   const [undoing, setUndoing] = useState<ReadonlySet<string>>(NO_IDS);
+@@ -172,6 +172,8 @@ export function CartGotItProvider({
+   const open = useCallback((line: SelectedLine, from: HTMLElement) => {
+     // A write for this line is still out: a second confirm could buy the copies twice.
+     if (inflight.current.has(line.oracleId)) return;
++    // A new press clears the line's last refusal.
++    setRefused((r) => (r.has(line.oracleId) ? new Map([...r].filter(([k]) => k !== line.oracleId)) : r));
+     trigger.current = from;
+     current.current = { line, names: namesRef.current };
+     setTarget(current.current);
+@@ -197,8 +199,8 @@ export function CartGotItProvider({
+     });
+     setReceipt({ line: t.line, written, names: t.names, picked, pickCreated, ...(pickDisplaced ? { pickDisplaced } : {}), ...(stillOpen ? {} : { away: true }) });
+   }, [close]);
+-  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
+-    setAway({ key: ++awayKey.current, name: t.line.name, answer });
++  const refusedAway = useCallback((t: Target, answer: "stale" | "failed") => {
++    setRefused((r) => new Map(r).set(t.line.oracleId, answer));
+   }, []);
+   const undoHost = useMemo(() => ({
+     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
+@@ -222,8 +224,8 @@ export function CartGotItProvider({
+     failedAway: () => setReceipt((cur) => (cur?.written.entryId === r.written.entryId ? cur : { ...r, failed: true })),
+   });
+   const value = useMemo<CartGotIt>(
+-    () => ({ openFor: target?.line.oracleId ?? null, pending, open, held, undoing, receiptOpen: receipt !== null }),
+-    [target, pending, open, held, undoing, receipt],
++    () => ({ openFor: target?.line.oracleId ?? null, pending, open, held, refused, undoing, receiptOpen: receipt !== null }),
++    [target, pending, open, held, refused, undoing, receipt],
+   );
+   return (
+     <CartGotItContext.Provider value={value}>
+@@ -241,16 +243,6 @@ export function CartGotItProvider({
+           onAway={(answer) => refusedAway(target, answer)}
+         />
+       ) : null}
+-      {away ? (
+-        <DeckRefusalToast
+-          key={away.key}
+-          kind="got-it-away"
+-          placement="cart"
+-          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
+-          detail={gotItCopy.away.detail(away.name, away.answer)}
+-          onDone={() => setAway(null)}
+-        />
+-      ) : null}
+       {receipt ? (
+         <GotItReceipt
+           key={`${receipt.written.entryId}${receipt.failed ? ":failed" : ""}`}
+diff --git a/src/components/decks/cart/cart-line.tsx b/src/components/decks/cart/cart-line.tsx
+index b10cafb2..f494c888 100644
+--- a/src/components/decks/cart/cart-line.tsx
++++ b/src/components/decks/cart/cart-line.tsx
+@@ -18,6 +18,7 @@ import { TwoFacedMark } from "../../cards/two-faced-mark";
+ import { frontFaceName } from "../../../lib/cards/faces";
+ import { OtherWaysPress, usePageSpares } from "../../social/spare-markers";
+ import { BAR } from "../../ui/tile-skeleton";
++import { MutationError } from "../mutation-error";
+ 
+ /**
+  * The line's figure as one fact for the shared tag: the priced copies' sum (audit finding 9), each
+@@ -55,6 +56,7 @@ function useLinePress(line: SelectedLine) {
+   const gotIt = useCartGotIt();
+   const id = line.oracleId;
+   const added = gotIt?.held.get(id)?.added ?? 0;
++  const refused = gotIt?.refused.get(id) ?? null;
+   const press = gotIt
+     ? {
+         onPress: (trigger: HTMLElement) => gotIt.open(line, trigger),
+@@ -65,7 +67,7 @@ function useLinePress(line: SelectedLine) {
+         cardName: line.name,
+       }
+     : undefined;
+-  return { added, press };
++  return { added, press, refused };
+ }
+ 
+ /** What the spares-only modal draws of a line: its card, art and figure. A cart line carries the oracle name and no printing. */
+@@ -94,7 +96,7 @@ export function CartCardLine({
+   newestAsOf: Date | null;
+ }) {
+   const fact = lineFact(line, newestAsOf);
+-  const { added, press } = useLinePress(line);
++  const { added, press, refused } = useLinePress(line);
+   const need = line.selectedRows.map((r) => ({ name: deckNames.get(r.deckId) ?? "", count: r.quantity }));
+   return (
+     <CartFactsRow
+@@ -105,6 +107,7 @@ export function CartCardLine({
+       own={own}
+       press={press}
+       added={added}
++      refused={refused}
+       newestAsOf={newestAsOf}
+     />
+   );
+@@ -135,7 +138,7 @@ export function CartFriendLine({
+   newestAsOf: Date | null;
+ }) {
+   const fact = lineFact(line, newestAsOf);
+-  const { added, press } = useLinePress(line);
++  const { added, press, refused } = useLinePress(line);
+   const need = line.selectedRows.map((r) => ({ name: deckNames.get(r.deckId) ?? "", count: r.quantity }));
+   return (
+     <CartFactsRow
+@@ -147,6 +150,7 @@ export function CartFriendLine({
+       own={own}
+       press={press}
+       added={added}
++      refused={refused}
+       ask={ask}
+       inPanel
+       data={data}
+@@ -169,6 +173,7 @@ export function CartFactsRow({
+   own,
+   press,
+   added = 0,
++  refused = null,
+   inGroup = false,
+   friendSpare,
+   ask,
+@@ -186,6 +191,8 @@ export function CartFactsRow({
+   /** The tag's I got it press; By deck's tag has none. */
+   press?: ReturnType<typeof useLinePress>["press"];
+   added?: number;
++  /** I got it refused after its confirm closed (W3, got-it pending G4): the line under the card's name. */
++  refused?: "stale" | "failed" | null;
+   /** Inside a By deck group, whose body sets the inset: no padding of the row's own across, and a rule over the first. */
+   inGroup?: boolean;
+   /**
+@@ -223,7 +230,7 @@ export function CartFactsRow({
+       data-cart-row
+       // In a group the column header sits just above the first row, which keeps its own rule under the header's (the
+       // board's `.colh` then `.nrw`, not its first child); on a phone there is no header and the first row has none.
+-      className={`flex items-start gap-[12px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 xl:grid xl:min-h-[64px] xl:items-center xl:has-[[data-fact-open]]:items-start ${
++      className={`flex flex-wrap items-start gap-[12px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 xl:grid xl:min-h-[64px] xl:items-center xl:has-[[data-fact-open]]:items-start ${
+         inPanel ? "px-[14px]" : inGroup ? "xl:px-0 xl:first:border-t" : "xl:px-[14px]"
+       } ${grid}`}
+     >
+@@ -325,6 +332,13 @@ export function CartFactsRow({
+           <BuyTag variant="row" reserveSlot price={fact} newestAsOf={newestAsOf} press={press} />
+         </span>
+       </span>
++      {/* I got it refused after its confirm closed: the line under the whole row, across every column (W3, got-it
++          pending G4). On a phone the row wraps to take it; from xl it is the grid's second row. */}
++      {refused ? (
++        <div className="basis-full -mt-[10px] xl:col-span-full xl:row-start-2 xl:-mt-[4px]">
++          <MutationError message={gotItCopy.row.refused(refused)} />
++        </div>
++      ) : null}
+     </li>
+   );
+ }
+diff --git a/src/components/decks/decklist-row.tsx b/src/components/decks/decklist-row.tsx
+index dc101c65..f5286618 100644
+--- a/src/components/decks/decklist-row.tsx
++++ b/src/components/decks/decklist-row.tsx
+@@ -402,6 +402,8 @@ export function DecklistRow({
+   });
+   const pressable = gotIt !== null && inShopping && tag === "buy";
+   const confirmOpen = pressable && gotIt.openFor === card.oracleId;
++  const gotItPending = pressable && gotIt.pending.has(card.oracleId);
++  const gotItRefused = pressable ? gotIt.refused.get(card.oracleId) ?? null : null;
+   // The draft's own id (#389, surface 1): `aria-describedby` takes every fact's id in reading order.
+   const pendingDescriptionId = useId();
+   // §Errata: the dot is decorative and the word it used to carry belongs to the
+@@ -640,15 +642,14 @@ export function DecklistRow({
+         data-decklist-row
+         data-owned-ring={ownedRing || undefined}
+         onClick={openFromRow}
+-        className={`group ${rowShell} ${ringFade && !ownedRing ? RING_FADE_CLASS : ""} cursor-pointer ${confirmOpen
+-          // The row keeps its hover ground while its confirm is up (A7).
++        className={`group ${rowShell} ${ringFade && !ownedRing ? RING_FADE_CLASS : ""} cursor-pointer ${confirmOpen || gotItPending
++          // The row keeps its hover ground while its confirm is up (A7), and on until the write answers, after the
++          // confirm closes too (got-it pending G3). Never dimmed: the tag's busy edge says it is waiting.
+           ? "bg-[color:var(--elevated-hover)] [--row-bg:var(--elevated-hover)]"
+           : `bg-[color:var(--surface-rail)] hover:bg-[color:var(--elevated-hover)]
+           [--row-bg:var(--surface-rail)] hover:[--row-bg:var(--elevated-hover)]`}`}
+         style={{
+           ...(rowEdges.length > 0 ? { boxShadow: rowEdges.join(", ") } : {}),
+-          // The row dims while its I got it write is in flight, whether or not its confirm is still up (A8).
+-          ...(gotIt?.pending.has(card.oracleId) ? { opacity: 0.6 } : {}),
+         }}
+       >
+         {/* Ownership dot: solid green (owned) vs dashed hollow (unowned).
+@@ -940,6 +941,8 @@ export function DecklistRow({
+       {error && !shellReportsFailure && <MutationError message={error} />}
+       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
+       {lockError && <MutationError message={lockError} />}
++      {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}
++      {gotItRefused && <MutationError message={gotItCopy.row.refused(gotItRefused)} />}
+     </div>
+   );
+ }
+diff --git a/src/components/decks/got-it-context.tsx b/src/components/decks/got-it-context.tsx
+index b353b3d3..85d97e97 100644
+--- a/src/components/decks/got-it-context.tsx
++++ b/src/components/decks/got-it-context.tsx
+@@ -31,6 +31,11 @@ export type GotIt = {
+    * so the slot holds across the action's revalidation, which no longer lists the card.
+    */
+   held: ReadonlyMap<string, DeckDetailCard>;
++  /**
++   * A write refused after its confirm closed, by card (error placement W3): the row draws the line under itself. Cleared by
++   * the row's next press.
++   */
++  refused: ReadonlyMap<string, "stale" | "failed">;
+   /** The cards an undo is in flight for, whichever toast is showing: their tags are disabled (A9). */
+   undoing: ReadonlySet<string>;
+   /** The list is read again (a tab switch): every held slot goes. */
+diff --git a/src/components/decks/got-it.tsx b/src/components/decks/got-it.tsx
+index 9f94e738..8b64df26 100644
+--- a/src/components/decks/got-it.tsx
++++ b/src/components/decks/got-it.tsx
+@@ -16,18 +16,16 @@ import { gotItCopy } from "../../lib/copy/i-got-it";
+ import { GotItConfirm } from "./got-it-confirm";
+ import { GotItContext, type GotIt, type GotItOpenOptions } from "./got-it-context";
+ import { GotItReceipt, type GotItUndoHost, type GotItWritten } from "./got-it-receipt";
+-import { DeckRefusalToast } from "./token-refusal-toast";
+ 
+ type Target = { card: DeckDetailCard; name: string; newestAsOf: Date | null; onClose?: (wrote: boolean) => void; onWrote?: () => void };
+ 
+ /** `away`: the confirm had closed before the write answered, so the receipt is the deck toast, not the modal's. */
+ type Receipt = { card: DeckDetailCard; name: string; written: GotItWritten; failed?: boolean; away?: boolean };
+ 
+-/** A refusal that came after the confirm closed (error placement W4): the deck toast, naming the card. */
+-type Away = { key: number; name: string; answer: "stale" | "failed" };
+ 
+ const NONE: ReadonlyMap<string, DeckDetailCard> = new Map();
+ const NO_IDS: ReadonlySet<string> = new Set();
++const NO_REFUSALS: ReadonlyMap<string, "stale" | "failed"> = new Map();
+ 
+ export { useGotIt, type GotIt, type GotItOpenOptions } from "./got-it-context";
+ 
+@@ -37,8 +35,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children:
+   // pressed again before the answer (A8); the ref is the same set for `open`, which must not wait for a render.
+   const [pending, setPending] = useState<ReadonlySet<string>>(NO_IDS);
+   const inflight = useRef(new Set<string>());
+-  const [away, setAway] = useState<Away | null>(null);
+-  const awayKey = useRef(0);
++  // A write refused after its confirm closed: the row is back in its place, so the line goes under it (W3, G4).
++  const [refused, setRefused] = useState<ReadonlyMap<string, "stale" | "failed">>(NO_REFUSALS);
+   const [receipt, setReceipt] = useState<Receipt | null>(null);
+   // One baseline per card, the row as first drawn, until the list is read again: a second press
+   // keeps the first snapshot (it pins the row's group), and an undo releases nothing. The decklist
+@@ -75,6 +73,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children:
+       opts?.onClose(false);
+       return;
+     }
++    // A new press clears the row's last refusal line.
++    setRefused((r) => (r.has(card.oracleId) ? new Map([...r].filter(([k]) => k !== card.oracleId)) : r));
+     // Replacing an open confirm closes it unwritten, so a caller holding a card hears that.
+     current.current?.onClose?.(false);
+     trigger.current = from;
+@@ -100,8 +100,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children:
+     setHeld((h) => (h.has(id) ? h : new Map(h).set(id, t.card)));
+     setReceipt({ card: t.card, name: t.name, written, ...(stillOpen ? {} : { away: true }) });
+   }, [close]);
+-  const refusedAway = useCallback((t: Target, answer: Away["answer"]) => {
+-    setAway({ key: ++awayKey.current, name: t.name, answer });
++  const refusedAway = useCallback((t: Target, answer: "stale" | "failed") => {
++    setRefused((r) => new Map(r).set(t.card.oracleId, answer));
+   }, []);
+   const undoHost = useMemo(() => ({
+     start: (id: string) => setUndoing((u) => (u.has(id) ? u : new Set(u).add(id))),
+@@ -116,8 +116,8 @@ export function GotItProvider({ deckId, children }: { deckId: string; children:
+     failedAway: () => setReceipt((cur) => (cur?.written.entryId === r.written.entryId ? cur : { ...r, failed: true })),
+   });
+   const value = useMemo<GotIt>(
+-    () => ({ deckId, openFor: target?.card.oracleId ?? null, pending, open, held, undoing, clearHeld }),
+-    [deckId, target, pending, open, held, undoing, clearHeld],
++    () => ({ deckId, openFor: target?.card.oracleId ?? null, pending, open, held, refused, undoing, clearHeld }),
++    [deckId, target, pending, open, held, refused, undoing, clearHeld],
+   );
+   return (
+     <GotItContext.Provider value={value}>
+@@ -139,15 +139,6 @@ export function GotItProvider({ deckId, children }: { deckId: string; children:
+           onAway={(answer) => refusedAway(target, answer)}
+         />
+       ) : null}
+-      {away ? (
+-        <DeckRefusalToast
+-          key={away.key}
+-          kind="got-it-away"
+-          title={away.answer === "stale" ? gotItCopy.confirm.staleTitle : gotItCopy.confirm.failedTitle}
+-          detail={gotItCopy.away.detail(away.name, away.answer)}
+-          onDone={() => setAway(null)}
+-        />
+-      ) : null}
+       {receipt ? (
+         <GotItReceipt
+           key={`${receipt.written.entryId}${receipt.failed ? ":failed" : ""}`}
+diff --git a/src/lib/copy/i-got-it.ts b/src/lib/copy/i-got-it.ts
+index 308886ad..673c51f7 100644
+--- a/src/lib/copy/i-got-it.ts
++++ b/src/lib/copy/i-got-it.ts
+@@ -12,8 +12,14 @@ export const gotItCopy = {
+   row: {
+     /** The buy tag's accessible name (audit errata 1); the tag's shipped sentence becomes its description. */
+     tagAria: (card: string) => `Bought ${card}? Add it to your collection`,
+-    /** Drawn in the tag's figure slot while the write is in flight. */
+-    pending: "adding…",
++    /** Spoken on the tag while the write is in flight; nothing is drawn in its place (got-it pending G2). */
++    pending: "Adding to your collection.",
++    /**
++     * A refusal that came after the confirm closed, drawn under the row once it is back in place (error placement W3,
++     * got-it pending G4). The row names the card, so the line does not.
++     */
++    refused: (answer: "stale" | "failed") =>
++      answer === "stale" ? "This changed while it was open. Nothing was added." : "We couldn’t confirm that was added. Check your collection before you try again.",
+     /** The key item after a drawn `buy` plate. */
+     keyBuy: "press to add",
+     /** The stand-in item of the Shopping key (R2 review: shorter). */
