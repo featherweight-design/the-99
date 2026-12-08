@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store choice on set pages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2200px;min-height:1100px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Store choice on set pages · R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">Addendum to the store choice handoff. The set page already prices in your store today: its grid reads the chosen store&#8217;s table and its cache is keyed on it. What it never does is say which store, or offer a way to buy from TCGplayer or Card Kingdom: the Send button simply disappears. These calls fix that with parts that already ship on the deck Shopping strip, so the store reads the same everywhere. Every frame is main&#8217;s own set page (Commander Masters fixture, 30 cards, 13 missing) with the change applied.</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:1040px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The store is named once, on the cost strip</b>, in the Shopping strip&#8217;s exact words: <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">single-copy prices on Card Kingdom</code>, or <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">TCGplayer market prices · averages of recent sales, so a listing can differ</code>. Mono 10, locked ink, right under the figure line and above the caveats. Same strings, same function (<code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">storeCopy.provenance</code>), so the label can&#8217;t drift. Cells stay bare figures, as everywhere else (store choice call 3).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Changed in Settings only.</b> The line ends with the shipped <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">· Change store</code> link to Settings&#8217; Store section, which washes on arrival. No switch on the set page: one setting, one place, the same door as the Shopping strip and the cart. (Today the set page never draws this link: its provider is not told the reader may change store.)</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone, folded</b>: the row stays <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">$81.67 to finish · 13 of 13</code>. A store name doesn&#8217;t fit at 390 (Card Kingdom pushes it past what the row holds and the count truncates). <b>Unfolded</b>, the store line is the fold&#8217;s first line. The row&#8217;s spoken name gains the store: <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">$81.67 at Card Kingdom. Show the full cost&#8230;</code>. Desktop&#8217;s strip is always open.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Sending the list.</b> Mana Pool keeps <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Send 13 to Mana Pool</code> (and <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Cart 1 of 2</code> past 99 cards, #3612). TCGplayer and Card Kingdom have no cart link, so the strip gains the Shopping strip&#8217;s foot: the no-link line, then <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Copy the list</code> and <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Open Mass Entry</code> / <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Open Deck Builder</code>. The list is the same filtered missing cards the Send would carry: filter to red rares and it copies those.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">V5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A card your store doesn&#8217;t sell</b>: its cell keeps the shipped dashed <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">no stock</code> tag (spoken <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">No price from Card Kingdom</code>), and the strip&#8217;s caveat says <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">3 have no price from Card Kingdom and aren&#8217;t in this figure</code>. They stay in the copied list; the store&#8217;s paste page tells the reader which it can&#8217;t find. <b>None priced</b>: the figure reads <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">no price</code>, the store line <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">no prices from TCGplayer for these</code>, and the count line is dropped since it said the same thing again.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Every press answers</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Send / Cart N of M</b>: a link-out to a new tab. Pressed: the shipped 90% fill. The tab opening is the answer.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Copy the list</b>: Instant. At the press the label swaps to <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">✓ Copied</code> for 1.5s and is announced. A failed copy has nothing left on screen to hold a line (a clipboard press, W4), so it raises the page toast <code style="font:500 13px 'IBM Plex Mono',monospace;color:#E8C9A0">Couldn&#8217;t copy the list. Try again.</code>. Today that failure is only read to a screen reader.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Open Mass Entry / Deck Builder</b>: a link-out, the shipped ExternalLink press.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Change store</b>: a navigation. Pressed, the link takes full ink; a slow load escalates to Settings&#8217; loading screen at 400ms (shipped); Settings arrives with the Store section washed.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The fold</b> (phone): shipped, opens at the press.</p>
+</div>
+</section></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:1040px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Questions</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The folded phone row names no store (V3). The fold&#8217;s first line and the spoken name do. Fine, or should the folded row trade its count for the store?</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The copy-failure toast (P2) is a new string. The deck Shopping strip and the cart use the same Copy the list, so they would take the same toast. Drawn here only.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Cards your store doesn&#8217;t sell stay in the copied list (V5). The alternative is leaving them out, which would make the copied count differ from the missing count.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Follows from the store choice handoff</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA">Store choice call 3: one store at a time, named once per surface; figures stay bare. Call 2: Change store trails the provenance line. Call 4: TCGplayer&#8217;s accuracy note beside the figure only. Call 6: no cart link means copy and paste, and it already says the set page&#8217;s Send follows the store&#8217;s cart flag. Call 7: the shipped silence rules, store-named. The set index (/collection/sets) shows no prices, so nothing changes there.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2200,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

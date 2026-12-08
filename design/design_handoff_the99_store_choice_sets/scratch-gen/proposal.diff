@@ -1,0 +1,193 @@
+diff --git a/src/app/collection/(list)/sets/[code]/page.tsx b/src/app/collection/(list)/sets/[code]/page.tsx
+index 74d0658..373df8e 100644
+--- a/src/app/collection/(list)/sets/[code]/page.tsx
++++ b/src/app/collection/(list)/sets/[code]/page.tsx
+@@ -11,6 +11,7 @@ import Link from "next/link";
+ import { requireUserId } from "../../../../../lib/auth";
+ import { requestFlags } from "../../../../../lib/flags/request";
+ import { readerStoreForPage } from "../../../../../lib/stores/preference";
++import { storePreferenceEnabled } from "../../../../../lib/stores/flag";
+ import { StoreProvider } from "../../../../../components/stores/store-provider";
+ import { cacheForUser } from "../../../../../lib/cache/user-lists";
+ import { loadSetGrid } from "../../../../../lib/sets/read";
+@@ -49,7 +50,8 @@ export default async function SetGridPage({
+   //
+   // The reader's store (store preference) prices the grid and keys the entry, so a store change can never serve
+   // another store's figures from a warm cache. Mana Pool while the switch is off for them or the read fails.
+-  const store = await readerStoreForPage(userId, await requestFlags(userId));
++  const env = await requestFlags(userId);
++  const store = await readerStoreForPage(userId, env);
+   const grid = await cacheForUser(userId, ["set-grid-3", code.toLowerCase(), store], () =>
+     loadSetGrid(userId, code, store));
+ 
+@@ -91,7 +93,7 @@ export default async function SetGridPage({
+           which printing is owned. `SetGridClient` turns that signal into the recheck the
+           delta strip needs, including when the reader closes the modal before the write
+           returns. */}
+-      <StoreProvider store={store}>
++      <StoreProvider store={store} canChange={storePreferenceEnabled(env)}>
+       <SetGridClient
+         code={grid.set.code}
+         name={grid.set.name}
+diff --git a/src/components/sets/cost-strip.tsx b/src/components/sets/cost-strip.tsx
+index c706598..ee95de6 100644
+--- a/src/components/sets/cost-strip.tsx
++++ b/src/components/sets/cost-strip.tsx
+@@ -16,6 +16,10 @@ import { setPageCopy } from "../../lib/copy/set-collections";
+ import type { CostToComplete } from "../../lib/sets/cost";
+ import { Chevron } from "../ui/chevron";
+ import { useStoreInfo } from "../stores/store-provider";
++import { storeCopy } from "../../lib/copy/store";
++import { CopyLines } from "../copy-lines";
++import { StoreDoor } from "../stores/store-door";
++import { StorePasteRow } from "../stores/store-paste-row";
+ 
+ // Left-aligned on the phone (H15), where it wraps onto its own line and a right-pinned button
+ // sat apart from everything it acts on; right from `md`.
+@@ -30,6 +34,7 @@ export function CostStrip({
+   carts = [],
+   scope = "base",
+   staleAsOf = null,
++  pasteLines = [],
+ }: {
+   cost: CostToComplete;
+   /**
+@@ -46,6 +51,8 @@ export function CostStrip({
+   scope?: "base" | "extras";
+   /** Set only when the feed itself trails. Staleness is a page fact, not a cell fact. */
+   staleAsOf?: string | null;
++  /** A store with no cart (store choice sets addendum, V3): the shown missing cards as `1 Name` lines for Copy the list. */
++  pasteLines?: readonly { name: string; quantity: number }[];
+ }) {
+   // R3 finding 6, move 3. The phone form is ONE 44px row that expands in place; the
+   // desktop form is the card below, unchanged and always open.
+@@ -61,7 +68,8 @@ export function CostStrip({
+   const store = useStoreInfo();
+   const history = store.id === "manapool";
+   const absent = history ? cost.absentCount : 0;
+-  const noFigure = history ? cost.inconclusiveCount : cost.absentCount + cost.inconclusiveCount;
++  // V4: with nothing priced, the store line already says "no prices from {store} for these", so no count repeats it.
++  const noFigure = cost.pricedCount === 0 ? 0 : history ? cost.inconclusiveCount : cost.absentCount + cost.inconclusiveCount;
+   // Three cases, and only the middle one is "no price". Nothing missing is a real zero.
+   // Missing cards that cannot be costed is unavailable pricing, and $0.00 there would read
+   // as a set that costs nothing to finish.
+@@ -97,7 +105,7 @@ export function CostStrip({
+         aria-expanded={expanded}
+         aria-label={expanded
+           ? setPageCopy.cost.collapseAria
+-          : setPageCopy.cost.expandAria(
++          : setPageCopy.cost.expandAria(store.name, 
+               `${total} ${(scope === "extras"
+                 ? setPageCopy.cost.collapsedTailExtras
+                 : setPageCopy.cost.collapsedTail)(cost.pricedCount, cost.missingCount)}`,
+@@ -150,6 +158,17 @@ export function CostStrip({
+               : setPageCopy.cost.line(cost.pricedCount, cost.missingCount)}
+           </span>
+         </span>
++        {/* Store choice sets addendum, V1: the store named once, in the Shopping strip's own words and door. */}
++        <span data-set-cost-store="" className="font-mono text-[10px]" style={{ color: "var(--fg-locked)" }}>
++          <CopyLines
++            lines={[
++              cost.pricedCount > 0 ? storeCopy.provenance(store) : storeCopy.provenanceUnpriced(store),
++              ...(cost.pricedCount > 0 && store.figure === "market" ? [storeCopy.marketNote] : []),
++            ]}
++            sep=" · "
++          />
++          <StoreDoor />
++        </span>
+         {absent > 0 ? (
+           <span className="font-mono text-[10px]" style={{ color: "var(--fg-locked)" }}>
+             {setPageCopy.cost.unpriced(absent)}
+@@ -182,7 +201,7 @@ export function CostStrip({
+             href={cart.href}
+             target="_blank"
+             rel="noreferrer noopener"
+-            aria-label={setPageCopy.cost.cartAria(index + 1, carts.length, cart.cardCount)}
++            aria-label={setPageCopy.cost.cartAria(store.name, index + 1, carts.length, cart.cardCount)}
+             className={`${SEND_CLASS} ${index === 0 ? "md:ml-auto" : ""}`}
+           >
+             {setPageCopy.cost.cart(index + 1, carts.length)}
+@@ -193,13 +212,20 @@ export function CostStrip({
+         href={href}
+         target="_blank"
+         rel="noreferrer noopener"
+-        aria-label={setPageCopy.cost.sendAria(sending, total)}
++        aria-label={setPageCopy.cost.sendAria(store.name, sending, total)}
+         className={`${SEND_CLASS} md:ml-auto`}
+       >
+-        {setPageCopy.cost.send(sending)}
++        {setPageCopy.cost.send(store.name, sending)}
+       </a>
+       ) : null}
+       </div>
++      {/* V3: no cart at this store. The Shopping strip's foot: the line, then Copy the list and the store's paste page. */}
++      {!store.cart && pasteLines.length > 0 ? (
++        <div data-no-cart="" className="flex flex-col gap-[2px] px-[12px] pb-[6px] pt-[8px] [border-top:1px_solid_var(--border)]">
++          <p className="m-0 text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{storeCopy.noCart(store)}</p>
++          <StorePasteRow store={store} lines={pasteLines} />
++        </div>
++      ) : null}
+       </div>
+       </div>
+     </div>
+diff --git a/src/components/sets/set-grid-view.tsx b/src/components/sets/set-grid-view.tsx
+index 023c59b..1b0e5a9 100644
+--- a/src/components/sets/set-grid-view.tsx
++++ b/src/components/sets/set-grid-view.tsx
+@@ -440,6 +440,8 @@ export function SetGridView(props: SetGridViewProps) {
+     ? []
+     : manapoolCartUrls(missingShown.map((c) => ({ name: c.name, quantity: 1 })));
+   const buyHref = carts[0]?.href ?? null;
++  // Store choice sets addendum, V3: a store with no cart takes the same list by paste.
++  const pasteLines = store.cart ? [] : missingShown.map((c) => ({ name: c.name, quantity: 1 }));
+ 
+   // Canonical WUBRG order, not click order. `serialiseFilters` writes the URL in WUBRG and
+   // the pips draw in WUBRG, so a list kept in click order left the collapsed chip speaking
+@@ -995,6 +997,7 @@ export function SetGridView(props: SetGridViewProps) {
+             carts={carts}
+             scope={complete ? "extras" : "base"}
+             staleAsOf={staleAsOf}
++            pasteLines={pasteLines}
+           />
+           ) : null}
+         </div>
+diff --git a/src/lib/copy/set-collections.ts b/src/lib/copy/set-collections.ts
+index 8f5aba1..02e2649 100644
+--- a/src/lib/copy/set-collections.ts
++++ b/src/lib/copy/set-collections.ts
+@@ -314,11 +314,11 @@ export const setPageCopy = {
+     // action removed the very audit information this row exists to keep.
+     // `hasSend` because the strip renders without a link when the filters left nothing to
+     // buy, and a name promising a send button there announces an action that is not there.
+-    expandAria: (figure: string, caveats: number, hasSend: boolean) =>
+-      `${figure}. Show the full cost`
++    expandAria: (store: string, figure: string, caveats: number, hasSend: boolean) =>
++      `${figure} at ${store}. Show the full cost`
+       // "link", not "button": the expanded action is an `<a>` to ManaPool, and naming a
+       // control type the reader will not find is worse than naming none.
+-      + (hasSend ? ", with the Mana Pool link" : "")
++      + (hasSend ? `, with the ${store} link` : "")
+       + (caveats === 0 ? "" : caveats === 1 ? " and 1 note" : ` and ${caveats} notes`),
+     collapseAria: "Hide the full cost",
+     // R3: at 100% the same strip re-scopes to the extras rather than being
+@@ -349,15 +349,15 @@ export const setPageCopy = {
+     // Page-level staleness. Prints only when the feed itself trails.
+     stale: (asOf: string) => `prices as of ${asOf}`,
+     // The page's one selector. Its count always equals the sentence's.
+-    send: (cardCount: number) => (cardCount === 1 ? "Send 1 to Mana Pool" : `Send ${cardCount} to Mana Pool`),
++    send: (store: string, cardCount: number) => `Send ${cardCount} to ${store}`,
+     // More than one cart: a send over 99 cards splits into carts of 99 (Hugh, 2026-12-02), one button each.
+     cart: (index: number, count: number) => `Cart ${index} of ${count}`,
+-    cartAria: (index: number, count: number, cardCount: number) =>
+-      `Open Mana Pool Mass Entry with cart ${index} of ${count}, ${cardCount} in this cart. Opens in a new tab`,
++    cartAria: (store: string, index: number, count: number, cardCount: number) =>
++      `Open ${store} Mass Entry with cart ${index} of ${count}, ${cardCount} in this cart. Opens in a new tab`,
+     // Mass Entry, not a cart: #330 ships no cart or checkout, and the link goes to
+     // /add-deck. Telling a screen-reader user "cart" names an action that does not exist.
+-    sendAria: (cardCount: number, totalPrice: string) =>
+-      `Open Mana Pool Mass Entry with ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}, ${totalPrice}.`
++    sendAria: (store: string, cardCount: number, totalPrice: string) =>
++      `Open ${store} Mass Entry with ${cardCount} missing ${cardCount === 1 ? "card" : "cards"}, ${totalPrice}.`
+       + " Opens in a new tab",
+     emptyTotal: "$0.00 over 0 of 0",
+     // Stands in for the figure when nothing missing can be costed. A zero would read as a
