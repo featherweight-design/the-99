@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The database is never reached: the limit's group read is handed a fake query.
 vi.mock("../../db", () => ({ db: {} }));
+// The refusal log writes on its own connection: here a recorder, so each refusal's row can be read.
+const refusals = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }));
+vi.mock("./refused-log", () => ({ recordRefusedCall: async (row: Record<string, unknown>) => { refusals.rows.push(row); } }));
 // The model-call switch, resolved app-wide (no account): unset, so on, unless a test sets it.
 // A reservation reads it strictly (a failed read refuses, `strictThrows`); a panel reads it through the memo.
 const switches = vi.hoisted(() => ({ env: {} as Record<string, string>, asked: [] as unknown[], strictThrows: false }));
@@ -268,6 +271,7 @@ describe("reserveModelCall and paid credits (payments PR L)", () => {
     return { tx, wheres, executed, inserted: () => inserted };
   }
   const now = new Date("2026-10-13T12:00:00Z");
+  beforeEach(() => { refusals.rows.length = 0; });
   const spentToday = (n: number) => Array.from({ length: n }, () => ({ status: "spent", createdAt: new Date(now.getTime() - 60_000) }));
 
   it("funds from the free allowance while it has room, reading no lot, and counts only allowance runs in the window", async () => {
@@ -292,6 +296,14 @@ describe("reserveModelCall and paid credits (payments PR L)", () => {
     const f = fakeTx([spentToday(MODEL_DEFAULT_DAILY_ALLOWANCE), []]);
     expect(await reserveModelCall(f.tx as never, "user_a", "tuning", "claude-sonnet-5", now)).toEqual({ refused: "allowance" });
     expect(f.inserted()).toBeUndefined();
+    // The refusal is counted once, as a free player at the free limit.
+    expect(refusals.rows).toEqual([{ userId: "user_a", feature: "tuning", now, source: "free", cause: "free", limit: MODEL_DEFAULT_DAILY_ALLOWANCE }]);
+  });
+
+  it("logs nothing for a run that is funded", async () => {
+    const f = fakeTx([spentToday(MODEL_DEFAULT_DAILY_ALLOWANCE - 1)]);
+    await reserveModelCall(f.tx as never, "user_a", "tuning", "claude-sonnet-5", now);
+    expect(refusals.rows).toEqual([]);
   });
 
   it("funds from the plan lot before the pack lot once the allowance is spent, and names it on the row", async () => {
@@ -374,6 +386,8 @@ describe("reserveModelCall and paid credits (payments PR L)", () => {
 
     it("refuses the twenty-first paid run with credits left, spent or in flight", async () => {
       expect(await reserve([paidRows(20)]).got).toEqual({ refused: "allowance" });
+      // Counted as a paying player (the lot held) at the paid limit, caused by the limit, not by the credits.
+      expect(refusals.rows.at(-1)).toMatchObject({ userId: "user_a", feature: "tuning", source: "pack", cause: "paid-limit", limit: 20 });
       expect(await reserve([[...paidRows(19), ...paidRows(1, "reserved", 1000)]]).got).toEqual({ refused: "allowance" });
     });
 

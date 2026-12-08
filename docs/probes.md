@@ -2526,6 +2526,14 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 - `probe:tuning-hub-stays-put` (retired with tool discovery B2): it held the Tuning hub still on the
   Analysis tab through an Analyze press. The hub now has its own tab, so the two never share a screen.
 
+- `pnpm probe:refused-log` proves the refused-call log (`docs/agents/payments.md`, "The refused-call log") against a real
+  database. It spends a made-up player's free allowance, then refuses a run inside a transaction the caller rolls back,
+  and checks that exactly one `refused_model_calls` row survives, that a second refusal within five minutes for the
+  same feature adds none, that another feature adds one, and that the table holds no column beyond the player, feature,
+  source, cause, limit and times. It WRITES, so `PROBE_DB_BRANCH` must name the scratch branch `DATABASE_URL` reports
+  (never staging, production or local-dev), the scratch branch must already have migration 0295, and it removes its own
+  rows in a finally. Run it on a scratch branch at 0.25 CU and delete the branch after.
+
 - `pnpm probe:purge` proves the account purge (`purgeAccount`, run by the Clerk `user.deleted` webhook) against a real
   database. It builds an account with friends (as inviter and as redeemer), a pod it owns with two members, a
   membership of a friend's pod, spare grants, a folder, a deck with cards, a version, a game and a note, a
