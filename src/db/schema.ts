@@ -5367,3 +5367,24 @@ export const wizardsCollectingPosts = pgTable("wizards_collecting_posts", {
   deckNames: text("deck_names").array().notNull().default(sql`'{}'::text[]`),
   lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * One row per refused reservation at the daily limit (`reserveModelCall` returning `refused: "allowance"`), so a refused
+ * player no longer looks like one who never pressed. Written by `recordRefusedCall` on its own connection, outside the
+ * caller's rolled-back transaction, at most one per player, feature and five minutes. `source` is the lot the player held
+ * at the time (`plan`, `pack`, `welcome`, `gift`, or `free` with none); `cause` is `free` (no lot, free allowance spent),
+ * `credits` (lots, none holding the run's whole cost) or `paid-limit`; `limit_applied` is the daily limit that applied.
+ * No amounts, no prompt text, no names. The purge deletes the rows with the account (`PURGE_ORDER`).
+ */
+export const refusedModelCalls = pgTable("refused_model_calls", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  feature: text("feature").notNull(),
+  source: text("source").notNull(),
+  cause: text("cause").notNull(),
+  limitApplied: integer("limit_applied").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [
+  index("refused_model_calls_user_feature_idx").on(t.userId, t.feature, t.createdAt),
+  index("refused_model_calls_created_at_idx").on(t.createdAt),
+]);

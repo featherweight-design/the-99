@@ -15,7 +15,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   invites, then the pods it owns or is in, then its friendship rows, which `addMember` also holds while it adds),
   leaves every pod the way a player leaves it (an owned pod passes to its longest-standing member), and deletes both
   directions of every friendship, every invite naming the account and the profile. Then every other table by
-  `user_id` in `PURGE_ORDER` (children of `model_calls` before it). Then the data stamps of the account and its
+  `user_id` in `PURGE_ORDER` (children of `model_calls` before it). `refused_model_calls` (the refused-call log, `payments.md`) is one: a player's refusals leave with the account. Then the data stamps of the account and its
   friends, locked LAST in user id order (where every writer takes them, at its commit), and
   `set constraints all immediate` so the deferred stamp triggers fire before the account's own `user_data_stamps`
   row is deleted, or commit would write it back. Kept on purpose: what an ADMIN did (`admin_events.actor_id`,

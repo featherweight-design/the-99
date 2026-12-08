@@ -137,6 +137,38 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `deckTuningCopy.allowance.costsTwo`) and `runTuning`. The panel's cue before the press comes with the Small items 7
   handoff.
 
+## The refused-call log (migration 0295, Hugh 2026-12-07)
+
+`refused_model_calls` counts the runs `reserveModelCall` refused for the allowance, so refusals at the daily cap can be
+counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One row per refusal: `user_id`, `feature`,
+`source`, `cause`, `limit_applied` and `created_at`. No amounts, no prompt text, no names.
+
+- **`source`** is who the player was when refused: `plan` or `pack` (paid, the `PAID_SOURCES`), `welcome` or `gift` (a lot
+  that is not paid), or `free` (no lot with any credit). **`cause`** is `free` (no lot, free allowance spent), `credits`
+  (a lot, but none holds the whole run) or `paid-limit` (a lot holds the run and the day's paid limit is spent).
+  **`limit_applied`** is the limit that decided it: the paid limit for `paid-limit` and `credits`, the free limit for `free`.
+- **Written in one place**, `recordRefusedCall` (`src/lib/model/refused-log.ts`), called from `reserveModelCall`'s refusal
+  branch, not from the callers (`guided/store.ts`, `intake/run-store.ts`, `precons/upgrade/store.ts`,
+  `swaps/fits-read-store.ts`, tuning v2). It writes on the global pool's own connection, outside the caller's
+  transaction, because the caller throws on a refusal and the throw rolls its transaction back. It never throws: a failed
+  write, a synchronous throw or a write still running after `REFUSED_LOG_TIMEOUT_MS` (2 s, so a held pool cannot hold the
+  refusal) is logged to the console and the player sees the same refusal. It also awaits a second pool connection while the
+  refusing transaction holds one, hence the timeout.
+- **Capped**: one row per player, feature and five minutes (`REFUSED_LOG_WINDOW_MS`), by a `where not exists` inside the
+  insert. Two refusals racing are held apart by the per-user advisory lock the refusing transaction already holds, which
+  lasts past the first write's commit.
+- **Not logged**: `paused` (the model-call switch is off) and `ownerShare` (the owner's monthly share is spent). Neither is
+  a player hitting a limit.
+- **Reading it**, on a branch you may read (staging for measurement):
+  ```sql
+  select date_trunc('day', created_at) as day, feature, source, cause, count(*) as refusals, count(distinct user_id) as players
+  from refused_model_calls
+  group by 1, 2, 3, 4 order by 1 desc, 5 desc;
+  ```
+  A refusal is one capped row, so `refusals` counts player-feature-five-minute windows, not presses.
+- **Account deletion**: `refused_model_calls` is in `PURGE_ORDER` (`account-purge.md`); `purge.test.ts` fails when a table with
+  a `user_id` column is in neither `PURGE_ORDER` nor `KEPT`. Proof: `pnpm probe:refused-log` (the log) and `pnpm probe:purge`.
+
 ## The welcome lot (launch epic D1, ruling L5)
 
 - `credit_grants.source = 'welcome'`: 15 units, `expires_at` required (the migration rewrites

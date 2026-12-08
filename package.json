@@ -212,6 +212,7 @@
     "probe:spare-settings": "tsx scripts/probe-spare-settings.mts",
     "probe:friend-decks": "tsx scripts/probe-friend-decks.mts",
     "probe:purge": "tsx scripts/probe-purge.mts",
+    "probe:refused-log": "tsx scripts/probe-refused-log.mts",
     "probe:invites": "tsx scripts/probe-invites.mts",
     "probe:invites-join": "tsx scripts/probe-invites-join.mts",
     "probe:mail-refusals": "tsx scripts/probe-mail-refusals.mts",

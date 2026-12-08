@@ -18,6 +18,7 @@ import type { RefundReason } from "./allowance-rule";
 import { creditTotals, earliestPlanExpiry, pickGrant, welcomeLotExpiry, planCreditsByExpiry, planCreditsExpiringAt, remaining, type CreditGrant, type CreditSource, type GrantBalance } from "./credit-rule";
 import type { ModelUsage } from "./client";
 import { modelCallsEnabled } from "./calls-flag";
+import { recordRefusedCall } from "./refused-log";
 import { resolveFlags, resolveFlagsStrict } from "../flags/snapshot";
 import { costMicroUsd, featureWorstCaseMicroUsd, FEATURE_CALLS } from "./prices";
 import {
@@ -382,6 +383,13 @@ export async function reserveModelCall(
     if (!grant || !paidOk(units)) {
       // Not out of credits, only short of this run's cost: a one-credit run would have been funded.
       const oneFits = units > 1 && (freeRoom(allowance) || (anyLot !== null && paidOk(1)));
+      // Counted for the paid-limit read: outside this transaction, which the caller's throw rolls back. Never throws.
+      await recordRefusedCall({
+        userId, feature, now,
+        source: anyLot?.source ?? "free",
+        cause: !anyLot ? "free" : !grant ? "credits" : "paid-limit",
+        limit: paid?.limit ?? allowance.limit,
+      });
       return oneFits ? { refused: "allowance", costs: units } : { refused: "allowance" };
     }
     creditGrantId = grant.id;
