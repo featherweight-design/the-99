@@ -450,7 +450,7 @@ describe("SetGridView — the cost strip's scope", () => {
   });
 
   it("hands a no-cart store the shown missing cells to copy, and a cart store none", () => {
-    // Store choice sets addendum: the paste foot carries the same selection Send would (1 card here).
+    // Store choice sets addendum: the paste foot carries the same selection Send would (2 missing cards here).
     const props = {
       code: "dsk", name: "Duskmourn", iconSvgUri: null, releasedAt: "2026-09-01", ownedFingerprint: "",
       artGeneration: 0, cells: placeCells([p("1"), p("2")], []), prices: priced(["s-1", "s-2"]),
