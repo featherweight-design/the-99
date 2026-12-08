@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Collection export</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1640px;min-height:2000px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Collection export: cards and tokens · R5</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">R5 takes your notes on R4: desktop gets dedicated Update and Export buttons in the head; the ⋯ stays on the phone only, and its Export row loses the CSV hint. Every frame is the real Collection page, rendered from main 52e0ab5 with scratch-gen/proposal.diff. The fixture holds 14 cards and 10 tokens. Copy is DRAFT for copy-review.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:700px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop: Update · Export · Add cards in the head.</b> The deck header&#39;s Update · Export, &#34;collection&#34; dropped from both for room. Update is the shipped Update collection button, renamed; Export is new, with the deck Export&#39;s download mark.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone: a ⋯ at the end of the Cards toolbar</b>, after Filters, Sort and the count (it fits at 360). The tab strip has no room. It opens the deck menu sheet with two rows, <b>Update collection</b> and <b>Export collection</b>. Phones only: from md the head&#39;s buttons show, so the ⋯ isn&#39;t drawn.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Both open Export collection</b>, the deck Export dialog&#39;s chrome (560 px modal at md, bottom sheet on the phone). Counts, the file&#39;s columns, one press: <b>Download CSV</b>. Opened from the phone ⋯ with a filter or search on, it adds that the file is still the whole collection.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Download CSV is a Waits press.</b> Busy edge at once, label kept, nothing dims; a second press is ignored. Past 2 s, a quiet line.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Saved:</b> the line names the file. <b>Refused:</b> a MutationError line under the press, in the dialog (W1).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One file, cards and tokens together</b>, a Type column on every row.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Empty collection: no door.</b> No head buttons and no toolbar, as shipped; the empty page&#39;s Upload a file is its door.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">X8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The count is the one the app shows.</b> A hand-edited token count exports over the upload&#39;s, unmarked.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The doors</h2>
+<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:740px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop head</p></div>
+<img src="art/ex5-rest-1300.webp" alt="Desktop head" style="width:740px;height:490px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Update, Export, Add cards.</figcaption>
+</figure>
+<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Cards, phone</p></div>
+<img src="art/ex5-rest-390.webp" alt="Cards, phone" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">⋯ at the end of row B.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">⋯ pressed</p></div>
+<img src="art/ex5-menu-390.webp" alt="⋯ pressed" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The deck menu sheet, two rows.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Export collection</p></div>
+<img src="art/ex5-open-390.webp" alt="Export collection" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The export sheet.</figcaption>
+</figure></div></div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2></div><p style="margin:0;font-size:14px;line-height:1.7;color:#C9CDDA;max-width:1400px"><b>Q1.</b> The phone ⋯ shows on Cards only, not Sets, Proxies, History or Wishlist. Recommend accept: Cards is the collection itself. <b>Q2.</b> A Copy to clipboard press beside Download, like the deck dialog? Recommend no. <b>Q3.</b> Set codes in capitals? Recommend yes; the upload reads either.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

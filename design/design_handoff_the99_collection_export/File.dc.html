@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export file</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2100px;min-height:1400px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">What the file holds</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">One row per holding: cards first, then tokens, each by name. Headers are ones the upload already reads, so the file uploads back as it is. Drawn as a spreadsheet opens it; column order is engineering&#39;s call.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1100px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">FILE</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">the-99-collection-2026-12-08.csv</p></div>
+<img src="art/ex-file-1100.webp" alt="the-99-collection-2026-12-08.csv" style="width:1100px;height:420px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Two Treasure rows: two printings held. Sol Ring twice: a normal and an etched copy.</figcaption>
+</figure>
+<section style="width:820px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Each column, in player terms</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Type</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Card or Token. New: the upload ignores it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Name</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The card's or token's name, as Cards shows it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Set code</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">In capitals, as printed (Q3).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Collector number</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">As stored: 31, 12a, &#9733;.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Quantity</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The count Cards shows. A hand-edited token count wins over its upload's (X8).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Foil</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">normal, foil or etched: the words the upload reads. Tokens are always normal (the app keeps no token finish).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Condition</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Only when the upload had one; blank otherwise.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Scryfall ID</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The exact printing. Every token row has one: the upload knows a token only by it (G3).</p>
+</div>
+</section></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1100px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">FILE</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">A hand-edited count</p></div>
+<img src="art/ex-file-hand-1100.webp" alt="A hand-edited count" style="width:1100px;height:420px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Zombie: uploaded as 10, set to 12 in Edit copies. The file says 12, as the Cards tile does, with nothing marking it.</figcaption>
+</figure>
+<section style="width:820px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Not in the file</h2>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Wishlist, proxies, decks, History, prices and spares. The file is what you own, which is what the upload makes. Emblems and art-series cards are never in the collection, so never here.</p>
+</section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2100,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
