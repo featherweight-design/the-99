@@ -129,6 +129,7 @@ export function ColourControl({
           case-tolerant, so the lit set needs no conversion going in. */}
       <ColourPips
         form={wide ? "wide" : "sheet"}
+        narrowStep
         legend={filterCopy.colour.legend}
         value={colors}
         unavailable={unavailable}

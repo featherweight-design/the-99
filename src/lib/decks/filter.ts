@@ -52,7 +52,7 @@ export const STATUS_ORDER: readonly StatusPill[] = [
     every other one here and a second member needs no new shape. */
 export const STATE_ORDER: readonly DeckState[] = ["pending"];
 
-/** WUBRG. The pips render in this order and nothing else (PR 4 draws Colorless after them). */
+/** WUBRG, then Colorless. The pips render in this order and nothing else. */
 export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G", "C"];
 
 const PLAYED_WINDOWS: readonly PlayedWindow[] = ["thisMonth", "never"];

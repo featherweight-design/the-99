@@ -227,6 +227,7 @@ function SheetBody({
               the pips first in the sheet. */}
           <ColourPips
             form="sheet"
+            narrowStep
             value={filters.colours}
             onToggle={(code) =>
               onChange({ ...filters, colours: togglePip(filters.colours, code) as ColourCode[] })
