@@ -94,7 +94,7 @@ export function ViewToggle<T extends string>({
                   ? "w-[44px] h-[44px]"
                   : "w-[32px] h-[32px]",
               // Selected takes the shipped "chosen" look (theme accents A1): 16% accent wash, 1px accent
-              // ring, `--fg` glyph, as the quick chips and the phone match segments draw it.
+              // ring, `--fg` glyph (the quick chips draw the same wash with a plain border).
               paintClasses,
             ].join(" ")}
           >

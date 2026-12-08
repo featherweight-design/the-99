@@ -60,6 +60,16 @@ describe("ColourControl", () => {
     }
   });
 
+  it("draws the chosen Any/Exactly segment as the accent wash with an accent border", () => {
+    render(
+      <ColourControl colors={["b"]} match="exactly" onColorsChange={noop} onMatchChange={noop} wide />,
+    );
+    const c = screen.getByRole("radio", { name: filterCopy.match.exactly }).className;
+    expect(c).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    expect(c).toContain("border-[color:var(--accent)]");
+    expect(c).not.toContain("--elevated");
+  });
+
   it("remembers the mode while greyed, so re-lighting a pip restores it", () => {
     render(
       <ColourControl colors={[]} match="exactly" onColorsChange={noop} onMatchChange={noop} wide />,

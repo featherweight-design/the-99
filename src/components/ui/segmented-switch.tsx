@@ -9,7 +9,7 @@
 // and the arrow, Home and End keys move the choice and the focus together (`onSegmentKeys`).
 //
 // Two tones. `accent` lets a segment carry its own ink, selected or not (the bar's warm Shopping); `neutral`
-// draws every segment alike, muted at rest and bone on the raised fill when chosen, for a quieter switch.
+// draws every segment alike, muted at rest and `--fg` on the accent wash and ring when chosen, for a quieter switch.
 
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { BUSY_HOST, BusyEdge } from "./pending-mark";

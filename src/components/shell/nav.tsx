@@ -908,9 +908,9 @@ export function TabBar({
         name={undefined}
         href={href}
         active={active}
-        // The active slot is the shipped "chosen" look (theme accents A1): a 16% accent wash, the
-        // accent on the icon (currentColor) and `--fg` on the label (A5): 9px text in --accent-text on
-        // the wash falls under 4.5:1 on Oil Haze, the icon only needs 3:1.
+        // The active slot is the shipped "chosen" look (theme accents A1): a 16% accent wash,
+        // `--accent-text` on the icon (currentColor) and `--fg` on the label (A5): 9px text in the accent is
+        // too thin to hold 4.5:1 on the wash in every theme, the icon only needs 3:1.
         pip="tab"
         moment={momentOnSlot(friendsMoment, href)}
         badge={slotBadge(shown, href)}
