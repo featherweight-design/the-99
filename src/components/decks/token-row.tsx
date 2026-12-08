@@ -1,8 +1,10 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
+import Link from "next/link";
 import { useMemo, useOptimistic, useRef, useState, useTransition, type MouseEvent } from "react";
 import { setTokenHeld, setTokenJoined } from "../../app/decks/token-actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { tokenManapoolLine } from "../../lib/tokens/price-line";
@@ -58,6 +60,8 @@ export function printingLine(token: DeckToken, newestAsOf: Date | null, cart = t
 
 // Shared by both controls: the rest is each control's own (padding, height and weight differ).
 const CONTROL = "rounded-[6px] text-[12px]";
+/** Where a count of two or more sends the player: the collection filtered to its tokens. */
+const TOKENS_IN_COLLECTION = "/collection?quick=token";
 
 /**
  * A token press: the press shows the state it asks for at once (`optimistic`, drawn inside the transition so it holds
@@ -128,63 +132,72 @@ export function useTokenPress() {
   return { press, pending, toast };
 }
 
-/** What a token's two presses draw: owned (the hand mark or an upload), held by hand, and joined to Shopping. */
-type TokenPressView = { owned: boolean; byHand: boolean; joined: boolean };
+/** How many copies the player holds of a token: the loader's effective total, else one when it reads as owned. */
+export function heldCount(token: DeckToken): number {
+  return token.count ?? (token.state === "owned" ? 1 : 0);
+}
+
+/** What a token's two presses draw: the copies held (0, 1 or many, whatever holds them), and joined to Shopping. */
+type TokenPressView = { count: number; owned: boolean; joined: boolean };
 
 /**
  * A token's press state with the presses applied at once. `hold` is the hand mark going on or off (a held token
- * leaves Shopping, an unheld one comes back unjoined); `join` is the Shopping join. Both are called from `press`'s
- * `optimistic` slot, inside its transition.
+ * leaves Shopping, an unheld one comes back unjoined, and an unmark zeroes every source); `join` is the Shopping
+ * join. Both are called from `press`'s `optimistic` slot, inside its transition.
  */
 export function useOptimisticToken(token: DeckToken) {
-  const owned = token.state === "owned";
-  const byHand = owned && token.source === "manual";
+  const count = heldCount(token);
   const joined = token.joined;
-  const base = useMemo<TokenPressView>(() => ({ owned, byHand, joined }), [owned, byHand, joined]);
+  const base = useMemo<TokenPressView>(() => ({ count, owned: count > 0, joined }), [count, joined]);
   const [view, set] = useOptimistic(base, (_: TokenPressView, next: TokenPressView) => next);
   return {
     view,
-    hold: (held: boolean) => set({ owned: held, byHand: held, joined: false }),
+    hold: (held: boolean) => set({ count: held ? 1 : 0, owned: held, joined: false }),
     join: (next: boolean) => set({ ...view, joined: next }),
   };
 }
 
 /**
- * The two presses a token carries, in the row and in the tile alike: the hand mark (`I have one`, or the plain
- * `in your collection` an upload wrote) and the Shopping join. `press` is the host's own (`useTokenPress`), so its
- * refusal toast is whatever drew these's to draw. Both presses draw their answer at once and are never disabled.
+ * The two presses a token carries, in the row and in the tile alike: the hand mark and the Shopping join. The
+ * mark reads the player's count (T9): `I have one` at 0, `✓ I have one` at 1 (any source, and its press unmarks),
+ * and at 2 or more a link to the collection's tokens, never an unmark. `press` is the host's own (`useTokenPress`),
+ * so its refusal toast is whatever drew these's to draw. Both presses draw their answer at once and are never disabled.
  */
 export function TokenControls({
   deckId, token, press,
 }: {
   deckId: string; token: DeckToken; press: ReturnType<typeof useTokenPress>["press"];
 }) {
-  const upload = token.state === "owned" && (token.source === "upload" || token.source === "precon");
   const { view, hold, join } = useOptimisticToken(token);
-  const byHand = view.byHand;
+  const marked = view.count === 1;
   // An orphan (no card makes it) is refused by the hand mark both ways, so it offers neither.
   const canOpen = token.makers.length > 0;
   return (
     <>
-    {upload ? (
-      <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{tokensCopy.row.owned}</span>
-    ) : null}
-    {/* An orphan (no card makes it) is refused by the hand mark both ways, so it offers neither. */}
-    {upload || !canOpen ? null : (
+    {view.count >= 2 ? (
+      <Link
+        href={TOKENS_IN_COLLECTION}
+        aria-label={tokensCopy.row.haveManyAria(token.name, view.count)}
+        className={`${CONTROL} inline-flex h-[44px] items-center px-[8px] font-medium text-[color:var(--accent-text)] md:h-[24px]`}
+      >
+        {tokensCopy.row.haveMany(view.count)}
+        <PendingReporter href={TOKENS_IN_COLLECTION} />
+      </Link>
+    ) : !canOpen ? null : (
       <button
         type="button"
         aria-describedby={`token-${token.oracleId}-face`}
-        aria-pressed={byHand}
-        aria-label={byHand ? tokensCopy.row.haveOffAria(token.name) : tokensCopy.row.haveAria(token.name)}
-        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !byHand), token, byHand ? undefined : () => setTokenHeld(deckId, token.oracleId, false), () => hold(!byHand))}
+        aria-pressed={marked}
+        aria-label={marked ? tokensCopy.row.haveOffAria(token.name) : tokensCopy.row.haveAria(token.name)}
+        onClick={() => press(() => setTokenHeld(deckId, token.oracleId, !marked), token, marked ? undefined : () => setTokenHeld(deckId, token.oracleId, false), () => hold(!marked))}
         // 44 on a phone, 24 from md up; regular weight until it is held.
         className={`${CONTROL} h-[44px] bg-transparent px-[8px] md:h-[24px] ${
-          byHand
+          marked
             ? "font-medium text-[color:var(--accent-text)]"
             : "font-normal text-[color:var(--fg-muted)] underline decoration-dashed decoration-[color:var(--border-dashed)] underline-offset-[3px]"
         }`}
       >
-        {byHand ? tokensCopy.row.haveOn : tokensCopy.row.have}
+        {marked ? tokensCopy.row.haveOn : tokensCopy.row.have}
       </button>
     )}
     {view.owned ? null : (

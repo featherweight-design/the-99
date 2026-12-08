@@ -1,7 +1,7 @@
 // probe:tokens-optimistic — a token's Join and `I have one` presses draw their answer BEFORE the server answers
 // (Hugh, 2026-12-05), and a refused press rolls back with the shipped refusal toast.
 //
-// WHAT IT PROVES, per width (1300x900 and 390x844), on a deck whose cards make three fixture tokens, with every
+// WHAT IT PROVES, per width (1300x900 and 390x844), on a deck whose cards make five fixture tokens, with every
 // server-action POST HELD for 2 s (or failed outright):
 //  - JOIN: pressing `Add to Shopping` on a token reads `aria-pressed=true` within one frame of the press, with the
 //    action still unanswered and the button never disabled or busy; released, it stays joined.
@@ -9,8 +9,11 @@
 //  - HOLD: pressing `I have one` reads pressed, the Join control gone, and the Undo receipt up within one frame,
 //    action unanswered; released, it stays held.
 //  - HOLD REFUSED: a failed action rolls the mark back, takes the receipt away and says so.
+//  - UNMARK of an upload-held copy (count 1): the row reads `✓ I have one`, pressing it reads unpressed within one
+//    frame with the action held, and a refused press rolls it back with the toast (T9, any source unmarks).
+//  - MANY: a token held in twos or more draws `✓ I have 3 ›` as a link to `/collection?quick=token`, never an unmark.
 //
-// The fixture is three tokens, their printings and `card_tokens` links to cards one of the account's decks holds,
+// The fixture is five tokens, their printings and `card_tokens` links to cards one of the account's decks holds,
 // plus a `token_reads` marker if the account has none, and any ownership/join rows the presses wrote; all deleted in
 // a `finally`. Needs a server on local-dev or a scratch branch. Refuses staging and production by `neon.branch_id`.
 //
@@ -90,19 +93,30 @@ async function pickDecks() {
 }
 
 async function seed(makers, art, deckA) {
-  const names = ["Probe Goblin", "Probe Soldier", "Probe Treasure"];
-  for (let i = 0; i < 3; i += 1) {
+  const names = ["Probe Goblin", "Probe Soldier", "Probe Treasure", "Probe Clue", "Probe Food"];
+  for (let i = 0; i < names.length; i += 1) {
     const id = randomUUID();
     made.tokens.push(id);
     await sql`insert into tokens (oracle_id, name, type_line, colors, power, toughness, layout) values (${id}, ${names[i]}, ${"Token Creature — Probe"}, ${i === 2 ? [] : ["R"]}, ${"1"}, ${"1"}, ${"token"})`;
     await sql`insert into token_printings (scryfall_id, token_oracle_id, set_code, collector_number, image_uri, image_uri_small, finishes) values (${randomUUID()}, ${id}, ${"tprb"}, ${String(i + 1)}, ${art}, ${art}, ${["nonfoil"]})`;
-    await sql`insert into card_tokens (card_oracle_id, token_oracle_id) values (${makers[i]}, ${id})`;
+    await sql`insert into card_tokens (card_oracle_id, token_oracle_id) values (${makers[i % 3]}, ${id})`;
   }
+  // Clue is held once by an upload and Food three times: the two counts the deck's mark draws apart.
+  await holdByUpload(made.tokens[3], 1);
+  await holdByUpload(made.tokens[4], 3);
   const [read] = await sql`select 1 from token_reads where user_id = ${userId}`;
   if (!read) {
     await sql`insert into token_reads (user_id) values (${userId})`;
     made.reads = true;
   }
+}
+
+/** The account holds `quantity` of a token by an upload, with no hand row (what an unmark leaves is cleared first). */
+async function holdByUpload(id, quantity) {
+  await sql`delete from token_hand_counts where user_id = ${userId} and token_oracle_id = ${id}`;
+  await sql`delete from token_hand_printings where user_id = ${userId} and token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${id})`;
+  await sql`delete from token_ownership where user_id = ${userId} and token_oracle_id = ${id}`;
+  await sql`insert into token_ownership (user_id, token_oracle_id, quantity, source) values (${userId}, ${id}, ${quantity}, ${"upload"})`;
 }
 
 /** A cleanup that fails leaves fixtures behind on a shared database: report it, and keep deleting the rest. */
@@ -118,6 +132,7 @@ async function cleanup() {
   for (const id of made.tokens) {
     await tidy(`joins of ${id}`, () => sql`delete from deck_token_joins where token_oracle_id = ${id}`);
     await tidy(`ownership of ${id}`, () => sql`delete from token_ownership where token_oracle_id = ${id}`);
+    await tidy(`hand printings of ${id}`, () => sql`delete from token_hand_printings where token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${id})`);
     await tidy(`hand counts of ${id}`, () => sql`delete from token_hand_counts where token_oracle_id = ${id}`);
     await tidy(`links of ${id}`, () => sql`delete from card_tokens where token_oracle_id = ${id}`);
     await tidy(`printings of ${id}`, () => sql`delete from token_printings where token_oracle_id = ${id}`);
@@ -248,7 +263,39 @@ async function leg(browser, size, deck) {
         await hb.click();
         await page.waitForTimeout(2500);
       }
+
+      // UNMARK of a copy an upload holds (count 1): any source unmarks.
+      gate = await holdActions(page);
+      const ub = have("Probe Clue");
+      const before = await ub.getAttribute("aria-pressed");
+      await ub.click();
+      await frame(page);
+      const u = { before, pressed: await ub.getAttribute("aria-pressed"), disabled: await ub.isDisabled(), busy: await ub.getAttribute("aria-busy") };
+      report(`${tag} unmark upload-held (${mode}): unpressed within a frame, never disabled or busy`, u.before === "true" && u.pressed === "false" && !u.disabled && u.busy === null, JSON.stringify(u));
+      if (refused) {
+        await gate.fail();
+        await page.waitForTimeout(1500);
+        const back = await ub.getAttribute("aria-pressed");
+        report(`${tag} unmark upload-held (refused): rolled back, with the refusal toast`, back === "true" && (await alerts()) >= 1, `pressed ${back}, alerts ${await alerts()}`);
+      } else {
+        await page.waitForTimeout(2000);
+        await gate.release();
+        await page.waitForTimeout(2500);
+        report(`${tag} unmark upload-held (held 2 s): stays unmarked once answered`, (await ub.getAttribute("aria-pressed")) === "false", `pressed ${await ub.getAttribute("aria-pressed")}`);
+        // Put the upload's copy back for the next pass, and load the page again to read it.
+        await holdByUpload(made.tokens[3], 1);
+        await page.goto(`${BASE}/decks/${deck}`, { waitUntil: "domcontentloaded" });
+        await row(page, "Probe Clue").waitFor({ timeout: 60_000 });
+        // The page is server-drawn first: a press before it hydrates does nothing, so let it settle.
+        await page.waitForLoadState("networkidle");
+      }
     }
+
+    // MANY: two or more held is a link to the collection's tokens, never an unmark.
+    const many = row(page, "Probe Food");
+    const link = many.getByRole("link", { name: /You have 3 Probe Food tokens/ });
+    const m = { text: (await link.textContent())?.trim(), href: await link.getAttribute("href"), unmark: await many.getByRole("button", { name: /Unmark the Probe Food token/ }).count() };
+    report(`${tag} many: a link to the collection's tokens, no unmark`, m.text === "✓ I have 3 ›" && m.href === "/collection?quick=token" && m.unmark === 0, JSON.stringify(m));
   } finally {
     await context.close();
   }

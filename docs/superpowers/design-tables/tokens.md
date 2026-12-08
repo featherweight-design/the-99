@@ -13,7 +13,7 @@ Source: `design/design_handoff_the99_tokens/` (R2, approved by Hugh 2026-10-11).
 | rows | one column, gap 8 | same |
 | failed | header without count; `tokens.group.failed` mono 11 `--fg-locked`, pad 10 0 | same |
 | fold | the header's heading is a button (`aria-expanded`, the app's chevron after it, 44px tall); open by default; one stored preference for every deck (`the99:deck-tokens-fold`), the way the deck's view is; folded, the heading, count and note stay and the rows or tiles go. `Tokens ›` from card details opens a folded group for the visit without writing the preference | same, the button is the heading's own height |
-| Card view | the tokens are tiles (`TokenTile`, 2026-10-14, Hugh): the deck tile's anatomy and grid (two across, tiles stretched to the row's height), with ONE foot line inside the frame behind a hairline: `tokens.row.join`, `tokens.row.joined`, `tokens.row.owned` or `tokens.row.haveOn` (44px tall at 390, 30 from md; the Shopping press is the one control, a toggle between `join` and `joined` that also takes the token off Shopping, and `owned` and `haveOn` are words). The makers and `I have one` are in the token's details (small-polish handoff §5, 2026-10-14); a failed press is a deck toast | the deck's 178px floor grid; same tile |
+| Card view | the tokens are tiles (`TokenTile`, 2026-10-14, Hugh): the deck tile's anatomy and grid (two across, tiles stretched to the row's height), with ONE foot line inside the frame behind a hairline: `tokens.row.join`, `tokens.row.joined`, `tokens.row.haveOn` or, at two or more copies, `tokens.row.haveMany` (a link to `/collection?quick=token`) (44px tall at 390, 30 from md; the Shopping press is the one control, a toggle between `join` and `joined` that also takes the token off Shopping, and `haveOn` is a word). The makers and `I have one` are in the token's details (small-polish handoff §5, 2026-10-14); a failed press is a deck toast | the deck's 178px floor grid; same tile |
 
 ## Component: UnknownBand
 
@@ -37,7 +37,7 @@ Source: `design/design_handoff_the99_tokens/` (R2, approved by Hugh 2026-10-11).
 | type | mono 11 `--fg-muted`, `tokens.row.type(type, pt)`; a double-faced token shows both faces | same |
 | text | mono 10.5 `--fg-muted`, only when name, colors and P/T collide inside the deck | same |
 | makers line | mono 10.5 / 1.5 `--fg-faint`, `tokens.row.from`, wraps | same |
-| fact | `tokens.row.owned`, mono 10.5 `--fg-muted`, on upload-read tokens only; nothing otherwise | same |
+| fact | none: an upload-held token reads like a marked one (`tokens.row.haveOn`, or `haveMany` at two or more) | same |
 | I have one | text button, h 24 (44 phone), pad 0 8, 12 `--fg-muted`, underline `--border-dashed` offset 3. Held: `--accent` 500, no underline, `tokens.row.haveOn`. Desktop: before Add to Shopping; phone: second line, left | same |
 | Add to Shopping | h 32 (44 hit), pad 0 10, radius 6, 12 / 500. Rest: 1px `--border-strong`, `--fg-body`. Joined (`tokens.row.joined`): 1px `--accent`, 14% `--accent` wash, `--fg`. Pending 0.6 and not pressable | h 24 |
 | held | no Add to Shopping; pressing `I have one` on a joined token takes it off EVERY deck's Shopping list (an upload that reads it does the same, and an unmark restores none) | same |

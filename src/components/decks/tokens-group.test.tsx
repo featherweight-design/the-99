@@ -78,30 +78,34 @@ describe("the unknown band", () => {
 });
 
 describe("a row's states", () => {
-  it("upload-owned: the fact and a filled dot, no controls", () => {
-    draw(ok([token({ state: "owned", source: "upload" })]));
-    expect(screen.getByText(tokensCopy.row.owned)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Mark the Food token|Unmark the Food token|Add the Food token/ })).toBeNull();
+  it("upload-owned: one copy reads as a held mark and a filled dot", () => {
+    draw(ok([token({ state: "owned", source: "upload", count: 1 })]));
+    expect(screen.getByRole("button", { name: "Unmark the Food token" }).textContent).toBe(tokensCopy.row.haveOn);
     expect(document.querySelector('[data-token-dot="owned"]')).toBeTruthy();
   });
 
-  it("held by an added precon: drawn as the collection's, like an upload, with no hand mark to press", () => {
-    draw(ok([token({ state: "owned", source: "precon" })]));
-    expect(screen.getByText(tokensCopy.row.owned)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Mark the Food token|Unmark the Food token|Add the Food token/ })).toBeNull();
+  it("held by an added precon: the same mark, whatever holds the copy", () => {
+    draw(ok([token({ state: "owned", source: "precon", count: 1 })]));
+    expect(screen.getByRole("button", { name: "Unmark the Food token" }).textContent).toBe(tokensCopy.row.haveOn);
   });
 
-  it("marked by hand: held control, no fact, no Shopping control", () => {
+  it("two or more held: a link to the collection's tokens, never an unmark", () => {
+    draw(ok([token({ state: "owned", source: "upload", count: 3 })]));
+    const link = screen.getByRole("link", { name: tokensCopy.row.haveManyAria("Food", 3) });
+    expect(link.textContent).toBe(tokensCopy.row.haveMany(3));
+    expect(link.getAttribute("href")).toBe("/collection?quick=token");
+    expect(screen.queryByRole("button", { name: /Unmark the Food token/ })).toBeNull();
+  });
+
+  it("marked by hand: held control, no Shopping control", () => {
     draw(ok([token({ state: "owned", source: "manual" })]));
     expect(screen.getByRole("button", { name: "Unmark the Food token" }).textContent).toBe(tokensCopy.row.haveOn);
-    expect(screen.queryByText(tokensCopy.row.owned)).toBeNull();
     expect(screen.queryByRole("button", { name: /Add the Food token/ })).toBeNull();
   });
 
   it("not owned: a dashed dot, no fact, and both controls", () => {
     draw(ok([token()]));
     expect(document.querySelector('[data-token-dot="not"]')).toBeTruthy();
-    expect(screen.queryByText(tokensCopy.row.owned)).toBeNull();
     expect(screen.getByRole("button", { name: "Mark the Food token as in your collection" }).textContent).toBe(tokensCopy.row.have);
     expect(screen.getByRole("button", { name: "Add the Food token to this deck’s Shopping list" }).textContent).toBe(tokensCopy.row.join);
   });
@@ -638,19 +642,21 @@ describe("the view", () => {
     expect(tile.querySelectorAll("button")).toHaveLength(2); // the art and the Shopping press
   });
 
-  it("says each state in the one line: Add to Shopping, ✓ In Shopping, in your collection, ✓ I have one", () => {
+  it("says each state in the one line: Add to Shopping, ✓ In Shopping, ✓ I have one, ✓ I have 3 ›", () => {
     localStorage.setItem("the99:deck-view", "card");
     draw(ok([
       token({ oracleId: "a", name: "Ally" }),
       token({ oracleId: "b", name: "Food", joined: true }),
-      token({ oracleId: "c", name: "Clue", state: "owned", source: "upload" }),
+      token({ oracleId: "c", name: "Clue", state: "owned", source: "upload", count: 3 }),
       token({ oracleId: "d", name: "Treasure", state: "owned", source: "manual" }),
     ]));
     const feet = [...document.querySelectorAll<HTMLElement>("[data-token-foot]")].map((f) => f.textContent);
-    expect(feet).toEqual([tokensCopy.row.join, tokensCopy.row.joined, tokensCopy.row.owned, tokensCopy.row.haveOn]);
+    expect(feet).toEqual([tokensCopy.row.join, tokensCopy.row.joined, tokensCopy.row.haveMany(3), tokensCopy.row.haveOn]);
     // `✓ In Shopping` is still the Shopping press: the toggle that takes the token off the list (the details box has no Shopping press).
     const joined = document.querySelectorAll<HTMLElement>("[data-token-foot=shopping] button")[1];
     expect(joined.getAttribute("aria-pressed")).toBe("true");
+    // Two or more held: the foot is a link to the collection's tokens, as the row's is.
+    expect(document.querySelector("a[data-token-foot=owned]")?.getAttribute("href")).toBe("/collection?quick=token");
     // An ownership fact is a word, not a control.
     expect(document.querySelectorAll("[data-token-foot=owned] button")).toHaveLength(0);
   });

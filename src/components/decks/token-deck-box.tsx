@@ -1,16 +1,18 @@
 "use client";
 
 // The `In this deck` box a token's details draw when the sheet is opened from a deck (small-polish handoff §5.3), where a
-// card's own box sits under its price line: `I have one` (the hand mark, with today's rules: offered only when a card in the
-// deck makes the token, never when an upload or a precon holds it), the cards that make it (`TokenMakers`, each name opening
+// card's own box sits under its price line: `I have one` (the hand mark: offered only when a card in the deck makes the token; one copy of any
+// source unmarks, two or more is a link to the collection's tokens), the cards that make it (`TokenMakers`, each name opening
 // that card's details stacked over this one) and its printing line. A token no card makes says so. The Shopping press is NOT
 // here: it lives on the tile alone, as a card's does. Absent outside a deck (no provider) and for a token the deck lacks.
 
+import Link from "next/link";
 import { setTokenHeld } from "../../app/decks/token-actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { useDeckTokens } from "./deck-tokens-context";
 import { TokenMakers } from "./token-makers";
-import { printingLine, useTokenPress } from "./token-row";
+import { heldCount, printingLine, useTokenPress } from "./token-row";
 import { useStoreInfo } from "../stores/store-provider";
 
 export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onSelectCard?: (oracleId: string) => void }) {
@@ -21,8 +23,8 @@ export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onS
   const token = ctx.read.tokens.find((t) => t.oracleId === oracleId);
   if (!token) return null;
 
-  const upload = token.state === "owned" && (token.source === "upload" || token.source === "precon");
-  const byHand = token.state === "owned" && token.source === "manual";
+  const count = heldCount(token);
+  const byHand = count === 1;
   const canOpen = token.makers.length > 0;
   return (
     <div
@@ -34,7 +36,16 @@ export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onS
         {tokensCopy.details.boxHeading}
       </div>
       {/* An orphan (no card makes it) is refused by the hand mark both ways, so it offers neither. */}
-      {upload || !canOpen ? null : (
+      {count >= 2 ? (
+        <Link
+          href="/collection?quick=token"
+          aria-label={tokensCopy.row.haveManyAria(token.name, count)}
+          className="mt-[6px] flex min-h-[44px] items-center text-[13px] font-medium text-[color:var(--accent-text)] md:min-h-[30px]"
+        >
+          {tokensCopy.row.haveMany(count)}
+          <PendingReporter href="/collection?quick=token" />
+        </Link>
+      ) : !canOpen ? null : (
         <button
           type="button"
           disabled={pending}
