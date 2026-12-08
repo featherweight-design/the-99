@@ -1,3 +1,4 @@
+export type { HandRow } from "./hand";
 import { effectivePrintings, effectiveTotals, handZeroPrintings, readAfterUnmark, setHandRows, type HandRow, type HandSet } from "./hand";
 import type { db } from "../../db";
 

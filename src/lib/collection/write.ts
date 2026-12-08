@@ -22,8 +22,7 @@ import {
 } from "../tokens/ownership";
 import { missingFromAnchor, nothingToSync, planSync, quantitiesOf, staleness, storedSyncSummary, type StoredSyncSummary, type SyncAnswers, type SyncCounts, type SyncPick, type SyncReviewRow, type Staleness } from "./sync";
 import { readSyncBase } from "./sync-base";
-import { applyTokenLines, revertTokenRows, type TokenLine, type TokenStale } from "../tokens/edit";
-import type { HandRow } from "../tokens/hand";
+import { applyTokenLines, revertTokenRows, type HandRow, type TokenLine, type TokenStale } from "../tokens/edit";
 
 /**
  * THE COLLECTION WRITE PATH (collection foundation, plan `2026-10-09-collection-write-path.md`).

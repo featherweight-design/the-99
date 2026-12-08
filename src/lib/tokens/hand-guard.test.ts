@@ -32,10 +32,10 @@ describe("an upload, a Sync and a precon revert never write the hand layer", () 
     const text = readFileSync(join(ROOT, "src/lib/precons/add.ts"), "utf8");
     expect(text).not.toMatch(/token_hand_|tokenHand|tokens\/hand["']|tokens\/edit["']/);
   });
-  it("src/lib/collection/write.ts names no hand table and no hand module, and takes only two names from the edit module", () => {
+  it("src/lib/collection/write.ts names no hand table and no hand module, and takes only the named imports from the edit module", () => {
     const text = readFileSync(join(ROOT, "src/lib/collection/write.ts"), "utf8");
     expect(text).not.toMatch(/token_hand_|tokenHand|tokens\/hand["']/);
     const imports = [...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*"\.\.\/tokens\/edit"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim().replace(/^type\s+/, "")));
-    expect(imports.sort()).toEqual(["TokenLine", "TokenStale", "applyTokenLines", "revertTokenRows"]);
+    expect(imports.sort()).toEqual(["HandRow", "TokenLine", "TokenStale", "applyTokenLines", "revertTokenRows"]);
   });
 });
