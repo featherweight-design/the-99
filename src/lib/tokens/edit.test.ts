@@ -97,6 +97,12 @@ describe("applyTokenLines", () => {
     expect(sqlOf(r)).toContain("delete from token_hand_printings");
   });
 
+  it("a re-mark keeps the count the sheet names for a printing that carried a hand zero", async () => {
+    const r = runner({ totals: { [T1]: 0 }, zeros: [{ tokenOracleId: T1, tokenPrintingId: P1 }], hand: { [`${T1}|`]: 0, [`${T2}|${P1}`]: 0 } });
+    const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 2, expected: 0, printings: [{ tokenPrintingId: P1, quantity: 2 }] }]);
+    expect(out.rows.filter((x) => x.tokenPrintingId === P1).map((x) => x.after)).toEqual([2]);
+  });
+
   it("a printing the sheet names after an unmark keeps the sheet's count (the last set wins)", async () => {
     const r = runner({ totals: { [T1]: 2 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
     const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 0, expected: 2, printings: [{ tokenPrintingId: P2, quantity: 0 }] }]);

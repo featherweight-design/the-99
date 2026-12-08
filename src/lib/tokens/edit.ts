@@ -48,6 +48,8 @@ export async function applyTokenLines(
     if (stale.length > 0) return { rows: [], stale };
   }
   const sets: HandSet[] = [];
+  // The sheet's own printing counts go after the derived zeros and deletes, so they win a collision.
+  const named: HandSet[] = [];
   const unmarked: string[] = [];
   const raised: string[] = [];
   for (const l of lines) {
@@ -59,7 +61,7 @@ export async function applyTokenLines(
       else if (now === 0) raised.push(l.tokenOracleId);
     }
     for (const p of l.printings ?? []) {
-      sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, quantity: p.quantity });
+      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, quantity: p.quantity });
     }
   }
   if (unmarked.length > 0) {
@@ -73,7 +75,7 @@ export async function applyTokenLines(
       sets.push({ tokenOracleId: z.tokenOracleId, tokenPrintingId: z.tokenPrintingId, quantity: null });
     }
   }
-  return { rows: await setHandRows(runner, userId, dedupe(sets)), stale: [] };
+  return { rows: await setHandRows(runner, userId, dedupe([...sets, ...named])), stale: [] };
 }
 
 /** The last set of a row wins, so a printing the sheet named after an unmark's zero keeps the sheet's count. */
