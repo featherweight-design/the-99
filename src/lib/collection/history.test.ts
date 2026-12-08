@@ -73,7 +73,7 @@ describe("the list's copies figure", () => {
     expect(text).toContain("and u.id = case when h.source ~ '^csv_uploads:");
     expect(text).toContain("then substr(h.source, 13)::uuid end ) as upload_filename");
     expect(text).not.toContain("'csv_uploads:' || u.id");
-    expect(text).toContain("coalesce(h.rows -> 0 ->> 'name',");
+    expect(text).toContain("coalesce( h.rows -> 0 ->> 'name',");
   });
 
   it("resolves a Shopping source to the deck's name now, qualified and scoped to the entry's own user", () => {
