@@ -9,7 +9,7 @@ vi.mock("../../db", () => ({
 }));
 
 import {
-  aggregateTokenRows, planTokenWrite, preconSyncWrites, preconWant, recordUploadTokens, tokenOwnershipState, tokenWritePlan, unmarkTokenOwned, writeUploadTokens, type TokenState,
+  aggregateTokenRows, planTokenWrite, preconSyncWrites, preconWant, recordUploadTokens, tokenOwnershipState, tokenWritePlan, writeUploadTokens, type TokenState,
 } from "./ownership";
 
 const T1 = "11111111-1111-4111-8111-111111111111";
@@ -372,17 +372,5 @@ describe("recordUploadTokens", () => {
     const b = withTables(false);
     await recordUploadTokens(b.tx, "u1", "up1", "replace", []);
     expect([...a.log, ...b.log]).toEqual([]);
-  });
-});
-
-describe("unmarkTokenOwned", () => {
-  it("deletes only a HAND mark: the predicate pins the user, the token and source = manual", async () => {
-    dbStub.wheres.length = 0;
-    expect(await unmarkTokenOwned("u1", T1)).toBe(1);
-    const q = dialect.sqlToQuery(dbStub.wheres[0] as SQL);
-    expect(q.sql).toContain('"token_ownership"."user_id" = $');
-    expect(q.sql).toContain('"token_ownership"."token_oracle_id" = $');
-    expect(q.sql).toContain('"token_ownership"."source" = $');
-    expect(q.params).toEqual(["u1", T1, "manual"]);
   });
 });

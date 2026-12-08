@@ -327,11 +327,11 @@ export const tokenStorePrices = pgTable("token_store_prices", {
  * `collection_items` cannot hold a token (its `oracle_id` is a foreign key to `cards`), so this is the
  * record, and it starts EMPTY: until a player's next upload, nothing here says they own none.
  *
- * Two sources, and they are not interchangeable. An `upload` row is what the last confirmed upload
- * read; the next upload replaces them all (Replace) or adds to them (Add). A `manual` row is the
- * player's own `I have one` (quantity 1) and an upload NEVER removes it, because a CSV may simply leave
- * tokens out; only the player unmarks it. If an upload reads a token the player had marked, the row
- * becomes an upload row and keeps no manual flag.
+ * Two sources, `upload` and `precon`: an `upload` row is what the last confirmed upload read (the next
+ * upload replaces them all under Replace or adds to them under Add); a `precon` row is held by the precon entry
+ * that added it. The player's own marks and counts live in the HAND layer (`token_hand_counts`), which wins over
+ * this table and which no upload ever writes. `manual` stays allowed by the check constraint for rows from before
+ * 0296, which the migration moved to the hand layer; the code no longer writes it.
  */
 export const tokenOwnership = pgTable("token_ownership", {
   userId: text("user_id").notNull(),
@@ -373,6 +373,38 @@ export const tokenPrintingHoldings = pgTable("token_printing_holdings", {
   foreignKey({ name: "token_printing_holdings_printing_fk", columns: [t.tokenPrintingId], foreignColumns: [tokenPrintings.scryfallId] }),
   check("token_printing_holdings_quantity_positive", sql`${t.quantity} > 0`),
   check("token_printing_holdings_source_check", sql`${t.source} in ('upload', 'precon')`),
+]);
+
+/**
+ * The player's HAND layer over token ownership (task 8.12, Hugh 2026-12-08): what the player set by hand, which wins
+ * over whatever the upload and precon layers say and which no upload, Sync or precon revert ever touches.
+ * `token_ownership` stays the upload/precon truth. A token's EFFECTIVE count is this row when it exists, else the
+ * ownership row; zero here is an unmark and means not owned, for a token from any source. Only `src/lib/tokens/hand.ts`
+ * and `ownership.ts` read it.
+ */
+export const tokenHandCounts = pgTable("token_hand_counts", {
+  userId: text("user_id").notNull(),
+  tokenOracleId: uuid("token_oracle_id").notNull().references(() => tokens.oracleId),
+  quantity: integer("quantity").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.tokenOracleId] }),
+  check("token_hand_counts_quantity_nonneg", sql`${t.quantity} >= 0`),
+]);
+
+/**
+ * The hand layer's per-printing counts: a printing with a row here reads this count instead of its upload and
+ * precon sum (zero hides it from the picker). Same ownership rules as `token_hand_counts`.
+ */
+export const tokenHandPrintings = pgTable("token_hand_printings", {
+  userId: text("user_id").notNull(),
+  tokenPrintingId: uuid("token_printing_id").notNull(),
+  quantity: integer("quantity").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.tokenPrintingId] }),
+  foreignKey({ name: "token_hand_printings_printing_fk", columns: [t.tokenPrintingId], foreignColumns: [tokenPrintings.scryfallId] }),
+  check("token_hand_printings_quantity_nonneg", sql`${t.quantity} >= 0`),
 ]);
 
 /**
@@ -608,6 +640,8 @@ export const collectionHistory = pgTable("collection_history", {
   // Each token the add read, and (since token printings TP1) the printings it read them at; an entry
   // from before that carries no `printings`, and its tokens name no printing.
   preconTokens: jsonb("precon_tokens").$type<{ tokenOracleId: string; quantity: number; printings?: { tokenPrintingId: string; quantity: number }[] }[]>(),
+  // A token edit's before and after, HAND-layer values only (null: no hand row); a revert restores them.
+  tokenRows: jsonb("token_rows").$type<{ tokenOracleId: string; tokenPrintingId: string | null; before: number | null; after: number | null }[]>(),
   prunedAt: timestamp("pruned_at"),
   raised: integer("raised").notNull(),
   lowered: integer("lowered").notNull(),

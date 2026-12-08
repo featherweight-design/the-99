@@ -38,7 +38,7 @@ import { sql } from "drizzle-orm";
 import { addPreconForUser } from "../src/lib/precons/add";
 import { preconAddedOn, preconSource } from "../src/lib/precons/added";
 import { applyCollectionChange } from "../src/lib/collection/write";
-import { markTokenOwned } from "../src/lib/tokens/ownership";
+import { markTokenOwned } from "../src/lib/tokens/hand";
 import { purgeAccount } from "../src/lib/account/purge";
 
 const STAGING_BRANCH = "br-polished-pond-a6e63y0b";

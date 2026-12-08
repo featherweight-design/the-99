@@ -9,11 +9,11 @@
  */
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import { collectionHistory, preconCards, precons, preconTokens, printings, tokenOwnership, tokenPrintings, tokens } from "../../db/schema";
+import { collectionHistory, preconCards, precons, preconTokens, printings, tokenPrintings, tokens } from "../../db/schema";
 import { applyCollectionChange, type ChangeResult } from "../collection/write";
 import { placedOf, type AddedPlacement } from "../collection/add-placements";
 import type { PendingItem } from "../collection/pending";
-import { aggregateTokenRows, tokenOwnershipTablesExist, type TokenHolding } from "../tokens/ownership";
+import { aggregateTokenRows, preconTokenNames, type TokenHolding } from "../tokens/ownership";
 import { preconSource } from "./added";
 import type { Reader } from "./list-read";
 
@@ -160,9 +160,7 @@ export async function committedAnswer(userId: string, fileName: string, actionId
   if (entry.kind !== "add" || entry.source !== preconSource(fileName)) return { ok: false, reason: "failed" };
   const rows = entry.rows ?? [];
   const added = rows.map((r) => ({ r, n: (r.after?.quantity ?? 0) - (r.before?.quantity ?? 0) })).filter((x) => x.n > 0);
-  const held = !(await tokenOwnershipTablesExist()) ? [] : await db.select({ name: tokens.name }).from(tokenOwnership)
-    .innerJoin(tokens, eq(tokens.oracleId, tokenOwnership.tokenOracleId))
-    .where(and(eq(tokenOwnership.userId, userId), eq(tokenOwnership.entryId, actionId)));
+  const held = await preconTokenNames(userId, actionId);
   return {
     ok: true,
     entryId: actionId,
@@ -170,6 +168,6 @@ export async function committedAnswer(userId: string, fileName: string, actionId
     copies: added.reduce((n, x) => n + x.n, 0),
     foil: added.filter((x) => x.r.finish === "foil").reduce((n, x) => n + x.n, 0),
     placed: [],
-    tokens: { marked: held.length, names: held.map((h) => h.name) },
+    tokens: { marked: held.length, names: held },
   };
 }

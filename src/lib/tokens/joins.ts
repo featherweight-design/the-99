@@ -1,8 +1,9 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { cardTokens, deckTokenJoins, tokenOwnership } from "../../db/schema";
+import { cardTokens, deckTokenJoins } from "../../db/schema";
 import { deckMakerIds } from "./read";
-import { markTokenOwned, syncPreconTokens, unmarkTokenOwned } from "./ownership";
+import { markTokenOwned, unmarkTokenOwned } from "./hand";
+import { tokenIsHeld, syncPreconTokens } from "./ownership";
 
 export type TokenWrite = "done" | "notThisDeck";
 
@@ -24,10 +25,7 @@ export async function joinToken(userId: string, deckId: string, tokenOracleId: s
   // or racing Add cannot slip a join in beside them.
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
-    const [held] = await tx.select({ id: tokenOwnership.tokenOracleId }).from(tokenOwnership)
-      .where(and(eq(tokenOwnership.userId, userId), eq(tokenOwnership.tokenOracleId, tokenOracleId)))
-      .limit(1);
-    if (held) return;
+    if (await tokenIsHeld(tx, userId, tokenOracleId)) return;
     await tx.insert(deckTokenJoins).values({ deckId, tokenOracleId, userId }).onConflictDoNothing();
   });
   return "done";

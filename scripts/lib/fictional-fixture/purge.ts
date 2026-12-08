@@ -78,6 +78,8 @@ export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   spare_requests: ["asker_user_id", "holder_user_id"],
   stripe_customers: ["user_id"],
   subscriptions: ["user_id"],
+  token_hand_counts: ["user_id"],
+  token_hand_printings: ["user_id"],
   token_ownership: ["user_id"],
   token_printing_holdings: ["user_id"],
   token_reads: ["user_id"],
