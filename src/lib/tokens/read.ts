@@ -38,7 +38,7 @@ export type DeckToken = {
   /** What holds it, when held: an upload row, the player's own mark, or an added precon. Null when not held. */
   source: TokenSource | null;
   /**
-   * The player's effective total of the token, summed across sources: 0 not held, 1 one copy, 2+ many. The deck's hand
+   * The player's effective total of the token (a hand count when there is one, else the upload's): 0 not held, 1 one copy, 2+ many. The deck's hand
    * mark reads it (T9): one copy is a mark that unmarks, many is a link to the collection's tokens. Absent reads as
    * 1 when `state` is owned, else 0.
    */

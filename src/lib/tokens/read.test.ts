@@ -41,6 +41,13 @@ describe("assembleDeckTokens", () => {
     expect(assembleDeckTokens(base({ tokens: [] })).status).toBe("absent");
   });
 
+  it("carries the held count: the loader's total when held, one when held with no count, 0 when not held", () => {
+    const counted = ok(assembleDeckTokens(base({ held: new Map([[A, "upload"]]), counts: new Map([[A, 3]]) }))).tokens[0];
+    expect(counted.count).toBe(3);
+    expect(ok(assembleDeckTokens(base({ held: new Map([[A, "upload"]]) }))).tokens[0].count).toBe(1);
+    expect(ok(assembleDeckTokens(base({}))).tokens[0].count).toBe(0);
+  });
+
   it("never draws a held token as joined, whatever the join row says", () => {
     const held = ok(assembleDeckTokens(base({ held: new Map([[A, "manual"]]), joined: new Set([A]) }))).tokens[0];
     expect(held).toMatchObject({ state: "owned", source: "manual", joined: false });

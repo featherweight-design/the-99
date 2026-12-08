@@ -59,7 +59,8 @@ export async function markOwnedOnDeck(userId: string, deckId: string, tokenOracl
 }
 
 /**
- * Unmarks a HAND mark; an upload row is left standing. Held to the same rule as every other write
+ * Unmarks the token whatever holds it: the hand total goes to 0 and stays there (an upload's row is not deleted, the
+ * hand zero outranks it, and survives a re-upload). Held to the same rule as every other write
  * here: the token must be one this deck makes, because the unmark itself is account-wide.
  */
 export async function unmarkOwned(userId: string, deckId: string, tokenOracleId: string): Promise<TokenWrite> {

@@ -1,8 +1,8 @@
 "use client";
 
 // The `In this deck` box a token's details draw when the sheet is opened from a deck (small-polish handoff §5.3), where a
-// card's own box sits under its price line: `I have one` (the hand mark, with today's rules: offered only when a card in the
-// deck makes the token, never when an upload or a precon holds it), the cards that make it (`TokenMakers`, each name opening
+// card's own box sits under its price line: `I have one` (the hand mark: offered only when a card in the deck makes the token; one copy of any
+// source unmarks, two or more is a link to the collection's tokens), the cards that make it (`TokenMakers`, each name opening
 // that card's details stacked over this one) and its printing line. A token no card makes says so. The Shopping press is NOT
 // here: it lives on the tile alone, as a card's does. Absent outside a deck (no provider) and for a token the deck lacks.
 

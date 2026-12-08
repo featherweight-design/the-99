@@ -1,7 +1,7 @@
 // probe:tokens-optimistic — a token's Join and `I have one` presses draw their answer BEFORE the server answers
 // (Hugh, 2026-12-05), and a refused press rolls back with the shipped refusal toast.
 //
-// WHAT IT PROVES, per width (1300x900 and 390x844), on a deck whose cards make three fixture tokens, with every
+// WHAT IT PROVES, per width (1300x900 and 390x844), on a deck whose cards make five fixture tokens, with every
 // server-action POST HELD for 2 s (or failed outright):
 //  - JOIN: pressing `Add to Shopping` on a token reads `aria-pressed=true` within one frame of the press, with the
 //    action still unanswered and the button never disabled or busy; released, it stays joined.
@@ -13,7 +13,7 @@
 //    frame with the action held, and a refused press rolls it back with the toast (T9, any source unmarks).
 //  - MANY: a token held in twos or more draws `✓ I have 3 ›` as a link to `/collection?quick=token`, never an unmark.
 //
-// The fixture is three tokens, their printings and `card_tokens` links to cards one of the account's decks holds,
+// The fixture is five tokens, their printings and `card_tokens` links to cards one of the account's decks holds,
 // plus a `token_reads` marker if the account has none, and any ownership/join rows the presses wrote; all deleted in
 // a `finally`. Needs a server on local-dev or a scratch branch. Refuses staging and production by `neon.branch_id`.
 //
