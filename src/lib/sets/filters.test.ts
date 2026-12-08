@@ -415,3 +415,28 @@ describe("parseFilters — a query that folds to nothing", () => {
     expect(parseFilters(new URLSearchParams("q=j%C3%B6tun")).query).toBe("jötun");
   });
 });
+
+describe("Colorless in the set grid filters", () => {
+  it("round-trips c=C and never writes m=exact beside it", () => {
+    const f = parseFilters(new URLSearchParams("c=C&m=exact"));
+    expect(f.colors).toEqual(["C"]);
+    expect(f.match).toBe("contains");
+    const out = serialiseFilters({ ...EMPTY_FILTERS, colors: ["C"], match: "exactly" });
+    expect(out.get("c")).toBe("C");
+    expect(out.get("m")).toBeNull();
+  });
+
+  it("drops C when colours ride with it (R2)", () => {
+    expect(parseFilters(new URLSearchParams("c=C,W")).colors).toEqual(["W"]);
+  });
+
+  it("keeps only empty-identity cells under C with Exactly in client state too", () => {
+    const cells = [cell({ colorIdentity: [] }), cell({ collectorNumber: "2", colorIdentity: ["W"] })];
+    expect(applyFilters(cells, { ...EMPTY_FILTERS, colors: ["C"], match: "exactly" }).map((c) => c.collectorNumber)).toEqual(["1"]);
+  });
+
+  it("keeps only empty-identity cells under C", () => {
+    const cells = [cell({ colorIdentity: [] }), cell({ collectorNumber: "2", colorIdentity: ["W"] })];
+    expect(applyFilters(cells, { ...EMPTY_FILTERS, colors: ["C"] }).map((c) => c.collectorNumber)).toEqual(["1"]);
+  });
+});

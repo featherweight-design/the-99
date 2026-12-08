@@ -8,6 +8,7 @@
 import { frontFace } from "../cards/facet";
 import { AVAILABLE_TYPES, matchesSearch } from "../collection/browse";
 import { COLOR_NAMES, WUBRG } from "../collection/color-filter";
+import { isColorless, readPips } from "../colour-pips";
 import { matchesColors, type JoinMode } from "../commanders/filter";
 import type { FriendSpareLine } from "./spares";
 
@@ -134,7 +135,8 @@ export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort): 
 /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */
 export function parseSpareParams(params: URLSearchParams): { filters: SpareFilters; sort: SpareSort } {
   const rawColors = (params.get("colors") ?? "").toUpperCase();
-  const colors = /^[WUBRG]*$/.test(rawColors) ? WUBRG.filter((c) => rawColors.includes(c)) : [];
+  // Colours beside C win (R2); a letter that is none of WUBRGC voids the whole param, as before.
+  const colors = /^[WUBRGC]*$/.test(rawColors) ? readPips(rawColors.split("")) : [];
   const types = (params.get("types") ?? "")
     .split(",")
     .map((raw) => AVAILABLE_TYPES.find((t) => t.toLowerCase() === raw.trim().toLowerCase()))
@@ -145,7 +147,7 @@ export function parseSpareParams(params: URLSearchParams): { filters: SpareFilte
     filters: {
       search: params.get("q") ?? "",
       colors: [...colors],
-      match: params.get("match") === "exactly" ? "exactly" : "contains",
+      match: params.get("match") === "exactly" && !isColorless(colors) ? "exactly" : "contains",
       types: [...types],
       wanted,
     },
@@ -158,7 +160,8 @@ export function writeSpareParams(url: URL, f: SpareFilters, sort: SpareSort): vo
   const set = (key: string, value: string) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
   set("q", f.search);
   set("colors", f.colors.join(""));
-  set("match", f.colors.length > 0 && f.match === "exactly" ? "exactly" : "");
+  // Under Colorless, Any and Exactly read the same, so the URL never carries Exactly beside it.
+  set("match", f.colors.length > 0 && !isColorless(f.colors) && f.match === "exactly" ? "exactly" : "");
   set("types", f.types.join(","));
   set("wanted", f.wanted.join(","));
   set("sort", sort === "wanted" ? "" : sort);

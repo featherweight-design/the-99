@@ -80,3 +80,23 @@ describe("address round trip", () => {
     expect(activeSpareDimensions({ ...NO_SPARE_FILTERS, search: "x", colors: ["W"], types: ["Land"] })).toBe(2);
   });
 });
+
+describe("Colorless in the Spares filter", () => {
+  it("round-trips colors=C, with no match=exactly beside it", () => {
+    const { filters, sort } = parseSpareParams(new URLSearchParams("colors=C&match=exactly"));
+    expect(filters.colors).toEqual(["C"]);
+    expect(filters.match).toBe("contains");
+    const url = new URL("https://x.test/spares");
+    writeSpareParams(url, { ...NO_SPARE_FILTERS, colors: ["C"], match: "exactly" }, sort);
+    expect(url.searchParams.get("colors")).toBe("C");
+    expect(url.searchParams.get("match")).toBeNull();
+  });
+
+  it("keeps colours in a WC mix and drops C (R2)", () => {
+    expect(parseSpareParams(new URLSearchParams("colors=WC")).filters.colors).toEqual(["W"]);
+  });
+
+  it("keeps only empty-identity lines under C", () => {
+    expect(names(filterSpares(LINES, { ...NO_SPARE_FILTERS, colors: ["C"] }))).toEqual(["Sol Ring", "Plains"]);
+  });
+});

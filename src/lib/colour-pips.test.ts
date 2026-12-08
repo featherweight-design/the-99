@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { identityMatches, isColorless, togglePip } from "./colour-pips";
+import { identityMatches, readPips, isColorless, togglePip } from "./colour-pips";
 
 describe("togglePip", () => {
   it("adds a colour in WUBRG order whatever the press order", () => {
@@ -41,6 +41,11 @@ describe("identityMatches", () => {
     }
   });
 
+  it("a repeated C is still only Colorless", () => {
+    expect(identityMatches(["W"], ["C", "C"], false)).toBe(false);
+    expect(identityMatches([], ["C", "C"], true)).toBe(true);
+  });
+
   it("a coloured identity never matches Colorless", () => {
     expect(identityMatches(["W"], ["C"], false)).toBe(false);
   });
@@ -54,5 +59,16 @@ describe("identityMatches", () => {
     expect(isColorless(["c"])).toBe(true);
     expect(isColorless(["C", "W"])).toBe(false);
     expect(isColorless([])).toBe(false);
+  });
+});
+
+describe("readPips", () => {
+  it("orders hues WUBRG, upper-cases, ignores unknowns", () => {
+    expect(readPips(["g", "w", "Z"])).toEqual(["W", "G"]);
+  });
+  it("C alone is Colorless; beside colours it is dropped (R2)", () => {
+    expect(readPips(["c"])).toEqual(["C"]);
+    expect(readPips(["C", "U"])).toEqual(["U"]);
+    expect(readPips([""])).toEqual([]);
   });
 });

@@ -35,14 +35,25 @@ export function togglePip(current: readonly string[], code: string): string[] {
 }
 
 /**
+ * What a URL's colour list means once read: the hues in WUBRG order, or ["C"] when Colorless is the only
+ * pick. Colours beside C win and C is dropped (R2), on every route. Upper-case in, upper-case out.
+ */
+export function readPips(given: readonly string[]): string[] {
+  const up = new Set(given.map((c) => c.toUpperCase()));
+  const hues = HUE_ORDER.filter((c) => up.has(c));
+  return hues.length > 0 ? [...hues] : up.has(COLORLESS) ? [COLORLESS] : [];
+}
+
+/**
  * The rule every surface's colour match reads. Colorless is the empty identity under either mode.
  * Colours: every lit colour is carried (Any), and nothing else under Exactly.
  */
 export function identityMatches(identity: readonly string[], selected: readonly string[], exactly: boolean): boolean {
   if (selected.length === 0) return true;
-  if (isColorless(selected)) return identity.length === 0;
   // Stand-alone (R1): a stray C beside colours is dropped, as the URL parser drops it (R2).
   const picks = selected.filter((c) => c.toUpperCase() !== COLORLESS);
+  // Nothing but C (however many): Colorless is the empty identity under either mode.
+  if (picks.length === 0) return identity.length === 0;
   const has = new Set(identity.map((c) => c.toUpperCase()));
   if (exactly && has.size !== picks.length) return false;
   return picks.every((c) => has.has(c.toUpperCase()));

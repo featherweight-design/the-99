@@ -46,4 +46,8 @@ describe("filterSlots", () => {
   it("drops a named deck under a color filter", () => {
     expect(filterSlots(slots, kept, { q: "", colours: ["U"] }, false).map((s) => s.kind)).toEqual(["list"]);
   });
+  // Colorless: a named deck has no colors yet, so it is not known to be colorless (R3). Pinned as unchanged.
+  it("drops a named deck under Colorless too", () => {
+    expect(filterSlots(slots, kept, { q: "", colours: ["C"] }, false).map((s) => s.kind)).toEqual(["list"]);
+  });
 });
