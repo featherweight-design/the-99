@@ -282,6 +282,19 @@ describe("CartView by store (store choice)", () => {
     expect(screen.getByRole("link", { name: new RegExp(storeCopy.openPaste(STORE_INFO.tcgplayer)) })).toBeTruthy();
   });
 
+  it("a refused Copy the list raises the cart's toast, an alert naming the failure (error placement W4)", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    Object.defineProperty(document, "execCommand", { value: () => false, configurable: true });
+    render(
+      <StoreProvider store="tcgplayer">
+        <CartView cart={cart()} provenance={provenance} />
+      </StoreProvider>,
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: storeCopy.copyAria(4) })));
+    expect(screen.getByRole("alert")).toHaveTextContent(storeCopy.copyFailed);
+  });
+
   it("under Mana Pool keeps its link and draws no paste row", () => {
     const { container } = render(
       <StoreProvider store="manapool">

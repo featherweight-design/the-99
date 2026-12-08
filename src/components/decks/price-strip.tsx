@@ -12,7 +12,7 @@
 // could drift from the phone's. It now reuses the phone's column exactly.
 
 import { StandInLimit } from "./stand-in-limit";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { CopyLines } from "../copy-lines";
 import { priceCopy } from "../../lib/copy/price";
@@ -29,6 +29,7 @@ import { ExternalLink } from "../ui/external-link";
 import { storeCopy } from "../../lib/copy/store";
 import { StoreDoor } from "../stores/store-door";
 import { StorePasteRow } from "../stores/store-paste-row";
+import { DeckRefusalToast } from "./token-refusal-toast";
 import { useStoreInfo } from "../stores/store-provider";
 
 /**
@@ -106,6 +107,8 @@ export function PriceStrip({
   const store = useStoreInfo();
   const tools = useSwapTools();
   const headingId = useId();
+  // A refused Copy the list raises the deck toast (error placement W4): nothing is left on screen to hold the line.
+  const [copyRefused, setCopyRefused] = useState(0);
   const dated = stripDate(summary, provenance, tokens, tokenProvenance, tokenOwnProvenance);
   if (!dated) return null;
 
@@ -235,7 +238,7 @@ export function PriceStrip({
           <p data-no-cart="" className="m-0 text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>
             {storeCopy.noCart(store)}
           </p>
-          <StorePasteRow store={store} lines={shoppingCards} />
+          <StorePasteRow store={store} lines={shoppingCards} onFailed={() => setCopyRefused((n) => n + 1)} />
         </DeckBoxFoot>
       ) : null}
       {buyHref ? (
@@ -251,6 +254,7 @@ export function PriceStrip({
           ) : null}
         </DeckBoxFoot>
       ) : null}
+      {copyRefused > 0 ? <DeckRefusalToast key={copyRefused} kind="copy-refused" title={storeCopy.copyFailed} onDone={() => setCopyRefused(0)} /> : null}
     </DeckBox>
   );
 }
