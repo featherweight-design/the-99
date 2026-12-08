@@ -1,0 +1,366 @@
+{
+"col-d-dead": [
+1300,
+162
+],
+"col-d-on": [
+1300,
+162
+],
+"col-d-rest": [
+1300,
+162
+],
+"col-d-swap": [
+1300,
+162
+],
+"col-p-chip": [
+390,
+300
+],
+"col-p-dead": [
+390,
+733
+],
+"col-p-on": [
+390,
+733
+],
+"col-p-rest": [
+390,
+733
+],
+"col-p-swap": [
+390,
+733
+],
+"decks-d-on": [
+1300,
+162
+],
+"decks-d-rest": [
+1300,
+162
+],
+"decks-d-swap": [
+1300,
+162
+],
+"decks-p-chip": [
+390,
+300
+],
+"decks-p-on": [
+390,
+624
+],
+"decks-p-rest": [
+390,
+624
+],
+"decks-p-swap": [
+390,
+624
+],
+"intake-d-on": [
+1300,
+192
+],
+"intake-d-rest": [
+1300,
+192
+],
+"intake-d-swap": [
+1300,
+192
+],
+"intake-p-on": [
+390,
+214
+],
+"intake-p-rest": [
+390,
+214
+],
+"intake-p-swap": [
+390,
+214
+],
+"pick-d-on": [
+1300,
+162
+],
+"pick-d-rest": [
+1300,
+162
+],
+"pick-d-swap": [
+1300,
+162
+],
+"pick-p-on": [
+390,
+204
+],
+"pick-p-rest": [
+390,
+204
+],
+"pick-p-swap": [
+390,
+204
+],
+"precons-d-on": [
+1300,
+162
+],
+"precons-d-rest": [
+1300,
+162
+],
+"precons-d-swap": [
+1300,
+162
+],
+"precons-p-on": [
+390,
+204
+],
+"precons-p-rest": [
+390,
+204
+],
+"precons-p-swap": [
+390,
+204
+],
+"rack-d-on": [
+1300,
+162
+],
+"rack-d-rest": [
+1300,
+162
+],
+"rack-d-swap": [
+1300,
+162
+],
+"rack-p-chip": [
+390,
+300
+],
+"rack-p-on": [
+390,
+632
+],
+"rack-p-rest": [
+390,
+604
+],
+"rack-p-swap": [
+390,
+632
+],
+"sets-d-dead": [
+1300,
+162
+],
+"sets-d-on": [
+1300,
+162
+],
+"sets-d-rest": [
+1300,
+162
+],
+"sets-d-swap": [
+1300,
+162
+],
+"sets-p-chip": [
+390,
+300
+],
+"sets-p-dead": [
+390,
+473
+],
+"sets-p-on": [
+390,
+473
+],
+"sets-p-rest": [
+390,
+473
+],
+"sets-p-swap": [
+390,
+473
+],
+"spares-d-dead": [
+1300,
+162
+],
+"spares-d-on": [
+1300,
+162
+],
+"spares-d-rest": [
+1300,
+162
+],
+"spares-d-swap": [
+1300,
+162
+],
+"spares-p-chip": [
+390,
+300
+],
+"spares-p-dead": [
+390,
+630
+],
+"spares-p-on": [
+390,
+630
+],
+"spares-p-rest": [
+390,
+630
+],
+"spares-p-swap": [
+390,
+630
+],
+"zoom-rest": [
+320,
+58
+],
+"zoomgrey-rest": [
+320,
+58
+],
+"zoom-on": [
+320,
+58
+],
+"zoomgrey-on": [
+320,
+58
+],
+"zoom-swap": [
+320,
+58
+],
+"zoomgrey-swap": [
+320,
+58
+],
+"zoom-dead": [
+320,
+58
+],
+"zoomgrey-dead": [
+320,
+58
+],
+"th-amonkhet-p-base": [
+360,
+68
+],
+"th-amonkhet-d-base": [
+370,
+50
+],
+"th-amonkhet-p-prop": [
+360,
+68
+],
+"th-amonkhet-d-prop": [
+370,
+50
+],
+"th-kamigawa-p-base": [
+360,
+68
+],
+"th-kamigawa-d-base": [
+370,
+50
+],
+"th-kamigawa-p-prop": [
+360,
+68
+],
+"th-kamigawa-d-prop": [
+370,
+50
+],
+"th-ixalan-p-base": [
+360,
+68
+],
+"th-ixalan-d-base": [
+370,
+50
+],
+"th-ixalan-p-prop": [
+360,
+68
+],
+"th-ixalan-d-prop": [
+370,
+50
+],
+"th-phyrexia-p-base": [
+360,
+68
+],
+"th-phyrexia-d-base": [
+370,
+50
+],
+"th-phyrexia-p-prop": [
+360,
+68
+],
+"th-phyrexia-d-prop": [
+370,
+50
+],
+"th-eldraine-p-base": [
+360,
+68
+],
+"th-eldraine-d-base": [
+370,
+50
+],
+"th-eldraine-p-prop": [
+360,
+68
+],
+"th-eldraine-d-prop": [
+370,
+50
+],
+"th-kaldheim-p-base": [
+360,
+68
+],
+"th-kaldheim-d-base": [
+370,
+50
+],
+"th-kaldheim-p-prop": [
+360,
+68
+],
+"th-kaldheim-d-prop": [
+370,
+50
+]
+}

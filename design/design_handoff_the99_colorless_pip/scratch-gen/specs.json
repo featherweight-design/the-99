@@ -1,0 +1,907 @@
+[
+ {
+  "id": "col-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "col",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "col-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "colors": []
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "col-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "col",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "col-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "col-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "col",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "col-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")",
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "col-d-dead",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "col",
+   "colors": [],
+   "dead": true
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "col-p-dead",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "colors": [],
+   "dead": true
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "col-p-chip",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "col",
+   "colors": [
+    "C"
+   ]
+  },
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 300
+  }
+ },
+ {
+  "id": "rack-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "rack",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "rack-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "rack",
+   "colors": []
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "rack-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "rack",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "rack-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "rack",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "rack-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "rack",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "rack-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "rack",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")",
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "rack-p-chip",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "rack",
+   "colors": [
+    "C"
+   ]
+  },
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 300
+  }
+ },
+ {
+  "id": "decks-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "decks",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "decks-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "decks",
+   "colors": []
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "decks-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "decks",
+   "colors": [
+    "C"
+   ],
+   "query": "colour=C"
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "decks-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "decks",
+   "colors": [
+    "C"
+   ],
+   "query": "colour=C"
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "decks-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "decks",
+   "colors": [
+    "C"
+   ],
+   "query": "colour=C"
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "decks-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "decks",
+   "colors": [
+    "C"
+   ],
+   "query": "colour=C"
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")",
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "decks-p-chip",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "decks",
+   "colors": [
+    "C"
+   ],
+   "query": "colour=C"
+  },
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 300
+  }
+ },
+ {
+  "id": "precons-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "precons",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "precons-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "precons",
+   "colors": []
+  },
+  "around": [
+   70,
+   90
+  ]
+ },
+ {
+  "id": "precons-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "precons",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "precons-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "precons",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   70,
+   90
+  ]
+ },
+ {
+  "id": "precons-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "precons",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "precons-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "precons",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   70,
+   90
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "pick-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "pick",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "pick-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "pick",
+   "colors": []
+  },
+  "around": [
+   70,
+   90
+  ]
+ },
+ {
+  "id": "pick-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "pick",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "pick-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "pick",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   70,
+   90
+  ]
+ },
+ {
+  "id": "pick-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "pick",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "pick-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "pick",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   70,
+   90
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "sets-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "sets",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "sets-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "sets",
+   "colors": []
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "sets-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "sets",
+   "colors": [
+    "C"
+   ],
+   "query": "c=C"
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "sets-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "sets",
+   "colors": [
+    "C"
+   ],
+   "query": "c=C"
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "sets-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "sets",
+   "colors": [
+    "C"
+   ],
+   "query": "c=C"
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "sets-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "sets",
+   "colors": [
+    "C"
+   ],
+   "query": "c=C"
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")",
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "sets-d-dead",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "sets",
+   "colors": [],
+   "dead": true
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "sets-p-dead",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "sets",
+   "colors": [],
+   "dead": true
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "sets-p-chip",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "sets",
+   "colors": [
+    "C"
+   ],
+   "query": "c=C"
+  },
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 300
+  }
+ },
+ {
+  "id": "spares-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "spares",
+   "colors": []
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "spares-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "spares",
+   "colors": []
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "spares-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "spares",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "spares-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "spares",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "spares-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "spares",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   40,
+   100
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "spares-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "spares",
+   "colors": [
+    "C"
+   ]
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")",
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "spares-d-dead",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "spares",
+   "colors": [],
+   "dead": true
+  },
+  "around": [
+   40,
+   100
+  ]
+ },
+ {
+  "id": "spares-p-dead",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "spares",
+   "colors": [],
+   "dead": true
+  },
+  "dialog": true,
+  "click": [
+   "button:text-matches(\"^Filter\")"
+  ]
+ },
+ {
+  "id": "spares-p-chip",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "spares",
+   "colors": [
+    "C"
+   ]
+  },
+  "clip": {
+   "x": 0,
+   "y": 0,
+   "width": 390,
+   "height": 300
+  }
+ },
+ {
+  "id": "intake-d-rest",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "intake",
+   "colors": []
+  },
+  "around": [
+   60,
+   110
+  ]
+ },
+ {
+  "id": "intake-p-rest",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "intake",
+   "colors": []
+  },
+  "around": [
+   60,
+   110
+  ]
+ },
+ {
+  "id": "intake-d-on",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "intake",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   60,
+   110
+  ]
+ },
+ {
+  "id": "intake-p-on",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "intake",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   60,
+   110
+  ]
+ },
+ {
+  "id": "intake-d-swap",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "board": "intake",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   60,
+   110
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ },
+ {
+  "id": "intake-p-swap",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "board": "intake",
+   "colors": [
+    "C"
+   ]
+  },
+  "around": [
+   60,
+   110
+  ],
+  "click": [
+   "[role=switch][aria-label=\"White\"]:visible"
+  ]
+ }
+]
