@@ -1,5 +1,5 @@
 // The precon colour row draws what the Filters sheets draw below 768px: 44px pips at 10px gaps (40 at 8 under 390), never
-// wrapping, with the sort trigger staying on the row's line; 768 and up keeps the wide 22px pips. Signs in as the audit user,
+// wrapping, with the sort trigger staying on the row's line; 768 and up keeps the wide 22px pips at 10px gaps. Signs in as the audit user,
 // opens the list (/decks/precons) and the pick view (/decks/precons?pick=own) at 360, 390, 768 and 1300, and measures the pips,
 // the gaps, the sort trigger and horizontal overflow. On main the phone row draws 22px pips in 44px slots, so the size checks
 // miss and this exits 1. `PROBE_BASE=http://localhost:3231 node scripts/probe-precons-pip-row.mjs` (read-only; webpack dev:
@@ -72,7 +72,7 @@ function check(route, width, m) {
   // Only the list's row shares its line with the sort trigger, so only it takes the narrow step; the pick view's pips have their own line.
   const narrow = route.name === "list" && width < 390;
   const size = !phone ? 22 : narrow ? 40 : 44;
-  const gap = !phone ? 6 : narrow ? 8 : 10;
+  const gap = !phone ? 10 : narrow ? 8 : 10;
   const round = (n) => Math.round(n * 10) / 10;
   add(`pips are ${size}px`, m.pips.length > 0 && m.pips.every((p) => Math.abs(p.w - size) < 0.6 && Math.abs(p.h - size) < 0.6), m.pips.map((p) => `${round(p.w)}x${round(p.h)}`).join(" "));
   const gaps = m.pips.slice(1).map((p, i) => round(p.left - m.pips[i].right));
@@ -92,6 +92,38 @@ function check(route, width, m) {
   return out;
 }
 
+// Presses the first pip (a client filter plus the address bar, nothing written), reads what lit looks like, and presses it off.
+async function pressFirstPip(page) {
+  const pip = page.locator("main [role=group] button[role=switch]").first();
+  if ((await pip.getAttribute("aria-checked")) !== "false") throw new Error("first pip is not unlit before the press; the probe needs a clean URL");
+  await pip.click();
+  const lit = await pip.evaluate((b) => {
+    const ring = getComputedStyle(b, "::before");
+    const tick = b.querySelector("span[aria-hidden]");
+    const pipBox = b.getBoundingClientRect();
+    const tickBox = tick?.getBoundingClientRect();
+    return {
+      checked: b.getAttribute("aria-checked"),
+      ringWidth: ring.borderTopWidth,
+      ringInset: ring.top,
+      tick: tick?.textContent ?? null,
+      tickRightOfCentre: tickBox ? tickBox.left + tickBox.width / 2 > pipBox.left + pipBox.width / 2 : false,
+      tickBelowCentre: tickBox ? tickBox.top + tickBox.height / 2 > pipBox.top + pipBox.height / 2 : false,
+    };
+  });
+  await pip.click();
+  return lit;
+}
+
+function checkLit(route, width, lit) {
+  const out = [];
+  const add = (label, ok, detail) => out.push({ label: `${route.name} ${width}: ${label}`, ok, detail });
+  add("a lit pip is checked", lit.checked === "true", lit.checked);
+  add("lit ring is 2px, held 4px outside the pip box", lit.ringWidth === "2px" && lit.ringInset === "-4px", `${lit.ringWidth} at ${lit.ringInset}`);
+  add("lit pip carries the tick at four-thirty", lit.tick === "✓" && lit.tickRightOfCentre && lit.tickBelowCentre, JSON.stringify(lit));
+  return out;
+}
+
 await clerkSetup();
 const browser = await chromium.launch();
 let failed = 0;
@@ -105,7 +137,8 @@ try {
       // The width hook corrects after hydration; let it settle before measuring.
       await page.waitForTimeout(1500);
       if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/${route.name}-${width}.png` });
-      for (const r of check(route, width, await page.evaluate(read))) {
+      const lit = await pressFirstPip(page);
+      for (const r of [...check(route, width, await page.evaluate(read)), ...checkLit(route, width, lit)]) {
         if (!r.ok) failed++;
         console.log(`${r.ok ? "ok  " : "FAIL"} ${r.label} (${r.detail})`);
       }

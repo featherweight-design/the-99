@@ -46,10 +46,29 @@ describe("ColourPips", () => {
     }
   });
 
-  it("lights with a 2px accent ring and nothing else", () => {
+  it("lights with a 2px accent ring held 2px off the pip, plus a tick, and no opacity", () => {
     render(<ColourPips value={["g"]} onToggle={() => {}} form="wide" />);
-    expect(screen.getByRole("switch", { name: "Green" }).className)
-      .toContain("shadow-[0_0_0_2px_var(--accent)]");
+    const green = screen.getByRole("switch", { name: "Green" });
+    expect(green.className).toContain("before:-inset-[4px]");
+    expect(green.className).toContain("before:border-2");
+    expect(green.className).not.toContain("shadow-[0_0_0_2px_var(--accent)]");
+    expect(green.querySelector("span[aria-hidden]")?.textContent).toBe("✓");
+    // An unlit pip carries neither the ring nor the tick.
+    const white = screen.getByRole("switch", { name: "White" });
+    expect(white.className).not.toContain("before:-inset-[4px]");
+    expect(white.querySelector("span")).toBeNull();
+  });
+
+  it("sizes the tick 11px on the wide form and 17px on the sheet", () => {
+    const { rerender } = render(<ColourPips value={["g"]} onToggle={() => {}} form="wide" />);
+    expect(screen.getByRole("switch", { name: "Green" }).querySelector("span")?.className).toContain("size-[11px]");
+    rerender(<ColourPips value={["g"]} onToggle={() => {}} form="sheet" />);
+    expect(screen.getByRole("switch", { name: "Green" }).querySelector("span")?.className).toContain("size-[17px]");
+  });
+
+  it("spaces the wide form 10px apart, as the sheet form is", () => {
+    render(<ColourPips value={[]} onToggle={() => {}} form="wide" />);
+    expect(screen.getByRole("group").className).toContain("gap-[10px]");
   });
 
   it("gives the phone a real 44px target and the desktop 22px", () => {
@@ -59,7 +78,7 @@ describe("ColourPips", () => {
     expect(screen.getAllByRole("switch")[0].style.width).toBe("44px");
   });
 
-  it("presses the desktop's 22px pip as 28px, a ring that meets the next pip's across the gap (WCAG 2.5.8)", () => {
+  it("presses the desktop's 22px pip as 28px, a 3px inset, 4px clear of the next hit across the 10px gap (WCAG 2.5.8)", () => {
     const { rerender } = render(<ColourPips value={[]} onToggle={() => {}} form="wide" />);
     expect(screen.getAllByRole("switch").every((p) => p.className.includes("after:-inset-[3px]") && p.className.includes("relative"))).toBe(true);
     rerender(<ColourPips value={[]} onToggle={() => {}} form="sheet" />);
