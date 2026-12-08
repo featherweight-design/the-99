@@ -316,7 +316,7 @@ export const setPageCopy = {
     // buy, and a name promising a send button there announces an action that is not there.
     expandAria: (store: string, figure: string, caveats: number, hasSend: boolean) =>
       `${figure} at ${store}. Show the full cost`
-      // "link", not "button": the expanded action is an `<a>` to ManaPool, and naming a
+      // "link", not "button": the expanded action is an `<a>` to the store, and naming a
       // control type the reader will not find is worse than naming none.
       + (hasSend ? `, with the ${store} link` : "")
       + (caveats === 0 ? "" : caveats === 1 ? " and 1 note" : ` and ${caveats} notes`),

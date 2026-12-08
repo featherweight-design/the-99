@@ -3,7 +3,7 @@
 // Shopping strip and the all-decks cart's checkout box as ` · Change store`, inline in the line's own mono 9.5, the link
 // in --fg-muted with an underline and the inline 44px coarse hit, to `/settings#settings-store`. Its accessible name
 // says the current store. Drawn only while the reader may change their store (`useCanChangeStore`); otherwise nothing,
-// so the line reads as it shipped.
+// so the line reads without the door (the set page's store line still draws with the switch off).
 
 import Link from "next/link";
 import { storeCopy } from "../../lib/copy/store";
