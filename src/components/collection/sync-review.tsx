@@ -16,6 +16,7 @@ import { BARE_HEAD, Rows, SHOWN, Tile } from "./review-parts";
 import { BandText } from "../decks/deck-box";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { noteAppScroll } from "../../lib/ui/reveal";
+import { held } from "../ui/pending-mark";
 
 const c = collectionEditCopy.upload;
 const s = c.syncReview;
@@ -144,8 +145,8 @@ export function SyncReviewDetail({
     })),
   };
   return (
-    // Confirming (X2): everything above the bar freezes at .6, without reflow, and the radios cannot change.
-    <div className={`mt-[16px] flex flex-col gap-[16px] md:mt-[24px] md:gap-[22px] ${controls.pending ? "opacity-60" : ""}`}>
+    // Confirming (X2): the answers cannot change (held, at full ink: K7), and nothing above the bar moves.
+    <div className="mt-[16px] flex flex-col gap-[16px] md:mt-[24px] md:gap-[22px]">
       {head ? (
         <div className="flex items-start gap-[10px] rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px]">
           <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--warning)]">⚠</span>
@@ -156,8 +157,8 @@ export function SyncReviewDetail({
                 {" "}
                 <button
                   type="button"
-                  onClick={controls.onChangePick}
-                  disabled={controls.pending}
+                  onClick={controls.pending ? undefined : controls.onChangePick}
+                  {...held(controls.pending)}
                   className="text-[13.5px] text-[color:var(--accent-text)] underline underline-offset-2"
                 >
                   {s.change}
@@ -304,7 +305,7 @@ export function SyncConflicts({
   };
   const bulk = (side: SyncSide) => onAnswers({ all: side });
   const bulkClass = (side: SyncSide) =>
-    `min-h-[44px] w-full rounded-[8px] border px-[12px] text-[13px] font-semibold text-[color:var(--fg)] disabled:opacity-60 md:w-auto md:whitespace-nowrap md:px-[16px] ${
+    `min-h-[44px] w-full rounded-[8px] border px-[12px] text-[13px] font-semibold text-[color:var(--fg)] md:w-auto md:whitespace-nowrap md:px-[16px] ${
       pressed === side ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]"
     }`;
 
@@ -331,10 +332,10 @@ export function SyncConflicts({
           </p>
         </div>
         <div className="flex flex-col gap-[8px] md:flex-none md:flex-row md:gap-[10px]">
-          <button type="button" aria-pressed={pressed === "app"} disabled={disabled} onClick={() => bulk("app")} className={bulkClass("app")}>
+          <button type="button" aria-pressed={pressed === "app"} {...held(disabled)} onClick={() => !disabled && bulk("app")} className={bulkClass("app")}>
             {s.bulkApp(total)}
           </button>
-          <button type="button" aria-pressed={pressed === "file"} disabled={disabled} onClick={() => bulk("file")} className={bulkClass("file")}>
+          <button type="button" aria-pressed={pressed === "file"} {...held(disabled)} onClick={() => !disabled && bulk("file")} className={bulkClass("file")}>
             {s.bulkFile(total)}
           </button>
         </div>
@@ -423,8 +424,8 @@ export function ConflictRow({
         name={`sync-conflict-${row.key}`}
         value={side}
         checked={answer === side}
-        disabled={disabled}
-        onChange={() => onAnswer(side)}
+        {...held(disabled)}
+        onChange={() => !disabled && onAnswer(side)}
         className="sr-only"
       />
       {label}{" "}

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ShortChoice, ShortDeck } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { formatShortDeckDate } from "../../lib/decks/format";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 type Claimant = ShortChoice["claimants"][number];
 
@@ -123,8 +123,8 @@ export function ShortDeckChooser({
                   setRefusal(false);
                   (e.currentTarget.closest("ul")?.querySelectorAll<HTMLElement>("[role=radio]")[choice.claimants.indexOf(next)])?.focus();
                 } : undefined}
-                disabled={pending}
-                onClick={() => tap(x.deckId)}
+                {...held(pending)}
+                onClick={() => !pending && tap(x.deckId)}
                 className={`flex min-h-[56px] w-full items-center gap-[12px] px-[14px] text-left ${authored ? "bg-[color:var(--elevated)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_45%,transparent)]" : ""}`}
               >
                 <span
@@ -159,17 +159,19 @@ export function ShortDeckChooser({
         <button
           ref={cancelRef}
           type="button"
-          onClick={onCancel}
-          disabled={pending}
-          className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] px-[18px] text-[14px] text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] disabled:opacity-60"
+          onClick={pending ? undefined : onCancel}
+          {...held(pending)}
+          className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] px-[18px] text-[14px] text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]"
         >
           {c.cancel}
         </button>
         <button
           type="button"
-          disabled={pending || !keeper}
+          // Waiting is aria-busy, never native disabled; only "no keeper picked yet" is unavailable.
+          disabled={!pending && !keeper}
+          {...waiting(pending)}
           onClick={() => {
-            if (!keeper) return;
+            if (pending || !keeper) return;
             const short = choice.claimants.filter((x) => marks.has(x.deckId)).map((x): ShortDeck => ({
               deckId: x.deckId, deckName: x.deckName, oracleId: choice.oracleId, cardName: choice.cardName, short: 1,
             }));
@@ -177,7 +179,7 @@ export function ShortDeckChooser({
           }}
           className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-60"
         >
-          <SteadyLabel hold={[c.saving, source === "remove" ? c.confirmRemove : c.confirmSave]}>{pending ? c.saving : source === "remove" ? c.confirmRemove : c.confirmSave}</SteadyLabel>
+          {source === "remove" ? c.confirmRemove : c.confirmSave}
         </button>
       </div>
     </div>

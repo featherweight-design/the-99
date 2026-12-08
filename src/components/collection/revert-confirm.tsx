@@ -22,7 +22,7 @@ import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 const c = collectionEditCopy.revert;
 const SHOWN = 8;
@@ -303,17 +303,20 @@ export function RevertConfirm({
             )}
             </div>
             <div className="flex flex-none flex-col-reverse gap-[10px] md:flex-row md:justify-end">
-              <button ref={closeRef} type="button" onClick={onClose} disabled={pending} className="h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60">
+              <button ref={closeRef} type="button" onClick={pending ? undefined : onClose} {...held(pending)} className="h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[18px] text-[14px] text-[color:var(--fg)]">
                 {nothingLeft ? c.close : collectionEditCopy.shortWarning.cancel}
               </button>
               {!nothingLeft ? (
                 <button
                   type="button"
-                  onClick={() => void revert()}
-                  disabled={pending || view.k === "reading"}
+                  onClick={() => {
+                    if (!pending) void revert();
+                  }}
+                  disabled={!pending && view.k === "reading"}
+                  {...waiting(pending)}
                   className="h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-60"
                 >
-                  <SteadyLabel hold={[collectionEditCopy.history.reverting, c.confirmPartial, c.confirm]}>{pending ? collectionEditCopy.history.reverting : partial ? c.confirmPartial : c.confirm}</SteadyLabel>
+                  {partial ? c.confirmPartial : c.confirm}
                 </button>
               ) : null}
             </div>

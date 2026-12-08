@@ -14,6 +14,7 @@ import { useId } from "react";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { PICK_PARAM, PICK_VALUE } from "../../lib/precons/pick";
 import { PendingReporter } from "../shell/pending-reporter";
+import { held } from "../ui/pending-mark";
 
 /**
  * Where the group is drawn. `step1`: first run's card, under a 1px rule, with the full sub-lines and `Add cards by
@@ -118,10 +119,10 @@ export function WaysGroup({
         {scanRow ? (
           <button
             type="button"
-            disabled={disabled}
+            {...held(disabled)}
             data-ways-scan=""
-            onClick={(e) => onScan?.(e.currentTarget)}
-            className={`${PRESS} disabled:cursor-wait disabled:opacity-60`}
+            onClick={(e) => !disabled && onScan?.(e.currentTarget)}
+            className={PRESS}
           >
             <WayText label={c.scan} sub={c.scanSub} />
           </button>
@@ -132,9 +133,9 @@ export function WaysGroup({
         </Link>
         <button
           type="button"
-          disabled={disabled}
-          onClick={(e) => onAddCards(e.currentTarget)}
-          className={`${PRESS} disabled:cursor-wait disabled:opacity-60`}
+          {...held(disabled)}
+          onClick={(e) => !disabled && onAddCards(e.currentTarget)}
+          className={PRESS}
         >
           <WayText label={short ? c.addCards : c.addByHand} sub={short ? c.addSubShort : c.addSub} />
         </button>

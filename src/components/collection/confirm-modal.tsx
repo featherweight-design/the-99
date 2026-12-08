@@ -19,10 +19,9 @@ import type { UploadPreview } from "../../app/collection/actions";
 import { replaceCopy } from "../../lib/copy/replace";
 import type { ShortDeck } from "../../lib/collection/write";
 import { ShortDeckWarning } from "./short-deck-warning";
-import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 export function ConfirmModal({
   preview,
@@ -66,7 +65,6 @@ export function ConfirmModal({
         bodyShort: replaceCopy.importConfirm.bodyShort(preview.matchedCardCount, preview.filename),
         keep: replaceCopy.importConfirm.keep,
         confirm: replaceCopy.importConfirm.confirm(preview.matchedCardCount),
-        pending: replaceCopy.importConfirm.importing,
       }
     : {
         title: c.title,
@@ -75,7 +73,6 @@ export function ConfirmModal({
         bodyShort: history ? c.bodyShortHistory : c.bodyShort,
         keep: c.keep,
         confirm: c.replace(preview.matchedCardCount),
-        pending: c.replacing,
       };
 
   // Focus trap, Escape, focus-return. Escape is refused while pending: the write is already
@@ -190,21 +187,21 @@ export function ConfirmModal({
           <button
             ref={keepRef}
             type="button"
-            onClick={onClose}
-            disabled={pending}
+            onClick={pending ? undefined : onClose}
+            {...held(pending)}
             // §1.13 Keep current — the hairline, 44 phone / 46 desktop
-            className="flex h-[44px] md:h-[46px] w-full md:w-auto md:flex-none items-center justify-center rounded-[10px] md:rounded-lg px-[22px] font-sans font-semibold text-[14px] text-[color:var(--fg)] bg-transparent [border:1px_solid_var(--border-strong)] cursor-pointer disabled:cursor-default disabled:opacity-60"
+            className="flex h-[44px] md:h-[46px] w-full md:w-auto md:flex-none items-center justify-center rounded-[10px] md:rounded-lg px-[22px] font-sans font-semibold text-[14px] text-[color:var(--fg)] bg-transparent [border:1px_solid_var(--border-strong)] cursor-pointer"
           >
             {words.keep}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={pending}
+            onClick={pending ? undefined : onConfirm}
+            {...waiting(pending)}
             // §1.14 Replace with N cards — the bone fill, 48 phone / 46 desktop
-            className="flex h-[48px] md:h-[46px] w-full md:flex-1 items-center justify-center rounded-[10px] md:rounded-lg font-sans font-semibold text-[15px] md:text-[14px] bg-[color:var(--fg)] text-[color:var(--bg)] cursor-pointer disabled:cursor-wait disabled:opacity-60"
+            className="flex h-[48px] md:h-[46px] w-full md:flex-1 items-center justify-center rounded-[10px] md:rounded-lg font-sans font-semibold text-[15px] md:text-[14px] bg-[color:var(--fg)] text-[color:var(--bg)] cursor-pointer"
           >
-            <SteadyLabel hold={[collectionEditCopy.shortWarning.checking, words.pending, words.confirm]}>{pending ? (checking ? collectionEditCopy.shortWarning.checking : words.pending) : words.confirm}</SteadyLabel>
+            {words.confirm}
           </button>
         </div>
           </>

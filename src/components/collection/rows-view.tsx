@@ -5,6 +5,7 @@
 //   desktop: 52px 1fr 90px 150px 92px 18px   (qty · name · cost · type · set/rarity · chevron)
 // Rarity dot colors per §Rarity Dot Colors.
 
+import { waiting } from "../ui/pending-mark";
 import { memo } from "react";
 import { TokenTag } from "../cards/token-tag";
 import { hasFrontFaceCost } from "../../lib/cards/faces";
@@ -104,12 +105,12 @@ export const RowsView = memo(function RowsView({
           imageUri={c.imageUri}
           foil={c.imageUri ? c.foil : undefined}
           type="button"
-          onClick={(e) => onOpen(c.oracleId, e.currentTarget)}
+          onClick={(e) => !pending && onOpen(c.oracleId, e.currentTarget)}
           // Never `disabled`, for the reason CardDetailTrigger states: disabling
           // the focused row blurs it, and the modal's focus-return would then
           // have nothing to hand focus back to on close.
-          aria-busy={pending}
-          style={pending || reveal.style ? { ...(pending ? { opacity: 0.55 } : null), ...reveal.style } : undefined}
+          {...waiting(pending)}
+          style={reveal.style}
           // The FULL printed name, both faces of a two-faced card included — the
           // visible caption below is the front face and may clip, and this is a
           // real button, so the whole string is spoken here.

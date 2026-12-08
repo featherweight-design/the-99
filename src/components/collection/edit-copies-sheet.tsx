@@ -14,7 +14,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
-import { SteadyLabel } from "../ui/steady-label";
+import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 import { createPortal } from "react-dom";
 import { editCollection, loadEditSheet, loadTokenEditSheet } from "../../app/collection/edit-actions";
 import { useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
@@ -313,7 +313,6 @@ export function EditCopiesSheet({
     setPhase("failed");
   }
 
-  const frozen = saving ? "pointer-events-none opacity-60" : "";
   const title = owned || read.k === "loading" ? c.sheetTitle : c.addToCollection;
   const sub = !loaded ? null : owned
     ? c.sheetSub(card.name, sum.held, new Set(holdings.map((h) => `${h.setCode}|${h.collectorNumber}`)).size)
@@ -331,9 +330,7 @@ export function EditCopiesSheet({
       : sum.removes && owned
         ? c.lastCopy(card.name)
         : null;
-  const saveLabel = saving
-    ? sum.lowers || isRemoval ? collectionEditCopy.shortWarning.checking : c.saving
-    : phase === "failed" ? c.retry
+  const saveLabel = phase === "failed" ? c.retry
     : isRemoval ? r.confirm(sum.held)
     : c.save;
 
@@ -355,8 +352,8 @@ export function EditCopiesSheet({
           <button
             type="button"
             aria-label={collectionEditCopy.add.closeAria}
-            disabled={saving}
-            onClick={requestClose}
+            {...held(saving)}
+            onClick={saving ? undefined : requestClose}
             className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-[color:var(--elevated)] text-[color:var(--fg-muted)] md:h-[34px] md:w-[34px] md:rounded-[8px]"
           >
             {"✕"}
@@ -412,7 +409,7 @@ export function EditCopiesSheet({
             </ul>
           ) : (
             <>
-              <ul className={`m-0 flex list-none flex-col gap-[8px] p-0 ${frozen}`}>
+              <ul className="m-0 flex list-none flex-col gap-[8px] p-0">
                 <ArrivalOrder>
                 {lines.map((l) => {
                   const note = lineNote(card.oracleId, holdings, l);
@@ -456,8 +453,9 @@ export function EditCopiesSheet({
                 <button
                   ref={addRef}
                   type="button"
-                  disabled={choosing !== null || saving || !hasUnheldPrinting}
-                  onClick={addPrinting}
+                  disabled={choosing !== null || !hasUnheldPrinting}
+                  {...held(saving)}
+                  onClick={saving ? undefined : addPrinting}
                   className={`mt-[12px] min-h-[44px] w-full px-[14px] text-left text-[14px] md:min-h-[38px] ${GHOST} border-dashed`}
                 >
                   {"+ "}{c.addPrinting}
@@ -487,8 +485,8 @@ export function EditCopiesSheet({
             {removing ? (
               <button
                 type="button"
-                disabled={saving}
-                onClick={() => setRemoving(false)}
+                {...held(saving)}
+                onClick={() => !saving && setRemoving(false)}
                 className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
               >
                 {r.keep(sum.held)}
@@ -496,8 +494,9 @@ export function EditCopiesSheet({
             ) : owned ? (
               <button
                 type="button"
-                disabled={saving || choosing !== null}
-                onClick={() => { setRemoving(true); setNotice(null); }}
+                disabled={choosing !== null}
+                {...held(saving)}
+                onClick={() => { if (saving) return; setRemoving(true); setNotice(null); }}
                 className={`h-[46px] shrink-0 whitespace-nowrap px-[14px] text-[14px] md:h-[40px] ${GHOST}`}
               >
                 {r.action}
@@ -505,15 +504,16 @@ export function EditCopiesSheet({
             ) : null}
             <button
               type="button"
-              disabled={!canSave}
+              disabled={!canSave && !saving}
+              {...waiting(saving)}
               onClick={() => void save()}
-              className={`ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
+              className={`${BUSY_HOST} ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
                 isRemoval
                   ? "border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] text-[color:var(--fg)]"
                   : PRIMARY
-              } ${saving ? "opacity-60" : ""}`}
+              }`}
             >
-              <SteadyLabel hold={[collectionEditCopy.shortWarning.checking, c.saving, c.retry, r.confirm(sum.held), c.save]}>{saveLabel}</SteadyLabel>
+              {saveLabel}
             </button>
           </div>
         ) : null}

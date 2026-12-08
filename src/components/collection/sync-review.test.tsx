@@ -438,10 +438,10 @@ describe("Sync review · the bar", () => {
     expect(confirmButton().getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("freezes the radios and reads Syncing… while the write is in flight (X2)", () => {
+  it("holds the radios and draws the confirm waiting, label unchanged, while the write is in flight (X2)", () => {
     renderReview(data({ counts: { conflicts: 1, undecided: 0, answeredFile: 1 }, conflicts: { rows: [conflict(1, { answer: "file" })], total: 1 } }), controls({ pending: true, answers: { all: "file" } }));
-    expect(confirmButton().textContent).toBe("Syncing…");
-    expect(screen.getAllByRole("radio").every((r) => (r as HTMLInputElement).disabled)).toBe(true);
+    expect(confirmButton().getAttribute("aria-busy")).toBe("true");
+    expect(screen.getAllByRole("radio").every((r) => r.getAttribute("aria-disabled") === "true")).toBe(true);
   });
 
   it("composes the bar's sentence for every state", () => {

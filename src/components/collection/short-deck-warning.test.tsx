@@ -86,10 +86,15 @@ describe("ShortDeckWarning", () => {
     expect(screen.queryByRole("button", { name: /more decks/ })).toBeNull();
   });
 
-  it("pending: both buttons disable and the confirm reads Saving…", () => {
+  it("pending: Cancel is held, the confirm waits and keeps its label", () => {
     draw([line("a", "x", 1)], { pending: true });
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    const confirm = screen.getByRole("button", { name: collectionEditCopy.shortWarning.confirmReplace });
+    expect(confirm).toHaveAttribute("aria-busy", "true");
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).not.toBeDisabled();
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    expect(cancel).not.toBeDisabled();
   });
 
   it("`and N more` hands focus to the first row it reveals", () => {
