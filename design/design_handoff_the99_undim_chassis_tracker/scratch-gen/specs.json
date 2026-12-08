@@ -1,0 +1,343 @@
+[
+ {
+  "id": "cd-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "search": "s=STX"
+  },
+  "steps": [
+   {
+    "click": "button:has-text(\"Type\")",
+    "wait": 600
+   }
+  ],
+  "zooms": [
+   {
+    "name": "pips",
+    "sel": "[role=group]:has([role=switch][aria-label^=\"Blue\"])",
+    "pad": 14
+   },
+   {
+    "name": "panel",
+    "sel": "[role=listbox]",
+    "pad": 12
+   }
+  ]
+ },
+ {
+  "id": "cd-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "search": "s=STX"
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "cb-pip-1300",
+  "w": 1300,
+  "h": 900,
+  "motion": true,
+  "fix": {
+   "search": "c=UR",
+   "withheld": [
+    "Lathliss, Dragon Queen",
+    "Zada, Hedron Grinder"
+   ]
+  },
+  "steps": [
+   {
+    "click": "[role=switch][aria-label=\"Blue\"]",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "pips",
+    "sel": "[role=group]:has([role=switch][aria-label^=\"Blue\"])",
+    "pad": 14
+   }
+  ]
+ },
+ {
+  "id": "cb-opt-1300",
+  "w": 1300,
+  "h": 900,
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button:has-text(\"Type\")",
+    "wait": 600
+   },
+   {
+    "click": "[role=option]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "panel",
+    "sel": "[role=listbox]",
+    "pad": 12
+   }
+  ]
+ },
+ {
+  "id": "cb-pip-390",
+  "w": 390,
+  "h": 844,
+  "motion": true,
+  "fix": {
+   "search": "c=UR",
+   "withheld": [
+    "Lathliss, Dragon Queen",
+    "Zada, Hedron Grinder"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch][aria-label=\"Blue\"]",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "pips",
+    "sel": "[role=dialog] [role=group]:has([role=switch][aria-label^=\"Blue\"])",
+    "pad": 14
+   }
+  ]
+ },
+ {
+  "id": "cb-chip-390",
+  "w": 390,
+  "h": 844,
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "chips",
+    "sel": "[data-chip-row=\"col-type\"]",
+    "pad": 12
+   }
+  ]
+ },
+ {
+  "id": "th-amonkhet",
+  "w": 390,
+  "h": 844,
+  "theme": "amonkhet",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "th-kamigawa",
+  "w": 390,
+  "h": 844,
+  "theme": "kamigawa",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "th-ixalan",
+  "w": 390,
+  "h": 844,
+  "theme": "ixalan",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "th-phyrexia",
+  "w": 390,
+  "h": 844,
+  "theme": "phyrexia",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "th-eldraine",
+  "w": 390,
+  "h": 844,
+  "theme": "eldraine",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "th-kaldheim",
+  "w": 390,
+  "h": 844,
+  "theme": "kaldheim",
+  "motion": true,
+  "fix": {
+   "search": "t=creature",
+   "withheld": [
+    "Jace, the Mind Sculptor"
+   ]
+  },
+  "steps": [
+   {
+    "click": "button[aria-label^=\"Filter cards\"]",
+    "wait": 700
+   },
+   {
+    "click": "[role=dialog] [role=switch]:has-text(\"Planeswalker\")",
+    "wait": 500
+   }
+  ],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ }
+]

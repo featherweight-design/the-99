@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T22:30:00Z"
+ },
+ "title": "Undim filter chassis and life tracker",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2000,
+   "h": 1560,
+   "title": "Waiting only"
+  },
+  "Chassis.dc.html": {
+   "x": 2080,
+   "y": 0,
+   "w": 2000,
+   "h": 4030,
+   "title": "Filter chassis"
+  },
+  "Tracker.dc.html": {
+   "x": 4160,
+   "y": 0,
+   "w": 2000,
+   "h": 1520,
+   "title": "Life tracker"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Chassis.dc.html",
+  "Tracker.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
