@@ -36,6 +36,11 @@ export const trackerSeatBucket = (n: number): (typeof TRACKER_SEAT_BUCKET)[numbe
 /** Whether a finished game could be logged to a deck: one of its seats carries a deck. */
 export const TRACKER_FINISH_LOGGED = ["yes", "no"] as const;
 
+/** How a scanned card reached the list: Auto adds at once (`fast`), Normal waits for the reader's pick (`normal`). */
+export const CARD_SCAN_MODE = ["fast", "normal"] as const;
+/** Which collection control a reader first used: the search box, or one filter. Never what they typed or picked. */
+export const COLLECTION_FILTER_CONTROL = ["search", "color", "type", "set", "availability", "quick"] as const;
+
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
   deck_card_added: { via: (typeof DECK_CARD_ADDED_VIA)[number] };
@@ -64,6 +69,17 @@ export type EngagementEvents = {
   pwa_install_shown: { how: (typeof PWA_INSTALL_SHOWN_HOW)[number] };
   /** The install landed: the browser reported accepted, or the installed app launched for the first time on this account. */
   pwa_install_accepted: { how: (typeof PWA_INSTALL_ACCEPTED_HOW)[number] };
+  // Behavior events, PR 2 (collection side). Each names the question it answers.
+  // Question: where do uploads die? Preview shown vs. `collection_imported` (the confirm) vs. this Cancel.
+  csv_preview_shown: Record<never, never>;
+  csv_abandoned: Record<never, never>;
+  // Question: do players use the scanner? Started, then a card landed on the list, vs. the search add below.
+  card_scan_started: Record<never, never>;
+  card_scan_added: { mode: (typeof CARD_SCAN_MODE)[number] };
+  // Question: how many sessions add by search instead of the scanner (adoption, once per session, not volume)? Distinct from `deck_card_added` (decks only).
+  card_manual_added: Record<never, never>;
+  // Question: do players search or filter their collection at all, and with which control first?
+  collection_filter_used: { control: (typeof COLLECTION_FILTER_CONTROL)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -85,6 +101,12 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   shopping_linkout: { store: SHOPPING_LINKOUT_STORE, via: SHOPPING_LINKOUT_VIA },
   pwa_install_shown: { how: PWA_INSTALL_SHOWN_HOW },
   pwa_install_accepted: { how: PWA_INSTALL_ACCEPTED_HOW },
+  csv_preview_shown: {},
+  csv_abandoned: {},
+  card_scan_started: {},
+  card_scan_added: { mode: CARD_SCAN_MODE },
+  card_manual_added: {},
+  collection_filter_used: { control: COLLECTION_FILTER_CONTROL },
 };
 
 /**
@@ -111,4 +133,13 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   shopping_linkout: 3,
   pwa_install_shown: 1,
   pwa_install_accepted: 1,
+  // A reader may look at a second file after cancelling the first.
+  csv_preview_shown: 2,
+  csv_abandoned: 1,
+  card_scan_started: 1,
+  // Adoption, not volume: the first two scanned cards of a session, so a reader who tries both modes shows up in both.
+  card_scan_added: 2,
+  card_manual_added: 1,
+  // "First used in a session": the first control only.
+  collection_filter_used: 1,
 };

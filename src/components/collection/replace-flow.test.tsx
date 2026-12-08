@@ -23,6 +23,12 @@ vi.mock("../shell/pending-push", async () => {
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
+const sent = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/analytics/posthog")>()),
+  captureEngagement: (...a: unknown[]) => sent(...a),
+}));
+
 const confirmUpload = vi.fn();
 const previewPaste = vi.fn();
 const previewChange = vi.fn();
@@ -146,6 +152,14 @@ describe("ReplaceFlow — the first import (prod walk 2026-09-28, item 5a)", () 
 
   // The count the server found outlives the preview: back on the upload step, the page must not
   // call a collection that exists empty (Copilot on #1110).
+  it("sends csv_preview_shown once the preview draws, and csv_abandoned on Cancel", async () => {
+    sent.mockReset();
+    await reachReview(0);
+    expect(sent.mock.calls).toEqual([["csv_preview_shown", {}]]);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(sent.mock.calls).toEqual([["csv_preview_shown", {}], ["csv_abandoned", {}]]);
+  });
+
   it("keeps the collection the server found after the review is cancelled", async () => {
     confirmUpload.mockResolvedValueOnce({ needsConfirm: true, currentCollectionCount: 2_933 });
     const cont = await reachReview(0);

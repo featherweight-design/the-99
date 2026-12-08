@@ -401,6 +401,7 @@
     "probe:creator-note": "node scripts/probe-creator-note.mjs",
     "probe:demo-inert": "node scripts/probe-demo-inert.mjs",
     "probe:arrivals-banner": "node scripts/probe-arrivals-banner.mjs",
+    "probe:analytics-events-collection": "node scripts/probe-analytics-events-collection.mjs",
     "probe:tour-credits": "node scripts/probe-tour-credits.mjs",
     "probe:store-paste": "node scripts/probe-store-paste.mjs",
     "probe:store-change": "node scripts/probe-store-change.mjs",

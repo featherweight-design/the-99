@@ -7,6 +7,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
 }));
 
+const sent = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/analytics/posthog")>()),
+  captureEngagement: (...a: unknown[]) => sent(...a),
+}));
+
 import { CollectionBrowser } from "./browser";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
@@ -57,7 +63,20 @@ function openFilters() {
 
 describe("CollectionBrowser — clearing filters", () => {
   beforeEach(() => {
+    sent.mockReset();
     window.history.replaceState(null, "", "/collection");
+  });
+
+  it("sends collection_filter_used with the control only, never the value, and not on a clear", () => {
+    render(view([card(), card({ oracleId: "o2", name: "Counterspell", colorIdentity: ["U"] })]));
+    openFilters();
+    fireEvent.click(screen.getAllByRole("switch", { name: /Red/i })[0]);
+    expect(sent).toHaveBeenCalledWith("collection_filter_used", { control: "color" });
+    for (const [, props] of sent.mock.calls) expect(JSON.stringify(props)).not.toMatch(/Red|"R"|bolt/i);
+    // Clearing a filter is not a use.
+    sent.mockClear();
+    fireEvent.click(screen.getAllByRole("switch", { name: /Red/i })[0]);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("keeps a non-default sort when every filter is cleared", () => {

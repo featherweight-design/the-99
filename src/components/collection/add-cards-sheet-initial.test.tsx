@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { AddCardsSheet, type AddCardsSheetProps } from "./add-cards-sheet";
 
 // Add a card from anywhere, READINESS O5: the sheet opens with a card on its list, or a query typed.
@@ -15,6 +16,11 @@ vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: (...a: unknown[]) => search(...a),
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: (...a: unknown[]) => add(...a),
+}));
+vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/analytics/posthog")>()),
+  captureEngagement: vi.fn(),
+  captureToolEvent: vi.fn(),
 }));
 vi.mock("../../app/decks/assignment-actions", () => ({ assignCopy: vi.fn() }));
 vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }) }));
@@ -62,6 +68,13 @@ describe("AddCardsSheet initialCard", () => {
     // Read once, not again on a re-render.
     expect(choices).toHaveBeenCalledTimes(1);
     expect(search).not.toHaveBeenCalled();
+  });
+
+  it("a card the opener seeded is not a manual add (card_manual_added is a search pick)", async () => {
+    choices.mockResolvedValueOnce(THREE);
+    mount({ initialCard: GHALTA });
+    await screen.findAllByRole("radio");
+    expect(captureEngagement).not.toHaveBeenCalledWith("card_manual_added", expect.anything());
   });
 
   it("takes a single printing as the answer, as a pick does", async () => {

@@ -64,7 +64,8 @@ import { useCollectionFields } from "./use-collection-fields";
 import { isFreeAlone } from "../../lib/collection/quick-filters";
 import { FIND_A_DECK_FROM_PLACE, type FindADeckButtons } from "./find-a-deck-button";
 import type { FindADeckState } from "../../lib/collection/find-a-deck";
-import { captureToolEvent } from "../../lib/analytics/posthog";
+import { filterControlUsed } from "../../lib/analytics/collection-filter-control";
+import { captureEngagement, captureToolEvent } from "../../lib/analytics/posthog";
 import { CombosView, useCollectionCombos } from "./combos-view";
 import { narrowCombos } from "../../lib/combos/narrow-combos";
 import type { ComboSide } from "../../lib/combos/collection-combos";
@@ -536,6 +537,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
       // The messages count cards; with the combos view up the pairs are what the reader is looking at, so none is spoken
       // rather than a card count that matches nothing on screen.
       if (message && (combosSide === null || leavingCombos)) publishAnnouncement(message);
+      // Which control, never the text or the pick; one send a session (the registry ceiling).
+      const control = filterControlUsed(filters, f);
+      if (control) captureEngagement("collection_filter_used", { control });
       setFilters(f);
       setShown(PAGE_SIZE);
       setRevealFrom(null);

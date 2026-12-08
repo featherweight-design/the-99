@@ -5,6 +5,12 @@ import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
 
+const sent = vi.fn();
+vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/analytics/posthog")>()),
+  captureEngagement: (...a: unknown[]) => sent(...a),
+}));
+
 const copy = collectionEditCopy.add;
 const scan = collectionEditCopy.scan;
 const SOL = { oracleId: "11111111-1111-4111-8111-111111111111", name: "Sol Ring", typeLine: "Artifact", imageUri: null };
@@ -46,6 +52,7 @@ const printing = (over: Partial<PrintingChoice> = {}): PrintingChoice => ({
 const TWO = [printing(), printing({ scryfallId: "s2", setCode: "sld", setName: "Fixture Set Name", collectorNumber: "1512" })];
 
 beforeEach(() => {
+  sent.mockReset();
   outcomes.length = 0;
   choices.mockReset().mockResolvedValue(TWO);
   search.mockReset().mockResolvedValue([]);
@@ -322,5 +329,28 @@ describe("AddCardsSheet: the scanner across the 768px line", () => {
     turn(true);
     expect(scanner.closest("[inert]")).toBeNull();
     expect(screen.getByRole("button", { name: copy.closeAria }).closest("[inert]")).toBeNull();
+  });
+});
+
+describe("AddCardsSheet: behavior events (analytics PR 2)", () => {
+  it("sends card_scan_started on the Scan press and card_scan_added per mode, never a name", async () => {
+    render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    expect(sent).toHaveBeenCalledWith("card_scan_started", {});
+    fireEvent.click(screen.getByRole("button", { name: "fast add" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("card_scan_added", { mode: "fast" }));
+    fireEvent.click(screen.getByRole("button", { name: "normal add" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("card_scan_added", { mode: "normal" }));
+    for (const [, props] of sent.mock.calls) expect(JSON.stringify(props)).not.toMatch(/Sol|1111/);
+  });
+
+  it("sends card_manual_added once a searched card lands on the list, and no scan event", async () => {
+    search.mockResolvedValueOnce([SOL]);
+    render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    fireEvent.change(screen.getByRole("combobox", { name: copy.searchAria }), { target: { value: "sol ri" } });
+    await screen.findAllByRole("option");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: copy.searchAria }), { key: "Enter" });
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("card_manual_added", {}));
+    expect(sent.mock.calls.map((c) => c[0])).toEqual(["card_manual_added"]);
   });
 });
