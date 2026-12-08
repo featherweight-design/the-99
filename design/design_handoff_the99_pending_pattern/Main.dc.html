@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The pending pattern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2000px;min-height:2250px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">One pending pattern: nothing waiting or unavailable is dimmed</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1500px">A control that can&#8217;t be pressed is in one of two states, and they never share a look. <b>Waiting</b>: a write on this thing is out, so it keeps the look it had and draws the busy edge, the app&#8217;s one loader. <b>Unavailable</b>: there is nothing to send yet, so it gives up its fill or underline for a dashed outline and muted ink. Neither ever drops below full opacity. The specimen is main&#8217;s own <code>ui/button</code>, <code>ui/checkbox</code> and receipt link with the proposal applied (scratch-gen/proposal.diff).</p>
+</div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><section style="width:1060px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The rule (K1&#8211;K8)</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Waiting keeps its look and draws the edge.</b> A pressed control keeps its pressed look (an open wash, a held hover ground). A control held by a press elsewhere on the same thing keeps its rest look, minus hover and press washes. Full opacity, plus the busy edge along its foot (under the words on a text press).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Everything stays legible.</b> Label, figure, icon and ink unchanged; the control never changes width. No <i>Adding&#8230;</i>, <i>Checking decks&#8230;</i> or <i>Undoing&#8230;</i> swaps: those words become what a screen reader hears.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Only the edge moves.</b> Its 40% segment sweeps after the shared 120&#8239;ms beat. Reduced motion: a still full-width strip. No opacity transition, no layout shift.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It can&#8217;t be pressed twice, and nothing else locks.</b> aria-busy + aria-disabled and a click guard, never native disabled (focus stays on it). Other rows, Cancel and fields the write doesn&#8217;t read stay live (P2).</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unavailable is an outline, not a fade.</b> Filled: no fill, 1px dashed --border-strong, label --fg-muted. Outlined: border goes dashed, label --fg-muted. Text press: --fg-muted, no underline. Checkbox: dashed box. Matches the About diagrams&#8217; &#8220;dim = dashed, no opacity&#8221; (si3) and the filter chassis (no opacity on an unlit pip). --fg-muted reads 5.2:1 to 7.4:1 in every theme.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The answer.</b> The edge stops. Answered: the answered state. Refused: back at rest and pressable, the refusal placed by error placement W1&#8211;W4.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A waiting region stays at full ink.</b> A sheet saving or a list re-reading never takes opacity or pointer-events-none over its contents; fields the write reads go read-only at full ink, and the pressed control carries the edge.</p>
+</div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">K8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Content isn&#8217;t a control.</b> A card taken out or a result set aside follows the same no-opacity rule, with a line-through or dashed edge (si3), but is not this pattern.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Confirmed and retired</h2>
+<p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>The decklist pending row&#8217;s exception (A8): retired.</b> Yesterday&#8217;s handoff already replaced the 0.6 row and 0.75 tag with the open wash plus the edge, and it&#8217;s on main. Nothing in it dims. K1 is that look, written for every control.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>The Undo-in-flight tag (A9, 0.45)</b> and <b>the &#8220;Bought this card?&#8221; door (45%)</b> are the two left: drawn on the next two boards.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>How engineering tells them apart:</b> <code>aria-busy</code> means waiting (the global strip in globals.css already draws the edge for it); native <code>disabled</code> means unavailable, styled once in the primitives (<code>UNAVAILABLE_FILLED</code>, <code>_OUTLINED</code>, <code>_TEXT</code>). Callers drop their own <code>disabled:opacity-*</code>.</p><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA"><b>No new copy.</b> The spoken waiting lines reuse shipped strings (<code>gotItCopy.row.pending</code>, <code>receipt.checking</code>, <code>receipt.undoing</code>, <code>row.refused</code>).</p>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The specimen</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">Every class at rest, waiting and unavailable, from the real primitives. Checkboxes are Instant (the tick lights at the press), so they have no waiting look.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1140px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet</p></div>
+<img src="art/pp-spec.webp" alt="Amonkhet" style="width:1140px;height:480px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">All six themes</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1500px">The same specimen in each theme. The edge draws in each theme&#8217;s --busy-ink; the unavailable label in its --fg-muted.</p></div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Amonkhet</p></div>
+<img src="art/pp-ths-amonkhet.webp" alt="Amonkhet" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kamigawa</p></div>
+<img src="art/pp-ths-kamigawa.webp" alt="Kamigawa" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Ixalan</p></div>
+<img src="art/pp-ths-ixalan.webp" alt="Ixalan" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phyrexia</p></div>
+<img src="art/pp-ths-phyrexia.webp" alt="Phyrexia" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Eldraine</p></div>
+<img src="art/pp-ths-eldraine.webp" alt="Eldraine" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:570px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Kaldheim</p></div>
+<img src="art/pp-ths-kaldheim.webp" alt="Kaldheim" style="width:570px;height:240px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2000,"height":2250}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
