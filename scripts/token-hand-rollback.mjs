@@ -1,7 +1,7 @@
-// token-hand-rollback: undoes migration 0295's token hand layer (task 8.12, PR 2).
+// token-hand-rollback: undoes migration 0296's token hand layer (task 8.12, PR 2).
 //
 // WHAT IT DOES: re-inserts every hand total as a `manual` ownership row (quantity above 0 only; a hand zero has no
-// ownership row to restore, so an unmark made after 0295 is lost: the token reads as the upload or precon rows say).
+// ownership row to restore, so an unmark made after 0296 is lost: the token reads as the upload or precon rows say).
 // A hand total over a token an upload or precon row already holds is left alone (the primary key keeps the existing
 // row). It never deletes the hand tables; drop them with the schema rollback.
 //

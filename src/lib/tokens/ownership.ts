@@ -262,7 +262,7 @@ export async function tokenOwnershipTablesExist(runner: Pick<Runner, "execute"> 
         and to_regclass('public.deck_token_joins') is not null
         -- 0118's per-printing detail: written beside every ownership write.
         and to_regclass('public.token_printing_holdings') is not null
-        -- 0295's hand layer: every effective read joins it.
+        -- 0296's hand layer: every effective read joins it.
         and to_regclass('public.token_hand_counts') is not null
         and to_regclass('public.token_hand_printings') is not null
         -- 0117's column: every ownership write and the revert's clear name it.
@@ -277,8 +277,8 @@ export async function tokenOwnershipTablesExist(runner: Pick<Runner, "execute"> 
  * per-user lock and has stamped the upload), so a failure here rolls the whole confirm back and never
  * leaves a replaced collection without its marker.
  *
- *   Replace: every UPLOAD row the player had is removed and the upload's holdings are written. A MANUAL
- *     row is left alone, unless the upload read the same token, in which case it becomes an upload row.
+ *   Replace: every UPLOAD row the player had is removed and the upload's holdings are written. Precon
+ *     rows and the hand layer are left alone.
  *   Add: the upload's holdings are added to the upload rows; the hand layer is never written.
  *   Additive (a Sync under **Only what it adds**, plan `2026-10-15-collection-sync.md`, ruling 2): the
  *     file is a whole export, so it is IDEMPOTENT rather than Add's accumulate, and it never LOWERS a row of

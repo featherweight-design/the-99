@@ -23,3 +23,12 @@ describe("the token hand layer has two readers", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("an upload, a Sync and a precon revert never write the hand layer", () => {
+  // A hand count survives them because their code cannot name the hand tables or the hand module.
+  it.each(["src/lib/collection/write.ts", "src/lib/precons/add.ts"])("%s names neither the hand tables nor the hand module", (f) => {
+    const text = readFileSync(join(ROOT, f), "utf8");
+    expect(text).not.toMatch(/token_hand_|tokenHand|tokens\/hand["']/);
+  });
+});
+
