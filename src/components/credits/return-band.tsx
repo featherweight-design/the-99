@@ -139,6 +139,9 @@ export function ReturnBand({ sessionId, planRenews = null, initial, timing = BAN
 /** R5: Checkout was closed on Stripe's page. One quiet line; the page is otherwise as it was. */
 export function CancelledBand() {
   const [open, setOpen] = useState(true);
+  useEffect(() => {
+    captureEngagement("checkout_abandoned", {});
+  }, []);
   if (!open) return null;
   return (
     <div className="flex items-center gap-[12px] overflow-hidden rounded-[12px] border border-solid border-[color:var(--border)] py-[4px] pl-[14px] pr-[4px]">

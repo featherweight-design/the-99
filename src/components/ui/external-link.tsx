@@ -22,14 +22,17 @@ type ExternalLinkProps = {
   href: string;
   label: string;
   className?: string;
+  /** A count only, never a reason to hold the press: the link still opens. */
+  onOpen?: () => void;
 };
 
-export function ExternalLink({ href, label, className }: ExternalLinkProps) {
+export function ExternalLink({ href, label, className, onOpen }: ExternalLinkProps) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener"
+      onClick={onOpen}
       // A one-line link drawn at its text's height; a coarse pointer gets a 44px-tall hit that stays off its neighbours.
       className={twMerge("group", TOUCH_HIT_INLINE, LINK, className)}
     >

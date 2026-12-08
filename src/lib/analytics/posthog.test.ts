@@ -343,6 +343,23 @@ describe("captureEngagement", () => {
     expect(posthog.capture.mock.calls.filter((c) => c[0] === "deck_created")).toHaveLength(2);
   });
 
+  it("hands a probe's page its sends, under the same ceiling, and sends nothing to PostHog", async () => {
+    const m = await load();
+    const sink: { name: string; props: object }[] = [];
+    vi.stubGlobal("window", { __engagementProbe: sink });
+    try {
+      void m.startAnalytics(LIVE);
+      for (let i = 0; i < 5; i++) m.captureEngagement("shopping_linkout", { store: "manapool", via: "cart" });
+      m.captureEngagement("pwa_install_shown", { how: "native" });
+      m.captureEngagement("pwa_install_shown", { how: "native" });
+      await settle();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sink.map((e) => e.name)).toEqual(["shopping_linkout", "shopping_linkout", "shopping_linkout", "pwa_install_shown"]);
+    expect(posthog.capture).not.toHaveBeenCalled();
+  });
+
   it("is silent while dormant", async () => {
     const m = await load();
     expect(await m.startAnalytics({ ...LIVE, key: undefined })).toBeNull();

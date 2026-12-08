@@ -18,6 +18,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { buyPlanAction, cancelPlanAction, keepPlanAction, manageCardAction } from "../../app/credits/actions";
 import { creditsPageCopy } from "../../lib/copy/credits-page";
 import type { PlanCardModel } from "../../lib/payments/page-model";
@@ -125,6 +126,7 @@ export function PlanCard({ plan, reduced = false, timing = PLAN_TIMING, onToast,
       const out = await buyPlanAction(offer.id, crypto.randomUUID());
       if (out.ok) {
         sent = true;
+        captureEngagement("checkout_started", { kind: "plan" });
         window.location.assign(out.url);
       } else if ((out.reason === "off" || out.reason === "blocked") && onFailure) {
         onFailure(out.reason);
