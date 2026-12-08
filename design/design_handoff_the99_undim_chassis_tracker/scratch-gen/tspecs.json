@@ -1,0 +1,560 @@
+[
+ {
+  "id": "t-start-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": [],
+   "more": []
+  },
+  "steps": [],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "[data-testid=strip-undo]",
+    "pad": 36
+   }
+  ]
+ },
+ {
+  "id": "t-table-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": [],
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-table",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "button:has-text(\"Undo last change\")",
+    "pad": 30
+   },
+   {
+    "name": "concede",
+    "sel": "button:has-text(\"Concede\")",
+    "pad": 30
+   }
+  ]
+ },
+ {
+  "id": "t-quick-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": [
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": 2
+    },
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": -2
+    }
+   ]
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-badge][aria-label^=\"Energy\"]",
+    "wait": 500
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "step",
+    "sel": "[data-seat=\"0\"] button[aria-label^=\"Fewer\"]",
+    "pad": 90
+   }
+  ]
+ },
+ {
+  "id": "t-counters-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-counters",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "step",
+    "sel": "[role=dialog] button[aria-label^=\"Fewer\"]",
+    "nth": 1,
+    "pad": 70
+   }
+  ]
+ },
+ {
+  "id": "t-mana-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-mana",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "clear",
+    "sel": "button:has-text(\"Clear all\")",
+    "pad": 40
+   }
+  ]
+ },
+ {
+  "id": "t-result-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": [
+    {
+     "t": "life",
+     "seat": 1,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 2,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 3,
+     "delta": -40
+    }
+   ]
+  },
+  "steps": [
+   {
+    "wait": 900
+   }
+  ],
+  "fix": {
+   "hangSave": true
+  },
+  "motion": true,
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "[data-testid=result-undo]",
+    "pad": 14
+   }
+  ]
+ },
+ {
+  "id": "who-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "kind": "who",
+   "seated": 5
+  },
+  "steps": [],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "t-start-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": [],
+   "more": []
+  },
+  "steps": [],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "[data-testid=strip-undo]",
+    "pad": 36
+   }
+  ]
+ },
+ {
+  "id": "t-table-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": [],
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-table",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "button:has-text(\"Undo last change\")",
+    "pad": 30
+   },
+   {
+    "name": "concede",
+    "sel": "button:has-text(\"Concede\")",
+    "pad": 30
+   }
+  ]
+ },
+ {
+  "id": "t-quick-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": [
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": 2
+    },
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": -2
+    }
+   ]
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-badge][aria-label^=\"Energy\"]",
+    "wait": 500
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "step",
+    "sel": "[data-seat=\"0\"] button[aria-label^=\"Fewer\"]",
+    "pad": 90
+   }
+  ]
+ },
+ {
+  "id": "t-counters-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-counters",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "step",
+    "sel": "[role=dialog] button[aria-label^=\"Fewer\"]",
+    "nth": 1,
+    "pad": 70
+   }
+  ]
+ },
+ {
+  "id": "t-mana-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": []
+  },
+  "steps": [
+   {
+    "click": "[data-seat=\"0\"] [data-testid=panel-sheet]",
+    "wait": 500
+   },
+   {
+    "click": "#sheet-tab-mana",
+    "wait": 400
+   }
+  ],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "clear",
+    "sel": "button:has-text(\"Clear all\")",
+    "pad": 40
+   }
+  ]
+ },
+ {
+  "id": "t-result-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": [
+    {
+     "t": "life",
+     "seat": 1,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 2,
+     "delta": -40
+    },
+    {
+     "t": "life",
+     "seat": 3,
+     "delta": -40
+    }
+   ]
+  },
+  "steps": [
+   {
+    "wait": 900
+   }
+  ],
+  "fix": {
+   "hangSave": true
+  },
+  "motion": true,
+  "zooms": [
+   {
+    "name": "undo",
+    "sel": "[data-testid=result-undo]",
+    "pad": 14
+   }
+  ]
+ },
+ {
+  "id": "who-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "kind": "who",
+   "seated": 5
+  },
+  "steps": [],
+  "zooms": [
+   {
+    "name": "sheet",
+    "sel": "[role=dialog]",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "id": "t-zero-390",
+  "w": 390,
+  "h": 844,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "phone-4-sides",
+   "log": "light",
+   "more": [
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": 2
+    },
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": -2
+    }
+   ]
+  },
+  "steps": [],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "chips",
+    "sel": "[data-seat=\"0\"] [data-testid=panel-badge][aria-label^=\"Energy\"]",
+    "pad": 60
+   }
+  ]
+ },
+ {
+  "id": "t-zero-1300",
+  "w": 1300,
+  "h": 900,
+  "track": {
+   "seats": [
+    "you",
+    "colin",
+    "peter",
+    "max"
+   ],
+   "layout": "tablet-4",
+   "log": "light",
+   "more": [
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": 2
+    },
+    {
+     "t": "counter",
+     "seat": 0,
+     "key": "energy",
+     "delta": -2
+    }
+   ]
+  },
+  "steps": [],
+  "fix": {},
+  "zooms": [
+   {
+    "name": "chips",
+    "sel": "[data-seat=\"0\"] [data-testid=panel-badge][aria-label^=\"Energy\"]",
+    "pad": 60
+   }
+  ]
+ }
+]
