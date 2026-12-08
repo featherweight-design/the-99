@@ -14,6 +14,8 @@ import {
   applyCollectionChange, parseShortDecks, type ChangeResult, type EditRow, type ShortChoice, type ShortDeck,
 } from "../../lib/collection/write";
 import type { AssignRefusal } from "../../lib/decks/assign";
+import { existingTokens, loadTokenEditSheetData, resolveTokenPrintings, searchCollectionTokens, type TokenHolding, type TokenPrintingChoice, type TokenSearchResult } from "../../lib/tokens/catalog-read";
+import type { TokenLine, TokenStale } from "../../lib/tokens/edit";
 import { warmCommanderScores } from "../../lib/recs/warm";
 import { isUuid } from "../../lib/uuid";
 import { placedOf, type AddedPlacement } from "../../lib/collection/add-placements";
@@ -82,6 +84,39 @@ function linesOf(value: unknown, max = MAX_LINES): unknown[] {
   return value;
 }
 
+/**
+ * The token lines of a request, checked: each names a catalog token once, and each printing it carries is one of that
+ * token's. `edit` lines MUST carry `expected`, the total the sheet showed, as card rows do. Throws on anything else: a
+ * malformed line is a bug in the caller, not a state of the player's collection.
+ */
+async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<TokenLine[]> {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LINES) throw new Error("bad token lines");
+  const seen = new Set<string>();
+  const lines = value.map((v): TokenLine => {
+    const { tokenOracleId, quantity, expected, printings } = (v ?? {}) as Record<string, unknown>;
+    if (!isUuid(tokenOracleId)) throw new Error("bad token line");
+    const id = (tokenOracleId as string).toLowerCase();
+    if (seen.has(id)) throw new Error("bad token line");
+    seen.add(id);
+    if (!isCount(quantity, mode === "add" ? 1 : 0, mode === "add" ? MAX_ADDED : MAX_HELD)) throw new Error("bad token line");
+    if (mode === "edit" && !isCount(expected, 0, MAX_HELD)) throw new Error("bad token line");
+    if (printings !== undefined && (!Array.isArray(printings) || printings.length > MAX_LINES)) throw new Error("bad token line");
+    const named = ((printings ?? []) as unknown[]).map((p) => {
+      const { tokenPrintingId, quantity: q } = (p ?? {}) as Record<string, unknown>;
+      if (!isUuid(tokenPrintingId) || !isCount(q, 0, MAX_HELD)) throw new Error("bad token line");
+      return { tokenPrintingId: (tokenPrintingId as string).toLowerCase(), quantity: q };
+    });
+    return { tokenOracleId: id, quantity: quantity as number, ...(mode === "edit" ? { expected: expected as number } : {}), ...(named.length > 0 ? { printings: named } : {}) };
+  });
+  const known = await existingTokens(lines.map((l) => l.tokenOracleId));
+  const owner = await resolveTokenPrintings(lines.flatMap((l) => (l.printings ?? []).map((p) => p.tokenPrintingId)));
+  for (const l of lines) {
+    if (!known.has(l.tokenOracleId)) throw new Error("not a catalog token");
+    for (const p of l.printings ?? []) if (owner.get(p.tokenPrintingId) !== l.tokenOracleId) throw new Error("not a printing of that token");
+  }
+  return lines;
+}
+
 /** Applied, or applied by an earlier request with this id: either way, the readers are stale. */
 /** `env` is the editor's resolved switches, taken in the action: `after()` runs past the request, and the
  *  warm counts roles by its `LABEL_ROLE_COUNTS_ENABLED`. */
@@ -117,10 +152,12 @@ export type AddOutcome =
  * exists in: the sheet only ever offers those, and the printing's `scryfall_id` is taken from the
  * catalog, never from the client.
  */
-export async function addToCollection(actionId: string, lines: unknown): Promise<AddOutcome> {
+export async function addToCollection(actionId: string, lines: unknown, tokens?: unknown): Promise<AddOutcome> {
   const { userId, env } = await signedInEditorEnv();
   if (!isUuid(actionId)) throw new Error("bad action id");
-  const parsed = linesOf(lines).map((l) => {
+  // Tokens ride the same entry (task 8.12): a sheet that adds only tokens sends no card lines.
+  const tokenRows = tokens === undefined ? undefined : await tokenLinesOf(tokens, "add");
+  const parsed = (tokenRows && Array.isArray(lines) && lines.length === 0 ? [] : linesOf(lines)).map((l) => {
     const identity = identityOf(l);
     const quantity = (l as { quantity?: unknown }).quantity;
     if (!identity || !isCount(quantity, 1, MAX_ADDED)) throw new Error("bad collection line");
@@ -132,7 +169,7 @@ export async function addToCollection(actionId: string, lines: unknown): Promise
     if (!printing || !printing.finishes.includes(l.finish)) throw new Error("not a catalog printing");
     return { ...l, scryfallId: printing.scryfallId, condition: null };
   });
-  const result = await applyCollectionChange(userId, { kind: "add", items }, { id: actionId, placements: true });
+  const result = await applyCollectionChange(userId, { kind: "add", items, ...(tokenRows ? { tokenRows } : {}) }, { id: actionId, placements: true });
   const done = settled(userId, env, result);
   // Where each copy went, read inside the write. A retry that found the save applied has no read of
   // its own (the first request's snapshot is gone), so it says nothing rather than guess.
@@ -148,7 +185,7 @@ export async function addToCollection(actionId: string, lines: unknown): Promise
 export type EditOutcome =
   | { applied: { id: string } }
   | { unchanged: true }
-  | { stale: (CollectionItemIdentity & { quantity: number })[] }
+  | { stale: (CollectionItemIdentity & { quantity: number })[]; tokens?: TokenStale[] }
   | { wouldShort: ShortDeck[]; choices?: ShortChoice[] }
   | { missingCard: string[] }
   /** The keeper the player picked cannot hold the copy (`assignRefused`), by reason. Nothing was written. */
@@ -173,11 +210,14 @@ export async function editCollection(
   confirmShort?: unknown,
   seen?: unknown,
   keep?: unknown,
+  tokens?: unknown,
 ): Promise<EditOutcome> {
   const { userId, env } = await signedInEditorEnv();
   if (!isUuid(actionId)) throw new Error("bad action id");
+  // Token counts ride the same entry (task 8.12); a sheet that edits only a token sends no card rows.
+  const tokenRows = tokens === undefined ? undefined : await tokenLinesOf(tokens, "edit");
   // An edit may name every holding of one card (a removal zeroes each), so its bound is the snapshot's.
-  const parsed = linesOf(rows, MAX_SEEN).map((r) => {
+  const parsed = (tokenRows && Array.isArray(rows) && rows.length === 0 ? [] : linesOf(rows, MAX_SEEN)).map((r) => {
     const identity = identityOf(r);
     const { quantity, expected, condition, clearCondition } = r as {
       quantity?: unknown; expected?: unknown; condition?: unknown; clearCondition?: unknown;
@@ -225,14 +265,14 @@ export async function editCollection(
   // asked about.
   if (pick && !editRows.some((r) => r.quantity < (r.expected ?? r.quantity) && r.oracleId === pick.oracleId)) throw new Error("bad keeper");
   const result = await applyCollectionChange(
-    userId, { kind: "edit", rows: editRows, seen: seenIdentities },
+    userId, { kind: "edit", rows: editRows, seen: seenIdentities, ...(tokenRows ? { tokenRows } : {}) },
     { id: actionId, confirmShort: parseShortDecks(confirmShort), ...(pick ? { assign: pick } : {}) },
   );
   const done = settled(userId, env, result);
   if (done) return done;
   switch (result.status) {
     case "unchanged": return { unchanged: true };
-    case "stale": return { stale: result.current };
+    case "stale": return { stale: result.current, ...(result.tokens ? { tokens: result.tokens } : {}) };
     case "wouldShort": return { wouldShort: result.decks, ...(result.choices ? { choices: result.choices } : {}) };
     case "missingCard": return { missingCard: result.names };
     case "assignRefused": return { assignRefused: result.reason };
@@ -270,4 +310,18 @@ export async function loadEditSheet(oracleId: unknown): Promise<{ choices: Print
   const userId = await signedInEditor();
   if (!isUuid(oracleId)) return null;
   return loadEditSheetData(userId, oracleId as string);
+}
+
+/** The sheet's token search: every token whose name matches, with the total the player holds of each. */
+export async function searchCollectionTokenNames(query: unknown): Promise<TokenSearchResult[]> {
+  const userId = await signedInEditor();
+  if (typeof query !== "string") return [];
+  return searchCollectionTokens(userId, query);
+}
+
+/** What the Edit copies sheet starts from for one token: its printings with the player's counts, and its total. */
+export async function loadTokenEditSheet(tokenOracleId: unknown): Promise<{ choices: TokenPrintingChoice[]; holdings: TokenHolding[]; total: number } | null> {
+  const userId = await signedInEditor();
+  if (!isUuid(tokenOracleId)) return null;
+  return loadTokenEditSheetData(userId, (tokenOracleId as string).toLowerCase());
 }

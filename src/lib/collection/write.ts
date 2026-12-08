@@ -22,6 +22,8 @@ import {
 } from "../tokens/ownership";
 import { missingFromAnchor, nothingToSync, planSync, quantitiesOf, staleness, storedSyncSummary, type StoredSyncSummary, type SyncAnswers, type SyncCounts, type SyncPick, type SyncReviewRow, type Staleness } from "./sync";
 import { readSyncBase } from "./sync-base";
+import { applyTokenLines, revertTokenRows, type TokenLine, type TokenStale } from "../tokens/edit";
+import type { HandRow } from "../tokens/hand";
 
 /**
  * THE COLLECTION WRITE PATH (collection foundation, plan `2026-10-09-collection-write-path.md`).
@@ -84,7 +86,7 @@ export type CollectionChange =
    * precon added to the collection, whose `preconTokens` are marked owned by this entry
    * (`syncPreconTokens`) and taken back when it is reverted.
    */
-  | { kind: "add"; items: PendingItem[]; uploadId?: string; tokens?: TokenHolding[]; preconTokens?: TokenHolding[] }
+  | { kind: "add"; items: PendingItem[]; uploadId?: string; tokens?: TokenHolding[]; preconTokens?: TokenHolding[]; tokenRows?: TokenLine[] }
   /**
    * An upload in Sync mode (plan `2026-10-15-collection-sync.md`): merged against the base, the last file
    * the collection was reconciled to (`readSyncBase`, read under the lock), by `planSync`. File-only changes
@@ -106,7 +108,7 @@ export type CollectionChange =
    * editor showed: a holding of that card the player has now and the editor never saw (another tab
    * added a printing) refuses with `stale`, so a removal never leaves an unseen holding behind.
    */
-  | { kind: "edit"; rows: EditRow[]; seen?: SeenHolding[] }
+  | { kind: "edit"; rows: EditRow[]; seen?: SeenHolding[]; tokenRows?: TokenLine[] }
   /**
    * Reverse entry `entryId` against today's collection. `expected` is the after-count per row
    * the confirmation showed, keyed by `collectionItemKey`; a difference refuses with `stale`.
@@ -395,7 +397,7 @@ export type ChangeResult =
   /** `onlyIfEmpty` found a collection of `owned` copies. */
   | { status: "notEmpty"; owned: number }
   /** The collection moved since the player looked. `current` is each named row now. */
-  | { status: "stale"; current: (CollectionItemIdentity & { quantity: number })[] }
+  | { status: "stale"; current: (CollectionItemIdentity & { quantity: number })[]; tokens?: TokenStale[] }
   /** Committed decks the change would leave short. Resend with these as `confirmShort` to save anyway. */
   | { status: "wouldShort"; decks: ShortDeck[]; choices?: ShortChoice[] }
   /** Cards the catalog no longer holds, by the name stored when they were written. */
@@ -925,11 +927,14 @@ export async function applyCollectionChange(
 
       // ---- 4. Today's rows, and the plan against them.
       let target: { rows: HistoryRow[] | null } | undefined;
+      // The hand-layer rows this entry changed (an edit or add's token lines, or a revert's inverse), kept on the entry.
+      let tokenRows: HandRow[] = [];
       const ignoredDecks = new Set<string>();
       let startRelease: PreconRelease | null = null;
       if (change.kind === "revert") {
         const [row] = await tx.select({
           rows: collectionHistory.rows,
+          tokenRows: collectionHistory.tokenRows,
           revertedBy: collectionHistory.revertedBy,
           source: collectionHistory.source,
         })
@@ -954,6 +959,11 @@ export async function applyCollectionChange(
         target = row;
         // A precon's tokens go with its cards, and come back with them when a revert is reverted.
         await syncPreconTokens(tx, userId);
+        // The token counts the entry set by hand go back as they were; the revert's own entry records the inverse, so reverting the revert restores them.
+        if (row.tokenRows && row.tokenRows.length > 0) {
+          await revertTokenRows(tx, userId, row.tokenRows);
+          tokenRows = row.tokenRows.map((r) => ({ ...r, before: r.after, after: r.before }));
+        }
         // And the copies a start with "I own this precon" reserved to its deck: they are leaving. Locked here, in
         // the order every reservation write takes them, and DROPPED only after the deck check reads its "before":
         // read without them, the box's copies would go by seniority to older decks that are short of them, and the
@@ -1081,7 +1091,13 @@ export async function applyCollectionChange(
       }
       // A replace keeps its entry when nothing moved: it is still the record of that upload. So
       // does a revert, because the entry it reverts has to be marked reverted either way.
-      if (plan.length === 0 && !uploadId && change.kind !== "revert") throw new Refused({ status: "unchanged" });
+      // Token counts are part of the change: an edit that moves only a token still writes its entry.
+      if ((change.kind === "edit" || change.kind === "add") && change.tokenRows && change.tokenRows.length > 0) {
+        const applied = await applyTokenLines(tx, userId, change.kind, change.tokenRows);
+        if (applied.stale.length > 0) throw new Refused({ status: "stale", current: [], tokens: applied.stale });
+        tokenRows = applied.rows;
+      }
+      if (plan.length === 0 && tokenRows.length === 0 && !uploadId && change.kind !== "revert") throw new Refused({ status: "unchanged" });
 
       // ---- Names, and the catalog check a revert or an add can fail.
       const ids = [...new Set(plan.map((p) => p.oracleId))];
@@ -1245,7 +1261,7 @@ export async function applyCollectionChange(
       const raised = opts.placements ? await raisedCards(tx, userId, plan, insideBefore) : undefined;
       if (raised) annotateWentTo(rows, wentByOracle(raised));
       await tx.update(collectionHistory)
-        .set({ rows, ...moves })
+        .set({ rows, ...moves, ...(tokenRows.length > 0 ? { tokenRows } : {}) })
         .where(eq(collectionHistory.id, opts.id));
       // Every score component derives from the collection (plan Decision 4).
       await tx.delete(commanderScores).where(eq(commanderScores.userId, userId));

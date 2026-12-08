@@ -13,6 +13,8 @@ vi.mock("../../lib/flags/request", async () => {
 const ACTION = "44444444-4444-4444-4444-444444444444";
 const ORACLE = "11111111-1111-1111-1111-111111111111";
 const PRINTING = "22222222-2222-2222-2222-222222222222";
+const TOKEN = "55555555-5555-4555-8555-555555555555";
+const TOKEN_PRINTING = "66666666-6666-4666-8666-666666666666";
 const FORGED = "99999999-9999-9999-9999-999999999999";
 const line = { oracleId: ORACLE, setCode: "LEA", collectorNumber: "1", finish: "nonfoil", quantity: 2 };
 const edited = { ...line, expected: 2 };
@@ -28,6 +30,8 @@ const stub = vi.hoisted(() => ({
   choices: vi.fn(),
   invalidate: vi.fn(),
   warm: vi.fn(),
+  tokensExist: vi.fn(),
+  tokenPrintings: vi.fn(),
   // When set, `after` queues its callbacks here instead of running them.
   deferred: null as null | (() => unknown)[],
 }));
@@ -43,6 +47,11 @@ vi.mock("../../lib/collection/catalog-read", async (actual) => ({
   searchCollectionCatalog: stub.search,
   loadPrintingChoices: stub.choices,
 }));
+vi.mock("../../lib/tokens/catalog-read", async (actual) => ({
+  ...(await actual<typeof import("../../lib/tokens/catalog-read")>()),
+  existingTokens: stub.tokensExist,
+  resolveTokenPrintings: stub.tokenPrintings,
+}));
 vi.mock("../../lib/collection/invalidate", () => ({ invalidateCollectionReaders: stub.invalidate }));
 // `after` runs its callback at once, so a test sees the warm the response would have scheduled.
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => (stub.deferred ? stub.deferred.push(fn) : fn()) }));
@@ -55,7 +64,9 @@ const catalogHolds = (finishes = ["nonfoil", "foil"]) =>
 
 beforeEach(() => {
   stub.deferred = null;
-  for (const f of [stub.apply, stub.resolve, stub.search, stub.choices, stub.invalidate, stub.warm]) f.mockReset();
+  for (const f of [stub.apply, stub.resolve, stub.search, stub.choices, stub.invalidate, stub.warm, stub.tokensExist, stub.tokenPrintings]) f.mockReset();
+  stub.tokensExist.mockResolvedValue(new Set([TOKEN]));
+  stub.tokenPrintings.mockResolvedValue(new Map([[TOKEN_PRINTING, TOKEN]]));
   stub.resolve.mockResolvedValue(new Map());
 });
 
@@ -255,5 +266,53 @@ describe("ids in any case", () => {
     stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
     expect(await addToCollection(ACTION, [{ ...line, oracleId: lettered.toUpperCase() }])).toEqual({ applied: { id: ACTION } });
     expect(stub.apply.mock.calls[0][1].items[0].oracleId).toBe(lettered);
+  });
+});
+
+describe("token lines", () => {
+  const tokenEdit = { tokenOracleId: TOKEN, quantity: 0, expected: 2 };
+
+  it("an edit carries token lines on the same write as the card rows, after checking the token exists", async () => {
+    catalogHolds();
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
+    await editCollection(ACTION, [edited], undefined, undefined, undefined, [{ ...tokenEdit, printings: [{ tokenPrintingId: TOKEN_PRINTING, quantity: 0 }] }]);
+    expect(stub.apply.mock.calls[0][1]).toMatchObject({
+      kind: "edit",
+      tokenRows: [{ tokenOracleId: TOKEN, quantity: 0, expected: 2, printings: [{ tokenPrintingId: TOKEN_PRINTING, quantity: 0 }] }],
+    });
+  });
+
+  it("an edit of tokens alone sends no card rows, and an add of tokens alone no card lines", async () => {
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
+    await editCollection(ACTION, [], undefined, undefined, undefined, [tokenEdit]);
+    expect(stub.apply.mock.calls[0][1]).toMatchObject({ kind: "edit", rows: [] });
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION, rows: [] } });
+    await addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 1 }]);
+    expect(stub.apply.mock.calls[1][1]).toMatchObject({ kind: "add", items: [], tokenRows: [{ tokenOracleId: TOKEN, quantity: 1 }] });
+  });
+
+  it("refuses a malformed line, a token the catalog lacks, a printing of another token, a repeat, and an edit with no expected", async () => {
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ tokenOracleId: TOKEN, quantity: 0 }])).rejects.toThrow("bad token line");
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ ...tokenEdit, quantity: -1 }])).rejects.toThrow("bad token line");
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [tokenEdit, tokenEdit])).rejects.toThrow("bad token line");
+    await expect(addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 0 }])).rejects.toThrow("bad token line");
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [])).rejects.toThrow("bad token lines");
+    stub.tokensExist.mockResolvedValue(new Set());
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [tokenEdit])).rejects.toThrow("not a catalog token");
+    stub.tokensExist.mockResolvedValue(new Set([TOKEN]));
+    stub.tokenPrintings.mockResolvedValue(new Map([[TOKEN_PRINTING, FORGED]]));
+    await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ ...tokenEdit, printings: [{ tokenPrintingId: TOKEN_PRINTING, quantity: 1 }] }])).rejects.toThrow("not a printing of that token");
+    expect(stub.apply).not.toHaveBeenCalled();
+  });
+
+  it("a stale token total comes back as stale with the tokens' current totals", async () => {
+    stub.apply.mockResolvedValue({ status: "stale", current: [], tokens: [{ tokenOracleId: TOKEN, current: 3 }] });
+    expect(await editCollection(ACTION, [], undefined, undefined, undefined, [tokenEdit])).toEqual({ stale: [], tokens: [{ tokenOracleId: TOKEN, current: 3 }] });
+  });
+
+  it("an applied token edit invalidates the readers like any collection write", async () => {
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
+    await editCollection(ACTION, [], undefined, undefined, undefined, [tokenEdit]);
+    expect(stub.invalidate).toHaveBeenCalledWith("user_1");
   });
 });
