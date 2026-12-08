@@ -95,6 +95,7 @@ function check(route, width, m) {
 // Presses the first pip (a client filter plus the address bar, nothing written), reads what lit looks like, and presses it off.
 async function pressFirstPip(page) {
   const pip = page.locator("main [role=group] button[role=switch]").first();
+  if ((await pip.getAttribute("aria-checked")) !== "false") throw new Error("first pip is not unlit before the press; the probe needs a clean URL");
   await pip.click();
   const lit = await pip.evaluate((b) => {
     const ring = getComputedStyle(b, "::before");
