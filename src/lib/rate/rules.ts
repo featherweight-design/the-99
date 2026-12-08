@@ -21,6 +21,8 @@ export const RATE_RULES = {
   "card-detail": { limit: 240, windowMs: 60_000 },
   /** `GET`/`POST /api/collection-fields`, `GET /api/discovery-fields` and `GET /api/collection-combos`: the background reads. */
   "draw-fields": { limit: 120, windowMs: 60_000 },
+  /** `GET /api/collection/export`: one streamed read of the player's whole collection. An honest reader downloads it a few times; a loop is a scraper of their own data and a database load. */
+  "collection-export": { limit: 10, windowMs: 3_600_000 },
   /** `POST /api/card-scan/match`: at most three lookups per card (`server-scan.ts`), each retried up to twice, at most 2 a second while scanning a stack. */
   "card-scan": { limit: 150, windowMs: 60_000 },
   /** `POST /api/scan-lab/spike`: one row per tapped card and per 40 frames compared, so a few a minute while scanning. */
