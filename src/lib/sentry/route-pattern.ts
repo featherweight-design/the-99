@@ -35,6 +35,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/api/clerk-webhook",
   "/api/collection-combos",
   "/api/collection-fields",
+  "/api/collection/export",
   "/api/copy-edit/rows",
   "/api/copy-edit/status",
   "/api/copy-edit/submit",
