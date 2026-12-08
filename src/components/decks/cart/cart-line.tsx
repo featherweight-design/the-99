@@ -1,7 +1,7 @@
 // The cart's v2 rows (call 1): the card, then need, spare and own as facts, then the action stack.
 // CartCardLine is By card's, CartFriendLine By friend's (PR 6), and By deck draws CartFactsRow itself.
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { compareNames } from "../../../lib/person-name";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
 import { gotItCopy } from "../../../lib/copy/i-got-it";
@@ -18,6 +18,7 @@ import { TwoFacedMark } from "../../cards/two-faced-mark";
 import { frontFaceName } from "../../../lib/cards/faces";
 import { OtherWaysPress, usePageSpares } from "../../social/spare-markers";
 import { BAR } from "../../ui/tile-skeleton";
+import { MutationError } from "../mutation-error";
 
 /**
  * The line's figure as one fact for the shared tag: the priced copies' sum (audit finding 9), each
@@ -55,6 +56,10 @@ function useLinePress(line: SelectedLine) {
   const gotIt = useCartGotIt();
   const id = line.oracleId;
   const added = gotIt?.held.get(id)?.added ?? 0;
+  const refused = gotIt?.refused.get(id) ?? null;
+  // A refusal never outlives its line: it goes when the line leaves the cart.
+  const clearRefused = gotIt?.clearRefused;
+  useEffect(() => () => clearRefused?.(id), [clearRefused, id]);
   const press = gotIt
     ? {
         onPress: (trigger: HTMLElement) => gotIt.open(line, trigger),
@@ -65,7 +70,7 @@ function useLinePress(line: SelectedLine) {
         cardName: line.name,
       }
     : undefined;
-  return { added, press };
+  return { added, press, refused };
 }
 
 /** What the spares-only modal draws of a line: its card, art and figure. A cart line carries the oracle name and no printing. */
@@ -94,7 +99,7 @@ export function CartCardLine({
   newestAsOf: Date | null;
 }) {
   const fact = lineFact(line, newestAsOf);
-  const { added, press } = useLinePress(line);
+  const { added, press, refused } = useLinePress(line);
   const need = line.selectedRows.map((r) => ({ name: deckNames.get(r.deckId) ?? "", count: r.quantity }));
   return (
     <CartFactsRow
@@ -105,6 +110,7 @@ export function CartCardLine({
       own={own}
       press={press}
       added={added}
+      refused={refused}
       newestAsOf={newestAsOf}
     />
   );
@@ -135,7 +141,7 @@ export function CartFriendLine({
   newestAsOf: Date | null;
 }) {
   const fact = lineFact(line, newestAsOf);
-  const { added, press } = useLinePress(line);
+  const { added, press, refused } = useLinePress(line);
   const need = line.selectedRows.map((r) => ({ name: deckNames.get(r.deckId) ?? "", count: r.quantity }));
   return (
     <CartFactsRow
@@ -147,6 +153,7 @@ export function CartFriendLine({
       own={own}
       press={press}
       added={added}
+      refused={refused}
       ask={ask}
       inPanel
       data={data}
@@ -169,6 +176,7 @@ export function CartFactsRow({
   own,
   press,
   added = 0,
+  refused = null,
   inGroup = false,
   friendSpare,
   ask,
@@ -186,6 +194,8 @@ export function CartFactsRow({
   /** The tag's I got it press; By deck's tag has none. */
   press?: ReturnType<typeof useLinePress>["press"];
   added?: number;
+  /** I got it refused after its confirm closed (W3, got-it pending G4): the line under the card's name. */
+  refused?: "stale" | "failed" | null;
   /** Inside a By deck group, whose body sets the inset: no padding of the row's own across, and a rule over the first. */
   inGroup?: boolean;
   /**
@@ -223,7 +233,7 @@ export function CartFactsRow({
       data-cart-row
       // In a group the column header sits just above the first row, which keeps its own rule under the header's (the
       // board's `.colh` then `.nrw`, not its first child); on a phone there is no header and the first row has none.
-      className={`flex items-start gap-[12px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 xl:grid xl:min-h-[64px] xl:items-center xl:has-[[data-fact-open]]:items-start ${
+      className={`flex ${refused ? "flex-wrap" : ""} items-start gap-[12px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 xl:grid xl:min-h-[64px] xl:items-center xl:has-[[data-fact-open]]:items-start ${
         inPanel ? "px-[14px]" : inGroup ? "xl:px-0 xl:first:border-t" : "xl:px-[14px]"
       } ${grid}`}
     >
@@ -325,6 +335,13 @@ export function CartFactsRow({
           <BuyTag variant="row" reserveSlot price={fact} newestAsOf={newestAsOf} press={press} />
         </span>
       </span>
+      {/* I got it refused after its confirm closed: the line under the whole row, across every column (W3, got-it
+          pending G4). On a phone the row wraps to take it; from xl it is the grid's second row. */}
+      {refused ? (
+        <div className="basis-full -mt-[10px] xl:col-span-full xl:row-start-2 xl:-mt-[4px]">
+          <MutationError message={gotItCopy.row.refused(refused)} />
+        </div>
+      ) : null}
     </li>
   );
 }

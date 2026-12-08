@@ -143,4 +143,35 @@ describe("GotItProvider", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })));
     expect(screen.getByRole("button", { name: "Shopping" })).toHaveFocus();
   });
+
+  // Error placement W3: a refusal that lands after the confirm closed is held for the row to draw, not toasted.
+  it("holds an away refusal for the card, not set while the confirm is up, cleared by the next press and by clearHeld", async () => {
+    const only = { scryfallId: "a0000000-0000-4000-8000-000000000000", setCode: "mom", setName: "MOM", collectorNumber: "137", releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil"], owned: {} };
+    loadPrintingChoices.mockResolvedValue([only]);
+    function Refused() {
+      const gotIt = useGotIt()!;
+      return <><span data-testid="refused">{[...gotIt.refused.entries()].map(([k, v]) => `${k}:${v}`).join(",")}</span><button type="button" onClick={gotIt.clearHeld}>clear</button></>;
+    }
+    render(<GotItProvider deckId="d1"><Harness row /><Refused /></GotItProvider>);
+    // Confirm still up: the banner answers, nothing is held.
+    markBought.mockRejectedValueOnce(new Error("down"));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
+    expect(screen.getByTestId("refused").textContent).toBe("");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })));
+    // Closed first: the answer lands away.
+    let reply: (v: unknown) => void = () => {};
+    markBought.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: gotItCopy.confirm.add(1) })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })));
+    await act(async () => reply({ stale: [] }));
+    expect(screen.getByTestId("refused").textContent).toBe(`${CARD.oracleId}:stale`);
+    // The next press clears it.
+    markBought.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "tag" })));
+    expect(screen.getByTestId("refused").textContent).toBe("");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })));
+    loadPrintingChoices.mockResolvedValue([]);
+  });
 });

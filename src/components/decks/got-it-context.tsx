@@ -31,6 +31,11 @@ export type GotIt = {
    * so the slot holds across the action's revalidation, which no longer lists the card.
    */
   held: ReadonlyMap<string, DeckDetailCard>;
+  /**
+   * A write refused after its confirm closed, by card (error placement W3): the row draws the line under itself. Cleared by
+   * the row's next press or a list re-read (`clearHeld`).
+   */
+  refused: ReadonlyMap<string, "stale" | "failed">;
   /** The cards an undo is in flight for, whichever toast is showing: their tags are disabled (A9). */
   undoing: ReadonlySet<string>;
   /** The list is read again (a tab switch): every held slot goes. */

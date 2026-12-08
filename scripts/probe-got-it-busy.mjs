@@ -1,7 +1,8 @@
 // probe:got-it-busy: I got it is a Waits press. The pressed Add button draws the busy edge within a frame and keeps its
 // label; nothing dims or locks; Cancel, Escape, the backdrop and the X stay live; a second press sends nothing; a refusal
-// shows as the banner right above the buttons with no toast; and an answer that comes after the confirm closed arrives as
-// the deck's toast naming the card (error placement W1 and W4, press-registry.md).
+// shows as the banner right above the buttons with no toast; and once the confirm is closed the tag keeps its wash and busy
+// edge at full opacity (no dim, no `adding…`), takes no second press, and a refusal arrives as a line under the row (error
+// placement W1 and W3, got-it pending, press-registry.md).
 //
 // Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; it also clears the About gate in user_prefs), opens a fixture deck it builds (unowned one-printing cards) and I got it from its Shopping tab, holds the
 // markBought server action 2s with page.route, and reads the page while it waits. No collection write ever lands (the fixture deck and its rows are the probe's own, dropped after): the failed
@@ -12,8 +13,9 @@
 //   PROBE_SHOTS=<dir> photographs the confirm mid-wait.
 //
 // MUTATION (run one at a time, each restored after): dropping `<BusyEdge busy={pending} />` from Add fails the aria-busy,
-// busy-edge and second-press checks; dropping the `!mounted.current` stale branch in `got-it-confirm.tsx` fails "stale after
-// close: the toast names the card pressed"; putting `disabled={pending}` back on Cancel fails the live-controls checks.
+// busy-edge and second-press checks; dropping the `!mounted.current` stale branch in `got-it-confirm.tsx`, or the `refused`
+// render under the row, fails "stale after close: the line sits under the row"; restoring the row's 0.6 opacity or
+// `WASH.open` for pending fails the no-dim and wash checks; putting `disabled={pending}` back on Cancel fails the live-controls checks.
 import { join } from "node:path";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
@@ -36,6 +38,8 @@ const VIEWPORTS = [
 ];
 const TAG = /^Bought .+\? Add it to your collection$/;
 const STALE_TITLE = "This changed while it was open.";
+const STALE_LINE = "This changed while it was open. Nothing was added.";
+const FAILED_LINE = "We couldn\u2019t confirm that was added. Check your collection before you try again.";
 const FAILED_TITLE = "We couldn\u2019t confirm that was added.";
 
 let failures = 0;
@@ -237,9 +241,9 @@ async function closeWays(page, tag) {
     await close();
     const gone = await dialog(page).waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false);
     report(`${tag} ${name} closes it while the write is out`, gone, gone ? "closed" : "still open");
-    const failed = await page.getByRole("alert").filter({ hasText: FAILED_TITLE }).first()
+    const failed = await page.getByRole("alert").filter({ hasText: FAILED_LINE }).first()
       .waitFor({ timeout: HOLD_MS + 6000 }).then(() => true, () => false);
-    report(`${tag} ${name}: the answer arrives as the deck toast`, failed, failed ? "toast shown" : "no toast");
+    report(`${tag} ${name}: the answer arrives as a line under the row`, failed, failed ? "line shown" : "no line");
     await held.off();
     await page.goto(`${BASE}/decks`, { waitUntil: "domcontentloaded" });
   }
@@ -260,23 +264,56 @@ async function banners(page, tag, mode, title) {
   await dialog(page).getByRole("button", { name: "Cancel" }).click().catch(() => {});
 }
 
-async function awayStale(page, tag) {
+// Samples the PLATE (the tag's first child), never the edge: the edge fades 0 to 1 after the 120 ms beat.
+const readTag = (page, label) => page.evaluate((l) => {
+  const btn = [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === l);
+  if (!btn) return null;
+  const plate = btn.firstElementChild;
+  const row = btn.closest("[data-decklist-row]") ?? btn.parentElement;
+  return {
+    edge: !!btn.querySelector("[data-busy-edge]"), busy: btn.getAttribute("aria-busy"), disabled: btn.getAttribute("aria-disabled"),
+    wash: /var\(--warning\)_24%/.test(plate?.className ?? ""), plate: Number(getComputedStyle(plate).opacity),
+    btn: Number(getComputedStyle(btn).opacity), row: Number(getComputedStyle(row).opacity), text: btn.textContent.trim(),
+  };
+}, label);
+
+async function away(page, tag, mode, line) {
   const open = await openConfirm(page);
-  if (!open) return console.log(` SKIP  ${tag} away stale: no buy tag`);
-  const { held } = await pressAdd(page, "stale");
+  if (!open) return console.log(` SKIP  ${tag} away ${mode}: no buy tag`);
+  const { held } = await pressAdd(page, mode);
   await page.waitForTimeout(150);
   await page.keyboard.press("Escape");
   await dialog(page).waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
-  // Open another tag while the answer is out: it must still name the first card.
-  const tags = page.getByRole("button", { name: TAG });
-  const names = await tags.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  if (names.length > 1) await tags.nth(1).click().catch(() => {});
-  const nameOf = (label) => label.replace(/^Bought /, "").replace(/\? Add it to your collection$/, "");
-  const first = nameOf(open.tagLabel);
-  const shown = await page.getByRole("alert").filter({ hasText: STALE_TITLE }).filter({ hasText: first }).first()
+  const label = open.tagLabel;
+  if (mode === "fail") {
+    await page.waitForTimeout(400);
+    const s = await readTag(page, label);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `away-${tag}.png`) }).catch(() => {});
+    report(`${tag} closed, write out: the tag draws the busy edge and wash`, !!s?.edge && s.wash && s.busy === "true", JSON.stringify(s));
+    report(`${tag} closed, write out: nothing dims (plate, tag, row at 1)`, !!s && s.plate >= 0.99 && s.btn >= 0.99 && s.row >= 0.99, `plate=${s?.plate} tag=${s?.btn} row=${s?.row}`);
+    report(`${tag} closed, write out: the figure stays, no \`adding…\``, !!s && !/adding…/i.test(s.text), `"${s?.text}"`);
+    const tags = page.getByRole("button", { name: TAG }).filter({ has: page.locator("[data-busy-edge]") });
+    await tags.first().click({ force: true }).catch(() => {});
+    await tags.first().focus().catch(() => {});
+    await page.keyboard.press("Enter");
+    const reopened = await dialog(page).waitFor({ timeout: 800 }).then(() => true, () => false);
+    report(`${tag} closed, write out: a second press (click, Enter) opens nothing`, !reopened && held.seen.sent === 1, `dialog=${reopened} sent=${held.seen.sent}`);
+  }
+  const shown = await page.getByRole("alert").filter({ hasText: line }).first()
     .waitFor({ timeout: HOLD_MS + 8000 }).then(() => true, () => false);
-  report(`${tag} stale after close: the toast names the card pressed`, shown, shown ? first : "no toast naming it");
+  report(`${tag} ${mode} after close: the line sits under the row`, shown, shown ? "shown" : "no line");
+  // The refusal line is itself a role=alert holding the title; a toast is any other alert with it.
+  const toasted = await page.evaluate(([t, l]) => [...document.querySelectorAll("[role=alert]")].filter((a) => a.textContent.includes(t) && !a.textContent.includes(l) && !a.closest("[role=dialog]")).length, [mode === "stale" ? STALE_TITLE : FAILED_TITLE, line]);
+  report(`${tag} ${mode} after close: no toast`, toasted === 0, `${toasted} toast(s)`);
+  const s2 = await readTag(page, label);
+  report(`${tag} ${mode} after close: the tag is pressable again`, !!s2 && !s2.edge && s2.disabled !== "true", JSON.stringify(s2));
   await held.off();
+  // The next press clears the line.
+  await page.getByRole("button", { name: TAG }).first().click().catch(() => {});
+  await dialog(page).waitFor({ timeout: 8000 }).catch(() => {});
+  const cleared = (await page.getByRole("alert").filter({ hasText: line }).count()) === 0;
+  report(`${tag} ${mode}: the next press clears the line`, cleared, cleared ? "cleared" : "still shown");
+  await page.keyboard.press("Escape");
 }
 
 const browser = await chromium.launch();
@@ -297,9 +334,15 @@ try {
         () => closeWays(page, tag),
         () => banners(page, tag, "fail", FAILED_TITLE),
         () => banners(page, tag, "stale", STALE_TITLE),
-        () => awayStale(page, tag),
+        () => away(page, tag, "fail", FAILED_LINE),
+        () => away(page, tag, "stale", STALE_LINE),
       ]) {
-        try { await step(); } catch (error) { report(`${tag} step`, false, String(error).split("\n")[0]); }
+        try { await step(); } catch (error) {
+          // A goto can abort while the last step's refresh is still navigating: once more after it settles.
+          if (!/ERR_ABORTED/.test(String(error))) { report(`${tag} step`, false, String(error).split("\n")[0]); continue; }
+          await page.waitForLoadState("networkidle").catch(() => {});
+          try { await step(); } catch (again) { report(`${tag} step`, false, String(again).split("\n")[0]); }
+        }
       }
     } finally {
       await dropFixture(uid).catch(() => {});

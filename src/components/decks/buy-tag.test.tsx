@@ -357,21 +357,40 @@ describe("BuyTag as I got it's button (press)", () => {
     expect(button.firstElementChild?.className).toContain("var(--warning)_24%");
   });
 
-  it("reads `adding…` in the figure slot while pending, and takes no second press", () => {
+  it("keeps its words, wash and full opacity while pending, draws the busy edge and takes no second press", () => {
     const p = press({ state: "pending" });
-    render(<BuyTag variant="row" price={PRICED} newestAsOf={NEWEST} density="full" press={p} />);
-    expect(screen.getByText(gotItCopy.row.pending)).toBeInTheDocument();
-    expect(screen.queryByText("$2.10")).toBeNull();
+    const { container } = render(<BuyTag variant="row" price={PRICED} newestAsOf={NEWEST} density="full" press={p} />);
     const button = screen.getByRole("button");
+    // The figure stays: nothing is swapped for `adding…` (got-it pending G2).
+    expect(screen.getByText("$2.10")).toBeInTheDocument();
+    expect(screen.queryByText("adding…")).toBeNull();
+    // Spoken, not drawn.
+    expect(screen.getByText(gotItCopy.row.pending)).toHaveClass("sr-only");
+    const plate = button.firstElementChild as HTMLElement;
+    expect(plate.className).toContain("var(--warning)_24%");
+    expect(plate.style.opacity).toBe("");
+    expect(button.style.opacity).toBe("");
+    expect(container.querySelector("[data-busy-edge]")).not.toBeNull();
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAttribute("aria-busy", "true");
+    // Busy, not open: the confirm may already be gone.
+    expect(button).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Enter" });
     expect(p.onPress).not.toHaveBeenCalled();
   });
 
-  it("reads `adding…` on a bare tag too", () => {
-    render(<BuyTag variant="row" price={null} newestAsOf={NEWEST} density="full" press={press({ state: "pending" })} />);
+  it("speaks the pending line and draws the edge on a bare tag too", () => {
+    const { container } = render(<BuyTag variant="row" price={null} newestAsOf={NEWEST} density="full" press={press({ state: "pending" })} />);
     expect(screen.getByText(gotItCopy.row.pending)).toBeInTheDocument();
+    expect(container.querySelector("[data-busy-edge]")).not.toBeNull();
+  });
+
+  it("draws no busy edge at rest or while the confirm is up", () => {
+    const { container, rerender } = render(<BuyTag variant="row" price={PRICED} newestAsOf={NEWEST} density="full" press={press()} />);
+    expect(container.querySelector("[data-busy-edge]")).toBeNull();
+    rerender(<BuyTag variant="row" price={PRICED} newestAsOf={NEWEST} density="full" press={press({ state: "open" })} />);
+    expect(container.querySelector("[data-busy-edge]")).toBeNull();
   });
 
   it("takes no press while disabled", () => {

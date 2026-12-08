@@ -114,6 +114,34 @@ describe("CartGotItProvider", () => {
     expect(screen.getByText(copy.confirm.forDecks(2))).toBeTruthy();
   });
 
+  it("holds an away refusal for the line, not while the confirm is up, and clears it on the next press and on clearRefused", async () => {
+    function Refused() {
+      const gotIt = useCartGotIt()!;
+      return <><span data-testid="refused">{[...gotIt.refused.entries()].map(([k, v]) => `${k}:${v}`).join(",")}</span><button type="button" onClick={() => gotIt.clearRefused(ORACLE)}>clear</button></>;
+    }
+    const tree = <CartGotItProvider deckNames={names} newestAsOf={NEWEST}><Opener /><Refused /></CartGotItProvider>;
+    render(tree);
+    // Up: the banner answers.
+    markBoughtForDecks.mockResolvedValueOnce({ refused: "notInDeck" });
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    const addBtn = await screen.findByRole("button", { name: gotItCopy.confirm.add(2) });
+    await act(async () => { fireEvent.click(addBtn); });
+    expect(await screen.findByText(gotItCopy.confirm.failedTitle)).toBeTruthy();
+    expect(screen.getByTestId("refused").textContent).toBe("");
+    // Closed first: the answer lands away.
+    let reply: (v: unknown) => void = () => {};
+    markBoughtForDecks.mockReturnValueOnce(new Promise((resolve) => { reply = resolve; }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })); });
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    const addAgain = await screen.findByRole("button", { name: gotItCopy.confirm.add(2) });
+    await act(async () => { fireEvent.click(addAgain); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: gotItCopy.confirm.cancel })); });
+    await act(async () => reply({ refused: "notInDeck" }));
+    expect(screen.getByTestId("refused").textContent).toBe(`${ORACLE}:failed`);
+    fireEvent.click(screen.getByRole("button", { name: "clear" }));
+    expect(screen.getByTestId("refused").textContent).toBe("");
+  });
+
   const second: PrintingChoice = { ...choice, scryfallId: "b0000000-0000-4000-8000-000000000000", collectorNumber: "401", owned: { nonfoil: 0 } };
   const lineWith = (printings: (string | null)[]): SelectedLine => ({
     ...line,

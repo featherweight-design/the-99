@@ -1,3 +1,5 @@
+> **Superseded in part by got-it pending (2026-12-07):** the pending state no longer shows `adding…` or dims (row 0.6, tag 0.75); the tag keeps its figure and the open wash and draws the busy edge. A refusal after the confirm closed is a line under the row or cart line (W3), not the deck toast (W4). Rows below that say otherwise are history. Source: `docs/agents/press-registry.md` row 21.
+
 # Property table — I got it waits (pending-presses PR 3 of 3, press E)
 
 Derived from `design/design_handoff_the99_pending_presses/README.md` (P1 to P5, the E row, the proposal diff, Q2) and READINESS.md (Yellow, no Design gap). Phone is 390 wide, desktop 1300. The confirm is a bottom sheet on phone and a centred dialog on desktop; the rows below are the same on both unless a column says otherwise.

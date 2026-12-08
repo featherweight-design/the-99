@@ -125,7 +125,7 @@ export function GotItConfirmForm<F>({
   onDone: (written: GotItWritten<F>) => void;
   /**
    * The answer was a refusal and the dialog had closed before it came: nothing was written. The host says
-   * so in the deck's toast, naming the card (error placement W4, handoff Q2).
+   * so under the row or cart line that holds the card (error placement W3, handoff Q2).
    */
   onAway?: (answer: "stale" | "failed") => void;
   /** The tag behind the scrim stays pending while this is true, even after the dialog closes (A8). */
@@ -182,7 +182,7 @@ export function GotItConfirmForm<F>({
     if (notice === "stale" || notice === "staleRemoved") bannerRef.current?.focus();
   }, [notice]);
   // Whether the dialog is still up. A press answered after Cancel, Esc, the backdrop or X reaches no form:
-  // its refusal goes to `onAway` instead (error placement W4).
+  // its refusal goes to `onAway` instead (error placement W3).
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -459,7 +459,7 @@ export function GotItConfirmForm<F>({
         <div className="mt-[2px] flex flex-none gap-[10px] md:mt-0 md:justify-end md:border-0 md:border-t md:border-solid md:border-[color:var(--border)] md:pt-[16px]">
           <button
             type="button"
-            // Waits: Cancel stays live. Closed before the answer, the answer is the deck's toast (error placement W4).
+            // Waits: Cancel stays live. Closed before the answer, a refusal is the line under the row (error placement W3).
             onClick={onClose}
             className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[14px] text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-locked)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px] md:px-[18px]"
           >

@@ -402,6 +402,8 @@ export function DecklistRow({
   });
   const pressable = gotIt !== null && inShopping && tag === "buy";
   const confirmOpen = pressable && gotIt.openFor === card.oracleId;
+  const gotItPending = pressable && gotIt.pending.has(card.oracleId);
+  const gotItRefused = pressable ? gotIt.refused.get(card.oracleId) ?? null : null;
   // The draft's own id (#389, surface 1): `aria-describedby` takes every fact's id in reading order.
   const pendingDescriptionId = useId();
   // §Errata: the dot is decorative and the word it used to carry belongs to the
@@ -640,15 +642,14 @@ export function DecklistRow({
         data-decklist-row
         data-owned-ring={ownedRing || undefined}
         onClick={openFromRow}
-        className={`group ${rowShell} ${ringFade && !ownedRing ? RING_FADE_CLASS : ""} cursor-pointer ${confirmOpen
-          // The row keeps its hover ground while its confirm is up (A7).
+        className={`group ${rowShell} ${ringFade && !ownedRing ? RING_FADE_CLASS : ""} cursor-pointer ${confirmOpen || gotItPending
+          // The row keeps its hover ground while its confirm is up (A7), and on until the write answers, after the
+          // confirm closes too (got-it pending G3). Never dimmed: the tag's busy edge says it is waiting.
           ? "bg-[color:var(--elevated-hover)] [--row-bg:var(--elevated-hover)]"
           : `bg-[color:var(--surface-rail)] hover:bg-[color:var(--elevated-hover)]
           [--row-bg:var(--surface-rail)] hover:[--row-bg:var(--elevated-hover)]`}`}
         style={{
           ...(rowEdges.length > 0 ? { boxShadow: rowEdges.join(", ") } : {}),
-          // The row dims while its I got it write is in flight, whether or not its confirm is still up (A8).
-          ...(gotIt?.pending.has(card.oracleId) ? { opacity: 0.6 } : {}),
         }}
       >
         {/* Ownership dot: solid green (owned) vs dashed hollow (unowned).
@@ -940,6 +941,8 @@ export function DecklistRow({
       {error && !shellReportsFailure && <MutationError message={error} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
+      {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}
+      {gotItRefused && <MutationError message={gotItCopy.row.refused(gotItRefused)} />}
     </div>
   );
 }

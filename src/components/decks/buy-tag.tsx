@@ -6,6 +6,7 @@
 
 import { useId, type ReactNode } from "react";
 import { CARD_TILE_SLOT_BOX } from "../ui/card-tile-caption";
+import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { priceCopy } from "../../lib/copy/price";
@@ -81,7 +82,6 @@ function Tail({
   variant,
   reserveSlot,
   silent,
-  pending = false,
 }: {
   fact: PriceFact | null;
   state: PriceState;
@@ -89,17 +89,13 @@ function Tail({
   reserveSlot: boolean;
   /** True where the tag already speaks the price in its own sentence. */
   silent: boolean;
-  /**
-   * I got it's write is in flight: the slot reads `adding…` in place of the figure, in the
-   * slot `sold out` already sizes, so the tag keeps its width on the Shopping column (A8). Drawn
-   * on a bare `buy` too, which has no slot of its own otherwise.
-   */
-  pending?: boolean;
 }) {
-  if (!pending && (state === "absent" || fact === null)) return null;
+  // I got it's write in flight no longer swaps the figure for `adding…` (got-it pending G2): the plate keeps its
+  // words and the busy edge says it is waiting.
+  if (state === "absent" || fact === null) return null;
 
-  const cents = fact && !pending ? priceOf(fact, state) : null;
-  const qualifier = fact && !pending ? priceQualifier(fact, state) : null;
+  const cents = priceOf(fact, state);
+  const qualifier = priceQualifier(fact, state);
 
   return (
     <span aria-hidden={silent ? "true" : undefined}>
@@ -119,13 +115,13 @@ function Tail({
           FIGURE_SLOT is what that column actually needs — see the constant. */}
       <span
         style={{
-          color: pending ? "var(--fg-muted)" : FIGURE_INK[variant],
+          color: FIGURE_INK[variant],
           ...(reserveSlot === true
             ? { display: "inline-block", minWidth: FIGURE_SLOT, textAlign: "right" as const }
             : null),
         }}
       >
-        {pending ? gotItCopy.row.pending : cents === null ? priceCopy.tag.soldOut : formatCents(cents)}
+        {cents === null ? priceCopy.tag.soldOut : formatCents(cents)}
         {qualifier ? (
           <span style={{ color: "var(--fg-faint)" }}>{` ${qualifier}`}</span>
         ) : null}
@@ -146,9 +142,9 @@ export const OVER_LIMIT_RING = "inset 0 0 0 1px color-mix(in oklab, var(--warnin
 
 /**
  * I got it (R2 call 1): the Shopping row's tag becomes the button that opens the confirm. `open`
- * holds the hover wash while the confirm is up (A7), `pending` reads `adding…` while the write is
- * in flight (A8), and `disabled` is another write for this card in flight (A9). Neither of the last
- * two accepts a press.
+ * holds the hover wash while the confirm is up (A7), `pending` keeps that wash and draws the busy edge
+ * while the write is in flight, after the confirm closes too (got-it pending G1), and `disabled` is
+ * another write for this card in flight (A9). Neither of the last two accepts a press.
  */
 export type BuyTagPressState = "rest" | "open" | "pending" | "disabled";
 
@@ -280,7 +276,7 @@ export function BuyTag({
       ) : (
         word
       )}
-      {price || press?.state === "pending" ? (
+      {price ? (
         <Tail
           fact={price ?? null}
           state={state}
@@ -289,7 +285,6 @@ export function BuyTag({
           // Hidden only where the sentence above already carries the figure.
           // `sold out` is never in that sentence, so it stays readable.
           silent={speaksPrice}
-          pending={press?.state === "pending"}
         />
       ) : null}
     </>
@@ -368,7 +363,7 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
       // The tag's shipped sentence (and `over $X`, which the name now hides) is the description.
       aria-describedby={under ? `${descriptionId} ${underId}` : descriptionId}
       aria-haspopup="dialog"
-      aria-expanded={pressState === "open" || pressState === "pending"}
+      aria-expanded={pressState === "open"}
       aria-busy={pressState === "pending" || undefined}
       // Not the native attribute: a disabled button drops focus to the body, and pending is drawn
       // while focus is in the confirm. Neither pending nor disabled accepts a press.
@@ -387,15 +382,19 @@ function PressableTag({ press, overLimit, foldOver, children }: { press: BuyTagP
       <span
         id={descriptionId}
         className={`font-mono rounded-[4px] px-[5px] py-[1px] ${PLACEMENT.row} group-focus-visible/buy:outline-2 group-focus-visible/buy:outline-offset-2 group-focus-visible/buy:[outline-style:solid] group-focus-visible/buy:outline-[color:var(--accent)] ${
-          pressState === "rest" ? (foldOver ? WASH.restFolded : WASH.rest) : pressState === "open" ? WASH.open : foldOver ? WASH.idleFolded : WASH.idle
-        }`}
+          pressState === "rest" ? (foldOver ? WASH.restFolded : WASH.rest) : pressState === "open" || pressState === "pending" ? WASH.open : foldOver ? WASH.idleFolded : WASH.idle
+        } ${BUSY_HOST}`}
         style={{
           color: "var(--warning)",
           ...(overLimit ? { boxShadow: OVER_LIMIT_RING } : {}),
-          ...(pressState === "disabled" ? { opacity: 0.45 } : pressState === "pending" ? { opacity: 0.75 } : {}),
+          // Pending is never dimmed (got-it pending G1): the open wash holds and the busy edge runs along the plate.
+          ...(pressState === "disabled" ? { opacity: 0.45 } : {}),
         }}
       >
         {children}
+        {/* Spoken while the write is out; the plate keeps its words (G2). */}
+        {pressState === "pending" ? <span className="sr-only">{gotItCopy.row.pending}</span> : null}
+        <BusyEdge busy={pressState === "pending"} />
       </span>
       {under ? (
         <span id={underId} className={`${foldOver ? "sr-only" : "block md:hidden"} font-mono text-[10px] leading-none whitespace-nowrap`} style={{ color: "var(--warning)" }}>

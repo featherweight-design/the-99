@@ -12,8 +12,14 @@ export const gotItCopy = {
   row: {
     /** The buy tag's accessible name (audit errata 1); the tag's shipped sentence becomes its description. */
     tagAria: (card: string) => `Bought ${card}? Add it to your collection`,
-    /** Drawn in the tag's figure slot while the write is in flight. */
-    pending: "adding…",
+    /** Spoken on the tag while the write is in flight; nothing is drawn in its place (got-it pending G2). */
+    pending: "Adding to your collection.",
+    /**
+     * A refusal that came after the confirm closed, drawn under the row once it is back in place (error placement W3,
+     * got-it pending G4). The row names the card, so the line does not.
+     */
+    refused: (answer: "stale" | "failed") =>
+      answer === "stale" ? "This changed while it was open. Nothing was added." : "We couldn’t confirm that was added. Check your collection before you try again.",
     /** The key item after a drawn `buy` plate. */
     keyBuy: "press to add",
     /** The stand-in item of the Shopping key (R2 review: shorter). */
@@ -49,14 +55,6 @@ export const gotItCopy = {
     /** The printings never loaded, so no add was tried. */
     loadFailedTitle: "We couldn’t load your printings.",
     loadFailedBody: "Nothing was added. Close this and try again.",
-  },
-  /**
-   * The answer to a press whose confirm closed before it came (error placement W4, the deck's toast): the title is
-   * the confirm's own (`staleTitle`, `failedTitle`), and this is its detail line, naming the card.
-   */
-  away: {
-    detail: (card: string, answer: "stale" | "failed") =>
-      answer === "stale" ? `${card}. Nothing was added.` : `${card}. Check your collection before you try again.`,
   },
   slot: {
     /** The spent-slot shape a row that left keeps until the list is next read (call 8). */
