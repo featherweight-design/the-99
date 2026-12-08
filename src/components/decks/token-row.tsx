@@ -4,6 +4,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useMemo, useOptimistic, useRef, useState, useTransition, type MouseEvent } from "react";
 import { setTokenHeld, setTokenJoined } from "../../app/decks/token-actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { tokenManapoolLine } from "../../lib/tokens/price-line";
@@ -180,6 +181,7 @@ export function TokenControls({
         className={`${CONTROL} inline-flex h-[44px] items-center px-[8px] font-medium text-[color:var(--accent-text)] md:h-[24px]`}
       >
         {tokensCopy.row.haveMany(view.count)}
+        <PendingReporter href={TOKENS_IN_COLLECTION} />
       </Link>
     ) : !canOpen ? null : (
       <button

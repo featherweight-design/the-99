@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
+import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckToken } from "../../lib/tokens/read";
@@ -121,6 +122,7 @@ function TokenFoot({ deckId, token, press }: {
         data-token-foot="owned"
       >
         {tokensCopy.row.haveMany(view.count)}
+        <PendingReporter href="/collection?quick=token" />
       </Link>
     );
   }

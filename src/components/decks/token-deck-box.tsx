@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { setTokenHeld } from "../../app/decks/token-actions";
+import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { useDeckTokens } from "./deck-tokens-context";
 import { TokenMakers } from "./token-makers";
@@ -42,6 +43,7 @@ export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onS
           className="mt-[6px] flex min-h-[44px] items-center text-[13px] font-medium text-[color:var(--accent-text)] md:min-h-[30px]"
         >
           {tokensCopy.row.haveMany(count)}
+          <PendingReporter href="/collection?quick=token" />
         </Link>
       ) : !canOpen ? null : (
         <button
