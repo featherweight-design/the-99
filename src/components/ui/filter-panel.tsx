@@ -268,7 +268,7 @@ export function FilterPanel({
   /**
    * The option whose press the list is still answering (list payload plan: the rows a filter reaches whose draw
    * fields have not landed). It keeps the look the press gave it and draws the busy edge along its foot (pending
-   * pattern K1); every row stays pressable. Waiting is never a dim; the .42 above is for a zero-count row only.
+   * pattern K1); every row stays pressable. Waiting is never a dim; the .5 above is for a zero-count row only.
    */
   busy?: string | null;
   /**
