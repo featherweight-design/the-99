@@ -165,10 +165,12 @@ describe("the column", () => {
     m.savePush.mockReturnValue(new Promise((r) => (finish = r)));
     await draw();
     await act(async () => fireEvent.click(pushBox("new-set")));
-    expect(homeBox("new-set").disabled).toBe(true);
-    expect(pushBox("price-drop").disabled).toBe(true);
-    await act(async () => finish({ ok: true, changed: true }));
     expect(homeBox("new-set").disabled).toBe(false);
+    expect(homeBox("new-set").getAttribute("aria-busy")).toBe("true");
+    expect(pushBox("price-drop").disabled).toBe(false);
+    expect(pushBox("price-drop").getAttribute("aria-busy")).toBe("true");
+    await act(async () => finish({ ok: true, changed: true }));
+    expect(homeBox("new-set").getAttribute("aria-busy")).toBeNull();
   });
 });
 

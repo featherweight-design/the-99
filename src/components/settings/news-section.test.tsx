@@ -110,16 +110,17 @@ describe("the news section", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("holds every box while a save is in flight, so only one save is ever pending", async () => {
+  it("holds every box (busy, never disabled) while a save is in flight, so only one save is ever pending", async () => {
     let finish!: (v: unknown) => void;
     m.save.mockReturnValue(new Promise((r) => (finish = r)));
     render(<NewsSection kinds={ALL_BUT_SPARES} />);
     await act(async () => fireEvent.click(box("combo")));
-    expect(box("new-set").disabled).toBe(true);
+    expect(box("new-set").disabled).toBe(false);
+    expect(box("new-set").getAttribute("aria-busy")).toBe("true");
     await act(async () => fireEvent.click(box("new-set")));
     expect(m.save).toHaveBeenCalledTimes(1);
     await act(async () => finish({ ok: true, changed: true }));
-    expect(box("new-set").disabled).toBe(false);
+    expect(box("new-set").getAttribute("aria-busy")).toBeNull();
   });
 
   it("puts a failed save back to what was last saved and says so in the toast", async () => {
