@@ -6,6 +6,7 @@
 // paste page as an ExternalLink. Nothing is sent to the store: the reader pastes.
 
 import { useState } from "react";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { storeCopy } from "../../lib/copy/store";
 import { pasteListText, type StoreInfo } from "../../lib/stores/info";
 import { ExternalLink } from "../ui/external-link";
@@ -47,7 +48,7 @@ export function StorePasteRow({ store, lines }: { store: StoreInfo; lines: reado
           storeCopy.copyList
         )}
       </button>
-      <ExternalLink href={store.paste.url} label={storeCopy.openPaste(store)} />
+      <ExternalLink href={store.paste.url} label={storeCopy.openPaste(store)} onOpen={() => captureEngagement("shopping_linkout", { store: store.id, via: "paste" })} />
       <span role="status" className="sr-only">{status}</span>
     </div>
   );

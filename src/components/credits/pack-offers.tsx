@@ -4,6 +4,7 @@
 // list is the closed pack registry. The Buy press mints its own uuid per press (`buyPackAction`'s `actionId`) and
 // sends the reader to Stripe's Checkout. Nothing is granted here.
 
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { buyPackAction, type CheckoutOutcome } from "../../app/credits/actions";
@@ -56,6 +57,7 @@ function PackCard({ offer, onFailure }: { offer: PackOffer; onFailure: (reason: 
       const out = await buyPackAction(offer.id, crypto.randomUUID());
       if (out.ok) {
         sent = true;
+        captureEngagement("checkout_started", { kind: "pack" });
         window.location.assign(out.url);
       } else {
         onFailure(out.reason);

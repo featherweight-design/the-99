@@ -16,6 +16,15 @@ export const importSizeBucket = (n: number): (typeof IMPORT_SIZE_BUCKET)[number]
 export const UPGRADE_APPLIED_KIND = ["precon"] as const;
 /** What a purchase was: the kind only, never an amount, a balance, a plan name or a Stripe id. */
 export const CREDITS_BOUGHT_KIND = ["plan", "pack"] as const;
+/** Which offer a checkout was started for (the kind only, as `credits_bought`): never an amount, a plan name or a Stripe id. */
+export const CHECKOUT_STARTED_KIND = ["plan", "pack"] as const;
+/** Which store a shopping link-out went to, and which control sent it: the store's registry id, never a link, a card or a deck. */
+export const SHOPPING_LINKOUT_STORE = ["manapool", "tcgplayer", "cardkingdom"] as const;
+export const SHOPPING_LINKOUT_VIA = ["cart", "deck_strip", "paste"] as const;
+/** How the install ask was shown: the browser's own prompt, or an iPhone browser's how-to sheet. */
+export const PWA_INSTALL_SHOWN_HOW = ["native", "ios_sheet"] as const;
+/** How an install was seen to land: the browser's accept (or `appinstalled`), or the first launch of the installed app (the only signal an iPhone gives). */
+export const PWA_INSTALL_ACCEPTED_HOW = ["native", "first_launch"] as const;
 /** Where a recommendation run rendered. One surface today; a closed set so a new one is added here, never typed free. */
 export const RECOMMENDATION_RUN_SURFACE = ["choose"] as const;
 
@@ -39,6 +48,22 @@ export type EngagementEvents = {
   recommendation_run: { surface: (typeof RECOMMENDATION_RUN_SURFACE)[number] };
   tracker_start: { from: (typeof TRACKER_START_FROM)[number]; friends: (typeof TRACKER_SEAT_BUCKET)[number]; guests: (typeof TRACKER_SEAT_BUCKET)[number] };
   tracker_finish: { logged: (typeof TRACKER_FINISH_LOGGED)[number] };
+  // Free-to-paid steps. Question: where do free players meet the offer, and where do they drop? The credits modal's
+  // opening is already `welcome_where_opened` (tool-events.ts, closed set of surfaces); these are the steps after it.
+  /** Buy pressed and Stripe's Checkout URL handed back (the action answered ok), before the browser leaves. Against `credits_bought`, it is the drop between pressing Buy and paying. */
+  checkout_started: { kind: (typeof CHECKOUT_STARTED_KIND)[number] };
+  /** The return from Stripe's Checkout with `?checkout=cancelled`: the reader closed it unpaid. */
+  checkout_abandoned: Record<never, never>;
+  // Shopping. Question: does the cart lead to purchases?
+  /** The all-decks shopping list (`/decks/shopping`) drew. */
+  shopping_list_opened: Record<never, never>;
+  /** A link-out to a store was pressed: which store, and from the cart, a deck's Shopping strip, or a store's paste row. */
+  shopping_linkout: { store: (typeof SHOPPING_LINKOUT_STORE)[number]; via: (typeof SHOPPING_LINKOUT_VIA)[number] };
+  // PWA. Question: how many readers install?
+  /** The install ask was pressed and showed the browser's prompt or the iPhone how-to sheet. */
+  pwa_install_shown: { how: (typeof PWA_INSTALL_SHOWN_HOW)[number] };
+  /** The install landed: the browser reported accepted, or the installed app launched for the first time on this account. */
+  pwa_install_accepted: { how: (typeof PWA_INSTALL_ACCEPTED_HOW)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -54,6 +79,12 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   recommendation_run: { surface: RECOMMENDATION_RUN_SURFACE },
   tracker_start: { from: TRACKER_START_FROM, friends: TRACKER_SEAT_BUCKET, guests: TRACKER_SEAT_BUCKET },
   tracker_finish: { logged: TRACKER_FINISH_LOGGED },
+  checkout_started: { kind: CHECKOUT_STARTED_KIND },
+  checkout_abandoned: {},
+  shopping_list_opened: {},
+  shopping_linkout: { store: SHOPPING_LINKOUT_STORE, via: SHOPPING_LINKOUT_VIA },
+  pwa_install_shown: { how: PWA_INSTALL_SHOWN_HOW },
+  pwa_install_accepted: { how: PWA_INSTALL_ACCEPTED_HOW },
 };
 
 /**
@@ -73,4 +104,11 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   // A night's games run in a row, so a few sends per session; the cap still bounds the volume.
   tracker_start: 3,
   tracker_finish: 3,
+  checkout_started: 2,
+  checkout_abandoned: 1,
+  shopping_list_opened: 1,
+  // A reader may shop at one store from several controls: a few sends, still bounded.
+  shopping_linkout: 3,
+  pwa_install_shown: 1,
+  pwa_install_accepted: 1,
 };

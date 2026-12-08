@@ -2,6 +2,7 @@
 // box is PriceStrip's, copied rather than mounted: PriceStrip draws nothing on a failed price read,
 // and the cart keeps its link then (T2), because the link carries names and quantities only.
 
+import { captureEngagement } from "../../../lib/analytics/posthog";
 import { CopyLines } from "../../copy-lines";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
 import { exportLinkOutCopy } from "../../../lib/copy/decks-builder";
@@ -99,6 +100,7 @@ export function CartCheckout({
                   label={links.length > 1
                     ? `${exportLinkOutCopy.shopping} · ${copy.checkout.part(i + 1, links.length, link.lineCount)}`
                     : exportLinkOutCopy.shopping}
+                  onOpen={() => captureEngagement("shopping_linkout", { store: store.id, via: "cart" })}
                 />
               </div>
             ))}

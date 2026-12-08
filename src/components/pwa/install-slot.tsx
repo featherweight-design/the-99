@@ -6,6 +6,7 @@ import { useHelpOn } from "../help/help-root";
 import { useOnlineStatus } from "../../lib/pwa/use-online-status";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { pwaInstallCopy as copy } from "../../lib/copy/pwa-install";
 import { dismissOnce, dismissalState } from "../../lib/pwa/install-dismissal";
 import { iphoneInstallBrowser, isStandalone, takeEarlyPrompt, type BeforeInstallPromptEvent, type InstallBrowser } from "../../lib/pwa/install-detect";
@@ -32,7 +33,7 @@ function stampInstalled(): void {
   } catch {
     // silent-catch: expected: refusal, storage blocked: stamp anyway. The write is a no-op once the stamp is set.
   }
-  markInstalledAction().catch((e) => {
+  markInstalledAction().then(() => captureEngagement("pwa_install_accepted", { how: "first_launch" })).catch((e) => {
     captureClientError("pwa.installed-stamp", e);
     try {
       window.sessionStorage.removeItem(INSTALLED_STAMP_KEY);
@@ -81,7 +82,10 @@ export function InstallSlot({ installed }: { installed: boolean }) {
       takeEarlyPrompt();
       setHeld(event);
     };
-    const onInstalled = () => setHeld(null);
+    const onInstalled = () => {
+      captureEngagement("pwa_install_accepted", { how: "native" });
+      setHeld(null);
+    };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -94,11 +98,15 @@ export function InstallSlot({ installed }: { installed: boolean }) {
     // Selecting the ask anywhere retires the checklist's fallback row for good (install onboarding G6).
     retireInstallRow();
     if (!held) {
-      if (browser) setSheetOpen(true);
+      if (browser) {
+        captureEngagement("pwa_install_shown", { how: "ios_sheet" });
+        setSheetOpen(true);
+      }
       return;
     }
     try {
       await held.prompt();
+      captureEngagement("pwa_install_shown", { how: "native" });
       await held.userChoice;
     } catch {
       // silent-catch: expected: refusal, the browser refused the prompt; the slot just goes.

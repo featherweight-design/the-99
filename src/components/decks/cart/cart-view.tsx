@@ -5,6 +5,7 @@
 // nothing here writes (lock 8). Every figure is a sum over the server's rows (`lib/decks/cart`), so
 // a deck's number here is its tile's number.
 
+import { captureEngagement } from "../../../lib/analytics/posthog";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
@@ -128,6 +129,9 @@ function ByCardList({
  */
 export function CartView(props: CartViewProps) {
   const { cart, hasFriends = true } = props;
+  useEffect(() => {
+    captureEngagement("shopping_list_opened", {});
+  }, []);
   const newestAsOf = useMemo(() => (cart.newestAsOf ? new Date(cart.newestAsOf) : null), [cart.newestAsOf]);
   const deckNames = useMemo(() => new Map(cart.decks.map((d) => [d.id, d.name])), [cart.decks]);
   const sparesIds = useMemo(() => cart.lines.map((l) => l.oracleId), [cart.lines]);

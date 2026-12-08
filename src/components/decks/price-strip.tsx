@@ -13,6 +13,7 @@
 
 import { StandInLimit } from "./stand-in-limit";
 import { useId } from "react";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { CopyLines } from "../copy-lines";
 import { priceCopy } from "../../lib/copy/price";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
@@ -240,7 +241,7 @@ export function PriceStrip({
       {buyHref ? (
         <DeckBoxFoot className="!gap-0 !py-0">
           <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-[16px]">
-            <ExternalLink href={buyHref} label={exportLinkOutCopy.shopping} />
+            <ExternalLink href={buyHref} label={exportLinkOutCopy.shopping} onOpen={() => captureEngagement("shopping_linkout", { store: store.id, via: "deck_strip" })} />
           </div>
           {/* What the link sends, said once: cards by name and quantity, tokens by set and number. */}
           {tokens ? (

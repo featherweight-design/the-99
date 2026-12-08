@@ -9,6 +9,8 @@ import type { CreditHistoryRow } from "../../lib/payments/return";
 const m = vi.hoisted(() => ({ buyPlan: vi.fn(), buy: vi.fn(), receipt: vi.fn(), readReturn: vi.fn(), refresh: vi.fn() }));
 vi.mock("../../app/credits/actions", () => ({ buyPackAction: m.buy, buyPlanAction: m.buyPlan, cancelPlanAction: vi.fn(), keepPlanAction: vi.fn(), manageCardAction: vi.fn(), receiptAction: m.receipt, readReturnAction: m.readReturn }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn() }) }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", async (orig) => ({ ...(await orig<typeof import("../../lib/analytics/posthog")>()), captureEngagement: capture }));
 
 import { CreditsView } from "./credits-view";
 
@@ -155,6 +157,20 @@ describe("the Buy press", () => {
     press();
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/1"));
     expect(m.buy).toHaveBeenCalledWith("pack40", expect.stringMatching(/^[0-9a-f-]{36}$/));
+    vi.unstubAllGlobals();
+  });
+
+  it("sends checkout_started once with only the kind, after the action answers ok, and none on a failure", async () => {
+    vi.stubGlobal("location", { ...window.location, assign: vi.fn() });
+    m.buy.mockResolvedValueOnce({ ok: false, reason: "failed" }).mockResolvedValueOnce({ ok: true, url: "https://checkout.stripe.com/c/1" });
+    capture.mockClear();
+    render(<CreditsView suggestedV2={false} model={model()} ret={null} />);
+    press();
+    await waitFor(() => expect(m.buy).toHaveBeenCalledTimes(1));
+    expect(capture).not.toHaveBeenCalledWith("checkout_started", expect.anything());
+    await waitFor(() => expect((screen.getByRole("button", { name: "Buy pack: 40 credits · $5" }) as HTMLButtonElement).disabled).toBe(false));
+    press();
+    await waitFor(() => expect(capture).toHaveBeenCalledExactlyOnceWith("checkout_started", { kind: "pack" }));
     vi.unstubAllGlobals();
   });
 

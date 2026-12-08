@@ -155,6 +155,12 @@ describe("ReturnBand cadence", () => {
 });
 
 describe("CancelledBand (R5)", () => {
+  it("sends checkout_abandoned once, with no properties, when the band mounts", () => {
+    vi.useRealTimers();
+    render(<CancelledBand />);
+    expect(captureEngagement).toHaveBeenCalledExactlyOnceWith("checkout_abandoned", {});
+  });
+
   it("is one quiet line with a bare close, and the close removes it", () => {
     vi.useRealTimers();
     const { container } = render(<CancelledBand />);
