@@ -54,6 +54,7 @@ export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   invite_reservations: ["user_id"],
   mana_trade_applies: ["user_id"],
   model_calls: ["user_id"],
+  refused_model_calls: ["user_id"],
   owned_support_counts: ["user_id"],
   owned_support_stamps: ["user_id"],
   pending_assignments: ["user_id"],
