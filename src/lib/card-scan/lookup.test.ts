@@ -75,8 +75,8 @@ describe("lookupGuesses", () => {
     expect(text(4).params).toContain(`{${A},${B}}`);
     // The nearest row is ordered over scan_index alone, so the planner can keep the HNSW index.
     expect(text(2).sql).toMatch(/from scan_index s\s+order by s\.embedding <=>/);
-    // The printing's own image first, the card's when the printing has none.
-    expect(text(2).sql).toContain("coalesce(p.image_uri, c.image_uri)");
+    // The printing's own image first, the card's when the printing has none, a token printing's last.
+    expect(text(2).sql).toContain("coalesce(p.image_uri, c.image_uri, tp.image_uri)");
   });
 
   it("refuses a model the index was not built by, and reads no rows", async () => {

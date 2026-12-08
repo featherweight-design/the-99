@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
+import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
 
 const oracle = (n: number, layout = "normal", imageUri: string | null = `https://img/o${n}`): PlanOracle => ({ oracleId: `o${n}`, layout, imageUri });
 const printing = (id: string, n: number, back: string | null = null, front: string | null = `https://img/${id}`): PlanPrinting =>
@@ -76,5 +76,32 @@ describe("catalogShortfall", () => {
 
   it("does not count planned-ness: held rows the plan skips still pass while their printings exist", () => {
     expect(catalogShortfall(ids(200), held(200))).toBeNull();
+  });
+});
+
+describe("planTokenScanKeys", () => {
+  const token = (n: number, layout = "token") => ({ oracleId: `o${n}`, layout });
+
+  it("plans a front row for a paper printing of a token, keyed by the token oracle id", () => {
+    expect(planTokenScanKeys([token(1)], [printing("p1", 1)], new Set(["p1"]))).toEqual([{ scryfallId: "p1", face: "front", oracleId: "o1", url: "https://img/p1" }]);
+  });
+
+  it("plans both faces of a double-faced token with a back image, and one face of a token that has none", () => {
+    expect(planTokenScanKeys([token(1, "double_faced_token")], [printing("p1", 1, "https://img/p1b")], new Set(["p1"])).map((k) => k.face)).toEqual(["front", "back"]);
+    expect(planTokenScanKeys([token(1, "token")], [printing("p1", 1, "https://img/p1b")], new Set(["p1"])).map((k) => k.face)).toEqual(["front"]);
+  });
+
+  it.each(["emblem", "art_series", "reversible_card", "normal"])("leaves a %s layout out", (layout) => {
+    expect(planTokenScanKeys([token(1, layout)], [printing("p1", 1)], new Set(["p1"]))).toEqual([]);
+  });
+
+  it("skips a printing that is not paper, has no image, or whose token is unknown", () => {
+    expect(planTokenScanKeys([token(1)], [printing("p1", 1)], new Set())).toEqual([]);
+    expect(planTokenScanKeys([token(1)], [printing("p1", 1, null, null)], new Set(["p1"]))).toEqual([]);
+    expect(planTokenScanKeys([], [printing("p1", 1)], new Set(["p1"]))).toEqual([]);
+  });
+
+  it("is the whole of what a card plan would not: a token oracle is dropped by planScanKeys", () => {
+    expect(planScanKeys([oracle(1, "token")], [printing("p1", 1)], new Set(["p1"]))).toEqual([]);
   });
 });

@@ -10,6 +10,8 @@
 //
 // Pure: `scripts/scan-index-plan.ts` supplies the rows, and `scan-plan.test.mts` pins each rule.
 
+import { TOKEN_SCAN_LAYOUTS } from "../../src/lib/cards/game-card";
+
 /** Layouts that are not cards a player holds (`NON_GAME_LAYOUTS` in the lab's `common.py`). */
 export const NON_GAME_LAYOUTS: ReadonlySet<string> = new Set([
   "planar", "scheme", "vanguard", "front_card", "token", "double_faced_token", "art_series", "emblem",
@@ -37,6 +39,28 @@ export function planScanKeys(oracles: readonly PlanOracle[], printings: readonly
     if (l === undefined || !p.imageUri || !paper.has(p.scryfallId)) continue;
     out.push({ scryfallId: p.scryfallId, face: "front", oracleId: p.oracleId, url: p.imageUri });
     if (DFC_LAYOUTS.has(l) && p.backImageUri) out.push({ scryfallId: p.scryfallId, face: "back", oracleId: p.oracleId, url: p.backImageUri });
+  }
+  return out;
+}
+
+export type PlanToken = { oracleId: string; layout: string };
+
+/**
+ * Keys for token printings (token PR 5). Opt-in: `scan-index-plan.ts` reads tokens only under `--tokens`, which the
+ * workflow passes on the staging leg alone, so the production index stays free of token rows until the owner
+ * publishes them. A token has no image of its own, so only the printing's counts. A printing is indexed when it is
+ * paper (the same `paper` set as cards) and its token's layout is in `TOKEN_SCAN_LAYOUTS`; a `double_faced_token`
+ * printing with a back image also gets a back row. `PlanPrinting.oracleId` is the TOKEN oracle id.
+ */
+export function planTokenScanKeys(tokens: readonly PlanToken[], printings: readonly PlanPrinting[], paper: ReadonlySet<string>): PlanKey[] {
+  const layout = new Map<string, string>();
+  for (const t of tokens) if (TOKEN_SCAN_LAYOUTS.has(t.layout)) layout.set(t.oracleId, t.layout);
+  const out: PlanKey[] = [];
+  for (const p of printings) {
+    const l = layout.get(p.oracleId);
+    if (l === undefined || !p.imageUri || !paper.has(p.scryfallId)) continue;
+    out.push({ scryfallId: p.scryfallId, face: "front", oracleId: p.oracleId, url: p.imageUri });
+    if (l === "double_faced_token" && p.backImageUri) out.push({ scryfallId: p.scryfallId, face: "back", oracleId: p.oracleId, url: p.backImageUri });
   }
   return out;
 }

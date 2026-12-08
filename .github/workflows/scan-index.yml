@@ -109,7 +109,8 @@ jobs:
       - name: Plan the delta
         env:
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
-        run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan | tee -a "$GITHUB_STEP_SUMMARY"
+        # `--tokens` on the staging leg only: tokens reach the production index through the owner's own publish.
+        run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan ${{ matrix.target == 'staging' && '--tokens' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Is anything missing
         id: missing
         run: |

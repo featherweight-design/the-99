@@ -9,6 +9,10 @@
 //
 //   { version, planned, held, missing: [{ scryfallId, face, oracleId, url }] }
 //
+// `--tokens` adds token printings (`tokens` + `token_printings`) to the plan. Without it the plan is cards only, so a
+// run that never passes it (the production leg) never asks the index for a token; the known-printing check below
+// counts token printings either way, so an index that already holds token rows still passes it.
+//
 // The rule is `planScanKeys` (`scripts/lib/scan-plan.ts`), the research lab's gallery rule. An empty `missing` is
 // the steady state between sets; the workflow stops there.
 import "./lib/env.mjs";
@@ -20,7 +24,7 @@ import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { fetchedPath } from "../src/lib/catalog/fetch-dir";
 import { MAX_DELTA_ROWS } from "./lib/scan-index";
-import { catalogShortfall, missingScanKeys, planScanKeys, type PlanOracle, type PlanPrinting } from "./lib/scan-plan";
+import { catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, type PlanOracle, type PlanPrinting, type PlanToken } from "./lib/scan-plan";
 
 neonConfig.webSocketConstructor = ws;
 
@@ -38,6 +42,7 @@ async function paperIds(file: string): Promise<Set<string>> {
 
 async function main(): Promise<number> {
   const [fetchDirArg, outDir] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  const withTokens = process.argv.includes("--tokens");
   const url = process.env.DATABASE_URL;
   if (!fetchDirArg || !outDir || !url) {
     console.error("usage: DATABASE_URL=... db:scan-index:plan <catalog-fetch dir> <out dir>");
@@ -56,12 +61,17 @@ async function main(): Promise<number> {
     const printings = (await pool.query(
       "select scryfall_id as \"scryfallId\", oracle_id as \"oracleId\", image_uri as \"imageUri\", back_image_uri as \"backImageUri\" from printings",
     )).rows as PlanPrinting[];
+    const tokenPrintings = (await pool.query(
+      "select scryfall_id as \"scryfallId\", token_oracle_id as \"oracleId\", image_uri as \"imageUri\", back_image_uri as \"backImageUri\" from token_printings",
+    )).rows as PlanPrinting[];
+    const tokenRows = withTokens ? (await pool.query("select oracle_id as \"oracleId\", layout from tokens")).rows as PlanToken[] : [];
     const meta = (await pool.query("select version from scan_index_meta where id = 1")).rows[0] as { version: string } | undefined;
     const held = new Set(
       ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
     );
-    const planned = planScanKeys(oracles, printings, paper);
-    const shortfall = catalogShortfall(new Set(printings.map((p) => p.scryfallId)), held);
+    const planned = [...planScanKeys(oracles, printings, paper), ...planTokenScanKeys(tokenRows, tokenPrintings, paper)];
+    const known = new Set([...printings, ...tokenPrintings].map((p) => p.scryfallId));
+    const shortfall = catalogShortfall(known, held);
     if (shortfall) {
       console.error(`refusing: ${shortfall}. No plan written.`);
       return 2;

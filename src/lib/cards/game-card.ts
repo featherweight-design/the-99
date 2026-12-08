@@ -29,6 +29,12 @@ export const TOKEN_LAYOUTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The token layouts card scanning's index may hold (token PR 5). Emblems and art cards stay out, as does
+ * `reversible_card`. `scripts/lib/scan-plan.ts` plans them only under `--tokens`; the lab's search names them.
+ */
+export const TOKEN_SCAN_LAYOUTS: ReadonlySet<string> = new Set(["token", "double_faced_token"]);
+
+/**
  * Every layout that is not a card. The ones past the token layouts read as UNRESOLVED on every
  * import path, so the player is asked what they meant rather than told it was a token.
  */
