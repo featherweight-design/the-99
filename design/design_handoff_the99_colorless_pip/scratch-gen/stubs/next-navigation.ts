@@ -1,0 +1,5 @@
+export const useRouter = () => ({ replace() {}, push() {}, refresh() {}, prefetch() {}, back() {} });
+export const usePathname = () => (window as any).FIX?.path ?? "/collection";
+export const useSearchParams = () => new URLSearchParams((window as any).FIX?.query ?? "");
+export const redirect = () => {}; export const notFound = () => {};
+export const unstable_rethrow = (_e: unknown) => {};

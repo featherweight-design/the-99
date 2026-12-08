@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colorless pip · Main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1560px;min-height:3000px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Colorless pip in every colour filter · R1b</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Hugh's ask, 12-07: players must be able to filter colorless cards. Every WUBRG pip row in the app gets a sixth pip, ◇ Colorless. Drawn from the real components with the proposal applied (390 and 1300). Desktop and Phone boards show every surface in every state.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2></div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>◇ stands alone.</b> Pressing ◇ puts any lit colours out; pressing a colour puts ◇ out. Every surface keeps what carries <i>every</i> lit colour, and nothing carries White and no colour at once, so a mixed selection could only ever empty the list. The swap is local state: it answers in the same frame (press class Instant, nothing to refuse).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>With ◇ lit, Any / Exactly grey in place</b>, exactly as with nothing lit, and keep their value. Both read the same for the empty identity. No Exactly chip while ◇ is on. The rack's box border still lights, because a colour filter is on.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The pip is Scryfall's {C} symbol</b>, already in public/mana and the sprite, and already the app's colourless mark (Tokens handoff rows, precon rows). Sixth after Green, same size, ring and dimming as the five. It reads as colourless without colour: a hollow diamond on a plain ground, where the five are sun, drop, skull, fire, tree (grey row below). Named “Colorless” to a screen reader.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Colorless means an empty colour identity, everywhere.</b> Every one of these filters already reads identity, so identity and card filters agree: a colourless commander, a deck led by one, and a card like Sol Ring, Command Tower or Kozilek's {C} spells. Not included: devoid cards with coloured costs and artifacts with a coloured ability, whose identity has a colour. On card surfaces the ◇ list includes the colourless lands.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Count:</b> the mobile Color ▾ panel was retired by the filter chassis (the pips lead each Filters sheet), so no surface prints a per-colour count. ◇'s count feeds what the five's does: the sheet's “n of N match”, its Show button, the live announcement, and the zero-match dimming where a surface has it (Collection, Set page, Spares).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Chip:</b> “Colorless”, never “1 color”, with the --fg-faint dot the precon Announced rows already draw for colourless. Surfaces that name a single colour (Commanders, Decks, Precons, Set page) just say Colorless.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Precons phone row:</b> six 44px pips take 314 of 326px, so Sort joins the search row (search · sort · view well), as /decks' phone row has it. Under 390px the pips step to 40 at 8 gaps (280 of 296), the Precons-pick row too.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>URL:</b> ◇ is C in each route's colour param (c=C, colour=C, colors=C). A hand-typed mix keeps the colours and drops ◇.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P9</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Help me choose</b> caption with ◇ lit: “Only colorless commanders.”</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P10</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Selected reads louder (Hugh, 12-08).</b> The lit ring was a 2px accent shadow tight on the pip, so it sat on the pip's own ground, where the theme accents measure only 1.0–2.8:1. It now stands 2px off the pip on the page ground (4.5–9.4:1 in all six themes), and a lit pip carries the app checkbox's accent ✓ badge at four-thirty (11px on desktop, 17px on the sheet). Desktop gap 6→10 so rings don't touch. Same change in ColourPips, so every surface gets it. Before/after in every theme on the Selected board.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The pip at 44px</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Phone sheet row, real render. The grey row is the same pixels with colour removed: ◇ is told apart by its glyph, and lit by the ring, not by hue.</p></div>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">UNSELECTED</span></div>
+<img src="art/cp-zoom-rest.webp" alt="UNSELECTED" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">◇ SELECTED</span></div>
+<img src="art/cp-zoom-on.webp" alt="◇ SELECTED" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">◇ THEN A COLOUR</span></div>
+<img src="art/cp-zoom-swap.webp" alt="◇ THEN A COLOUR" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">ZERO MATCHES</span></div>
+<img src="art/cp-zoom-dead.webp" alt="ZERO MATCHES" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure></div>
+<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">UNSELECTED · GREY</span></div>
+<img src="art/cp-zoomgrey-rest.webp" alt="UNSELECTED · GREY" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">◇ SELECTED · GREY</span></div>
+<img src="art/cp-zoomgrey-on.webp" alt="◇ SELECTED · GREY" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">◇ THEN A COLOUR · GREY</span></div>
+<img src="art/cp-zoomgrey-swap.webp" alt="◇ THEN A COLOUR · GREY" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:320px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">ZERO MATCHES · GREY</span></div>
+<img src="art/cp-zoomgrey-dead.webp" alt="ZERO MATCHES · GREY" style="width:320px;height:58px;display:block;border-radius:12px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.5;color:#959AAD"></figcaption>
+</figure></div>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Surface inventory</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Every mount of ColourPips or ColourControl in src (8). The brief's list plus Precons I own and Help me choose, found by search.</p></div>
+<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">Surface</th><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">Route</th><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">Component</th><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">◇ keeps</th><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">Disables at zero</th><th style="text-align:left;font:600 12px 'IBM Plex Mono',monospace;letter-spacing:.04em;color:#959AAD;padding:8px 10px;border-bottom:1px solid #262A35">Chip</th></tr></thead><tbody><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Collection › Cards</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/collection</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">filter-bar.tsx (wide), filter-sheet.tsx (phone) via ColourControl</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Cards with an empty colour identity</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Yes</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless (was 1 color)</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Commanders (Discover lanes)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/commanders</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">rack/filter-rack.tsx, rack/filter-sheet.tsx via ColourControl</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless commanders (Kozilek, Karn, Traxos…)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">No, as today</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Decks</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/decks</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">decks-view.tsx (wide), deck-filter-sheet.tsx (phone), ColourPips</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Decks whose commander (and partner) identity is empty</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">No, as today</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Commander precons</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/decks/precons</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">precons/precon-list-view.tsx, ColourPips inline</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Precons whose commanders' union is empty (none ship today)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">No, as today</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Precons I own (pick)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/decks/precons?pick</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">precons/precon-pick-view.tsx, ColourPips inline</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Same rule as the list</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">No, as today</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">none (no chips here)</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Set page</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/sets/[code]</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">sets/set-grid-view.tsx (wide row + phone sheet) via ColourControl</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">The set's colourless cards (artifacts, lands, Eldrazi)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Yes</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">A friend's Spares</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/friends/[id] Spares tab</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">social/spares-chassis.tsx via ColourControl</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Spares with an empty identity (Sol Ring, Signets)</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Yes</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless (was 1 color)</td></tr><tr><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Help me choose</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">/commanders/choose</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">intake/intake-form.tsx via ColourControl</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">Colorless commanders only</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">No, as today</td><td style="vertical-align:top;font-size:13px;line-height:1.5;color:#C9CDDA;padding:8px 10px;border-bottom:1px solid #1B1E27">none (caption instead)</td></tr></tbody></table>
+<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Gaps for engineering</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Full list in the README. Proposal diff written against main 5c2ac11.</p></div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Help me choose ranking: rank.ts filters through filterByColors, which now reads ◇; confirm the read’s pool query does not pre-filter by colour server-side.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Precons Announced group: filterAnnounced reads ◇; its filterEarly and filterSlots (posted lists) still need the same helper.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Tests that count five pips (colour-pips.test, color-filter.test, chips tests) and the parse tests move to six.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">G4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">No press-registry row covers the colour pips yet: add one (Instant, local state + mirrorUrl).</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1560,"height":3000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

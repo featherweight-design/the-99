@@ -1,0 +1,705 @@
+diff --git a/src/components/commanders/rack/chip-line.tsx b/src/components/commanders/rack/chip-line.tsx
+index c6f84c5..19db94c 100644
+--- a/src/components/commanders/rack/chip-line.tsx
++++ b/src/components/commanders/rack/chip-line.tsx
+@@ -80,7 +80,7 @@ export function chipsFor(
+         : params.colors
+             .map((c) => filterCopy.colour.names[c as keyof typeof filterCopy.colour.names] ?? c)
+             .join(", "),
+-      dots: params.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
++      dots: params.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
+       removeAria: `Remove ${label} filter`,
+       // Dropping the pips drops the modifier with them: `Exactly` with nothing
+       // lit is the greyed state, and it would otherwise leave a chip behind.
+@@ -89,7 +89,7 @@ export function chipsFor(
+ 
+     // The modifier is only a filter while there are pips for it to modify —
+     // the same condition `activeControlCount` applies.
+-    if (params.match === "exactly") {
++    if (params.match === "exactly" && single !== "c") {
+       chips.push({
+         key: "match",
+         label: filterCopy.match.exactlyShort,
+diff --git a/src/components/commanders/rack/colour-control.tsx b/src/components/commanders/rack/colour-control.tsx
+index 2cfc28c..b5a1c19 100644
+--- a/src/components/commanders/rack/colour-control.tsx
++++ b/src/components/commanders/rack/colour-control.tsx
+@@ -18,11 +18,10 @@ import { useRef } from "react";
+ import { ColourPips } from "../../ui/colour-pips";
+ import type { JoinMode } from "../../../lib/commanders/filter";
+ import { filterCopy } from "../../../lib/copy/lanes";
++import { togglePip, COLORLESS } from "../../../lib/copy/filter-chassis";
+ 
+ // The lane's parameter order, lower-case as `lane-params.ts` writes it. The
+ // shared palette is keyed upper-case, hence the lift at the lookup.
+-const WUBRG = ["w", "u", "b", "r", "g"] as const;
+-type Hue = (typeof WUBRG)[number];
+ 
+ export function ColourControl({
+   colors,
+@@ -65,7 +64,8 @@ export function ColourControl({
+   const narrowMark = shyHidesMatch ? { "data-set-shy-hides-narrow": "" } : {};
+   // With nothing lit there is nothing to be exact about: the modifier is inert,
+   // but present and remembered.
+-  const live = colors.length > 0;
++  // ◇ alone is the empty identity, which Any and Exactly read the same: inert, remembered, as with nothing lit.
++  const live = colors.length > 0 && !colors.some((c) => c.toUpperCase() === COLORLESS);
+ 
+   const segments = [
+     {
+@@ -95,12 +95,8 @@ export function ColourControl({
+     onMatchChange(segments[next].mode);
+   };
+ 
+-  const toggle = (hue: Hue) =>
+-    onColorsChange(
+-      // Rebuilt in WUBRG order rather than appended, so the chip and the URL
+-      // read the same whichever order the pips were tapped in.
+-      WUBRG.filter((h) => (h === hue ? !colors.includes(h) : colors.includes(h))),
+-    );
++  // Rebuilt in pip order rather than appended, and ◇ stands alone (`togglePip`).
++  const toggle = (hue: string) => onColorsChange(togglePip(colors.map((c) => c.toLowerCase()), hue.toLowerCase()));
+ 
+   return (
+     <div
+@@ -116,7 +112,8 @@ export function ColourControl({
+           : "flex flex-col gap-[10px] border-0 bg-transparent",
+         // The wrapper's border is the pips' active state on the rack; in the
+         // sheet the pips carry it themselves and there is no wrapper to light.
+-        wide && live ? "border-[color:var(--accent)]" : "border-[color:var(--border)]",
++        // Lit by any pip, ◇ included: the box says a colour filter is on, even where the modifier is inert.
++        wide && colors.length > 0 ? "border-[color:var(--accent)]" : "border-[color:var(--border)]",
+       ].join(" ")}
+     >
+       {!wide && !hideColourCaption && <Caption>{filterCopy.colour.legend}</Caption>}
+@@ -137,7 +134,7 @@ export function ColourControl({
+         legend={filterCopy.colour.legend}
+         value={colors}
+         unavailable={unavailable}
+-        onToggle={(code) => toggle(code.toLowerCase() as Hue)}
++        onToggle={(code) => toggle(code)}
+       />
+ 
+       {wide && (
+diff --git a/src/components/decks/deck-filter-sheet.tsx b/src/components/decks/deck-filter-sheet.tsx
+index 2f0c2a2..5ef336e 100644
+--- a/src/components/decks/deck-filter-sheet.tsx
++++ b/src/components/decks/deck-filter-sheet.tsx
+@@ -17,10 +17,11 @@ import { CHIP_GRID } from "../ui/set-list-sheet";
+ import { useEffect, useRef, useState } from "react";
+ import { useDialogA11y } from "../../lib/a11y/dialog";
+ import { deckStateMarksCopy } from "../../lib/copy/deck-state-marks";
+-import { deckChassisCopy } from "../../lib/copy/filter-chassis";
++import { deckChassisCopy, togglePip } from "../../lib/copy/filter-chassis";
+ import { refreshCopy } from "../../lib/copy/refresh";
+ import {
+   COLOUR_ORDER,
++  type ColourCode,
+   EMPTY_FILTERS,
+   STATE_ORDER,
+   STATUS_ORDER,
+@@ -229,7 +230,7 @@ function SheetBody({
+             form="sheet"
+             value={filters.colours}
+             onToggle={(code) =>
+-              onChange({ ...filters, colours: toggleIn(COLOUR_ORDER, filters.colours, code) })
++              onChange({ ...filters, colours: togglePip(filters.colours, code) as ColourCode[] })
+             }
+           />
+         </Group>
+diff --git a/src/components/decks/decks-view.tsx b/src/components/decks/decks-view.tsx
+index d82d8b4..d726678 100644
+--- a/src/components/decks/decks-view.tsx
++++ b/src/components/decks/decks-view.tsx
+@@ -23,6 +23,7 @@ import { colorNames } from "../../lib/copy/color-labels";
+ import { refreshCopy } from "../../lib/copy/refresh";
+ import {
+   COLOUR_ORDER,
++  type ColourCode,
+   EMPTY_FILTERS,
+   STATE_ORDER,
+   STATUS_ORDER,
+@@ -56,7 +57,7 @@ import { ColourPips } from "../ui/colour-pips";
+ import { FilterChassis, type FilterChip } from "../ui/filter-chassis";
+ import { FilterPanel } from "../ui/filter-panel";
+ import { useMinWidth } from "../ui/use-min-width";
+-import { deckChassisCopy } from "../../lib/copy/filter-chassis";
++import { deckChassisCopy, togglePip } from "../../lib/copy/filter-chassis";
+ import { DeckCard } from "./deck-card";
+ 
+ /** Tiles above this position draw their commander's art eagerly: three rows of the three-column grid,
+@@ -1188,7 +1189,7 @@ export function DecksView({
+                     onToggle={(code) =>
+                       onFilters({
+                         ...state.filters,
+-                        colours: toggleIn(COLOUR_ORDER, state.filters.colours, code),
++                        colours: togglePip(state.filters.colours, code) as ColourCode[],
+                       })
+                     }
+                   />
+diff --git a/src/components/decks/precons/precon-list-view.tsx b/src/components/decks/precons/precon-list-view.tsx
+index fb9a203..d4a6813 100644
+--- a/src/components/decks/precons/precon-list-view.tsx
++++ b/src/components/decks/precons/precon-list-view.tsx
+@@ -12,7 +12,7 @@ import { useTarget } from "../../discovery/targets-provider";
+ import { acknowledgeArrivals } from "../../home/arrivals-seen";
+ import { preconsCopy } from "../../../lib/copy/precons";
+ import { colorNames } from "../../../lib/copy/color-labels";
+-import { PIP_ORDER, type PipCode } from "../../../lib/copy/filter-chassis";
++import { togglePip, type PipCode } from "../../../lib/copy/filter-chassis";
+ import {
+   filterPrecons, groupByYear, isPreconOrder, isPreconView, orderPrecons, parsePreconParams, PRECON_ORDERS,
+   type PreconOrder, type PreconRow as Row, type PreconView,
+@@ -143,8 +143,7 @@ export function PreconListView({
+ 
+   const onSearch = (next: string) => { setQ(next); mirror({ q: next, colours, order }); };
+   const onColour = (code: PipCode) => {
+-    const on = colours.includes(code) ? colours.filter((c) => c !== code) : [...colours, code];
+-    const next = PIP_ORDER.filter((c) => on.includes(c));
++    const next = togglePip(colours, code);
+     setColours(next);
+     mirror({ q, colours: next, order });
+   };
+@@ -250,6 +249,8 @@ export function PreconListView({
+             <div ref={searchTarget} className="min-w-0 flex-1 rounded-[9px]">
+               <DeckSearchField value={q} onChange={onSearch} size="sheet" placeholder={copy.list.search} />
+             </div>
++            {/* Six pips take the pip row whole (colorless-pip P6), so sort joins search and the well, as /decks' phone row. */}
++            {sortMenu}
+             {toggle}
+           </div>
+         )}
+@@ -265,7 +266,7 @@ export function PreconListView({
+               </>
+             ) : pips
+           }
+-          sort={sort}
++          sort={wide ? sort : undefined}
+           chips={chips}
+           onClearAll={clearAll}
+           resultLine={copy.list.result(shown.length, rows.length, order)
+diff --git a/src/components/decks/precons/precon-pick-view.tsx b/src/components/decks/precons/precon-pick-view.tsx
+index d5849c5..902e566 100644
+--- a/src/components/decks/precons/precon-pick-view.tsx
++++ b/src/components/decks/precons/precon-pick-view.tsx
+@@ -15,7 +15,7 @@ import { useAuth } from "@clerk/nextjs";
+ import { addPrecons } from "../../../app/decks/precon-actions";
+ import { preconAddedDay, preconsCopy, preconMonth } from "../../../lib/copy/precons";
+ import { colorNames } from "../../../lib/copy/color-labels";
+-import { PIP_ORDER, type PipCode } from "../../../lib/copy/filter-chassis";
++import { togglePip, type PipCode } from "../../../lib/copy/filter-chassis";
+ import { WUBRG_COLOR } from "../../../lib/collection/browse";
+ import { filterPrecons, groupByYear, orderPrecons, type PreconBox, type PreconRow as Row } from "../../../lib/precons/list";
+ import {
+@@ -149,8 +149,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
+   }
+   const onSearch = (next: string) => { setQ(next); mirror({ q: next, colours }); };
+   const onColour = (code: PipCode) => {
+-    const on = colours.includes(code) ? colours.filter((c) => c !== code) : [...colours, code];
+-    const next = PIP_ORDER.filter((c) => on.includes(c));
++    const next = togglePip(colours, code);
+     setColours(next);
+     mirror({ q, colours: next });
+   };
+@@ -267,7 +266,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
+           </div>
+           {wide
+             ? <ColourPips form="wide" value={colours} onToggle={onColour} touchSlots />
+-            : <ColourPips form="sheet" value={colours} onToggle={onColour} />}
++            : <ColourPips form="sheet" value={colours} onToggle={onColour} narrowStep />}
+         </div>
+         <p className="m-[10px_0_0] font-mono text-[10.5px] text-[color:var(--fg-faint)] md:text-[11px]">
+           {preconsCopy.list.result(shown.length, rows.length, "newest")}
+diff --git a/src/components/intake/intake-form.tsx b/src/components/intake/intake-form.tsx
+index d5b3f8d..cf0a009 100644
+--- a/src/components/intake/intake-form.tsx
++++ b/src/components/intake/intake-form.tsx
+@@ -190,7 +190,9 @@ export function IntakeForm({
+   const colorsCaption =
+     colors.length === 0
+       ? copy.intake.colorsNone
+-      : match === "exactly"
++      : colors[0] === "c"
++        ? copy.intake.colorsColorless
++        : match === "exactly"
+         ? copy.intake.colorsExactly(names)
+         : copy.intake.colorsAny(names);
+ 
+diff --git a/src/components/sets/set-grid-view.tsx b/src/components/sets/set-grid-view.tsx
+index 023c59b..5e5871d 100644
+--- a/src/components/sets/set-grid-view.tsx
++++ b/src/components/sets/set-grid-view.tsx
+@@ -518,7 +518,7 @@ export function SetGridView(props: SetGridViewProps) {
+     chips.push({
+       key: `c-${only}`,
+       label: setFilterCopy.chip.colourOne(
+-        chassisCopy.colour.names[only.toLowerCase() as "w" | "u" | "b" | "r" | "g"],
++        chassisCopy.colour.names[only.toLowerCase() as "w" | "u" | "b" | "r" | "g" | "c"],
+       ),
+       // Dropping the pips drops the modifier with them, as the commander rack's chip does:
+       // `Exactly` with nothing lit is the greyed state, and it would otherwise leave a chip
+@@ -533,18 +533,18 @@ export function SetGridView(props: SetGridViewProps) {
+     // `3 colours` with the pips unmounted behind the sheet; without `spoken`, a screen
+     // reader hears the same count and has nowhere to go for the names.
+     const names = effective.colors
+-      .map((c) => chassisCopy.colour.names[c.toLowerCase() as "w" | "u" | "b" | "r" | "g"]);
++      .map((c) => chassisCopy.colour.names[c.toLowerCase() as "w" | "u" | "b" | "r" | "g" | "c"]);
+     chips.push({
+       key: "c",
+       label: setFilterCopy.chip.colour(effective.colors.length),
+       spoken: names.join(", "),
+-      dots: effective.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
++      dots: effective.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
+       onRemove: () => setFilters({ ...filters, colors: [], match: "contains" }),
+     });
+   }
+   // The modifier's own chip, the rack's rule (`rack/chip-line.tsx`): only while there are
+   // pips for it to modify, and removing it returns to Any and keeps the pips.
+-  if (effective.colors.length > 0 && effective.match === "exactly") {
++  if (effective.colors.length > 0 && effective.colors[0] !== "C" && effective.match === "exactly") {
+     chips.push({
+       key: "m",
+       label: setFilterCopy.chip.match,
+@@ -637,11 +637,11 @@ export function SetGridView(props: SetGridViewProps) {
+     setFilters({ ...filters, colors, match: colors.length > 0 ? filters.match : "contains" });
+   };
+ 
+-  const unavailableColours = WUBRG.filter((c) => {
++  const unavailableColours = [...WUBRG, "C"].filter((c) => {
+     if (effective.colors.includes(c)) return false;
+     return !applyFilters(
+       [...sections.base, ...sections.extras],
+-      { ...effective, colors: toggleIn(effective.colors, c) },
++      { ...effective, colors: c === "C" ? ["C"] : toggleIn(effective.colors.filter((x) => x !== "C"), c) },
+     ).length;
+   });
+ 
+diff --git a/src/components/social/spares-chassis.tsx b/src/components/social/spares-chassis.tsx
+index b997cd9..52f86e3 100644
+--- a/src/components/social/spares-chassis.tsx
++++ b/src/components/social/spares-chassis.tsx
+@@ -56,10 +56,12 @@ export function SparesChassis({ lines, shown, filters, onFilters, sort, onSort }
+   const nameOf = (options: readonly { code: string; label: string }[], code: string) => options.find((o) => o.code === code)?.label ?? code;
+   const chips: FilterChip[] = [
+     ...(filters.colors.length > 0 ? [{
+-      key: "colors", label: copy.chip.colours(filters.colors.length), spoken: filters.colors.map((c) => nameOf(colorOptions, c)).join(", "),
++      key: "colors",
++      label: filters.colors[0] === "C" ? nameOf(colorOptions, "C") : copy.chip.colours(filters.colors.length),
++      spoken: filters.colors[0] === "C" ? undefined : filters.colors.map((c) => nameOf(colorOptions, c)).join(", "),
+       onRemove: () => onFilters({ ...filters, colors: [], match: "contains" }),
+     }] : []),
+-    ...(filters.colors.length > 0 && filters.match === "exactly" ? [{
++    ...(filters.colors.length > 0 && filters.colors[0] !== "C" && filters.match === "exactly" ? [{
+       key: "match", label: "Exactly", onRemove: () => onFilters({ ...filters, match: "contains" }),
+     }] : []),
+     ...(filters.types.length > 0 ? [{
+diff --git a/src/components/ui/colour-pips.tsx b/src/components/ui/colour-pips.tsx
+index 663ecd8..b23fe7e 100644
+--- a/src/components/ui/colour-pips.tsx
++++ b/src/components/ui/colour-pips.tsx
+@@ -89,7 +89,7 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
+     <div
+       role="group"
+       aria-label={legend ?? chassisCopy.colour.legend}
+-      className={form === "wide" ? `flex items-center gap-[6px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : `flex items-center gap-[10px]${stepped ? " max-[389px]:gap-[8px]" : ""}`}
++      className={form === "wide" ? `flex items-center gap-[10px]${touchSlots ? " pointer-coarse:gap-0" : ""}` : `flex items-center gap-[10px]${stepped ? " max-[389px]:gap-[8px]" : ""}`}
+     >
+       {PIP_ORDER.map((code) => {
+         const lit = on.has(code);
+@@ -143,16 +143,24 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
+               // below the 44px the phone form promises as a touch target.
+               // No transition on the ring. READINESS 19 forbids motion on this
+               // surface outright, and the selected state changes instantly.
+-              "shrink-0 rounded-full border-0 p-0",
++              "relative shrink-0 rounded-full border-0 p-0",
++              // Focus draws outside the lit ring, so the two never sit on the same circle.
++              "focus-visible:outline-offset-[6px]",
+               // `.42` is the system's disabled dimming, reasoned about on the
+               // `aria-disabled` line above — the one opacity on this control,
+               // and not the one decision 7 rules out.
+               dead ? "cursor-default opacity-[0.42]" : "cursor-pointer",
+-              lit ? "shadow-[0_0_0_2px_var(--accent)]" : "shadow-none",
++              // Lit: a 2px accent ring held 2px OFF the pip (selected-pip R1). Tight on the pip it sat on the
++              // symbol's own ground, where --accent measures 1.0-2.8:1 in every theme and Red under Low Sun
++              // all but vanished. Off the pip it sits on the page ground, 4.5-9.4:1 in all six themes. The gap
++              // is transparent (a pseudo-element, not a shadow), so it is right on any surface it lands on.
++              lit
++                ? "before:pointer-events-none before:absolute before:-inset-[4px] before:rounded-full before:border-2 before:border-solid before:border-[color:var(--accent)] before:content-['']"
++                : "",
+               // The wide form draws 22px, under WCAG 2.5.8's 24. A 3px ring past it makes the hit 28px, which
+               // exactly meets the next pip's ring across the 6px gap without overlapping it. On a coarse pointer
+               // the touch slots' 44px hit (TOUCH_HIT) sets its own box over this one.
+-              form === "wide" ? "relative after:absolute after:-inset-[3px] after:rounded-full after:content-['']" : "",
++              form === "wide" ? "after:absolute after:-inset-[3px] after:rounded-full after:content-['']" : "",
+               touchSlots ? `pointer-coarse:mx-[11px] ${TOUCH_HIT}` : "",
+               stepped ? "size-[44px] max-[389px]:size-[40px]" : "",
+             ].join(" ")}
+@@ -167,7 +175,23 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
+               // longhands set only the image, so nothing here outranks a hover colour.
+               ...PIP_BACKGROUND[code],
+             }}
+-          />
++          >
++            {/* The second cue (selected-pip R1): the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg ✓)
++                pinned on the ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
++            {lit && (
++              <span
++                aria-hidden
++                className={[
++                  "pointer-events-none absolute flex items-center justify-center rounded-full bg-[color:var(--accent)] font-bold leading-none text-[color:var(--bg)]",
++                  form === "wide"
++                    ? "-right-[5px] -bottom-[5px] size-[11px] text-[8px]"
++                    : "-right-[4px] -bottom-[4px] size-[17px] text-[11px]",
++                ].join(" ")}
++              >
++                ✓
++              </span>
++            )}
++          </button>
+         );
+       })}
+     </div>
+diff --git a/src/lib/collection/chips.ts b/src/lib/collection/chips.ts
+index c97e333..3117f47 100644
+--- a/src/lib/collection/chips.ts
++++ b/src/lib/collection/chips.ts
+@@ -76,18 +76,20 @@ export function collectionChips(
+     });
+   }
+ 
++  const colorless = filters.colors.length === 1 && filters.colors[0].toUpperCase() === "C";
+   if (filters.colors.length > 0) {
+     chips.push({
+       key: "colors",
+-      label: copy.colours(filters.colors.length),
++      // ◇ stands alone, so its chip names it rather than counting one colour it is not.
++      label: colorless ? colourName("C") : copy.colours(filters.colors.length),
+       // The swatches say which hues with colour alone, and they are
+       // `aria-hidden`. The row this replaces named each one, so the names go
+       // here rather than being lost to a count.
+       // Colours are named at EVERY count, unlike sets and types. Their label is
+       // `1 colour` even at one — a count, never the name — where a single set
+       // or type renders as itself and a spoken copy would say it twice.
+-      spoken: filters.colors.map((c) => colourName(c)).join(", "),
+-      dots: filters.colors.map((c) => WUBRG_COLOR[c.toUpperCase()]),
++      spoken: colorless ? undefined : filters.colors.map((c) => colourName(c)).join(", "),
++      dots: filters.colors.map((c) => WUBRG_COLOR[c.toUpperCase()] ?? "var(--fg-faint)"),
+       // Dropping the pips drops the modifier with them, the rack's rule (`chip-line.tsx`).
+       next: { ...filters, colors: [], match: "contains" },
+     });
+@@ -95,7 +97,7 @@ export function collectionChips(
+ 
+   // The modifier's own chip, the rack's and Sets' rule (H10): only while there are pips for it
+   // to modify, and removing it returns to Any and keeps the pips.
+-  if (filters.colors.length > 0 && filters.match === "exactly") {
++  if (filters.colors.length > 0 && !colorless && filters.match === "exactly") {
+     chips.push({
+       key: "m",
+       label: filterCopy.match.exactlyShort,
+diff --git a/src/lib/collection/color-filter.ts b/src/lib/collection/color-filter.ts
+index 200a43b..1bb40d7 100644
+--- a/src/lib/collection/color-filter.ts
++++ b/src/lib/collection/color-filter.ts
+@@ -9,13 +9,16 @@ import { filterCards, type BrowseListCard, type BrowseFilters } from "./browse";
+ 
+ export const WUBRG = ["W", "U", "B", "R", "G"] as const;
+ 
+-/** Colorless is deliberately absent: the pip row has never offered it either. */
++/** The five colours and Colorless, the sixth pip (colorless-pip handoff): the empty identity. */
++export const PIPS = ["W", "U", "B", "R", "G", "C"] as const;
++
+ export const COLOR_NAMES: Record<string, string> = {
+   W: "White",
+   U: "Blue",
+   B: "Black",
+   R: "Red",
+   G: "Green",
++  C: "Colorless",
+ };
+ 
+ /** One option row in the Color panel. `code` is the single WUBRG letter. */
+@@ -46,10 +49,10 @@ export function buildColorOptions(cards: BrowseListCard[], filters: BrowseFilter
+     quick: filters.quick,
+   });
+ 
+-  return WUBRG.map((code) => {
++  return PIPS.map((code) => {
+     let count = 0;
+     for (const c of surviving) {
+-      if (c.colorIdentity.includes(code)) count += c.quantity;
++      if (code === "C" ? c.colorIdentity.length === 0 : c.colorIdentity.includes(code)) count += c.quantity;
+     }
+     return { code, label: COLOR_NAMES[code], hint: code, count, disabled: count === 0 };
+   });
+diff --git a/src/lib/color-param.ts b/src/lib/color-param.ts
+index 06fcc43..85608fb 100644
+--- a/src/lib/color-param.ts
++++ b/src/lib/color-param.ts
+@@ -10,5 +10,7 @@
+  */
+ export function parseColors(param: string | null): string[] {
+   if (!param) return [];
+-  return [...new Set(param.toUpperCase().split("").filter((c) => "WUBRG".includes(c)))];
++  const read = [...new Set(param.toUpperCase().split("").filter((c) => "WUBRGC".includes(c)))];
++  // ◇ stands alone (colorless-pip P1): a hand-typed mix keeps its colours and drops ◇.
++  return read.length > 1 ? read.filter((c) => c !== "C") : read;
+ }
+diff --git a/src/lib/commanders/filter.ts b/src/lib/commanders/filter.ts
+index afb4291..2df5907 100644
+--- a/src/lib/commanders/filter.ts
++++ b/src/lib/commanders/filter.ts
+@@ -1,3 +1,4 @@
++import { identityMatches } from "../copy/filter-chassis";
+ /**
+  * How a colour selection is matched against a commander's identity.
+  *
+@@ -38,7 +39,5 @@ export function filterByColors<T extends { colorIdentity: string[] }>(
+  * both modes, for the reason `filterByColors` gives.
+  */
+ export function matchesColors(identity: readonly string[], selected: readonly string[], mode: JoinMode): boolean {
+-  if (selected.length === 0) return true;
+-  if (mode === "exactly" && identity.length !== selected.length) return false;
+-  return selected.every((c) => identity.includes(c));
++  return identityMatches(identity, selected, mode === "exactly");
+ }
+diff --git a/src/lib/commanders/lane-params.ts b/src/lib/commanders/lane-params.ts
+index 45f0a7b..c5890b9 100644
+--- a/src/lib/commanders/lane-params.ts
++++ b/src/lib/commanders/lane-params.ts
+@@ -91,7 +91,7 @@ export function parseLaneParams(
+   // Re-ordered to WUBRG here so the chip, the URL and the pips agree whichever
+   // order the letters arrived in.
+   const raw = parseColors(sp.get("c"));
+-  const colors = WUBRG.filter((c) => raw.includes(c.toUpperCase()));
++  const colors = raw[0] === "C" ? ["c"] : WUBRG.filter((c) => raw.includes(c.toUpperCase()));
+   // `?s=new` was the scope control's novelty ranking for the one build that
+   // shipped it. It now names an order, so it is read as `o=new` and never
+   // written back. `sort=new` needs no case of its own: `read` already falls back
+diff --git a/src/lib/copy/color-labels.ts b/src/lib/copy/color-labels.ts
+index 1e5a553..e27b969 100644
+--- a/src/lib/copy/color-labels.ts
++++ b/src/lib/copy/color-labels.ts
+@@ -5,6 +5,7 @@ const MONO_NAMES: Record<string, string> = {
+   B: "Black",
+   R: "Red",
+   G: "Green",
++  C: "Colorless",
+ };
+ 
+ // Two-color guild names (sorted WUBRG key)
+diff --git a/src/lib/copy/filter-chassis.ts b/src/lib/copy/filter-chassis.ts
+index a1e786c..c559d6d 100644
+--- a/src/lib/copy/filter-chassis.ts
++++ b/src/lib/copy/filter-chassis.ts
+@@ -167,7 +167,36 @@ export const deckChassisCopy = {
+  * `W` in state does not remove it, it appends a duplicate, and the filter and
+  * its URL chip then disagree about what is on.
+  */
+-export const PIP_ORDER = ["W", "U", "B", "R", "G"] as const;
++export const PIP_ORDER = ["W", "U", "B", "R", "G", "C"] as const;
++
++/** Colorless: the empty identity. It stands alone (colorless-pip handoff, call 1). */
++export const COLORLESS = "C" as const;
++
++/**
++ * One press on one pip. Colorless and the five colours never share a selection: every surface
++ * keeps what carries EVERY lit colour, and nothing both carries White and carries no colour, so a
++ * mixed selection could only ever empty the list. Pressing ◇ puts the colours out; pressing a
++ * colour puts ◇ out. Rebuilt in PIP_ORDER so the chip and the URL read the same whatever the
++ * press order. Case-tolerant in, same case out (the rack keeps lowercase).
++ */
++export function togglePip(current: readonly string[], code: string): string[] {
++  const lower = current.length > 0 && current[0] === current[0].toLowerCase();
++  const up = current.map((c) => c.toUpperCase());
++  const hit = code.toUpperCase();
++  const next =
++    hit === COLORLESS
++      ? (up.includes(COLORLESS) ? [] : [COLORLESS])
++      : PIP_ORDER.filter((c) => c !== COLORLESS && (c === hit ? !up.includes(c) : up.includes(c)));
++  return lower || code === code.toLowerCase() ? next.map((c) => c.toLowerCase()) : [...next];
++}
++
++/** The rule every surface's colour match reads: ◇ is the empty identity, under either mode. */
++export function identityMatches(identity: readonly string[], selected: readonly string[], exactly: boolean): boolean {
++  if (selected.length === 0) return true;
++  if (selected.some((c) => c.toUpperCase() === COLORLESS)) return identity.length === 0;
++  if (exactly && identity.length !== selected.length) return false;
++  return selected.every((c) => identity.includes(c.toUpperCase()) || identity.includes(c));
++}
+ 
+ /**
+  * The five hues' art, beside the order rather than beside the component.
+@@ -189,6 +218,7 @@ export const PIP_BACKGROUND: Record<PipCode, ManaSpriteStyle> = {
+   B: manaSpriteBackground("B") as ManaSpriteStyle,
+   R: manaSpriteBackground("R") as ManaSpriteStyle,
+   G: manaSpriteBackground("G") as ManaSpriteStyle,
++  C: manaSpriteBackground("C") as ManaSpriteStyle,
+ };
+ 
+ export type PipCode = (typeof PIP_ORDER)[number];
+diff --git a/src/lib/copy/help-me-choose.ts b/src/lib/copy/help-me-choose.ts
+index 0a058d5..f198b31 100644
+--- a/src/lib/copy/help-me-choose.ts
++++ b/src/lib/copy/help-me-choose.ts
+@@ -62,6 +62,8 @@ export const helpMeChooseCopy = {
+     colors: "Colors", // canvas
+     colorsNone: "No preference: every identity, five-color included.",
+     colorsAny: (colorNames: string) => `Any identity that includes ${colorNames}.`,
++    // ◇ alone: the empty identity, whatever the match says (colorless-pip P2).
++    colorsColorless: "Only colorless commanders.",
+     colorsExactly: (colorNames: string) => `Exactly ${colorNames}, nothing more.`,
+     colorsJoin: (names: readonly string[]) => names.join(" and "), // HANDOFF §2
+     theme: "Theme", // canvas
+diff --git a/src/lib/copy/lanes.ts b/src/lib/copy/lanes.ts
+index 96b0f1f..660d365 100644
+--- a/src/lib/copy/lanes.ts
++++ b/src/lib/copy/lanes.ts
+@@ -21,7 +21,7 @@ export const filterCopy = {
+ 
+   colour: {
+     legend: "Color identity",
+-    names: { w: "White", u: "Blue", b: "Black", r: "Red", g: "Green" },
++    names: { w: "White", u: "Blue", b: "Black", r: "Red", g: "Green", c: "Colorless" },
+     // Chip label past one pip — never one chip per hue.
+     collapsed: (count: number) => `${count} colors`,
+   },
+diff --git a/src/lib/decks/filter.ts b/src/lib/decks/filter.ts
+index 5b48c70..6636d94 100644
+--- a/src/lib/decks/filter.ts
++++ b/src/lib/decks/filter.ts
+@@ -1,3 +1,4 @@
++import { identityMatches } from "../copy/filter-chassis";
+ // The Decks filter, as a value. The desktop column and the phone sheet are two
+ // renderings of this one object, so a filter that behaves differently in the
+ // sheet than in the column is not possible by construction.
+@@ -23,7 +24,7 @@ import { deckIdentity } from "./format";
+ import { parseDeckSort, serializeDeckSort, type DeckSort } from "./sort";
+ import { TO_BUY_STATUS, type StatusPill } from "./status";
+ 
+-export type ColourCode = "W" | "U" | "B" | "R" | "G";
++export type ColourCode = "W" | "U" | "B" | "R" | "G" | "C";
+ export type PlayedWindow = "thisMonth" | "never";
+ /**
+  * A committed deck whose draft has moved since its version.
+@@ -52,7 +53,7 @@ export const STATUS_ORDER: readonly StatusPill[] = [
+ export const STATE_ORDER: readonly DeckState[] = ["pending"];
+ 
+ /** WUBRG. The pips render in this order and nothing else. */
+-export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G"];
++export const COLOUR_ORDER: readonly ColourCode[] = ["W", "U", "B", "R", "G", "C"];
+ 
+ const PLAYED_WINDOWS: readonly PlayedWindow[] = ["thisMonth", "never"];
+ 
+@@ -134,7 +135,7 @@ export function filterDecks<T extends FilterableDeck>(
+     // per deck on the common unfiltered render would be work for no result.
+     if (f.colours.length) {
+       const identity = deckIdentity(d.commanderColorIdentity, d.partnerColorIdentity);
+-      if (!f.colours.every((c) => identity.includes(c))) return false;
++      if (!identityMatches(identity, f.colours, false)) return false;
+     }
+     if (f.played === "never" && d.lastPlayedAt) return false;
+     if (f.played === "thisMonth" && (!d.lastPlayedAt || !inCurrentMonth(d.lastPlayedAt, now))) {
+diff --git a/src/lib/intake/params.ts b/src/lib/intake/params.ts
+index a1570eb..25a7fc7 100644
+--- a/src/lib/intake/params.ts
++++ b/src/lib/intake/params.ts
+@@ -100,7 +100,7 @@ export function parseChooseParams(sp: URLSearchParams): ChooseParams {
+   const card = sp.get("a");
+   return {
+     words: capBody(sp.get("w") ?? "", READ_WORDS_MAX_CHARS, { measure: wordsLength, maxTags: READ_TAGS_MAX }),
+-    colors: WUBRG.filter((c) => raw.includes(c.toUpperCase())),
++    colors: raw[0] === "C" ? ["c"] : WUBRG.filter((c) => raw.includes(c.toUpperCase())),
+     match: sp.get("m") === "exact" ? "exactly" : "contains",
+     themes: [...new Set((sp.get("t") ?? "").split(",").filter((s) => SLUG.test(s)))],
+     themeJoin: sp.get("tj") === "any" ? "any" : "all",
+diff --git a/src/lib/precons/arrivals.ts b/src/lib/precons/arrivals.ts
+index 022855a..7b15dbb 100644
+--- a/src/lib/precons/arrivals.ts
++++ b/src/lib/precons/arrivals.ts
+@@ -1,3 +1,4 @@
++import { identityMatches } from "../copy/filter-chassis";
+ /**
+  * Upcoming precons and the arrivals banner, as pure rules over what the reads give (plan
+  * `2026-10-14-upcoming-precons.md`, §Pure rules), so every line, key, countdown and filter is unit tested
+@@ -190,7 +191,7 @@ export function filterAnnounced(
+     const all = commandersByCode[set.code] ?? [];
+     const setMatches = needle !== "" && [set.name, set.code].some((h) => fold(h).includes(needle));
+     const commanders = all.filter((c) =>
+-      colours.every((x) => c.colorIdentity.includes(x)) && (needle === "" || setMatches || fold(c.name).includes(needle)));
++      identityMatches(c.colorIdentity, colours, false) && (needle === "" || setMatches || fold(c.name).includes(needle)));
+     const posted = earlyByCode[set.code];
+     const lists = posted ? filterEarly(posted.lists, { q, colours }, setMatches) : [];
+     // A list that matches keeps its set, as a matching commander does.
+diff --git a/src/lib/precons/list.ts b/src/lib/precons/list.ts
+index dfb07eb..7dc38d8 100644
+--- a/src/lib/precons/list.ts
++++ b/src/lib/precons/list.ts
+@@ -1,3 +1,4 @@
++import { identityMatches } from "../copy/filter-chassis";
+ /**
+  * The precon list (`/decks/precons`), as pure functions over what the loader reads, so every
+  * figure on a row is unit tested without a database: the owned count, the twin fold, the shared
+@@ -153,7 +154,7 @@ export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toL
+ export function filterPrecons(rows: readonly PreconRow[], q: string, colours: readonly string[]): PreconRow[] {
+   const needle = fold(q.trim());
+   return rows.filter((r) => {
+-    if (colours.some((c) => !r.identity.includes(c))) return false;
++    if (!identityMatches(r.identity, colours, false)) return false;
+     if (needle === "") return true;
+     const hay = [r.name, r.twinName ?? "", r.setCode, ...r.commanders.map((c) => c.name)];
+     return hay.some((h) => fold(h).includes(needle));
+@@ -198,7 +199,7 @@ export function parsePreconParams(params: URLSearchParams): {
+   const view = params.get("view");
+   return {
+     q: params.get("q") ?? "",
+-    colours: PIPS.filter((c) => on.includes(c)),
++    colours: PIPS.some((c) => on.includes(c)) ? PIPS.filter((c) => on.includes(c)) : on.includes("C") ? ["C"] : [],
+     // `sort=newest` is never written by the list's own mirror (Newest is the default), but a link that must
+     // land on the year heads and the Announced group names it (the arrivals banner): explicit, it beats the
+     // order this browser saved.
+diff --git a/src/lib/sets/filters.ts b/src/lib/sets/filters.ts
+index 1933d41..390f16d 100644
+--- a/src/lib/sets/filters.ts
++++ b/src/lib/sets/filters.ts
+@@ -171,7 +171,7 @@ export function parseFilters(params: URLSearchParams): SetGridFilters {
+   const list = (key: string) => (params.get(key) ?? "").split(",").filter(Boolean);
+   const colors = list("c").map((v) => v.toUpperCase());
+   const rarities = list("r").map((v) => v.toLowerCase());
+-  const lit = WUBRG.filter((c) => colors.includes(c));
++  const lit = WUBRG.some((c) => colors.includes(c)) ? WUBRG.filter((c) => colors.includes(c)) : colors.includes("C") ? ["C"] : [];
+   const own = params.get("own");
+   const sortRaw = params.get("sort");
+   const sort: SetSort = SET_SORTS.find((s) => s === sortRaw) ?? "number";
+diff --git a/src/lib/social/spare-browse.ts b/src/lib/social/spare-browse.ts
+index 838c520..17d90cd 100644
+--- a/src/lib/social/spare-browse.ts
++++ b/src/lib/social/spare-browse.ts
+@@ -7,7 +7,7 @@
+ 
+ import { frontFace } from "../cards/facet";
+ import { AVAILABLE_TYPES, matchesSearch } from "../collection/browse";
+-import { COLOR_NAMES, WUBRG } from "../collection/color-filter";
++import { COLOR_NAMES, PIPS, WUBRG } from "../collection/color-filter";
+ import { matchesColors, type JoinMode } from "../commanders/filter";
+ import type { FriendSpareLine } from "./spares";
+ 
+@@ -97,8 +97,8 @@ export function buildSpareTypeOptions(lines: readonly SpareBrowseLine[], f: Spar
+ 
+ export function buildSpareColorOptions(lines: readonly SpareBrowseLine[], f: SpareFilters): SpareOption[] {
+   const surviving = filterLines(lines, f, new Set(["search", "colors"]));
+-  return WUBRG.map((code) => {
+-    const count = surviving.filter((l) => l.colorIdentity.includes(code)).length;
++  return PIPS.map((code) => {
++    const count = surviving.filter((l) => (code === "C" ? l.colorIdentity.length === 0 : l.colorIdentity.includes(code))).length;
+     return { code, label: COLOR_NAMES[code], hint: code, count, disabled: count === 0 };
+   });
+ }
+@@ -134,7 +134,7 @@ export function sortSpares(lines: readonly SpareBrowseLine[], sort: SpareSort):
+ /** `?q=&colors=WU&match=exactly&types=Creature,Land&wanted=wishlist,deck&sort=name`; absent is the rest state. */
+ export function parseSpareParams(params: URLSearchParams): { filters: SpareFilters; sort: SpareSort } {
+   const rawColors = (params.get("colors") ?? "").toUpperCase();
+-  const colors = /^[WUBRG]*$/.test(rawColors) ? WUBRG.filter((c) => rawColors.includes(c)) : [];
++  const colors = rawColors === "C" ? ["C"] : /^[WUBRG]*$/.test(rawColors) ? WUBRG.filter((c) => rawColors.includes(c)) : [];
+   const types = (params.get("types") ?? "")
+     .split(",")
+     .map((raw) => AVAILABLE_TYPES.find((t) => t.toLowerCase() === raw.trim().toLowerCase()))
