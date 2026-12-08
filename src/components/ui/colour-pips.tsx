@@ -186,8 +186,6 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
               ...PIP_BACKGROUND[code],
             }}
           >
-            {/* The second cue: the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg tick) pinned on the
-                ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
             {/* The busy edge (K1), under the pip rather than along its foot: the pip is a circle, so a foot strip
                 would sit on the symbol. The shared .pending-track height, 6px under the sheet's pip, just clear of the
                 lit ring; 4px under the wide form's, where the well's hairline is 6px off (on a lit pip it runs along
@@ -201,6 +199,8 @@ export function ColourPips({ value, onToggle, form, unavailable, legend, touchSl
                 <span className="anim-pending-sweep block h-full w-[40%] bg-[color:var(--busy-ink)]" />
               </span>
             )}
+            {/* The second cue: the app's checkbox tick (`ui/checkbox.tsx`, accent fill, --bg tick) pinned on the
+                ring at four-thirty. A shape, so a lit pip reads without the accent hue. */}
             {lit && (
               <span
                 aria-hidden

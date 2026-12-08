@@ -323,7 +323,7 @@ export function PlaySurface({
   }, [over, serverTable, sealedRoster]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
 
   // Undo the last change: the server's result goes first, and only once it has does the game reopen here. A game someone
-  // seated has logged stays over and shows who (U3); a failure leaves it over with an alert to try again (clarification 4).
+  // seated has logged stays over and shows who (U3); a failure leaves it over with a line under the Undo row; pressing it again retries (clarification 4).
   const runUndo = () => {
     if (!game || undoingRef.current) return;
     const line = ending;
@@ -650,6 +650,7 @@ export function PlaySurface({
             setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seatsInPlay });
             setSaved(null);
             setLogged(null);
+            setUndoError(null);
             saveSeq.current++;
             discard();
           }}

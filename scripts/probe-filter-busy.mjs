@@ -1,7 +1,6 @@
 // probe:filter-busy: a Collection filter value pressed while its rows are still arriving waits at full ink (pending pattern K1,
 // handoff undim_chassis_tracker F5). With the withheld-fields reply (`/api/collection-fields`) held, the pressed colour pip is lit,
-// carries `aria-busy` and draws `[data-busy-edge]` under it in the press's own render, at computed opacity 1; the list keeps `aria-busy`
-// and its drawn rows; every other pip stays idle. When the rows land the edge and `aria-busy` leave. Both widths: the wide
+// carries `aria-busy` and draws `[data-busy-edge]` under it in the press's own render, at computed opacity 1; the list keeps its drawn rows. When the rows land the edge and `aria-busy` leave. Both widths: the wide
 // form at 1300, the filter sheet's pips at 390.
 //
 // Signs in as E2E_AUDIT_USER_EMAIL (a +clerk_test address; its only write is the About gate in user_prefs, as the other
@@ -83,13 +82,12 @@ async function run(browser, vp) {
     let held = 0;
     let release;
     const gate = new Promise((r) => (release = r));
-    await page.route("**/api/collection-fields", async (route) => {
+    await page.route("**/api/collection-fields**", async (route) => {
       held += 1;
       await gate;
       await route.continue().catch(() => {});
     });
     await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("tab", { name: /^Cards/ }).first().waitFor({ timeout: 30_000 }).catch(() => {});
     if (vp.width < 768) {
       await page.getByRole("button", { name: /^Filter/ }).first().click();
       await page.getByText(/^Filter cards$/i).first().waitFor();

@@ -193,6 +193,14 @@ describe("PlaySurface Undo the last change", () => {
     await settle();
     const row = screen.getByTestId("result-undo");
     expect(row.getAttribute("aria-disabled")).toBe("true");
+    // Waiting never dims (pending pattern W): full ink, aria-busy and the busy edge, on the row and on the log span.
+    expect(row.getAttribute("aria-busy")).toBe("true");
+    expect(row.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(row.className).not.toMatch(/opacity-/);
+    const log = screen.getByTestId("result-log");
+    expect(log.getAttribute("aria-busy")).toBe("true");
+    expect(log.querySelector("[data-busy-edge]")).not.toBeNull();
+    expect(log.className).not.toMatch(/opacity-/);
     fireEvent.click(row);
     await settle();
     expect(undoTableResultAction).not.toHaveBeenCalled();
