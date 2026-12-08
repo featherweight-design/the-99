@@ -36,7 +36,7 @@ export function CartCheckout({
   pasteLines?: readonly { name: string; quantity: number }[];
 }) {
   const store = useStoreInfo();
-  // A refused Copy the list raises the cart's toast (error placement W4): nothing is left on screen to hold the line.
+  // A refused Copy the list raises the cart's toast (error placement W4, which names a copy to the clipboard): the press keeps its button, so no line is drawn under it.
   const [copyToast, setCopyToast] = useState<SocialToastState | null>(null);
   const copyToastSeq = useRef(0);
   const receiptOpen = useCartGotIt()?.receiptOpen ?? false;

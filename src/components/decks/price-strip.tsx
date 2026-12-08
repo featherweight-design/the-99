@@ -107,7 +107,7 @@ export function PriceStrip({
   const store = useStoreInfo();
   const tools = useSwapTools();
   const headingId = useId();
-  // A refused Copy the list raises the deck toast (error placement W4): nothing is left on screen to hold the line.
+  // A refused Copy the list raises the deck toast (error placement W4, which names a copy to the clipboard): the press keeps its button, so no line is drawn under it.
   const [copyRefused, setCopyRefused] = useState(0);
   const dated = stripDate(summary, provenance, tokens, tokenProvenance, tokenOwnProvenance);
   if (!dated) return null;
