@@ -78,4 +78,8 @@ describe("listColumns: the tokens an entry changed", () => {
     expect(sql).toContain("h.rows -> 0 ->> 'name',");
     expect(sql).toContain(") as first_name");
   });
+
+  it("keeps a token raise out of removes_only, read through the aliased tr", () => {
+    expect(sql).toContain("coalesce((tr ->> 'after')::int, 0) > coalesce((tr ->> 'before')::int, 0)");
+  });
 });

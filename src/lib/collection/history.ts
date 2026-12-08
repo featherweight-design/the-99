@@ -342,6 +342,10 @@ export const listColumns = sql`
     and not exists (
       select 1 from jsonb_array_elements(h.rows) e where jsonb_typeof(e -> 'after') <> 'null'
     )
+    and not exists (
+      select 1 from jsonb_array_elements(h.token_rows) tr
+      where coalesce((tr ->> 'after')::int, 0) > coalesce((tr ->> 'before')::int, 0)
+    )
   ) as removes_only,
   -- A correction's two rows are one move of the same copies: the row they left counts nothing, and the row
   -- they landed on counts against the count the old holding held (its \`moved.quantity\`).
@@ -546,15 +550,20 @@ export async function getHistoryEntry(userId: string, id: string): Promise<Histo
  * line). The ids come from the player's own entry, and the read is keyed by id alone: catalog facts only.
  */
 async function readTokenRows(rows: readonly HandRow[]): Promise<HistoryTokenRow[]> {
-  const totals = rows.filter((t) => t.tokenPrintingId === null);
-  if (totals.length === 0) return [];
+  if (rows.length === 0) return [];
+  // The total row carries the figures; a token whose only row is a printing's reads as a change of details (null, null).
+  const lines = new Map<string, { before: number | null; after: number | null }>();
+  for (const t of rows) {
+    if (t.tokenPrintingId === null) lines.set(t.tokenOracleId, { before: t.before, after: t.after });
+    else if (!lines.has(t.tokenOracleId)) lines.set(t.tokenOracleId, { before: null, after: null });
+  }
   const { rows: named } = await db.execute<{ id: string; name: string }>(sql`
     select tk.oracle_id as id, tk.name from tokens tk
-    where tk.oracle_id = any(${sql.param(totals.map((t) => t.tokenOracleId))}::uuid[])`);
+    where tk.oracle_id = any(${sql.param([...lines.keys()])}::uuid[])`);
   const byId = new Map(named.map((n) => [n.id, n.name]));
-  return totals.flatMap((t) => {
-    const name = byId.get(t.tokenOracleId);
-    return name === undefined ? [] : [{ tokenOracleId: t.tokenOracleId, name, before: t.before, after: t.after }];
+  return [...lines].flatMap(([id, v]) => {
+    const name = byId.get(id);
+    return name === undefined ? [] : [{ tokenOracleId: id, name, ...v }];
   });
 }
 

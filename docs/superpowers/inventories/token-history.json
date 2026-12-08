@@ -1,0 +1,24 @@
+{
+  "feature": "History row for a token: the list figure and title, and the opened entry's token lines (task 8.12, PR 7a-3)",
+  "note": "Needs a scratch branch whose account has a History entry that changed only tokens (Treasure +3, Goblin 2 to 0), seeded by hand with token_rows. Nothing is pressed that writes.",
+  "out": "contact-sheets/token-history",
+  "rows": [
+    {
+      "id": "history-list",
+      "label": "/collection/history: a token-only entry titled by its first token, with its count",
+      "view": "src/app/collection/(list)/history/page.tsx",
+      "steps": [
+        { "goto": "/collection/history", "wait": "h2", "settle": 4000 }
+      ]
+    },
+    {
+      "id": "history-token-open",
+      "label": "/collection/history: the token-only entry opened, each token a card row with the Token tag after its name",
+      "view": "src/app/collection/(list)/history/page.tsx",
+      "steps": [
+        { "goto": "/collection/history", "wait": "h2", "settle": 4000 },
+        { "clickRole": "button", "name": "Treasure", "wait": "[data-history-token]", "settle": 1500 }
+      ]
+    }
+  ]
+}
