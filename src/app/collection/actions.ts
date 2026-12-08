@@ -7,7 +7,7 @@ import { db } from "../../db";
 import { cardArtPreferences, cards, collectionItems, csvUploads } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
-import { getCollectionLastUpdated, getCollectionStats } from "../../lib/home/summary";
+import { getCollectionLastUpdated, getCollectionStats, getHeldTokenCopies } from "../../lib/home/summary";
 import { formatLastUpdated } from "../../lib/collection/browse";
 import { resolveZone } from "../../lib/zone/server";
 import { revalidateUserLists } from "../../lib/cache/user-lists";
@@ -626,17 +626,19 @@ function invalidateArtCaches(userId: string): void {
  * polls on for exactly this class of staleness.
  */
 export async function refreshCollectionHeader(): Promise<{
-  stats: { totalCards: number; uniqueCards: number };
+  stats: { totalCards: number; uniqueCards: number; tokens: number };
   lastUpdatedLabel: string | null;
   /** The History tab's gate on an empty collection, kept as live as the counts beside it. */
   historyHasEntries: boolean;
 }> {
   const userId = await requireUserId();
-  const [stats, lastUpdated, historyHasEntries] = await Promise.all([
+  const [cardStats, tokens, lastUpdated, historyHasEntries] = await Promise.all([
     getCollectionStats(userId),
+    getHeldTokenCopies(userId),
     getCollectionLastUpdated(userId),
     collectionHasHistory(userId),
   ]);
+  const stats = { ...cardStats, tokens };
   // Formatted HERE, on the server, rather than handed to the client as a raw `Date` — the
   // head that renders this is a Client Component and would otherwise recompute the label
   // against the browser's own clock and timezone on hydration, which can disagree with the

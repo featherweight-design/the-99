@@ -4,6 +4,7 @@ import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { CollectionPlaceHead, placeFromPathname, visibleTabs, type CollectionPlace } from "./collection-place-head";
 import { collectionTabsCopy } from "../../lib/copy/collection";
 import { wishlistCopy } from "../../lib/copy/wishlist";
+import { collectionExportCopy } from "../../lib/copy/collection-export";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 
@@ -321,7 +322,7 @@ describe("CollectionPlaceHead \u00b7 Add cards (collection editing)", () => {
   it("switch on: + Add beside Replace on desktop, and in place of Replace on the phone strip", () => {
     withSwitch(true);
     expect(screen.getByTestId("collection-add")).toHaveTextContent(collectionEditCopy.head.add);
-    expect(screen.getByText(collectionEditCopy.head.update)).toBeInTheDocument();
+    expect(screen.getByText(collectionExportCopy.headUpdate)).toBeInTheDocument();
     expect(screen.getByTestId("collection-add-phone")).toHaveTextContent("Add");
     expect(within(strip()).queryByText("Replace")).toBeNull();
     expect(within(strip()).getByText("History")).toBeInTheDocument();
@@ -443,5 +444,35 @@ describe("Wishlist tab (Social R2)", () => {
   it("is a place of its own, matched exactly", () => {
     expect(placeFromPathname("/collection/wishlist")).toBe("wishlist");
     expect(placeFromPathname("/collection/wishlist/x")).toBeNull();
+  });
+});
+
+describe("CollectionPlaceHead \u00b7 Export (collection export)", () => {
+  const head = (stats: { totalCards: number; uniqueCards: number; tokens?: number }) => {
+    pathname = "/collection";
+    return render(<CollectionPlaceHead stats={stats} lastUpdatedLabel="today" editEnabled />);
+  };
+
+  it("draws Export between Update and Add cards, and opens the dialog on a press", async () => {
+    head({ ...OWNED, tokens: 3 });
+    const exportButton = screen.getByTestId("collection-export");
+    expect(exportButton).toHaveAccessibleName(collectionExportCopy.headExportAria);
+    expect(exportButton.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(exportButton.getAttribute("disabled")).toBeNull();
+    fireEvent.click(exportButton);
+    const dialog = await screen.findByTestId("collection-export-dialog");
+    expect(dialog).toHaveTextContent(collectionExportCopy.line(OWNED.totalCards, 3));
+  });
+
+  it("a collection of tokens alone still has Export, and neither Update nor Add cards", () => {
+    head({ totalCards: 0, uniqueCards: 0, tokens: 5 });
+    expect(screen.getByTestId("collection-export")).toBeInTheDocument();
+    expect(screen.queryByTestId("collection-add")).toBeNull();
+    expect(screen.queryByText(collectionExportCopy.headUpdate)).toBeNull();
+  });
+
+  it("an empty collection has no Export door", () => {
+    head({ totalCards: 0, uniqueCards: 0, tokens: 0 });
+    expect(screen.queryByTestId("collection-export")).toBeNull();
   });
 });

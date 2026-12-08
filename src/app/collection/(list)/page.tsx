@@ -15,7 +15,6 @@ import {
   parseViewCookie,
   parseWideCookie,
 } from "../../../components/ui/view-cookie";
-import { getCollectionStats } from "../../../lib/home/summary";
 import { loadOwnedSetMeta } from "../../../lib/collection/browse-read";
 import { CardFan } from "../../../components/marks";
 import { CollectionClient } from "../../../components/collection/collection-client";
@@ -66,8 +65,7 @@ export default async function CollectionPage({
   };
   // The reader's store (store preference): Mana Pool, with no read, while the switch is off for them.
   const storeRead = readerStoreForPage(userId, env);
-  const [stats, { cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck] = await Promise.all([
-    perf.timed("stats", () => getCollectionStats(userId)),
+  const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck] = await Promise.all([
     // The heaviest read on this page by an order of magnitude, which is why it
     // is the one cached across visits.
     // The version is history: since the deployment joined every `cacheForUser` key
@@ -155,7 +153,9 @@ export default async function CollectionPage({
   // this reader reaches Proxies: before it mounted here, this early return never mounted
   // `FilterBar`, so the one entry point built ungated was absent for exactly the player it
   // was built for, whose cards are all printed.
-  if (stats.uniqueCards === 0) {
+  // Tested on the rows the page loaded, not `stats.uniqueCards`: tokens ride in `cards` as `kind: "token"`, so a reader
+  // holding tokens alone gets the browser (and the head's Export), not the empty page (collection export UI PR).
+  if (cards.length === 0) {
     // The no-collection entry (S13): one Upload tile and the ways group, which opens the precon pick.
     return (
       <section className="flex flex-col">

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems, csvUploads, deckCards, decks } from "../../db/schema";
+import { heldTokenTotals } from "../tokens/hand";
 
 /**
  * Thin, logic-free queries for the home dashboard.
@@ -20,6 +21,16 @@ export const getCollectionStats = cache(async function getCollectionStats(
     .from(collectionItems)
     .where(eq(collectionItems.userId, userId));
   return { totalCards: row?.totalCards ?? 0, uniqueCards: row?.uniqueCards ?? 0 };
+});
+
+/**
+ * Copies of tokens the reader holds (the figure Cards shows: the hand count, else the upload's), for the collection
+ * head's Export button and dialog (collection export R5). Its own read, so `getCollectionStats` and Home never pay
+ * for it; `cache()`d so the layout and a page reading it share one query per request.
+ */
+export const getHeldTokenCopies = cache(async function getHeldTokenCopies(userId: string): Promise<number> {
+  const held = await heldTokenTotals(db, userId);
+  return held.reduce((sum, t) => sum + t.total, 0);
 });
 
 /**

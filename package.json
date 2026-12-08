@@ -67,6 +67,7 @@
     "db:copy:prose": "tsx scripts/copy-commander-prose.ts",
     "db:restamp:prose": "tsx scripts/restamp-prose.ts",
     "push:keys": "node scripts/push-keys.mjs",
+    "probe:export-busy": "node scripts/probe-export-busy.mjs",
     "probe:got-it-busy": "node scripts/probe-got-it-busy.mjs",
     "probe:credits-sheet": "node scripts/probe-credits-sheet.mjs",
     "probe:edit-foil-split": "node scripts/probe-edit-foil-split.mjs",

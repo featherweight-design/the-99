@@ -109,7 +109,10 @@ export function FilterBar({
   onFiltersChange,
   onSortChange,
   onViewChange,
+  menu = null,
 }: {
+  /** The Cards toolbar's ⋯ (collection export): the compact toolbar's last control, after the count; phones only (the head's buttons from md). */
+  menu?: React.ReactNode;
   filters: BrowseFilters;
   sort: SortKey;
   sortDirection: SortDirection;
@@ -572,6 +575,7 @@ export function FilterBar({
               silent={sheetOpen}
             />
           </div>
+          {menu}
         </div>
       </div>
 

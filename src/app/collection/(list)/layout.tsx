@@ -15,7 +15,7 @@
 // dedupe to one query per request; nothing is fetched twice.
 
 import { requireUserId } from "../../../lib/auth";
-import { getCollectionLastUpdated, getCollectionStats } from "../../../lib/home/summary";
+import { getCollectionLastUpdated, getCollectionStats, getHeldTokenCopies } from "../../../lib/home/summary";
 import { formatLastUpdated } from "../../../lib/collection/browse";
 import { ZoneProvider } from "../../../components/zone-context";
 import { resolveZone } from "../../../lib/zone/server";
@@ -35,8 +35,10 @@ export default async function CollectionListLayout({
   const userId = await requireUserId();
   // The reader's zone (`the99_tz`), read in the body: the head label and the Date added figures count their calendar days.
   const timeZone = await resolveZone();
-  const [stats, lastUpdated, historyHasEntries, toursSeen] = await Promise.all([
+  const [cardStats, tokens, lastUpdated, historyHasEntries, toursSeen] = await Promise.all([
     getCollectionStats(userId),
+    // Token copies, for the head's Export (a collection of tokens alone still has a file to export).
+    perfRead("collection.tokens", () => getHeldTokenCopies(userId)),
     perfRead("collection.lastUpdated", () => getCollectionLastUpdated(userId)),
     // The History tab's gate on an empty collection.
     perfRead("collection.hasHistory", () => collectionHasHistory(userId)),
@@ -47,6 +49,7 @@ export default async function CollectionListLayout({
       return null;
     }),
   ]);
+  const stats = { ...cardStats, tokens };
   const hasCards = stats.uniqueCards > 0;
   // Formatted here rather than handed down as a raw `Date`: the head is a Client Component
   // and would otherwise recompute the label against the browser's clock and timezone on
