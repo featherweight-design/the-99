@@ -9,6 +9,8 @@ import type { PlanCardState } from "../../lib/payments/plan-card-rule";
 const m = vi.hoisted(() => ({ buyPlan: vi.fn(), cancel: vi.fn(), keep: vi.fn(), card: vi.fn(), refresh: vi.fn() }));
 vi.mock("../../app/credits/actions", () => ({ buyPlanAction: m.buyPlan, cancelPlanAction: m.cancel, keepPlanAction: m.keep, manageCardAction: m.card }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn() }) }));
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", async (orig) => ({ ...(await orig<typeof import("../../lib/analytics/posthog")>()), captureEngagement: capture }));
 
 import { PlanCard } from "./plan-card";
 
@@ -121,6 +123,23 @@ describe("Subscribe", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/9"));
     expect(m.buyPlan).toHaveBeenCalledWith("monthly", expect.stringMatching(/^[0-9a-f-]{36}$/));
     vi.unstubAllGlobals();
+  });
+
+  it("sends checkout_started once with only the kind, after the action answers ok", async () => {
+    vi.stubGlobal("location", { ...window.location, assign: vi.fn() });
+    m.buyPlan.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/9" });
+    render(<PlanCard plan={plan("offer")} onToast={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Subscribe/ }));
+    await waitFor(() => expect(capture).toHaveBeenCalledExactlyOnceWith("checkout_started", { kind: "plan" }));
+    vi.unstubAllGlobals();
+  });
+
+  it("sends nothing when the action refuses", async () => {
+    m.buyPlan.mockResolvedValue({ ok: false, reason: "off" });
+    render(<PlanCard plan={plan("offer")} onToast={vi.fn()} onFailure={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Subscribe/ }));
+    await waitFor(() => expect(m.buyPlan).toHaveBeenCalledTimes(1));
+    expect(capture).not.toHaveBeenCalled();
   });
 
   it.each([
