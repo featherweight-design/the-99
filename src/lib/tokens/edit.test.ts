@@ -32,7 +32,7 @@ function runner(world: World) {
     hand,
     execute: async (q: SQL) => {
       const built = dialect.sqlToQuery(q);
-      const text = built.sql.replace(/\s+/g, " ");
+      const text = built.sql.replace(/\s+/g, " ").trim();
       if (text.includes("unnest(")) return { rows: Object.entries(world.totals ?? {}).map(([id, total]) => ({ id, total })) };
       if (text.includes("coalesce(hp.quantity, h.total)")) return { rows: world.printings ?? [] };
       if (text.includes("hp.quantity = 0")) return { rows: world.zeros ?? [] };
