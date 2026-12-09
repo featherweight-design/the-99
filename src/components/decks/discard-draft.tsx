@@ -308,7 +308,7 @@ export function DiscardConfirm({
         </button>
         <button
           type="button"
-          // The destructive half only. The way out stays live: a reader who
+          // The destructive half only. `unresolved` never shuts the way out: a reader who
           // cannot discard right now should still be able to stop asking.
           disabled={unresolved}
           {...waiting(pending)}
@@ -436,7 +436,7 @@ const STAMP = "font-semibold text-[color:var(--fg)]";
 const ANSWER =
   "flex md:inline-flex items-center justify-center min-h-[44px] md:min-h-0 px-[18px] py-[10px] " +
   "rounded-[8px] font-sans font-semibold text-[13.5px] cursor-pointer " +
-  "disabled:cursor-not-allowed disabled:opacity-50";
+  "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-default";
 // A danger-tinted border rather than the neutral one: the design draws a dim red
 // here, and a mix of the token is what carries that across all six themes, where
 // the drawn value would be the dark theme's own painted on five others.
