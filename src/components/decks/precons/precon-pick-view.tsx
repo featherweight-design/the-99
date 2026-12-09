@@ -276,7 +276,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
       <div
         aria-busy={pending}
         inert={pending || unsure}
-        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0 ${pending ? "opacity-[.55]" : ""}`}
+        className={`flex flex-1 flex-col gap-[18px] p-[8px_16px_24px] md:mx-auto md:w-full md:max-w-[900px] md:px-[16px] lg:px-0 ${pending ? "opacity-50" : ""}`}
       >
         {groupByYear(shown).map((g) => (
           <DeckBox key={g.year} aria-labelledby={`pick-${g.year}`} className="!mt-0">
@@ -317,7 +317,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
             type="button"
             aria-disabled={held}
             onClick={submit}
-            className={`h-[48px] w-full cursor-pointer rounded-[10px] border-0 bg-[color:var(--fg)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:w-auto md:rounded-[8px] md:text-[13.5px] ${held ? "opacity-50" : ""}`}
+            className={`h-[48px] w-full cursor-pointer rounded-[10px] border-0 bg-[color:var(--fg)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:w-auto md:rounded-[8px] md:text-[13.5px] ${held && !pending ? "opacity-50" : ""}`}
           >
             <SteadyLabel hold={[copy.adding, copy.addHeld, label]}>{label}</SteadyLabel>
           </button>

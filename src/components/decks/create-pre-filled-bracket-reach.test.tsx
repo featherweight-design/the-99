@@ -63,7 +63,7 @@ describe("the hand-off's Bracket row, read", () => {
     render(<CreatePreFilled {...base} handOff={handOff()} />);
     nameIt();
     expect(screen.getByTestId("hand-off-reach-pending").getAttribute("aria-busy")).toBe("true");
-    expect(createButton().hasAttribute("disabled")).toBe(true);
+    expect(createButton().getAttribute("aria-disabled")).toBe("true");
     expect(readReach).toHaveBeenCalledWith(COMMANDER, handOff().create, []);
   });
 
@@ -264,7 +264,7 @@ describe("the hand-off's Bracket row, read", () => {
     // In that same render: pending, no rows, Create held. The old Hit cannot submit.
     expect(screen.getByTestId("hand-off-reach-pending")).toBeTruthy();
     expect(bracketRadios()).toHaveLength(0);
-    expect(createButton().hasAttribute("disabled")).toBe(true);
+    expect(createButton().getAttribute("aria-disabled")).toBe("true");
     await submit();
     expect(createDeck).not.toHaveBeenCalled();
     // The new read lands: the choice is fresh, nothing picked, still held.
