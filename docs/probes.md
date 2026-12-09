@@ -4,6 +4,8 @@ Every `pnpm probe:*` browser or database script, moved out of AGENTS.md verbatim
 2026-10-03 (Hugh-approved docs-only move). AGENTS.md keeps a short pointer here plus
 the standing safety rules; nothing about any probe's behaviour changed in the move.
 
+Signed-in screens: `pnpm probe:routes` (docs/agents/signed-in-probe.md) loads a route list at phone and desktop width and writes a contact sheet.
+
 Safety rules (restated from AGENTS.md, they govern every entry below):
 
 - Probes never touch production.

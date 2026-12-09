@@ -83,6 +83,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `commander-index.md` — the EDHREC index, prose and its caps, labels, `db:index-due`.
 - `commanders-place.md` — the Commanders place and its paths.
 - `contact-sheet.md` — contact sheets, `check:shared`, `surface.mjs`.
+- `signed-in-probe.md` — `pnpm probe:routes`: look at signed-in routes at phone and desktop; a signed-in UI PR cites its sheet.
 - `copy-sheet.md` — the copy sheet: export the copy files to CSV, import the edited rows as a PR, the round-trip guard.
 - `copy-editor.md` — the on-page copy editor: admin and staging gate, rows build, submit route and tokens, status and tray.
 - `design-pipeline.md` — handoffs, READINESS, About labels, `design/`.
