@@ -1,0 +1,27 @@
+{
+  "feature": "Probe recipe: a held press on a signed-in route (friend request Accept)",
+  "clearAbout": false,
+  "note": "A recipe, not a feature inventory: copy the row, change the route, the press and the wait. NEEDS THE SCRATCH SEED (docs/agents/signed-in-probe.md, Fixtures): the viewer must hold one waiting friend request, which `scripts/seed-probe-fixtures.mts` adds on a scratch branch and local-dev does not have. The press WRITES (Accept makes the friendship once the held request is let through), so run it on the scratch branch only, never local-dev, staging or production. It consumes the one seeded request: reseed (or `--clear` then seed) before a second run, and swap the button name for ^Decline$ to photograph Decline instead (Decline draws the Put back toast). The held request is the server action POST to the page's own path; Accept draws its receipt row at once, so the wait is on the receipt, and the shot is the receipt while the write is out.",
+  "out": "contact-sheets/probe-hold-friend-accept",
+  "rows": [
+    {
+      "id": "friends-accept-rest",
+      "label": "/friends: a waiting friend request at rest",
+      "view": "src/components/social/waiting-on-you.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "[data-testid=\"waiting-row\"][data-kind=\"friend-request\"]", "settle": 1500 }
+      ]
+    },
+    {
+      "id": "friends-accept-held",
+      "label": "/friends: Accept pressed, its write held: the receipt row stands while the request is out",
+      "view": "src/components/social/waiting-on-you.tsx",
+      "steps": [
+        { "goto": "/friends", "wait": "[data-testid=\"waiting-row\"][data-kind=\"friend-request\"]", "settle": 1500 },
+        { "hold": "**/friends", "ms": 8000 },
+        { "clickRole": "button", "name": "^Accept$", "settle": 0 },
+        { "wait": "[data-testid=\"waiting-receipt\"][data-kind=\"friend-request\"]", "settle": 400 }
+      ]
+    }
+  ]
+}

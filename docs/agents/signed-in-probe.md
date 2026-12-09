@@ -53,7 +53,33 @@ Only those two switches are seeded. A surface behind another switch (`PUSH_ENABL
 4. Start the dev server from that worktree and run `pnpm probe:routes`.
 5. Delete the scratch branch. `--clear` removes only the marked rows if you keep it.
 
-Checkout is not seeded: a sheet stops at the Stripe redirect. A deck in a stuck-pending state is not seeded either; PR 3's `hold` recipes draw waiting states by delaying the reply.
+Checkout is not seeded: a sheet stops at the Stripe redirect. A deck in a stuck-pending state is not seeded either; the `hold` recipes below draw waiting states by delaying the reply.
+
+## Hold recipes: photographing a waiting press
+
+A sheet is the screen at rest, and a press answers before the shot. To photograph the waiting state, an inventory row holds the request the press starts, presses, and waits on the waiting marker while the request is out. The pattern, in one row:
+
+```json
+{ "goto": "/decks", "wait": "[data-decks-view=\"stats\"]", "settle": 1500 },
+{ "hold": "**/decks", "ms": 10000 },
+{ "click": "[data-decks-view=\"stats\"]" },
+{ "wait": "[data-decks-view=\"stats\"] [data-busy-edge]", "settle": 400 }
+```
+
+1. **Find the request.** A button that calls a server action POSTs to the page's own path: hold `**/<the page's path>` (the stand-ins read in `sheet-loader-fill.json` is `**/decks/*`). A button that fetches an API holds that route (`**/api/friend-spares**`); a `router.push` or `replace` holds the destination (`**/commanders/discover?*`).
+2. **Hold after `goto`, before the press.** `hold` applies from its step on, so the page itself loads at full speed. Add `{ "throttle": "slow" }` only for a loader the hold alone races past.
+3. **Wait on the marker the PR draws.** A control that uses `waiting()` (`src/components/ui/pending-mark.tsx`) carries `aria-busy="true"` and, for the busy edge, `[data-busy-edge]`; a control held by a sibling's press carries `aria-disabled` only. A press that swaps in an optimistic row (friend Accept) is photographed on that row. Take the marker from the PR's own change, never from the rest shot.
+4. **Keep the hold longer than the run.** Photographing takes a few seconds per width; 8000 to 10000 ms is the working range. The held request is let through afterwards and the real answer lands, so a press that writes **writes**.
+
+| Recipe | Inventory | Needs |
+| --- | --- | --- |
+| `/decks` Stats switch busy edge | `button-busy-edge.json` `decks-stats-busy` | local-dev as is, read-only |
+| `/commanders/discover` Order busy edge | `button-busy-edge.json` `discover-order-busy` | local-dev as is, read-only |
+| `/friends` Accept held (receipt row stands) | `probe-hold-friend-accept.json` `friends-accept-held` | the scratch seed (a waiting friend request); writes, so a scratch branch only |
+
+Copy the nearest row for a new PR, change the route, the glob, the press and the marker, and add it to that PR's own inventory; the recipes above are the proof that each pattern draws.
+
+**Not a recipe: credits Buy.** The held request is let through, and Buy's server action creates a Checkout session on the shared Stripe account. A sheet covers `/credits` up to the press, never the press itself.
 
 ## Where this sits
 
