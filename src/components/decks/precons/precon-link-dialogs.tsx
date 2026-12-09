@@ -94,7 +94,7 @@ function Shell({ title, pending, onDismiss, initialFocusRef, children, footer }:
             onClick={dismiss}
             {...held(pending)}
             aria-label={copy.confirm.cancel}
-            className="hidden h-[36px] w-[36px] flex-none cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
+            className="hidden h-[36px] w-[36px] flex-none cursor-pointer aria-disabled:cursor-default items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
           >
             ✕
           </button>
@@ -131,7 +131,7 @@ function Actions({ pending, onDismiss, submit, submitLabel, pendingLabel, disabl
         type="button"
         onClick={() => { if (!pending) onDismiss(); }}
         {...held(pending)}
-        className="h-[46px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
+        className="h-[46px] flex-1 cursor-pointer aria-disabled:cursor-default rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
       >
         {copy.confirm.cancel}
       </button>
@@ -333,7 +333,7 @@ export function LinkPicker({ title, lead, searchLabel, label, figSub, items, non
                 aria-label={on ? c.unselectAria(item.name) : c.selectAria(item.name)}
                 {...held(pending)}
                 onClick={() => { if (!pending) setSelected(on ? null : item.id); }}
-                className={`flex min-h-[56px] w-full cursor-pointer items-start gap-[12px] rounded-[10px] border border-solid p-[10px_12px] text-left md:min-h-[52px] md:p-[10px_13px] ${on
+                className={`flex min-h-[56px] w-full cursor-pointer aria-disabled:cursor-default items-start gap-[12px] rounded-[10px] border border-solid p-[10px_12px] text-left md:min-h-[52px] md:p-[10px_13px] ${on
                   ? "border-[color:var(--accent)] bg-[color:var(--surface-rail)]"
                   : "border-[color:var(--border)] bg-[color:var(--surface-sunken)]"}`}
               >

@@ -374,7 +374,7 @@ function RenameFolder({
           type="button"
           {...held(pending)}
           onClick={() => { if (!pending) onCancel(); }}
-          className="h-[32px] flex-1 cursor-pointer rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[12.5px] text-[color:var(--fg-body)]"
+          className="h-[32px] flex-1 cursor-pointer aria-disabled:cursor-default rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[12.5px] text-[color:var(--fg-body)]"
         >
           {folderCopy.rename.cancel}
         </button>

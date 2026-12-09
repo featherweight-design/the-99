@@ -269,7 +269,7 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
             onClick={dismiss}
             {...held(pending)}
             aria-label={copy.cancel}
-            className="hidden h-[36px] w-[36px] flex-none cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
+            className="hidden h-[36px] w-[36px] flex-none cursor-pointer aria-disabled:cursor-default items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
           >
             ✕
           </button>
@@ -343,7 +343,7 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
               type="button"
               onClick={dismiss}
               {...held(pending)}
-              className="h-[46px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
+              className="h-[46px] flex-1 cursor-pointer aria-disabled:cursor-default rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
             >
               {copy.cancel}
             </button>
