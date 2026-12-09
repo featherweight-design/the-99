@@ -11,6 +11,10 @@ describe("scan-lab result", () => {
     expect(parseResult(ok)).toMatchObject({ correct: true, latencyMs: 240, frame: null });
   });
 
+  it("keeps a delta-published index version (`+d<YYYYMMDD>`), which server-mode taps carry", () => {
+    expect(parseResult({ ...ok, indexVersion: "all-20261015+d20261208" })).toMatchObject({ indexVersion: "all-20261015+d20261208" });
+  });
+
   it("keeps a JPEG frame and refuses anything else", () => {
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]).toString("base64");
     expect(parseResult({ ...ok, frame: jpeg })?.frame?.length).toBe(6);
@@ -25,6 +29,8 @@ describe("scan-lab result", () => {
     expect(parseResult({ ...ok, correct: "yes" })).toBeNull();
     expect(parseResult({ ...ok, latencyMs: -1 })).toBeNull();
     expect(parseResult({ ...ok, indexVersion: "a b" })).toBeNull();
+    expect(parseResult({ ...ok, indexVersion: "all-20261015+d2026120" })).toBeNull();
+    expect(parseResult({ ...ok, indexVersion: "all+x+d20261208" })).toBeNull();
     expect(parseResult({ ...ok, guessOracleId: null })).toMatchObject({ guessOracleId: null });
   });
 

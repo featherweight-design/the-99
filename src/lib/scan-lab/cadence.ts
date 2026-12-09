@@ -1,4 +1,5 @@
 import { isUuid } from "../uuid";
+import { INDEX_VERSION } from "./result";
 import type { Reading } from "../scan/reading";
 import type { Display } from "../scan/steady";
 
@@ -80,7 +81,7 @@ const num = (v: unknown, lo: number, hi: number): v is number =>
 export function parseCadence(raw: unknown): CadenceLog | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  if (typeof r.indexVersion !== "string" || !/^[\w.-]{1,40}$/.test(r.indexVersion)) return null;
+  if (typeof r.indexVersion !== "string" || !INDEX_VERSION.test(r.indexVersion)) return null;
   if (!Array.isArray(r.frames) || r.frames.length === 0 || r.frames.length > MAX_CADENCE_FRAMES) return null;
   const frames: CadenceFrame[] = [];
   for (const f of r.frames as unknown[]) {

@@ -1,5 +1,8 @@
 import { isUuid } from "../uuid";
 
+/** An index version as stored: the base, plus the `+d<YYYYMMDD>` a delta publish appends (`deltaVersion`). */
+export const INDEX_VERSION = /^[\w.-]{1,40}(\+d\d{8})?$/;
+
 /**
  * One ✓/✗ tap on the card-scan lab, checked field by field before it is stored. The frame is
  * optional and present only when the player pressed "keep this frame": a base64 JPEG of the warped
@@ -42,7 +45,7 @@ export function parseResult(raw: unknown): ScanLabResult | null {
   if (typeof r.correct !== "boolean") return null;
   const latencyMs = ms(r.latencyMs);
   if (latencyMs === null) return null;
-  if (typeof r.indexVersion !== "string" || !/^[\w.-]{1,40}$/.test(r.indexVersion)) return null;
+  if (typeof r.indexVersion !== "string" || !INDEX_VERSION.test(r.indexVersion)) return null;
   const agreed = r.agreedFrames;
   if (typeof agreed !== "number" || !Number.isInteger(agreed) || agreed < 0 || agreed > 100) return null;
   // Both optional, so a tap from a page loaded before they existed still saves (as a row with neither).
