@@ -1765,7 +1765,7 @@ function DescribingInPlace({
           onClick={saving ? undefined : onSave}
           disabled={over}
           {...waiting(saving)}
-          className="h-[36px] rounded-[7px] px-[14px] text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] disabled:cursor-default aria-disabled:cursor-default"
+          className="h-[36px] rounded-[7px] px-[14px] text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default"
         >
           {descCopy.save}
         </button>

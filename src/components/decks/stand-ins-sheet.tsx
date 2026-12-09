@@ -32,7 +32,7 @@ import { SheetGroupHeading, SheetGroupToggle } from "../ui/sheet-group";
 import { CardDetailTrigger, useCardDetail, type SheetFooter, type Sibling } from "../cards/card-detail-provider";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
-import { BUSY_HOST, PendingLabel } from "../ui/pending-mark";
+import { BUSY_HOST, PendingLabel, waiting } from "../ui/pending-mark";
 import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
 import { MutationError } from "./mutation-error";
@@ -364,7 +364,7 @@ function TakenRow({ cut, add, busy, error, onUndo, rowRef }: { cut: string; add:
           {cut} <span className="font-mono" style={{ color: "var(--success)" }}>→</span>{" "}
           <b className="font-semibold" style={{ color: "var(--fg)" }}>{add}</b>
         </span>
-        <button type="button" onClick={onUndo} disabled={busy} aria-label={swapToolsCopy.row.undoSwapAria(cut, add)} className={QUIET}>
+        <button type="button" onClick={busy ? undefined : onUndo} {...waiting(busy)} aria-label={swapToolsCopy.row.undoSwapAria(cut, add)} className={QUIET}>
           {swapToolsCopy.row.undoSwap}
         </button>
       </div>

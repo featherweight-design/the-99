@@ -751,10 +751,9 @@ function SourcePickerBody({
               type="button"
               role="radio"
               aria-checked={checked}
-              aria-disabled={disabled || undefined}
+              aria-disabled={disabled || pending || undefined}
               tabIndex={checked || (i === 0 && !claims.some((c) => c.id === selectedId && !c.commander && !c.locked)) ? 0 : -1}
-              disabled={pending}
-              onClick={() => !disabled && onSelect(claim.id)}
+              onClick={() => !disabled && !pending && onSelect(claim.id)}
               onKeyDown={onKeyDown}
               aria-label={
                 claim.commander

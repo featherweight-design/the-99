@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { setTokenHeld } from "../../app/decks/token-actions";
 import { PendingReporter } from "../shell/pending-reporter";
+import { waiting } from "../ui/pending-mark";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { useDeckTokens } from "./deck-tokens-context";
 import { TokenMakers } from "./token-makers";
@@ -48,12 +49,11 @@ export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onS
       ) : !canOpen ? null : (
         <button
           type="button"
-          disabled={pending}
-          aria-busy={pending}
+          {...waiting(pending)}
           aria-pressed={byHand}
           aria-label={byHand ? tokensCopy.row.haveOffAria(token.name) : tokensCopy.row.haveAria(token.name)}
-          onClick={() => press(() => setTokenHeld(ctx.deckId, token.oracleId, !byHand), token)}
-          className={`mt-[6px] flex min-h-[44px] items-center border-0 bg-transparent p-0 text-left text-[13px] disabled:opacity-60 md:min-h-[30px] ${
+          onClick={() => { if (!pending) press(() => setTokenHeld(ctx.deckId, token.oracleId, !byHand), token); }}
+          className={`mt-[6px] flex min-h-[44px] items-center border-0 bg-transparent p-0 text-left text-[13px] md:min-h-[30px] ${
             byHand
               ? "font-medium text-[color:var(--accent-text)]"
               : "font-normal text-[color:var(--fg-body)] underline decoration-dashed decoration-[color:var(--border-dashed)] underline-offset-[3px]"

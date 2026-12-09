@@ -362,7 +362,7 @@ export function DeckCardTile({
                   onClick={isPending ? undefined : handleRemove}
                   {...waiting(isPending)}
                   aria-label={addPanelCopy.row.removeAria(displayName)}
-                  className="flex h-[44px] w-[44px] md:h-[32px] md:w-[32px] items-center justify-center rounded-[6px] bg-transparent border-0 p-0 text-[13px] leading-none text-[color:var(--fg-body)] md:text-[color:var(--fg-faint)] md:group-hover:text-[color:var(--fg)] md:group-focus-within:text-[color:var(--fg)] cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
+                  className="flex h-[44px] w-[44px] md:h-[32px] md:w-[32px] items-center justify-center rounded-[6px] bg-transparent border-0 p-0 text-[13px] leading-none text-[color:var(--fg-body)] md:text-[color:var(--fg-faint)] md:group-hover:text-[color:var(--fg)] md:group-focus-within:text-[color:var(--fg)] cursor-pointer aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
                 >
                   {addPanelCopy.row.remove}
                 </button>

@@ -252,7 +252,7 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
             onClick={pending ? undefined : press}
             {...waiting(pending)}
             aria-label={copy.undo.actionAria(spent.card.name)}
-            className="flex h-[44px] cursor-pointer items-center border-0 border-b border-b-accent-shadow bg-transparent px-[12px] text-[12.5px] font-semibold text-accent-text disabled:cursor-default disabled:opacity-50 md:h-auto md:px-0"
+            className="flex h-[44px] cursor-pointer items-center border-0 border-b border-b-accent-shadow bg-transparent px-[12px] text-[12.5px] font-semibold text-accent-text aria-disabled:cursor-default md:h-auto md:px-0"
           >
             {copy.undo.action}
           </button>
