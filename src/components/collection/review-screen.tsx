@@ -15,7 +15,7 @@ import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy, rows } from "../../lib/copy/collection-edit";
 import { ReplaceReviewDetail, type ReviewChange } from "./replace-review-detail";
 import { syncBar, syncFigures, type SyncBar, type SyncReviewControls } from "./sync-review";
-import { SteadyLabel } from "../ui/steady-label";
+import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 import { ArrowLabel } from "../ui/chevron";
 
 const INITIAL_LIMIT = 8; // Per-section preview cap; full list lives in the Issue Inspector.
@@ -143,7 +143,7 @@ export function ReviewScreen({
             <div className="text-[14px] font-semibold text-[color:var(--fg)]">{syncData ? sr.failedTitleSync : e.failedTitle}</div>
             <p className="m-0 mt-[4px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{failed.body}</p>
             {onRetry ? (
-              <button type="button" onClick={onRetry} disabled={pending} className="mt-[6px] min-h-[44px] text-[13.5px] text-[color:var(--accent-text)] underline underline-offset-2 disabled:opacity-60">
+              <button type="button" onClick={pending ? undefined : onRetry} {...waiting(pending)} className={`${BUSY_HOST} mt-[6px] min-h-[44px] text-[13.5px] text-[color:var(--accent-text)] underline underline-offset-2`}>
                 {e.retry}
               </button>
             ) : null}
@@ -424,37 +424,30 @@ export function ReviewScreen({
         <div className="md:ml-auto md:flex-none flex gap-[10px] md:gap-[12px]">
           <GhostButton
             type="button"
-            onClick={onCancel}
+            onClick={pending ? undefined : onCancel}
             // A write already in flight cannot be taken back: leaving the review would not
-            // stop it, and its receipt would open anyway (Copilot, #1097).
-            disabled={pending}
-            className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal disabled:opacity-60"
+            // stop it, and its receipt would open anyway (Copilot, #1097). Held, not waiting:
+            // the press that waits is Continue.
+            {...held(pending)}
+            className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal"
           >
             {replaceCopy.review.cancel}
           </GhostButton>
           <PrimaryButton
             type="button"
-            onClick={onContinue}
-            // Held while the comparison is read, so Continue cannot slip past it into the dialog.
-            disabled={pending || comparing}
-            className="flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] disabled:opacity-60 disabled:cursor-wait"
+            onClick={pending || comparing ? undefined : onContinue}
+            // Waiting while the comparison is read, so Continue cannot slip past it into the dialog.
+            {...waiting(pending || comparing)}
+            className="flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px]"
           >
-            {/* "Importing…" is the confirm modal's own pending label, which this button now
-                carries when a first import skips the modal. */}
             <ArrowLabel>
             {change
               ? mode === "add"
-                ? pending
-                  ? e.pendingAdd
-                  : e.confirmAdd(change.data.detail.copiesAfter - change.data.detail.copiesBefore)
-                : pending
-                  ? e.pendingReplace
-                  : e.confirmReplace
-              : pending
-                ? importReviewCopy.review.importing
-                : isInitialImport
-                  ? importReviewCopy.review.continueImport
-                  : importReviewCopy.review.continueReplace}
+                ? e.confirmAdd(change.data.detail.copiesAfter - change.data.detail.copiesBefore)
+                : e.confirmReplace
+              : isInitialImport
+                ? importReviewCopy.review.continueImport
+                : importReviewCopy.review.continueReplace}
             </ArrowLabel>
           </PrimaryButton>
         </div>
@@ -505,30 +498,31 @@ function SyncBarButtons({
       </div>
     );
   }
-  const held = bar.kind === "held" || sync.reading;
+  const onHold = bar.kind === "held" || sync.reading;
   return (
     <div className="md:ml-auto md:flex-none flex gap-[10px] md:gap-[12px]">
       <GhostButton
         type="button"
-        onClick={onCancel}
-        disabled={pending}
-        className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal disabled:opacity-60"
+        onClick={pending ? undefined : onCancel}
+        {...held(pending)}
+        className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal"
       >
         {replaceCopy.review.cancel}
       </GhostButton>
       <PrimaryButton
         type="button"
-        aria-disabled={held || undefined}
+        aria-disabled={onHold || pending || undefined}
+        {...waiting(pending)}
         onClick={() => {
+          if (pending) return;
           if (bar.kind === "held") sync.onHeld();
-          else if (!held) onConfirm();
+          else if (!onHold) onConfirm();
         }}
-        disabled={pending}
-        className={`flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] disabled:opacity-60 disabled:cursor-wait ${
-          held ? "opacity-40" : ""
+        className={`flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] ${
+          onHold && !pending ? "opacity-40" : ""
         }`}
       >
-        <SteadyLabel hold={[b.pending, bar.kind === "confirm" ? bar.label : b.confirm]}>{pending ? b.pending : bar.kind === "confirm" ? bar.label : b.confirm}</SteadyLabel>
+        {bar.kind === "confirm" ? bar.label : b.confirm}
       </PrimaryButton>
     </div>
   );

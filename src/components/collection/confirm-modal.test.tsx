@@ -76,10 +76,15 @@ describe("ConfirmModal", () => {
     expect(document.activeElement).toBe(screen.getByRole("dialog"));
   });
 
-  it("holds both buttons while the replace runs, and says so on the primary", () => {
+  it("holds both buttons while the replace runs: Keep held, Replace waiting, label unchanged", () => {
     renderModal({ pending: true });
-    expect(screen.getByRole("button", { name: replaceCopy.confirm.keep })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Replacing…" })).toBeDisabled();
+    const keep = screen.getByRole("button", { name: replaceCopy.confirm.keep });
+    expect(keep).toHaveAttribute("aria-disabled", "true");
+    expect(keep).not.toHaveAttribute("aria-busy");
+    const replace = screen.getByRole("button", { name: /^Replace with/ });
+    expect(replace).toHaveAttribute("aria-busy", "true");
+    expect(replace).toHaveAttribute("aria-disabled", "true");
+    expect(replace).not.toBeDisabled();
   });
 
   it("says one card, never one cards", () => {

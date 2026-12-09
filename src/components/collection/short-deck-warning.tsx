@@ -15,7 +15,7 @@ import type { ShortDeck, ShortFacts } from "../../lib/collection/write";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { formatShortDeckDate } from "../../lib/decks/format";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 type DeckRow = { deckId: string; deckName: string; cards: { oracleId: string; cardName: string; short: number; facts?: ShortFacts }[]; short: number };
 
@@ -232,19 +232,19 @@ export function ShortDeckWarning({
           <button
             ref={cancelRef}
             type="button"
-            onClick={onCancel}
-            disabled={pending}
-            className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] px-[18px] text-[14px] text-[color:var(--fg)] disabled:opacity-60"
+            onClick={pending ? undefined : onCancel}
+            {...held(pending)}
+            className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] px-[18px] text-[14px] text-[color:var(--fg)]"
           >
             {c.cancel}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={pending}
-            className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-60"
+            onClick={pending ? undefined : onConfirm}
+            {...waiting(pending)}
+            className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)]"
           >
-            <SteadyLabel hold={[c.saving, confirmLabel]}>{pending ? c.saving : confirmLabel}</SteadyLabel>
+            {confirmLabel}
           </button>
         </div>
         ) : null}

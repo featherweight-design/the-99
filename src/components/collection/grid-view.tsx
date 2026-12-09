@@ -12,6 +12,7 @@
 //
 // Missing art → color-identity gradient (READINESS #4).
 
+import { waiting } from "../ui/pending-mark";
 import { memo } from "react";
 import { TokenTag } from "../cards/token-tag";
 import type { BrowseListCard } from "../../lib/collection/browse";
@@ -155,12 +156,12 @@ export const GridView = memo(function GridView({
           key={c.oracleId}
           type="button"
           data-collection-tile=""
-          onClick={(e) => onOpen(c.oracleId, e.currentTarget)}
+          onClick={(e) => !pending && onOpen(c.oracleId, e.currentTarget)}
           // Never `disabled`, for the reason CardDetailTrigger states: disabling
           // the focused tile blurs it, and the modal's focus-return would then
           // have nothing to hand focus back to on close.
-          aria-busy={pending}
-          style={pending || reveal.style ? { ...(pending ? { opacity: 0.55 } : null), ...reveal.style } : undefined}
+          {...waiting(pending)}
+          style={reveal.style}
           // §Grid Tile Container: radius 9/10px, overflow hidden, bg --surface, border 1px --border
           // Background and border are utilities, not inline style: an inline
           // border outranks the hover: variant and the accent hover never lands.

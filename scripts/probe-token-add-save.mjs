@@ -4,7 +4,7 @@
 // WHAT IT PROVES, per width (1300x900 and 390x844), on /collection with one fixture token the account does not hold,
 // with every server-action POST HELD for 2 s:
 //  - PICK: typing the token's name lists it with a Token tag, and picking it opens a line with no printing step.
-//  - WAITS: pressing Save reads `Saving…` within two frames, the sheet stays open (no receipt yet), and a second press
+//  - WAITS: pressing Save draws it waiting (`aria-busy` + `aria-disabled`, label unchanged) within two frames, the sheet stays open (no receipt yet), and a second press
 //    sends no second action.
 //  - ANSWERED: released, the receipt reads `1 token added` and History holds one entry whose token_rows name the token.
 //  - REFUSED: an aborted action keeps the list, shows the failure line inside the sheet and offers Try again.
@@ -142,14 +142,15 @@ async function leg(browser, size) {
       const posts = [];
       page.on("request", (r) => { if (r.method() === "POST" && r.headers()["next-action"]) posts.push(r.url()); });
       const gate = await holdActions(page);
-      // The label changes at the press, so hold the button itself rather than a role-and-name locator.
+      // Hold the button itself: its label stays the same while it waits, but its state is what the probe reads.
       const save = await dialog.getByRole("button", { name: /^Save/ }).elementHandle();
       await save.click();
       await frame(page);
       const label = (await save.textContent())?.trim();
+      const busy = (await save.getAttribute("aria-busy")) === "true" && (await save.getAttribute("aria-disabled")) === "true" && !(await save.isDisabled());
       const open = (await page.getByRole("dialog", { name: "Add cards" }).count()) === 1;
       const receipt = await dialog.getByText(/token added/).count();
-      report(`${tag} token Save (${mode}): Saving… within two frames, sheet open, no receipt`, label === "Saving…" && open && receipt === 0, `label ${label}, open ${open}, receipt ${receipt}`);
+      report(`${tag} token Save (${mode}): waiting (aria-busy, label kept) within two frames, sheet open, no receipt`, /^Save/.test(label ?? "") && busy && open && receipt === 0, `label ${label}, busy ${busy}, open ${open}, receipt ${receipt}`);
       await save.click({ force: true }).catch(() => {});
       await page.waitForTimeout(500);
       report(`${tag} token Save (${mode}): a second press sends nothing`, posts.length === 1, `posts ${posts.length}`);

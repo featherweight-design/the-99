@@ -58,10 +58,12 @@ describe("RowsView pending row", () => {
       />,
     );
     const [first, second] = screen.getAllByRole("button").slice(0, 2);
+    // Waiting: aria-busy + aria-disabled at full opacity (pending pattern K1, K7); the other row stays live.
     expect(first).toHaveAttribute("aria-busy", "true");
-    expect(first.style.opacity).toBe("0.55");
-    expect(second).toHaveAttribute("aria-busy", "false");
-    expect(second.style.opacity).toBe("");
+    expect(first).toHaveAttribute("aria-disabled", "true");
+    expect(first.style.opacity).toBe("");
+    expect(second).not.toHaveAttribute("aria-busy");
+    expect(second).not.toHaveAttribute("aria-disabled");
   });
 });
 

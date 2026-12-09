@@ -38,7 +38,7 @@ async function mount(holdings: CardHolding[] = HELD) {
   await screen.findByText(/Add another printing/);
   return { onClose };
 }
-const save = () => screen.getByRole("button", { name: /^(Save|Remove \d+ cop(y|ies)|Checking decks…|Saving…|Try again)$/ });
+const save = () => screen.getByRole("button", { name: /^(Save|Remove \d+ cop(y|ies)|Try again)$/ });
 // Find first, then act: a findBy inside act() never resolves.
 async function press(b: HTMLElement) {
   await act(async () => fireEvent.click(b));
@@ -130,13 +130,15 @@ describe("Edit copies, saving", () => {
     expect(edit.mock.calls[0][3]).toEqual(HELD.map((h) => ({ oracleId: OID, setCode: h.setCode, collectorNumber: h.collectorNumber, finish: h.finish, quantity: h.quantity, condition: h.condition })));
   });
 
-  it("reads Checking decks while a lowering is being checked, and Saving while a raise is written", async () => {
+  it("draws Save waiting, label unchanged, while the write is out", async () => {
     await mount();
     let done!: (v: unknown) => void;
     edit.mockReturnValue(new Promise((res) => { done = res; }));
     fireEvent.click(fewer(0));
     await press(save());
-    expect(screen.getByRole("button", { name: collectionEditCopy.shortWarning.checking })).toBeTruthy();
+    expect(save()).toHaveAttribute("aria-busy", "true");
+    expect(save()).toHaveAttribute("aria-disabled", "true");
+    expect(save()).not.toBeDisabled();
     await act(async () => done({ applied: { id: "e" } }));
   });
 

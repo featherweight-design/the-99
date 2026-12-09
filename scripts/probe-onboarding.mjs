@@ -13,7 +13,7 @@
 //   4  the issue inspector's `No names match` state draws FILLED cards, so the front one
 //      covers the one behind. It drew stroke-only rects, which read as crossing outlines.
 //   5a a FIRST import (nothing to lose) confirms straight from Continue, holding it at a
-//      disabled `Importing…`, with no Replace modal. A collection that exists by the confirm
+//      waiting `aria-busy` Continue, with no Replace modal. A collection that exists by the confirm
 //      (a second tab imported) makes the server write nothing and the flow open the REPLACE
 //      modal instead: the skip is only as safe as "nothing to lose" is true on the server.
 //   D9 the replace confirm is calm: no typed token, no --danger or --warning anywhere in the
@@ -286,16 +286,16 @@ async function firstImport(browser, vp) {
   const page = await context.newPage();
   const userId = await signIn(page);
   try {
-    // A. Empty collection: Continue confirms, holds at Importing…, and lands on the receipt.
+    // A. Empty collection: Continue confirms, holds waiting, and lands on the receipt.
     await cleanup(userId);
     await clearAboutSheet(page, userId);
     await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
     const cont = await pasteToReview(page, "3 Sol Ring\n1 Command Tower");
     await holdActions(page, 1500);
     await cont.click();
-    const held = onPageRole(page, "button", "Importing…");
-    const heldSeen = await held.waitFor({ timeout: 1000 }).then(() => true, () => false);
-    report(heldSeen && (await held.isDisabled()), "5a Continue holds at a disabled Importing… while the import runs");
+    // Waiting, not unavailable (pending pattern K1): the label stays, `aria-busy` + `aria-disabled`, never native disabled.
+    const heldSeen = await page.waitForFunction(() => document.querySelector("button[aria-busy='true'][aria-disabled='true']"), null, { timeout: 1000 }).then(() => true, () => false);
+    report(heldSeen && !(await cont.isDisabled()), "5a Continue holds waiting (aria-busy, not disabled) while the import runs");
     report(!(await onPageRole(page, "dialog").isVisible().catch(() => false)), "5a no Replace modal opens on a first import");
     await page.waitForURL(/\/collection\/replace\/summary\//, { timeout: 60_000 });
     const [{ n }] = await sql`select count(*)::int n from collection_items where user_id = ${userId}`;

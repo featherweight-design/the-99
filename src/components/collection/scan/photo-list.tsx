@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import type { PhotoRow } from "./photo-reader";
+import { BUSY_HOST, held, waiting } from "../../ui/pending-mark";
 import type { ScanMode } from "./scan-view";
 import { BIG, BIG_DESK, DeskBar, ModeSegment, Thumb } from "./scanner-view";
 
@@ -55,7 +56,7 @@ export function PhotoList(p: PhotoListProps) {
     </button>
   );
   const addSure = sure > 0 && (
-    <button type="button" disabled={p.busy} onClick={p.onAddSure} className={`${phone ? BIG : BIG_DESK} disabled:opacity-60`}>
+    <button type="button" {...waiting(!!p.busy)} onClick={p.busy ? undefined : p.onAddSure} className={`${BUSY_HOST} ${phone ? BIG : BIG_DESK}`}>
       {copy.photos.addSure(sure)}
     </button>
   );
@@ -160,7 +161,7 @@ function PhotoItem({ row, index, total, phone, busy, onPick }: { row: PhotoRow; 
       {s.kind === "notSure" && (
         <div className={`grid grid-cols-3 gap-[10px] ${phone ? "" : "w-[300px]"}`}>
           {s.guesses.map((g) => (
-            <button key={g.oracleId} type="button" disabled={busy} onClick={() => onPick(g.oracleId)} className="flex min-w-0 flex-col gap-[6px] border-0 bg-transparent p-0 text-left disabled:opacity-60">
+            <button key={g.oracleId} type="button" {...held(busy)} onClick={() => !busy && onPick(g.oracleId)} className="flex min-w-0 flex-col gap-[6px] border-0 bg-transparent p-0 text-left">
               <Thumb guess={g} className="aspect-[63/88] w-full rounded-[9px]" />
               <span className={`line-clamp-2 leading-[1.3] text-[color:var(--fg)] ${phone ? "text-[12px]" : "text-[11.5px]"}`}>{g.name}</span>
             </button>

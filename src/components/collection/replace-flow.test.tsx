@@ -91,22 +91,23 @@ describe("ReplaceFlow — the first import (prod walk 2026-09-28, item 5a)", () 
     expect(pushed).toContain("/collection/replace/summary/up_1");
   });
 
-  it("holds Continue at Importing… while a first import runs, since no modal carries the wait", async () => {
+  it("draws Continue waiting while a first import runs, since no modal carries the wait", async () => {
     // Wired end to end through the flow, not only rendered by ReviewScreen: the prop is only
     // worth anything if the mount site passes it.
     let settle: (v: undefined) => void = () => {};
     confirmUpload.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)));
     const cont = await reachReview(0);
     await act(async () => fireEvent.click(cont));
-    const held = screen.getByRole("button", { name: "Importing…" });
-    expect(held).toBeDisabled();
+    expect(cont).toHaveAttribute("aria-busy", "true");
+    expect(cont).toHaveAttribute("aria-disabled", "true");
+    expect(cont).not.toBeDisabled();
     // Nothing leaves the review mid-write, at either width: the write would land anyway.
     for (const name of ["Cancel"]) {
       const control = screen.getByRole("button", { name });
-      expect(control).toBeDisabled();
+      expect(control).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(control);
     }
-    expect(screen.getByRole("button", { name: "Importing…" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: cont.textContent ?? "" })).toBeInTheDocument();
     await act(async () => settle(undefined));
     expect(push).toHaveBeenCalledWith("/collection/replace/summary/up_1");
   });
@@ -213,11 +214,12 @@ describe("ReplaceFlow — §E, decks the replace would leave short", () => {
     previewChange.mockReset().mockResolvedValue(null);
   });
 
-  it("reads Checking decks… on the pressed control while the check runs", async () => {
+  it("draws the pressed control waiting while the check runs", async () => {
     confirmUpload.mockReturnValueOnce(new Promise(() => {}));
     const replace = await reachConfirm();
     await act(async () => fireEvent.click(replace));
-    expect(screen.getByRole("button", { name: collectionEditCopy.shortWarning.checking })).toBeDisabled();
+    expect(replace).toHaveAttribute("aria-busy", "true");
+    expect(replace).toHaveAttribute("aria-disabled", "true");
   });
 
   it("swaps the confirm for the warning, and Cancel writes nothing", async () => {

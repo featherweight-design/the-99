@@ -17,6 +17,7 @@ import { ArtLayer } from "../ui/art-layer";
 import { FilterPanel } from "../ui/filter-panel";
 import { FoilMark } from "../cards/foil-mark";
 import { TokenTag } from "../cards/token-tag";
+import { held } from "../ui/pending-mark";
 
 const copy = collectionEditCopy.add;
 
@@ -144,10 +145,10 @@ export function AddLine(props: AddLineProps) {
           {props.fix && line.scan ? (
             <button
               type="button"
-              disabled={disabled}
+              {...held(disabled)}
               aria-expanded={props.fix.open}
               aria-controls={`scan-fix-${line.id}`}
-              onClick={props.fix.onToggle}
+              onClick={disabled ? undefined : props.fix.onToggle}
               // 24px as drawn, with the 44px a phone press needs drawn past it.
               className="relative inline-flex min-h-[24px] max-w-full cursor-pointer items-center gap-[6px] self-start border-0 bg-transparent p-0 text-left text-[14px] font-semibold text-[color:var(--fg)] after:absolute after:inset-x-0 after:-inset-y-[10px] after:content-[''] disabled:cursor-default md:after:hidden"
             >
@@ -171,10 +172,10 @@ export function AddLine(props: AddLineProps) {
           ) : (
             <button
               type="button"
-              disabled={disabled}
+              {...held(disabled)}
               aria-expanded={picking}
               aria-label={copy.printingChipAria(line.name, printingLabel(p))}
-              onClick={props.onOpenPicker}
+              onClick={disabled ? undefined : props.onOpenPicker}
               className="inline-flex h-[32px] cursor-pointer items-center gap-[6px] self-start rounded-[7px] border border-solid border-[color:var(--border-strong)] px-[10px] font-mono text-[11.5px] text-[color:var(--fg-body)] disabled:cursor-default md:h-[24px] md:rounded-[6px] md:px-[8px] md:text-[11px]"
             >
               {printingLabel(p)}
@@ -184,9 +185,9 @@ export function AddLine(props: AddLineProps) {
         </div>
         <button
           type="button"
-          disabled={disabled}
+          {...held(disabled)}
           aria-label={copy.removeLineAria(line.name)}
-          onClick={props.onRemove}
+          onClick={disabled ? undefined : props.onRemove}
           className="-mr-[8px] -mt-[8px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] text-[13px] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] disabled:cursor-default md:mr-0 md:mt-0 md:h-[28px] md:w-[28px] transition-colors"
         >
           {/* 3.10: a bin, not a ✕. Over an open printing picker a ✕ read as the picker's own close and took the card
@@ -226,10 +227,11 @@ export function AddLine(props: AddLineProps) {
                     <button
                       type="button"
                       aria-pressed={on}
-                      disabled={disabled || !available || (on && !hasNonfoil)}
+                      disabled={!available || (on && !hasNonfoil)}
+                      {...held(disabled)}
                       title={available ? undefined : copy.noFoil}
                       aria-label={available ? copy[f] : `${copy[f]}, ${copy.noFoil}`}
-                      onClick={() => props.onFinish(on ? "nonfoil" : f)}
+                      onClick={() => !disabled && props.onFinish(on ? "nonfoil" : f)}
                       className={`inline-flex h-[44px] cursor-pointer items-center gap-[6px] rounded-full border border-solid border-[color:var(--border-strong)] px-[14px] text-[12.5px] disabled:cursor-default md:h-[28px] md:px-[10px] md:text-[12px] ${
                         on ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "bg-transparent text-[color:var(--fg-muted)]"
                       } ${available ? "" : "opacity-50"}`}
@@ -246,8 +248,9 @@ export function AddLine(props: AddLineProps) {
               <button
                 type="button"
                 aria-label={copy.fewer}
-                disabled={disabled || line.quantity <= 1}
-                onClick={() => props.onQuantity(line.quantity - 1)}
+                disabled={line.quantity <= 1}
+                {...held(disabled)}
+                onClick={() => !disabled && props.onQuantity(line.quantity - 1)}
                 className="h-full w-[44px] cursor-pointer text-[color:var(--fg-muted)] disabled:cursor-default disabled:opacity-40 md:w-[28px]"
               >
                 {"−"}
@@ -256,8 +259,8 @@ export function AddLine(props: AddLineProps) {
               <button
                 type="button"
                 aria-label={copy.more}
-                disabled={disabled}
-                onClick={() => props.onQuantity(line.quantity + 1)}
+                {...held(disabled)}
+                onClick={() => !disabled && props.onQuantity(line.quantity + 1)}
                 className="h-full w-[44px] cursor-pointer text-[color:var(--fg-muted)] disabled:cursor-default md:w-[28px]"
               >
                 +
@@ -380,8 +383,8 @@ function ScanFix({ line, scan, fix, disabled }: {
       </div>
       <button
         type="button"
-        disabled={disabled}
-        onClick={fix.onSearch}
+        {...held(disabled)}
+        onClick={disabled ? undefined : fix.onSearch}
         className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--accent-text)] disabled:cursor-default"
       >
         {fixCopy.search}
@@ -419,7 +422,8 @@ function CountInput({ name, quantity, disabled, onQuantity }: { name: string; qu
     <input
       inputMode="numeric"
       aria-label={copy.countAria(name)}
-      disabled={disabled}
+      readOnly={disabled}
+      {...held(disabled)}
       value={draft ?? String(quantity)}
       onChange={(e) => {
         const text = e.target.value.replace(/\D/g, "");

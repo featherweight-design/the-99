@@ -32,7 +32,7 @@ import { Chevron } from "../ui/chevron";
 import { useHydrated } from "../ui/hydrated-art";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { reveal } from "../../lib/ui/reveal";
-import { SteadyLabel } from "../ui/steady-label";
+import { BUSY_HOST, waiting } from "../ui/pending-mark";
 import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
 import { ZeroState } from "../ui/zero-state";
 import { HomeSectionHead } from "../home/home-section-head";
@@ -626,10 +626,10 @@ export function HistoryList({
           <button
             type="button"
             onClick={() => void older()}
-            disabled={pager === "loading"}
-            className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] disabled:cursor-wait disabled:opacity-60 md:min-h-[32px] md:text-[13px]"
+            {...waiting(pager === "loading")}
+            className={`${BUSY_HOST} min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] text-[14px] text-[color:var(--fg)] md:min-h-[32px] md:text-[13px]`}
           >
-            <SteadyLabel hold={[c.loading, c.olderEntries]}>{pager === "loading" ? c.loading : c.olderEntries}</SteadyLabel>
+            {c.olderEntries}
           </button>
           {pager === "failed" ? <p role="alert" className="m-0 mt-[6px] text-[13px] text-[color:var(--fg-body)]">{c.loadFailed}</p> : null}
         </div>

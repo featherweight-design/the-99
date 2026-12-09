@@ -29,7 +29,7 @@ export function EditCopiesHost({
   onDone,
 }: {
   card: EditCard;
-  /** Reads the card again, resolving once it is filed: awaited while the sheet still shows `Saving…`, so the reopen is not a pause. */
+  /** Reads the card again, resolving once it is filed: awaited while the sheet's Save is still waiting, so the reopen is not a pause. */
   onPrepare: () => Promise<void>;
   /**
    * The card's details again: Save or Cancel on a card that is still owned, re-read. With `ownedDelta` (an optimistic save) it
@@ -51,7 +51,7 @@ export function EditCopiesHost({
       removed: saved.removed,
       text: saved.removed ? r.toast(card.name, saved.copiesRemoved) : c.saved(card.name, saved.total),
     });
-    // The sheet stays up, frozen on `Saving…`, until the readers behind it are fresh. A settle that
+    // The sheet stays up, Save still waiting, until the readers behind it are fresh. A settle that
     // keeps failing leaves them stale, so the card is NOT reopened over caches that would show the
     // save as not having happened: the toast stands, and the list catches up on its next read.
     let fresh = false;

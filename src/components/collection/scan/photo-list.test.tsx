@@ -98,9 +98,9 @@ describe("PhotoList", () => {
 
   it("holds every add press while an add is in flight, so none is taken and dropped", () => {
     draw({ busy: true });
-    expect((screen.getByRole("button", { name: copy.photos.addSure(1) }) as HTMLButtonElement).disabled).toBe(true);
-    for (const b of within(row(2)).getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: copy.photos.more }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: copy.photos.addSure(1) })).toHaveAttribute("aria-busy", "true");
+    for (const b of within(row(2)).getAllByRole("button")) expect(b).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: copy.photos.more })).not.toHaveAttribute("aria-disabled");
   });
 
   it("stops from the desktop's head, and closes from the phone's ✕ beside Auto/Normal", () => {

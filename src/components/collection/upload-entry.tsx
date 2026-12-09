@@ -18,7 +18,7 @@ import { useTarget } from "../discovery/targets-provider";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 import { ARROW_CLASS } from "../ui/chevron";
 
 type Mode = "dropzone" | "paste";
@@ -155,16 +155,15 @@ export function UploadEntry({
           <PrimaryButton
             type="button"
             onClick={handlePasteSubmit}
-            disabled={pending || !pasteText.trim()}
-            className="text-[13px] px-[16px] py-[10px] disabled:opacity-50"
+            disabled={!pending && !pasteText.trim()}
+            {...waiting(pending)}
+            className="text-[13px] px-[16px] py-[10px]"
           >
-            {pending
-              ? importReviewCopy.entry.previewing
-              : pasteCount === 0
-                ? importReviewCopy.entry.previewEmpty
-                : pasteCount === 1
-                  ? importReviewCopy.entry.previewOne
-                  : importReviewCopy.entry.previewMany(pasteCount)}
+            {pasteCount === 0
+              ? importReviewCopy.entry.previewEmpty
+              : pasteCount === 1
+                ? importReviewCopy.entry.previewOne
+                : importReviewCopy.entry.previewMany(pasteCount)}
           </PrimaryButton>
         </div>
       </div>
@@ -212,16 +211,16 @@ export function UploadEntry({
             <PrimaryButton
               // What the locked nav's "Go to step 1" finds, scrolls to and focuses.
               data-step1-upload
-              disabled={pending}
-              onClick={openPicker}
-              className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] disabled:opacity-60 disabled:cursor-wait sm:h-[32px] sm:justify-start sm:rounded-[8px] sm:px-[14px] sm:text-[12.5px]"
+              {...waiting(pending)}
+              onClick={pending ? undefined : openPicker}
+              className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] sm:h-[32px] sm:justify-start sm:rounded-[8px] sm:px-[14px] sm:text-[12.5px]"
             >
-              <SteadyLabel hold={[importReviewCopy.entry.uploading, refreshCopy.firstRun.uploadCsv]}>{pending ? importReviewCopy.entry.uploading : refreshCopy.firstRun.uploadCsv}</SteadyLabel>
+              {refreshCopy.firstRun.uploadCsv}
             </PrimaryButton>
             <GhostButton
-              disabled={pending}
-              onClick={() => setMode("paste")}
-              className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] font-normal disabled:opacity-60 sm:h-[32px] sm:justify-start sm:rounded-[8px] sm:px-[13px] sm:text-[12.5px]"
+              {...held(pending)}
+              onClick={() => !pending && setMode("paste")}
+              className="flex h-[44px] items-center justify-center rounded-[10px] text-[14px] font-normal sm:h-[32px] sm:justify-start sm:rounded-[8px] sm:px-[13px] sm:text-[12.5px]"
             >
               {refreshCopy.firstRun.pasteList}
             </GhostButton>
@@ -314,11 +313,11 @@ export function UploadEntry({
             {/* Browse files button — §"Browse files" Button.
                 Deviation vs handoff (#30): (a) desktop mt/mb 14px added — the flat design put the button flush against format meta above and helper text below; needs breathing room. (b) Background moved from an inline style to a Tailwind utility so the hover-state class actually applies (inline styles outrank hover utilities and were shadowing the color swap). (c) Disabled + label swap while the upload transition is pending so the user gets feedback instead of a silent submit. */}
             <PrimaryButton
-              onClick={(e) => { e.preventDefault(); openPicker(); }}
-              disabled={pending}
-              className={`${TOUCH_HIT} text-[13px] md:text-[14px] mt-[16px] md:mt-[14px] md:mb-[14px] px-[20px] md:px-[22px] py-[11px] md:whitespace-nowrap disabled:opacity-60 disabled:cursor-wait`}
+              onClick={(e) => { e.preventDefault(); if (!pending) openPicker(); }}
+              {...waiting(pending)}
+              className={`${TOUCH_HIT} text-[13px] md:text-[14px] mt-[16px] md:mt-[14px] md:mb-[14px] px-[20px] md:px-[22px] py-[11px] md:whitespace-nowrap`}
             >
-              <SteadyLabel hold={[importReviewCopy.entry.uploading, collectionChassisCopy.upload.browse]}>{pending ? importReviewCopy.entry.uploading : collectionChassisCopy.upload.browse}</SteadyLabel>
+              {collectionChassisCopy.upload.browse}
             </PrimaryButton>
             {/* Helper — §Helper Text: 12/13px --fg-faint, margin-top 14px mobile */}
             <p

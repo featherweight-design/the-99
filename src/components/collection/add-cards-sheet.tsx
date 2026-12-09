@@ -48,7 +48,7 @@ import type { EditCard } from "../../lib/collection/edit-lines";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { useMomentHold } from "../../lib/moments/hold";
-import { SteadyLabel } from "../ui/steady-label";
+import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 
 const copy = collectionEditCopy.add;
 const scanCopy = collectionEditCopy.scan;
@@ -637,7 +637,6 @@ function AddMode({
   const showResults = trimmed !== "" && phase !== "saved";
   const failed = showResults && searched === trimmed && searchFailed;
   const noResults = showResults && searched === trimmed && results.length === 0 && !searchFailed;
-  const frozen = saving ? "pointer-events-none opacity-60" : "";
   // The phone's scanner covers the sheet: what it covers takes no focus and no press.
   const covered = (scanning && phone) || undefined;
 
@@ -658,8 +657,8 @@ function AddMode({
           <button
             type="button"
             aria-label={copy.closeAria}
-            disabled={saving}
-            onClick={requestClose}
+            {...held(saving)}
+            onClick={saving ? undefined : requestClose}
             className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[10px] bg-[color:var(--elevated)] text-[color:var(--fg-muted)] md:h-[34px] md:w-[34px] md:rounded-[8px]"
           >
             {"✕"}
@@ -673,7 +672,7 @@ function AddMode({
           <CardScanner layout={phone ? "phone" : "desk"} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
         )}
         {phase !== "saved" && !(scanning && !phone) && (
-          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px] ${frozen}`} style={{ opacity: blocked ? 0.4 : undefined }}>
+          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: blocked ? 0.4 : undefined }}>
             <SearchField
               ref={searchRef}
               role="combobox"
@@ -685,7 +684,9 @@ function AddMode({
               placeholder={copy.searchPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              disabled={searchDisabled}
+              disabled={searchDisabled && !saving}
+              readOnly={saving}
+              {...held(saving)}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onClear={() => setQuery("")}
@@ -696,8 +697,10 @@ function AddMode({
             {scan && (
               <button
                 type="button"
-                disabled={searchDisabled}
+                disabled={blocked || scanPending > 0 || swapping}
+                {...held(saving)}
                 onClick={() => {
+                  if (saving) return;
                   captureEngagement("card_scan_started", {});
                   setScanning(true);
                 }}
@@ -829,7 +832,7 @@ function AddMode({
                 <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.listHeading(lines.length)}</span>
                 <span className="ml-auto hidden text-[10px] text-[color:var(--fg-locked)] md:inline">{copy.newestFirst}</span>
               </div>
-              <ul className={`m-0 flex list-none flex-col gap-[8px] p-0 ${frozen}`}>
+              <ul className="m-0 flex list-none flex-col gap-[8px] p-0">
                 <ArrivalOrder>
                 {lines.flatMap((l, i) => [
                   removed?.at === i ? <RemovedLine key={`removed-${removed.line.id}`} line={removed.line} onUndo={undoRemove} /> : null,
@@ -894,12 +897,14 @@ function AddMode({
               // `aria-disabled` (the review table's `.sv.off`), never `disabled`, so Save keeps its place in the tab
               // order; a press while held does nothing.
               aria-disabled={saveHeld || undefined}
+              {...waiting(saving)}
               onClick={() => {
                 if (!saveHeld) void save();
               }}
-              className={`h-[46px] cursor-pointer rounded-[10px] px-[22px] text-[15px] font-semibold aria-disabled:cursor-default aria-disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:text-[14px] ${PRIMARY}`}
+              // Held by something else (a scan still loading, nothing to save): dimmed. Waiting on its own write: full ink and the edge.
+              className={`${BUSY_HOST} h-[46px] cursor-pointer rounded-[10px] px-[22px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${saveHeld && !saving ? "cursor-default opacity-40" : ""} ${PRIMARY}`}
             >
-              <SteadyLabel hold={[copy.saving, copy.retry, copy.save(stats.copies, stats.tokens)]}>{saving ? copy.saving : phase === "failed" ? copy.retry : copy.save(stats.copies, stats.tokens)}</SteadyLabel>
+              {phase === "failed" ? copy.retry : copy.save(stats.copies, stats.tokens)}
             </button>
           </div>
         )}
