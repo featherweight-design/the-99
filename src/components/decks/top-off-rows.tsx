@@ -319,7 +319,7 @@ export function CandidateRowView({
         border: ticked
           ? "1px solid var(--accent-shadow)"
           : "1px solid var(--border)",
-        ...(inert ? { opacity: 0.55 } : null),
+        ...(inert ? { opacity: 0.5 } : null),
       }}
     >
       {/* THE ROW'S OWN LINE. The box above now owns the padding, the fill and the border, so

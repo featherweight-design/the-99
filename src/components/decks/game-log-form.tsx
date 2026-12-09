@@ -539,7 +539,7 @@ export function GameLogForm({
                   className={
                     "flex-1 md:flex-none md:w-[40px] h-[44px] md:h-[40px] rounded-[8px] font-mono " +
                     "font-semibold text-[14px] cursor-pointer border " +
-                    (podSizeHeld(n, seats.length) ? "opacity-[.36] " : "") +
+                    (podSizeHeld(n, seats.length) ? "opacity-50 " : "") +
                     (on
                       ? "border-accent bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] text-accent-text"
                       : "border-border-strong bg-transparent text-fg-body")

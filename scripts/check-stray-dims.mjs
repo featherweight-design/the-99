@@ -29,7 +29,6 @@ const ALLOWED = [
   ["src/components/home/home-tracker-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
   ["src/components/home/lead-story.tsx", "opacity-[.28]", "card art wash (decorative)"],
   ["src/components/rule-zero/home-table-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
-  ["src/components/decks/game-log-form.tsx", "opacity-[.36]", "held pod-size chip: a control still off 0.5, lane 02 owns the file"],
 ];
 
 // opacity-35, opacity-[.45], opacity-[0.45], opacity-[45%], opacity-0.45

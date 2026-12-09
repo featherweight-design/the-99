@@ -2002,9 +2002,8 @@ html:has([data-full-screen] [data-game-on]) [data-fan-content-notice] { display:
   border-color: var(--border-strong);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
-/* The pips are the symbol art, not letters, so the muted value of the drawing is carried by a dimmer symbol: the ring still
-   says which are selected. */
-[data-intake-locked] [role="switch"] { box-shadow: 0 0 0 1px var(--border); opacity: 0.55; }
+/* A submitting form is a waiting region and stays at full ink (pending pattern K7): the ring still says which pips are selected. */
+[data-intake-locked] [role="switch"] { box-shadow: 0 0 0 1px var(--border); }
 [data-intake-locked] [role="switch"][aria-checked="true"] { box-shadow: 0 0 0 2px var(--border-strong); }
 
 /* One fade for every "this changed" ring: the ring's owner clears it after the 2s hold, and the element eases it out over
