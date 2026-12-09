@@ -52,6 +52,18 @@ describe("the friend-decks rules", () => {
     expect(drafts().disabled).toBe(true);
   });
 
+  it("keeps a box enabled and busy, never disabled, while a save is in flight", async () => {
+    let release: (v: { ok: true }) => void = () => {};
+    m.save.mockReturnValue(new Promise((r) => { release = r; }));
+    render(<FriendDecksSection prefs={{ seeDecks: true, seeUnfinished: false }} />);
+    await act(async () => { fireEvent.click(drafts()); });
+    expect(see().disabled).toBe(false);
+    expect(see().getAttribute("aria-busy")).toBe("true");
+    expect(drafts().disabled).toBe(false);
+    await act(async () => release({ ok: true }));
+    expect(see().getAttribute("aria-busy")).toBeNull();
+  });
+
   it("puts both back and says so when a save fails", async () => {
     m.save.mockResolvedValue({ ok: false, reason: "invalid" });
     render(<FriendDecksSection prefs={{ seeDecks: true, seeUnfinished: false }} />);

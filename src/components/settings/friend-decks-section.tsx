@@ -75,7 +75,7 @@ export function FriendDecksSection({ prefs }: { prefs: FriendDeckPrefs }) {
             data-friend-decks-row="see"
             className={`flex min-h-[44px] scroll-mt-[72px] cursor-pointer items-start gap-[12px] rounded-[8px] py-[8px] ${WASH}`}
           >
-            <Checkbox checked={on.seeDecks} disabled={saving} onChange={(v) => save({ ...on, seeDecks: v })} className="mt-[1px]" />
+            <Checkbox checked={on.seeDecks} busy={saving} onChange={(v) => save({ ...on, seeDecks: v })} className="mt-[1px]" />
             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
               <b className="font-sans text-[14px] font-medium text-[color:var(--fg)]">{c.see.name}</b>
               <span className="text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)]">{c.see.line}</span>
@@ -91,7 +91,8 @@ export function FriendDecksSection({ prefs }: { prefs: FriendDeckPrefs }) {
             <Checkbox
               // Off with the first: friends see no deck, so none is included, whatever is stored.
               checked={unfinishedLive && on.seeUnfinished}
-              disabled={saving || !unfinishedLive}
+              disabled={!unfinishedLive}
+              busy={saving}
               onChange={(v) => save({ ...on, seeUnfinished: v })}
               className="mt-[1px]"
             />

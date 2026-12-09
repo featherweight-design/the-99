@@ -126,7 +126,7 @@ export function WishlistSection({ settings }: { settings: WishlistSyncSettings }
       <ul className="m-0 mt-[4px] list-none p-0">
         <li className="[&+&]:[border-top:1px_solid_var(--border)]">
           <label data-wishlist-row="sync" className="flex min-h-[44px] cursor-pointer items-start gap-[12px] rounded-[8px] py-[8px]">
-            <Checkbox checked={on} disabled={saving} onChange={(v) => saveSwitch(v)} className="mt-[1px]" />
+            <Checkbox checked={on} busy={saving} onChange={(v) => saveSwitch(v)} className="mt-[1px]" />
             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
               <b className="font-sans text-[14px] font-medium text-[color:var(--fg)]">{c.sync.name}</b>
               <span className="text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)]">{c.sync.line}</span>
