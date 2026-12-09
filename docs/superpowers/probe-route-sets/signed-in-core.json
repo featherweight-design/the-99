@@ -1,0 +1,21 @@
+{
+  "note": "Signed-in routes that need no id: the screens a waiting-state or flow PR most often touches. `wait` defaults to h1 (page-scoped; never `main`).",
+  "routes": [
+    { "path": "/" },
+    { "path": "/decks" },
+    { "path": "/decks/new" },
+    { "path": "/decks/import" },
+    { "path": "/decks/shopping" },
+    { "path": "/collection" },
+    { "path": "/collection/wishlist" },
+    { "path": "/commanders" },
+    { "path": "/discover" },
+    { "path": "/friends" },
+    { "path": "/friends/requests" },
+    { "path": "/play" },
+    { "path": "/settings" },
+    { "path": "/credits" },
+    { "path": "/admin" },
+    { "path": "/admin/payments" }
+  ]
+}
