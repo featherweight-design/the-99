@@ -201,7 +201,7 @@ export function Seg<K extends string>({
             onFocus={() => setFocused(o.key)}
             role="radio"
             aria-checked={on}
-            disabled={off}
+            disabled={off && pressed !== o.key}
             {...(pressed === o.key ? waiting(true) : held(heldOpt))}
             onClick={() => !on && !heldOpt && onPick(o.key)}
             className={`inline-flex items-center justify-center rounded-[6px] border border-solid text-[13px] ${fill ? "h-[40px] flex-1 px-[14px] md:h-[32px] md:flex-none" : "h-[36px] px-[12px] md:h-[28px]"} ${frame} ${ink}`}

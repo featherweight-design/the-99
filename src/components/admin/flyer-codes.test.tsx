@@ -415,7 +415,7 @@ describe("Download CSV failure line", () => {
     let finish: (v: unknown) => void = () => {};
     exportLaunchList.mockReturnValueOnce(new Promise((r) => (finish = r)));
     press();
-    await waitFor(() => expect((screen.getByTestId("launch-csv") as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(screen.getByTestId("launch-csv")).toHaveAttribute("aria-busy", "true"));
     expect(alert()).toBeNull();
     finish({ ok: false, error: "off" });
     await waitFor(() => expect(alert()?.textContent).toContain("The flyer trial is off now"));

@@ -104,7 +104,7 @@ export function GiftForm({ accounts, clerkDown }: { accounts: readonly PickAccou
           <SearchField
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onClear={() => (inFlight ? undefined : setQuery(""))}
+            onClear={inFlight ? undefined : () => setQuery("")}
             placeholder={f.find}
             aria-label={f.find}
             autoComplete="off"
