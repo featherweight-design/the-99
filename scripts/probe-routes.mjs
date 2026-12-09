@@ -80,8 +80,9 @@ const dir = mkdtempSync(path.join(tmpdir(), "probe-routes-"));
 const inventoryPath = path.join(dir, "probe-routes.json");
 writeFileSync(inventoryPath, JSON.stringify({ feature: "probe:routes", out, rows }, null, 2));
 
+// The child inherits this process's environment, so the base goes in by assignment.
+process.env.PROBE_BASE = base;
 const run = spawnSync(process.execPath, [path.join(root, "scripts/contact-sheet.mjs"), inventoryPath], {
   stdio: "inherit",
-  env: { ...process.env, PROBE_BASE: base },
 });
 process.exit(run.status ?? 1);
