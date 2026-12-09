@@ -72,6 +72,21 @@ describe("TrueCardStep", () => {
     expect(screen.getByText(scanLabCopy.labelFailed)).toBeTruthy();
   });
 
+  it("holds the other rows and ignores a second tap while a save is in flight", async () => {
+    search.mockResolvedValue([WHIR, FELIX]);
+    label.mockReturnValue(new Promise<boolean>(() => {}));
+    render(<TrueCardStep resultId={ROW} onDone={vi.fn()} />);
+    await type("w");
+    const first = screen.getByRole("button", { name: /Whir of Invention/ });
+    const second = screen.getByRole("button", { name: /Feral Felix/ });
+    fireEvent.click(first);
+    expect(first).toHaveAttribute("aria-busy", "true");
+    expect(second).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(second);
+    fireEvent.click(first);
+    expect(label).toHaveBeenCalledTimes(1);
+  });
+
   it("reports nothing when the save lands after a newer tap closed the step", async () => {
     search.mockResolvedValue([WHIR]);
     let resolve!: (ok: boolean) => void;

@@ -207,7 +207,8 @@ describe("JoinFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: joinCopy.toSignUp }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://clerk.example/ticket"));
     const button = screen.getByRole("button", { name: joinCopy.continuing }) as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button.disabled).toBe(false);
     fireEvent.click(button);
     expect(m.hand).toHaveBeenCalledTimes(1);
   });
@@ -218,7 +219,7 @@ describe("JoinFlow", () => {
     fireEvent.click(screen.getByRole("button", { name: joinCopy.toSignUp }));
     await screen.findByRole("button", { name: joinCopy.continuing });
     fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
-    await waitFor(() => expect((screen.getByRole("button", { name: joinCopy.toSignUp }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("button", { name: joinCopy.toSignUp })).not.toHaveAttribute("aria-disabled"));
   });
   it("takes a pasted code with spaces or dashes whole, and sends the digits it draws", async () => {
     start({ kind: "code", sender, email: "a@x.dev", resendWaitMs: 0, expired: false });

@@ -697,7 +697,7 @@ describe("SignInFlow: Google", () => {
       render(<SignInFlow />);
       press(signInCopy.google);
       await act(async () => {});
-      expect((screen.getByRole("button", { name: signInCopy.signingIn }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.getByRole("button", { name: signInCopy.signingIn })).toHaveAttribute("aria-busy", "true");
       await act(async () => vi.advanceTimersByTime(GOOGLE_LEAVE_MS));
       expect((screen.getByRole("button", { name: signInCopy.google }) as HTMLButtonElement).disabled).toBe(false);
       expect(alert()).toBe(joinCopy.failed);
@@ -724,7 +724,7 @@ describe("SignInFlow: Google", () => {
     s.sso.mockImplementation(() => new Promise(() => {}));
     render(<SignInFlow />);
     press(signInCopy.google);
-    expect((screen.getByRole("button", { name: signInCopy.signingIn }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: signInCopy.signingIn })).toHaveAttribute("aria-busy", "true");
     act(() => {
       window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
     });

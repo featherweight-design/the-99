@@ -15,6 +15,7 @@ import { createContext, useContext, useId, useState, type FormEvent, type ReactN
 import { landingCopy } from "../../lib/copy/landing";
 import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 import { isEmailShape } from "../../lib/email-shape";
+import { waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
 const c = landingCopy.launch;
@@ -138,8 +139,8 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
         </div>
         <button
           type="submit"
-          disabled={busy}
-          className="box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 bg-[color:var(--accent)] px-[22px] font-sans text-[15px] font-semibold text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] disabled:cursor-default disabled:opacity-75 disabled:hover:bg-[color:var(--accent)] md:w-auto"
+          {...waiting(busy)}
+          className="box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 bg-[color:var(--accent)] px-[22px] font-sans text-[15px] font-semibold text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] aria-disabled:cursor-default md:w-auto"
         >
           <SteadyLabel hold={[c.sending, c.press]}>{busy ? c.sending : c.press}</SteadyLabel>
         </button>
