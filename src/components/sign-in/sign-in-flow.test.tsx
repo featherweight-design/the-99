@@ -419,6 +419,19 @@ describe("SignInFlow: never says whether an email has an account (ruling 2)", ()
     expect(onCode()).toBe(false);
     await holds(FLOOR_MS - 600, () => !onCode(), onCode);
   });
+
+  it("the emailed-code link waits on its own while Sign in stays idle", async () => {
+    s.emailCode.sendCode = vi.fn(() => new Promise((done) => setTimeout(() => done({ error: null }), 600))) as never;
+    toPassword();
+    press(signInCopy.codeInstead);
+    const link = screen.getByRole("button", { name: signInCopy.sendingCode });
+    expect(link.getAttribute("aria-busy")).toBe("true");
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+    const signIn = screen.getByRole("button", { name: signInCopy.signIn });
+    expect(signIn.getAttribute("aria-busy")).toBeNull();
+    expect(screen.queryByRole("button", { name: signInCopy.signingIn })).toBeNull();
+    await settle();
+  });
 });
 
 describe("SignInFlow: N1, N2 and K5", () => {

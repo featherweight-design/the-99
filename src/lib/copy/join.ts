@@ -133,6 +133,7 @@ export const signInCopy = {
   signIn: "Sign in",
   forgot: "Forgot password?",
   codeInstead: "Email me a code instead",
+  sendingCode: "Sending code…",
   /**
    * P3: one line for a wrong password, an unknown email, a code-only account and a locked one. Cut to one line at every
    * width (Hugh, 2026-11-11): the code option is the press right under it, Email me a code instead.
