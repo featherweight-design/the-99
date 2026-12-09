@@ -435,7 +435,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
                 onClick={resumeAt !== null ? () => setDialogOpen(true) : () => start()}
                 aria-busy={load === "loading" || undefined}
                 aria-disabled={load === "loading" || undefined}
-                className={`${BTN_L} relative overflow-hidden aria-disabled:cursor-progress aria-disabled:opacity-80`}
+                className={`${BTN_L} relative overflow-hidden aria-disabled:cursor-progress`}
               >
                 {resumeAt !== null ? c.carryOn(resumeAt + 1) : load === "loading" ? c.loading : c.start}
                 {load === "loading" ? <PendingSweep /> : null}

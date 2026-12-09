@@ -41,7 +41,7 @@ const STEPPER_SIZE = {
   tax: { btn: "size-[52px] rounded-[12px] text-[26px]", count: "min-w-[48px] text-[40px]" },
 } as const;
 
-const BTN = "touch-manipulation bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-40";
+const BTN = "touch-manipulation bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-50";
 
 /** Playtest R3, commander damage: hold − or + past the life's own hold delay and it runs by one, faster than tapping, stopping at
     0 and at 21; the run commits once, as one entry, when the finger lifts. Hits are mostly 2 to 8, so a run by ten (the life's
@@ -525,7 +525,7 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
             <small className="block text-[12px] text-[color:var(--fg-muted)]">{state.turns ? copy.sheet.historyHint : copy.sheet.historyHintNoRounds}</small>
           </span>
           <span className="flex gap-1">
-            <button type="button" disabled={state.entries === 0} onClick={onUndo} className="min-h-[44px] px-3 text-[14px] text-[color:var(--fg)] disabled:opacity-40">{copy.sheet.undoLast}</button>
+            <button type="button" disabled={state.entries === 0} onClick={onUndo} className="min-h-[44px] px-3 text-[14px] text-[color:var(--fg)] disabled:opacity-50">{copy.sheet.undoLast}</button>
             <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-h-[44px] px-3 text-[14px] text-[color:var(--accent-text)]">{open ? copy.sheet.historyHide : copy.sheet.historyOpen}</button>
           </span>
         </div>
@@ -552,7 +552,7 @@ function TableTab({ seat, state, game, seats, nameOf, onCommit, onUndo, onConced
           <small className="block text-[12px] text-[color:var(--fg-muted)]">{copy.sheet.leaveHint}</small>
         </span>
         <span className="flex shrink-0 gap-1">
-          <button type="button" disabled={seat.out !== null} onClick={onConcede} className="min-h-[44px] whitespace-nowrap rounded-[10px] border border-[color:var(--danger)] px-3 text-[14px] text-[color:var(--critical-fg)] disabled:opacity-40">{copy.sheet.concede}</button>
+          <button type="button" disabled={seat.out !== null} onClick={onConcede} className="min-h-[44px] whitespace-nowrap rounded-[10px] border border-[color:var(--danger)] px-3 text-[14px] text-[color:var(--critical-fg)] disabled:opacity-50">{copy.sheet.concede}</button>
           <button type="button" onClick={onEnd} className="min-h-[44px] whitespace-nowrap rounded-[10px] border border-[color:var(--danger)] px-3 text-[14px] text-[color:var(--critical-fg)]">{copy.sheet.endGame}</button>
         </span>
       </div>

@@ -129,7 +129,7 @@ export function AnswerPresses({ friend, card, daysLeft, busy, locked, onAnswer, 
       ];
   return (
     <span data-testid="spare-answer" className={`flex min-w-0 flex-wrap items-center gap-[8px] ${size === "row" ? "md:justify-end" : ""}`}>
-      <button type="button" data-testid="spare-yes" {...personAttrs({ "aria-label": labels?.yes ?? (offer ? r.offer.yesAria : r.yesAria)(friend, card) }, `${yes} ${yesWaits ? "opacity-40" : ""}`)} {...held(locked)} {...waiting(busy === "yes")}
+      <button type="button" data-testid="spare-yes" {...personAttrs({ "aria-label": labels?.yes ?? (offer ? r.offer.yesAria : r.yesAria)(friend, card) }, `${yes} ${yesWaits ? "opacity-50" : ""}`)} {...held(locked)} {...waiting(busy === "yes")}
         disabled={yesWaits} onClick={(e) => { if (!locked) onAnswer("yes", e.currentTarget); }}>
         {r.yes}
       </button>

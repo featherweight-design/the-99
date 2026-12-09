@@ -107,7 +107,7 @@ export function PodAddFriends({
               onClick={() => {
                 if (!held) onAdd(live);
               }}
-              className="h-[48px] w-full cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default aria-disabled:opacity-50 md:h-[40px] md:w-auto"
+              className={`h-[48px] w-full cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default md:h-[40px] md:w-auto ${held && !busy ? "opacity-50" : ""}`}
             >
               {copy.addConfirm(n)}
             </button>

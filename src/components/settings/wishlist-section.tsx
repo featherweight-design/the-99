@@ -133,7 +133,7 @@ export function WishlistSection({ settings }: { settings: WishlistSyncSettings }
             </span>
           </label>
         </li>
-        <li data-wishlist-row="from" className={`[&+&]:[border-top:1px_solid_var(--border)] ${on ? "" : "opacity-[.45]"}`}>
+        <li data-wishlist-row="from" className={`[&+&]:[border-top:1px_solid_var(--border)] ${on ? "" : "opacity-50"}`}>
           <div className="flex min-h-[44px] flex-col gap-[8px] py-[10px] pl-[30px] md:flex-row md:items-center md:gap-[14px]">
             <b className="flex-none font-sans text-[14px] font-medium text-[color:var(--fg)]">{c.from}</b>
             <div className="relative min-w-0 md:w-[340px]">

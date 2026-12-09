@@ -177,7 +177,7 @@ function Row({ choice: c, onPick, buttonRef }: { choice: DeckChoice; onPick: () 
       type="button"
       aria-pressed={c.seated}
       onClick={onPick}
-      className={`flex min-h-[60px] w-full cursor-pointer items-center gap-[12px] rounded-[9px] border-0 bg-transparent px-[8px] py-[6px] text-left text-[color:var(--fg)] aria-pressed:bg-[color:var(--elevated)] ${c.ready ? "" : "opacity-[.45]"}`}
+      className={`flex min-h-[60px] w-full cursor-pointer items-center gap-[12px] rounded-[9px] border-0 bg-transparent px-[8px] py-[6px] text-left text-[color:var(--fg)] aria-pressed:bg-[color:var(--elevated)] ${c.ready ? "" : "opacity-50"}`}
     >
       <span aria-hidden className={`relative flex h-[42px] w-[58px] flex-none items-center justify-center overflow-hidden rounded-[7px] bg-[color:var(--elevated)] font-mono text-[12px] font-semibold text-[color:var(--fg-muted)] ${c.artCropUri ? ART_CROP_TRIM.box : ""}`}>
         {c.artCropUri ? <FadingImg src={c.artCropUri} alt="" className="block h-full w-full object-cover" style={ART_CROP_TRIM.img} /> : faceInitials(c.name)}
