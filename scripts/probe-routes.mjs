@@ -35,7 +35,7 @@ for (const arg of args.filter((a) => a.startsWith("--"))) {
   if (!known.has(arg.slice(2))) fail(`Unknown flag ${arg}. Flags: --routes --set --wait --base --out.`);
 }
 
-const base = flag("base") ?? process.env.PROBE_BASE ?? "http://localhost:3000";
+const base = (flag("base") ?? process.env.PROBE_BASE ?? "http://localhost:3000").replace(/\/$/, "");
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(base)) {
   fail("probe:routes signs in with the local development Clerk instance, so --base must be http://localhost:<port>.");
 }
