@@ -17,6 +17,7 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
 import type { FillPassSummary } from "../../lib/decks/fill-passes";
 import { undoFillPass } from "../../app/decks/actions";
 import { GhostButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 import { ProvenanceDisc } from "../ui/provenance-disc";
 import { MutationError } from "./mutation-error";
 
@@ -334,8 +335,8 @@ function LedgerLine({
             </span>
           ) : (
             <GhostButton
-              onClick={handleUndo}
-              disabled={pending}
+              onClick={() => { if (!pending) handleUndo(); }}
+              {...waiting(pending)}
               aria-label={ledger.undoAria(n, label)}
               className="inline-flex items-center justify-center
                 rounded-[8px] md:rounded-[7px] font-mono text-[11.5px] md:text-[11px]

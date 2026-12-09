@@ -15,6 +15,7 @@ import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { shelfRoleOf } from "../../lib/decks/suggest";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { GhostButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 import { BuyTag } from "./buy-tag";
 import { CardNote } from "./card-note";
 import { CardTileCaption } from "../ui/card-tile-caption";
@@ -502,8 +503,8 @@ export function SuggestionTile({
         // Hairline geometry spelled out at `md:` rather than merged from
         // `HAIRLINE`, which is a `sm:` constant: this file splits at `md`.
         <GhostButton
-          onClick={handleAdd}
-          disabled={isPending}
+          onClick={() => { if (!isPending) handleAdd(); }}
+          {...waiting(isPending)}
           aria-label={
             suggestion.owned
               ? addPanelCopy.tile.addAria(shown)

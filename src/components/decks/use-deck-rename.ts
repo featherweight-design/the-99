@@ -39,7 +39,10 @@ export function useDeckRename(deckId: string, currentName: string, onDone: () =>
   // Length is not part of `canSave`: an over-length name is a name the reader typed
   // and can be told about, so it takes the error row. Empty and unchanged are the
   // only two cases §F draws as an inert Save.
-  const canSave = !isPending && trimmed.length > 0 && changed;
+  // `canSubmit` is the inert-Save rule alone; `canSave` adds the in-flight write, which the form draws as a
+  // wait (aria-busy), not as an unavailable Save.
+  const canSubmit = trimmed.length > 0 && changed;
+  const canSave = !isPending && canSubmit;
 
   const cancel = useCallback(() => {
     setValue(currentName);
@@ -101,5 +104,5 @@ export function useDeckRename(deckId: string, currentName: string, onDone: () =>
     commit();
   }, [cancel, changed, commit, error, isPending, trimmed]);
 
-  return { value, setValue, error, isPending, canSave, commit, cancel, onKeyDown, onBlur };
+  return { value, setValue, error, isPending, canSubmit, canSave, commit, cancel, onKeyDown, onBlur };
 }

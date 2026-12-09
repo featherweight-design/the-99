@@ -23,7 +23,7 @@ import { TextField } from "../../ui/text-field";
 import { OptInCheckbox } from "../../ui/opt-in-checkbox";
 import { useDockClearance } from "../../shell/dock-clearance";
 import { SteadyLabel } from "../../ui/steady-label";
-import { BUSY_HOST, BusyEdge } from "../../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, held, waiting } from "../../ui/pending-mark";
 import { captureEngagement } from "../../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../../lib/analytics/engagement-redirect";
 
@@ -267,9 +267,9 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
           <button
             type="button"
             onClick={dismiss}
-            disabled={pending}
+            {...held(pending)}
             aria-label={copy.cancel}
-            className="hidden h-[36px] w-[36px] flex-none cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
+            className="hidden h-[36px] w-[36px] flex-none cursor-pointer aria-disabled:cursor-default items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
           >
             ✕
           </button>
@@ -342,16 +342,16 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
             <button
               type="button"
               onClick={dismiss}
-              disabled={pending}
-              className="h-[46px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
+              {...held(pending)}
+              className="h-[46px] flex-1 cursor-pointer aria-disabled:cursor-default rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
             >
               {copy.cancel}
             </button>
             <PrimaryButton
               type="submit"
-              disabled={!valid || pending}
+              disabled={!valid}
               className={`${BUSY_HOST} h-[46px] flex-1 rounded-[8px] px-[14px] text-[13px] md:h-[40px] md:flex-none`}
-              aria-busy={pending || undefined}
+              {...waiting(pending)}
             >
               <SteadyLabel hold={[copy.pending, copy.submit]}>{pending ? copy.pending : copy.submit}</SteadyLabel>
               <BusyEdge busy={pending} />

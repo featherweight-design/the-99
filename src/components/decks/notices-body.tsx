@@ -18,6 +18,7 @@ import { useId } from "react";
 
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { GhostButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 import { colorNames } from "../../lib/copy/color-labels";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckNoticesCopy as copy } from "../../lib/copy/notices";
@@ -237,9 +238,8 @@ function Foot({ foot }: { foot: Exclude<NoticesFoot, { kind: "none" }> }) {
       ) : null}
       {foot.kind === "reanalyze" ? (
         <GhostButton
-          onClick={foot.onPress}
-          disabled={foot.busy}
-          aria-busy={foot.busy}
+          onClick={() => { if (!foot.busy) foot.onPress(); }}
+          {...waiting(foot.busy)}
           aria-describedby={foot.note ? noteId : undefined}
           className="h-[44px] w-full flex-none rounded-[8px] text-[14px] font-medium md:h-[36px] md:w-auto md:px-[16px] md:text-[13px]"
         >

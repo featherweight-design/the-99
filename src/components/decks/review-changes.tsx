@@ -32,6 +32,7 @@ import type { ReleaseSource } from "../../lib/decks/pull-release";
 import { groupByCardType } from "../../lib/decks/grouping";
 import { CardDetailProvider, type Sibling } from "../cards/card-detail-provider";
 import { PrimaryButton } from "../ui/button";
+import { held } from "../ui/pending-mark";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { CommanderSection, ZoneHint } from "./change-commander-review";
 import { commanderZoneHint } from "./change-commander-banner";
@@ -1128,7 +1129,7 @@ export function ReviewChanges({
                         not have to work out that two different phrasings are one
                         button. */}
                     <PrimaryButton
-                      onClick={() => setCommitSheetOpen(true)}
+                      onClick={() => { if (!writeBusy) setCommitSheetOpen(true); }}
                       // Shut for the length of a restore's round trip. The two
                       // writes serialize on the deck lock, so a commit that wins
                       // the race freezes the cut the optimistic row has already
@@ -1136,7 +1137,7 @@ export function ReviewChanges({
                       // fresh draft on the far side of the navigation. And for
                       // any other write in flight, including one whose outcome
                       // is still unknown.
-                      disabled={writeBusy}
+                      {...held(writeBusy)}
                       className="inline-flex flex-1 md:flex-none items-center justify-center min-h-[48px] md:min-h-0 md:py-[11px] md:px-[20px] text-[14px]"
                     >
                       {deckVersioningCopy.pending.commitCta((state.version?.number ?? 0) + 1)}

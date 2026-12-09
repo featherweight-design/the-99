@@ -21,6 +21,7 @@ import { preconMonth, preconsCopy } from "../../../lib/copy/precons";
 import type { PreconMatch } from "../../../lib/precons/link";
 import type { PreconDeckChoice } from "../../../lib/precons/open-read";
 import { GhostButton, PrimaryButton } from "../../ui/button";
+import { held, waiting } from "../../ui/pending-mark";
 import { CommanderThumb } from "../../ui/commander-thumb";
 import { SearchField } from "../../ui/text-field";
 import { escapeDismisses } from "../../../lib/ui/search-dismiss";
@@ -91,9 +92,9 @@ function Shell({ title, pending, onDismiss, initialFocusRef, children, footer }:
           <button
             type="button"
             onClick={dismiss}
-            disabled={pending}
+            {...held(pending)}
             aria-label={copy.confirm.cancel}
-            className="hidden h-[36px] w-[36px] flex-none cursor-pointer items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
+            className="hidden h-[36px] w-[36px] flex-none cursor-pointer aria-disabled:cursor-default items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)] md:flex"
           >
             ✕
           </button>
@@ -128,16 +129,17 @@ function Actions({ pending, onDismiss, submit, submitLabel, pendingLabel, disabl
     <div className="flex gap-[8px] md:justify-end">
       <button
         type="button"
-        onClick={onDismiss}
-        disabled={pending}
-        className="h-[46px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
+        onClick={() => { if (!pending) onDismiss(); }}
+        {...held(pending)}
+        className="h-[46px] flex-1 cursor-pointer aria-disabled:cursor-default rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)] md:h-[40px] md:flex-none"
       >
         {copy.confirm.cancel}
       </button>
       <PrimaryButton
         type="button"
-        onClick={submit}
-        disabled={disabled || pending}
+        onClick={() => { if (!pending) submit(); }}
+        disabled={disabled}
+        {...waiting(pending)}
         className="h-[46px] min-w-0 flex-1 rounded-[8px] px-[14px] text-[13px] md:h-[40px] md:flex-none"
       >
         <SteadyLabel hold={[submitLabel, pendingLabel]}>{pending ? pendingLabel : submitLabel}</SteadyLabel>
@@ -329,9 +331,9 @@ export function LinkPicker({ title, lead, searchLabel, label, figSub, items, non
                 ref={(el) => { if (el) rows.current.set(item.id, el); else rows.current.delete(item.id); }}
                 onKeyDown={(e) => onRadioKey(e, index)}
                 aria-label={on ? c.unselectAria(item.name) : c.selectAria(item.name)}
-                disabled={pending}
-                onClick={() => setSelected(on ? null : item.id)}
-                className={`flex min-h-[56px] w-full cursor-pointer items-start gap-[12px] rounded-[10px] border border-solid p-[10px_12px] text-left md:min-h-[52px] md:p-[10px_13px] ${on
+                {...held(pending)}
+                onClick={() => { if (!pending) setSelected(on ? null : item.id); }}
+                className={`flex min-h-[56px] w-full cursor-pointer aria-disabled:cursor-default items-start gap-[12px] rounded-[10px] border border-solid p-[10px_12px] text-left md:min-h-[52px] md:p-[10px_13px] ${on
                   ? "border-[color:var(--accent)] bg-[color:var(--surface-rail)]"
                   : "border-[color:var(--border)] bg-[color:var(--surface-sunken)]"}`}
               >

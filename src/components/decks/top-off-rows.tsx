@@ -25,6 +25,7 @@ import type { Bracket } from "../../lib/bracket/types";
 import { formatCents, priceOf, priceState, type PriceFact } from "../../lib/decks/price";
 import { availabilityState } from "../../lib/decks/availability";
 import { typeWord } from "../../lib/cards/facet";
+import { held } from "../ui/pending-mark";
 import { COST_PIP_CAP, COST_PIP_SIZE, COST_TRACK, CostPips } from "../ui/cost-pips";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { AvailabilityMarker } from "../ui/availability-marker";
@@ -538,10 +539,10 @@ export function CandidateRowView({
               on the inner span. */}
           <button
             type="button"
-            onClick={onDecline}
-            disabled={inflight}
+            onClick={() => { if (!inflight) onDecline(); }}
+            {...held(inflight)}
             aria-label={topOffCopy.list.declineAria(c.name)}
-            className="ml-auto md:ml-0 md:order-8 flex-none flex items-center justify-end min-h-[44px] md:min-h-0 md:w-[60px] font-mono text-[10.5px] bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-default [color:var(--fg-faint)] hover:[color:var(--fg-body)] transition-colors"
+            className="ml-auto md:ml-0 md:order-8 flex-none flex items-center justify-end min-h-[44px] md:min-h-0 md:w-[60px] font-mono text-[10.5px] bg-transparent cursor-pointer aria-disabled:cursor-default [color:var(--fg-faint)] hover:[color:var(--fg-body)] transition-colors"
           >
             <span className="[border-bottom:1px_dashed_var(--border-dashed)]">
               {topOffCopy.list.decline}
@@ -609,10 +610,10 @@ export function DeclinedRow({
       </span>
       <button
         type="button"
-        onClick={onRestore}
-        disabled={disabled}
+        onClick={() => { if (!disabled) onRestore(); }}
+        {...held(disabled)}
         aria-label={topOffCopy.list.restoreAria(name)}
-        className="flex-none font-mono text-[10.5px] bg-transparent cursor-pointer disabled:opacity-50 disabled:cursor-default [color:var(--fg-faint)] [border-bottom:1px_dashed_var(--border-dashed)]"
+        className="flex-none font-mono text-[10.5px] bg-transparent cursor-pointer aria-disabled:cursor-default [color:var(--fg-faint)] [border-bottom:1px_dashed_var(--border-dashed)]"
       >
         {topOffCopy.list.restore}
       </button>
