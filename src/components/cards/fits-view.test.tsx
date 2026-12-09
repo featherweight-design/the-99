@@ -180,8 +180,8 @@ describe("FitsView (Find a deck read, R2)", () => {
       if (b.textContent) fireEvent.click(b);
     }
     expect(actions.addFromFits).not.toHaveBeenCalled();
-    for (const b of within(screen.getAllByTestId("fits-row")[1]).getAllByRole("button")) if (b.textContent) expect(b).toBeDisabled();
-    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toBeDisabled();
+    for (const b of within(screen.getAllByTestId("fits-row")[1]).getAllByRole("button")) if (b.textContent) expect(b).toHaveAttribute("aria-disabled", "true");
+    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toHaveAttribute("aria-disabled", "true");
     await act(async () => resolve({ ok: true, swapId: "s1", addWasFree: true, cutLeft: 0 }));
     await settle();
     const swapped = () => within(row).getByRole("button", { name: r.swappedAria(card.name, "Goblins", "Goblin Instigator") });
@@ -191,7 +191,7 @@ describe("FitsView (Find a deck read, R2)", () => {
     actions.addFromFits.mockReturnValue(new Promise((res) => { added = res; }));
     const other = screen.getAllByTestId("fits-row")[1];
     fireEvent.click(within(other).getAllByRole("button").find((b) => b.textContent && !b.hasAttribute("disabled"))!);
-    expect(swapped()).toBeDisabled();
+    expect(swapped()).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(swapped());
     expect(actions.undoReadSwapAction).not.toHaveBeenCalled();
     await act(async () => added({ ok: true }));
@@ -207,12 +207,12 @@ describe("FitsView (Find a deck read, R2)", () => {
     fireEvent.click(within(row).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") }));
     await settle();
     expect(screen.queryByTestId("fits-copies")).toBeNull();
-    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toBeDisabled();
+    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toHaveAttribute("aria-disabled", "true");
     // Try again in flight still has no count: the row's actions wait for it.
     let again!: (v: unknown) => void;
     actions.loadFitsAction.mockReturnValue(new Promise((res) => { again = res; }));
     fireEvent.click(screen.getByRole("button", { name: swapToolsCopy.sheet.retry }));
-    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toBeDisabled();
+    for (const b of within(row).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toHaveAttribute("aria-disabled", "true");
     await act(async () => again(list()));
     await settle();
     expect(screen.getByTestId("fits-copies")).toBeInTheDocument();
@@ -550,7 +550,7 @@ describe("FitsView (Find a deck read, R2)", () => {
       actions.swapFromReadAction.mockReturnValue(new Promise((res) => { resolve = res; }));
       fireEvent.click(within(screen.getByTestId("read-row")).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") }));
       await trip();
-      for (const b of within(screen.getByTestId("read-row")).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toBeDisabled();
+      for (const b of within(screen.getByTestId("read-row")).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toHaveAttribute("aria-disabled", "true");
       // The write spends the free copy: the view drawn now has to read that itself.
       actions.loadFitsAction.mockResolvedValue(list({ free: 0 }));
       await act(async () => resolve({ ok: true, swapId: "s1", addWasFree: true, cutLeft: 0 }));
@@ -745,7 +745,7 @@ describe("FitsView (Find a deck read, R2)", () => {
       expect(screen.getByTestId("read-band-running")).toBeInTheDocument();
       expect(screen.queryByTestId("read-skeleton")).toBeNull();
       expect(screen.getByTestId("read-row")).toBeInTheDocument();
-      for (const b of within(screen.getByTestId("read-row")).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toBeDisabled();
+      for (const b of within(screen.getByTestId("read-row")).getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"))) expect(b).toHaveAttribute("aria-disabled", "true");
     });
 
     it("a read pressed this visit is still running on a return, from the first frame", async () => {

@@ -56,7 +56,10 @@ describe("ReportForm", () => {
     type("report-what", "Blank page");
     fireEvent.click(sendButton());
     await waitFor(() => expect(sendButton().textContent).toBe(copy.sending));
-    expect(sendButton().disabled).toBe(true);
+    expect(sendButton().getAttribute("aria-busy")).toBe("true");
+    expect(sendButton().getAttribute("aria-disabled")).toBe("true");
+    expect(sendButton().disabled).toBe(false);
+    expect(sendButton().className).not.toMatch(/opacity/);
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: copy.cancel, hidden: true }));
     expect(onClose).not.toHaveBeenCalled();

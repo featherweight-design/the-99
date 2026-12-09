@@ -6,6 +6,7 @@ import { sendProblemReport } from "../../app/feedback-actions";
 import { reportCopy as copy } from "../../lib/copy/report";
 import { DOING_MAX, WHAT_MAX, type ReportSource } from "../../lib/feedback/report-rule";
 import type { SocialToastState } from "../social/social-toast";
+import { held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
 // The Report a problem form's body, ONE implementation for both homes: the sheet / `ModalChrome` of the app (`ReportForm`,
@@ -164,6 +165,7 @@ export function ReportBody({
             placeholder={copy.whatPlaceholder}
             maxLength={WHAT_MAX}
             readOnly={phase === "sending"}
+            {...held(phase === "sending")}
             data-testid="report-what"
             className={`${BOX} min-h-[92px]`}
           />
@@ -179,6 +181,7 @@ export function ReportBody({
             placeholder={copy.doingPlaceholder}
             maxLength={DOING_MAX}
             readOnly={phase === "sending"}
+            {...held(phase === "sending")}
             data-testid="report-doing"
             className={`${BOX} min-h-[66px]`}
           />
@@ -194,16 +197,17 @@ export function ReportBody({
         )}
         <div className="flex justify-end gap-[10px] pt-[2px]">
           {!page && (
-            <button type="button" onClick={onCancel} disabled={phase === "sending"} className={`${GHOST} hidden min-w-[110px] md:flex`}>
+            <button type="button" onClick={() => (phase === "sending" ? undefined : onCancel?.())} {...held(phase === "sending")} className={`${GHOST} hidden min-w-[110px] md:flex`}>
               {copy.cancel}
             </button>
           )}
           <button
             type="submit"
-            disabled={!ready || phase === "sending"}
+            disabled={!ready}
+            {...waiting(phase === "sending")}
             data-testid="report-send"
             className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] ${page ? "min-w-[110px] md:flex-none" : "md:min-w-[110px] md:flex-none"} ${
-              phase === "sending" ? "opacity-75" : !ready ? "opacity-[0.45]" : ""
+              !ready ? "opacity-[0.45]" : ""
             }`}
           >
             <SteadyLabel hold={[copy.sending, copy.send]}>{phase === "sending" ? copy.sending : copy.send}</SteadyLabel>

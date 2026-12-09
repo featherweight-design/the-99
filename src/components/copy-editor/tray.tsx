@@ -7,6 +7,7 @@ import type { Edit } from "../../lib/copy-editor/edits";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import type { EditorRow } from "../../lib/copy-editor/rows";
 import { REPO } from "../../lib/copy-editor/github";
+import { waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { outlineButton, primaryButton } from "./buttons";
 import { focusDoor } from "./chrome";
@@ -29,11 +30,6 @@ export type TrayProps = {
   onClose: () => void;
 };
 
-const Spinner = () => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="animate-spin">
-    <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
-  </svg>
-);
 
 const linkClass = outlineButton;
 const primaryClass = primaryButton;
@@ -109,7 +105,7 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
             {edits.length === 0 ? (
               <p className="py-4 text-center text-[13px] text-[color:var(--fg-muted)]">{t.empty}</p>
             ) : (
-              <ul className={`flex flex-col gap-2 ${submitting ? "pointer-events-none opacity-55" : ""}`} aria-busy={submitting}>
+              <ul className={`flex flex-col gap-2 ${submitting ? "pointer-events-none" : ""}`} aria-busy={submitting}>
                 {edits.map((e) => {
                   const { file, path } = keyLabel(e.key);
                   const row = byKey.get(e.key);
@@ -148,8 +144,7 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
                   {t.clear}
                 </button>
               )}
-              <button type="button" disabled={edits.length === 0 || submitting} onClick={onSubmit} className={`${primaryClass} flex items-center gap-2`}>
-                {submitting && <Spinner />}
+              <button type="button" disabled={edits.length === 0} {...waiting(submitting)} onClick={() => (submitting ? undefined : onSubmit())} className={`${primaryClass} flex items-center gap-2`}>
                 <SteadyLabel hold={[t.submit, t.submitting, t.retry]}>{submitting ? t.submitting : failed ? t.retry : t.submit}</SteadyLabel>
               </button>
             </div>

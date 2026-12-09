@@ -12,6 +12,7 @@ import type { FitsSentencePart } from "../../lib/swaps/fits-read";
 import { MutationError } from "../decks/mutation-error";
 import { useCardDetailIfAny } from "./card-detail-context";
 import { PendingReporter } from "../shell/pending-reporter";
+import { held } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArrowLabel } from "../ui/chevron";
 
@@ -93,9 +94,9 @@ export function ReadRow({
     </>
   ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
   const actionBase =
-    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
-  const swapOff = busy || added || !cut || settled || changed !== null;
-  const addOff = busy || swapped || settled || changed !== null;
+    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
+  const swapOff = added || !cut || settled || changed !== null;
+  const addOff = swapped || settled || changed !== null;
   const detail = useCardDetailIfAny();
   // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
   const sourceNote = changed === "overview" ? null
@@ -191,8 +192,9 @@ export function ReadRow({
       <div className="grid grid-cols-2 gap-[8px] md:flex md:flex-wrap md:items-center">
         <button
           type="button"
-          onClick={onSwap}
-          disabled={busy || (swapOff && !swapped)}
+          onClick={() => (busy ? undefined : onSwap())}
+          disabled={swapOff && !swapped}
+          {...held(busy)}
           aria-pressed={swapped}
           aria-label={cutName ? (swapped ? copy.swappedAria(cardName, deckName, cutName) : copy.swapInAria(cardName, deckName, cutName)) : undefined}
           className={`${actionBase} ${swapClass}`}
@@ -201,8 +203,9 @@ export function ReadRow({
         </button>
         <button
           type="button"
-          onClick={onAdd}
-          disabled={busy || (addOff && !added)}
+          onClick={() => (busy ? undefined : onAdd())}
+          disabled={addOff && !added}
+          {...held(busy)}
           aria-pressed={added}
           aria-label={added ? copy.addedAria(cardName, deckName) : copy.addOnlyAria(cardName, deckName)}
           className={`${actionBase} ${addClass}`}

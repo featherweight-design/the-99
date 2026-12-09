@@ -8,6 +8,7 @@ import { useState, type KeyboardEvent } from "react";
 import { askCopy, cardSearchCopy } from "../../lib/copy/card-search";
 import type { DeckPick, ToolCardModel } from "../../lib/discovery/showcase";
 import { feedAge } from "../../lib/feed/age";
+import { held } from "../ui/pending-mark";
 import { atPlace } from "../../lib/commanders/place-paths";
 
 /** About's index (its Tools tab redirects there, `legacy-href.ts`): where `Every tool, in About` goes. Here, not in `ask.ts`, so the shell does not load the tool registry for a link. */
@@ -68,7 +69,7 @@ export function ToolRow({
   id: string;
   first: boolean;
   active: boolean;
-  /** The tool whose page is loading, if any: this row rings, the others dim. */
+  /** The tool whose page is loading, if any: this row rings, the others keep their rest look. */
   opening: string | null;
   onPress: () => void;
   onKey?: (e: KeyboardEvent<HTMLDivElement>) => void;
@@ -76,7 +77,6 @@ export function ToolRow({
   const none = model.state.kind === "none";
   const line = model.state.kind === "none" ? model.state.line : model.copy.line;
   const pending = opening === model.id;
-  const dim = opening !== null && !pending;
   const where = pending ? askCopy.opening(model.copy.name) : toolWhere(model);
   return (
     <div
@@ -92,7 +92,7 @@ export function ToolRow({
       data-ask-pending={pending ? "" : undefined}
       className={`flex min-h-[72px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[58px] md:py-[7px] md:pl-[14px] ${
         first ? "" : "border-t border-solid border-[color:var(--border)]"
-      } ${active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""} ${dim ? "opacity-[0.45]" : ""}`}
+      } ${active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""}`}
     >
       <Mark pending={pending} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -115,7 +115,7 @@ export function ToolRow({
 /**
  * The deck picker (R12 Q21, G28): a tool several decks can use swaps the answers for the decks in the same box. The field
  * keeps focus and the keys (the card search's own `active` walks these rows), so this draws and presses and owns no key.
- * `opening` names the deck whose page is loading: its row rings and the others dim, as a tool row does.
+ * `opening` names the deck whose page is loading: its row rings and the others keep their rest look, as a tool row does.
  */
 export function DeckPicker({
   tool,
@@ -143,8 +143,8 @@ export function DeckPicker({
         <button
           type="button"
           data-ask-pick-back=""
-          disabled={busy}
-          onClick={onBack}
+          {...held(busy)}
+          onClick={() => (busy ? undefined : onBack())}
           className="flex h-11 min-w-11 cursor-pointer items-center gap-1 rounded-[8px] px-2 text-[14px] font-medium text-[color:var(--accent-text)] md:h-8 md:text-[13px]"
         >
           <span aria-hidden>{"‹"}</span> {askCopy.pick.back}
@@ -165,7 +165,6 @@ export function DeckPicker({
       <div id={listboxId} role="listbox" aria-label={askCopy.pick.list} aria-busy={busy || undefined}>
         {picks.map((d, i) => {
           const pending = opening === d.id;
-          const dim = busy && !pending;
           return (
             <div
               key={d.id}
@@ -178,7 +177,7 @@ export function DeckPicker({
               data-ask-pending={pending ? "" : undefined}
               className={`flex min-h-[64px] cursor-pointer items-center gap-3 rounded-[8px] py-2 pr-[14px] pl-4 outline-none md:min-h-[54px] md:py-[6px] md:pl-[14px] ${
                 i ? "border-t border-solid border-[color:var(--border)]" : ""
-              } ${i === active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""} ${dim ? "opacity-[0.45]" : ""}`}
+              } ${i === active || pending ? "bg-[color:var(--elevated)]" : ""} ${pending ? "shadow-[inset_0_0_0_1.5px_var(--accent)]" : ""}`}
             >
               <span className="block h-[44px] w-[60px] flex-none overflow-hidden rounded-[6px] border border-solid border-[color:var(--border-strong)] md:h-[36px] md:w-[50px]">
                 {d.art ? (
