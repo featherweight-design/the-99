@@ -11,12 +11,12 @@ describe("labelQuery", () => {
   const q = labelQuery(USER, ROW, CARD).toSQL();
 
   it("writes the true card and the grade, and nothing else", () => {
-    expect(q.sql).toMatch(/^update "scan_lab_results" set "true_oracle_id" = \$1, "correct" = exists \(/);
+    expect(q.sql).toMatch(/^update "scan_lab_results" set "correct" = exists \(.*"true_oracle_id" = \$2 where/);
   });
 
   it("grades right only when the guess is a token of the picked token's name AND type line", () => {
     expect(q.sql).toContain(`join "tokens" t on t.name = g.name and t.type_line = g.type_line`);
-    expect(q.sql).toContain(`g.oracle_id = scan_lab_results.guess_oracle_id and t.oracle_id = $2`);
+    expect(q.sql).toContain(`g.oracle_id = scan_lab_results.guess_oracle_id and t.oracle_id = $1`);
   });
 
   it("is scoped to the row, its owner and a wrong tap", () => {
