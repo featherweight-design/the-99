@@ -201,7 +201,7 @@ export function LinkLandingSignedOut({ token, owner, outOfInvites }: { token: st
         body={outOfInvites ? c.signedOutBodyNone : c.signedOutBody(name)}
         actions={outOfInvites ? signIn : (
           <>
-            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} aria-busy={joining || undefined}>{joining ? c.joining : c.join}</button>
+            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}>{c.join}</button>
             {signIn}
           </>
         )}

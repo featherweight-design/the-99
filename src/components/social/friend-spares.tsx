@@ -23,7 +23,7 @@ import { printedFaceName } from "../../lib/collection/browse";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { InfoTip } from "../ui/info-tip";
 import { Face } from "./face";
-import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { MutationError } from "../decks/mutation-error";
 import { useGotIt } from "../decks/got-it";
 import { SpareChip, SpareGlyph, isOpen, type TradeMarkLine } from "./spare-key-item";
@@ -381,7 +381,7 @@ export function RowEnd({ ask, friend, card, busy, locked, onAsk, size = "sheet" 
         : [r.askInstead, r.askInsteadAria(friend, card)];
     return (
       <button type="button" data-testid="friend-spare-ask" {...personAttrs({ "aria-label": aria }, `${ASK_PRESS} ${BUSY_HOST} ${ASK_SIZE[size]} ${ask.kind === "askInstead" ? ASK_ALT_INK : ASK_INK}`)}
-        aria-busy={busy || undefined} disabled={locked} onClick={onAsk}>
+        {...held(locked)} {...waiting(busy)} onClick={() => { if (locked) return; onAsk(); }}>
         {label}
         <BusyEdge busy={busy} />
       </button>

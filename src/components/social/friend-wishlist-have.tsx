@@ -266,7 +266,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                     <button
                       type="button"
                       data-testid="have-offer"
-                      aria-busy={offering || undefined}
+                      {...waiting(offering)}
                       onClick={offer}
                       {...personAttrs(
                         { "aria-label": h.offerAria(friend, line.name) },

@@ -9,6 +9,7 @@ import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, use
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
+import { held as heldMark, waiting } from "../ui/pending-mark";
 import { CardDetailActionsContext, CardDetailTrigger } from "../cards/card-detail-context";
 import { CopyLines } from "../copy-lines";
 import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
@@ -329,7 +330,7 @@ export function TradeBox(props: TradeBoxProps) {
   const goneCard = [...fromThem, ...fromYou].find((c) => c.gone);
   const agreed = fromYou.find((c) => c.agreed);
   const counterPress = (
-    <button type="button" data-testid="trade-counter" disabled={held} onClick={props.onCounter}
+    <button type="button" data-testid="trade-counter" {...heldMark(held)} onClick={() => { if (!held) props.onCounter?.(); }}
       {...personAttrs({ "aria-label": t.counterAria(friend) }, "inline-flex h-[36px] flex-none cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] bg-transparent px-[16px] font-sans text-[13px] font-medium text-[color:var(--accent-text)] [border:1px_solid_color-mix(in_oklab,var(--accent)_55%,transparent)] disabled:cursor-default")}>
       {t.counter}
     </button>
@@ -353,12 +354,12 @@ export function TradeBox(props: TradeBoxProps) {
       foot = (
         <div className={PRESS_ROW}>
           {both ? (
-            <PrimaryButton data-testid="trade-send" disabled={held} aria-busy={busy === "send" || undefined} onClick={() => { closedByPress.current = true; setOpen(null); props.onSend?.(); }} className={`${ACTION_SIZE} font-medium`}>
+            <PrimaryButton data-testid="trade-send" {...heldMark(held)} {...waiting(busy === "send")} onClick={() => { if (held) return; closedByPress.current = true; setOpen(null); props.onSend?.(); }} className={`${ACTION_SIZE} font-medium`}>
               {state === "counterDraft" ? t.sendCounter : state === "askBack" ? t.sendAskBack : t.send}
             </PrimaryButton>
           ) : null}
           {state === "counterDraft" ? (
-            <button type="button" data-testid="trade-keep" disabled={held} onClick={props.onKeepTheirs} className={`${LINK} text-[color:var(--fg-muted)]`}>{t.keepTheirs}</button>
+            <button type="button" data-testid="trade-keep" {...heldMark(held)} onClick={() => { if (!held) props.onKeepTheirs?.(); }} className={`${LINK} text-[color:var(--fg-muted)]`}>{t.keepTheirs}</button>
           ) : null}
           <p data-testid="trade-foot-line" className={LINE}><PersonText text={line} /></p>
         </div>
@@ -377,7 +378,7 @@ export function TradeBox(props: TradeBoxProps) {
     case "yours":
       foot = (
         <div className={PRESS_ROW}>
-          <GhostButton data-testid="trade-withdraw" disabled={held} aria-busy={busy === "withdraw" || undefined} onClick={props.onWithdraw} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
+          <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
           <p className={LINE}><PersonText text={t.waiting(friend)} /></p>
         </div>
       );
@@ -388,8 +389,8 @@ export function TradeBox(props: TradeBoxProps) {
       foot = (
         <div className="flex flex-col gap-[8px]">
           <div className="flex flex-nowrap items-center gap-[10px]">
-            <PrimaryButton data-testid="trade-mark" disabled={held} aria-busy={busy === "mark" || undefined} onClick={props.onMark} className={`${ACTION_SIZE} font-medium`}>{t.markTraded}</PrimaryButton>
-            <GhostButton data-testid="trade-rescind" disabled={held} aria-busy={busy === "rescind" || undefined} onClick={props.onRescind} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
+            <PrimaryButton data-testid="trade-mark" {...heldMark(held)} {...waiting(busy === "mark")} onClick={() => { if (!held) props.onMark?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.markTraded}</PrimaryButton>
+            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
           </div>
           <p className={LINE}><PersonText text={state === "accepted" ? t.acceptedFoot : t.themMarked(friend)} /></p>
         </div>
@@ -400,8 +401,8 @@ export function TradeBox(props: TradeBoxProps) {
       foot = (
         <div className="flex flex-col gap-[8px]">
           <div className="flex flex-nowrap items-center gap-[10px]">
-            {!props.confirmed && props.onUpdate ? <PrimaryButton data-testid="trade-update" disabled={held} onClick={props.onUpdate} className={`${ACTION_SIZE} font-medium`}>{t.confirm.update}</PrimaryButton> : null}
-            <GhostButton data-testid="trade-rescind" disabled={held} aria-busy={busy === "rescind" || undefined} onClick={props.onRescind} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
+            {!props.confirmed && props.onUpdate ? <PrimaryButton data-testid="trade-update" {...heldMark(held)} onClick={() => { if (!held) props.onUpdate?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.confirm.update}</PrimaryButton> : null}
+            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
           </div>
           <p className={LINE}><PersonText text={t.youMarked(friend, Boolean(props.confirmed))} /></p>
         </div>
@@ -430,8 +431,8 @@ export function TradeBox(props: TradeBoxProps) {
         <div className="flex flex-col gap-[6px]">
           <p className={`${LINE} !text-[color:var(--fg-body)]`}>{t.lookLineYours(shortName(goneCard?.name ?? ""))}</p>
           <div className={PRESS_ROW}>
-            <PrimaryButton data-testid="trade-counter" disabled={held} onClick={props.onCounter} className={`${ACTION_SIZE} font-medium`}>{t.counter}</PrimaryButton>
-            <GhostButton data-testid="trade-withdraw" disabled={held} aria-busy={busy === "withdraw" || undefined} onClick={props.onWithdraw} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
+            <PrimaryButton data-testid="trade-counter" {...heldMark(held)} onClick={() => { if (!held) props.onCounter?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.counter}</PrimaryButton>
+            <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
             <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{t.daysLeft(daysLeft)}</span>
           </div>
         </div>

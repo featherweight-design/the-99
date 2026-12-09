@@ -236,7 +236,7 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
                 <button
                   type="button"
                   onClick={olderTrades}
-                  disabled={tradesLoading}
+                  {...waiting(tradesLoading)}
                   data-testid="rh-older-trades"
                   className="flex min-h-[44px] cursor-pointer items-center rounded-[8px] bg-transparent px-[16px] font-sans text-[13px] font-medium text-[color:var(--fg)] [border:1px_solid_var(--border)] md:min-h-[36px]"
                 >
