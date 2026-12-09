@@ -73,11 +73,11 @@ describe("SignaturePicker", () => {
     // P4: the row says Saving, and every row is held until the write answers.
     expect(screen.getByText(s.saving)).toBeTruthy();
     expect(screen.getByRole("listbox").getAttribute("aria-busy")).toBe("true");
-    for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b).toBeDisabled();
+    for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b.getAttribute("aria-disabled")).toBe("true");
     // A failure gives the rows back; the caller toasts.
     await act(async () => land(false));
     expect(screen.queryByText(s.saving)).toBeNull();
-    for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b).not.toBeDisabled();
+    for (const b of within(screen.getByRole("listbox")).getAllByRole("button")) expect(b.getAttribute("aria-disabled")).toBeNull();
   });
 
   it("opens a card with several printings on its own screen, the usual art first, and saves the printing pressed", async () => {

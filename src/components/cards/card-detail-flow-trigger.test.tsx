@@ -142,7 +142,7 @@ describe("CardDetailFlowTrigger", () => {
     expect(el.getAttribute("aria-describedby")).toBe("d");
     expect(el.getAttribute("aria-label")).toBe("custom");
     expect(el.getAttribute("aria-busy")).toBe("true");
-    expect(el.style.opacity).toBe("0.55");
+    expect(el.style.opacity).toBe("");
   });
 
   it("draws the focus ring on keyboard focus only, and clones decoration across wrapped fragments", () => {

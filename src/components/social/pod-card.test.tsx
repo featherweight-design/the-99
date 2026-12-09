@@ -167,8 +167,8 @@ describe("the pod card's edit state", () => {
     const confirm = screen.getAllByRole("button").find((b) => b.textContent === P.leave && b.getAttribute("role") !== "menuitem");
     await act(async () => { fireEvent.click(confirm!); });
     expect(onLeave).toHaveBeenCalled();
-    expect((screen.getByRole("button", { name: P.edit }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: P.edit }).getAttribute("aria-disabled")).toBe("true");
     await act(async () => { land(false); });
-    expect((screen.getByRole("button", { name: P.edit }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: P.edit }).getAttribute("aria-disabled")).toBeNull();
   });
 });

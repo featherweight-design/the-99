@@ -87,7 +87,6 @@ export function CardDetailFlowTrigger({
         className,
         disabled && "cursor-default",
       )}
-      style={{ opacity: pending ? 0.55 : undefined }}
     >
       {children}
     </span>

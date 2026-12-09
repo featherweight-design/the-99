@@ -299,6 +299,7 @@ describe("one lane per card (pending presses)", () => {
     const colin = within(rowOf(d, "Colin")).getByTestId("friend-spare-ask");
     expect(colin.getAttribute("aria-busy")).toBe("true");
     expect((colin as HTMLButtonElement).disabled).toBe(false);
+    expect(colin.getAttribute("aria-disabled")).toBe("true");
     // Another row stays live: its press is taken, and waits behind the first on the card's lane.
     await act(async () => { fireEvent.click(within(rowOf(d, "Max")).getByTestId("friend-spare-ask")); });
     expect(actions.askInsteadAction).not.toHaveBeenCalled();

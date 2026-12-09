@@ -21,6 +21,7 @@ import { daysLeft } from "../../lib/social/spare-request-rules";
 import { CardDetailTrigger } from "../cards/card-detail-context";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
+import { waiting } from "../ui/pending-mark";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { BAND, PANEL, PanelEmpty } from "./section-panel";
 import { tradeCopy } from "../../lib/copy/trades";
@@ -235,7 +236,7 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
                 <button
                   type="button"
                   onClick={olderTrades}
-                  disabled={tradesLoading}
+                  {...waiting(tradesLoading)}
                   data-testid="rh-older-trades"
                   className="flex min-h-[44px] cursor-pointer items-center rounded-[8px] bg-transparent px-[16px] font-sans text-[13px] font-medium text-[color:var(--fg)] [border:1px_solid_var(--border)] md:min-h-[36px]"
                 >
@@ -258,7 +259,7 @@ export function RequestHistory({ asked, ofYou, trades, hiddenCount, nowMs, initi
               <button
                 type="button"
                 onClick={older}
-                disabled={loading[tab]}
+                {...waiting(loading[tab])}
                 className="flex min-h-[44px] cursor-pointer items-center rounded-[8px] bg-transparent px-[16px] font-sans text-[13px] font-medium text-[color:var(--fg)] [border:1px_solid_var(--border)] md:min-h-[36px]"
               >
                 {h.older}

@@ -1,5 +1,6 @@
 import { twMerge } from "tailwind-merge";
 import { Chevron } from "./chevron";
+import { waiting } from "./pending-mark";
 
 /**
  * A sheet's list group: the heading with its note at the right, and the toggle that expands the
@@ -44,9 +45,11 @@ export function SheetGroupToggle({ all, onToggle, label, fewer, className, busy 
       aria-expanded={all}
       aria-label={ariaLabel}
       aria-controls={controls}
-      aria-busy={busy || undefined}
-      disabled={busy}
-      onClick={onToggle}
+      {...waiting(busy)}
+      onClick={() => {
+        if (busy) return;
+        onToggle();
+      }}
       className={
         twMerge(
           "flex items-center gap-[8px] w-full min-h-[44px] md:min-h-[34px] pl-[43px] pr-0 py-0 bg-transparent text-left text-[12.5px] font-medium text-[color:var(--accent-text)] hover:text-[color:var(--accent-hover)] cursor-pointer transition-colors",

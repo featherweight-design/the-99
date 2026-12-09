@@ -23,6 +23,7 @@ import { listDeckFacesAction, listFacePrintingsAction, searchFaceCardsAction } f
 import { OVERFLOW_THRESHOLD } from "../cards/printing-region";
 import { SearchField } from "../ui/text-field";
 import { FadingImg } from "../ui/hydrated-art";
+import { held, waiting } from "../ui/pending-mark";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { SocialModal } from "./social-modal";
 
@@ -252,13 +253,15 @@ export function SignaturePicker({
                   const mine = saving?.kind === "card" && saving.oracleId === h.oracleId;
                   const many = h.printings > 1;
                   return (
-                    <li key={h.oracleId} id={`${listId}-${i}`} role="option" aria-selected={on} className={saving && !mine ? "opacity-45" : undefined}>
+                    <li key={h.oracleId} id={`${listId}-${i}`} role="option" aria-selected={on}>
                       <button
                         type="button"
                         tabIndex={-1}
                         // A row from a query typed before the field's is not this query's answer: it is held, as Enter is.
-                        disabled={saving !== null || !fresh}
-                        onClick={() => pressHit(h)}
+                        disabled={!fresh}
+                        {...held(saving !== null)}
+                        {...waiting(mine)}
+                        onClick={() => { if (saving !== null) return; pressHit(h); }}
                         onPointerMove={() => setHl(i)}
                         aria-label={many ? s.printingsAria(h.name, h.printings) : undefined}
                         data-face-hit={h.oracleId}
@@ -295,13 +298,13 @@ export function SignaturePicker({
                   const cur = t.oracleId === current?.oracleId && (current.printingGone ? null : current.printingId) === t.printingId;
                   const mine = saving?.kind === "card" && saving.oracleId === t.oracleId;
                   return (
-                    <li key={t.oracleId} className={saving && !mine ? "opacity-45" : undefined}>
+                    <li key={t.oracleId}>
                       <button
                         type="button"
                         aria-pressed={cur}
                         aria-label={t.name}
-                        aria-busy={mine || undefined}
-                        disabled={saving !== null}
+                        {...held(saving !== null)}
+                        {...waiting(mine)}
                         onClick={() => void save({ oracleId: t.oracleId, printingId: t.printingId, face: faceOf(t.oracleId, t.name, t.artCropUri, t.printingId) }, { kind: "card", oracleId: t.oracleId })}
                         className="relative flex w-full cursor-pointer flex-col gap-[6px] border-0 bg-transparent p-0 text-left font-sans text-[13px] md:text-[12px]"
                       >
@@ -321,7 +324,7 @@ export function SignaturePicker({
             {current && clearable ? (
               <button
                 type="button"
-                disabled={saving !== null}
+                {...held(saving !== null)}
                 onClick={() => void save(null, { kind: "card", oracleId: "" })}
                 className="min-h-[44px] flex-none cursor-pointer border-0 bg-transparent px-[4px] font-sans text-[13.5px] font-medium text-[color:var(--accent-text)]"
               >
@@ -428,13 +431,13 @@ function PrintingsScreen({
           const nowGone = gone && t.id === "";
           const mine = savingId === t.id;
           return (
-            <li key={t.id || "usual"} className={savingId !== null && !mine ? "opacity-45" : undefined}>
+            <li key={t.id || "usual"}>
               <button
                 type="button"
                 aria-pressed={isShown}
                 aria-label={s.tileAria(t.id === "" ? s.usualArt : s.tileName(t.label, t.code, numberOf(card, t.id)), isShown)}
-                aria-busy={mine || undefined}
-                disabled={savingId !== null}
+                {...held(savingId !== null)}
+                {...waiting(mine)}
                 data-face-printing={t.id || "usual"}
                 onClick={() => void onSave(
                   { oracleId: card.oracleId, printingId: t.printingId, face: { oracleId: card.oracleId, name: card.name, artCropUri: t.artCropUri, printingId: t.printingId, printingGone: false } },

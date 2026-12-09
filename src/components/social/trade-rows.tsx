@@ -19,6 +19,7 @@ import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { KICKER_AGE } from "../feed/kicker-age";
 import { DismissButton } from "../feed/dismiss";
+import { held, waiting } from "../ui/pending-mark";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useSpareToast } from "./spare-answer";
 
@@ -174,8 +175,8 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
                       {/* The row still opens its sheet (Rescind lives there): a press over the whole row, under Mark traded. */}
                       <button type="button" data-testid="trade-row-open" aria-haspopup="dialog" onClick={(e) => onOpen(r.id, e.currentTarget)}
                         {...personAttrs({ "aria-label": t.sheet.openAria(r.friend.displayName) }, "absolute inset-0 cursor-pointer border-0 bg-transparent p-0")} />
-                      <button type="button" data-testid="trade-row-mark" className={FILLED} disabled={busy !== null} aria-busy={busy === r.id || undefined}
-                        onClick={() => void write(r.id, markTradedAction, true)}>
+                      <button type="button" data-testid="trade-row-mark" className={FILLED} {...held(busy !== null)} {...waiting(busy === r.id)}
+                        onClick={() => { if (busy === null) void write(r.id, markTradedAction, true); }}>
                         {x.press.label}
                       </button>
                     </>

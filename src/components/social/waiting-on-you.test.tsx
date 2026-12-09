@@ -245,7 +245,7 @@ describe("WaitingOnYou, spare requests", () => {
     actions.answerSpareAction.mockReturnValue(new Promise((res) => { finish = res; }));
     render(<WaitingOnYou rows={[ASK, ASK2]} now={NOW} />);
     await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /^Yes,/ })[0]));
-    for (const b of screen.getAllByRole("button", { name: /^(Yes|No),/ })) expect((b as HTMLButtonElement).disabled).toBe(true);
+    for (const b of screen.getAllByRole("button", { name: /^(Yes|No),/ })) expect(b.getAttribute("aria-disabled")).toBe("true");
     await act(async () => finish({ ok: true }));
     expect(actions.answerSpareAction).toHaveBeenCalledTimes(1);
   });

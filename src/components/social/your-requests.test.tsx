@@ -241,9 +241,9 @@ describe("YourRequests", () => {
     await act(async () => fireEvent.click(press()));
     // The action is back, the redraw is not: the row still stands, and pressing it again sends nothing.
     // ✕ locks the buttons; Ask again is a Waits press: it keeps its label, draws the busy edge and locks nothing.
-    if (which === "✕") expect((press() as HTMLButtonElement).disabled).toBe(true);
+    if (which === "✕") expect(press().getAttribute("aria-disabled")).toBe("true");
     else {
-      expect((press() as HTMLButtonElement).disabled).toBe(false);
+      expect(press().getAttribute("aria-disabled")).toBe("true");
       expect(press().getAttribute("aria-busy")).toBe("true");
       expect(press().querySelector("[data-busy-edge]")).toBeTruthy();
     }
@@ -255,7 +255,7 @@ describe("YourRequests", () => {
     await act(async () => {
       rerender(<YourRequests rows={which === "✕" ? [req("b", "yes")] : [req("new", "open", { oracleId: "card-a" }), req("b", "yes")]} now={NOW} />);
     });
-    expect((screen.getAllByTestId("your-request-close")[0] as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getAllByTestId("your-request-close")[0].getAttribute("aria-disabled")).toBeNull();
   });
 
   it("keeps the failure toast when the last row left while its press was out", async () => {

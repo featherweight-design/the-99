@@ -14,6 +14,7 @@ import { answerOfferAction, answerSpareAction } from "../../app/friends/spare-ac
 import { spareCopy } from "../../lib/copy/social";
 import { personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "./social-toast";
+import { held, waiting } from "../ui/pending-mark";
 
 const r = spareCopy.request;
 
@@ -116,7 +117,7 @@ export function AnswerPresses({ friend, card, daysLeft, busy, locked, onAnswer, 
   /** Friend trades: the presses' accessible names, which answer a trade rather than a card. */
   labels?: { yes: string | PersonParts; no: string | PersonParts };
 }) {
-  const press = "inline-flex flex-none cursor-pointer items-center justify-center whitespace-nowrap font-sans disabled:cursor-default";
+  const press = "inline-flex flex-none cursor-pointer items-center justify-center whitespace-nowrap font-sans disabled:cursor-default aria-disabled:cursor-default";
   const [yes, no] = size === "row"
     ? [
         `${press} h-[36px] rounded-[8px] px-[16px] text-[13px] font-medium [border:1px_solid_var(--fg)] bg-[color:var(--fg)] text-[color:var(--bg)]`,
@@ -128,12 +129,12 @@ export function AnswerPresses({ friend, card, daysLeft, busy, locked, onAnswer, 
       ];
   return (
     <span data-testid="spare-answer" className={`flex min-w-0 flex-wrap items-center gap-[8px] ${size === "row" ? "md:justify-end" : ""}`}>
-      <button type="button" data-testid="spare-yes" {...personAttrs({ "aria-label": labels?.yes ?? (offer ? r.offer.yesAria : r.yesAria)(friend, card) }, `${yes} ${yesWaits ? "opacity-40" : ""}`)} aria-busy={busy === "yes" || undefined}
-        disabled={locked || yesWaits} onClick={(e) => onAnswer("yes", e.currentTarget)}>
+      <button type="button" data-testid="spare-yes" {...personAttrs({ "aria-label": labels?.yes ?? (offer ? r.offer.yesAria : r.yesAria)(friend, card) }, `${yes} ${yesWaits ? "opacity-40" : ""}`)} {...held(locked)} {...waiting(busy === "yes")}
+        disabled={yesWaits} onClick={(e) => { if (!locked) onAnswer("yes", e.currentTarget); }}>
         {r.yes}
       </button>
-      <button type="button" data-testid="spare-no" {...personAttrs({ "aria-label": labels?.no ?? (offer ? r.offer.noAria : r.noAria)(friend, card) }, no)} aria-busy={busy === "no" || undefined}
-        disabled={locked} onClick={(e) => onAnswer("no", e.currentTarget)}>
+      <button type="button" data-testid="spare-no" {...personAttrs({ "aria-label": labels?.no ?? (offer ? r.offer.noAria : r.noAria)(friend, card) }, no)} {...held(locked)} {...waiting(busy === "no")}
+        onClick={(e) => { if (!locked) onAnswer("no", e.currentTarget); }}>
         {r.no}
       </button>
       {extra}

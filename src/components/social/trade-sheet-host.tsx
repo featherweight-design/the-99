@@ -18,6 +18,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { held, waiting } from "../ui/pending-mark";
 
 /**
  * A sheet opened from a deck's or All shopping's spares sheet (FromDeck D2 to D4): `back` reopens that sheet (the trade
@@ -171,9 +172,12 @@ export function AskBackPress({ friendPublicId, friend, requestId, card, size }: 
     ? "inline-flex h-[40px] items-center justify-center rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] font-sans text-[13.5px] font-semibold whitespace-nowrap text-[color:var(--bg)] md:h-[36px] md:text-[13px]"
     : "inline-flex min-h-[44px] items-center whitespace-nowrap border-0 bg-transparent p-0 font-sans text-[13px] font-medium text-[color:var(--accent-text)] md:min-h-[36px]";
   return (
-    <button type="button" data-testid="ask-back" aria-busy={busy || undefined} disabled={host.pending !== null}
-      onClick={() => host.open(friendPublicId, { kind: "askBack", fromRequestId: requestId, yes: card }, key)}
-      {...personAttrs({ "aria-label": t.askBackAria(friend) }, `${look} cursor-pointer disabled:cursor-default`)}>
+    <button type="button" data-testid="ask-back" {...held(host.pending !== null)} {...waiting(busy)}
+      onClick={() => {
+        if (host.pending !== null) return;
+        host.open(friendPublicId, { kind: "askBack", fromRequestId: requestId, yes: card }, key);
+      }}
+      {...personAttrs({ "aria-label": t.askBackAria(friend) }, `${look} cursor-pointer aria-disabled:cursor-default`)}>
       {t.askBack} ›
     </button>
   );

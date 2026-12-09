@@ -7,6 +7,7 @@
 // No toast and no timer: the row stands until the reader leaves.
 
 import type { ReactNode, Ref } from "react";
+import { waiting } from "./pending-mark";
 import { TOUCH_HIT } from "./touch-hit";
 
 export function UndoShell({
@@ -65,12 +66,15 @@ export function UndoShell({
           <button
             ref={undoRef}
             type="button"
-            onClick={onUndo}
-            disabled={pending}
+            onClick={() => {
+              if (pending) return;
+              onUndo();
+            }}
+            {...waiting(pending)}
             className={`flex-none flex items-center px-0 ${TOUCH_HIT}
               bg-transparent border-0 border-b border-b-accent-shadow border-accent-shadow
               text-[12.5px] font-semibold leading-[1.4]
-              text-accent-text hover:text-accent-hover cursor-pointer disabled:opacity-50 disabled:cursor-default transition-colors`}
+              text-accent-text hover:text-accent-hover cursor-pointer aria-disabled:cursor-default transition-colors`}
             aria-label={actionAria}
           >
             {action}

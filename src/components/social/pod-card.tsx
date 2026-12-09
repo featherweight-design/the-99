@@ -17,6 +17,7 @@ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 import { SeatArt } from "./seat-art";
 import { PodMenu, type ShownPod } from "./pod-menu";
 import { Checkbox } from "../ui/checkbox";
+import { held } from "../ui/pending-mark";
 
 const copy = socialCopy.pods;
 
@@ -281,10 +282,10 @@ export function PodCard({
                 <button
                   ref={editPress}
                   type="button"
-                  onClick={startEditing}
+                  onClick={() => { if (menuBusy) return; startEditing(); }}
                   // A Leave or Delete in flight keeps the menu (and its pane) where it is until it lands.
-                  disabled={menuBusy}
-                  className="min-h-[44px] cursor-pointer disabled:cursor-default disabled:opacity-50 border-0 bg-transparent px-[10px] font-sans text-[13.5px] font-medium text-[color:var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:min-h-[32px] md:text-[13px]"
+                  {...held(menuBusy)}
+                  className="min-h-[44px] cursor-pointer aria-disabled:cursor-default border-0 bg-transparent px-[10px] font-sans text-[13.5px] font-medium text-[color:var(--accent-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:min-h-[32px] md:text-[13px]"
                 >
                   {copy.edit}
                 </button>

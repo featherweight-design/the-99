@@ -19,10 +19,11 @@ import { FriendCard, type CardFace } from "./friend-card";
 import { LandingColumn, LandingStage } from "./friend-landing";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./friend-landing-buttons";
 import { PendingReporter } from "../shell/pending-reporter";
+import { held, waiting } from "../ui/pending-mark";
 
 const c = friendLinkCopy.landing;
 /** The quiet press under the sent column (board L1): Withdraw request. */
-const QUIET_LINK = "min-h-[44px] cursor-pointer border-0 bg-transparent px-[4px] font-sans text-[13.5px] font-medium text-[color:var(--fg-muted)] underline decoration-[color:var(--border-dashed)] underline-offset-[3px] disabled:cursor-default md:min-h-[32px]";
+const QUIET_LINK = "min-h-[44px] cursor-pointer border-0 bg-transparent px-[4px] font-sans text-[13.5px] font-medium text-[color:var(--fg-muted)] underline decoration-[color:var(--border-dashed)] underline-offset-[3px] aria-disabled:cursor-default md:min-h-[32px]";
 const l = socialCopy.landing;
 
 type State =
@@ -118,7 +119,7 @@ export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null
         <LandingColumn kicker={l.kicker} title={c.sentTitle(name)} body={c.sentBody(name)}
           fine={withdrawLine ?? (state.kind === "sent" && state.again ? c.sentAgain(day(state.again)) : undefined)}
           landing={state.kind === "sending" ? "wait" : "go"}
-          actions={<>{toFriends}<button type="button" className={QUIET_LINK} onClick={() => void withdraw()} disabled={state.kind === "sending" || withdrawing} aria-busy={withdrawing || undefined}>{c.withdraw}</button></>} />
+          actions={<>{toFriends}<button type="button" className={QUIET_LINK} onClick={() => { if (state.kind === "sending") return; void withdraw(); }} {...held(state.kind === "sending")} {...waiting(withdrawing)}>{c.withdraw}</button></>} />
       );
       break;
     case "withdrawn":
@@ -200,7 +201,7 @@ export function LinkLandingSignedOut({ token, owner, outOfInvites }: { token: st
         body={outOfInvites ? c.signedOutBodyNone : c.signedOutBody(name)}
         actions={outOfInvites ? signIn : (
           <>
-            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} aria-busy={joining || undefined}>{joining ? c.joining : c.join}</button>
+            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}>{c.join}</button>
             {signIn}
           </>
         )}
