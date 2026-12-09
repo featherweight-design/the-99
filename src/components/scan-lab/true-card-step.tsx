@@ -82,7 +82,14 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
     <section aria-label={copy.whatCard} className="flex flex-col gap-[8px] rounded-[8px] border p-[12px]">
       <div className="flex items-baseline justify-between gap-[8px]">
         <strong className="text-[15px]">{copy.whatCard}</strong>
-        <button type="button" onClick={() => onDone(null)} className="rounded-[8px] border px-[12px] py-[6px] text-[14px]">
+        <button
+          type="button"
+          onClick={() => {
+            if (!saving) onDone(null);
+          }}
+          {...held(saving)}
+          className="rounded-[8px] border px-[12px] py-[6px] text-[14px]"
+        >
           {copy.skip}
         </button>
       </div>

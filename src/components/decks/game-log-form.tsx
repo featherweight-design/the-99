@@ -675,7 +675,7 @@ export function GameLogForm({
           // The one filled button on this rendered screen, and bone: accent
           // means "in use / to buy" and is not available as an action fill.
           // R3 §1.
-          className={`w-full md:w-auto h-[48px] md:h-auto md:px-[20px] md:py-[11px] rounded-[8px] text-[14.5px] md:text-[14px] font-semibold cursor-pointer ${PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
+          className={`w-full md:w-auto h-[48px] md:h-auto md:px-[20px] md:py-[11px] rounded-[8px] text-[14.5px] md:text-[14px] font-semibold cursor-pointer ${PRIMARY} disabled:cursor-not-allowed`}
         >
           <SteadyLabel hold={[gameLogCopy.form.saving, gameLogCopy.form.save]}>{busy ? gameLogCopy.form.saving : gameLogCopy.form.save}</SteadyLabel>
         </button>

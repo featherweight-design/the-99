@@ -76,7 +76,8 @@ describe("TrueCardStep", () => {
   it("holds the other rows and ignores a second tap while a save is in flight", async () => {
     search.mockResolvedValue([WHIR, FELIX]);
     label.mockReturnValue(new Promise<boolean>(() => {}));
-    render(<TrueCardStep resultId={ROW} onDone={vi.fn()} />);
+    const onDone = vi.fn();
+    render(<TrueCardStep resultId={ROW} onDone={onDone} />);
     await type("w");
     const first = screen.getByRole("button", { name: /Whir of Invention/ });
     const second = screen.getByRole("button", { name: /Feral Felix/ });
@@ -86,6 +87,10 @@ describe("TrueCardStep", () => {
     fireEvent.click(second);
     fireEvent.click(first);
     expect(label).toHaveBeenCalledTimes(1);
+    const skip = screen.getByRole("button", { name: "Skip" });
+    expect(skip).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(skip);
+    expect(onDone).not.toHaveBeenCalled();
     const field = screen.getByRole("searchbox", { name: scanLabCopy.whatCardField }) as HTMLInputElement;
     expect(field.readOnly).toBe(true);
     expect(field.disabled).toBe(false);
