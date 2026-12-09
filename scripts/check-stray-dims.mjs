@@ -1,32 +1,40 @@
-// Fails when a component draws a dim in the "control dim" band (0.3 to 0.65) other than the one 0.5.
+// Fails when a component class draws a dim in the "control dim" band (0.2 to 0.65) other than the one `opacity-50`.
 // Pending pattern K5 (docs/agents/pending-pattern.md): an unavailable control dims once, at 0.5.
-// Content that is decorative or out (K8: art washes, ghost stacks, zero-count chips) is named in ALLOWED
-// with its reason, so a new stray dim fails here instead of passing as "just decoration".
+// Scope: Tailwind opacity classes in non-test files under src (`opacity-35`, `opacity-[.45]`, `opacity-[45%]`, any variant
+// prefix). Inline `style={{ opacity }}` and CSS declarations are NOT read: they stay a review item.
+// Art, ghost stacks and placeholders that are not a control are named in ALLOWED by file and a substring of the line, each
+// with its reason, so a new stray dim in the same file still fails.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
+// [file, substring of the line, reason]
 const ALLOWED = [
-  ["src/components/tracker/panel.tsx", "art wash and seam over the commander art (decorative)"],
-  ["src/components/tracker/sheet.tsx", "commander art behind the sheet (decorative)"],
-  ["src/components/social/friend-card.tsx", "stack back-cards behind the friend card (decorative)"],
-  ["src/components/decks/tuning-intro.tsx", "card art wash, grayscale (decorative)"],
-  ["src/components/rule-zero/table-closed.tsx", "closed-table glow (decorative)"],
-  ["src/components/decks/synopsis-stages.tsx", "timeline rail (decorative)"],
-  ["src/components/intake/past-run.tsx", "past-run thumbnail (content)"],
-  ["src/components/commanders/pending.ts", "PENDING_OPACITY_CLASS: loading placeholder skeleton (content, not a control)"],
-  ["src/components/collection/add-cards-sheet.tsx", "grayscale thumbnail of a card out of the list (K8 content)"],
-  ["src/components/collection/scan/scanner-view.tsx", "reduced-motion progress fill (decorative)"],
-  ["src/components/rule-zero/home-log-card.tsx", "seat art on a log tile (content art)"],
-  ["src/components/rule-zero/table-game.tsx", "seat art, out seats and rank art (content art)"],
-  ["src/components/rule-zero/table-your-game.tsx", "seat art on a log tile (content art)"],
-  ["src/components/social/pod-card.tsx", "blurred art wash (decorative)"],
-  ["src/components/decks/game-log-form.tsx", "held pod-size chip (lane 02 owns this file)"],
+  ["src/components/tracker/panel.tsx", "opacity-[.22]", "commander art wash and seam (decorative)"],
+  ["src/components/tracker/panel.tsx", "dim && !open", "zero-counter chip (content, not a control)"],
+  ["src/components/tracker/sheet.tsx", "object-top opacity-40", "commander art behind the sheet (decorative)"],
+  ["src/components/social/friend-card.tsx", "opacity-[.55]", "stack back-cards behind the friend card (decorative)"],
+  ["src/components/decks/tuning-intro.tsx", "grayscale", "card art wash (decorative)"],
+  ["src/components/rule-zero/table-closed.tsx", "opacity-55", "closed-table glow (decorative)"],
+  ["src/components/rule-zero/table-seat.tsx", "opacity-[.22]", "seat art wash (decorative)"],
+  ["src/components/decks/synopsis-stages.tsx", "opacity-[0.55]", "timeline rail (decorative)"],
+  ["src/components/intake/past-run.tsx", "opacity-[0.55]", "past-run thumbnail (content)"],
+  ["src/components/commanders/pending.ts", "PENDING_OPACITY_CLASS", "waiting placeholder dim; retires with PENDING_OPACITY once its readers draw the busy edge (pending-pattern.md)"],
+  ["src/components/collection/add-cards-sheet.tsx", "grayscale", "thumbnail of a card out of the list (K8 content)"],
+  ["src/components/collection/scan/scanner-view.tsx", "motion-reduce:opacity-45", "reduced-motion progress fill (decorative)"],
+  ["src/components/rule-zero/home-log-card.tsx", "[&_img]:opacity-", "seat art on a log tile (content art)"],
+  ["src/components/rule-zero/table-game.tsx", "[&_img]:opacity-", "seat art (content art)"],
+  ["src/components/rule-zero/table-your-game.tsx", "[&_img]:opacity-", "seat art on a log tile (content art)"],
+  ["src/components/social/pod-card.tsx", "blur(34px)", "blurred art wash (decorative)"],
+  ["src/components/social/invite-qr.tsx", "opacity-[.28]", "expired QR (content that is out, K8; decision pending)"],
+  ["src/components/home/home-tracker-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
+  ["src/components/home/lead-story.tsx", "opacity-[.28]", "card art wash (decorative)"],
+  ["src/components/rule-zero/home-table-card.tsx", "opacity-[.28]", "card art wash (decorative)"],
+  ["src/components/decks/game-log-form.tsx", "opacity-[.36]", "held pod-size chip: a control still off 0.5, lane 02 owns the file"],
 ];
-const allowed = new Map(ALLOWED);
 
-// opacity-NN or opacity-[.NN] / opacity-[0.NN] / opacity-0.NN, with any variant prefix
-const TOKEN = /opacity-(?:\[(\d*\.?\d+)\]|(\d*\.\d+)|(\d+))/g;
-const toFraction = (m) => (m[1] !== undefined ? Number(m[1]) : m[2] !== undefined ? Number(m[2]) : Number(m[3]) / 100);
+// opacity-35, opacity-[.45], opacity-[0.45], opacity-[45%], opacity-0.45
+const TOKEN = /opacity-(?:\[(\d*\.?\d+)(%?)\]|(\d*\.\d+)|(\d+))/g;
+const fraction = (m) => (m[1] !== undefined ? Number(m[1]) / (m[2] ? 100 : 1) : m[3] !== undefined ? Number(m[3]) : Number(m[4]) / 100);
 
 const files = execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
   .split("\n")
@@ -34,11 +42,13 @@ const files = execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
 
 const hits = [];
 for (const f of files) {
-  const lines = readFileSync(f, "utf8").split("\n");
-  lines.forEach((line, i) => {
+  readFileSync(f, "utf8").split("\n").forEach((line, i) => {
     for (const m of line.matchAll(TOKEN)) {
-      const v = toFraction(m);
-      if (v >= 0.3 && v <= 0.65 && v !== 0.5 && !allowed.has(f)) hits.push(`${f}:${i + 1} ${m[0]} (${v})`);
+      const v = fraction(m);
+      if (v < 0.2 || v > 0.65) continue;
+      if (m[0] === "opacity-50") continue;
+      if (ALLOWED.some(([file, part]) => file === f && line.includes(part))) continue;
+      hits.push(`${f}:${i + 1} ${m[0]} (${v})`);
     }
   });
 }
@@ -47,5 +57,5 @@ if (hits.length === 0) {
   process.exit(0);
 }
 for (const h of hits) console.error(h);
-console.error(`\n${hits.length} stray dim(s): an unavailable control dims at opacity-50 only (pending pattern K5). Content that is decorative goes in ALLOWED in scripts/check-stray-dims.mjs with its reason.`);
+console.error(`\n${hits.length} stray dim(s): an unavailable control dims at opacity-50 only (pending pattern K5). Art or content that is not a control goes in ALLOWED in scripts/check-stray-dims.mjs with its reason.`);
 process.exit(1);

@@ -128,7 +128,7 @@ export function FriendLinkSheet({
   const [canShare] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
   return (
     <SocialModal title={d.title} sub={c.sheet.sub} closeLabel={d.close} onClose={onClose} returnFocusRef={returnFocusRef} overlay={toast}>
-      <div className={confirming ? "opacity-50 transition-opacity" : ""} aria-hidden={confirming || undefined}>
+      <div aria-hidden={confirming || undefined}>
         {link ? <OwnLink link={link} left={left} fresh={reset === "done"} canShare={canShare} /> : <LinkPending failed={loadFailed} retry={() => void load()} />}
       </div>
 
