@@ -90,12 +90,13 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
       <SearchField
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onClear={() => setQuery("")}
+        onClear={() => { if (!saving) setQuery(""); }}
         placeholder={copy.whatCardField}
         aria-label={copy.whatCardField}
         autoComplete="off"
         enterKeyHint="search"
-        disabled={saving}
+        readOnly={saving}
+        aria-disabled={saving || undefined}
         containerClassName="min-h-[44px] py-[8px]"
         className="text-[16px]"
       />

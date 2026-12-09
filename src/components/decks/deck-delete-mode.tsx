@@ -79,7 +79,6 @@ export function DeleteMode({
       body={c.body}
       cancelLabel={c.cancel}
       confirmLabel={c.confirm}
-      pendingLabel={c.pending}
       pending={pending}
       error={error}
       onCancel={onCancel}

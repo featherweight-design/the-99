@@ -183,8 +183,6 @@ export const refreshCopy = {
       body: 'Its list, its versions and its game log go with it. Nothing leaves your collection.',
       cancel: 'Keep it',
       confirm: 'Delete deck',
-      /** Present tense, because the row it replaces is still on screen. */
-      pending: 'Deleting…',
       /**
        * An outage, not a refusal: `deleteDeck` has no `false` to return — it
        * either deletes and redirects or throws. So this says the delete

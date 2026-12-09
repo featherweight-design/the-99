@@ -11,7 +11,6 @@ function mount(over: Partial<Parameters<typeof DeleteConfirm>[0]> = {}) {
       body="Its list goes with it."
       cancelLabel="Fixture cancel"
       confirmLabel={"Fixture confirm"}
-      pendingLabel="Deleting…"
       pending={false}
       error={null}
       onCancel={onCancel}
@@ -38,9 +37,9 @@ describe("DeleteConfirm, the one delete pane", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("holds both buttons without native disabled and names the wait while the action is in flight", () => {
+  it("holds both buttons without native disabled while the action is in flight", () => {
     const { onCancel, onConfirm } = mount({ pending: true });
-    const go = screen.getByRole("button", { name: "Deleting…" });
+    const go = screen.getByRole("button", { name: "Fixture confirm" });
     expect(go.getAttribute("aria-busy")).toBe("true");
     expect(go.getAttribute("aria-disabled")).toBe("true");
     expect((go as HTMLButtonElement).disabled).toBe(false);
@@ -51,11 +50,6 @@ describe("DeleteConfirm, the one delete pane", () => {
     fireEvent.click(keep);
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
-  });
-
-  it("keeps the confirm's own label in flight when no pending label is given", () => {
-    mount({ pending: true, pendingLabel: undefined });
-    expect(screen.getByRole("button", { name: "Fixture confirm" }).getAttribute("aria-busy")).toBe("true");
   });
 
   it("says a failure as an alert, inside the pane", () => {

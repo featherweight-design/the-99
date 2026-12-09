@@ -10,14 +10,14 @@ const pressAt = (top: string) =>
   `box-border ${top} inline-flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[8px] font-sans text-[15px] no-underline disabled:cursor-default aria-disabled:cursor-default`;
 export const PRESS = pressAt("mt-[14px]");
 export const press = (state: "ready" | "busy" = "ready") =>
-  `${PRESS} border-0 font-semibold text-[color:var(--bg)] ${state === "busy" ? "bg-[color:var(--accent-strong)]" : "bg-[color:var(--accent)] hover:bg-[color:var(--accent-hover)] disabled:opacity-60 disabled:hover:bg-[color:var(--accent)]"}`;
+  `${PRESS} border-0 font-semibold text-[color:var(--bg)] ${state === "busy" ? "bg-[color:var(--accent-strong)]" : "bg-[color:var(--accent)] hover:bg-[color:var(--accent-hover)] disabled:opacity-50 disabled:hover:bg-[color:var(--accent)]"}`;
 /** The outline press (`.b2`, `.jbtn.q`), 8px under what it follows unless a board gives it another `top`. */
 export const quietPress = (top = "mt-[8px]") =>
-  `${pressAt(top)} bg-transparent font-medium text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:opacity-60`;
+  `${pressAt(top)} bg-transparent font-medium text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:opacity-50`;
 /** N5: the boxes are empty, so Confirm steps back to the outline (`.b2`). */
 export const PRESS_QUIET = quietPress();
 export const link = (cooling: boolean) =>
-  `inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[8px] font-sans text-[13.5px] font-medium no-underline disabled:cursor-default aria-disabled:cursor-default ${cooling ? "text-[color:var(--fg-locked)]" : "text-[color:var(--accent-text)] hover:text-[color:var(--accent-hover)] disabled:opacity-60"}`;
+  `inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[8px] font-sans text-[13.5px] font-medium no-underline disabled:cursor-default aria-disabled:cursor-default ${cooling ? "text-[color:var(--fg-locked)]" : "text-[color:var(--accent-text)] hover:text-[color:var(--accent-hover)] disabled:opacity-50"}`;
 /** The row of links under a press (`.jlinks`). */
 export const LINKS = "mt-[6px] flex flex-wrap items-center justify-center gap-[4px]";
 // N11, N12: the sign-in link inside the quiet mono line.
@@ -86,7 +86,7 @@ export function CodeBoxes({
         ))}
       </div>
       <input
-        ref={inputRef} value={digits} readOnly={busy}
+        ref={inputRef} value={digits} readOnly={busy} aria-disabled={busy || undefined}
         {...(letters
           ? { inputMode: "text" as const, autoCapitalize: "characters", autoComplete: "off", autoCorrect: "off", spellCheck: false }
           : { inputMode: "numeric" as const, autoComplete: "one-time-code" })}

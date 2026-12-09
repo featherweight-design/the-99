@@ -276,10 +276,9 @@ describe("DeckCardOverflow — the delete confirm", () => {
     // Re-enabled, because the reader's only move is to try again. Awaited rather
     // than read in the alert's own tick: `setError` runs inside the transition,
     // so the alert can commit while `pending` is still true — and while it is,
-    // this button is labelled `Deleting…` and the query throws rather than
-    // asserting.
+    // the confirm is still aria-busy, so waiting for it is the honest read.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: refreshCopy.decks.del.confirm })).not.toBeDisabled(),
+      expect(screen.getByRole("button", { name: refreshCopy.decks.del.confirm })).not.toHaveAttribute("aria-disabled"),
     );
   });
 

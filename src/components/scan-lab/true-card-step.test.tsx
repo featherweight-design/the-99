@@ -3,6 +3,7 @@
 import { StrictMode } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { searchFieldCopy } from "../../lib/copy/search-field";
 
 const search = vi.fn();
 const label = vi.fn();
@@ -85,6 +86,12 @@ describe("TrueCardStep", () => {
     fireEvent.click(second);
     fireEvent.click(first);
     expect(label).toHaveBeenCalledTimes(1);
+    const field = screen.getByRole("searchbox", { name: scanLabCopy.whatCardField }) as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(field.disabled).toBe(false);
+    expect(field).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("button", { name: searchFieldCopy.clear }));
+    expect(field.value).toBe("w");
   });
 
   it("reports nothing when the save lands after a newer tap closed the step", async () => {
