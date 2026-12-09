@@ -107,14 +107,14 @@ export function ReadRow({
   const swapClass = swapped
     ? "bg-[color:var(--accent)] border-[color:var(--accent)] text-[color:var(--bg)] font-semibold"
     : swapOff
-      ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-60 font-medium"
+      ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-50 font-medium"
       : toBuy
         ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-muted)] font-medium"
         : "bg-transparent border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold";
   const addClass = added
     ? "bg-[color:var(--fg-body)] border-[color:var(--fg-body)] text-[color:var(--bg)] font-semibold"
     : addOff
-      ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-60 font-medium"
+      ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-50 font-medium"
       : "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-body)] font-medium";
 
   return (
