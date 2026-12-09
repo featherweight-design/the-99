@@ -14,6 +14,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { PrimaryButton } from "@/components/ui/button";
+import { held, waiting } from "@/components/ui/pending-mark";
 import { TextField } from "@/components/ui/text-field";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { folderCopy } from "../../lib/copy/folders";
@@ -311,7 +312,8 @@ function RenameFolder({
   const trimmed = value.trim();
   // Unchanged reverts rather than writing: R2's rule, and it also keeps the
   // unique index from being asked about a name the folder already has.
-  const canSave = trimmed.length > 0 && trimmed !== name && !pending;
+  const canSubmit = trimmed.length > 0 && trimmed !== name;
+  const canSave = canSubmit && !pending;
 
   function submit() {
     if (!canSave || inFlight.current) return;
@@ -370,15 +372,16 @@ function RenameFolder({
       <div className="flex gap-[8px]">
         <button
           type="button"
-          disabled={pending}
-          onClick={onCancel}
+          {...held(pending)}
+          onClick={() => { if (!pending) onCancel(); }}
           className="h-[32px] flex-1 cursor-pointer rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[12.5px] text-[color:var(--fg-body)]"
         >
           {folderCopy.rename.cancel}
         </button>
         <PrimaryButton
           type="submit"
-          disabled={!canSave}
+          disabled={!canSubmit}
+          {...waiting(pending)}
           className="h-[32px] flex-1 rounded-[6px] text-[12.5px]"
         >
           {folderCopy.rename.submit}

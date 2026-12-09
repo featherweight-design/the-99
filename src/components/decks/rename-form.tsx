@@ -6,6 +6,7 @@ import { PrimaryButton } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { useDeckRename } from "./use-deck-rename";
 import { DECK_NAME_MAX } from "../../lib/decks/deck-name";
+import { held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
 interface RenameFormProps {
@@ -31,7 +32,7 @@ interface RenameFormProps {
  * the Save button's click.
  */
 export function RenameForm({ deckId, currentName, onDone, sheet = false, onCancel }: RenameFormProps) {
-  const { value, setValue, error, isPending, canSave, commit, cancel, onKeyDown } = useDeckRename(
+  const { value, setValue, error, isPending, canSubmit, commit, cancel, onKeyDown } = useDeckRename(
     deckId,
     currentName,
     onDone,
@@ -71,15 +72,15 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
         <div className="mt-[14px] flex gap-[10px]">
           <button
             type="button"
-            onClick={onCancel ?? cancel}
+            onClick={() => { if (!isPending) (onCancel ?? cancel)(); }}
             onMouseDown={(e) => e.preventDefault()}
-            disabled={isPending}
+            {...held(isPending)}
             className="h-[48px] flex-1 rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[15px] font-medium text-[color:var(--fg)]"
             style={{ cursor: isPending ? "default" : "pointer" }}
           >
             {renameCopy.cancel}
           </button>
-          <PrimaryButton type="submit" disabled={!canSave} className="h-[48px] flex-1 rounded-[10px] text-[15px] font-medium">
+          <PrimaryButton type="submit" disabled={!canSubmit} {...waiting(isPending)} className="h-[48px] flex-1 rounded-[10px] text-[15px] font-medium">
             <SteadyLabel hold={[renameCopy.saving, renameCopy.retry, renameCopy.save]}>{status}</SteadyLabel>
           </PrimaryButton>
         </div>
@@ -117,17 +118,18 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
         {/* §rename-form — Save: PRIMARY submit — rounded-[6px] overrides primitive's rounded-lg */}
         <PrimaryButton
           type="submit"
-          disabled={!canSave}
+          disabled={!canSubmit}
+          {...waiting(isPending)}
           className="flex-1 rounded-[6px] py-[7px] text-[13px]"
         >
           <SteadyLabel hold={[renameCopy.saving, renameCopy.retry, renameCopy.save]}>{isPending ? renameCopy.saving : error ? renameCopy.retry : renameCopy.save}</SteadyLabel>
         </PrimaryButton>
         <button
           type="button"
-          onClick={cancel}
+          onClick={() => { if (!isPending) cancel(); }}
           // Guards the blur-then-click order the header's layout depends on.
           onMouseDown={(e) => e.preventDefault()}
-          disabled={isPending}
+          {...held(isPending)}
           className="rounded-[6px] px-[12px] py-[7px] text-[13px] font-sans transition-colors bg-transparent border border-[color:var(--border-strong)] text-[color:var(--fg-muted)]"
           style={{ cursor: isPending ? "default" : "pointer" }}
         >

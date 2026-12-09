@@ -1202,7 +1202,7 @@ describe("ReviewChanges", () => {
       await act(async () => {
         fireEvent.click(putBack());
       });
-      expect(commit).toBeDisabled();
+      expect(commit.getAttribute("aria-disabled")).toBe("true");
       // Both doors, not one: the discard guard could otherwise be deleted with
       // this test still green, and the race it exists for is the destructive
       // half.
@@ -1214,6 +1214,7 @@ describe("ReviewChanges", () => {
       expect(
         screen.getByRole("button", { name: deckVersioningCopy.pending.commitCta(2) }),
       ).toBeEnabled();
+      expect(commit.getAttribute("aria-disabled")).toBeNull();
       expect(discard.getAttribute("aria-disabled")).toBeNull();
     });
 

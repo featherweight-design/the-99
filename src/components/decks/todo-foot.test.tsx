@@ -162,14 +162,14 @@ describe("the to-do card's foot", () => {
 
     fireEvent.click(toggle());
     fireEvent.click(undo());
-    expect(undo()).toBeDisabled();
+    expect(undo()).toHaveAttribute("aria-busy", "true");
     fireEvent.click(toggle());
     fireEvent.click(toggle());
-    expect(undo()).toBeDisabled();
+    expect(undo()).toHaveAttribute("aria-busy", "true");
 
     await act(async () => reject(new Error("network")));
     expect(screen.getByText(topOffCopy.ledger.undoFailed)).toBeVisible();
-    expect(undo()).not.toBeDisabled();
+    expect(undo()).not.toHaveAttribute("aria-busy");
   });
 
   it("closes a disclosure whose segment left, so it does not come back open", () => {

@@ -27,6 +27,7 @@ import { HoverPreviewProvider } from "./hover-preview";
 import { MutationError } from "./mutation-error";
 import { lineSentence, passBuyCount, usePassUndo } from "./provenance-line";
 import { ModalChrome, type SheetBack } from "./receipt-modal";
+import { waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
@@ -114,8 +115,8 @@ function OnePassSheet({
         <>
           {error && <div className="w-full"><MutationError message={error} /></div>}
           <GhostButton
-            onClick={undo}
-            disabled={pending}
+            onClick={() => { if (!pending) undo(); }}
+            {...waiting(pending)}
             aria-label={ledger.undoAria(n, label)}
             className={FOOT_BUTTON}
           >

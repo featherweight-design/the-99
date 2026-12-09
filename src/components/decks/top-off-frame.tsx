@@ -15,6 +15,7 @@ import { AddSurfaceMarkKey } from "./add-surface-mark-key";
 import { KEY_BOX } from "./mark-key";
 import { COST_TRACK } from "../ui/cost-pips";
 import { GhostButton } from "../ui/button";
+import { held, waiting } from "../ui/pending-mark";
 import { RefusalPlate, TYPE_COL } from "./top-off-rows";
 
 /** One bulk control: its label, its accessible name (which carries the concession), the visible note and its press. */
@@ -100,8 +101,8 @@ export function BulkControl(props: {
     <div className="flex flex-col gap-[5px] md:flex-row md:items-center md:gap-[14px]">
       <GhostButton
         data-bulk-fill={props.pool}
-        onClick={props.onPress}
-        disabled={props.disabled}
+        onClick={() => { if (!props.disabled) props.onPress(); }}
+        {...held(props.disabled)}
         aria-label={props.ariaLabel}
         className="flex w-full items-center justify-center min-h-[44px] font-mono text-[12px] md:w-[232px] md:min-h-0 md:h-[30px] md:text-[11px] rounded-[8px] text-[color:var(--fg-body)] disabled:opacity-50"
       >
@@ -283,16 +284,17 @@ export function TopOffFrame({
 
         <div className="flex flex-wrap gap-[8px] mt-[11px] md:contents">
           <GhostButton
-            onClick={onClearTicks}
-            disabled={inflight || tickedCount === 0}
+            onClick={() => { if (!inflight) onClearTicks(); }}
+            disabled={tickedCount === 0}
+            {...held(inflight)}
             className="flex flex-1 items-center justify-center min-h-[44px] md:inline-flex md:flex-none md:min-h-0 md:h-[30px] md:px-[11px] rounded-[8px] font-mono text-[11px] text-[color:var(--fg-body)] disabled:opacity-50"
           >
             {topOffCopy.list.clearTicks}
           </GhostButton>
           {declinedHere > 0 && (
             <GhostButton
-              onClick={onRestoreAll}
-              disabled={inflight}
+              onClick={() => { if (!inflight) onRestoreAll(); }}
+              {...held(inflight)}
               aria-label={topOffCopy.list.restoreAllAria(String(declinedHere))}
               className="flex basis-full items-center justify-center min-h-[44px] md:inline-flex md:basis-auto md:flex-none md:min-h-0 md:h-[30px] md:px-[11px] rounded-[8px] font-mono text-[11px] text-[color:var(--fg-body)] disabled:opacity-50"
             >
@@ -469,14 +471,15 @@ export function TopOffFrame({
         <div className="order-3 flex gap-[8px] md:contents">
           <button
             type="button"
-            onClick={onCommit}
-            disabled={tickedCount === 0 || inflight}
+            onClick={() => { if (!inflight) onCommit(); }}
+            disabled={tickedCount === 0}
+            {...waiting(inflight)}
             aria-label={primaryAria}
             className={[
               "md:order-1 flex-auto md:flex-none inline-flex items-center justify-center",
               "min-h-[44px] md:min-h-0 rounded-[8px] px-[18px] md:py-[10px]",
               "bg-transparent font-semibold text-[14px] md:text-[13px] cursor-pointer",
-              "disabled:cursor-default",
+              "disabled:cursor-default aria-disabled:cursor-default",
               inflight
                 ? "[border:1px_solid_var(--accent-shadow)] [color:var(--fg-faint)]"
                 : tickedCount === 0
@@ -488,15 +491,14 @@ export function TopOffFrame({
           </button>
           <button
             type="button"
-            onClick={onCancel}
-            disabled={inflight}
+            onClick={() => { if (!inflight) onCancel(); }}
+            {...held(inflight)}
             className={[
               "md:order-2 flex-none inline-flex items-center justify-center",
               "min-h-[44px] md:min-h-0 rounded-[8px] px-[16px] md:py-[10px]",
               "bg-transparent text-[14px] md:text-[13px] cursor-pointer",
               "[border:1px_solid_var(--border-strong)] [color:var(--fg)]",
-              "disabled:opacity-50 disabled:cursor-default",
-              "disabled:[border-color:var(--border)] disabled:[color:var(--fg-locked)]",
+              "aria-disabled:cursor-default",
             ].join(" ")}
           >
             {topOffCopy.commit.cancel}

@@ -118,9 +118,9 @@ describe("PassSheet undo state", () => {
     first.unmount();
     // A fresh sheet for the same pass (the ledger's control reads the same state) is already pending.
     draw(pass("top_off", 3));
-    expect(screen.getByRole("button", { name: /^Undo/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Undo/ })).toHaveAttribute("aria-busy", "true");
     finish({ removed: 3, built: 90 });
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo/ })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Undo/ })).not.toHaveAttribute("aria-busy"));
   });
 
   it("reports a refusal in the ledger when the sheet ran the undo", async () => {

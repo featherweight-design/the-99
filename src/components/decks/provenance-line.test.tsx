@@ -274,7 +274,7 @@ describe("ProvenanceLedger", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: ledger.undoAria("1", ledger.passLabel("1")) }),
-      ).not.toBeDisabled();
+      ).not.toHaveAttribute("aria-busy");
     });
   });
 
