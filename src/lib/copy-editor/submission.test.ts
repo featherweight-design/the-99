@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDIT_BRANCH_RE, editBranch, MAX_EDITS, MAX_TEXT, parseSubmission } from "./submission.mjs";
+import { EDIT_BRANCH_RE, editBranch, MAX_EDITS, MAX_TEXT, parseSubmission } from "./submission";
 
 const edit = (over: Record<string, unknown> = {}) => ({ key: "src/lib/copy/a.ts#x.y", from: "Zork plinth one", to: "Zork plinth two", ...over });
 

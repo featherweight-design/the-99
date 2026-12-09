@@ -1,7 +1,36 @@
 // The mechanical half of /copy-review, run on every changed row of the sheet. Only rules a machine can decide live here
 // (the em-dash and US-spelling rules, length caps where the key's own name says what the string is, and the
 // fill-ins); voice and vocabulary stay with the reviewer, who reads the PR body's old -> new list before merge.
-import type { CopyRow } from "./walk.mjs";
+
+/** One user-facing string of a copy module (`scripts/lib/copy-sheet/walk.mts` lists them; the editor checks edits against them). */
+export type CopyRow = {
+  /** `src/lib/copy/<file>#a.b[0]`, with `#t<n>` appended when a function leaf holds several text nodes. */
+  key: string;
+  file: string;
+  /** The text as the reader sees it, holes written `{name}`. */
+  text: string;
+  /** Hole names in source order, repeats kept. */
+  placeholders: string[];
+  /**
+   * The fill-ins a new text may use, each at most as often as it likes and none required: the row's own holes, plus the
+   * enclosing function's parameters that hold plain text or a number (typed `string`, `number` or a union of literals of
+   * those). A parameter typed anything else, or untyped, could print `null` or `[object Object]`, so it is offered only
+   * where the code already writes it.
+   */
+  fills: string[];
+  /** Read-only: the function's arguments and the condition that selects this branch. Editable rows too, for the editor. */
+  context: string;
+  /** Empty when editable; otherwise why the row is read-only. */
+  readOnly: string;
+  /** Source span of the node to replace. */
+  start: number;
+  end: number;
+  /** The literal's quote character, kept on write. */
+  quote: '"' | "'" | "`";
+  isTemplate: boolean;
+  /** Computed holes (`${n === 1 ? "card" : "cards"}`) are opaque to the sheet: `{h1}` stands for the source in this map. */
+  holes: Record<string, string>;
+};
 
 /** British spellings the app does not use. A short list on purpose: a long one flags legitimate words. */
 const BRITISH: [RegExp, string][] = [

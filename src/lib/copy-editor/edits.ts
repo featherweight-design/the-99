@@ -1,7 +1,7 @@
 // The copy editor's edits: what an admin has changed in this browser and not yet submitted, the variations a line
 // edits together, and the rule check an edit must pass. The rules are the copy sheet's own (`problems()`), never a
 // second set: the same function the import runs on the server.
-import { fillsOf, problems, wordCap, wordCount } from "../../../scripts/lib/copy-sheet/validate.mts";
+import { fillsOf, problems, wordCap, wordCount } from "./validate";
 import type { EditorRow } from "./rows";
 
 export { EDITS_STORAGE_KEY, readEdits, writeEdits, type Edit } from "./edits-store";

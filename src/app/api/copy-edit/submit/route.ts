@@ -7,7 +7,7 @@ import { readCapped } from "../../../../lib/http/read-capped";
 import { captureServerError, captureServerWarning } from "../../../../lib/sentry/capture";
 import { enforceHit } from "../../../../lib/rate/observe";
 import { tooManyRequests } from "../../../../lib/rate/refuse";
-import { editBranch, MAX_EDITS_CHARS, parseSubmission } from "../../../../../scripts/lib/copy-sheet/submission.mts";
+import { editBranch, MAX_EDITS_CHARS, parseSubmission } from "@/lib/copy-editor/submission";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

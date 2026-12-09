@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseCsv, toCsv } from "./lib/copy-sheet/csv.mjs";
 import { exportSheet, HEADER } from "./lib/copy-sheet/sheet.mjs";
-import { EDIT_BRANCH_RE, parseSubmission } from "./lib/copy-sheet/submission.mjs";
+import { EDIT_BRANCH_RE, parseSubmission } from "../src/lib/copy-editor/submission";
 
 const out = process.argv[2];
 const fail = (m: string): never => {

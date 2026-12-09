@@ -1,5 +1,5 @@
 // The copy editor's submission: the edits an admin sends, checked for shape and size. No imports, so the submit route
-// (bundled by Next) and the workflow's script (run by tsx) share one parser; the wording rules are `problems()`'s, run
+// (bundled by Next) and the workflow's script (run by tsx, from `scripts/`) share one parser; the wording rules are `problems()`'s, run
 // by whoever holds the rows.
 
 /** At most this many edited rows in one submission. */
