@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { copyEditorCopy } from "@/lib/copy/copy-editor";
 
 const capture = vi.hoisted(() => vi.fn());
 vi.mock("../sentry/capture-client", () => ({ captureClientError: capture }));
@@ -12,8 +13,8 @@ beforeEach(() => capture.mockReset());
 
 describe("submitEdits", () => {
   it("keeps the server's reason and the edit it names on a 400 (the route reports it, not the client)", async () => {
-    const r = await submitEdits(edits, reply(400, { error: "bad-edits", message: "an edit cannot leave a line empty", keys: [edits[0].key] }));
-    expect(r).toEqual({ kind: "invalid", message: "an edit cannot leave a line empty", keys: [edits[0].key] });
+    const r = await submitEdits(edits, reply(400, { error: "bad-edits", message: copyEditorCopy.submission.emptyLine, keys: [edits[0].key] }));
+    expect(r).toEqual({ kind: "invalid", message: copyEditorCopy.submission.emptyLine, keys: [edits[0].key] });
     expect(capture).not.toHaveBeenCalled();
   });
 
