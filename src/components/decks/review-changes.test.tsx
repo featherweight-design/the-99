@@ -1206,12 +1206,15 @@ describe("ReviewChanges", () => {
       // Both doors, not one: the discard guard could otherwise be deleted with
       // this test still green, and the race it exists for is the destructive
       // half.
-      expect(discard).toBeDisabled();
+      // Held, not natively disabled (K1): the discard keeps its look and its focus, takes aria-disabled and a
+      // click guard.
+      expect(discard.getAttribute("aria-disabled")).toBe("true");
 
       await held.release();
       expect(
         screen.getByRole("button", { name: deckVersioningCopy.pending.commitCta(2) }),
       ).toBeEnabled();
+      expect(discard.getAttribute("aria-disabled")).toBeNull();
     });
 
     // A row that has optimistically left is not somewhere Prev/Next should be
@@ -1498,8 +1501,8 @@ describe("ReviewChanges", () => {
         screen.getByRole("button", { name: deckVersioningCopy.pending.commitCta(2) }),
       ).toBeDisabled();
       expect(
-        screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }),
-      ).toBeDisabled();
+        screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }).getAttribute("aria-disabled"),
+      ).toBe("true");
 
       await act(async () => {
         view.rerender(
@@ -1513,8 +1516,8 @@ describe("ReviewChanges", () => {
         screen.getByRole("button", { name: deckVersioningCopy.pending.commitCta(2) }),
       ).toBeEnabled();
       expect(
-        screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }),
-      ).toBeEnabled();
+        screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }).getAttribute("aria-disabled"),
+      ).toBeNull();
     });
 
     // The whole row is a button that opens the card. Without `stopPropagation`

@@ -20,6 +20,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
+import { held, waiting } from "../ui/pending-mark";
 import { folderCopy } from "../../lib/copy/folders";
 import { FOLDER_NAME_MAX } from "../../lib/decks/folder-name";
 
@@ -144,7 +145,7 @@ export function FolderCreateDialog({
           <div className="flex justify-end gap-[8px]">
             <button
               type="button"
-              disabled={pending}
+              {...held(pending)}
               onClick={dismiss}
               className="h-[36px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] text-[color:var(--fg-body)]"
             >
@@ -152,7 +153,8 @@ export function FolderCreateDialog({
             </button>
             <PrimaryButton
               type="submit"
-              disabled={!canCreate}
+              disabled={trimmed.length === 0}
+              {...waiting(pending)}
               className="h-[36px] rounded-[8px] px-[14px] text-[13px]"
             >
               {folderCopy.create.submit}

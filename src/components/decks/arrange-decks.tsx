@@ -22,6 +22,7 @@ import { clampDy, rowShift, slotAt, slotTop, type DragGeometry } from "../../lib
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { ArtLayer } from "../ui/art-layer";
 import { PRIMARY } from "../ui/button";
+import { held, waiting } from "../ui/pending-mark";
 import { statusPillLabel } from "./status-pill";
 import { SteadyLabel } from "../ui/steady-label";
 
@@ -434,18 +435,24 @@ function Actions({ saving, settling, onCancel, onDone, phone = false }: { saving
     <>
       <button
         type="button"
-        onClick={onCancel}
-        disabled={saving || settling}
-        className={`flex ${size} cursor-pointer items-center justify-center rounded-[8px] bg-transparent font-sans text-[14px] text-[color:var(--fg)] disabled:opacity-50 [border:1px_solid_var(--border-strong)]`}
+        onClick={() => {
+          if (!saving && !settling) onCancel();
+        }}
+        {...held(saving || settling)}
+        className={`flex ${size} cursor-pointer items-center justify-center rounded-[8px] bg-transparent font-sans text-[14px] text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]`}
       >
         {copy.cancel}
       </button>
       <button
         type="button"
-        onClick={onDone}
-        // A dropped row is still sliding into its slot for a moment: Done would save the order from before it.
-        disabled={saving || settling}
-        className={`flex ${size} cursor-pointer items-center justify-center rounded-[8px] border-0 font-sans text-[14px] font-semibold disabled:opacity-50 ${PRIMARY}`}
+        onClick={() => {
+          if (!saving && !settling) onDone();
+        }}
+        // A dropped row is still sliding into its slot for a moment: Done would save the order from before it, so it
+        // is held (no press lands) rather than dimmed; only the save itself draws the busy edge.
+        {...waiting(saving)}
+        {...held(settling)}
+        className={`flex ${size} cursor-pointer items-center justify-center rounded-[8px] border-0 font-sans text-[14px] font-semibold ${PRIMARY}`}
       >
         <SteadyLabel hold={[copy.saving, copy.done]}>{saving ? copy.saving : copy.done}</SteadyLabel>
       </button>

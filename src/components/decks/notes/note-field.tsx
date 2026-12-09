@@ -10,7 +10,7 @@ import { PRIMARY } from "../../ui/button";
 import { InfoTip } from "../../ui/info-tip";
 import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
 import { MutationError } from "../mutation-error";
-import { BUSY_HOST, BusyEdge } from "../../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, waiting } from "../../ui/pending-mark";
 
 export type { DeckCardOption };
 
@@ -129,7 +129,7 @@ export function NoteField({
             type="button"
             // Pending is not disabled (it would dim): the busy edge is the look, and a second press does nothing.
             disabled={!canSubmit && !pending}
-            aria-busy={pending || undefined}
+            {...waiting(pending)}
             // Pressing Add must not blur the field: on a phone the bars the focus hid would come back and
             // shift the page under the finger, and the keyboard would drop for a note about to be added.
             onMouseDown={(e) => e.preventDefault()}

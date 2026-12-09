@@ -12,6 +12,7 @@ import { WUBRG_COLOR } from "../../lib/collection/browse";
 import { createDeck } from "../../app/decks/actions";
 import { colorLabel } from "../../lib/decks/format";
 import { GhostButton, PrimaryButton } from "@/components/ui/button";
+import { waiting as waitingMark } from "@/components/ui/pending-mark";
 import { TextField } from "@/components/ui/text-field";
 import { DECK_NAME_MAX } from "../../lib/decks/deck-name";
 import { CommanderThumb, CARD_ART_RING } from "../ui/commander-thumb";
@@ -155,6 +156,8 @@ export function CreatePreFilled({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // A form submit button is waiting, not disabled (K4): the click guard lives here too.
+    if (isPending) return;
     const trimmed = deckName.trim();
     if (trimmed.length === 0 || trimmed.length > DECK_NAME_MAX) {
       setError(renameCopy.errorLength);
@@ -471,7 +474,8 @@ export function CreatePreFilled({
               {/* §"Create deck →" primary button */}
               <PrimaryButton
                 type="submit"
-                disabled={isPending || deckName.trim().length === 0 || waiting}
+                disabled={deckName.trim().length === 0 || waiting}
+                {...waitingMark(isPending)}
                 className="w-full md:w-auto text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-[26px]"
               >
                 <SteadyLabel hold={[createPreFilledCopy.creating, guidedBuildCopy.press[build]]}><ArrowLabel>{isPending ? createPreFilledCopy.creating : guidedBuildCopy.press[build]}</ArrowLabel></SteadyLabel>

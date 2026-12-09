@@ -29,6 +29,7 @@ import { TableGlyph } from "../rule-zero/table-glyph";
 import { GameSeats, type YouSeat } from "./game-seats";
 import { MutationError } from "./mutation-error";
 import { PRIMARY } from "../ui/button";
+import { held as heldMark, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import type { QuickLog } from "../../lib/games/landing";
@@ -669,7 +670,8 @@ export function GameLogForm({
         <button
           type="button"
           onClick={submit}
-          disabled={!result || busy || podPending || dateUnusable}
+          disabled={!result || podPending || dateUnusable}
+          {...waiting(busy)}
           // The one filled button on this rendered screen, and bone: accent
           // means "in use / to buy" and is not available as an action fill.
           // R3 §1.
@@ -679,8 +681,10 @@ export function GameLogForm({
         </button>
         <button
           type="button"
-          onClick={collapse}
-          disabled={busy}
+          onClick={() => {
+            if (!busy) collapse();
+          }}
+          {...heldMark(busy)}
           className="w-full md:w-auto h-[44px] md:h-auto md:px-[18px] md:py-[11px] rounded-[8px] text-[13.5px] font-medium bg-transparent border border-border-strong text-fg-muted cursor-pointer"
         >
           {gameLogCopy.form.cancel}

@@ -34,6 +34,7 @@ import { commanderBackClause } from "./change-commander-banner";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 import { useZone } from "../zone-context";
 import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 
 const copy = deckVersioningCopy.discard;
 
@@ -107,9 +108,11 @@ export function DiscardTrigger({
     <button
       ref={triggerRef}
       type="button"
-      onClick={onOpen}
-      disabled={disabled}
-      className={`${GHOST_CTA} disabled:opacity-50 disabled:cursor-default`}
+      onClick={() => {
+        if (!disabled) onOpen();
+      }}
+      {...held(disabled)}
+      className={`${GHOST_CTA} aria-disabled:cursor-default`}
     >
       {deckVersioningCopy.pending.discardCta}
     </button>
@@ -294,21 +297,25 @@ export function DiscardConfirm({
         <button
           ref={safeRef}
           type="button"
-          disabled={pending}
+          {...held(pending)}
           aria-describedby={whyId}
-          onClick={onCancel}
+          onClick={() => {
+            if (!pending) onCancel();
+          }}
           className={`${SAFE_CTA} ${PRIMARY}`}
         >
           {copy.cancel}
         </button>
         <button
           type="button"
-          // The destructive half only. The way out stays live: a reader who
+          // The destructive half only. `unresolved` never shuts the way out: a reader who
           // cannot discard right now should still be able to stop asking.
-          disabled={pending || disabled || unresolved}
+          disabled={unresolved}
+          {...waiting(pending)}
+          {...held(disabled)}
           aria-describedby={whyId}
           onClick={() => {
-            if (inFlightRef.current) return;
+            if (pending || disabled || inFlightRef.current) return;
             inFlightRef.current = true;
             // Same tick as the click, beside the ref that already guards this
             // component against its own second press.
@@ -429,7 +436,7 @@ const STAMP = "font-semibold text-[color:var(--fg)]";
 const ANSWER =
   "flex md:inline-flex items-center justify-center min-h-[44px] md:min-h-0 px-[18px] py-[10px] " +
   "rounded-[8px] font-sans font-semibold text-[13.5px] cursor-pointer " +
-  "disabled:cursor-not-allowed disabled:opacity-50";
+  "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-default";
 // A danger-tinted border rather than the neutral one: the design draws a dim red
 // here, and a mix of the token is what carries that across all six themes, where
 // the drawn value would be the dark theme's own painted on five others.

@@ -27,6 +27,7 @@ import { MutationError } from "../decks/mutation-error";
 import { ComboBody, ModalChrome, type FindingArt } from "../decks/receipt-modal";
 import { useDeckMutation } from "../decks/use-deck-mutation";
 import { GhostButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
 const copy = combosCloseCopy;
@@ -181,7 +182,8 @@ export function CardComboSheet({
             action: add ? (
               <>
                 <GhostButton
-                  onClick={() =>
+                  onClick={() => {
+                    if (isPending) return;
                     run(async () => {
                       const outcome = await addCardToDeck(deckId!, add.oracleId);
                       if (!outcome || outcome.ok) {
@@ -190,9 +192,10 @@ export function CardComboSheet({
                         setAdded(true);
                       }
                       return outcome;
-                    })
-                  }
-                  disabled={isPending || added}
+                    });
+                  }}
+                  disabled={added}
+                  {...waiting(isPending)}
                   className="h-[44px] md:h-[36px] min-h-0 md:min-h-0 rounded-[9px] px-[18px] text-[13.5px] font-semibold disabled:opacity-50"
                 >
                   {copy.detail.add(add.name)}
