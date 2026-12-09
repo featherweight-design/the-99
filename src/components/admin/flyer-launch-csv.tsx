@@ -34,7 +34,7 @@ export function useLaunchCsv(): LaunchCsv {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<LaunchCsvFailure | null>(null);
   // Set by a retry, spent by the first commit that leaves Download CSV enabled. An effect rather than a
-  // frame callback: a frame can run before React commits `disabled={false}`, and a disabled button takes no focus.
+  // frame callback: a frame can run before React commits the settled button, so focus waits for the commit.
   const refocus = useRef(false);
   useEffect(() => {
     if (pending || !refocus.current) return;

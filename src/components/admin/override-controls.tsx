@@ -17,7 +17,7 @@ import { SteadyLabel } from "../ui/steady-label";
 
 // The switch page's writes (admin STATES F3, F5, F9 to F12; design table, Switch page): the App-wide
 // segment, On and Off on each override row, and Clear. Each control runs its own write: the option
-// pressed holds while it is in flight and the others are disabled, with no spinner (F10); a failure
+// pressed waits while it is in flight and the others are held, with no spinner (F10); a failure
 // says so under the control with Try again (F11); a rise in model access opens the confirm (F3). A
 // saved write refreshes the page, which reads the tables fresh, and the option stays pressed until
 // that refresh has drawn: released any earlier, the control showed the value the page was drawn with
@@ -117,8 +117,8 @@ export function useOverrideWrite(target: Target, context: Omit<ConfirmContext, "
 
 /**
  * A segmented control (design table: seg), a `radiogroup`. While a write is in flight its option
- * shows pressed and every other option is disabled (F10). One tab stop, and the app's segment keys (arrows,
- * Home, End) move the FOCUS over the options that are not disabled; Enter or Space picks. Unlike the app's
+ * waits and every other option is held (F10). One tab stop, and the app's segment keys (arrows,
+ * Home, End) move the FOCUS over the options that are not unavailable or held; Enter or Space picks. Unlike the app's
  * segmented switch the choice does not follow focus here, because a pick saves an override at once and an
  * arrow must not write one. Its markup stays its own (segmented-switch plan, PR 2).
  */
