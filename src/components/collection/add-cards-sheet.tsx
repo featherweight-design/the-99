@@ -577,7 +577,7 @@ function AddMode({
       if (row) void pick(row);
     } else {
       // The first Escape clears the query; the sheet's own handler never sees it.
-      escapeDismisses(e, query !== "", () => setQuery(""));
+      escapeDismisses(e, query !== "" && !waits, () => setQuery(""));
     }
   }
 
@@ -675,7 +675,7 @@ function AddMode({
           <CardScanner layout={phone ? "phone" : "desk"} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
         )}
         {phase !== "saved" && !(scanning && !phone) && (
-          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: blocked ? 0.4 : undefined }}>
+          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: choosing !== null && !waits ? 0.4 : undefined }}>
             <SearchField
               ref={searchRef}
               role="combobox"

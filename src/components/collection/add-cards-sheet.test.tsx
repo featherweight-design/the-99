@@ -142,9 +142,12 @@ describe("AddCardsSheet (add)", () => {
     expect(field()).toHaveAttribute("aria-disabled", "true");
     expect(field()).toHaveAttribute("readonly");
     expect(field()).not.toBeDisabled();
+    expect(field().closest("div[style]")?.getAttribute("style") ?? "").not.toContain("opacity");
     const calls = choices.mock.calls.length;
     fireEvent.keyDown(field(), { key: "Enter" });
     expect(choices.mock.calls.length).toBe(calls);
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect((field() as HTMLInputElement).value).toBe("sol ring");
     finish(THREE);
     await screen.findAllByRole("radio");
   });
