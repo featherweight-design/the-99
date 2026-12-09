@@ -147,7 +147,7 @@ export function SparesSection({ spareMin, whoSees, kept }: { spareMin: number; w
 /** The board's `.stepper`: − value +, 44px tall on the phone, 36px from `md`. Saves as it changes, one save at a time. */
 function Stepper({ value, saving, onStep }: { value: number; saving: boolean; onStep: (next: number) => void }) {
   const button =
-    "flex h-full w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-sans text-[18px] text-[color:var(--fg-body)] disabled:cursor-default disabled:text-[color:var(--fg-locked)]";
+    "flex h-full w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 font-sans text-[18px] text-[color:var(--fg-body)] disabled:cursor-default disabled:opacity-50";
   return (
     <span
       role="group"

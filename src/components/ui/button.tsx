@@ -27,17 +27,23 @@ const BASE =
 // utilities are paired: :disabled suppresses the click but not :hover, so a
 // disabled button would otherwise still light up under the pointer and read as
 // interactive.
-// Pending pattern K5, unavailable (nothing to send yet: no change to save, a floor reached, no credits): never an
-// opacity. A filled button gives up its fill for a dashed hairline (the About diagrams' "dim" edge, si3) and its label
-// takes --fg-muted, which reads at 4.5:1 on every theme's --surface, so the words stay legible. Only the native
-// `disabled` attribute draws it: a waiting button is `aria-busy` + `aria-disabled` and keeps its own look (K1).
-export const UNAVAILABLE_FILLED =
-  "disabled:bg-transparent disabled:hover:bg-transparent disabled:text-[color:var(--fg-muted)] " +
-  "disabled:[border:1px_dashed_var(--border-strong)]";
+// Pending pattern K5, unavailable (nothing to send yet: no change to save, a floor reached, no credits): the whole
+// control at 0.5, the one dim every unavailable control shares. Only the native `disabled` attribute draws it: a waiting
+// button is `aria-busy` + `aria-disabled` and keeps its own look at full opacity (K1). Hover holds the rest look so a dead button does not light up.
+const DIM = "disabled:opacity-50";
+export const UNAVAILABLE_FILLED = DIM + " disabled:hover:bg-[color:var(--fg)]";
 export const UNAVAILABLE_OUTLINED =
-  "disabled:[border-style:dashed] disabled:text-[color:var(--fg-muted)] disabled:hover:[color:var(--fg-muted)]";
-/** A text press (link-styled button): the ink goes to --fg-muted and the underline goes; full opacity. */
-export const UNAVAILABLE_TEXT = "disabled:text-[color:var(--fg-muted)] disabled:no-underline disabled:cursor-default";
+  DIM + " disabled:hover:[border-color:var(--border-strong)] disabled:hover:[color:var(--fg)]";
+/** An accent or danger filled button: the fill goes to bone and the label to --bg first (colour says "in use" or "destroys"; neither holds while it cannot be pressed), then 0.5. */
+export const UNAVAILABLE_TONED =
+  DIM + " disabled:bg-[color:var(--fg)] disabled:hover:bg-[color:var(--fg)] disabled:text-[color:var(--bg)] disabled:[border-color:transparent]";
+/** A text press (link-styled button): the ink goes to --fg and the underline goes, then 0.5. */
+export const UNAVAILABLE_TEXT =
+  DIM + " disabled:text-[color:var(--fg)] disabled:no-underline disabled:cursor-default";
+/** The label text beside a checkbox, dimmed with its box. */
+export const UNAVAILABLE_LABEL = "has-[:disabled]:opacity-50";
+/** The row around a checkbox loses its pointer while the box is unavailable. */
+export const UNAVAILABLE_ROW = "has-[:disabled]:cursor-default";
 
 // Bone, not accent: accent means "in use / to buy" everywhere else in the app,
 // so a filled CTA wearing it claims a status it does not have. --fg-body is the

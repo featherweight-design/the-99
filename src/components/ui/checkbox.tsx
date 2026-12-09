@@ -35,8 +35,8 @@ export function Checkbox({ checked, onChange, disabled = false, busy = false, ar
           "flex h-[18px] w-[18px] flex-none items-center justify-center rounded-[4px] text-[12px] font-bold text-[color:var(--bg)] " +
           "[border:1.5px_solid_var(--fg-faint)] peer-checked:bg-[color:var(--accent)] peer-checked:[border-color:var(--accent)] peer-checked:after:content-['✓'] " +
           "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[color:var(--accent)] " +
-          // Pending pattern K5: unavailable is a dashed box, never an opacity; a set box keeps its ✓ in --accent-text on no fill.
-          "peer-disabled:[border-style:dashed] peer-disabled:peer-checked:bg-transparent peer-disabled:peer-checked:text-[color:var(--accent-text)] " +
+          // Pending pattern K5: unavailable is the box at 0.5 (the label beside it dims through UNAVAILABLE_LABEL), set or not.
+          "peer-disabled:opacity-50 " +
           className
         }
       >
