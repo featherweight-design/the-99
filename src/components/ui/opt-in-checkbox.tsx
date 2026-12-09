@@ -1,5 +1,6 @@
 "use client";
 
+import { UNAVAILABLE_LABEL, UNAVAILABLE_ROW } from "./button";
 import { twMerge } from "tailwind-merge";
 import { Checkbox } from "./checkbox";
 
@@ -19,7 +20,7 @@ export function OptInCheckbox({ checked, onChange, disabled = false, busy = fals
   return (
     // twMerge, not concatenation: a caller's alignment must beat this one, and Tailwind orders conflicting utilities by
     // the stylesheet, not the class string (`items-start` is emitted after `items-center`).
-    <label className={twMerge("flex cursor-pointer items-start gap-[10px] text-[13px] leading-[1.45] text-[color:var(--fg-body)]", className)}>
+    <label className={twMerge(UNAVAILABLE_LABEL, UNAVAILABLE_ROW, "flex cursor-pointer items-start gap-[10px] text-[13px] leading-[1.45] text-[color:var(--fg-body)]", className)}>
       <Checkbox checked={checked} disabled={disabled} busy={busy} onChange={onChange} className="mt-[2px]" />
       <span>{children}</span>
     </label>

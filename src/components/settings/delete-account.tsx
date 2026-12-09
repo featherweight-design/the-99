@@ -19,6 +19,7 @@
 // After the delete: `clerk.signOut({ redirectUrl: "/?deleted=1" })`, never a plain load, so the server reads no stale
 // token, GhostSession never fires and the param survives (clarification 7). The landing says "Your account is deleted."
 
+import { UNAVAILABLE_TONED } from "../ui/button";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRef, useState, type RefObject } from "react";
 import { useClerk, useReverification, useUser } from "@clerk/nextjs";
@@ -322,7 +323,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
             type="submit"
             disabled={!canConfirm}
             {...waitingMark(checking)}
-            className={`${CONFIRM} ${!canConfirm ? "opacity-[.45]" : ""}`}
+            className={`${CONFIRM} ${UNAVAILABLE_TONED}`}
           >
             <SteadyLabel hold={[a.deleting, a.confirm]}>{checking ? a.deleting : a.confirm}</SteadyLabel>
           </button>
@@ -422,7 +423,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
             disabled={!ready}
             {...waitingMark(busy)}
             onClick={() => void deleteNow()}
-            className={`${GO} ${!ready ? "opacity-[.45]" : ""}`}
+            className={`${GO} ${UNAVAILABLE_TONED}`}
           >
             <SteadyLabel hold={[a.deleting, a.go]}>{busy ? a.deleting : a.go}</SteadyLabel>
           </button>

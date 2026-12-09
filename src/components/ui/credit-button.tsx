@@ -2,6 +2,7 @@
 // A filled (or outlined) button whose credit is a segment inside it after a rule, the segment
 // dropped when no credit is left (tuning hub, Mana Balance feedback).
 
+import { UNAVAILABLE_TEXT, UNAVAILABLE_TONED } from "./button";
 import { creditsCopy } from "../../lib/copy/credits";
 
 export function CreditButton({ label, credit, filled, blocked, spent, onPress, ariaLabel }: {
@@ -18,7 +19,7 @@ export function CreditButton({ label, credit, filled, blocked, spent, onPress, a
       onClick={onPress}
       disabled={blocked}
       aria-label={ariaLabel ?? (spent ? creditsCopy.pressAriaSpent(label) : creditsCopy.pressAria(label))}
-      className={`flex h-[44px] w-full flex-none items-stretch overflow-hidden rounded-[8px] border border-[color:var(--accent)] text-[13px] font-semibold disabled:opacity-50 md:h-[38px] md:w-auto ${filled ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "bg-transparent text-[color:var(--accent-text)]"}`}
+      className={`flex h-[44px] w-full flex-none items-stretch overflow-hidden rounded-[8px] border border-[color:var(--accent)] text-[13px] font-semibold md:h-[38px] md:w-auto ${filled ? `bg-[color:var(--accent)] text-[color:var(--bg)] ${UNAVAILABLE_TONED}` : `bg-transparent text-[color:var(--accent-text)] ${UNAVAILABLE_TEXT}`}`}
     >
       <span className="flex flex-1 items-center justify-center px-[16px]">{label}</span>
       {spent ? null : (

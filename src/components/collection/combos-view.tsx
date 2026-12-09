@@ -204,7 +204,7 @@ function PairCard({
                 setWished(true);
                 void addToWishlistAction(missingPiece.oracleId).then((r) => !r.ok && setWished(false), () => setWished(false));
               }}
-              className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border)] bg-transparent px-[14px] text-[13px] font-semibold text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-muted)]"
+              className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border)] bg-transparent px-[14px] text-[13px] font-semibold text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50"
             >
               {wished ? copy.wishlisted : copy.addToWishlist}
             </button>
