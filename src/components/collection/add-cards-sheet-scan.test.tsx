@@ -229,7 +229,9 @@ describe("AddCardsSheet: the Scan press (card-scan PR 3)", () => {
     fireEvent.click(screen.getByRole("button", { name: scan.press }));
     fireEvent.click(screen.getByRole("button", { name: "fast add" }));
     fireEvent.click(screen.getByRole("button", { name: "close scanner" }));
-    await waitFor(() => expect(document.querySelector<HTMLInputElement>("input")!.disabled).toBe(true));
+    await waitFor(() => expect(document.querySelector<HTMLInputElement>("input")!).toHaveAttribute("aria-disabled", "true"));
+    expect(document.querySelector<HTMLInputElement>("input")!.readOnly).toBe(true);
+    expect(document.querySelector<HTMLInputElement>("input")!.disabled).toBe(false);
   });
 
   it("says a scanned card could not be added when its printings fail after the scanner closed", async () => {
