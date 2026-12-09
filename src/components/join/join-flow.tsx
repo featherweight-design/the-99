@@ -140,6 +140,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
 
   function sendCode(e?: FormEvent) {
     e?.preventDefault();
+    if (busy) return;
     if (!isEmailShape(email)) {
       setLine(copy.notAnEmail);
       return;
@@ -174,6 +175,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
 
   function confirm(e?: FormEvent) {
     e?.preventDefault();
+    if (busy) return;
     const parsed = parseCode(code);
     if (!parsed) {
       setLine(copy.codeWrong);
@@ -195,6 +197,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
   // Try again and the field kept; a trial that has retired meanwhile turns the page to E3.
   function leaveEmail(e?: FormEvent) {
     e?.preventDefault();
+    if (busy) return;
     if (!isEmailShape(email)) {
       setLine(copy.notAnEmail);
       return;

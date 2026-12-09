@@ -203,6 +203,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   // P1 → P2: every email, and Clerk is not asked.
   function toPassword(e?: FormEvent) {
     e?.preventDefault();
+    if (locked) return;
     if (!isEmailShape(email)) {
       setLine(joinCopy.notAnEmail);
       return;
@@ -215,6 +216,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
 
   function withPassword(e?: FormEvent) {
     e?.preventDefault();
+    if (locked) return;
     if (cantUse) return reset();
     if (password.length === 0) return;
     void run(async () => {
@@ -268,6 +270,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
 
   function confirm(e?: FormEvent) {
     e?.preventDefault();
+    if (locked) return;
     const parsed = parseCode(code);
     if (!parsed) {
       setLine(joinCopy.codeWrong);
@@ -300,6 +303,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   // K5.
   function savePassword(e?: FormEvent) {
     e?.preventDefault();
+    if (locked) return;
     if (passwordLength(password) < MIN_PASSWORD) {
       setLine(copy.tooShort);
       return;
