@@ -30,11 +30,6 @@ export type TrayProps = {
   onClose: () => void;
 };
 
-const Spinner = () => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="animate-spin">
-    <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
-  </svg>
-);
 
 const linkClass = outlineButton;
 const primaryClass = primaryButton;
@@ -150,7 +145,6 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
                 </button>
               )}
               <button type="button" disabled={edits.length === 0} {...waiting(submitting)} onClick={() => (submitting ? undefined : onSubmit())} className={`${primaryClass} flex items-center gap-2`}>
-                {submitting && <Spinner />}
                 <SteadyLabel hold={[t.submit, t.submitting, t.retry]}>{submitting ? t.submitting : failed ? t.retry : t.submit}</SteadyLabel>
               </button>
             </div>
