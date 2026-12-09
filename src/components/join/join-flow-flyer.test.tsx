@@ -126,7 +126,7 @@ describe("JoinFlow for a flyer code", () => {
     expect(screen.getByText(flyerJoinCopy.launchedBody)).toBeTruthy();
     const press = screen.getByRole("link", { name: flyerJoinCopy.launchedPress });
     expect(press.getAttribute("href")).toBe("/sign-up");
-    expect(screen.getByTestId("friend-card-back").className).toContain("opacity-[.42]");
+    expect(screen.getByTestId("friend-card-back").className).toContain("opacity-50");
     expect(screen.queryByLabelText(joinCopy.emailLabel)).toBeNull();
   });
 
