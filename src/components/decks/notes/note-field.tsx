@@ -10,7 +10,7 @@ import { PRIMARY } from "../../ui/button";
 import { InfoTip } from "../../ui/info-tip";
 import { useAutoGrow } from "../../../lib/ui/use-auto-grow";
 import { MutationError } from "../mutation-error";
-import { BUSY_HOST, BusyEdge, held, waiting } from "../../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, waiting } from "../../ui/pending-mark";
 
 export type { DeckCardOption };
 
@@ -121,7 +121,7 @@ export function NoteField({
         </div>
         <div className="flex items-center justify-end gap-[8px]">
           {onCancel && (
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!pending) onCancel(); }} {...held(pending)} className="h-[48px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[14px] text-[color:var(--fg-muted)] md:h-[40px] md:text-[13px]">
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onCancel} className="h-[48px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[14px] text-[color:var(--fg-muted)] md:h-[40px] md:text-[13px]">
               {cancelLabel}
             </button>
           )}
