@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { parseCsv, toCsv } from "./csv.mjs";
-import { problems } from "./validate.mjs";
+import { problems } from "../../../src/lib/copy-editor/validate";
 import { copyRows, type CopyRow } from "./walk.mjs";
 
 export const COPY_DIR = "src/lib/copy";

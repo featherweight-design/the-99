@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { branchName, commitMessage, prBody } from "./lib/copy-sheet/land.mjs";
 import { applySheet } from "./lib/copy-sheet/sheet.mjs";
-import { EDIT_BRANCH_RE } from "./lib/copy-sheet/submission.mjs";
+import { EDIT_BRANCH_RE } from "../src/lib/copy-editor/submission";
 import { rewriteTests, testsSection, type TestRewrite } from "./lib/copy-sheet/test-rewrite.mjs";
 
 const args = process.argv.slice(2);

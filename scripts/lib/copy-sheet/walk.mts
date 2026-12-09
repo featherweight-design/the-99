@@ -5,34 +5,9 @@
 // computed holes, function bodies that assemble text across statements, calls that carry text, computed keys.
 import ts from "typescript";
 
-export type CopyRow = {
-  /** `src/lib/copy/<file>#a.b[0]`, with `#t<n>` appended when a function leaf holds several text nodes. */
-  key: string;
-  file: string;
-  /** The text as the reader sees it, holes written `{name}`. */
-  text: string;
-  /** Hole names in source order, repeats kept. */
-  placeholders: string[];
-  /**
-   * The fill-ins a new text may use, each at most as often as it likes and none required: the row's own holes, plus the
-   * enclosing function's parameters that hold plain text or a number (typed `string`, `number` or a union of literals of
-   * those). A parameter typed anything else, or untyped, could print `null` or `[object Object]`, so it is offered only
-   * where the code already writes it.
-   */
-  fills: string[];
-  /** Read-only: the function's arguments and the condition that selects this branch. Editable rows too, for the editor. */
-  context: string;
-  /** Empty when editable; otherwise why the row is read-only. */
-  readOnly: string;
-  /** Source span of the node to replace. */
-  start: number;
-  end: number;
-  /** The literal's quote character, kept on write. */
-  quote: '"' | "'" | "`";
-  isTemplate: boolean;
-  /** Computed holes (`${n === 1 ? "card" : "cards"}`) are opaque to the sheet: `{h1}` stands for the source in this map. */
-  holes: Record<string, string>;
-};
+import type { CopyRow } from "../../../src/lib/copy-editor/validate";
+
+export type { CopyRow };
 
 const SIMPLE_HOLE = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
 /** A lowercase single token (`md`, `asc`, a route) is a code value that happens to live in a copy object, not copy. */

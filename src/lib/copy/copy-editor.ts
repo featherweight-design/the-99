@@ -116,4 +116,17 @@ export const copyEditorCopy = {
     unknown: "This key is not in the copy any more. Remove it.",
     rule: "The copy rules refused this one. Edit it.",
   },
+  /** The submit route's refusals, said by `parseSubmission`; the editor shows one inside `bar.failed.invalid`. */
+  submission: {
+    notList: "edits must be a list",
+    empty: "nothing to submit",
+    tooMany: (max: number) => `at most ${max} edits at a time`,
+    notText: "each edit needs a key, from and to, all text",
+    badKey: "a key is not a copy key",
+    tooLong: (max: number) => `a text is over ${max} characters`,
+    emptyLine: "an edit cannot leave a line empty",
+    unchanged: "an edit must change the text",
+    twice: "a key appears twice",
+    tooBig: "the edits are too long to send at once",
+  },
 };

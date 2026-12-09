@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseCsv, toCsv } from "./csv.mjs";
 import { applySheet, exportSheet, HEADER } from "./sheet.mjs";
-import { problems, wordCount } from "./validate.mjs";
+import { problems, wordCount } from "../../../src/lib/copy-editor/validate";
 import { copyRows } from "./walk.mjs";
 
 const dirs: string[] = [];

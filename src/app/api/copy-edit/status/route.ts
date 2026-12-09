@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { copyEditorUser } from "../../../../lib/copy-editor/gate";
 import { copyEditStatus } from "../../../../lib/copy-editor/github";
-import { EDIT_BRANCH_RE } from "../../../../../scripts/lib/copy-sheet/submission.mts";
+import { EDIT_BRANCH_RE } from "@/lib/copy-editor/submission";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

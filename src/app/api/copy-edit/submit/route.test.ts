@@ -2,6 +2,7 @@
 // leg is shown to shut the route on its own while the other two are open.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { copyEditorCopy } from "@/lib/copy/copy-editor";
 
 const session = vi.fn(async () => ({ userId: null as string | null }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: () => session() }));
@@ -95,8 +96,8 @@ describe("POST /api/copy-edit/submit: the body", () => {
   it("answers a refused edit with the parser's reason and the edit's key, and reports it", async () => {
     const res = await post({ edits: [{ ...edit, to: "" }] });
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "bad-edits", message: "an edit cannot leave a line empty", keys: [edit.key] });
-    expect(warn).toHaveBeenCalledWith("copy-edit-submit-bad-edits", "an edit cannot leave a line empty");
+    expect(await res.json()).toEqual({ error: "bad-edits", message: copyEditorCopy.submission.emptyLine, keys: [edit.key] });
+    expect(warn).toHaveBeenCalledWith("copy-edit-submit-bad-edits", copyEditorCopy.submission.emptyLine);
     expect(dispatch).not.toHaveBeenCalled();
   });
 

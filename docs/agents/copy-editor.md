@@ -27,7 +27,7 @@ A `{name}` in a field is a chip (`fill-field.tsx`): drag moves it, its ✕ or Ba
 
 ## Rules: one set
 
-Client checks call `problems()`, `wordCap`, `wordCount` from `scripts/lib/copy-sheet/validate.mts` (`src/lib/copy-editor/edits.ts`). There is no second rule set. The route re-validates, the workflow re-validates, and `copy:import` validates again.
+Client checks call `problems()`, `wordCap`, `wordCount` from `src/lib/copy-editor/validate.ts` (`src/lib/copy-editor/edits.ts`). There is no second rule set. The route re-validates, the workflow re-validates, and `copy:import` validates again.
 
 ## Submit path
 
@@ -54,4 +54,4 @@ Escape: the line editor listens for it on `window` in the capture phase, so it t
 
 ## Files
 
-`src/lib/copy-editor/` (gate, rows, match, edits, key-label, github, submit), `src/components/copy-editor/` (provider, overlay, scan, editor, fill-field, tray, use-submission), `src/app/api/copy-edit/{rows,submit,status}/`, `src/lib/copy/copy-editor.ts` (the editor's own copy), `scripts/copy-editor-rows.mts`, `scripts/copy-edit-csv.mts`, `.github/workflows/copy-edit.yml`.
+`src/lib/copy-editor/` (gate, rows, match, edits, key-label, github, submit, submission, validate), `src/components/copy-editor/` (provider, overlay, scan, editor, fill-field, tray, use-submission), `src/app/api/copy-edit/{rows,submit,status}/`, `src/lib/copy/copy-editor.ts` (the editor's own copy), `scripts/copy-editor-rows.mts`, `scripts/copy-edit-csv.mts`, `.github/workflows/copy-edit.yml`.
