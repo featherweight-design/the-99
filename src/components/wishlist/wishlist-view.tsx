@@ -186,7 +186,7 @@ export function WishlistView({
               {boxes ? (
                 <div
                   data-testid="wishlist-behind"
-                  className={`flex flex-col gap-[28px] px-[14px] pb-[14px] pt-[24px] transition-opacity md:gap-[50px] md:px-[34px] md:pb-[34px] md:pt-[40px] ${searching ? "mt-[30px] opacity-[.35] md:mt-0 md:opacity-[.4]" : ""}`}
+                  className={`flex flex-col gap-[28px] px-[14px] pb-[14px] pt-[24px] transition-opacity md:gap-[50px] md:px-[34px] md:pb-[34px] md:pt-[40px] ${searching ? "mt-[30px] opacity-50 md:mt-0" : ""}`}
                 >
                   {boxes.map((b) => {
                     const folded = folds.has(b.key);
@@ -278,7 +278,7 @@ function WishlistGrid({ id, tiles, sort, searching = false, boxed = false }: { i
       className={
         boxed
           ? `m-0 grid list-none ${CARD_GRID_TRACKS} gap-[8px] p-[12px] md:gap-[20px] md:p-[16px]`
-          : `m-0 grid list-none ${CARD_GRID_TRACKS} gap-[8px] px-[14px] pb-[14px] pt-[12px] transition-opacity md:gap-[20px] md:px-[34px] md:pb-[34px] md:pt-[18px] ${searching ? "mt-[30px] opacity-[.35] md:mt-0 md:opacity-[.4]" : ""}`
+          : `m-0 grid list-none ${CARD_GRID_TRACKS} gap-[8px] px-[14px] pb-[14px] pt-[12px] transition-opacity md:gap-[20px] md:px-[34px] md:pb-[34px] md:pt-[18px] ${searching ? "mt-[30px] opacity-50 md:mt-0" : ""}`
       }
     >
       {ordered.map((t, i) => (

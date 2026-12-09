@@ -152,7 +152,7 @@ describe("the results under a read (the read addendum R1)", () => {
     expect(document.body.textContent).toContain("What you wrote isn’t in this order yet.");
     const dimmed = document.querySelectorAll("ol[data-dim]");
     expect(dimmed).toHaveLength(2);
-    for (const ol of dimmed) expect(ol.className).toContain("opacity-[0.45]");
+    for (const ol of dimmed) expect(ol.className).toContain("opacity-50");
   });
 
   it("says an unread, stopped or failed read is not in the owned order, and keeps a fit order's own sub", () => {

@@ -166,7 +166,7 @@ describe("Account", () => {
     fireEvent.click(await screen.findByRole("button", { name: a.devices.signOutAria("Chrome on Mac") }));
     expect(m.signOut).toHaveBeenCalledWith("sess_mac");
     expect(screen.getByText(a.devices.signingOut)).toBeTruthy();
-    expect(document.querySelector('[data-device-row="other"]')!.className).toContain("opacity-[.55]");
+    expect(document.querySelector('[data-device-row="other"]')!.className).toContain("opacity-50");
     await act(async () => finish({ ok: true }));
     expect(document.querySelector('[data-device-row="other"]')).toBeNull();
     expect(screen.getByText(a.devices.head(1))).toBeTruthy();

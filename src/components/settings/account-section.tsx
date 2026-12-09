@@ -217,7 +217,7 @@ export function AccountSection({ facts }: { facts: AccountFacts }) {
             const label = a.devices.name(d.browser, d.device);
             const signingOut = pending.has(d.id);
             return (
-              <li key={d.id} data-device-row={d.current ? "this" : "other"} className={`${LI} ${signingOut ? "opacity-[.55]" : ""}`}>
+              <li key={d.id} data-device-row={d.current ? "this" : "other"} className={`${LI} ${signingOut ? "opacity-50" : ""}`}>
                 <div className={DEVICE_ROW}>
                   <DeviceGlyph kind={d.kind} />
                   <span className="flex min-w-0 flex-1 flex-col gap-[2px]">

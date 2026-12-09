@@ -107,7 +107,7 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
   return (
     <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
       <span className="relative block">
-        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-45" : ""}`}>
+        <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
           {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : (
             <span aria-hidden className="absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] text-[color:var(--fg-body)] [overflow-wrap:anywhere]">{card.name}</span>
           )}
@@ -201,10 +201,10 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
           return (
             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
               <TradeCardPress card={c} as="plain" ariaLabel={c.name} className="flex min-w-0 flex-1 items-center gap-[10px]">
-              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-45" : ""}`}>
+              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? "opacity-50" : ""}`}>
                 {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
               </span>
-              <span className={`flex min-w-0 flex-1 flex-col ${out ? "opacity-45" : ""}`}>
+              <span className={`flex min-w-0 flex-1 flex-col ${out ? "opacity-50" : ""}`}>
                 <span className="truncate text-[13.5px] leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
                 {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
               </span>

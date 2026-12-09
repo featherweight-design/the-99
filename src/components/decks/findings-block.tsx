@@ -91,7 +91,7 @@ function FindingItem({
     >
       <div className="flex flex-wrap items-center gap-x-[10px] gap-y-[7px] md:gap-x-[7px]">
         {/* The mark and the figure dim together on desktop; on the phone the whole row does. */}
-        <span className={"flex items-center gap-[10px] md:gap-[7px]" + (empty ? " md:opacity-35" : "")}>
+        <span className={"flex items-center gap-[10px] md:gap-[7px]" + (empty ? " md:opacity-50" : "")}>
           <FindingMark id={finding.id} />
           <span
             className="font-mono font-semibold leading-none text-[15px] md:text-[19px]"

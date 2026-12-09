@@ -172,7 +172,7 @@ export function ChooseResultsView({
           <h3 id="best-fits" className="m-0 font-display text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[17px]">
             <BandTitle title={copy.results.bestFits} />
           </h3>
-          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px] ${dim ? "opacity-[0.45]" : ""}`}>
+          <ol data-dim={dim || undefined} className={`m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px] ${dim ? "opacity-50" : ""}`}>
             {best.map((r, i) => row(r, i + 1))}
           </ol>
           {/* The rest divider names what follows when it comes first, so the second head is not drawn over it. */}
@@ -184,7 +184,7 @@ export function ChooseResultsView({
         </section>
       )}
 
-      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px] ${dim ? "opacity-[0.45]" : ""}`}>
+      <ol data-dim={dim || undefined} className={`m-0 p-0 list-none flex flex-col gap-[10px] ${dim ? "opacity-50" : ""}`}>
         {rest.map((r, i) => (i === restAt ? [gone ? <li key="gone-picks" className="list-none">{gone}</li> : null, <RestDivider key="rest-divider" owned={owned} />, row(r)] : row(r)))}
         {gone && picked && restAt === -1 ? <li key="gone-picks" className="list-none">{gone}</li> : null}
       </ol>

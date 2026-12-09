@@ -207,7 +207,7 @@ export function ReportBody({
             {...waiting(phase === "sending")}
             data-testid="report-send"
             className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] ${page ? "min-w-[110px] md:flex-none" : "md:min-w-[110px] md:flex-none"} ${
-              !ready ? "opacity-[0.45]" : ""
+              !ready ? "opacity-50" : ""
             }`}
           >
             <SteadyLabel hold={[copy.sending, copy.send]}>{phase === "sending" ? copy.sending : copy.send}</SteadyLabel>
