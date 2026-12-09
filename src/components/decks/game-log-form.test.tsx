@@ -454,7 +454,7 @@ describe("GameLogForm", () => {
       release({ ok: true });
     });
 
-    it("disables the key and dims the frame while a save is out", async () => {
+    it("disables the key and keeps the frame at full ink while a save is out", async () => {
       let release!: (v: { ok: boolean }) => void;
       logGame.mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
       mount();
@@ -464,7 +464,7 @@ describe("GameLogForm", () => {
       await waitFor(() => expect(logGame).toHaveBeenCalled());
       const frame = field().closest("[data-framed-box]") as HTMLElement;
       expect(within(frame).getByRole("button", { name: deckDescriptionCopy.notes.tagHelp.insertAria })).toBeDisabled();
-      expect(frame).toHaveClass("opacity-50");
+      expect(frame.className.split(" ")).not.toContain("opacity-50");
       release({ ok: true });
     });
 

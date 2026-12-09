@@ -56,7 +56,7 @@ export function TaggedBox({
   keyDisabled?: boolean;
   /** `compact`: the dashed header description's 2 10 7 foot. */
   footPad?: "default" | "compact";
-  /** The field is out of play (a save in flight): the frame dims and the key is disabled. */
+  /** The field is out of play (a save in flight): the frame stays at full ink (K7) and the key is disabled. */
   disabled?: boolean;
   /** The frame element, for a list anchored to it. */
   frameRef?: Ref<HTMLDivElement>;
@@ -86,7 +86,7 @@ export function TaggedBox({
       data-framed-box=""
       // Help me choose's locked look mutes the edge through this attribute (globals.css `[data-lock-edge]`); inert elsewhere.
       data-lock-edge=""
-      className={`flex flex-col rounded-[9px] border ${dashed ? "border-dashed focus-within:border-solid" : "border-solid"} ${edge} ${ring} ${fill === "sunken" ? "bg-[color:var(--surface-sunken)]" : "bg-[color:var(--surface)]"} ${disabled ? "cursor-not-allowed opacity-50" : ""} ${className}`}
+      className={`flex flex-col rounded-[9px] border ${dashed ? "border-dashed focus-within:border-solid" : "border-solid"} ${edge} ${ring} ${fill === "sunken" ? "bg-[color:var(--surface-sunken)]" : "bg-[color:var(--surface)]"} ${disabled ? "cursor-not-allowed" : ""} ${className}`}
     >
       {children}
       <span
