@@ -2,7 +2,7 @@
 //   - About acknowledged at the current version, so no route redirects to /about
 //   - user-scope switch rows, on for the viewer only (an empty flag_overrides table leaves every feature switch off)
 //   - one plan credit lot (a paid reader)
-//   - one friend (through the app's own invite path) and one waiting friend request
+//   - one friend (through the app's own invite path) and two waiting friend requests
 // Idempotent. Every row it adds carries a marker: ids and external ids prefixed `probe-fixture`, switch rows with
 // `updated_by = 'probe-fixtures'`. `--clear` deletes only those; the About row is not restored (a scratch branch is
 // deleted, not repaired). No Clerk writes: the viewer's Clerk user id is an argument, looked up by the caller.
@@ -28,7 +28,8 @@ if (branch[0]?.b !== named) throw new Error(`database reports ${branch[0]?.b}, n
 assertScratchBranch(branch[0]?.b, "seed-probe-fixtures");
 
 const FRIEND = `${PREFIX}-friend`;
-const REQUESTER = `${PREFIX}-requester`;
+// Two waiting requests: a sheet runs once per width and a held Accept consumes one, so each width needs its own.
+const REQUESTERS = [`${PREFIX}-requester`, `${PREFIX}-requester-2`];
 const PLAN_LOT = `${PREFIX}-plan-lot`;
 const SWITCHES = ["PAYMENTS_ENABLED", "FRIEND_LINKS_ENABLED"];
 const MARKER = "probe-fixtures";
@@ -38,8 +39,10 @@ const { purgeAccount } = await import("../src/lib/account/purge");
 async function clearMarkers() {
   await db.execute(sql`delete from flag_overrides where updated_by = ${MARKER} and user_id = ${viewer}`);
   await db.execute(sql`delete from credit_grants where user_id = ${viewer} and external_id = ${PLAN_LOT}`);
-  await db.execute(sql`delete from friend_requests where requester_user_id = ${REQUESTER} and owner_user_id = ${viewer}`);
-  for (const id of [FRIEND, REQUESTER]) await purgeAccount(id);
+  for (const requester of REQUESTERS) {
+    await db.execute(sql`delete from friend_requests where requester_user_id = ${requester} and owner_user_id = ${viewer}`);
+  }
+  for (const id of [FRIEND, ...REQUESTERS]) await purgeAccount(id);
 }
 
 await clearMarkers();
@@ -71,10 +74,12 @@ if (!invite.ok) throw new Error("createInvite refused");
 const redeemed = await friends.redeemInvite(viewer, invite.token);
 if (!redeemed.ok) throw new Error(`redeemInvite refused: ${JSON.stringify(redeemed)}`);
 
-await friends.ensureProfile(REQUESTER, "Probe Requester");
-await db.execute(sql`
-  insert into friend_requests (requester_user_id, owner_user_id, via, state, sent_at)
-  values (${REQUESTER}, ${viewer}, 'code', 'waiting', now())`);
+for (const [i, requester] of REQUESTERS.entries()) {
+  await friends.ensureProfile(requester, `Probe Requester ${i + 1}`);
+  await db.execute(sql`
+    insert into friend_requests (requester_user_id, owner_user_id, via, state, sent_at)
+    values (${requester}, ${viewer}, 'code', 'waiting', now())`);
+}
 
-console.log("seeded: About current, switches on for the viewer, plan lot, one friend, one waiting request");
+console.log("seeded: About current, switches on for the viewer, plan lot, one friend, two waiting requests");
 process.exit(0);

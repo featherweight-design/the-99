@@ -41,7 +41,7 @@ local-dev holds no paid plan, no friend, no waiting friend request, and an empty
 | user-scope `flag_overrides` rows, `on`: `PAYMENTS_ENABLED`, `FRIEND_LINKS_ENABLED` | `updated_by = 'probe-fixtures'` | plan and credits surfaces, friend invites |
 | one `plan` credit lot, 50 units, 30 days | `external_id = 'probe-fixture-plan-lot'` | a paid reader |
 | one friend, through `createInvite` and `redeemInvite` | user id `probe-fixture-friend` | friends list, friend page |
-| one `waiting` friend request | requester `probe-fixture-requester` | the incoming-request surfaces |
+| two `waiting` friend requests | requesters `probe-fixture-requester`, `probe-fixture-requester-2` | the incoming-request surfaces; two so a held Accept at each width finds one |
 
 Only those two switches are seeded. A surface behind another switch (`PUSH_ENABLED`, `STORE_PREFERENCE_ENABLED`, `WELCOME_CREDITS_ENABLED`, `ANNOUNCEMENTS_ENABLED`, `FEEDBACK_ENABLED`, `SUGGESTED_CHANGES_V2_ENABLED`, `PRECON_UPGRADE_ENABLED`) stays off: add its row by hand on the scratch branch, never on local-dev. `MODEL_CALLS_ENABLED` is on by default; a sheet never presses a model-backed control.
 
@@ -75,7 +75,7 @@ A sheet is the screen at rest, and a press answers before the shot. To photograp
 | --- | --- | --- |
 | `/decks` Stats switch busy edge | `button-busy-edge.json` `decks-stats-busy` | local-dev as is, read-only |
 | `/commanders/discover` Order busy edge | `button-busy-edge.json` `discover-order-busy` | local-dev as is, read-only |
-| `/friends` Accept held (receipt row stands) | `probe-hold-friend-accept.json` `friends-accept-held` | the scratch seed (a waiting friend request); writes, so a scratch branch only |
+| `/friends` Accept held (receipt row stands) | `probe-hold-friend-accept.json` `friends-accept-held` | the scratch seed (two waiting friend requests); writes, so a scratch branch only, and one run per seed |
 
 Copy the nearest row for a new PR, change the route, the glob, the press and the marker, and add it to that PR's own inventory; the recipes above are the proof that each pattern draws.
 
