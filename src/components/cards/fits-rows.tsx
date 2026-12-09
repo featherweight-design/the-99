@@ -10,6 +10,7 @@ import { colorWords } from "../../lib/copy/color-labels";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitDeck, FitsRead } from "../../lib/swaps/fits";
 import { MutationError } from "../decks/mutation-error";
+import { held } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";
 import { CardDetailTrigger } from "./card-detail-context";
@@ -183,20 +184,20 @@ export function FitsRows({
               ) : freeNow > 0 ? (
                 <button
                   type="button"
-                  disabled={busy !== null}
-                  onClick={() => onAdd(deck)}
+                  {...held(busy !== null)}
+                  onClick={() => (busy !== null ? undefined : onAdd(deck))}
                   aria-label={copy.addUsesFreeAria(cardName, deck.name)}
-                  className="flex-none inline-flex items-center justify-center h-[44px] min-w-[64px] px-[14px] rounded-[8px] text-[13px] md:h-[32px] md:min-w-0 md:px-[12px] md:rounded-[7px] md:text-[12px] leading-none font-semibold bg-transparent cursor-pointer border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)] disabled:opacity-60"
+                  className="flex-none inline-flex items-center justify-center h-[44px] min-w-[64px] px-[14px] rounded-[8px] text-[13px] md:h-[32px] md:min-w-0 md:px-[12px] md:rounded-[7px] md:text-[12px] leading-none font-semibold bg-transparent cursor-pointer border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)] aria-disabled:cursor-default"
                 >
                   {copy.addUsesFree}
                 </button>
               ) : (
                 <button
                   type="button"
-                  disabled={busy !== null}
-                  onClick={() => onAdd(deck)}
+                  {...held(busy !== null)}
+                  onClick={() => (busy !== null ? undefined : onAdd(deck))}
                   aria-label={copy.addToBuyAria(cardName, deck.name)}
-                  className="flex-none inline-flex items-center justify-center h-[44px] px-[12px] rounded-[8px] text-[13px] md:h-[32px] md:px-[11px] md:rounded-[7px] md:text-[12px] leading-none font-medium whitespace-nowrap bg-transparent cursor-pointer border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] disabled:opacity-60"
+                  className="flex-none inline-flex items-center justify-center h-[44px] px-[12px] rounded-[8px] text-[13px] md:h-[32px] md:px-[11px] md:rounded-[7px] md:text-[12px] leading-none font-medium whitespace-nowrap bg-transparent cursor-pointer border border-solid border-[color:var(--border-strong)] text-[color:var(--fg-muted)] aria-disabled:cursor-default"
                 >
                   {copy.addToBuy}
                 </button>

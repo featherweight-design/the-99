@@ -14,6 +14,7 @@ import {
 import { ModalChrome } from "../decks/receipt-modal";
 import { FriendCard, MiniCardBack } from "../social/friend-card";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
 // The check-in sheet (flyer trial PR 6; handoff Survey-Phone S1 to S4, Survey-Desktop S5 and S6): `ModalChrome` at 560
@@ -45,8 +46,7 @@ const BURST: readonly (readonly [number, number, number])[] = [
 ];
 const ON_CHIP = "border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,var(--surface-raised))] text-[color:var(--fg)]";
 const OFF = "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]";
-// Sending (A3/D3): the answers dim to .6 while every control is held.
-const DIM = (phase: string) => `motion-safe:transition-opacity motion-safe:duration-150 ${phase === "sending" ? "opacity-60" : ""}`;
+// Sending: the answers keep full ink while every control is held (aria-disabled and a click guard; the form never dims).
 
 /**
  * `preview` is the admin's look at the check-in (Show me the check-in): the form runs its own phases and calls neither action,
@@ -161,7 +161,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
                 {copy.uses}
                 <small className="ml-[6px] text-[12px] font-normal text-[color:var(--fg-faint)]">{copy.pickAny}</small>
               </span>
-              <div className={`grid grid-cols-3 gap-[8px] ${DIM(phase)}`}>
+              <div className={`grid grid-cols-3 gap-[8px]`}>
                 {CHECK_IN_USES.map((use, i) => (
                   <Chip key={use} label={copy.useOptions[i]} on={uses.includes(use)} disabled={phase === "sending"} onPress={() => toggleUse(use)} />
                 ))}
@@ -170,7 +170,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
 
             <div className="flex flex-col gap-[9px]" role="group" aria-labelledby="check-in-pod">
               <span id="check-in-pod" className="text-[14px] font-semibold leading-[normal] text-[color:var(--fg)]">{copy.pod}</span>
-              <div className={`grid grid-cols-3 gap-[8px] ${DIM(phase)}`}>
+              <div className={`grid grid-cols-3 gap-[8px]`}>
                 {CHECK_IN_PODS.map((answer, i) => (
                   <Chip
                     key={answer}
@@ -199,8 +199,9 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
                 }}
                 placeholder={copy.morePlaceholder}
                 readOnly={phase === "sending"}
+                {...held(phase === "sending")}
                 data-testid="check-in-note"
-                className={`${BOX} min-h-[66px] ${DIM(phase)}`}
+                className={`${BOX} min-h-[66px]`}
               />
             </label>
 
@@ -209,7 +210,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
               <button
                 type="button"
                 onClick={() => leave("snooze")}
-                disabled={phase === "sending"}
+                {...held(phase === "sending")}
                 data-testid="check-in-not-now"
                 className={`${GHOST} flex-1 md:min-w-[110px] md:flex-none`}
               >
@@ -217,10 +218,11 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
               </button>
               <button
                 type="submit"
-                disabled={!ready || phase === "sending"}
+                disabled={!ready}
+                {...waiting(phase === "sending")}
                 data-testid="check-in-send"
                 className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:min-w-[110px] md:flex-none ${
-                  phase === "sending" ? "opacity-75" : !ready ? "opacity-[0.45]" : ""
+                  !ready ? "opacity-[0.45]" : ""
                 }`}
               >
                 <SteadyLabel hold={[reportCopy.sending, copy.send]}>{phase === "sending" ? reportCopy.sending : copy.send}</SteadyLabel>
@@ -239,8 +241,8 @@ function Chip({ label, on, disabled, onPress }: { label: string; on: boolean; di
     <button
       type="button"
       aria-pressed={on}
-      disabled={disabled}
-      onClick={onPress}
+      {...held(disabled)}
+      onClick={() => (disabled ? undefined : onPress())}
       className={`flex h-[40px] items-center justify-center gap-[6px] whitespace-nowrap rounded-full border border-solid px-[6px] text-[13.5px] md:h-[34px] ${on ? `${ON_CHIP} anim-chip-pop` : OFF}`}
     >
       {on && <span aria-hidden className="text-[12px] font-bold text-[color:var(--accent-text)]">✓</span>}
@@ -271,7 +273,7 @@ function Hand({ rating, disabled, onPick }: { rating: number | null; disabled: b
       role="radiogroup"
       aria-labelledby="check-in-rating"
       data-check-in-hand
-      className={`grid grid-cols-5 gap-[6px] pt-[12px] md:flex md:justify-center md:gap-[12px] ${DIM(disabled ? "sending" : "form")}`}
+      className={`grid grid-cols-5 gap-[6px] pt-[12px] md:flex md:justify-center md:gap-[12px]`}
     >
       {[1, 2, 3, 4, 5].map((n, i) => {
         const on = rating === n;
@@ -287,9 +289,9 @@ function Hand({ rating, disabled, onPick }: { rating: number | null; disabled: b
             aria-checked={on}
             aria-label={copy.ratingAria(n, word)}
             tabIndex={n === stop ? 0 : -1}
-            disabled={disabled}
-            onClick={() => onPick(n)}
-            onKeyDown={(e) => onKey(e, n)}
+            {...held(disabled)}
+            onClick={() => (disabled ? undefined : onPick(n))}
+            onKeyDown={(e) => (disabled ? undefined : onKey(e, n))}
             data-testid={`check-in-rating-${n}`}
             className={`check-in-card relative flex aspect-[63/88] min-w-0 origin-bottom flex-col items-center justify-center gap-[5px] rounded-[8px] border border-solid p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:aspect-auto md:h-[98px] md:w-[70px] md:flex-none md:gap-[6px] ${
               on

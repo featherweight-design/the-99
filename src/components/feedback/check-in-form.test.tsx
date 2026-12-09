@@ -154,22 +154,34 @@ describe("CheckInForm", () => {
     render(<CheckInForm onClose={onClose} />);
     fireEvent.click(screen.getByTestId("check-in-rating-4"));
     fireEvent.click(sendButton());
-    await waitFor(() => expect(sendButton().disabled).toBe(true));
+    await waitFor(() => expect(sendButton().getAttribute("aria-busy")).toBe("true"));
+    expect(sendButton().getAttribute("aria-disabled")).toBe("true");
+    expect(sendButton().disabled).toBe(false);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();
     resolve({ ok: true });
     await waitFor(() => expect(screen.getByTestId("check-in-sent")).toBeTruthy());
   });
 
-  it("reads Sending… with the answers dimmed while the send is out", async () => {
+  it("reads Sending… with the answers held at full ink while the send is out", async () => {
     let resolve!: (v: { ok: true }) => void;
     send.mockReturnValue(new Promise((r) => (resolve = r)));
     render(<CheckInForm onClose={() => {}} />);
     fireEvent.click(screen.getByTestId("check-in-rating-4"));
     fireEvent.click(sendButton());
     await waitFor(() => expect(sendButton().textContent).toBe(reportCopy.sending));
-    expect(document.querySelector("[data-check-in-hand]")!.className).toMatch(/(^| )opacity-60( |$)/);
-    expect(screen.getByTestId("check-in-note").className).toMatch(/(^| )opacity-60( |$)/);
+    expect(document.querySelector("[data-check-in-hand]")!.className).not.toMatch(/opacity/);
+    expect(screen.getByTestId("check-in-note").className).not.toMatch(/opacity/);
+    expect(sendButton().className).not.toMatch(/opacity/);
+    const card = screen.getByTestId("check-in-rating-2") as HTMLButtonElement;
+    expect(card.getAttribute("aria-disabled")).toBe("true");
+    expect(card.disabled).toBe(false);
+    const notNow = screen.getByTestId("check-in-not-now") as HTMLButtonElement;
+    expect(notNow.getAttribute("aria-disabled")).toBe("true");
+    expect(notNow.disabled).toBe(false);
+    expect(screen.getByTestId("check-in-note").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(card);
+    expect(card.getAttribute("aria-checked")).toBe("false");
     resolve({ ok: true });
     await waitFor(() => expect(screen.getByTestId("check-in-sent")).toBeTruthy());
   });

@@ -63,12 +63,17 @@ describe("DeckPicker", () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
-  it("rings the opening deck, dims the other and holds Back while a page loads", () => {
-    draw({ opening: "d2" });
+  it("rings the opening deck and holds Back (aria-disabled, never native disabled, no click) while a page loads", () => {
+    const { onBack } = draw({ opening: "d2" });
     const [first, second] = screen.getAllByRole("option");
     expect(second!.hasAttribute("data-ask-pending")).toBe(true);
     expect(second!.textContent).toContain(askCopy.opening("Top off a deck"));
     expect(first!.hasAttribute("data-ask-pending")).toBe(false);
-    expect((screen.getByRole("button", { name: /Answers/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(first!.className).not.toContain("opacity");
+    const back = screen.getByRole("button", { name: /Answers/ }) as HTMLButtonElement;
+    expect(back.getAttribute("aria-disabled")).toBe("true");
+    expect(back.disabled).toBe(false);
+    fireEvent.click(back);
+    expect(onBack).not.toHaveBeenCalled();
   });
 });
