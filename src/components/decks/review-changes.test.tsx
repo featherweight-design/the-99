@@ -1500,7 +1500,7 @@ describe("ReviewChanges", () => {
       await screen.findByText(deckVersioningCopy.restore.failed);
       expect(
         screen.getByRole("button", { name: deckVersioningCopy.pending.commitCta(2) }),
-      ).toBeDisabled();
+      ).toHaveAttribute("aria-disabled", "true");
       expect(
         screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }).getAttribute("aria-disabled"),
       ).toBe("true");
