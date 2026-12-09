@@ -1,4 +1,4 @@
-import { and, eq, exists, or, sql } from "drizzle-orm";
+import { and, eq, exists, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, scanLabResults, tokens } from "../../db/schema";
 
@@ -24,7 +24,8 @@ export function labelQuery(userId: string, resultId: string, oracleId: string) {
     .where(and(
       eq(scanLabResults.id, resultId),
       eq(scanLabResults.userId, userId),
-      eq(scanLabResults.correct, false),
+      // a ✗ row, or one an earlier pick already named (a same-kind pick re-graded it right; a later pick must still replace it)
+      or(eq(scanLabResults.correct, false), isNotNull(scanLabResults.trueOracleId)),
       or(
         exists(db.select({ one: cards.oracleId }).from(cards).where(eq(cards.oracleId, oracleId))),
         exists(db.select({ one: tokens.oracleId }).from(tokens).where(eq(tokens.oracleId, oracleId))),

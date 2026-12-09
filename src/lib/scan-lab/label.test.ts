@@ -22,7 +22,7 @@ describe("labelQuery", () => {
   it("is scoped to the row, its owner and a wrong tap", () => {
     expect(q.sql).toContain(`"scan_lab_results"."id" = $3`);
     expect(q.sql).toContain(`"scan_lab_results"."user_id" = $4`);
-    expect(q.sql).toContain(`"scan_lab_results"."correct" = $5`);
+    expect(q.sql).toContain(`("scan_lab_results"."correct" = $5 or "scan_lab_results"."true_oracle_id" is not null)`);
     expect(q.params).toEqual([CARD, CARD, ROW, USER, false, CARD, CARD]);
   });
 
