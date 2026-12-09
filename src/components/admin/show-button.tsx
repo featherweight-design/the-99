@@ -7,6 +7,7 @@
 import { useRef, useState } from "react";
 import { adminMaskCopy } from "../../lib/copy/admin";
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
+import { waiting } from "../ui/pending-mark";
 import type { RevealFailure } from "./use-reveal";
 
 const copy = adminMaskCopy.reveal;
@@ -33,8 +34,8 @@ export function ShowButton({
       aria-pressed={on || pending}
       aria-label={`${on ? copy.hide : copy.show} ${label}`}
       data-pending={pending ? "" : undefined}
-      disabled={pending}
-      onClick={on ? onHide : onShow}
+      {...waiting(pending)}
+      onClick={pending ? undefined : on ? onHide : onShow}
       className={`flex-none rounded-[8px] border border-solid bg-transparent font-sans text-[13px] max-md:h-[44px] max-md:min-w-[64px] max-md:px-[14px] md:h-[32px] md:px-[12px] ${
         on || pending ? "border-[color:var(--accent)] text-[color:var(--accent-text)]" : "border-[color:var(--border-strong)] text-[color:var(--fg)]"
       } ${className}`}

@@ -11,6 +11,7 @@ import { KILLED, type OverrideValue, type RowValue } from "../../lib/flags/resol
 import { ALL_FEATURES } from "../../lib/flags/registry";
 import { KillConfirm } from "./kill-confirm";
 import { ModelConfirm, type ConfirmContext } from "./model-confirm";
+import { held, waiting } from "../ui/pending-mark";
 import { onSegmentKeys } from "../ui/segment-keys";
 import { SteadyLabel } from "../ui/steady-label";
 
@@ -130,6 +131,7 @@ export function Seg<K extends string>({
   fill,
   locked = [],
   ringed = null,
+  holding = false,
   onPick,
 }: {
   label: string;
@@ -144,13 +146,18 @@ export function Seg<K extends string>({
   ringed?: K | null;
   /** Full width, options equal (the phone's App-wide segment). */
   fill?: boolean;
+  /** Every option held while a write that presses none of them is out (a Clear). */
+  holding?: boolean;
   onPick: (key: K) => void;
 }) {
   const shown = pressed ?? selected;
   const base = useId();
   const idOf = (k: K) => `${base}-${k}`;
   const keys = options.map((o) => o.key);
-  const isOff = (k: K) => disabled || locked.includes(k) || (pressed !== null && k !== shown);
+  // Unavailable options keep native `disabled`; a write in flight only holds the others (aria-disabled, rest look).
+  const isUnavailable = (k: K) => disabled || locked.includes(k);
+  const isHeld = (k: K) => holding || (pressed !== null && k !== shown);
+  const isOff = (k: K) => isUnavailable(k) || isHeld(k);
   // The option the keys last moved focus to: the tab stop follows it, so Tab and Shift+Tab leave the group from
   // where the reader is, while the saved choice stays put until Enter or Space.
   const [focused, setFocused] = useState<K | null>(null);
@@ -165,7 +172,8 @@ export function Seg<K extends string>({
     >
       {options.map((o) => {
         const on = o.key === shown;
-        const off = isOff(o.key);
+        const off = isUnavailable(o.key);
+        const heldOpt = isHeld(o.key);
         const ringed_ = o.key === ringed;
         const danger = o.tone === "danger";
         const frame = on
@@ -194,7 +202,8 @@ export function Seg<K extends string>({
             role="radio"
             aria-checked={on}
             disabled={off}
-            onClick={() => !on && onPick(o.key)}
+            {...(pressed === o.key ? waiting(true) : held(heldOpt))}
+            onClick={() => !on && !heldOpt && onPick(o.key)}
             className={`inline-flex items-center justify-center rounded-[6px] border border-solid text-[13px] ${fill ? "h-[40px] flex-1 px-[14px] md:h-[32px] md:flex-none" : "h-[36px] px-[12px] md:h-[28px]"} ${frame} ${ink}`}
           >
             {o.text}
@@ -359,7 +368,8 @@ export function RowControls({
         selected={value}
         pressed={pressed}
         ringed={w.confirming?.op === "set" ? (w.confirming.value as OverrideValue) : null}
-        disabled={killed || (w.inFlight?.op === "clear")}
+        disabled={killed}
+        holding={w.inFlight?.op === "clear"}
         onPick={pick}
       />
       <div className="flex min-w-0 flex-col gap-[4px] md:flex-[1.3]">
@@ -383,9 +393,9 @@ export function RowControls({
       </div>
       <button
         type="button"
-        disabled={w.inFlight !== null}
-        onClick={() => (pending ? onCleared?.() : w.run({ op: "clear", value: null, note: null }, undefined, () => focusAdd(target.scope)))}
-        className="absolute right-[14px] top-[12px] min-h-[24px] border-0 bg-transparent p-0 text-[13px] text-[color:var(--accent-text)] disabled:text-[color:var(--fg-disabled)] md:static md:flex-none"
+        {...(w.inFlight?.op === "clear" ? waiting(true) : held(w.inFlight !== null))}
+        onClick={() => (w.inFlight !== null ? undefined : pending ? onCleared?.() : w.run({ op: "clear", value: null, note: null }, undefined, () => focusAdd(target.scope)))}
+        className="absolute right-[14px] top-[12px] min-h-[24px] border-0 bg-transparent p-0 text-[13px] text-[color:var(--accent-text)] md:static md:flex-none"
       >
         <SteadyLabel hold={[copy.cancelAdd, copy.clear]}>{pending ? copy.cancelAdd : copy.clear}</SteadyLabel>
       </button>

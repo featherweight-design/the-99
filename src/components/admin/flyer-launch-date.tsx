@@ -4,6 +4,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useId, useState } from "react";
 import { setLaunchDate } from "../../app/admin/invites/flyer-actions";
 import { adminCopy, flyerAdminCopy } from "../../lib/copy/admin";
+import { waiting } from "../ui/pending-mark";
 
 // The launch card's second row (flyer admin PR B; Launch-Date.dc.html D1 to D5, P1 to P4): the launch date, a native date
 // field styled as the shipped admin FIELD (38 tall, 44 on a phone), the help line, and Save / Saved / Clear / Cleared.
@@ -28,6 +29,7 @@ export function FlyerLaunchDate({ saved: initial }: { saved: string | null }) {
   const dirty = typed !== (saved ?? "");
 
   function save(next: string) {
+    if (pending) return;
     // What the field held when the button was pressed: a Clear is pressed over the saved date, a Save over the typed one.
     const held = typed;
     setFailed(false);
@@ -74,11 +76,11 @@ export function FlyerLaunchDate({ saved: initial }: { saved: string | null }) {
       <span className="-mb-[8px] -ml-[6px] flex items-center justify-start gap-[10px] md:m-0 md:justify-end">
         {dirty && typed === "" ? (
           // An emptied field is a clear, and Clear is the only way to say so: a date input also reads "" mid-edit.
-          <button type="button" data-testid="launch-date-clear" disabled={pending} onClick={() => save("")} className={TEXT_BUTTON}>
+          <button type="button" data-testid="launch-date-clear" {...waiting(pending)} onClick={() => save("")} className={TEXT_BUTTON}>
             {copy.launchDateClear}
           </button>
         ) : dirty ? (
-          <button type="button" data-testid="launch-date-save" disabled={pending} onClick={() => save(typed)} className={TEXT_BUTTON}>
+          <button type="button" data-testid="launch-date-save" {...waiting(pending)} onClick={() => save(typed)} className={TEXT_BUTTON}>
             {copy.launchDateSave}
           </button>
         ) : (
@@ -89,7 +91,7 @@ export function FlyerLaunchDate({ saved: initial }: { saved: string | null }) {
               </span>
             )}
             {saved !== null && (
-              <button type="button" data-testid="launch-date-clear" disabled={pending} onClick={() => save("")} className={TEXT_BUTTON}>
+              <button type="button" data-testid="launch-date-clear" {...waiting(pending)} onClick={() => save("")} className={TEXT_BUTTON}>
                 {copy.launchDateClear}
               </button>
             )}

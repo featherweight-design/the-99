@@ -30,14 +30,17 @@ beforeEach(() => {
 });
 
 describe("AppWideControl", () => {
-  it("holds the pressed option and disables the others while the write is in flight, then refreshes (F10)", async () => {
+  it("waits on the pressed option and holds the others (aria-disabled, never native) while the write is in flight, then refreshes (F10)", async () => {
     const d = deferred();
     set.mockReturnValueOnce(d.promise);
     render(<AppWideControl name="FEEDBACK_ENABLED" label="Feedback" value={null} stopped={false} who={WHO} />);
     fireEvent.click(radio("On"));
     expect(radio("On")).toHaveAttribute("aria-checked", "true");
-    expect(radio("Off")).toBeDisabled();
-    expect(radio(adminCopy.flag.appOpts.notSet)).toBeDisabled();
+    expect(radio("On")).toHaveAttribute("aria-busy", "true");
+    expect(radio("Off")).toHaveAttribute("aria-disabled", "true");
+    expect(radio("Off")).toBeEnabled();
+    expect(radio(adminCopy.flag.appOpts.notSet)).toHaveAttribute("aria-disabled", "true");
+    expect(radio(adminCopy.flag.appOpts.notSet)).toBeEnabled();
     // The value the page drew rides along, so a write over a kill it never saw is refused.
     expect(set).toHaveBeenCalledWith({ switchName: "FEEDBACK_ENABLED", scope: "app", expected: null, value: "on" });
     await act(async () => d.resolve({ ok: true }));
