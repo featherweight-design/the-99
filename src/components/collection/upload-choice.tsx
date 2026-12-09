@@ -520,7 +520,7 @@ export function ChoiceFoot({
           type="button"
           onClick={onContinue}
           disabled={continueDisabled}
-          className="h-[44px] px-[24px] text-[14px] font-semibold disabled:opacity-50"
+          className="h-[44px] px-[24px] text-[14px] font-semibold"
         >
           <ArrowLabel>{continueLabel}</ArrowLabel>
         </PrimaryButton>
