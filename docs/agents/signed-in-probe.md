@@ -31,6 +31,30 @@ Output lands in `contact-sheets/probe-routes/` (gitignored): one PNG per route a
 - **Routes with an id** (`/decks/<id>`, `/friends/<publicId>`): pass the real id from local-dev in `--routes`. The fixture accounts and which states exist are in `reference_local_dev_fixture_accounts`.
 - Checkout cannot complete locally (the Stripe account is shared); a sheet covers the route up to the redirect only.
 
+## Fixtures: states local-dev does not have
+
+local-dev holds no paid plan, no friend, no waiting friend request, and an empty `flag_overrides` (so every feature switch reads its registry fallback, which is off). `scripts/seed-probe-fixtures.mts` adds them for one viewer:
+
+| Seeded row | Marker | What it unlocks |
+| --- | --- | --- |
+| `user_prefs.about_version_seen = ABOUT_VERSION` | none (not restored by `--clear`) | no redirect to `/about` |
+| user-scope `flag_overrides` rows, `on`: `PAYMENTS_ENABLED`, `FRIEND_LINKS_ENABLED` | `updated_by = 'probe-fixtures'` | plan and credits surfaces, friend invites |
+| one `plan` credit lot, 50 units, 30 days | `external_id = 'probe-fixture-plan-lot'` | a paid reader |
+| one friend, through `createInvite` and `redeemInvite` | user id `probe-fixture-friend` | friends list, friend page |
+| one `waiting` friend request | requester `probe-fixture-requester` | the incoming-request surfaces |
+
+Only those two switches are seeded. A surface behind another switch (`PUSH_ENABLED`, `STORE_PREFERENCE_ENABLED`, `WELCOME_CREDITS_ENABLED`, `ANNOUNCEMENTS_ENABLED`, `FEEDBACK_ENABLED`, `SUGGESTED_CHANGES_V2_ENABLED`, `PRECON_UPGRADE_ENABLED`) stays off: add its row by hand on the scratch branch, never on local-dev. `MODEL_CALLS_ENABLED` is on by default; a sheet never presses a model-backed control.
+
+**Scratch-only, not local-dev.** The script refuses production, staging and local-dev by `neon.branch_id` (`assertScratchBranch`). Its rows are keyed to the viewer and to `probe-fixture-*` ids, but the About write changes a real row of the viewer, so it does not run on local-dev, and a dev server pointed at local-dev never sees seeded rows. A lane uses it like this:
+
+1. Cut a scratch branch from local-dev at 0.25 CU (`docs/probes.md` safety rules).
+2. In your worktree's env file only, never the repo-root one, point `DATABASE_URL` at the scratch branch. Take the string from the Neon console yourself; never route it through a file another session reads.
+3. `pnpm tsx scripts/seed-probe-fixtures.mts <scratch branch id> <viewer's Clerk user id>`. The viewer is the audit account's Clerk id (`user_...`); the script writes nothing to Clerk.
+4. Start the dev server from that worktree and run `pnpm probe:routes`.
+5. Delete the scratch branch. `--clear` removes only the marked rows if you keep it.
+
+Checkout is not seeded: a sheet stops at the Stripe redirect. A deck in a stuck-pending state is not seeded either; PR 3's `hold` recipes draw waiting states by delaying the reply.
+
 ## Where this sits
 
 `contact-sheet.md` documents the inventory format and every step verb. `probes.md` indexes the behavioural probes. This page is the front door for the common case, a lane that needs to see a signed-in screen.
