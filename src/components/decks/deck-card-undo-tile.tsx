@@ -19,6 +19,7 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { MutationError } from "./mutation-error";
 import { CARD_TILE_CAPTION_H, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { useSpentSlotUndo } from "./spent-slot-undo";
+import { waiting } from "../ui/pending-mark";
 
 export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCard }) {
   // Optimistic, and its refusal held by the shell: see `useSpentSlotUndo`.
@@ -52,12 +53,12 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
           {!error && (
             <button
               type="button"
-              onClick={handleUndo}
-              disabled={isPending}
+              onClick={isPending ? undefined : handleUndo}
+              {...waiting(isPending)}
               className="flex items-center h-[44px] px-[12px] md:h-auto md:px-0
                 bg-transparent border-0 md:border-b md:border-b-accent-shadow md:border-accent-shadow
                 text-[13px] md:text-[12.5px] font-semibold md:leading-[1.4]
-                text-accent-text md:hover:text-accent-hover cursor-pointer disabled:opacity-50 disabled:cursor-default transition-colors"
+                text-accent-text md:hover:text-accent-hover cursor-pointer aria-disabled:cursor-default transition-colors"
               aria-label={addPanelCopy.undo.actionAria(deckRowName(card))}
             >
               {addPanelCopy.undo.action}

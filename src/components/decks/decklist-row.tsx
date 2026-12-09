@@ -64,6 +64,7 @@ import { useGotIt } from "./got-it-context";
 import { LockMark } from "./lock-mark";
 import { RING_FADE_CLASS } from "../../lib/ui/ring-timing";
 import { OWNED_RING_EDGE, useOwnedRing, useRingFade } from "./use-owned-ring";
+import { waiting } from "../ui/pending-mark";
 
 // One 34px line at every width (the one-line row, card rows addendum L1, extended to the phone by Hugh, 2026-10-16: the
 // boards draw the tight tier at 340px on one line, and a phone row is about 358px). The row folds its marks by its own
@@ -596,12 +597,12 @@ export function DecklistRow({
   const removeButton = (
     <button
       type="button"
-      onClick={handleRemove}
-      disabled={isPending}
+      onClick={isPending ? undefined : handleRemove}
+      {...waiting(isPending)}
       className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
         rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)]
         active:text-[color:var(--fg-body)] pointer-coarse:active:bg-[color:var(--elevated)]
-        group-hover:text-[color:var(--fg-body)] cursor-pointer disabled:opacity-50 disabled:cursor-default transition-colors`}
+        group-hover:text-[color:var(--fg-body)] cursor-pointer aria-disabled:cursor-default transition-colors`}
       aria-label={
         (stepperOn ? basic.count : card.quantity) > 1
           ? addPanelCopy.row.removeCopyAria(displayName, card.quantity)

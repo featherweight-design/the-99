@@ -16,6 +16,7 @@ import { setShoppingLimitAction } from "../../lib/swaps/actions";
 import { useSwapTools } from "../../lib/swaps/context";
 import { DEFAULT_LIMIT_CENTS, formatLimit, parseLimitDollars } from "../../lib/swaps/limit";
 import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
+import { held, waiting } from "../ui/pending-mark";
 
 export function StandInLimit({
   shoppingCount,
@@ -57,6 +58,7 @@ export function StandInLimit({
   };
 
   const save = (cents: number | null) => {
+    if (pending) return;
     // The editor closes at once, outside the transition: state set inside an async action waits for the action to end.
     stopEditing();
     startTransition(async () => {
@@ -119,8 +121,8 @@ export function StandInLimit({
             </label>
             <button
               type="submit"
-              disabled={pending}
-              className="inline-flex items-center h-[40px] md:h-[28px] px-[12px] rounded-[8px] md:rounded-[7px] text-[13px] md:text-[12.5px] font-semibold bg-transparent cursor-pointer disabled:opacity-50 border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]"
+              {...waiting(pending)}
+              className="inline-flex items-center h-[40px] md:h-[28px] px-[12px] rounded-[8px] md:rounded-[7px] text-[13px] md:text-[12.5px] font-semibold bg-transparent cursor-pointer aria-disabled:cursor-default border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]"
             >
               {copy.limit.save}
             </button>
@@ -137,7 +139,7 @@ export function StandInLimit({
             {countInBox && tools.storedLimitCents !== null ? (
               <button
                 type="button"
-                disabled={pending}
+                {...held(pending)}
                 onClick={() => save(null)}
                 className={`${quiet} px-[4px] md:px-0 text-[color:var(--fg-faint)] decoration-[color:var(--border-strong)]`}
               >
@@ -168,7 +170,7 @@ export function StandInLimit({
             ) : (
               <button
                 type="button"
-                disabled={pending}
+                {...held(pending)}
                 onClick={() => save(null)}
                 className={`${quiet} px-[4px] md:px-0 text-[color:var(--fg-faint)] decoration-[color:var(--border-strong)]`}
               >

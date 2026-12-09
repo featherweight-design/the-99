@@ -29,6 +29,7 @@ import { useDeckMaybe, type MaybeSpent } from "./deck-maybe-handle";
 import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox } from "./deck-box";
 import { DECK_VIEW_KEY, isDeckView } from "./group-toggle";
 import { HoverPreviewProvider } from "./hover-preview";
+import { waiting } from "../ui/pending-mark";
 
 /** Whether the box is folded: one preference for every deck, as Tokens has it. Open until this browser says otherwise. */
 export const MAYBE_FOLD_KEY = "the99:deck-maybe-fold";
@@ -248,8 +249,8 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
           <button
             ref={ref}
             type="button"
-            onClick={press}
-            disabled={pending}
+            onClick={pending ? undefined : press}
+            {...waiting(pending)}
             aria-label={copy.undo.actionAria(spent.card.name)}
             className="flex h-[44px] cursor-pointer items-center border-0 border-b border-b-accent-shadow bg-transparent px-[12px] text-[12.5px] font-semibold text-accent-text disabled:cursor-default disabled:opacity-50 md:h-auto md:px-0"
           >

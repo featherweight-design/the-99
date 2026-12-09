@@ -26,12 +26,19 @@ describe("TokenShoppingRowView", () => {
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
 
-  it("draws the tag as a bare price when no card makes the token, and disables both presses while pending", () => {
+  it("draws the tag as a bare price when no card makes the token, and holds both presses while pending, never natively disabled", () => {
     const { rerender } = render(<ul><TokenShoppingRowView token={token({ makers: [] })} newestAsOf={null} pending={false} onHave={vi.fn()} onRemove={vi.fn()} /></ul>);
     expect(screen.queryByLabelText(tokensCopy.row.haveAria("Soldier"))).toBeNull();
     rerender(<ul><TokenShoppingRowView token={token()} newestAsOf={null} pending onHave={vi.fn()} onRemove={vi.fn()} /></ul>);
-    expect((screen.getByLabelText(tokensCopy.row.haveAria("Soldier")) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByLabelText(tokensCopy.shopping.removeAria("Soldier")) as HTMLButtonElement).disabled).toBe(true);
+    const have = screen.getByLabelText(tokensCopy.row.haveAria("Soldier")) as HTMLButtonElement;
+    const remove = screen.getByLabelText(tokensCopy.shopping.removeAria("Soldier")) as HTMLButtonElement;
+    expect(have).toHaveAttribute("aria-busy", "true");
+    expect(have).toHaveAttribute("aria-disabled", "true");
+    expect(remove).toHaveAttribute("aria-disabled", "true");
+    expect(have.disabled).toBe(false);
+    expect(remove.disabled).toBe(false);
+    fireEvent.click(have);
+    fireEvent.click(remove);
   });
 });
 

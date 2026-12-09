@@ -12,6 +12,7 @@ import type { DeckToken } from "../../lib/tokens/read";
 import { ROW_SHELL } from "../ui/row-shell";
 import { BuyTag } from "./buy-tag";
 import { DecklistGroupHeader } from "./decklist-group-header";
+import { held, waiting } from "../ui/pending-mark";
 
 /** The token's `P/T`, or null when either half is missing. */
 export function tokenPT(t: Pick<DeckToken, "power" | "toughness">): string | null {
@@ -61,11 +62,10 @@ export function TokenShoppingRowView({
         {token.makers.length > 0 ? (
           <button
             type="button"
-            disabled={pending}
-            aria-busy={pending}
+            {...waiting(pending)}
             aria-label={tokensCopy.row.haveAria(token.name)}
-            onClick={onHave}
-            className="flex min-h-[44px] flex-none items-center border-0 bg-transparent p-0 disabled:opacity-60 md:min-h-0"
+            onClick={pending ? undefined : onHave}
+            className="flex min-h-[44px] flex-none items-center border-0 bg-transparent p-0 md:min-h-0"
           >
             <BuyTag variant="row" price={token.price} newestAsOf={newestAsOf} reserveSlot />
           </button>
@@ -78,10 +78,10 @@ export function TokenShoppingRowView({
         )}
         <button
           type="button"
-          disabled={pending}
+          {...held(pending)}
           aria-label={tokensCopy.shopping.removeAria(token.name)}
-          onClick={onRemove}
-          className="flex h-[44px] w-[44px] flex-none items-center justify-center border-0 bg-transparent text-[14px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] disabled:opacity-60 md:h-[22px] md:w-[22px] transition-colors"
+          onClick={pending ? undefined : onRemove}
+          className="flex h-[44px] w-[44px] flex-none items-center justify-center border-0 bg-transparent text-[14px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] md:h-[22px] md:w-[22px] transition-colors"
         >
           ✕
         </button>

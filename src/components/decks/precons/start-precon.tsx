@@ -310,7 +310,7 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
               </label>
 
               <div className="flex flex-col gap-[4px]">
-                <OptInCheckbox checked={own} disabled={pending} onChange={(next) => { setOwn(next); setFailed(false); }}>
+                <OptInCheckbox checked={own} busy={pending} onChange={(next) => { if (pending) return; setOwn(next); setFailed(false); }}>
                   {copy.owned.label}
                 </OptInCheckbox>
                 {addedOn && <p className="m-0 pl-[28px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.owned.addedOn(preconAddedDate(addedOn))}</p>}
