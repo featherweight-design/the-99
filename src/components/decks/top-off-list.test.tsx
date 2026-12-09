@@ -425,7 +425,7 @@ describe("TopOffList", () => {
     expect(screen.getByText(topOffCopy.commit.inFlight("1"))).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: topOffCopy.commit.cancel }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
 
     await act(async () => {
       settle({ ok: true, added: 1, total: 97, passId: "p1", boughtDelta: 0 });

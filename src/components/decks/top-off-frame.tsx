@@ -480,11 +480,9 @@ export function TopOffFrame({
               "min-h-[44px] md:min-h-0 rounded-[8px] px-[18px] md:py-[10px]",
               "bg-transparent font-semibold text-[14px] md:text-[13px] cursor-pointer",
               "disabled:cursor-default aria-disabled:cursor-default",
-              inflight
-                ? "[border:1px_solid_var(--accent-shadow)] [color:var(--fg-faint)]"
-                : tickedCount === 0
-                  ? "[border:1px_solid_var(--border)] [color:var(--fg-locked)]"
-                  : "[border:1px_solid_var(--accent)] [color:var(--accent-text)]",
+              tickedCount === 0
+                ? "[border:1px_solid_var(--border)] [color:var(--fg-locked)]"
+                : "[border:1px_solid_var(--accent)] [color:var(--accent-text)]",
             ].join(" ")}
           >
             {primaryLabel}
