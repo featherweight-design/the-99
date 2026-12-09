@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { PersonText, type PersonParts } from "../../lib/person-name";
 import { held, waiting } from "./pending-mark";
-import { SteadyLabel } from "./steady-label";
 
 /**
  * The delete confirm pane: a heading naming the thing, the sentence saying what goes and what does
@@ -21,7 +20,6 @@ export function DeleteConfirm({
   body,
   cancelLabel,
   confirmLabel,
-  pendingLabel,
   pending,
   error,
   onCancel,
@@ -34,8 +32,6 @@ export function DeleteConfirm({
   body: string | PersonParts;
   cancelLabel: string;
   confirmLabel: string;
-  /** Drawn on the confirm while the action is in flight; the confirm label when omitted. */
-  pendingLabel?: string;
   pending: boolean;
   error: string | null;
   onCancel: () => void;
@@ -103,7 +99,7 @@ export function DeleteConfirm({
           onClick={() => (pending ? undefined : onConfirm())}
           className={`${size} flex flex-1 cursor-pointer items-center justify-center border-none bg-[color:var(--danger)] font-sans ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
         >
-          <SteadyLabel hold={[pendingLabel, confirmLabel]}>{pending && pendingLabel ? pendingLabel : confirmLabel}</SteadyLabel>
+          {confirmLabel}
         </button>
       </div>
       </div>

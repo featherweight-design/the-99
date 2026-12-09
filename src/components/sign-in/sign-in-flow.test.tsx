@@ -105,7 +105,7 @@ describe("SignInFlow: P1 and P2", () => {
     render(<SignInFlow />);
     const cont = () => screen.getByRole("button", { name: signInCopy.continue }) as HTMLButtonElement;
     expect(cont().disabled).toBe(true);
-    expect(cont().className).toContain("disabled:opacity-60");
+    expect(cont().className).toContain("disabled:opacity-50");
     type(joinCopy.emailLabel, "nope");
     expect(cont().disabled).toBe(true);
     press(signInCopy.continue);

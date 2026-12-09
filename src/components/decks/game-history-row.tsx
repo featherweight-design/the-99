@@ -154,7 +154,6 @@ export function GameHistoryRow({ deckId, game, isLast, onDeleted, opponents, rin
               body={gameLogCopy.history.confirmBody}
               cancelLabel={gameLogCopy.history.confirmNo}
               confirmLabel={gameLogCopy.history.confirmYes}
-              pendingLabel={gameLogCopy.history.deleting}
               pending={isPending}
               error={error}
               onCancel={keep}
