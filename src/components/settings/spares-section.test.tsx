@@ -82,12 +82,12 @@ describe("the threshold stepper", () => {
     render(<SparesSection spareMin={2} whoSees={NOBODY} kept={[]} />);
     await act(async () => fireEvent.click(button(C.more)));
     expect(value()).toContain("3");
-    expect(button(C.more).disabled).toBe(true);
-    expect(button(C.fewer).disabled).toBe(true);
+    expect(button(C.more).getAttribute("aria-disabled")).toBe("true");
+    expect(button(C.fewer).getAttribute("aria-disabled")).toBe("true");
     await act(async () => fireEvent.click(button(C.more)));
     expect(m.setMin.mock.calls).toEqual([[3]]);
     await act(async () => settle.ok({ ok: true }));
-    expect(button(C.more).disabled).toBe(false);
+    expect(button(C.more).getAttribute("aria-disabled")).toBeNull();
     expect(value()).toContain("3");
   });
 

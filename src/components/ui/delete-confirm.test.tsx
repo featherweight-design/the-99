@@ -38,15 +38,24 @@ describe("DeleteConfirm, the one delete pane", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("disables both buttons and names the wait while the action is in flight", () => {
-    mount({ pending: true });
-    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Fixture cancel" })).toBeDisabled();
+  it("holds both buttons without native disabled and names the wait while the action is in flight", () => {
+    const { onCancel, onConfirm } = mount({ pending: true });
+    const go = screen.getByRole("button", { name: "Deleting…" });
+    expect(go.getAttribute("aria-busy")).toBe("true");
+    expect(go.getAttribute("aria-disabled")).toBe("true");
+    expect((go as HTMLButtonElement).disabled).toBe(false);
+    const keep = screen.getByRole("button", { name: "Fixture cancel" });
+    expect(keep.getAttribute("aria-disabled")).toBe("true");
+    expect((keep as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(go);
+    fireEvent.click(keep);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it("keeps the confirm's own label in flight when no pending label is given", () => {
     mount({ pending: true, pendingLabel: undefined });
-    expect(screen.getByRole("button", { name: "Fixture confirm" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Fixture confirm" }).getAttribute("aria-busy")).toBe("true");
   });
 
   it("says a failure as an alert, inside the pane", () => {
