@@ -55,7 +55,8 @@ describe("LaunchPanel states", () => {
     type("sam@example.com");
     press();
     const btn = await screen.findByRole("button", { name: c.sending });
-    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn).toHaveAttribute("aria-busy", "true");
     expect(screen.getByPlaceholderText(c.emailPlaceholder)).toHaveValue("sam@example.com");
     finish({ ok: true });
     await screen.findByText(c.sentTitle);

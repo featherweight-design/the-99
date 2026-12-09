@@ -10,6 +10,7 @@ import { labelScanLabResult, searchScanLabCards } from "../../app/lab/scan/actio
 import type { ScanLabCardHit } from "../../lib/scan-lab/search";
 import { scanLabCopy as copy } from "../../lib/copy/scan-lab";
 import { ArtLayer } from "../ui/art-layer";
+import { held, waiting } from "../ui/pending-mark";
 import { SearchField } from "../ui/text-field";
 
 const SEARCH_DEBOUNCE_MS = 150;
@@ -20,6 +21,8 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
   const [searched, setSearched] = useState("");
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The row that was pressed: it waits (busy edge); the other rows are held while it saves.
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const ticket = useRef(0);
   // A save that lands after a newer tap closed this step reports nothing: the row is saved, and the
@@ -56,6 +59,8 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
   }, [trimmed]);
 
   const pick = async (hit: ScanLabCardHit) => {
+    if (saving) return;
+    setPickedId(hit.oracleId);
     setSaving(true);
     setSaveFailed(false);
     const ok = await labelScanLabResult(resultId, hit.oracleId).catch((e) => {
@@ -104,9 +109,9 @@ export function TrueCardStep({ resultId, onDone }: { resultId: string; onDone: (
             <li key={hit.oracleId}>
               <button
                 type="button"
-                disabled={saving}
+                {...(saving && pickedId === hit.oracleId ? waiting(true) : held(saving))}
                 onClick={() => void pick(hit)}
-                className="flex min-h-[56px] w-full items-center gap-[12px] rounded-[8px] border px-[10px] py-[6px] text-left"
+                className="flex min-h-[56px] w-full items-center gap-[12px] rounded-[8px] border px-[10px] py-[6px] text-left aria-disabled:cursor-default"
               >
                 <span aria-hidden className="relative h-[45px] w-[32px] shrink-0 overflow-hidden rounded-[4px] bg-[color:var(--surface-inset)]">
                   {hit.imageUri ? <ArtLayer src={hit.imageUri} /> : null}

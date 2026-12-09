@@ -22,6 +22,7 @@ import { ChooseRowView, reasonDrawable, type RowDoorProps, type Trial } from "./
 import { NarrowNote } from "./narrow-note";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ArrivalOrder } from "../ui/arrival-queue";
+import { waiting } from "../ui/pending-mark";
 
 const BEST_FITS = 3;
 
@@ -193,10 +194,9 @@ export function ChooseResultsView({
         <div className="flex flex-wrap items-center justify-center gap-[14px]">
           <button
             type="button"
-            onClick={showMore}
-            disabled={pending}
-            aria-busy={pending || undefined}
-            className="flex-[1_1_100%] md:flex-none inline-flex items-center justify-center h-[44px] md:h-[36px] px-[16px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[13.5px] text-[color:var(--fg-body)] whitespace-nowrap cursor-pointer disabled:cursor-default"
+            onClick={() => { if (!pending) showMore(); }}
+            {...waiting(pending)}
+            className="flex-[1_1_100%] md:flex-none inline-flex items-center justify-center h-[44px] md:h-[36px] px-[16px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[13.5px] text-[color:var(--fg-body)] whitespace-nowrap cursor-pointer aria-disabled:cursor-default"
           >
             {copy.results.more}
           </button>

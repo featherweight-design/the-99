@@ -23,6 +23,7 @@ import { FORM, NewcomerColumn } from "./newcomer-column";
 import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
 import { PendingReporter } from "../shell/pending-reporter";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { held, waiting as busyProps } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 
 export type JoinStart =
@@ -263,7 +264,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
               />
             </label>
             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
-            <button type="submit" disabled={busy || waiting} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
+            <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
           </form>
         }
       />
@@ -288,16 +289,16 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
             />
             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
             <button
-              type="submit" disabled={busy || digits.length < CODE_LENGTH} data-quiet={expired && digits.length === 0 ? "true" : undefined}
+              type="submit" disabled={!busy && digits.length < CODE_LENGTH} {...busyProps(busy)} data-quiet={expired && digits.length === 0 ? "true" : undefined}
               className={expired && digits.length === 0 ? PRESS_QUIET : press()}
             >
               <SteadyLabel hold={[copy.confirming, copy.confirm]}>{busy ? copy.confirming : copy.confirm}</SteadyLabel>
             </button>
             <div className={LINKS}>
-              <button type="button" className={link(waiting)} disabled={busy || waiting} onClick={() => sendCode()}>
+              <button type="button" className={link(waiting)} disabled={waiting} {...held(busy)} onClick={() => { if (!busy) sendCode(); }}>
                 {waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.resend}
               </button>
-              <button type="button" className={link(false)} disabled={busy} onClick={() => { setLine(null); setToast(null); setStep("email"); }}>{copy.otherEmail}</button>
+              <button type="button" className={link(false)} {...held(busy)} onClick={() => { if (busy) return; setLine(null); setToast(null); setStep("email"); }}>{copy.otherEmail}</button>
             </div>
           </form>
         }
@@ -311,7 +312,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
         body={sender ? copy.okBody(sender.displayName) : flyerCopy.okBody}
         balance={flyer}
         landing="go"
-        actions={<div className={FORM}><button type="button" disabled={busy || leaving} className={press()} onClick={toSignUp}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button></div>}
+        actions={<div className={FORM}><button type="button" {...busyProps(busy || leaving)} className={press()} onClick={() => { if (!busy && !leaving) toSignUp(); }}><SteadyLabel hold={[copy.continuing, copy.toSignUp]}>{busy || leaving ? copy.continuing : copy.toSignUp}</SteadyLabel></button></div>}
       />
     );
   } else if (step === "account" && person) {
@@ -352,7 +353,7 @@ export function JoinFlow({ token, ...props }: JoinFlowProps) {
                 />
               </label>
               {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
-              <button type="submit" disabled={busy} className={press(busy ? "busy" : "ready")}>{flyerCopy.listPress}</button>
+              <button type="submit" {...busyProps(busy)} className={press(busy ? "busy" : "ready")}>{flyerCopy.listPress}</button>
             </form>
             <p className={QUIET}>{copy.haveOne} {signIn}</p>
           </>

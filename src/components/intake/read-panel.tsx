@@ -29,6 +29,7 @@ import type { TheReadState } from "../../lib/intake/run-store";
 import { useHydrated } from "../ui/hydrated-art";
 import { bareStanding, closedBy, standingLine, type Standing } from "../../lib/intake/standing";
 import { CreditsText } from "../ui/credits-text";
+import { waiting } from "../ui/pending-mark";
 import { RESULTS_GAP } from "./choose-header";
 
 
@@ -302,11 +303,11 @@ export function ReadPanel({
         ) : retried ? (
           <button
             type="button"
-            onClick={retry}
-            disabled={retrying || paused}
-            aria-busy={retrying || undefined}
+            onClick={() => { if (!retrying) retry(); }}
+            disabled={paused}
+            {...waiting(retrying)}
             aria-label={pill ? `${copy.read.cost}. ${copy.read.retry}.` : undefined}
-            className={`${buttonBase} ${pill ? "" : "px-[14px]"} border-0 bg-[color:var(--accent)] text-[color:var(--bg)] cursor-pointer disabled:cursor-default`}
+            className={`${buttonBase} ${pill ? "" : "px-[14px]"} border-0 bg-[color:var(--accent)] text-[color:var(--bg)] cursor-pointer disabled:cursor-default aria-disabled:cursor-default`}
           >
             {pill && <span className={`${pillBase} font-semibold bg-[color:color-mix(in_oklab,var(--bg)_22%,transparent)]`}>{copy.read.cost}</span>}
             {copy.read.retry}

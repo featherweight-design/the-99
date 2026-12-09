@@ -326,8 +326,7 @@ describe("SsoCallback", () => {
     const { container } = render(<SsoCallback />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(signInCopy.title);
     const google = screen.getByRole("button", { name: signInCopy.signingIn }) as HTMLButtonElement;
-    expect(google.disabled).toBe(true);
-    expect(google.className).toContain("disabled:opacity-60");
+    expect(google).toHaveAttribute("aria-busy", "true");
     expect(container.querySelector("#clerk-captcha")).toBeNull();
   });
 
