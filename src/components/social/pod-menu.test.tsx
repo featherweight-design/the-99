@@ -386,7 +386,7 @@ describe("leave and delete", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.pointerDown(document.body);
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect((screen.getByRole("button", { name: folderCopy.del.cancel }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: folderCopy.del.cancel }).getAttribute("aria-disabled")).toBe("true");
     await act(async () => { fail(new Error("down")); });
     expect(names()).toEqual(["Thursday"]);
     expect(screen.getByRole("dialog")).toBeTruthy();

@@ -416,7 +416,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
         </label>
         {line ? <p role="alert" className={`${SIGN_ERR} -mt-[4px]`}>{line}</p> : null}
         <div className="mt-[4px] flex gap-[8px]">
-          <button type="button" {...heldMark(busy)} onClick={close} className={KEEP}>{a.keep}</button>
+          <button type="button" {...heldMark(busy)} onClick={() => (busy ? undefined : close())} className={KEEP}>{a.keep}</button>
           <button
             type="button"
             disabled={!ready}
