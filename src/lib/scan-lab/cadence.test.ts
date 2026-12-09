@@ -64,6 +64,8 @@ describe("parseCadence", () => {
   });
 
   it("refuses an empty run, too many frames, a bad id, a fourth guess and a stray field type", () => {
+    expect(parseCadence({ indexVersion: "all-20261015+d20261208", frames: [frame] })?.indexVersion).toBe("all-20261015+d20261208");
+    expect(parseCadence({ indexVersion: "all+d2026", frames: [frame] })).toBeNull();
     expect(parseCadence({ indexVersion: "v", frames: [] })).toBeNull();
     expect(parseCadence({ indexVersion: "v", frames: Array(MAX_CADENCE_FRAMES + 1).fill(frame) })).toBeNull();
     expect(parseCadence({ indexVersion: "v", frames: [{ ...frame, shown: "Grizzled Angler" }] })).toBeNull();
