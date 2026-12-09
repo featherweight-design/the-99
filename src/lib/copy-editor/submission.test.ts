@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { copyEditorCopy } from "@/lib/copy/copy-editor";
 import { EDIT_BRANCH_RE, editBranch, MAX_EDITS, MAX_TEXT, parseSubmission } from "./submission";
 
 const edit = (over: Record<string, unknown> = {}) => ({ key: "src/lib/copy/a.ts#x.y", from: "Zork plinth one", to: "Zork plinth two", ...over });
@@ -40,10 +41,10 @@ describe("parseSubmission", () => {
   });
 
   it("names the edit a refusal is about, so the tray can mark it", () => {
-    expect(parseSubmission({ edits: [edit({ to: "" })] })).toEqual({ error: "an edit cannot leave a line empty", key: edit().key });
-    expect(parseSubmission({ edits: [edit({ to: edit().from })] })).toEqual({ error: "an edit must change the text", key: edit().key });
-    expect(parseSubmission({ edits: [edit(), edit()] })).toEqual({ error: "a key appears twice", key: edit().key });
-    expect(parseSubmission({ edits: [] })).toEqual({ error: "nothing to submit" });
+    expect(parseSubmission({ edits: [edit({ to: "" })] })).toEqual({ error: copyEditorCopy.submission.emptyLine, key: edit().key });
+    expect(parseSubmission({ edits: [edit({ to: edit().from })] })).toEqual({ error: copyEditorCopy.submission.unchanged, key: edit().key });
+    expect(parseSubmission({ edits: [edit(), edit()] })).toEqual({ error: copyEditorCopy.submission.twice, key: edit().key });
+    expect(parseSubmission({ edits: [] })).toEqual({ error: copyEditorCopy.submission.empty });
   });
 
   it("refuses more than the cap of edits", () => {
