@@ -134,7 +134,7 @@ export function NoteField({
             // shift the page under the finger, and the keyboard would drop for a note about to be added.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { if (!pending) onSubmit(); }}
-            className={`${BUSY_HOST} h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
+            className={`${BUSY_HOST} h-[48px] min-w-[104px] cursor-pointer rounded-[8px] px-[16px] text-[14px] font-semibold disabled:cursor-default disabled:opacity-50 md:h-[40px] md:min-w-0 md:text-[13px] ${PRIMARY}`}
           >
             {/* Waits: the label stays; the busy edge is the whole pending look. */}
             {submitLabel}

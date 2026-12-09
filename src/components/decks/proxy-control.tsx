@@ -133,7 +133,7 @@ export function ProxyControl({
         aria-checked={known ? on : false}
         aria-disabled={!known}
         aria-busy={pending}
-        className={`mt-[8px] flex w-full items-center gap-[12px] md:gap-[11px] min-h-[44px] bg-transparent border-0 p-0 text-left ${known ? "cursor-pointer" : "cursor-default opacity-60"}`}
+        className={`mt-[8px] flex w-full items-center gap-[12px] md:gap-[11px] min-h-[44px] bg-transparent border-0 p-0 text-left ${known ? "cursor-pointer" : "cursor-default opacity-50"}`}
       >
         <span
           aria-hidden="true"

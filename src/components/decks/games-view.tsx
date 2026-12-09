@@ -209,7 +209,7 @@ export function GamesView({ data, viewSwitch, decks, hold, onData }: {
         id={viewPanelId("games")}
         aria-labelledby={viewTabId("games")}
         aria-busy={gf.pending || undefined}
-        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"} ${gf.pending ? "opacity-60" : ""}`}
+        className={`flex flex-col pb-[22px] ${pad} ${filtersOn ? "" : "md:border-t md:border-t-[color:var(--border)]"} ${gf.pending ? "opacity-50" : ""}`}
       >
         {filtersOn ? null : (
           <p data-games-count className="m-0 -mx-[16px] border-0 border-b border-solid border-b-[color:var(--border)] px-[16px] pt-[2px] pb-[14px] font-mono text-[12.5px] leading-[normal] text-fg-faint md:-mx-[22px] md:px-[22px] md:pt-[12px]">

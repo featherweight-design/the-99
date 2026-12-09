@@ -589,7 +589,7 @@ export function DeckCardOverflow({
           onClick={handleExport}
           disabled={busy}
           aria-busy={busy || undefined}
-          className={`${row} text-[color:var(--fg)] disabled:cursor-default disabled:opacity-60`}
+          className={`${row} text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50`}
           {...sheetRow}
         >
           <span className="truncate">{exportFailed ? refreshCopy.decks.menu.exportFailed : deckHeaderCopy.export}</span>

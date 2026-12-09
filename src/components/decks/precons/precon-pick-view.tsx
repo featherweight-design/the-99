@@ -308,7 +308,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
             type="button"
             disabled={pending}
             onClick={() => router.push(out)}
-            className="hidden h-[40px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] font-sans text-[13.5px] text-[color:var(--fg)] disabled:cursor-default disabled:opacity-40 md:block"
+            className="hidden h-[40px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[16px] font-sans text-[13.5px] text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50 md:block"
           >
             {landed.length > 0 ? copy.done : copy.cancel}
           </button>
@@ -317,7 +317,7 @@ export function PreconPickView({ rows, entry, initial, hasCollection = false, ad
             type="button"
             aria-disabled={held}
             onClick={submit}
-            className={`h-[48px] w-full cursor-pointer rounded-[10px] border-0 bg-[color:var(--fg)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:w-auto md:rounded-[8px] md:text-[13.5px] ${held ? "opacity-40" : ""}`}
+            className={`h-[48px] w-full cursor-pointer rounded-[10px] border-0 bg-[color:var(--fg)] px-[18px] font-sans text-[14px] font-semibold text-[color:var(--bg)] md:h-[40px] md:w-auto md:rounded-[8px] md:text-[13.5px] ${held ? "opacity-50" : ""}`}
           >
             <SteadyLabel hold={[copy.adding, copy.addHeld, label]}>{label}</SteadyLabel>
           </button>

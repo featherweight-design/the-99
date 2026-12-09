@@ -476,7 +476,7 @@ export function CreatePreFilled({
                 type="submit"
                 disabled={deckName.trim().length === 0 || waiting}
                 {...waitingMark(isPending)}
-                className="w-full md:w-auto text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-[26px]"
+                className="w-full md:w-auto text-[15px] transition-opacity py-[13px] px-[26px]"
               >
                 <SteadyLabel hold={[createPreFilledCopy.creating, guidedBuildCopy.press[build]]}><ArrowLabel>{isPending ? createPreFilledCopy.creating : guidedBuildCopy.press[build]}</ArrowLabel></SteadyLabel>
               </PrimaryButton>

@@ -449,7 +449,7 @@ function Body({
                 type="button"
                 aria-disabled={here || undefined}
                 onClick={() => { if (!here) go({ step: "decks", friend: f }); }}
-                className={`${ROW} ${here ? "cursor-default opacity-[.45]" : ""}`}
+                className={`${ROW} ${here ? "cursor-default opacity-50" : ""}`}
               >
                 <Face name={f.displayName} commander={{ artCropUri: f.commanderArt }} size={40} />
                 <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-[color:var(--fg)]"><PersonName n={f.displayName} /></span>

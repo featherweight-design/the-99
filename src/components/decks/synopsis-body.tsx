@@ -97,7 +97,7 @@ export function SynopsisModal({
                 aria-disabled={action.disabled || busy || undefined}
                 aria-busy={busy || undefined}
                 aria-describedby={action.note ? noteId : undefined}
-                className={`inline-flex min-h-[44px] flex-none items-center justify-center whitespace-nowrap rounded-[8px] bg-[var(--fg)] px-[16px] text-[13px] font-semibold text-[var(--bg)] md:min-h-[34px] ${action.disabled || busy ? "cursor-default opacity-60" : "cursor-pointer"}`}
+                className={`inline-flex min-h-[44px] flex-none items-center justify-center whitespace-nowrap rounded-[8px] bg-[var(--fg)] px-[16px] text-[13px] font-semibold text-[var(--bg)] md:min-h-[34px] ${busy ? "cursor-default" : action.disabled ? "cursor-default opacity-50" : "cursor-pointer"}`}
               >
                 {action.label}
               </button>

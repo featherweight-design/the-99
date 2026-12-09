@@ -829,7 +829,7 @@ export function CreatePicker(props: CreatePickerProps) {
             onClick={handleCreate}
             disabled={!canCreate}
             {...waiting(isPending)}
-            className="w-full text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-0 min-h-[44px]"
+            className="w-full text-[15px] transition-opacity py-[13px] px-0 min-h-[44px]"
           >
             <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</ArrowLabel></SteadyLabel>
           </PrimaryButton>

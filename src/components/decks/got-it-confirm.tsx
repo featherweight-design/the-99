@@ -461,7 +461,7 @@ export function GotItConfirmForm<F>({
             type="button"
             // Waits: Cancel stays live. Closed before the answer, a refusal is the line under the row (error placement W3).
             onClick={onClose}
-            className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[14px] text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-locked)] disabled:opacity-60 md:h-[40px] md:flex-none md:rounded-[8px] md:px-[18px]"
+            className="inline-flex h-[46px] flex-1 cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[14px] text-[color:var(--fg)] disabled:cursor-default disabled:text-[color:var(--fg-locked)] disabled:opacity-50 md:h-[40px] md:flex-none md:rounded-[8px] md:px-[18px]"
           >
             {c.cancel}
           </button>
