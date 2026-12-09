@@ -17,6 +17,7 @@ import { settingsCopy } from "../../lib/copy/settings";
 import { PersonName, PersonText, personAttrs, personText } from "../../lib/person-name";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import type { WhoSees, WhoSeesFriend } from "../../lib/social/spares";
+import { held } from "../ui/pending-mark";
 import { Face } from "../social/face";
 import { SPARE_MIN_HIGH, SPARE_MIN_LOW } from "../../lib/social/spare-rules";
 import type { SpareSearchHit } from "../../lib/social/spare-settings";
@@ -153,7 +154,7 @@ function Stepper({ value, saving, onStep }: { value: number; saving: boolean; on
       aria-label={c.stepperLabel}
       className="inline-flex h-[44px] items-center overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] md:h-[36px]"
     >
-      <button type="button" aria-label={c.fewer} disabled={saving || value <= SPARE_MIN_LOW} onClick={() => onStep(value - 1)} className={button}>
+      <button type="button" aria-label={c.fewer} disabled={value <= SPARE_MIN_LOW} {...held(saving)} onClick={() => onStep(value - 1)} className={button}>
         −
       </button>
       <output
@@ -162,7 +163,7 @@ function Stepper({ value, saving, onStep }: { value: number; saving: boolean; on
       >
         {value}
       </output>
-      <button type="button" aria-label={c.more} disabled={saving || value >= SPARE_MIN_HIGH} onClick={() => onStep(value + 1)} className={button}>
+      <button type="button" aria-label={c.more} disabled={value >= SPARE_MIN_HIGH} {...held(saving)} onClick={() => onStep(value + 1)} className={button}>
         +
       </button>
     </span>

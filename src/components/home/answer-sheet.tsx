@@ -22,6 +22,7 @@ import type { YourRequest } from "../../lib/social/your-requests";
 import { ModalChrome } from "../decks/receipt-modal";
 import { personAttrs } from "../../lib/person-name";
 import { PendingReporter } from "../shell/pending-reporter";
+import { waiting } from "../ui/pending-mark";
 import { useSpareToast } from "../social/spare-answer";
 import { OfferAnswerSheet } from "./offer-answer-sheet";
 import { RequestPicture, RequestText, requestText } from "../social/your-requests";
@@ -175,10 +176,9 @@ function AnswerSheet({ request, now, onClose, onCleared }: { request: YourReques
             data-testid="answer-sheet-clear"
             {...personAttrs(
               { "aria-label": m.clearAria(request.holder.displayName, request.card.name) },
-              "col-start-2 -ml-[2px] flex min-h-[44px] cursor-pointer items-center justify-self-start border-0 bg-transparent px-[2px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] disabled:cursor-default md:mt-[4px] md:min-h-[32px]",
+              "col-start-2 -ml-[2px] flex min-h-[44px] cursor-pointer items-center justify-self-start border-0 bg-transparent px-[2px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] aria-disabled:cursor-default md:mt-[4px] md:min-h-[32px]",
             )}
-            aria-busy={busy || undefined}
-            disabled={busy}
+            {...waiting(busy)}
             onClick={() => void clear()}
           >
             {m.sheet.clear}

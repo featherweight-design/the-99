@@ -99,6 +99,21 @@ describe("the answer sheet over Home", () => {
     expect(document.activeElement?.getAttribute("data-feed-dismiss")).not.toBeNull();
   });
 
+  it("Clear waits while the close is out: aria-busy, aria-disabled, never native disabled, and a second press sends nothing", async () => {
+    let reply!: (v: unknown) => void;
+    m.close.mockReturnValue(new Promise((r) => { reply = r; }));
+    render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { fireEvent.click(screen.getByTestId("answer-sheet-clear")); });
+    const clear = screen.getByTestId("answer-sheet-clear") as HTMLButtonElement;
+    expect(clear.getAttribute("aria-busy")).toBe("true");
+    expect(clear.getAttribute("aria-disabled")).toBe("true");
+    expect(clear.disabled).toBe(false);
+    await act(async () => { fireEvent.click(clear); });
+    expect(m.close).toHaveBeenCalledTimes(1);
+    await act(async () => { reply({ ok: true, closed: "cleared" }); });
+  });
+
   it("a Clear that lands after the sheet closed still takes the item off, but leaves focus where the reader put it", async () => {
     let reply!: (v: unknown) => void;
     m.close.mockReturnValue(new Promise((r) => { reply = r; }));

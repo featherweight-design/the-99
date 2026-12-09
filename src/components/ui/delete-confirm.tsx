@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { PersonText, type PersonParts } from "../../lib/person-name";
+import { held, waiting } from "./pending-mark";
 import { SteadyLabel } from "./steady-label";
 
 /**
@@ -88,8 +89,8 @@ export function DeleteConfirm({
         <button
           ref={cancel}
           type="button"
-          disabled={pending}
-          onClick={onCancel}
+          {...held(pending)}
+          onClick={() => (pending ? undefined : onCancel())}
           className={`${size} flex flex-1 cursor-pointer items-center justify-center border border-solid border-[color:var(--border-strong)] bg-transparent font-sans ${sheet ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}
         >
           {cancelLabel}
@@ -98,8 +99,8 @@ export function DeleteConfirm({
             the sentence above. */}
         <button
           type="button"
-          disabled={pending}
-          onClick={onConfirm}
+          {...waiting(pending)}
+          onClick={() => (pending ? undefined : onConfirm())}
           className={`${size} flex flex-1 cursor-pointer items-center justify-center border-none bg-[color:var(--danger)] font-sans ${sheet ? "text-[#fff]" : "font-semibold text-[color:var(--bg)]"}`}
         >
           <SteadyLabel hold={[pendingLabel, confirmLabel]}>{pending && pendingLabel ? pendingLabel : confirmLabel}</SteadyLabel>

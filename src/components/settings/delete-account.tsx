@@ -29,6 +29,7 @@ import { creditsPageCopy } from "../../lib/copy/credits-page";
 import { joinCopy, signInCopy } from "../../lib/copy/join";
 import { warnsBeforeDelete, type HeldPaid } from "../../lib/payments/held-rule";
 import { clearRecent } from "../../lib/card-search/recent";
+import { held as heldMark, waiting as waitingMark } from "../ui/pending-mark";
 import { clearSavedFields } from "../ui/saved-fields";
 import { forgetThisDevice } from "../../lib/push/forget-device";
 import { clearSignOutPressed, noteSignOutPressed } from "../../lib/analytics/sign-out-evidence";
@@ -291,7 +292,8 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
                   type="password"
                   autoComplete="current-password"
                   value={password}
-                  disabled={checking}
+                  readOnly={checking}
+                  aria-disabled={checking || undefined}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     setD2Line(null);
@@ -318,16 +320,16 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
           )}
           <button
             type="submit"
-            disabled={checking || !canConfirm}
-            aria-busy={checking || undefined}
-            className={`${CONFIRM} ${checking ? "opacity-60" : !canConfirm ? "opacity-[.45]" : ""}`}
+            disabled={!canConfirm}
+            {...waitingMark(checking)}
+            className={`${CONFIRM} ${!canConfirm ? "opacity-[.45]" : ""}`}
           >
             <SteadyLabel hold={[a.deleting, a.confirm]}>{checking ? a.deleting : a.confirm}</SteadyLabel>
           </button>
           <div className={LINKS}>
             {kind === "password" ? (
               codeTo ? (
-                <button type="button" className={link(false)} disabled={checking} onClick={() => void codeInstead()}>{signInCopy.codeInstead}</button>
+                <button type="button" className={link(false)} {...heldMark(checking)} onClick={() => (checking ? undefined : void codeInstead())}>{signInCopy.codeInstead}</button>
               ) : null
             ) : (
               <button type="button" className={link(waiting)} disabled={waiting} onClick={() => codeTo && void sendCode(codeTo.id)}>
@@ -393,7 +395,8 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
           <span className="mb-[6px]">{a.typeLabel}</span>
           <input
             value={typed}
-            disabled={busy}
+            readOnly={busy}
+            aria-disabled={busy || undefined}
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
@@ -413,13 +416,13 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
         </label>
         {line ? <p role="alert" className={`${SIGN_ERR} -mt-[4px]`}>{line}</p> : null}
         <div className="mt-[4px] flex gap-[8px]">
-          <button type="button" disabled={busy} onClick={close} className={KEEP}>{a.keep}</button>
+          <button type="button" {...heldMark(busy)} onClick={() => (busy ? undefined : close())} className={KEEP}>{a.keep}</button>
           <button
             type="button"
-            disabled={!ready || busy}
-            aria-busy={busy || undefined}
+            disabled={!ready}
+            {...waitingMark(busy)}
             onClick={() => void deleteNow()}
-            className={`${GO} ${!ready ? "opacity-[.45]" : busy ? "opacity-60" : ""}`}
+            className={`${GO} ${!ready ? "opacity-[.45]" : ""}`}
           >
             <SteadyLabel hold={[a.deleting, a.go]}>{busy ? a.deleting : a.go}</SteadyLabel>
           </button>

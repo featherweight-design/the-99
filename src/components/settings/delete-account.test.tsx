@@ -136,6 +136,28 @@ describe("D1", () => {
   });
 });
 
+describe("the delete while it is out", () => {
+  it("Delete waits (aria-busy, aria-disabled, no native disabled), the word is read-only and Keep is held", async () => {
+    let reply!: (v: unknown) => void;
+    m.action.mockReturnValue(new Promise((r) => { reply = r; }));
+    render(<DeleteAccount facts={NONE} onClose={() => {}} />);
+    typeAndDelete();
+    await waitFor(() => expect(m.action).toHaveBeenCalled());
+    const del = screen.getByRole("button", { name: a.deleting }) as HTMLButtonElement;
+    expect(del.getAttribute("aria-busy")).toBe("true");
+    expect(del.getAttribute("aria-disabled")).toBe("true");
+    expect(del.disabled).toBe(false);
+    expect((word() as HTMLInputElement).readOnly).toBe(true);
+    expect(word().getAttribute("aria-disabled")).toBe("true");
+    const keep = screen.getByRole("button", { name: a.keep }) as HTMLButtonElement;
+    expect(keep.getAttribute("aria-disabled")).toBe("true");
+    expect(keep.disabled).toBe(false);
+    fireEvent.click(del);
+    expect(m.action).toHaveBeenCalledTimes(1);
+    await act(async () => { reply({ ok: false, reason: "failed" }); });
+  });
+});
+
 describe("the delete inside Clerk's window", () => {
   it("does Sign out's on-device steps first, deletes, and lands on /?deleted=1 through Clerk's sign-out", async () => {
     render(<DeleteAccount facts={NONE} onClose={() => {}} />);
