@@ -27,6 +27,10 @@ still a real bug.
   `probe-colour-box.mjs` are of that kind). Tell them apart by whether the script names a
   `user_id`, and **do not assume fixture safety in either direction.** A writing probe that never
   cleans up is a real finding; so is one that writes at all when it did not need to.
+- **`pnpm probe:routes` is the read-only way to look at signed-in screens**
+  (`docs/agents/signed-in-probe.md`): it signs in as the headless viewer, photographs the routes
+  at phone and desktop width and writes nothing. A signed-in UI PR cites its sheet; a missing
+  sheet is a finding, and a sheet that never covered the routes the diff touches is not evidence.
 
 ## Where review has paid off here
 
