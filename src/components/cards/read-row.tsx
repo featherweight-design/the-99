@@ -95,8 +95,8 @@ export function ReadRow({
   ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
   const actionBase =
     "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
-  const swapOff = busy || added || !cut || settled || changed !== null;
-  const addOff = busy || swapped || settled || changed !== null;
+  const swapOff = added || !cut || settled || changed !== null;
+  const addOff = swapped || settled || changed !== null;
   const detail = useCardDetailIfAny();
   // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
   const sourceNote = changed === "overview" ? null
