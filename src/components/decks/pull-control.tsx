@@ -764,7 +764,7 @@ function SourcePickerBody({
               }
               className={`flex items-center justify-between gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left font-sans text-[12.5px] ${
                 disabled
-                  ? "cursor-default border border-dashed border-[color:var(--border-strong)] opacity-60"
+                  ? "cursor-default border border-solid border-[color:var(--border-strong)] opacity-50"
                   : checked
                     ? "cursor-pointer border border-solid border-[color:var(--accent)] bg-[color:var(--elevated)]"
                     : "cursor-pointer border border-solid border-[color:var(--border-strong)] hover:bg-[color:var(--surface-raised)] transition-colors"

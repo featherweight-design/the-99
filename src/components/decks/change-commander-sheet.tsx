@@ -869,8 +869,8 @@ function Confirm({
       </div>
       <div className="mt-auto flex flex-col gap-[8px] md:mt-0 md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
-          // The whole button dims while it writes, and is never disabled (STATES 17).
-          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]" + (writing ? " opacity-60" : "")}
+          // Waiting while it writes: full ink and the busy edge, never disabled and never dimmed (K1, K2).
+          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
           onClick={make}
           aria-busy={writing}
         >

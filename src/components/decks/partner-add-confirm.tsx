@@ -216,7 +216,7 @@ export function PartnerAddConfirm({
       <p className="font-mono text-[10.5px] leading-[1.6] text-pretty" style={{ color: "var(--fg-faint)" }}>{note}</p>
       <div className="mt-auto flex flex-col gap-[8px] md:mt-0 md:flex-row md:items-center md:gap-[10px] md:pt-[4px]">
         <PrimaryButton
-          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]" + (writing ? " opacity-60" : "")}
+          className={"min-h-[44px] rounded-[8px] px-[20px] text-[14px]"}
           onClick={make}
           aria-busy={writing}
         >
