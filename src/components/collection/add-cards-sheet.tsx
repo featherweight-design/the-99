@@ -252,6 +252,9 @@ function AddMode({
   // A scanned card still loading its printings lands on the list later: a search pick in the meantime would build
   // from a list without it, and drop it.
   const searchDisabled = blocked || saving || scanPending > 0 || swapping;
+  // Something is loading or saving: the search and the scan press are held at full ink (aria-disabled, never native
+  // disabled, so focus stays). Only a printing still to choose is unavailable and keeps native disabled.
+  const waits = saving || loadingCard !== null || scanPending > 0 || swapping;
   const trimmed = query.trim();
 
   // The debounced search. A ticket drops an answer that a newer keystroke has outdated.
@@ -569,12 +572,12 @@ function AddMode({
     } else if (e.key === "Enter") {
       e.preventDefault();
       // Typing past the rows on screen and pressing Enter must not add the previous query's top row.
-      if (searched !== trimmed) return;
+      if (searched !== trimmed || searchDisabled) return;
       const row = results[active];
       if (row) void pick(row);
     } else {
       // The first Escape clears the query; the sheet's own handler never sees it.
-      escapeDismisses(e, query !== "", () => setQuery(""));
+      escapeDismisses(e, query !== "" && !waits, () => setQuery(""));
     }
   }
 
@@ -672,7 +675,7 @@ function AddMode({
           <CardScanner layout={phone ? "phone" : "desk"} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
         )}
         {phase !== "saved" && !(scanning && !phone) && (
-          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: blocked ? 0.4 : undefined }}>
+          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: choosing !== null && !waits ? 0.4 : undefined }}>
             <SearchField
               ref={searchRef}
               role="combobox"
@@ -684,12 +687,12 @@ function AddMode({
               placeholder={copy.searchPlaceholder}
               autoComplete="off"
               spellCheck={false}
-              disabled={searchDisabled && !saving}
-              readOnly={saving}
-              {...held(saving)}
+              disabled={choosing !== null && !waits}
+              readOnly={waits}
+              {...held(waits)}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onClear={() => setQuery("")}
+              onClear={waits ? undefined : () => setQuery("")}
               onKeyDown={onSearchKey}
               containerClassName="h-[48px] min-w-0 flex-1 py-0 md:h-[46px]"
               className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
@@ -697,10 +700,10 @@ function AddMode({
             {scan && (
               <button
                 type="button"
-                disabled={blocked || scanPending > 0 || swapping}
-                {...held(saving)}
+                disabled={choosing !== null && !waits}
+                {...held(waits)}
                 onClick={() => {
-                  if (saving) return;
+                  if (waits || choosing !== null) return;
                   captureEngagement("card_scan_started", {});
                   setScanning(true);
                 }}

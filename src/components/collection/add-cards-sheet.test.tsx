@@ -132,6 +132,26 @@ describe("AddCardsSheet (add)", () => {
     expect(screen.getByText(copy.summary(1, 1))).toBeInTheDocument();
   });
 
+  it("holds the search at full ink while a picked card's printings load (readOnly, aria-disabled, never native disabled)", async () => {
+    mount();
+    await find("sol ring", [card()]);
+    let finish: (v: PrintingChoice[]) => void = () => {};
+    choices.mockReturnValueOnce(new Promise<PrintingChoice[]>((r) => (finish = r)));
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await waitFor(() => expect(choices).toHaveBeenCalled());
+    expect(field()).toHaveAttribute("aria-disabled", "true");
+    expect(field()).toHaveAttribute("readonly");
+    expect(field()).not.toBeDisabled();
+    expect(field().closest("div[style]")?.getAttribute("style") ?? "").not.toContain("opacity");
+    const calls = choices.mock.calls.length;
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(choices.mock.calls.length).toBe(calls);
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect((field() as HTMLInputElement).value).toBe("sol ring");
+    finish(THREE);
+    await screen.findAllByRole("radio");
+  });
+
   it("defaults a foil-only printing to foil, and skips the step for a single printing", async () => {
     mount();
     await find("sol ring", [card()]);
