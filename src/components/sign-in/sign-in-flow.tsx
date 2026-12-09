@@ -78,6 +78,8 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   // N1: the password was right but Clerk will not take it, so the press resets it instead.
   const [cantUse, setCantUse] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Which emailed-code link was pressed while Clerk answers: that link waits, the press above it stays idle.
+  const [sending, setSending] = useState<"code" | "reset" | null>(null);
   const [google, setGoogle] = useState(googleReturning);
   // Set once Clerk made the session: the page is leaving for `destination`.
   const [leaving, setLeaving] = useState(false);
@@ -123,6 +125,8 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   useTicking(waiting, () => setNow(Date.now()));
 
   const locked = busy || leaving || google;
+  // The press itself is waiting; a link's send is not it.
+  const working = (busy && !sending) || leaving;
   const to = (next: Screen) => {
     setLine(null);
     setScreen(next);
@@ -146,6 +150,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
       setLine(joinCopy.failed);
     } finally {
       setBusy(false);
+      setSending(null);
     }
   }
 
@@ -409,7 +414,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
             onChange={(e) => { setEmail(e.target.value); setLine(null); }}
           />
           {errLine}
-          <button type="submit" disabled={!locked && !isEmailShape(email)} {...busyProps(busy || leaving)} {...heldProps(google)} className={press()}>{copy.continue}</button>
+          <button type="submit" disabled={!locked && !isEmailShape(email)} {...busyProps(working)} {...heldProps(google)} className={press()}>{copy.continue}</button>
         </form>
       </>
     );
@@ -424,13 +429,13 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
           onChange={(e) => { setPassword(e.target.value); setLine(cantUse ? copy.cantUse : null); }}
         />
         {errLine}
-        <button type="submit" disabled={!locked && !cantUse && password.length === 0} {...busyProps(busy || leaving)} {...heldProps(google)} className={press(busy ? "busy" : "ready")}>
-          <SteadyLabel hold={[copy.resetPassword, copy.signingIn, copy.signIn]}>{cantUse ? copy.resetPassword : busy || leaving ? copy.signingIn : copy.signIn}</SteadyLabel>
+        <button type="submit" disabled={!locked && !cantUse && password.length === 0} {...busyProps(working)} {...heldProps(google)} className={press(working ? "busy" : "ready")}>
+          <SteadyLabel hold={[copy.resetPassword, copy.signingIn, copy.signIn]}>{cantUse ? copy.resetPassword : working ? copy.signingIn : copy.signIn}</SteadyLabel>
         </button>
         <div className={LINKS}>
           {/* N1 offers the emailed code alone: its press is already the reset. */}
-          {!cantUse && <button type="button" className={link(false)} {...heldProps(locked)} onClick={() => { if (!locked) reset(); }}>{copy.forgot}</button>}
-          <button type="button" className={link(false)} {...heldProps(locked)} onClick={() => { if (!locked) emailCode(); }}>{copy.codeInstead}</button>
+          {!cantUse && <button type="button" className={link(false)} {...(sending === "reset" ? busyProps(true) : heldProps(locked))} onClick={() => { if (!locked) { setSending("reset"); reset(); } }}><SteadyLabel hold={[copy.sendingCode, copy.forgot]}>{sending === "reset" ? copy.sendingCode : copy.forgot}</SteadyLabel></button>}
+          <button type="button" className={link(false)} {...(sending === "code" ? busyProps(true) : heldProps(locked))} onClick={() => { if (!locked) { setSending("code"); emailCode(); } }}><SteadyLabel hold={[copy.sendingCode, copy.codeInstead]}>{sending === "code" ? copy.sendingCode : copy.codeInstead}</SteadyLabel></button>
         </div>
       </form>
     );
@@ -447,8 +452,8 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH)); setLine(null); }}
           />
           {errLine}
-          <button type="submit" disabled={!locked && digits.length < CODE_LENGTH} {...busyProps(busy || leaving)} {...heldProps(google)} className={press()}>
-            <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{busy || leaving ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
+          <button type="submit" disabled={!locked && digits.length < CODE_LENGTH} {...busyProps(working)} {...heldProps(google)} className={press()}>
+            <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{working ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
           </button>
           <div className={LINKS}>
             <button type="button" className={link(waiting)} disabled={waiting} {...heldProps(locked)} onClick={() => { if (!locked) resend(); }}>
@@ -476,7 +481,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
         {/* Live strength (R1c): any line takes the slot under its meter. Only Clerk's verdict empties the meter; the failed
             line is no verdict on strength (READINESS clarification 3). */}
         <StrengthPanel reading={strength.reading} line={line} live={strength.live} checking={strength.checking} failed={failedGuide(line)} />
-        <button type="submit" {...busyProps(busy || leaving)} {...heldProps(google)} className={press(busy ? "busy" : "ready")}><SteadyLabel hold={[copy.saving, copy.save]}>{busy || leaving ? copy.saving : copy.save}</SteadyLabel></button>
+        <button type="submit" {...busyProps(working)} {...heldProps(google)} className={press(working ? "busy" : "ready")}><SteadyLabel hold={[copy.saving, copy.save]}>{working ? copy.saving : copy.save}</SteadyLabel></button>
       </form>
     );
   }

@@ -70,6 +70,7 @@ A sheet is the screen at rest, and a press answers before the shot. To photograp
 
 1. **Find the request.** A button that calls a server action POSTs to the page's own path: hold `**/<the page's path>` (the stand-ins read in `sheet-loader-fill.json` is `**/decks/*`). A button that fetches an API holds that route (`**/api/friend-spares**`); a `router.push` or `replace` holds the destination (`**/commanders/discover?*`).
 2. **Hold after `goto`, before the press.** `hold` applies from its step on, so the page itself loads at full speed. Add `{ "throttle": "slow" }` only for a loader the hold alone races past.
+   On a sign-in page, wait 1800 ms after `goto` before filling (`"settle": 1800`), so hydration does not reset the fill.
 3. **Wait on the marker the PR draws.** A control that uses `waiting()` (`src/components/ui/pending-mark.tsx`) carries `aria-busy="true"` and, for the busy edge, `[data-busy-edge]`; a control held by a sibling's press carries `aria-disabled` only. A press that swaps in an optimistic row (friend Accept) is photographed on that row. Take the marker from the PR's own change, never from the rest shot.
 4. **Keep the hold longer than the run.** Photographing takes a few seconds per width; 8000 to 10000 ms is the working range. The held request is let through afterwards and the real answer lands, so a press that writes **writes**.
 

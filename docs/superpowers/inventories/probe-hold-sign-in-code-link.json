@@ -1,0 +1,76 @@
+{
+ "feature": "Sign-in: Email me a code instead waits on its own link (Sign in stays idle)",
+ "out": "contact-sheets/sign-in-code-link",
+ "signedOut": true,
+ "widths": [
+  {
+   "label": "phone",
+   "width": 390,
+   "height": 844
+  },
+  {
+   "label": "desktop",
+   "width": 1300,
+   "height": 900
+  }
+ ],
+ "rows": [
+  {
+   "id": "code-link-rest",
+   "label": "Password step at rest",
+   "view": "src/components/sign-in/sign-in-flow.tsx",
+   "steps": [
+    {
+     "goto": "/sign-in",
+     "wait": "input[type=email]",
+     "settle": 1800
+    },
+    {
+     "fill": "input[type=email]",
+     "text": "nobody-proof+clerk_test@the99.app"
+    },
+    {
+     "clickRole": "button",
+     "name": "^Continue$"
+    },
+    {
+     "wait": "input[type=password]",
+     "settle": 800
+    }
+   ]
+  },
+  {
+   "id": "code-link-held",
+   "label": "Email me a code pressed, Clerk held 9 s: link waits, Sign in idle",
+   "view": "src/components/sign-in/sign-in-flow.tsx",
+   "steps": [
+    {
+     "goto": "/sign-in",
+     "wait": "input[type=email]",
+     "settle": 1800
+    },
+    {
+     "fill": "input[type=email]",
+     "text": "nobody-proof+clerk_test@the99.app"
+    },
+    {
+     "clickRole": "button",
+     "name": "^Continue$"
+    },
+    {
+     "wait": "input[type=password]",
+     "settle": 800
+    },
+    {
+     "hold": "**/v1/client/**",
+     "ms": 9000
+    },
+    {
+     "clickRole": "button",
+     "name": "Email me a code instead",
+     "settle": 700
+    }
+   ]
+  }
+ ]
+}
