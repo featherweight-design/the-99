@@ -274,7 +274,7 @@ function Body({
           type="button"
           disabled={bad || !dirty}
           onClick={save}
-          className="rounded-full bg-[color:var(--accent)] px-4 py-[6px] text-[13px] font-medium text-[color:var(--bg)] disabled:opacity-40"
+          className="rounded-full bg-[color:var(--accent)] px-4 py-[6px] text-[13px] font-medium text-[color:var(--bg)] disabled:opacity-50"
         >
           {reopened ? t.update : t.add}
         </button>

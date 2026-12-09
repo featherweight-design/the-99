@@ -88,7 +88,7 @@ describe("AddCardsSheet (add)", () => {
     const save = screen.getByRole("button", { name: copy.save(0) });
     expect(save).toHaveAttribute("aria-disabled", "true");
     expect(save).not.toHaveAttribute("disabled");
-    expect(save.className).toContain("opacity-40");
+    expect(save.className).toContain("opacity-50");
     save.focus();
     expect(save).toHaveFocus();
     // A click while held saves nothing. (The press handler's own check and save()'s are the same condition, so this
@@ -367,7 +367,7 @@ describe("AddCardsSheet (add)", () => {
     // Waiting, not unavailable: Save keeps its label and full ink, the close press is held.
     const waitingSave = screen.getByRole("button", { name: copy.save(1) });
     expect(waitingSave).toHaveAttribute("aria-busy", "true");
-    expect(waitingSave.className).not.toContain("opacity-40");
+    expect(waitingSave.className).not.toContain("opacity-50");
     expect(screen.getByRole("button", { name: copy.closeAria })).toHaveAttribute("aria-disabled", "true");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).toBeNull();

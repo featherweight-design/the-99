@@ -62,7 +62,7 @@ type Warning = { decks: ShortDeck[]; fresh: ReadonlySet<string>; changed: boolea
 
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 const GHOST =
-  "cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)] disabled:cursor-default disabled:opacity-40";
+  "cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50";
 
 export function EditCopiesSheet({
   card,
@@ -507,7 +507,7 @@ export function EditCopiesSheet({
               disabled={!canSave && !saving}
               {...waiting(saving)}
               onClick={() => void save()}
-              className={`${BUSY_HOST} ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-40 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
+              className={`${BUSY_HOST} ml-auto h-[46px] shrink-0 cursor-pointer whitespace-nowrap rounded-[10px] px-[22px] text-[15px] font-semibold disabled:cursor-default disabled:opacity-50 md:h-[40px] md:rounded-[8px] md:px-[20px] md:text-[14px] ${
                 isRemoval
                   ? "border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] text-[color:var(--fg)]"
                   : PRIMARY

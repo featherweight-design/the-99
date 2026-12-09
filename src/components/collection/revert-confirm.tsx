@@ -314,7 +314,7 @@ export function RevertConfirm({
                   }}
                   disabled={!pending && view.k === "reading"}
                   {...waiting(pending)}
-                  className="h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-60"
+                  className="h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-50"
                 >
                   {partial ? c.confirmPartial : c.confirm}
                 </button>

@@ -180,7 +180,7 @@ export function FirstReviewReading({ filename, state, embedded, onCancel }: { fi
           <GhostButton type="button" onClick={onCancel} className="flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg px-[18px] md:px-[20px] md:py-[12px] text-[14px] max-md:font-normal">
             {replaceCopy.review.cancel}
           </GhostButton>
-          <PrimaryButton type="button" disabled className="flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] disabled:opacity-60">
+          <PrimaryButton type="button" disabled className="flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px]">
             <ArrowLabel>{r.continueImport}</ArrowLabel>
           </PrimaryButton>
         </div>

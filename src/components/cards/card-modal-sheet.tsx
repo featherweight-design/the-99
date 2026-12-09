@@ -568,7 +568,7 @@ export function CardModalSheet({
             aria-label={cardCarouselCopy.prevAria}
             className={
               "cursor-pointer text-[15px] text-[color:var(--fg-faint)]"
-              + (onPrev ? "" : " opacity-40")
+              + (onPrev ? "" : " opacity-50")
             }
           >
             {cardModalCopy.prev}
@@ -584,7 +584,7 @@ export function CardModalSheet({
             aria-label={cardCarouselCopy.nextAria}
             className={
               "cursor-pointer text-[15px] text-[color:var(--accent-text)]"
-              + (onNext ? "" : " opacity-40")
+              + (onNext ? "" : " opacity-50")
             }
           >
             {cardModalCopy.next}

@@ -905,7 +905,7 @@ function AddMode({
                 if (!saveHeld) void save();
               }}
               // Held by something else (a scan still loading, nothing to save): dimmed. Waiting on its own write: full ink and the edge.
-              className={`${BUSY_HOST} h-[46px] cursor-pointer rounded-[10px] px-[22px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${saveHeld && !saving ? "cursor-default opacity-40" : ""} ${PRIMARY}`}
+              className={`${BUSY_HOST} h-[46px] cursor-pointer rounded-[10px] px-[22px] text-[15px] font-semibold md:h-[40px] md:rounded-[8px] md:text-[14px] ${saveHeld && !saving ? "cursor-default opacity-50" : ""} ${PRIMARY}`}
             >
               {phase === "failed" ? copy.retry : copy.save(stats.copies, stats.tokens)}
             </button>

@@ -251,7 +251,7 @@ export function AddLine(props: AddLineProps) {
                 disabled={line.quantity <= 1}
                 {...held(disabled)}
                 onClick={() => !disabled && props.onQuantity(line.quantity - 1)}
-                className="h-full w-[44px] cursor-pointer text-[color:var(--fg-muted)] disabled:cursor-default disabled:opacity-40 md:w-[28px]"
+                className="h-full w-[44px] cursor-pointer text-[color:var(--fg-muted)] disabled:cursor-default disabled:opacity-50 md:w-[28px]"
               >
                 {"−"}
               </button>

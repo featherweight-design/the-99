@@ -177,7 +177,7 @@ export function ShortDeckChooser({
             }));
             onConfirm(short, isDefault ? null : { oracleId: choice.oracleId, deckId: keeper.deckId });
           }}
-          className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-60"
+          className="flex h-[44px] items-center justify-center rounded-[8px] border border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[18px] text-[14px] font-semibold text-[color:var(--fg)] disabled:opacity-50"
         >
           {source === "remove" ? c.confirmRemove : c.confirmSave}
         </button>
