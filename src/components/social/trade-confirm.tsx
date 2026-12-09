@@ -12,7 +12,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { PendingReporter } from "../shell/pending-reporter";
-import { SteadyLabel } from "../ui/steady-label";
+import { held, waiting } from "../ui/pending-mark";
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from "../../app/friends/trade-actions";
 import { tradeCopy } from "../../lib/copy/trades";
@@ -39,7 +39,8 @@ export function useTradeConfirm(): Confirm | null {
 }
 
 type Preview = { add: PreviewLine[]; remove: PreviewLine[] };
-type Sheet = { target: ConfirmTarget; preview: Preview | null; phase: "ready" | "busy" | "failed" };
+/** `tried`: a press has failed once, so the press reads Try again from then on, busy or not (it never swaps while waiting). */
+type Sheet = { target: ConfirmTarget; preview: Preview | null; phase: "ready" | "busy" | "failed"; tried?: boolean };
 type Receipt = {
   id: number; tradeId: string; friend: ThirdPartyName;
   phase: "saved" | "undoing" | "undone" | "failed";
@@ -63,7 +64,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
       else { setSheet((s) => (s && s.target.tradeId === target.tradeId ? null : s)); setReread((n) => n + 1); }
     }).catch((e) => {
       captureClientError("trades.confirmPreview", e);
-      setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, phase: "failed" } : s));
+      setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, phase: "failed", tried: true } : s));
     });
   }, []);
 
@@ -86,7 +87,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
         announceCollectionSaved();
         setReread((n) => n + 1);
       } else if (out.reason === "failed") {
-        setSheet({ ...sheet, phase: "failed" });
+        setSheet({ ...sheet, phase: "failed", tried: true });
       } else {
         // The trade moved under the reader (already confirmed, or gone): the sheet closes and the page reads it again.
         setSheet(null);
@@ -94,7 +95,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       captureClientError("trades.confirm", e);
-      setSheet((s) => (s ? { ...s, phase: "failed" } : s));
+      setSheet((s) => (s ? { ...s, phase: "failed", tried: true } : s));
     } finally {
       working.current = false;
     }
@@ -148,9 +149,9 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
         </div>
       ) : null}
       <div className="flex items-center justify-end gap-[8px]">
-        <GhostButton data-testid="trade-confirm-not-now" disabled={busy} onClick={onClose} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
-        <PrimaryButton data-testid="trade-confirm-go" disabled={busy || (preview === null && phase !== "failed")} aria-busy={busy || undefined} onClick={onConfirm} className={`${ACTION_SIZE} font-medium`}>
-          <SteadyLabel hold={[t.busy, t.retry, t.confirm]}>{busy ? t.busy : phase === "failed" ? t.retry : t.confirm}</SteadyLabel>
+        <GhostButton data-testid="trade-confirm-not-now" {...held(busy)} onClick={() => { if (!busy) onClose(); }} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
+        <PrimaryButton data-testid="trade-confirm-go" disabled={!busy && preview === null && phase !== "failed"} {...waiting(busy)} onClick={() => { if (!busy) onConfirm(); }} className={`${ACTION_SIZE} font-medium`}>
+          {sheet.tried ? t.retry : t.confirm}
         </PrimaryButton>
       </div>
     </div>
@@ -238,7 +239,7 @@ function ReceiptToast({ receipt, onUndo, onDone }: { receipt: Receipt; onUndo: (
       detail={receipt.detail ? <PersonText text={receipt.detail} /> : undefined}
       actions={
         receipt.phase === "saved" || receipt.phase === "undoing" ? (
-          <button type="button" data-testid="trade-confirm-undo" disabled={receipt.phase === "undoing"} onClick={onUndo} className={btn}>{t.undo}</button>
+          <button type="button" data-testid="trade-confirm-undo" {...waiting(receipt.phase === "undoing")} onClick={() => { if (receipt.phase !== "undoing") onUndo(); }} className={btn}>{t.undo}</button>
         ) : failed ? (
           <Link href="/collection/history" data-testid="trade-confirm-history" className={`${btn} inline-flex items-center`}>{t.history}<PendingReporter href="/collection/history" /></Link>
         ) : null

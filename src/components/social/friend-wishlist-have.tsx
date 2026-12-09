@@ -7,7 +7,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { MutationError } from "../decks/mutation-error";
 import { offerSpareAction } from "../../app/friends/spare-actions";
 import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
@@ -247,12 +247,15 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                       type="button"
                       data-testid="have-trade"
                       aria-haspopup="dialog"
-                      aria-busy={trade.pending === `have:${line.oracleId}` || undefined}
-                      disabled={trade.pending !== null}
-                      onClick={() => trade.onTrade(line.oracleId)}
+                      {...held(trade.pending !== null)}
+                      {...waiting(trade.pending === `have:${line.oracleId}`)}
+                      onClick={() => {
+                        if (trade.pending !== null) return;
+                        trade.onTrade(line.oracleId);
+                      }}
                       {...personAttrs(
                         { "aria-label": tradeCopy.sheet.pressAria(friend, line.name) },
-                        `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK} disabled:opacity-60`,
+                        `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK}`,
                       )}
                     >
                       {tradeCopy.sheet.press}

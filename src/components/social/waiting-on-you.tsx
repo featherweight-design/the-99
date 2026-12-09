@@ -24,6 +24,7 @@ import { refreshCopy } from "../../lib/copy/refresh";
 import { shortName } from "../../lib/cards/short-name";
 import { PersonInitials, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { FadingImg } from "../ui/hydrated-art";
+import { held } from "../ui/pending-mark";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FEED_SHOWN, ShowAllFooter, useShowAll } from "../feed/show-all";
@@ -321,12 +322,12 @@ function FriendRow({ row, now, locked, onAnswer }: {
       </div>
       <div className={ACTIONS}>
         <span className="flex min-w-0 flex-wrap items-center gap-[8px] md:justify-end">
-          <button type="button" disabled={locked} onClick={(e) => onAnswer("accept", e.currentTarget)}
-            className={`${PRESS} bg-[color:var(--fg)] text-[color:var(--bg)] [border:1px_solid_var(--fg)] disabled:cursor-default ${locked ? "opacity-60" : ""}`}>
+          <button type="button" {...held(locked)} onClick={(e) => { if (!locked) onAnswer("accept", e.currentTarget); }}
+            className={`${PRESS} bg-[color:var(--fg)] text-[color:var(--bg)] [border:1px_solid_var(--fg)] aria-disabled:cursor-default`}>
             {fr.accept}
           </button>
-          <button type="button" disabled={locked} onClick={(e) => onAnswer("decline", e.currentTarget)}
-            className={`${PRESS} bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] disabled:cursor-default ${locked ? "opacity-60" : ""}`}>
+          <button type="button" {...held(locked)} onClick={(e) => { if (!locked) onAnswer("decline", e.currentTarget); }}
+            className={`${PRESS} bg-transparent text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] aria-disabled:cursor-default`}>
             {fr.decline}
           </button>
         </span>

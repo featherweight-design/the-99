@@ -41,6 +41,7 @@ import { DismissButton } from "./dismiss";
 import { FeedAskBack } from "../social/trade-sheet-host";
 import { useShareFromFeed } from "../social/feed-share";
 import { ACTION_SIZE, PrimaryButton } from "../ui/button";
+import { waiting as waitingMark } from "../ui/pending-mark";
 import { AnswerPresses, receiptText, useSpareAnswer, type Answer } from "../social/spare-answer";
 import { TradeAskLabel, tradeAskAria, useTradeAsk } from "../social/trade-ask";
 import { useAnswerSheet } from "../home/answer-sheet";
@@ -564,9 +565,11 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
           <PrimaryButton
             type="button"
             data-feed-share
-            onClick={() => void sharing.share(shareAsk.publicId)}
-            disabled={sharing.busy}
-            aria-busy={sharing.busy || undefined}
+            onClick={() => {
+              if (sharing.busy) return;
+              void sharing.share(shareAsk.publicId);
+            }}
+            {...waitingMark(sharing.busy)}
             aria-label={pressAttrs.label}
             className={`${ACTION_SIZE} px-[14px] font-semibold ${pressAttrs.className ?? ""}`}
           >

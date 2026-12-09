@@ -15,6 +15,7 @@ import type { ProfileCommander } from "../../lib/social/commander";
 import { monthDay } from "../../lib/social/when";
 import { ACTION_SIZE, GhostButton, PrimaryButton } from "../ui/button";
 import { useHydrated } from "../ui/hydrated-art";
+import { waiting } from "../ui/pending-mark";
 import { Face } from "./face";
 import { SocialToast, type SocialToastState } from "./social-toast";
 
@@ -137,7 +138,7 @@ export function FriendSharesDown({ publicId, name, commander, myAskAt, nowMs }: 
         <Box fan="down" name={name} commander={commander} title={title} body={e.downBody(name)}
           action={
             <Actions foot={<PersonText text={e.askNote(name)} />}>
-              <PrimaryButton type="button" onClick={ask} disabled={pending} aria-busy={pending || undefined} data-testid="friend-share-ask" className={`${ACTION_SIZE} font-semibold`}>
+              <PrimaryButton type="button" onClick={ask} {...waiting(pending)} data-testid="friend-share-ask" className={`${ACTION_SIZE} font-semibold`}>
                 <PersonText text={e.ask(name)} />
               </PrimaryButton>
             </Actions>

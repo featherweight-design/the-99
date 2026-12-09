@@ -57,12 +57,13 @@ describe("SheetGroupToggle busy", () => {
     const { rerender } = render(<SheetGroupToggle all={false} busy onToggle={onToggle} label="Show all 12 cards" fewer="Fixture fewer" />);
     const b = screen.getByRole("button", { name: /Show all 12 cards/ });
     expect(b).toHaveAttribute("aria-busy", "true");
-    expect(b).toBeDisabled();
+    expect(b).toHaveAttribute("aria-disabled", "true");
+    expect(b).not.toBeDisabled();
     fireEvent.click(b);
     expect(onToggle).not.toHaveBeenCalled();
     rerender(<SheetGroupToggle all={false} onToggle={onToggle} label="Show all 12 cards" fewer="Fixture fewer" />);
     expect(b).not.toHaveAttribute("aria-busy");
-    expect(b).not.toBeDisabled();
+    expect(b).not.toHaveAttribute("aria-disabled");
   });
 });
 

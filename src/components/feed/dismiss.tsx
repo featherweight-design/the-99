@@ -12,6 +12,7 @@ import { clearInSlices } from "./clear-slices";
 import { feedCopy } from "../../lib/copy/feed";
 import { personAttrs, type PersonParts } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { held } from "../ui/pending-mark";
 
 const d = feedCopy.home.dismiss;
 
@@ -48,10 +49,13 @@ export function DismissButton({ title, onPress, disabled = false, className = ""
       data-feed-dismiss
       {...personAttrs(
         { "aria-label": label ?? d.aria(title) },
-        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-transparent focus-visible:shadow-[0_0_0_2px_var(--accent)] data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-transparent data-[ring]:shadow-[0_0_0_2px_var(--accent)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] disabled:cursor-default ${HIT} ${className}`,
+        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-transparent focus-visible:shadow-[0_0_0_2px_var(--accent)] data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-transparent data-[ring]:shadow-[0_0_0_2px_var(--accent)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-disabled:cursor-default ${HIT} ${className}`,
       )}
-      disabled={disabled}
-      onClick={(e) => onPress(e.currentTarget)}
+      {...held(disabled)}
+      onClick={(e) => {
+        if (disabled) return;
+        onPress(e.currentTarget);
+      }}
     >
       <span aria-hidden>✕</span>
     </button>
@@ -61,14 +65,14 @@ export function DismissButton({ title, onPress, disabled = false, className = ""
 /**
  * Where focus goes when `from` leaves with its row: the next enabled ✕ in its scope (`data-dismiss-scope`, the section
  * that holds every row it could move to, across Today and Earlier), else the one before; null when there is none. A ✕
- * disabled while an answer is out cannot take focus, so it is passed over.
+ * held while an answer is out (`aria-disabled`, or native `disabled`) is passed over.
  */
 export function nextDismiss(from: HTMLElement): HTMLElement | null {
   const scope = from.closest("[data-dismiss-scope]");
   if (!scope) return null;
   const all = [...scope.querySelectorAll<HTMLButtonElement>("[data-feed-dismiss]")];
   const at = all.indexOf(from as HTMLButtonElement);
-  const enabled = (b: HTMLButtonElement) => b !== from && !b.disabled;
+  const enabled = (b: HTMLButtonElement) => b !== from && !b.disabled && b.getAttribute("aria-disabled") !== "true";
   return all.slice(at + 1).find(enabled) ?? all.slice(0, Math.max(at, 0)).reverse().find(enabled) ?? null;
 }
 

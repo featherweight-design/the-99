@@ -21,6 +21,7 @@ import { friendsReceiptPath, invitePath } from "../../lib/social/client-rules";
 import { prefersReducedMotion } from "../../lib/ui/motion";
 import { sinceDay } from "../../lib/social/when";
 import { useHydrated } from "../ui/hydrated-art";
+import { held, waiting } from "../ui/pending-mark";
 import { declineInviteAction, redeemInviteAction } from "../../app/friends/actions";
 import { FriendCard, type CardFace } from "./friend-card";
 import { SocialToast, type SocialToastState } from "./social-toast";
@@ -237,10 +238,10 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
             landing={landing}
             actions={
               <>
-                <button type="button" className={PRIMARY_BUTTON} disabled={busy} aria-busy={busy || undefined} onClick={() => void accept()}>
+                <button type="button" className={PRIMARY_BUTTON} {...waiting(busy)} onClick={() => void accept()}>
                   {copy.accept}
                 </button>
-                <button type="button" className={SECONDARY_BUTTON} disabled={busy} onClick={() => void decline()}>
+                <button type="button" className={SECONDARY_BUTTON} {...held(busy)} onClick={() => void decline()}>
                   {copy.decline}
                 </button>
               </>

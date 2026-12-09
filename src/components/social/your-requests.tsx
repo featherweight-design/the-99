@@ -25,6 +25,7 @@ import type { YourRequest } from "../../lib/social/your-requests";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { RowEnd } from "./friend-spares";
+import { held as heldMark, waiting } from "../ui/pending-mark";
 import { useLandFocus, useSpareToast } from "./spare-answer";
 
 const r = spareCopy.request;
@@ -245,10 +246,10 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
                 data-testid="your-request-close"
                 {...personAttrs(
                   { "aria-label": isOpen(a) ? m.withdrawAria(a.holder.displayName, a.card.name) : m.clearAria(a.holder.displayName, a.card.name) },
-                  "absolute right-[4px] top-[6px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] disabled:cursor-default",
+                  "absolute right-[4px] top-[6px] flex h-[36px] w-[36px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-muted)] aria-disabled:cursor-default",
                 )}
-                aria-busy={busy === a.id || undefined}
-                disabled={busy !== null || asking.has(a.id) || asked.ids.has(a.id)}
+                {...heldMark(busy !== null || asking.has(a.id) || asked.ids.has(a.id))}
+                {...waiting(busy === a.id)}
                 onClick={(e) => void close(a, index, e.currentTarget)}
               >
                 <span aria-hidden>✕</span>
