@@ -369,7 +369,7 @@ describe("Sync review · the bar", () => {
     expect(button.textContent).toBe(collectionEditCopy.upload.syncReview.bar.confirm);
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(button).not.toBeDisabled();
-    expect(button.className).toContain("opacity-40");
+    expect(button.className.split(" ")).toContain("opacity-50");
     const line = screen.getByText("2 cards still to decide.");
     expect(line.className).toContain("text-[color:var(--warning)]");
     fireEvent.click(button);

@@ -590,7 +590,7 @@ function Tray({ count, flipTo, onReview }: { count: number; flipTo: string | nul
         type="button"
         aria-disabled={empty || undefined}
         onClick={empty ? undefined : onReview}
-        className={`h-[48px] rounded-[10px] border-0 bg-[color:var(--accent)] px-[20px] text-[15px] font-semibold text-[color:var(--bg)] ${empty ? "opacity-40" : ""}`}
+        className={`h-[48px] rounded-[10px] border-0 bg-[color:var(--accent)] px-[20px] text-[15px] font-semibold text-[color:var(--bg)] ${empty ? "opacity-50" : ""}`}
       >
         {empty ? copy.view.reviewEmpty : copy.view.review(count)}
       </button>
@@ -728,7 +728,7 @@ function ChoosePrintings({ guess, choices, phone, onChoose }: { guess: ScanGuess
             const c = choices.find((x) => x.scryfallId === selected);
             if (c) onChoose(c);
           }}
-          className="min-h-[44px] self-start rounded-[10px] border-0 bg-[color:var(--accent)] px-[18px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-40"
+          className="min-h-[44px] self-start rounded-[10px] border-0 bg-[color:var(--accent)] px-[18px] text-[14px] font-semibold text-[color:var(--bg)] disabled:opacity-50"
         >
           {copy.view.addPrinting}
         </button>

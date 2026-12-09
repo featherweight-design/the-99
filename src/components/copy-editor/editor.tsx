@@ -4,6 +4,7 @@
 // reason instead of a field.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
+import { primaryButton } from "./buttons";
 import { baseKey, check, unusedFills, usedFills, variationLabel, variationsOf, type Edit } from "../../lib/copy-editor/edits";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { fillValues, type Match } from "../../lib/copy-editor/match";
@@ -274,7 +275,7 @@ function Body({
           type="button"
           disabled={bad || !dirty}
           onClick={save}
-          className="rounded-full bg-[color:var(--accent)] px-4 py-[6px] text-[13px] font-medium text-[color:var(--bg)] disabled:opacity-40"
+          className={primaryButton}
         >
           {reopened ? t.update : t.add}
         </button>

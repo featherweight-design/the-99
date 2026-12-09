@@ -519,7 +519,7 @@ function SyncBarButtons({
           else if (!onHold) onConfirm();
         }}
         className={`flex-1 md:flex-none h-[46px] md:h-auto rounded-[10px] md:rounded-lg text-[15px] md:text-[14px] md:whitespace-nowrap md:py-[12px] px-0 md:px-[24px] ${
-          onHold && !pending ? "opacity-40" : ""
+          onHold && !pending ? "opacity-50" : ""
         }`}
       >
         {bar.kind === "confirm" ? bar.label : b.confirm}

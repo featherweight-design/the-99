@@ -140,7 +140,7 @@ export function Tray({ edits, rows, sub, modeOn, onEdit, onRemove, onClear, onSu
                   {t.working}
                 </span>
               ) : (
-                <button type="button" disabled={edits.length === 0} onClick={onClear} className="mr-auto text-[13px] text-[color:var(--fg-muted)] underline disabled:opacity-40">
+                <button type="button" disabled={edits.length === 0} onClick={onClear} className="mr-auto text-[13px] text-[color:var(--fg-muted)] underline disabled:opacity-50">
                   {t.clear}
                 </button>
               )}
