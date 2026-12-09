@@ -54,4 +54,4 @@ Escape: the line editor listens for it on `window` in the capture phase, so it t
 
 ## Files
 
-`src/lib/copy-editor/` (gate, rows, match, edits, key-label, github, submit, submission), `src/components/copy-editor/` (provider, overlay, scan, editor, fill-field, tray, use-submission), `src/app/api/copy-edit/{rows,submit,status}/`, `src/lib/copy/copy-editor.ts` (the editor's own copy), `scripts/copy-editor-rows.mts`, `scripts/copy-edit-csv.mts`, `.github/workflows/copy-edit.yml`.
+`src/lib/copy-editor/` (gate, rows, match, edits, key-label, github, submit, submission, validate), `src/components/copy-editor/` (provider, overlay, scan, editor, fill-field, tray, use-submission), `src/app/api/copy-edit/{rows,submit,status}/`, `src/lib/copy/copy-editor.ts` (the editor's own copy), `scripts/copy-editor-rows.mts`, `scripts/copy-edit-csv.mts`, `.github/workflows/copy-edit.yml`.
