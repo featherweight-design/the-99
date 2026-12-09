@@ -23,6 +23,7 @@ import { addCardToDeck } from "../../app/decks/actions";
 import { nearComboModal } from "../../lib/bracket/combo-modal";
 import { DECK_ADD_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { GhostButton } from "../ui/button";
+import { waiting } from "../ui/pending-mark";
 import { MutationError } from "./mutation-error";
 import { useAddOptimisticCard } from "./optimistic-deck";
 import { ComboBody, type FindingArt } from "./receipt-modal";
@@ -270,8 +271,11 @@ function ComboDetail({
             <>
               {/* `.addb`: 44 tall on the phone, 36 from md, the pending treatment the Consider tile's Add has. */}
               <GhostButton
-                onClick={add}
-                disabled={isPending || spent}
+                onClick={() => {
+                  if (!isPending) add();
+                }}
+                disabled={spent}
+                {...waiting(isPending)}
                 className="h-[44px] md:h-[36px] min-h-0 md:min-h-0 rounded-[9px] px-[18px] text-[13.5px] font-semibold disabled:opacity-50"
               >
                 {detailCopy.add(missing.name)}

@@ -27,6 +27,7 @@ import type { DraftRows } from "../../lib/decks/draft-state";
 import { manapoolAddDeckUrl } from "../../lib/manapool/links";
 import { useStoreInfo } from "../stores/store-provider";
 import { GhostButton, PrimaryButton } from "../ui/button";
+import { held, waiting } from "../ui/pending-mark";
 import { COMMIT_RECEIPT_HASH, draftAnnouncer } from "./draft-announcer";
 import { MutationError } from "./mutation-error";
 import { SteadyLabel } from "../ui/steady-label";
@@ -326,10 +327,11 @@ export function CommitSheet({
               `--fg` on `--bg` are those two colours. Its hover and its disabled
               appearance come with it rather than being restated here. */}
           <PrimaryButton
-            disabled={pending || commitDisabled || unresolved}
+            disabled={commitDisabled || unresolved}
+            {...waiting(pending)}
             className={`${BAR_BUTTON} min-h-[48px] md:min-h-0 md:py-[11px] md:px-[20px] text-[14px]`}
             onClick={() => {
-              if (inFlightRef.current) return;
+              if (pending || inFlightRef.current) return;
               inFlightRef.current = true;
               setError(null);
               // Before the transition, not inside it: the host has to know in
@@ -406,8 +408,10 @@ export function CommitSheet({
         {/* The ghost, in the quieter ink the design gives a way out that changes
             nothing. */}
         <GhostButton
-          disabled={pending}
-          onClick={onCancel}
+          {...held(pending)}
+          onClick={() => {
+            if (!pending) onCancel();
+          }}
           className={`${BAR_BUTTON} min-h-[44px] md:min-h-0 md:py-[11px] md:px-[16px] text-[13.5px] font-medium text-[color:var(--fg-muted)]`}
         >
           {copy.cancel}

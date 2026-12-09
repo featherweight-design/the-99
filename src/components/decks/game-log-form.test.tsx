@@ -254,7 +254,9 @@ describe("GameLogForm", () => {
     fireEvent.click(save());
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(true, "win"));
     const saving = screen.getByRole("button", { name: gameLogCopy.form.saving });
-    expect(saving).toBeDisabled();
+    // Waiting, not unavailable: the press stays on the button (aria-busy + aria-disabled), never native disabled.
+    expect(saving.getAttribute("aria-busy")).toBe("true");
+    expect(saving.getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByRole("button", { name: gameLogCopy.form.open })).toBeNull();
   });
 

@@ -27,6 +27,7 @@ import { addPanelCopy, renameCopy, shortCommanderName } from "../../lib/copy/dec
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { PartnerSlot } from "./partner-slot";
 import { PrimaryButton } from "@/components/ui/button";
+import { waiting } from "@/components/ui/pending-mark";
 import { SearchField, TextField } from "@/components/ui/text-field";
 import { escapeDismisses } from "@/lib/ui/search-dismiss";
 import { DECK_NAME_MAX } from "../../lib/decks/deck-name";
@@ -826,7 +827,8 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* §Submit button: full-width in sidebar */}
           <PrimaryButton
             onClick={handleCreate}
-            disabled={!canCreate || isPending}
+            disabled={!canCreate}
+            {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-40 py-[13px] px-0 min-h-[44px]"
           >
             <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{isImport ? copy.submit : isPending ? addPanelCopy.createPicker.submitPending : addPanelCopy.createPicker.submit}</ArrowLabel></SteadyLabel>
@@ -883,7 +885,8 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* §Submit button: full-width, 48px (B3) */}
           <PrimaryButton
             onClick={handleCreate}
-            disabled={!canCreate || isPending}
+            disabled={!canCreate}
+            {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"
           >
             <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, addPanelCopy.createPicker.submit]}><ArrowLabel>{submitLabel}</ArrowLabel></SteadyLabel>
