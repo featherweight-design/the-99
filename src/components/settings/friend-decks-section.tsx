@@ -86,7 +86,7 @@ export function FriendDecksSection({ prefs }: { prefs: FriendDeckPrefs }) {
           <label
             id={SETTINGS_TARGET_HASH.unfinished}
             data-friend-decks-row="unfinished"
-            className={`flex min-h-[44px] scroll-mt-[72px] items-start gap-[12px] rounded-[8px] py-[8px] pl-[30px] ${WASH} ${unfinishedLive ? "cursor-pointer" : "cursor-default opacity-[.45]"}`}
+            className={`flex min-h-[44px] scroll-mt-[72px] items-start gap-[12px] rounded-[8px] py-[8px] pl-[30px] ${WASH} ${unfinishedLive ? "cursor-pointer" : "cursor-default opacity-50"}`}
           >
             <Checkbox
               // Off with the first: friends see no deck, so none is included, whatever is stored.

@@ -122,7 +122,7 @@ function ConfirmSheet({
               if (!busy) onDismiss();
             }}
             aria-label={copy.dismiss}
-            className="flex h-[44px] w-[44px] flex-none cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-60 items-center justify-center border-0 bg-transparent font-mono text-[15px] text-[color:var(--fg-muted)]"
+            className="flex h-[44px] w-[44px] flex-none cursor-pointer aria-disabled:cursor-default items-center justify-center border-0 bg-transparent font-mono text-[15px] text-[color:var(--fg-muted)]"
           >
             ×
           </button>
@@ -140,7 +140,7 @@ function Actions({ busy, wide, onKeep, onConfirm }: { busy: boolean; wide: boole
   // Desktop is the board's `.btn.sm` (36px, 13px, radius 8, padding 13); the phone is its `.btn` (44px, 14.5px, radius 10).
   const size = wide ? "h-[36px] rounded-[8px] px-[13px] text-[13px]" : "min-h-[44px] w-full rounded-[10px] px-[18px] text-[14.5px]";
   // `aria-disabled`, not `disabled`: a disabled button drops the focus the keyboard is on. The handlers refuse while busy.
-  const held = "aria-disabled:cursor-default aria-disabled:opacity-60";
+  const held = "aria-disabled:cursor-default";
   const keep = (
     <button
       key="keep"

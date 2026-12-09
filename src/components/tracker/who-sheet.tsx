@@ -247,7 +247,7 @@ export function WhoSheet({
               <span aria-hidden>‹</span>
               {copy.back}
             </button>
-            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || needsDeck || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
+            <button type="button" className={`${ACCENT_BUTTON} ${needsDeck && !busy ? "opacity-50" : ""}`} aria-disabled={busy || needsDeck || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
               {entry.set}
             </button>
           </>
@@ -309,7 +309,7 @@ export function WhoSheet({
               {entry.podNext}
             </button>
           ) : (
-            <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
+            <button type="button" className={`${ACCENT_BUTTON} ${tooFew ? "opacity-50" : ""}`} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
               {copy.next}
             </button>
           )}
@@ -374,7 +374,7 @@ export function WhoSheet({
                 data-testid="who-guest-name"
               />
             </label>
-            <button type="submit" className={`${ACCENT_BUTTON} self-end`} aria-disabled={!typed || full || undefined} data-testid="who-guest-seat">
+            <button type="submit" className={`${ACCENT_BUTTON} self-end ${!typed || full ? "opacity-50" : ""}`} aria-disabled={!typed || full || undefined} data-testid="who-guest-seat">
               {entry.guestSeat}
             </button>
           </form>

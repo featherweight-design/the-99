@@ -297,7 +297,7 @@ export function PodsPane({
               <button
                 type="submit"
                 aria-disabled={!name.trim() || busy || undefined}
-                className="h-[44px] flex-1 cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default aria-disabled:opacity-50 md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px]"
+                className={`h-[44px] flex-1 cursor-pointer rounded-[8px] border-0 bg-[color:var(--accent)] px-[16px] text-[14px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default md:h-[40px] md:flex-none md:rounded-[6px] md:text-[13px] ${!name.trim() && !busy ? "opacity-50" : ""}`}
               >
                 {copy.create}
               </button>

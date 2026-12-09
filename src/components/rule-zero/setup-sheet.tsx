@@ -31,7 +31,7 @@ export type SetupData = PodSetup & { tableId?: string; seated?: SeatedNow[] };
 type Screen = { kind: "who" } | { kind: "decks" } | { kind: "friend"; publicId: string };
 
 export const ACCENT_BUTTON =
-  "inline-flex min-h-[44px] flex-none cursor-pointer items-center justify-center gap-[8px] whitespace-nowrap rounded-[10px] border-0 bg-[color:var(--accent)] px-[18px] font-sans text-[14.5px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default aria-disabled:opacity-40";
+  "inline-flex min-h-[44px] flex-none cursor-pointer items-center justify-center gap-[8px] whitespace-nowrap rounded-[10px] border-0 bg-[color:var(--accent)] px-[18px] font-sans text-[14.5px] font-semibold text-[color:var(--bg)] aria-disabled:cursor-default";
 const ROW_ART = "relative flex h-[46px] w-[64px] flex-none items-center justify-center overflow-hidden rounded-[7px]";
 const INITIALS =
   "bg-[radial-gradient(120px_80px_at_50%_40%,color-mix(in_oklab,var(--elevated)_50%,var(--border-dashed)),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]";
@@ -211,7 +211,7 @@ export function SetupSheet({
       footer={
         <>
           <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(seated.length)}</span>
-          <button type="button" className={ACCENT_BUTTON} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))}>
+          <button type="button" className={`${ACCENT_BUTTON} ${tooFew ? "opacity-50" : ""}`} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))}>
             {copy.next}
           </button>
         </>

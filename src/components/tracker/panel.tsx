@@ -875,7 +875,7 @@ function QuickStep({ kind, count, foot, onStep, onClose }: {
   useEffect(() => more.current?.focus({ preventScroll: true }), []);
   const name = trackerCopy.counters[kind].name;
   const hint = kind === "ring" ? trackerCopy.counters.ring.hint(count) : (trackerCopy.counters[kind] as { hint: string }).hint;
-  const btn = "grid shrink-0 touch-manipulation place-items-center rounded-[10px] bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-40 motion-safe:active:scale-[.94] "
+  const btn = "grid shrink-0 touch-manipulation place-items-center rounded-[10px] bg-[color:var(--elevated)] leading-none text-[color:var(--fg)] shadow-[inset_0_0_0_1px_var(--border-strong)] disabled:opacity-50 motion-safe:active:scale-[.94] "
     + (foot ? "size-[52px] text-[26px]" : "size-11 text-[22px]");
   return (
     <div

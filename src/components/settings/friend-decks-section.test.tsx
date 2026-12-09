@@ -39,7 +39,7 @@ describe("the friend-decks rules", () => {
     expect(see().checked).toBe(false);
     expect(drafts().checked).toBe(false);
     expect(drafts().disabled).toBe(true);
-    expect(drafts().closest("label")!.className).toContain("opacity-[.45]");
+    expect(drafts().closest("label")!.className).toContain("opacity-50");
   });
 
   it("saves both rules as each changes", async () => {
