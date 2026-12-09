@@ -72,6 +72,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { freeCount, runFunding } from "../../lib/model/allowance-rule";
 import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo } from "../../lib/model/credit-line";
 import { ArrivalOrder } from "../ui/arrival-queue";
+import { held, waiting } from "../ui/pending-mark";
 
 /**
  * Suggested changes (placement addendum v2): a tool in the Tuning tab's hub (tool discovery B2), mounted only
@@ -1761,16 +1762,17 @@ function DescribingInPlace({
       <div className="flex gap-[8px]">
         <button
           type="button"
-          onClick={onSave}
-          disabled={saving || over}
-          className="h-[36px] rounded-[7px] px-[14px] text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] disabled:cursor-default disabled:opacity-50"
+          onClick={saving ? undefined : onSave}
+          disabled={over}
+          {...waiting(saving)}
+          className="h-[36px] rounded-[7px] px-[14px] text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] disabled:cursor-default disabled:opacity-50 aria-disabled:cursor-default"
         >
           {descCopy.save}
         </button>
         <button
           type="button"
-          onClick={onCancel}
-          disabled={saving}
+          onClick={saving ? undefined : onCancel}
+          {...held(saving)}
           className="h-[36px] rounded-[7px] px-[14px] text-[12.5px] font-medium text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] hover:text-[color:var(--fg)] transition-colors"
         >
           {descCopy.cancel}

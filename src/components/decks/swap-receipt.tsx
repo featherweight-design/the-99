@@ -16,6 +16,7 @@ import { useSwapTools, type SwapReceipt } from "../../lib/swaps/context";
 import { MOTION, prefersReducedMotion } from "../../lib/ui/motion";
 import { reveal } from "../../lib/ui/reveal";
 import { MutationError } from "./mutation-error";
+import { waiting } from "../ui/pending-mark";
 
 const copy = swapToolsCopy.row;
 
@@ -141,10 +142,10 @@ export function SwapReceiptRow({ receipt }: { receipt: SwapReceipt }) {
         <span className="sr-only">{copy.receiptAria(receipt.cut, receipt.add)}</span>
         <button
           type="button"
-          onClick={() => void undo()}
-          disabled={busy}
+          onClick={busy ? undefined : () => void undo()}
+          {...waiting(busy)}
           aria-label={copy.undoSwapAria(receipt.cut, receipt.add)}
-          className={`flex-none inline px-0 text-[12.5px] leading-[1.4] [border-bottom:1px_solid_var(--accent-shadow)] ${TOUCH_HIT} font-semibold bg-transparent border-0 cursor-pointer disabled:opacity-50 text-[color:var(--accent-text)]`}
+          className={`flex-none inline px-0 text-[12.5px] leading-[1.4] [border-bottom:1px_solid_var(--accent-shadow)] ${TOUCH_HIT} font-semibold bg-transparent border-0 cursor-pointer aria-disabled:cursor-default text-[color:var(--accent-text)]`}
         >
           {copy.undoSwap}
         </button>

@@ -62,6 +62,7 @@ import { useLockCards } from "./lock-cards";
 import { LockMark } from "./lock-mark";
 import { deckRowTag } from "../../lib/decks/row-tag";
 import { FadingImg } from "../ui/hydrated-art";
+import { waiting } from "../ui/pending-mark";
 
 // The shell and the art ratio live in `ui/card-tile-caption`, a server-safe module: this one is
 // `"use client"`, so a server component reading them from here got client references, not strings.
@@ -358,10 +359,10 @@ export function DeckCardTile({
               atOne={
                 <button
                   type="button"
-                  onClick={handleRemove}
-                  disabled={isPending}
+                  onClick={isPending ? undefined : handleRemove}
+                  {...waiting(isPending)}
                   aria-label={addPanelCopy.row.removeAria(displayName)}
-                  className="flex h-[44px] w-[44px] md:h-[32px] md:w-[32px] items-center justify-center rounded-[6px] bg-transparent border-0 p-0 text-[13px] leading-none text-[color:var(--fg-body)] md:text-[color:var(--fg-faint)] md:group-hover:text-[color:var(--fg)] md:group-focus-within:text-[color:var(--fg)] cursor-pointer disabled:opacity-50 disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
+                  className="flex h-[44px] w-[44px] md:h-[32px] md:w-[32px] items-center justify-center rounded-[6px] bg-transparent border-0 p-0 text-[13px] leading-none text-[color:var(--fg-body)] md:text-[color:var(--fg-faint)] md:group-hover:text-[color:var(--fg)] md:group-focus-within:text-[color:var(--fg)] cursor-pointer aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]"
                 >
                   {addPanelCopy.row.remove}
                 </button>
@@ -613,14 +614,14 @@ export function DeckCardTile({
                which is a desktop idea — the phone keeps it drawn. */
             <button
               type="button"
-              onClick={handleRemove}
-              disabled={isPending}
+              onClick={isPending ? undefined : handleRemove}
+              {...waiting(isPending)}
               className="flex-none self-stretch flex items-center justify-center w-[44px] md:w-[32px]
                 rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)]
                 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100
                 md:group-hover:text-[color:var(--fg-body)]
                 active:bg-[color:var(--elevated)] active:text-[color:var(--fg-body)] md:active:bg-transparent
-                cursor-pointer disabled:opacity-50 disabled:cursor-default transition-[color,background-color,border-color,text-decoration-color,opacity]"
+                cursor-pointer aria-disabled:cursor-default transition-[color,background-color,border-color,text-decoration-color,opacity]"
               aria-label={
                 card.quantity > 1
                   ? addPanelCopy.row.removeCopyAria(card.name, card.quantity)

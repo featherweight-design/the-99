@@ -38,6 +38,7 @@ import { useMomentHold } from "../../lib/moments/hold";
 import { useZone } from "../zone-context";
 import { SteadyLabel } from "../ui/steady-label";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
+import { held, waiting } from "../ui/pending-mark";
 
 const copy = deckVersioningCopy.review;
 const sourceCopy = copy.source;
@@ -750,10 +751,9 @@ function SourcePickerBody({
               type="button"
               role="radio"
               aria-checked={checked}
-              aria-disabled={disabled || undefined}
+              aria-disabled={disabled || pending || undefined}
               tabIndex={checked || (i === 0 && !claims.some((c) => c.id === selectedId && !c.commander && !c.locked)) ? 0 : -1}
-              disabled={pending}
-              onClick={() => !disabled && onSelect(claim.id)}
+              onClick={() => !disabled && !pending && onSelect(claim.id)}
               onKeyDown={onKeyDown}
               aria-label={
                 claim.commander
@@ -798,17 +798,17 @@ function SourcePickerBody({
       <div className="flex gap-[8px]">
         <button
           type="button"
-          disabled={pending}
-          onClick={onCancel}
-          className="h-[36px] flex-1 cursor-pointer rounded-[7px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[12.5px] text-[color:var(--fg-body)] disabled:cursor-default disabled:opacity-50"
+          {...held(pending)}
+          onClick={pending ? undefined : onCancel}
+          className="h-[36px] flex-1 cursor-pointer rounded-[7px] border border-solid border-[color:var(--border-strong)] bg-transparent font-sans text-[12.5px] text-[color:var(--fg-body)] aria-disabled:cursor-default"
         >
           {sourceCopy.cancel}
         </button>
         <button
           type="button"
-          disabled={pending}
-          onClick={onConfirm}
-          className={`h-[36px] flex-1 rounded-[7px] font-sans text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] disabled:cursor-default disabled:opacity-50`}
+          {...waiting(pending)}
+          onClick={pending ? undefined : onConfirm}
+          className={`h-[36px] flex-1 rounded-[7px] font-sans text-[12.5px] font-semibold text-[color:var(--accent-text)] [border:1px_solid_var(--border-strong)] aria-disabled:cursor-default`}
         >
           <SteadyLabel hold={[copy.pulling, sourceCopy.confirm(chosenName)]}>{pending ? copy.pulling : sourceCopy.confirm(chosenName)}</SteadyLabel>
         </button>

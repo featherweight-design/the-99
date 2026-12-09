@@ -32,7 +32,7 @@ import { SheetGroupHeading, SheetGroupToggle } from "../ui/sheet-group";
 import { CardDetailTrigger, useCardDetail, type SheetFooter, type Sibling } from "../cards/card-detail-provider";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
-import { BUSY_HOST, PendingLabel } from "../ui/pending-mark";
+import { BUSY_HOST, PendingLabel, waiting } from "../ui/pending-mark";
 import { HoverPreviewProvider, usePreviewRow } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
 import { MutationError } from "./mutation-error";
@@ -82,7 +82,7 @@ const factOf = (cents: number, foilOnly: boolean, asOf: Date): PriceFact =>
 const APPLY =
   "inline-flex items-center justify-center h-[44px] w-[72px] rounded-[8px] text-[13px] font-semibold md:h-auto md:w-auto md:rounded-[7px] md:px-[13px] md:py-[6px] md:text-[12.5px] leading-none bg-transparent cursor-pointer disabled:opacity-50 text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors";
 const QUIET =
-  "ml-auto min-h-[44px] rounded-[8px] px-[14px] text-[13px] md:min-h-[32px] md:rounded-[7px] md:px-[11px] md:py-[6px] md:text-[12px] leading-none font-medium bg-transparent cursor-pointer disabled:opacity-50 text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] hover:text-[color:var(--fg)] transition-colors";
+  "ml-auto min-h-[44px] rounded-[8px] px-[14px] text-[13px] md:min-h-[32px] md:rounded-[7px] md:px-[11px] md:py-[6px] md:text-[12px] leading-none font-medium bg-transparent cursor-pointer aria-disabled:cursor-default text-[color:var(--fg-muted)] [border:1px_solid_var(--border-strong)] hover:text-[color:var(--fg)] transition-colors";
 
 /**
  * The rows a group draws: all of them once expanded, else the first `STAND_IN_GROUP_SHOWN` plus a taken
@@ -364,7 +364,7 @@ function TakenRow({ cut, add, busy, error, onUndo, rowRef }: { cut: string; add:
           {cut} <span className="font-mono" style={{ color: "var(--success)" }}>→</span>{" "}
           <b className="font-semibold" style={{ color: "var(--fg)" }}>{add}</b>
         </span>
-        <button type="button" onClick={onUndo} disabled={busy} aria-label={swapToolsCopy.row.undoSwapAria(cut, add)} className={QUIET}>
+        <button type="button" onClick={busy ? undefined : onUndo} {...waiting(busy)} aria-label={swapToolsCopy.row.undoSwapAria(cut, add)} className={QUIET}>
           {swapToolsCopy.row.undoSwap}
         </button>
       </div>
