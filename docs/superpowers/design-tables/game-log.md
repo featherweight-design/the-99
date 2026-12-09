@@ -1362,7 +1362,7 @@ Component note: 30px `×` (44px phone), `1px --border`, glyph `--fg-locked`, `--
 floating under the × in the deck ⋯ menu's panel (`useAnchoredPanel`), 224px wide (Hugh: "our UI is
 consistent; re-use this UI"). Heading `history.confirm` (`Delete this game?`), sentence
 `history.confirmBody`, `history.confirmNo` (`Keep it`, focused on open) and `history.confirmYes`
-(`Delete game`, `--danger`), `history.deleting` in flight. A refusal stays in the pane as its alert.
+(`Delete game`, `--danger`), no label swap in flight (pending pattern K2; the busy edge shows the wait). A refusal stays in the pane as its alert.
 Escape and KEEP return focus to the ×. The inline `Delete this game?` · `Delete` / `Keep` row it
 replaced is retired. `probe:delete-confirm` presses all three doors (deck ⋯, shelf ⋯, game ×) at 390
 and 1300 and proves they draw identical markup, that the deck and game panels are 224px and float
@@ -1409,7 +1409,7 @@ inside the margins clear of the tab bar, that the cancel holds focus, and that t
 | width | 224 (`DELETE_CONFIRM_WIDTH`) | 224 |
 | heading copy key | `history.confirm` | `history.confirm` |
 | sentence copy key | `history.confirmBody` | `history.confirmBody` |
-| confirm copy key | `history.confirmYes`, `history.deleting` in flight | same |
+| confirm copy key | `history.confirmYes`, unchanged in flight (K2) | same |
 | dismiss copy key | `history.confirmNo`, focused on open | same |
 | destructive action colour | `--danger` fill on the confirm | same |
 | button height | 32, the deck pane's | 32 |

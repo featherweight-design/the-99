@@ -181,6 +181,7 @@ describe("JoinFlow", () => {
     fireEvent.change(input, { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: joinCopy.confirm }));
     await waitFor(() => expect(input.readOnly).toBe(true));
+    expect(input).toHaveAttribute("aria-disabled", "true");
     release({ ok: true });
     await screen.findByText(joinCopy.okTitle);
   });

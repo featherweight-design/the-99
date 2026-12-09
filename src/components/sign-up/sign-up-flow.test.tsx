@@ -368,7 +368,7 @@ describe("SignUpFlow: Google (R2)", () => {
     press(signInCopy.google);
     const google = screen.getByRole("button", { name: signUpCopy.checking }) as HTMLButtonElement;
     expect(google.disabled).toBe(true);
-    expect(google.className).toContain("disabled:opacity-60");
+    expect(google.className).toContain("disabled:opacity-50");
     // R2 keeps the fields as typed (`.jfld.on`), unlike Q5.
     expect(input(signUpCopy.nameLabel).className).toContain("[border:1px_solid_var(--accent)]");
     expect(s.sso).not.toHaveBeenCalled();
