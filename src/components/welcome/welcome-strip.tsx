@@ -49,7 +49,7 @@ export function stripLine(facts: WelcomeFacts, day: string): LeadLine | string {
 /** The lot's mark: a 22px turned square holding what is left (the pack card's diamond, at the strip's size). */
 function Mark({ n, warn, dim }: { n: number; warn: boolean; dim: boolean }) {
   return (
-    <span aria-hidden className={`flex h-[30px] w-[30px] flex-none items-center justify-center ${dim ? "opacity-45 saturate-[.3]" : ""}`}>
+    <span aria-hidden className={`flex h-[30px] w-[30px] flex-none items-center justify-center ${dim ? "opacity-50 saturate-[.3]" : ""}`}>
       <i
         className={`flex h-[22px] w-[22px] rotate-45 items-center justify-center rounded-[3px] border-[1.5px] border-solid not-italic ${
           warn

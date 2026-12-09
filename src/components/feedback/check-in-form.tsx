@@ -222,7 +222,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
                 {...waiting(phase === "sending")}
                 data-testid="check-in-send"
                 className={`${BUTTON} flex-1 border-transparent bg-[color:var(--fg)] font-medium text-[color:var(--bg)] md:min-w-[110px] md:flex-none ${
-                  !ready ? "opacity-[0.45]" : ""
+                  !ready ? "opacity-50" : ""
                 }`}
               >
                 <SteadyLabel hold={[reportCopy.sending, copy.send]}>{phase === "sending" ? reportCopy.sending : copy.send}</SteadyLabel>

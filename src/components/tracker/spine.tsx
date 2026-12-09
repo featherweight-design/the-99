@@ -225,7 +225,7 @@ export function Spine({
           ) : null}
         </span>
         <Rule column={column} />
-        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label={copy.undoAria} className={sb + " text-[color:var(--fg)] disabled:opacity-35"} data-testid="strip-undo">
+        <button type="button" onClick={onUndo} disabled={!canUndo} aria-label={copy.undoAria} className={sb + " text-[color:var(--fg)] disabled:opacity-50"} data-testid="strip-undo">
           <UndoIcon size={22} />
         </button>
         <span className="relative shrink-0">

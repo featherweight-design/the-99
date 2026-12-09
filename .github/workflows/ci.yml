@@ -157,6 +157,11 @@ jobs:
         if: ${{ steps.docs.outputs.docs_only != 'true' }}
         run: pnpm check:steady-labels
 
+      # An unavailable control dims once, at opacity 0.5 (pending pattern K5); any other dim in the control band fails.
+      - name: Stray dims
+        if: ${{ steps.docs.outputs.docs_only != 'true' }}
+        run: pnpm check:stray-dims
+
       # An unedited copy sheet must import to zero changes, or the first real edit rewrites a string nobody touched.
       - name: Copy sheet round trip
         if: ${{ steps.docs.outputs.docs_only != 'true' }}

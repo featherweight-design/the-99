@@ -37,7 +37,7 @@ export function TradesHead({ friend, rows, held, now, timeZone, onOpen, onPropos
             disabled={held}
             aria-haspopup="dialog"
             onClick={(e) => onPropose(e.currentTarget)}
-            className={`${ACTION_SIZE} flex-none self-start font-medium md:self-auto ${held ? "opacity-45" : ""}`}
+            className={`${ACTION_SIZE} flex-none self-start font-medium md:self-auto ${held ? "opacity-50" : ""}`}
           >
             {t.proposeAnother}
           </GhostButton>
