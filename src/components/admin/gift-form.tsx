@@ -7,6 +7,7 @@ import { grantCredits } from "../../app/admin/payments/actions";
 import { GIFT_NOTE_MAX, GIFT_UNITS_MAX, GIFT_UNITS_MIN, type GiftRefusal, type GiftResult } from "../../lib/admin/gift-rule";
 import { adminCopy } from "../../lib/copy/admin";
 import { onSegmentKeys } from "../ui/segment-keys";
+import { held } from "../ui/pending-mark";
 import { SearchField } from "../ui/text-field";
 import { SectionHead } from "./costs-detail";
 import { CARD, ERROR, HELP, NumberField, PendingBar } from "./invites-section";
@@ -103,11 +104,12 @@ export function GiftForm({ accounts, clerkDown }: { accounts: readonly PickAccou
           <SearchField
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
+            onClear={inFlight ? undefined : () => setQuery("")}
             placeholder={f.find}
             aria-label={f.find}
             autoComplete="off"
-            disabled={inFlight}
+            readOnly={inFlight}
+            aria-disabled={inFlight || undefined}
             containerClassName="h-[44px] rounded-[9px] px-[12px] py-0 md:h-[38px]"
             className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
           />
@@ -132,8 +134,9 @@ export function GiftForm({ accounts, clerkDown }: { accounts: readonly PickAccou
                     tabIndex={a.id === stop ? 0 : -1}
                     onFocus={() => setFocused(a.id)}
                     data-account={a.id}
-                    disabled={inFlight}
+                    {...held(inFlight)}
                     onClick={() => {
+                      if (inFlight) return;
                       setAccountId(a.id);
                       setDone(null);
                     }}
@@ -177,7 +180,8 @@ export function GiftForm({ accounts, clerkDown }: { accounts: readonly PickAccou
             }}
             autoComplete="off"
             maxLength={GIFT_NOTE_MAX}
-            disabled={inFlight}
+            readOnly={inFlight}
+            aria-disabled={inFlight || undefined}
             aria-invalid={noteBad ? true : undefined}
             className={NOTE}
           />

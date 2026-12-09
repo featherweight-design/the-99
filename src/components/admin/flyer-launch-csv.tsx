@@ -4,6 +4,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useRef, useState } from "react";
 import { exportLaunchList } from "../../app/admin/invites/flyer-actions";
 import { flyerAdminCopy } from "../../lib/copy/admin";
+import { waiting } from "../ui/pending-mark";
 import { downloadTextFile } from "../../lib/decks/download";
 
 // Download CSV (flyer admin PR C; CSV.dc.html C3 and C4): a text button at the end of the launch card's top row (the same
@@ -33,7 +34,7 @@ export function useLaunchCsv(): LaunchCsv {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<LaunchCsvFailure | null>(null);
   // Set by a retry, spent by the first commit that leaves Download CSV enabled. An effect rather than a
-  // frame callback: a frame can run before React commits `disabled={false}`, and a disabled button takes no focus.
+  // frame callback: a frame can run before React commits the settled button, so focus waits for the commit.
   const refocus = useRef(false);
   useEffect(() => {
     if (pending || !refocus.current) return;
@@ -76,7 +77,7 @@ const TEXT_BUTTON =
 
 export function FlyerLaunchCsv({ csv }: { csv: LaunchCsv }) {
   return (
-    <button type="button" data-testid="launch-csv" data-launch-csv="" disabled={csv.pending} onClick={csv.press} className={TEXT_BUTTON}>
+    <button type="button" data-testid="launch-csv" data-launch-csv="" {...waiting(csv.pending)} onClick={() => (csv.pending ? undefined : csv.press())} className={TEXT_BUTTON}>
       {flyerAdminCopy.csv}
     </button>
   );
@@ -102,8 +103,8 @@ export function FlyerLaunchCsvAlert({ csv }: { csv: LaunchCsv }) {
         <button
           type="button"
           data-testid="launch-csv-retry"
-          disabled={csv.pending}
-          onClick={csv.retry}
+          {...waiting(csv.pending)}
+          onClick={() => (csv.pending ? undefined : csv.retry())}
           className="inline-flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent p-0 text-[12.5px] font-normal text-[color:var(--accent-text)] md:min-h-[32px]"
         >
           {flyerAdminCopy.csvRetry}

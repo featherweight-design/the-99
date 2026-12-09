@@ -107,6 +107,25 @@ describe("GiftForm", () => {
     expect(grant).toHaveBeenCalledOnce();
   });
 
+  it("holds the fields at full ink (readOnly, aria-disabled, never native disabled) while a grant is in flight", async () => {
+    let answer: (r: GiftResult) => void = () => {};
+    grant.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    render(<GiftForm accounts={ACCOUNTS} clerkDown={false} />);
+    fill();
+    fireEvent.click(within(pending()!).getByRole("button", { name: "Grant" }));
+    const search = screen.getByRole("searchbox", { name: "Find an account by name" });
+    const note = screen.getByRole("textbox", { name: /Why/ });
+    for (const field of [search, note]) {
+      expect(field).toHaveAttribute("readonly");
+      expect(field).toHaveAttribute("aria-disabled", "true");
+      expect(field).toBeEnabled();
+    }
+    const row = screen.getByRole("radio", { name: /Mara K\./ });
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(row).toBeEnabled();
+    await act(async () => answer({ ok: true, id: "lot-1", repeated: false }));
+  });
+
   it("words each refusal and keeps the form to correct it; a server failure says nothing changed", async () => {
     grant.mockResolvedValueOnce({ ok: false, error: "unknown" }).mockResolvedValueOnce({ ok: false, error: "failed" });
     render(<GiftForm accounts={ACCOUNTS} clerkDown={false} />);

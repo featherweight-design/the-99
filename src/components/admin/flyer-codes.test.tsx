@@ -1,6 +1,6 @@
 // The Flyer codes section (flyer trial PR 4a/4b; Admin-Desktop A1 to A3, Admin-Phone P1 to P3): rows, full and revoked
 // states, Print, Revoke and its confirm, New flyer code and its form, and the launch-list card.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
@@ -316,6 +316,20 @@ describe("the CSV export", () => {
     expect(saved[0]).toEqual({ filename: "the-99-launch-list-2026-11-02.csv", type: "text/csv;charset=utf-8", text: "email,store,code,added_at\r\n" });
   });
 
+  it("waits on Download CSV while the export is out (aria-busy, no native disabled) and ignores a second press", async () => {
+    let answer: (r: { ok: true; filename: string; csv: string }) => void = () => {};
+    exportLaunchList.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    render(<FlyerCodes view={withListed(2)} />);
+    const button = screen.getByTestId("launch-csv") as HTMLButtonElement;
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(exportLaunchList).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ ok: true, filename: "f.csv", csv: "email\r\n" }));
+  });
+
   it("saves nothing for a refusal and lets the button be pressed again", async () => {
     exportLaunchList.mockResolvedValue({ ok: false, error: "off" });
     render(<FlyerCodes view={withListed(2)} />);
@@ -401,7 +415,7 @@ describe("Download CSV failure line", () => {
     let finish: (v: unknown) => void = () => {};
     exportLaunchList.mockReturnValueOnce(new Promise((r) => (finish = r)));
     press();
-    await waitFor(() => expect((screen.getByTestId("launch-csv") as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(screen.getByTestId("launch-csv")).toHaveAttribute("aria-busy", "true"));
     expect(alert()).toBeNull();
     finish({ ok: false, error: "off" });
     await waitFor(() => expect(alert()?.textContent).toContain("The flyer trial is off now"));
