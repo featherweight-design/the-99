@@ -28,7 +28,7 @@ const BASE =
 // disabled button would otherwise still light up under the pointer and read as
 // interactive.
 // Pending pattern K5, unavailable (nothing to send yet: no change to save, a floor reached, no credits): the whole
-// control at 0.5, the one dim every unavailable control shares. Only the native `disabled` attribute draws it: a waiting
+// control at 0.5, the one dim every unavailable control shares. The native `disabled` attribute draws it (a held press that mirrors it with `aria-disabled` takes the same dim): a waiting
 // button is `aria-busy` + `aria-disabled` and keeps its own look at full opacity (K1). Hover holds the rest look so a dead button does not light up.
 const DIM = "disabled:opacity-50";
 export const UNAVAILABLE_FILLED = DIM + " disabled:hover:bg-[color:var(--fg)]";
@@ -40,8 +40,8 @@ export const UNAVAILABLE_TONED =
 /** A text press (link-styled button): the ink goes to --fg and the underline goes, then 0.5. */
 export const UNAVAILABLE_TEXT =
   DIM + " disabled:text-[color:var(--fg)] disabled:no-underline disabled:cursor-default";
-/** The label text beside a checkbox, dimmed with its box. */
-export const UNAVAILABLE_LABEL = "has-[:disabled]:opacity-50";
+/** The label text beside a checkbox (the last span of the row), dimmed with its box; the box dims itself, so the row never doubles it. */
+export const UNAVAILABLE_LABEL = "has-[:disabled]:[&>span:last-child]:opacity-50";
 /** The row around a checkbox loses its pointer while the box is unavailable. */
 export const UNAVAILABLE_ROW = "has-[:disabled]:cursor-default";
 

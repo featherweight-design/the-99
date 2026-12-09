@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./checkbox";
+import { OptInCheckbox } from "./opt-in-checkbox";
 
 describe("Checkbox", () => {
   it("is a native checkbox that reports the new state, with a box that is not read aloud", () => {
@@ -27,5 +28,13 @@ describe("Checkbox", () => {
     const box = container.querySelector("[aria-hidden]") as HTMLElement;
     expect(box.className).toContain("peer-disabled:opacity-50");
     expect(box.className).not.toContain("dashed");
+  });
+
+  it("dims the opt-in row's text, not its box twice (the box dims itself, so the row never doubles it)", () => {
+    const { container } = render(<OptInCheckbox checked={false} disabled onChange={() => {}}>Fixture opt in</OptInCheckbox>);
+    const row = container.querySelector("label") as HTMLElement;
+    expect(row.className).toContain("has-[:disabled]:[&>span:last-child]:opacity-50");
+    expect(row.className).not.toMatch(/(^|\s)has-\[:disabled\]:opacity-50/);
+    expect((container.querySelector("[aria-hidden]") as HTMLElement).className).toContain("peer-disabled:opacity-50");
   });
 });
