@@ -1,0 +1,86 @@
+{
+  "feature": "Part-foil glint on tile and card details",
+  "note": "A card the reader holds some, not all, of in foil: the Collection tile and row (#3845) and the deck tile and row (#3856, `deck-part-foil.json`) already draw the FoilTally; card details now draws it on its owned line, from the same `foilTallyOfCounts`. Count geometry and the tile-to-details match are `pnpm probe:foil-tally`; a sheet is the screen at rest. Needs an account holding a part-foil card. Tokens are not marked foil here.",
+  "shares": [
+    {
+      "module": "src/components/cards/foil-mark",
+      "binding": "FoilTally"
+    }
+  ],
+  "rows": [
+    {
+      "id": "collection-tile",
+      "label": "/collection?quick=foil, grid: tile with glint and count",
+      "view": "src/components/collection/grid-view.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil&view=grid",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "collection-row",
+      "label": "/collection?quick=foil, rows: row with glint and count",
+      "view": "src/components/collection/rows-view.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil&view=rows",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "card-details",
+      "label": "card details of a part-foil card, phone: glint and count on the owned line",
+      "view": "src/components/cards/card-detail-blocks.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil",
+          "wait": "button [data-testid='foil-tally']",
+          "settle": 600
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog]",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "phone"
+      ]
+    },
+    {
+      "id": "card-details-desktop",
+      "label": "card details of a part-foil card, desktop: glint and count beside You own",
+      "view": "src/components/cards/card-modal-sheet.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil",
+          "wait": "button [data-testid='foil-tally']",
+          "settle": 600
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog]",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    }
+  ]
+}

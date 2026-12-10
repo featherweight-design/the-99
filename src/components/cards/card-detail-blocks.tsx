@@ -12,6 +12,8 @@ import { availabilityCopy } from "../../lib/copy/availability";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { allocateClaims } from "../../lib/cards/allocate";
 import { AvailabilityMarker } from "../ui/availability-marker";
+import { FoilTally } from "./foil-mark";
+import { foilTallyOfHeld } from "../../lib/collection/foil-tally";
 import { CardFactMark } from "./card-fact-mark";
 import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
 import { proxyCopy } from "../../lib/copy/proxies";
@@ -178,10 +180,15 @@ function claimLabel(claim: DeckClaim, allocated: number, contested: boolean): Re
 export function OwnedLine({ card, deckPage }: { card: BrowseCard; deckPage: boolean }) {
   const a = card.availability;
   const state = a ? availabilityState(a) : "free";
+  // The foil glint, and the count of foil copies when only some are: the Collection tile's own rule (`foilTallyOfHeld`),
+  // read off the card's printings, so details says what the tile says. Its "of m" is the count drawn beside it
+  // (`a.owned` once availability lands), so the line never reads "×2 · 1 of 3". No art needed: it names what the reader owns.
+  const tally = foilTallyOfHeld({ quantity: a ? a.owned : card.quantity, printings: card.printings });
   return (
     <span data-testid="owned-line" className="inline-flex items-center gap-[8px] font-mono text-[12px]">
       {/* `a.owned` where the availability read landed, for the reason the block below gives. */}
       <span style={{ color: "var(--accent-text)" }}>×{a ? a.owned : card.quantity}</span>
+      {tally && <FoilTally tally={tally} />}
       {a && state !== "free" && (
         <>
           <span aria-hidden style={{ color: "var(--fg-faint)" }}>·</span>

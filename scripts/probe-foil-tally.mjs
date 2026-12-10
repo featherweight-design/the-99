@@ -7,8 +7,11 @@
 // glint and the count sit 2px apart (+-1) on one line, (4) a tile or row never grows
 // sideways for the tally: its own scrollWidth is within 1px of its clientWidth.
 //
-// Mutation it is built to fail: make `foilTallyOf` (src/lib/collection/foil-tally.ts) always return the glint alone
+// Mutation it is built to fail: make `foilTallyOfCounts` (src/lib/collection/foil-tally.ts) always return the glint alone
 // (`return { finish }` in place of the part branch): no card draws a count and claim 1 fails.
+//
+// Card details (same file, per width): the first part-foil card opened draws the glint and the same count beside its owned count.
+// Mutation for that: drop the `{tally && <FoilTally …/>}` from `OwnedLine` (card-detail-blocks.tsx, phone) or the `tally` prop on the desktop `MetaField` (card-modal-sheet.tsx).
 //
 // Read-only: it signs in and reads the page. Needs an audit account holding at least one card in part-foil.
 //
@@ -93,6 +96,18 @@ async function run(browser, state, width) {
   }
   const worst = Math.max(0, ...seen.tallies.map((t) => t.overflow));
   report(worst <= 1, "no tally host grows sideways (every part-foil card on screen)", `worst ${worst}px of ${seen.tallies.length}`);
+  // Card details says what the tile says (one rule, `foilTallyOfCounts`): open the first part-foil card and read its owned line.
+  if (seen.tallies.length > 0) {
+    await page.locator("main button:has([data-testid='foil-tally'])").first().click();
+    await page.waitForSelector("[role='dialog'] [data-testid='foil-tally']", { state: "visible", timeout: 30_000 }).catch(() => {});
+    // The VISIBLE tally in the dialog: the phone's owned line or the desktop's "You own" field (the other is display:none).
+    const det = await page.evaluate(() => {
+      const t = [...document.querySelectorAll("[role='dialog'] [data-testid='foil-tally']")].find((e) => e.getClientRects().length > 0);
+      return { glint: !!t?.querySelector("[data-testid='foil-mark']"), count: t?.lastElementChild?.textContent.trim() ?? null };
+    });
+    report(det.glint, "card details draws the glint on a part-foil card (owned line on the phone, You own on desktop)");
+    report(det.count !== null && det.count === seen.tallies[0].n, "details counts the same foil copies as the tile", `tile ${seen.tallies[0].n}, details ${det.count}`);
+  }
   await context.close();
 }
 

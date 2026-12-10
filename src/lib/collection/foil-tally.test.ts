@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { foilTallyOf } from "./foil-tally";
+import { foilCountsOf, foilTallyOf, foilTallyOfCounts, foilTallyOfHeld } from "./foil-tally";
 
 const art = "https://cards.example/t.jpg";
 
@@ -21,5 +21,25 @@ describe("foilTallyOf", () => {
   });
   it("falls back to the drawn printing's finish when the payload carries no count", () => {
     expect(foilTallyOf({ quantity: 2, imageUri: art, foil: "etched" })).toEqual({ finish: "etched" });
+  });
+});
+
+describe("foilCountsOf", () => {
+  it("sums foil and etched copies over every printing, and leaves a key out at 0", () => {
+    expect(foilCountsOf([{ finishes: { nonfoil: 2 } }])).toEqual({});
+    expect(foilCountsOf([{ finishes: { nonfoil: 1, foil: 1 } }, { finishes: { etched: 2, foil: 1 } }])).toEqual({ foilCopies: 4, foilEtched: 2 });
+  });
+});
+
+describe("foilTallyOfCounts", () => {
+  it("is foilTallyOf with no art rule: card details names a part-foil stack whether or not the picture loaded", () => {
+    expect(foilTallyOfCounts({ quantity: 3, foilCopies: 1 })).toEqual({ finish: "foil", part: { n: 1, of: 3 } });
+    expect(foilTallyOfCounts({ quantity: 2 })).toBeUndefined();
+  });
+});
+
+describe("foilTallyOfHeld", () => {
+  it("is the tally of a card's printings, as card details reads it", () => {
+    expect(foilTallyOfHeld({ quantity: 3, printings: [{ finishes: { nonfoil: 2 } }, { finishes: { foil: 1 } }] })).toEqual({ finish: "foil", part: { n: 1, of: 3 } });
   });
 });

@@ -63,6 +63,24 @@ describe("BracketFactsDetail", () => {
 });
 
 describe("OwnedLine", () => {
+  const held = (...finishes: Record<string, number>[]) => finishes.map((f) => ({ setCode: "C21", finishes: f }));
+
+  it("draws the glint and the foil count on a part-foil stack, the Collection tile's own rule", () => {
+    render(<OwnedLine card={card({ quantity: 3, printings: held({ nonfoil: 2 }, { foil: 1 }) })} deckPage={false} />);
+    const tally = screen.getByTestId("foil-tally");
+    expect(tally.textContent).toBe("1");
+    expect(screen.getByTestId("owned-line").textContent?.startsWith("×3")).toBe(true);
+  });
+
+  it("draws the glint alone when every copy is foil, and nothing when none is", () => {
+    render(<OwnedLine card={card({ quantity: 2, printings: held({ foil: 1 }, { etched: 1 }) })} deckPage={false} />);
+    expect(screen.getByTestId("foil-mark")).toBeTruthy();
+    expect(screen.queryByTestId("foil-tally")).toBeNull();
+    cleanup();
+    render(<OwnedLine card={card({ quantity: 2, printings: held({ nonfoil: 2 }) })} deckPage={false} />);
+    expect(screen.queryByTestId("foil-mark")).toBeNull();
+  });
+
   it("shows the card quantity and no marker without an availability read", () => {
     render(<OwnedLine card={card({ quantity: 3 })} deckPage={false} />);
     expect(screen.getByTestId("owned-line").textContent).toBe("×3");
