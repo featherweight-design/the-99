@@ -7,7 +7,7 @@
 // glint and the count sit 2px apart (+-1) on one line, (4) a tile or row never grows
 // sideways for the tally: its own scrollWidth is within 1px of its clientWidth.
 //
-// Mutation it is built to fail: make `foilTallyOf` (src/lib/collection/foil-tally.ts) always return the glint alone
+// Mutation it is built to fail: make `foilTallyOfCounts` (src/lib/collection/foil-tally.ts) always return the glint alone
 // (`return { finish }` in place of the part branch): no card draws a count and claim 1 fails.
 //
 // Card details (same file, per width): the first part-foil card opened draws the glint and the same count beside its owned count.

@@ -14,7 +14,12 @@
       "view": "src/components/collection/grid-view.tsx",
       "binding": "FoilTally",
       "steps": [
-        { "goto": "/collection?quick=foil&view=grid", "wait": "button [data-testid='foil-tally']", "scrollTo": "[data-testid='foil-tally']", "settle": 900 }
+        {
+          "goto": "/collection?quick=foil&view=grid",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        }
       ]
     },
     {
@@ -23,18 +28,58 @@
       "view": "src/components/collection/rows-view.tsx",
       "binding": "FoilTally",
       "steps": [
-        { "goto": "/collection?quick=foil&view=rows", "wait": "button [data-testid='foil-tally']", "scrollTo": "[data-testid='foil-tally']", "settle": 900 }
+        {
+          "goto": "/collection?quick=foil&view=rows",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        }
       ]
     },
     {
       "id": "card-details",
-      "label": "card details of a part-foil card: glint and count beside the owned count (phone owned line, desktop You own)",
+      "label": "card details of a part-foil card, phone: glint and count on the owned line",
       "view": "src/components/cards/card-detail-blocks.tsx",
       "binding": "FoilTally",
       "steps": [
-        { "goto": "/collection?quick=foil", "wait": "button [data-testid='foil-tally']", "settle": 600 },
-        { "click": "button:has([data-testid='foil-tally'])" },
-        { "wait": "[role=dialog]", "settle": 2500 }
+        {
+          "goto": "/collection?quick=foil",
+          "wait": "button [data-testid='foil-tally']",
+          "settle": 600
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog]",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "phone"
+      ]
+    },
+    {
+      "id": "card-details-desktop",
+      "label": "card details of a part-foil card, desktop: glint and count beside You own",
+      "view": "src/components/cards/card-modal-sheet.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil",
+          "wait": "button [data-testid='foil-tally']",
+          "settle": 600
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog]",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "desktop"
       ]
     }
   ]

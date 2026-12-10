@@ -1,7 +1,7 @@
 // The content column drawn from props alone, no CardModal: the states the landing's demo will draw.
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { CardModalSheet, type CardModalSheetProps } from "./card-modal-sheet";
 import { cardModalCopy } from "../../lib/copy/card-carousel";
@@ -110,6 +110,15 @@ describe("CardModalSheet", () => {
     render(<CardModalSheet {...props({ isToken: true, tokenNoSet: true, caption: "", card: { ...card, kind: "token" } as BrowseCard })} />);
     expect(screen.queryByText("Set")).toBeNull();
     expect(screen.queryByText("Rarity")).toBeNull();
+  });
+
+  it("draws the foil tally beside the desktop You own count of a part-foil stack, and none on a non-foil one", () => {
+    const held = (finishes: Record<string, number>[]) => ({ ...card, quantity: 3, printings: finishes.map((f) => ({ setCode: "RVR", finishes: f })) }) as unknown as BrowseCard;
+    render(<CardModalSheet {...props({ card: held([{ nonfoil: 2 }, { foil: 1 }]) })} />);
+    expect(screen.getByTestId("foil-tally").textContent).toBe("1");
+    cleanup();
+    render(<CardModalSheet {...props({ card: held([{ nonfoil: 3 }]) })} />);
+    expect(screen.queryByTestId("foil-tally")).toBeNull();
   });
 
   it("opens the combo block when the card was opened for a combo", () => {

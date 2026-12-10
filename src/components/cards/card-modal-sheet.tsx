@@ -22,7 +22,7 @@ import type { SheetFooterLayout } from "./card-detail-context";
 import { Chevron } from "../ui/chevron";
 import { OracleText } from "./oracle-text";
 import { FoilTally } from "./foil-mark";
-import { foilCountsOf, foilTallyOfCounts, type FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
+import { foilTallyOfHeld, type FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
 import { ProxyDetail, BracketFactsDetail, OwnedLine, AvailabilityDetail } from "./card-detail-blocks";
 
 const pickerCopy = printingPickerCopy.printing;
@@ -133,7 +133,7 @@ export function CardModalSheet({
   prevButtonRef, nextButtonRef, registerCloseRef, registerBackRef, onClose,
 }: CardModalSheetProps) {
   // The Collection tile's own foil rule, read off the card's printings: the desktop "You own" field draws it beside the count.
-  const ownedTally = foilTallyOfCounts({ quantity: card.quantity, ...foilCountsOf(card.printings) });
+  const ownedTally = foilTallyOfHeld(card);
   return (
   <div
     ref={sheetRef}
