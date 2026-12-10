@@ -50,7 +50,7 @@ export function mirrorUrl(href: string | URL, state: unknown = null): void {
 /**
  * Merge `patch` into this entry's history state, keeping the address. Made only on the page the
  * router has committed, so a late write from a page being left cannot land on the destination's
- * entry. Call it from a press or a debounced listener, never from a render effect.
+ * entry. Call it from a press, or from the effect that follows one (a window the reader just changed), never from an effect that runs on mount alone.
  */
 export function mirrorState(patch: Record<string, unknown>): void {
   const live = window.location;

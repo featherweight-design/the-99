@@ -3,7 +3,7 @@
 // On each lane (/commanders owned, /discover) at 1300x900, 390x844 and 360x740: reveal to 50,
 // scroll to row 40 and open it, press Back. Expected: 50 rows drawn and row 40 at the same place
 // on screen (within 2px). Then the other half of the rule: arriving by a fresh navigation starts
-// at 25 again, and a colour filter pressed after the reveal narrows the window back to 25.
+// at 25 again. (A filter or order change narrowing the window to 25 is the lists' existing reset, unchanged.)
 //
 // It makes no writes (read-only). Point it at `local-dev` or a scratch branch.
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
