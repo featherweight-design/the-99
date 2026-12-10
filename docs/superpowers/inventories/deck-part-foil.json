@@ -1,0 +1,58 @@
+{
+  "feature": "Deck part-foil tally (#3847)",
+  "note": "A deck line the reader holds some, not all, of in foil, drawn on the deck's tile and its list row: glint and count, the Collection's own FoilTally. The count geometry and the spoken part are `pnpm probe:deck-part-foil`; a sheet is the screen at rest. Needs a deck with a part-foil line (set PROBE_DECK, a deck id holding a line with more copies than foil copies).",
+  "shares": [
+    {
+      "module": "src/components/cards/foil-mark",
+      "binding": "FoilTally"
+    }
+  ],
+  "rows": [
+    {
+      "id": "deck-card-tile",
+      "label": "deck page, card view: tile with glint and count",
+      "view": "src/components/decks/deck-card-tile.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/decks/${PROBE_DECK}",
+          "wait": "button[aria-label=\"Card view\"]",
+          "settle": 3000
+        },
+        {
+          "clickRole": "button",
+          "name": "Card view",
+          "settle": 500
+        },
+        {
+          "wait": "[data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "deck-list-row",
+      "label": "deck page, list view: row with glint and count",
+      "view": "src/components/decks/decklist-row.tsx",
+      "binding": "FoilTally",
+      "steps": [
+        {
+          "goto": "/decks/${PROBE_DECK}",
+          "wait": "button[aria-label=\"Card view\"]",
+          "settle": 3000
+        },
+        {
+          "clickRole": "button",
+          "name": "List view",
+          "settle": 500
+        },
+        {
+          "wait": "[data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}

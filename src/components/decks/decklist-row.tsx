@@ -57,8 +57,9 @@ import { gotItCopy } from "../../lib/copy/i-got-it";
 import { useSwapTools } from "../../lib/swaps/context";
 import { formatLimit, isOverLimit } from "../../lib/swaps/limit";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
-import { foilMarkCopy } from "../../lib/copy/foil-mark";
-import { FoilGlint } from "../cards/foil-mark";
+import { foilMarkCopy, foilPartSentence } from "../../lib/copy/foil-mark";
+import { foilTallyOf } from "../../lib/collection/foil-tally";
+import { FoilGlint, FoilTally } from "../cards/foil-mark";
 import { useLockCards } from "./lock-cards-context";
 import { useGotIt } from "./got-it-context";
 import { LockMark } from "./lock-mark";
@@ -338,7 +339,10 @@ export function DecklistRow({
   const allFixedCols = !shopSlots && !readOnly && !basicRow;
   const endCol = allFixedCols ? " order-2" : "";
   // The finish the glint says, by the film's own rule (only over art). Said in words in the row's description, never twice.
-  const foilFinish = card.imageUri ? card.foil : undefined;
+  // The same tally the Collection row draws (foil handoff F1 to F3, Q1): glint alone when every copy is foil, glint + count
+  // when only some are. `foilTallyOf` keeps the film's own rule that it lives over art.
+  const tally = foilTallyOf(card);
+  const foilFinish = tally?.finish;
   const foilDescriptionId = useId();
   const comboDescriptionId = useId();
   const overLimit = swapTools !== null && inShopping && !commanderRow && isOverLimit(card.price, newestAsOf, swapTools.limitCents);
@@ -435,7 +439,10 @@ export function DecklistRow({
     ? markerAria(card.availability, { selfExcluded: true, nameless: true, bareOne: true })
     : null;
   // Where the glint takes the dot's place from `md` (L5): the dot would be filled, and the row is not a stepper or a read-only list.
-  const glintForDot = foilFinish !== undefined && card.owned && !proxied && !basicRow && !readOnly;
+  // A part tally sits after the dot rather than in its place: the count needs room the 8px slot does not have. It draws on a
+  // basic land's stepper row too (twelve Islands, one foil), which still keeps the dot and, all foil, still draws no glint.
+  const tallyAfterDot = tally?.part !== undefined && card.owned && !proxied && !readOnly;
+  const glintForDot = foilFinish !== undefined && card.owned && !proxied && !basicRow && !readOnly && !tallyAfterDot;
   const availabilityWord = card.owned && !proxied ? ownedStateCopy.owned : ownedStateCopy.notOwned;
   const availabilityDescriptionId = useId();
   // Locked (PR 4a). `null` outside a deck page, and then nothing below draws a lock: the row is the
@@ -668,6 +675,7 @@ export function DecklistRow({
             <FoilGlint finish={foilFinish} />
           </span>
         ) : null}
+        {tallyAfterDot && tally ? <FoilTally tally={tally} /> : null}
         {/* A precon's printed list row: the glint in place of the printed `· foil`, right after the dot (foil addendum
             M4): `● ✦ … MSC 4`. These rows stay one line, and the box's copies need no art to be foil here. Not silent: the printed `· foil` was
             text, and the row has no description to carry the finish instead. */}
@@ -681,7 +689,7 @@ export function DecklistRow({
         </span>
         {foilFinish && (
           <span id={foilDescriptionId} className="sr-only">
-            {foilMarkCopy.name[foilFinish]}
+            {tally?.part ? foilPartSentence(tally.part.n, tally.part.of, foilFinish === "etched") : foilMarkCopy.name[foilFinish]}
           </span>
         )}
         {comboSentence && (

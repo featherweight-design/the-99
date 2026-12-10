@@ -25,8 +25,8 @@
   ],
   "shares": {
     "module": "src/components/cards/foil-mark.tsx",
-    "binding": "FoilGlint",
-    "note": "The row draws the glint as-is; the key draws FoilMark (foil-mark-key.json)."
+    "binding": "FoilTally",
+    "note": "The row draws the glint through FoilTally (the part-foil count, Q1); the key draws FoilMark (foil-mark-key.json)."
   },
   "rows": [
     {

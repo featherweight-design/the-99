@@ -119,6 +119,17 @@ describe("readDeckPrintings", () => {
     expect((await readDeckPrintings("u", DECK, [OWNED])).printings.get(OWNED)?.foil).toBeUndefined();
   });
 
+  it("counts the foil and etched copies across EVERY printing of the card, whichever printing the deck draws (part-foil, Q1)", async () => {
+    state.cards = [ownedCard([printing("C21", "263", { finishes: { foil: 2, etched: 1 }, hasOwnArt: true }), printing("KHM", "31", { finishes: { nonfoil: 3, foil: 1 }, hasOwnArt: true })])];
+    state.picks = [{ deck_id: DECK, oracle_id: OWNED, set_code: "khm", collector_number: "31" }];
+    expect((await readDeckPrintings("u", DECK, [OWNED])).printings.get(OWNED)).toMatchObject({ foilCopies: 4, foilEtched: 1 });
+    // A card with no foil carries neither key, so a plain deck puts nothing more on the wire.
+    state.cards = [ownedCard([printing("KHM", "31", { finishes: { nonfoil: 3 }, hasOwnArt: true })])];
+    const plain = (await readDeckPrintings("u", DECK, [OWNED])).printings.get(OWNED)!;
+    expect(plain.foilCopies).toBeUndefined();
+    expect(plain.foilEtched).toBeUndefined();
+  });
+
   it("draws no film when the drawn printing has no art of its own, since the tile draws a fallback picture", async () => {
     state.cards = [ownedCard([printing("C21", "263", { finishes: { foil: 1 }, hasOwnArt: false })])];
     state.picks = [];

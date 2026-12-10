@@ -617,6 +617,7 @@
     "probe:deck-bar-gap": "node scripts/probe-deck-bar-gap.mjs",
     "probe:nav-pill": "node scripts/probe-nav-pill.mjs",
     "probe:foil-tally": "node scripts/probe-foil-tally.mjs",
+    "probe:deck-part-foil": "node scripts/probe-deck-part-foil.mjs",
     "probe:undo-revert-inert": "node scripts/probe-undo-revert-inert.mjs",
     "probe:anthropic-cost": "tsx scripts/probe-anthropic-cost.mts",
     "probe:autocapture-names": "tsx scripts/probe-autocapture-names.mts",

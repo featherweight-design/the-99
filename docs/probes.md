@@ -297,6 +297,11 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   cached per reader under the deployment id, so a mutation to `toListCards` shows only after the cache entry is replaced; mutate the
   client half instead. Mutation: `return { finish }` in place of the part branch of `foilTallyOf` in `src/lib/collection/foil-tally.ts`: no
   card draws a count, 2 FAILED.
+- `PROBE_DECK=<deck id> PROBE_BASE=http://localhost:<port> pnpm probe:deck-part-foil` proves the deck page's part-foil tally (issue #3847, foil handoff F2/Q1),
+  signed in as the audit account, one deck at 390 and 1300 in both the card view and the list view: a line the reader holds some, not all, of in foil
+  draws the glint and a count 2px after it (+-1) on one line; the count is the `n` of the spoken "n of m foil" (tile label, row description); and the host
+  does not grow sideways. Local dev only, read-only; the deck must hold a line of N copies with fewer than N foil held (a ×28 basic with 11 foil does).
+  Mutation: drop the `foilCopies` spread in `src/lib/decks/read.ts`: no deck card draws a count, claim 1 FAILED.
 - `pnpm probe:foil-film` proves what the foil film draws (foil handoff R1), against the BUILT stylesheet: run
   `pnpm build` first (the stub-DB build will do). It loads the compiled CSS into a static page of five tiles in the
   shipped markup and reads computed styles, with no server, no database and no sign-in: the film holds while the art

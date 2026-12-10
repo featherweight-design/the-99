@@ -1,3 +1,4 @@
+import { foilPartSentence } from "../../lib/copy/foil-mark";
 import { act, cleanup, fireEvent, render, screen, within } from "../../test-utils/render-with-row-wiring";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy, ownedStateCopy } from "../../lib/copy/decks-builder";
@@ -2089,6 +2090,24 @@ describe("DecklistRow, one line at every width", () => {
     cleanup();
     renderRow(<DecklistRow deckId="d1" card={foiled({ typeLine: "Basic Land — Forest", cardTypeGroup: "Lands", name: "Forest", manaCost: null })} newestAsOf={null} />);
     expect(screen.queryByTestId("foil-mark")).toBeNull();
+  });
+
+  // Part-foil (foil handoff F2, Q1): the Collection's tally, after the dot, which stays.
+  it("draws the glint and the count after the dot when only some copies are foil, and keeps the dot", () => {
+    renderRow(<DecklistRow deckId="d1" card={foiled({ foil: undefined, quantity: 3, foilCopies: 1 })} newestAsOf={null} />);
+    const tally = screen.getByTestId("foil-tally");
+    expect(tally.textContent).toContain("1");
+    expect(tokens(row().firstElementChild!)).not.toContain("hidden");
+    expect(document.body.textContent).toContain(foilPartSentence(1, 3, false));
+  });
+
+  it("draws the part tally on a basic land's stepper row, and the glint alone when every copy is foil", () => {
+    const basic = { typeLine: "Basic Land — Island", cardTypeGroup: "Lands", name: "Island", manaCost: null, foil: undefined, quantity: 12 } as Partial<DeckDetailCard>;
+    renderRow(<DecklistRow deckId="d1" card={foiled({ ...basic, foilCopies: 1 })} newestAsOf={null} />);
+    expect(screen.getByTestId("foil-tally")).not.toBeNull();
+    cleanup();
+    renderRow(<DecklistRow deckId="d1" card={foiled({ ...basic, foilCopies: 12 })} newestAsOf={null} />);
+    expect(screen.queryByTestId("foil-tally")).toBeNull();
   });
 
   it("says the finish in the row's description, once, and draws the glint silent", () => {

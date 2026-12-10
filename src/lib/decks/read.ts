@@ -610,6 +610,9 @@ export async function getDeckDetail(
       (own ?? pin)?.collectorNumber ?? null,
     // Set only when there is a film, so a plain card carries nothing more than it did.
     ...((own ?? pin)?.foil ? { foil: (own ?? pin)!.foil } : {}),
+    // The card-wide count, for an owned card only: a pin is the box's, and its finish is the whole story there.
+    ...(own?.foilCopies ? { foilCopies: own.foilCopies } : {}),
+    ...(own?.foilEtched ? { foilEtched: own.foilEtched } : {}),
     layout: row.layout,
   };
   });

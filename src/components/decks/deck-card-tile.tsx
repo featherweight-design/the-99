@@ -35,7 +35,8 @@ import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE
 import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
-import { FoilGlint } from "../cards/foil-mark";
+import { FoilTally } from "../cards/foil-mark";
+import { foilTallyOf } from "../../lib/collection/foil-tally";
 import { foilSpoken } from "../../lib/copy/foil-mark";
 import { CostPips } from "../ui/cost-pips";
 import { OwnershipDot } from "../ui/ownership-dot";
@@ -198,10 +199,10 @@ export function DeckCardTile({
   const factClause = card.facts?.length
     ? `, ${cardMarkCopy.rowAria(card.facts.map(cardFactName))}`
     : "";
-  // The glint's finish, by the film's own rule (every owned copy of the drawn printing, and only over art). Part-foil,
-  // no foil and not-owned have none. It is spoken here, ahead of the facts, because the glint is `silent`.
-  const foilFinish = card.imageUri ? card.foil : undefined;
-  const markClause = foilSpoken(foilFinish) + factClause;
+  // The Collection tile's own tally (foil handoff F1 to F3, Q1): glint alone when every copy is foil, glint + count when some
+  // are. The glint is `silent`, so the finish and the count are spoken here, ahead of the facts.
+  const tally = foilTallyOf(card);
+  const markClause = foilSpoken(tally?.finish, tally?.part) + factClause;
   // The front face of a two-faced card, beside the `//` mark in the name's trail, as on the row (d9, 2026-10-16).
   const fullName = printedNameOf(card);
   const displayName = deckRowName(card);
@@ -437,7 +438,7 @@ export function DeckCardTile({
                   overflows (a locked tile with a worded chip at 360px), the shipped truncation order holds (audit F8):
                   Design ruled the fact marks drop and the glint never does, and a glyph-only chip was tried and refused
                   because it hides the `short N` figure the deck key does not gloss. */}
-              {foilFinish && <FoilGlint finish={foilFinish} />}
+              {tally && <FoilTally tally={tally} />}
               {/* THE SAME EXCLUSIVE DECISION THE LIST ROW MAKES, and the reason
                   all three occupants had to move together: read off `card.owned`
                   alone, this tile drew a buy tag on a printed card — the Card
