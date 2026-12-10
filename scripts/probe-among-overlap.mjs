@@ -63,12 +63,14 @@ const measure = (page) =>
   page.evaluate(() => {
     const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
     return [...document.querySelectorAll('[data-stats-card="among"] [data-stats-strip]')].map((row) => {
+      if (row.children.length !== 3) throw new Error(`strip row has ${row.children.length} children, expected label, strip, rank column`);
       const [, strip, col] = row.children;
       const colBox = col.getBoundingClientRect();
       const lines = [...col.children].filter((c) => !c.classList.contains("sr-only")).map((c) => ({ box: c.getBoundingClientRect(), text: c.textContent }));
       const marks = [...strip.querySelectorAll("span.font-mono")].map((s) => s.getBoundingClientRect());
       return {
         key: row.dataset.statsStrip,
+        tied: lines.some((l) => /^tied/.test(l.text)),
         h: Math.round(row.getBoundingClientRect().height * 10) / 10,
         lineH: Math.max(...lines.map((l) => l.box.height)),
         outside: lines.filter((l) => l.box.left < colBox.left - 0.5).map((l) => l.text),
@@ -88,12 +90,18 @@ async function run(browser, state, w) {
   const bad = { outside: [], hits: [], tall: [], wrapped: [] };
   let rows = 0;
   let maxH = 0;
+  let tied = 0;
+  let tall = 0;
   for (const id of ids) {
     await select.selectOption(id);
-    await page.waitForTimeout(150);
+    // The card has redrawn for this deck once the select shows it and two frames have painted.
+    await page.waitForFunction((v) => document.querySelector('[data-stats-card="among"] select')?.value === v, id);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     for (const r of await measure(page)) {
       rows += 1;
       maxH = Math.max(maxH, r.h);
+      if (r.tied) tied += 1;
+      if (r.h > 52.5) tall += 1;
       const at = `${id.slice(0, 6)}/${r.key}`;
       if (r.outside.length) bad.outside.push(`${at} "${r.outside[0]}"`);
       if (r.hits.length) bad.hits.push(`${at} "${r.hits[0]}"`);
@@ -103,6 +111,8 @@ async function run(browser, state, w) {
   }
   report(rows > 0, `${ids.length} decks, ${rows} strip rows measured`);
   if (w.phone) {
+    // Without these the checks below could pass on a fixture that never drew the worst case.
+    report(tied > 0 && tall > 0, "the fixture drew tied ranks and wrapped rows", `${tied} tied rows, ${tall} rows over 52 px`);
     report(bad.outside.length === 0, "every rank and median line stays inside its column", bad.outside.slice(0, 3).join("; ") || "none outside");
     report(bad.hits.length === 0, "no rank or median line overlaps a strip label or end figure", bad.hits.slice(0, 3).join("; ") || "no overlap");
     report(bad.tall.length === 0, "every row is at most 54 px tall", bad.tall.slice(0, 3).join("; ") || `tallest ${maxH}`);
