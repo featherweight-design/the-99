@@ -2,8 +2,8 @@
 //
 // At 390x844 (with and without reduced motion) and 1300x900, on a fixture deck this script writes for the signed-in
 // account and deletes in a `finally`: scroll to the foot of the deck page, press Analysis, Tuning, Games, Versions and
-// Your deck in turn. After each press the panel's top sits under the pinned bar, within 12px of its foot (smooth scroll, so
-// it waits for the scroll to settle); the panel holds focus; and a press from the top of the page moves nothing.
+// Your deck in turn. After each press the panel's top sits under the pinned bar, within 10px of its foot (8 by the code) (smooth scroll, so
+// it waits for the scroll to settle); the panel holds focus; and a press with the tab row on screen moves nothing.
 //
 // Writes only its own deck: local-dev or a scratch branch, never staging or production.
 //   PROBE_BASE=http://localhost:3711 node scripts/probe-deck-tab-switch.mjs

@@ -2204,7 +2204,7 @@ export function BuilderShell({
                 </HoverPreviewProvider>
               </div>
             ) : view === "tuning" ? (
-              <div id="panel-tuning" role="tabpanel" tabIndex={-1} aria-labelledby="tab-tuning" className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
+              <div id="panel-tuning" role="tabpanel" tabIndex={-1} aria-labelledby="tab-tuning" className="outline-none px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
                 {/* Tool discovery B2: the Tuning hub in a tab of its own, with Consider its first tool. The hub draws
                     for any deck (Mana Balance and Consider need no reading). */}
                 <HoverPreviewProvider>
@@ -2289,7 +2289,7 @@ export function BuilderShell({
                 </HoverPreviewProvider>
               </div>
             ) : view === "games" ? (
-              <div id="panel-games" role="tabpanel" tabIndex={-1} aria-labelledby="tab-games">
+              <div id="panel-games" role="tabpanel" tabIndex={-1} aria-labelledby="tab-games" className="outline-none">
                 <GamesPanel
                   deckId={deck.id}
                   deck={{ name: deck.name, artUri: deck.commander.artCropUri ?? null }}
@@ -2312,7 +2312,7 @@ export function BuilderShell({
                 />
               </div>
             ) : view === "versions" ? (
-              <div id="panel-versions" role="tabpanel" tabIndex={-1} aria-labelledby="tab-versions">
+              <div id="panel-versions" role="tabpanel" tabIndex={-1} aria-labelledby="tab-versions" className="outline-none">
                 <VersionRail
                   deckId={deck.id}
                   deckName={deck.name}
@@ -2324,7 +2324,7 @@ export function BuilderShell({
                 />
               </div>
             ) : (
-            <div id="panel-deck" role="tabpanel" tabIndex={-1} aria-labelledby="tab-deck">
+            <div id="panel-deck" role="tabpanel" tabIndex={-1} aria-labelledby="tab-deck" className="outline-none">
             {isEmpty ? (
               <DeckPanelContext.Provider value={deckPanel}>
               <EmptyDeckNotes
