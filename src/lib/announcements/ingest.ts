@@ -23,6 +23,7 @@ import { buildNameIndex, matchCardName } from "./match-names";
 import { secondLineRole, type CommanderFacts } from "./pairing";
 import { parseOnSale } from "./on-sale";
 import { parsePost, type AnnouncementPost } from "./post";
+import { htmlToText } from "./html";
 import { announcementPostsOf, parseSitemap, SITEMAP_URL, type SitemapEntry } from "./sitemap";
 import { collectingPosts, collectingSlugs, parseCommanderDeckNames, type CollectingSet } from "./collecting";
 
@@ -162,11 +163,26 @@ export type IngestReport = {
  */
 export const REMATCH_UTC_HOUR = 11;
 
-/** The sitemap entries due a fetch: new to the store, or edited since. Newest `lastmod` first, so new posts lead. */
+/**
+ * A stored title that `htmlToText` would still change: it holds a tag or an entity, from a row saved before titles were
+ * read as text (#3834). A plain `&` (`Q&A`) is not one, so a clean title is never due on this count.
+ */
+export function titleHoldsMarkup(title: string): boolean {
+  return htmlToText(title) !== title;
+}
+
+/**
+ * The sitemap entries due a fetch: new to the store, edited since, or stored with a title that still holds markup (the
+ * fetch re-parses it and the save rewrites it, with no change to the post's `lastmod`). Newest `lastmod` first, so new
+ * posts lead.
+ */
 export function planFetches(entries: readonly SitemapEntry[], known: readonly KnownPost[]): SitemapEntry[] {
-  const stored = new Map(known.map((k) => [k.url, k.lastmod]));
+  const stored = new Map(known.map((k) => [k.url, k]));
   return entries
-    .filter((e) => !stored.has(e.url) || stored.get(e.url) !== e.lastmod)
+    .filter((e) => {
+      const k = stored.get(e.url);
+      return !k || k.lastmod !== e.lastmod || titleHoldsMarkup(k.title);
+    })
     .sort((a, b) => (b.lastmod ?? "").localeCompare(a.lastmod ?? ""));
 }
 
