@@ -645,6 +645,7 @@
     "probe:deck-tab-switch": "node scripts/probe-deck-tab-switch.mjs",
     "probe:decks-stats-sort": "node scripts/probe-decks-stats-sort.mjs",
     "probe:stats-loading": "node scripts/probe-stats-loading.mjs",
+    "probe:among-overlap": "node scripts/probe-among-overlap.mjs",
     "probe:deck-dock-foot": "node scripts/probe-deck-dock-foot.mjs",
     "probe:not-found-fan": "node scripts/probe-not-found-fan.mjs",
     "probe:set-fold-add-undo": "node scripts/probe-set-fold-add-undo.mjs"
