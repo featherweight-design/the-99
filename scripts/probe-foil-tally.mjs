@@ -1,5 +1,5 @@
 // probe:foil-tally — the Collection's part-foil tally (foil handoff F1-F5, `design_handoff_the99_shell_motion_foil`).
-// Real browser, signed in as the audit account, /collection at 390 (rows) and 1300 (grid). A card the reader holds some,
+// Real browser, signed in as the audit account, /collection at 390 (rows), 390 (grid, toggled) and 1300 (grid). A card the reader holds some,
 // not all, of in foil shows the glint and the count (F2); a card with every copy foil shows the glint alone.
 //
 // Claims, per width: (1) at least one part-foil card is on screen and draws a count after its glint; (2) the count is
@@ -25,6 +25,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) {
 }
 const WIDTHS = [
   { label: "phone 390 (rows)", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { label: "phone 390 (grid, toggled)", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, view: "grid" },
   { label: "desktop 1300 (grid)", viewport: { width: 1300, height: 900 } },
 ];
 
@@ -61,7 +62,7 @@ async function run(browser, state, width) {
   const context = await browser.newContext({ storageState: state, viewport: width.viewport, isMobile: width.isMobile, hasTouch: width.hasTouch });
   const page = await context.newPage();
   console.log(`\n${width.label}`);
-  await page.goto(`${BASE}/collection?quick=foil`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/collection?quick=foil${width.view ? `&view=${width.view}` : ""}`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("main button [data-testid='foil-mark']", { timeout: 90_000, state: "attached" }).catch(() => {});
   await page.waitForTimeout(1500);
   const seen = await page.evaluate(() => {
@@ -89,8 +90,9 @@ async function run(browser, state, width) {
   for (const t of seen.tallies.slice(0, 6)) {
     report(t.spoken && t.spoken[0] === t.n, "the count is the n of the spoken 'n of m'", `count ${t.n}, spoken ${t.spoken?.join(" of ")}`);
     report(t.gap >= 1 && t.gap <= 3.5 && t.dy <= 2, "glint and count sit 2px apart on one line", `gap ${t.gap.toFixed(1)}px, dy ${t.dy.toFixed(1)}px`);
-    report(t.overflow <= 1, "the host does not grow sideways", `${t.overflow}px`);
   }
+  const worst = Math.max(0, ...seen.tallies.map((t) => t.overflow));
+  report(worst <= 1, "no tally host grows sideways (every part-foil card on screen)", `worst ${worst}px of ${seen.tallies.length}`);
   await context.close();
 }
 

@@ -17,7 +17,8 @@ export function foilTallyOf(c: TallyCard): FoilTally | undefined {
   // The glint keeps the film's own rule that it lives over art: a card drawn as a placeholder says nothing.
   if (!c.imageUri) return undefined;
   const n = c.foilCopies ?? 0;
-  // A payload with no count (a fixture, an older window) still says what the drawn printing's film says.
+  // No count yet (a fields batch has landed the drawn printing's film before the list re-read, or a hand-built card): the
+  // glint still says what the drawn printing's film says.
   if (n === 0) return c.foil ? { finish: c.foil } : undefined;
   const finish: FoilFinish = (c.foilEtched ?? 0) >= n ? "etched" : "foil";
   return n >= c.quantity ? { finish } : { finish, part: { n, of: c.quantity } };

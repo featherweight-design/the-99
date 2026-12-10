@@ -385,7 +385,7 @@ describe("GridView foil glint", () => {
     expect(document.querySelector("button [data-testid='foil-tally']")!.textContent).toBe("2");
     expect(screen.getAllByRole("button")[0].textContent).toContain(`${card.name}, 2 of 3 etched foil`);
   });
-  it("draws nothing for a plain card, part-foil, or a card with no art", () => {
+  it("draws nothing for a plain card or a card with no art", () => {
     const { unmount } = renderTiles({ ...card, imageUri: "https://cards.example/t.jpg" });
     expect(glints()).toHaveLength(0);
     unmount();
