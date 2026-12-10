@@ -112,8 +112,9 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
       // The heads riding under it move on the header's own slide, so their edges stay together both ways.
       if (next.mode !== state.current.mode || !root.style.getPropertyValue("--header-ms")) {
         const away = next.mode === "away";
-        root.style.setProperty("--header-ms", away ? `${AWAY_MS}ms` : `${BACK_MS}ms`);
-        root.style.setProperty("--header-ease", away ? "cubic-bezier(0.4, 0, 1, 1)" : "var(--motion-ease-out)");
+        // The tokens themselves, so whatever reads them (pin-dock's `top`) gets the length and curve the header has.
+        root.style.setProperty("--header-ms", away ? "var(--motion-quick)" : "var(--motion-duration)");
+        root.style.setProperty("--header-ease", "var(--motion-ease)");
       }
       state.current = next;
       const under = scrollLocked();
@@ -173,12 +174,29 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
     };
   }, [header]);
 
-  // The room a returned header takes is published in the same commit that gives the header its slide, so the heads
-  // riding under it and the header start their transitions in the same frame and stay together.
+  // The room a returned header takes is published in the same commit that gives the header its slide (H3). Each sticky
+  // head riding under it (`data-rides-header`) is handed the difference back as a compositor `translate` that runs to 0
+  // on the header's own length and curve, so its top edge and the header's bottom edge are one moving line. A `top`
+  // transition cannot do this: it runs on the main thread and starts a frame after the header's compositor slide (a 15px
+  // gap at full speed, 52px at 4x CPU throttle: `pnpm probe:deck-bar-gap`).
+  const lastOffset = useRef(0);
   useLayoutEffect(() => {
     committedMode.current = view.mode;
-    document.documentElement.style.setProperty("--header-offset", `${headerOffset(view.mode, height.current)}px`);
-  }, [view.mode]);
+    const root = document.documentElement;
+    const prev = lastOffset.current;
+    const next = headerOffset(view.mode, height.current);
+    lastOffset.current = next;
+    // Read which heads are stuck BEFORE the offset moves them: one still in the page's flow is not riding anything.
+    const riders = view.slides && next !== prev ? stuckRiders() : [];
+    root.style.setProperty("--header-offset", `${next}px`);
+    // The check is the media query, not only the `motion-reduce` class: this is script, so the class cannot stop it.
+    if (!riders.length || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const css = getComputedStyle(root);
+    const away = view.mode === "away";
+    const duration = cssMs(css.getPropertyValue(away ? "--motion-quick" : "--motion-duration")) ?? (away ? AWAY_MS : BACK_MS);
+    const easing = css.getPropertyValue("--motion-ease").trim() || "ease-in-out";
+    for (const el of riders) el.animate([{ translate: `0 ${prev - next}px` }, { translate: "0 0" }], { duration, easing });
+  }, [view.mode, view.slides]);
 
   // A new page arrives with the header in place, and its own scroll restore is the app's.
   useEffect(() => {
@@ -188,6 +206,24 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
   }, [pathname]);
 
   return view;
+}
+
+/** A CSS time (`0.32s` or `320ms`) in milliseconds, or null when it is not one. */
+function cssMs(value: string): number | null {
+  const m = /^\s*(\d*\.?\d+)(ms|s)\s*$/.exec(value);
+  return m ? parseFloat(m[1]) * (m[2] === "s" ? 1000 : 1) : null;
+}
+
+/**
+ * The heads riding under the header that are stuck right now: `data-rides-header`, and sitting on their own sticky
+ * `top` (its used value, so `calc(var(--header-offset) + var(--admin-head-h))` counts). One still in the page's flow
+ * sits below it, and the offset moving does not move it.
+ */
+function stuckRiders(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>("[data-rides-header]")].filter((el) => {
+    const top = parseFloat(getComputedStyle(el).top);
+    return Number.isFinite(top) && Math.abs(el.getBoundingClientRect().top - top) <= 1;
+  });
 }
 
 const NOT_TEXT = new Set(["button", "checkbox", "radio", "range", "color", "file", "submit", "reset", "image", "hidden"]);

@@ -339,12 +339,12 @@ describe("LabelledScreen docks a pressed pin's label on a phone (R4 board 3)", (
       expect(cls).toContain("data-[about-dock-at=top]:bottom-auto");
       // The foot's place is untouched.
       expect(cls).toContain("bottom-[calc(var(--tabbar-h)+12px)]");
-      // nav's slide: --header-ms (200 back, 160 away) and --header-ease, as every head riding under it.
+      // nav's slide: --header-ms (the motion tokens: 200 away, 320 back) and --header-ease, as every head riding under it.
       expect(cls).toEqual(
         expect.arrayContaining([
           "transition-[top]",
-          "duration-[var(--header-ms,200ms)]",
-          "ease-[var(--header-ease,var(--motion-ease-out))]",
+          "duration-[var(--header-ms,var(--motion-quick))]",
+          "ease-[var(--header-ease,var(--motion-ease))]",
           "motion-reduce:transition-none",
         ]),
       );

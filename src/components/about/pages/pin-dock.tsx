@@ -80,12 +80,12 @@ export function topEdgeNow(): number {
  * the returned header (`--about-back-h` is the back bar's height while it shows, `--header-offset` the room a returned
  * header takes), and 12px under the live bottom edge of a header still in the page and the back bar (`--about-dock-floor`, set at the
  * tap and followed on scroll, cleared at 0). Its `top`
- * moves on the header's own slide (`--header-ms`, `--header-ease`: 200ms back, 160ms away); reduced motion jumps. At
+ * moves on the header's own slide (`--header-ms`, `--header-ease`: the motion tokens, 200ms away and 320ms back); reduced motion jumps. At
  * the foot `top` is `auto`, which never animates. Following a header in the page (`data-about-dock-follow`) it moves
  * with the scroll, unanimated. Every class spelled whole so Tailwind sees it.
  */
 export const DOCK_AT_TOP =
-  "data-[about-dock-at=top]:top-[max(env(safe-area-inset-top,0px)_+_12px,var(--header-offset,0px)_+_var(--about-back-h,0px)_+_12px,var(--about-dock-floor,0px)_+_12px)] data-[about-dock-at=top]:bottom-auto transition-[top] duration-[var(--header-ms,200ms)] ease-[var(--header-ease,var(--motion-ease-out))] motion-reduce:transition-none data-[about-dock-follow]:transition-none";
+  "data-[about-dock-at=top]:top-[max(env(safe-area-inset-top,0px)_+_12px,var(--header-offset,0px)_+_var(--about-back-h,0px)_+_12px,var(--about-dock-floor,0px)_+_12px)] data-[about-dock-at=top]:bottom-auto transition-[top] duration-[var(--header-ms,var(--motion-quick))] ease-[var(--header-ease,var(--motion-ease))] motion-reduce:transition-none data-[about-dock-follow]:transition-none";
 
 /** A header still in the page and on screen: the floor then moves with every scroll, so the dock follows it frame by
  *  frame rather than easing after it (the slide is for the header's own return and departure). */

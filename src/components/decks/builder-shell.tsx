@@ -2578,8 +2578,11 @@ export function BuilderShell({
                   // since the press that opens the bar is outside it and clears it (`useSearchDismiss`).
                   topOffOpen ? "max-md:hidden" : "",
                   // Scrolling down steps the bar behind the app tab bar (`z-40`); a phone only (md:translate-y-0).
-                  "transition-transform duration-200 motion-reduce:transition-none md:translate-y-0",
-                  quickAddAway ? "max-md:translate-y-full" : "",
+                  // The header's timing, mirrored at the foot (H4): away on `--motion-quick`, back on `--motion-duration`.
+                  "transition-transform motion-reduce:transition-none md:translate-y-0",
+                  quickAddAway
+                    ? "max-md:translate-y-full duration-[var(--motion-quick)] ease-[var(--motion-ease)]"
+                    : "duration-[var(--motion-duration)] ease-[var(--motion-ease)]",
                 ].join(" ")}
                 onFocusCapture={revealQuickAdd}
                 style={{ background: "var(--bg)", borderTop: "1px solid var(--border)" }}

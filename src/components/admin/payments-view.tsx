@@ -8,6 +8,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { SectionHead, Table } from "./costs-detail";
 import { BlockedList } from "./blocked-list";
 import { GiftForm, type PickAccount } from "./gift-form";
+import { RIDES_HEADER } from "../ui/under-header";
 
 // The Payments tab (admin plan A2b, A-R4, A-R6). No new layout: the Costs page's month bar and tiles, its table (a grid
 // on desktop, a card per row on the phone), the group editor's member rows for the account, and the invites top-up's
@@ -71,7 +72,7 @@ export function PaymentsView({
 
   return (
     <>
-      <div className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none items-center gap-[10px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[14px] md:px-[28px] md:pb-[14px] md:pt-[18px]">
+      <div {...RIDES_HEADER} className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none items-center gap-[10px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[14px] md:px-[28px] md:pb-[14px] md:pt-[18px]">
         <Link href={prevHref} aria-label={adminCopy.costs.period.previous} className="px-[6px] text-[18px] text-[color:var(--fg-muted)]">
           ‹<PendingReporter href={prevHref} />
         </Link>

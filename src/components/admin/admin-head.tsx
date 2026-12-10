@@ -8,6 +8,7 @@ import type { AdminEnv } from "../../lib/admin/environment";
 import { adminCopy, feedbackAdminCopy, flagCopy } from "../../lib/copy/admin";
 import { isSwitchName, switchKind, switchParent, type SwitchName } from "../../lib/flags/registry";
 import { SwitchTags } from "./flags-list";
+import { RIDES_HEADER } from "../ui/under-header";
 
 /**
  * The page head every admin page shares (design table, Page head): eyebrow and environment chip,
@@ -171,7 +172,7 @@ export function AdminHead({ env, groups = [] }: { env: AdminEnv; groups?: readon
     // Pinned (design table R2 delta `page`): the shell scrolls the document, so the head is sticky
     // over the page's content (on a phone only its tab strip, `usePinnedHead`), and a page's own
     // pinned bar sits beneath it.
-    <header ref={ref} className="sticky top-0 z-[2] flex flex-none flex-col bg-[color:var(--bg)] gap-[9px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] px-[16px] pt-[14px] md:px-[28px] md:pt-[26px]">
+    <header ref={ref} {...RIDES_HEADER} className="sticky top-0 z-[2] flex flex-none flex-col bg-[color:var(--bg)] gap-[9px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] px-[16px] pt-[14px] md:px-[28px] md:pt-[26px]">
       <div className="flex flex-wrap items-center gap-[10px]">
         <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[color:var(--fg-faint)]">{adminCopy.eyebrow}</span>
         <span className="inline-flex h-[22px] items-center gap-[6px] rounded-full border border-solid border-[color:var(--border-strong)] px-[8px] font-mono text-[10.5px] text-[color:var(--fg)]">

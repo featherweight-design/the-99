@@ -1059,11 +1059,11 @@ const QUICK_RETURN: Record<QuickReturnMode, string> = {
 };
 
 /**
- * The slides: away in 160ms on an ease-in, back in 200ms on the sheet curve (`--motion-ease-out`). `translate`, not
- * `transform`: Tailwind 4's `translate-y-*` set the individual property.
+ * The slides (shell motion H1): away on `--motion-quick`, back on `--motion-duration`, both on `--motion-ease`. `translate`,
+ * not `transform`: Tailwind 4's `translate-y-*` set the individual property.
  */
 const QUICK_RETURN_SLIDE: Record<QuickReturnMode, string> = {
   page: "",
-  away: "transition-[translate] duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]",
-  shown: "transition-[translate,box-shadow] duration-[200ms] ease-[var(--motion-ease-out)]",
+  away: "transition-[translate] duration-[var(--motion-quick)] ease-[var(--motion-ease)]",
+  shown: "transition-[translate,box-shadow] duration-[var(--motion-duration)] ease-[var(--motion-ease)]",
 };

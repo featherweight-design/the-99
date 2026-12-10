@@ -18,6 +18,7 @@ import {
 import { feedbackAdminCopy as copy } from "../../lib/copy/admin";
 import { usePublishedHeight } from "./admin-head";
 import { waiting } from "../ui/pending-mark";
+import { RIDES_HEADER } from "../ui/under-header";
 
 // The Feedback tab (flyer trial, board 11; `Admin-Feedback.dc.html` F1 desktop, F2 phone). One component at both widths.
 // The shell scrolls the document, so the pill row and summary are pinned under the head at `--admin-head-h`, as on
@@ -223,6 +224,7 @@ export function FeedbackList({ filter, read, nowMs }: { filter: FeedbackFilter; 
     <>
       <div
         ref={pinRef}
+        {...RIDES_HEADER}
         className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none flex-wrap items-center gap-[8px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[16px] md:px-[28px] md:pt-[22px]"
       >
         <nav aria-label={copy.filterLabel} className="contents">

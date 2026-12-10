@@ -27,6 +27,7 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { useMinWidth } from "../ui/use-min-width";
 import { JumpSheet } from "./jump-sheet";
 import { noteAppScroll } from "../../lib/ui/reveal";
+import { RIDES_HEADER } from "../ui/under-header";
 import { PendingReporter } from "../shell/pending-reporter";
 
 const c = feedCopy.archive;
@@ -46,6 +47,7 @@ export function MonthHead({ ym, n, stuck = false }: { ym: Ym; n?: number; stuck?
   return (
     <h2
       data-archive-month={ym}
+      {...RIDES_HEADER}
       className={`sticky top-[var(--header-offset,0px)] z-[1] m-0 flex items-baseline gap-[8px] [border-bottom:1px_solid_var(--border)] bg-[color:var(--surface-inset)] px-[14px] pt-[10px] pb-[8px] font-mono text-[9.5px] font-medium tracking-[.14em] text-[color:var(--fg-faint)] uppercase ${stuck ? "shadow-[0_6px_12px_rgba(0,0,0,.35)]" : ""}`}
     >
       {monthLabel(ym)}

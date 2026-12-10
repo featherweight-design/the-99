@@ -3838,12 +3838,15 @@ pages, scrolls and presses links. Exits 1 if any landing settles anywhere but 0.
 On a phone, Deck details' pinned "Your deck" bar and the app header move together on a scroll back up, so no frame shows the
 page between them. Hugh saw the header snap back and cards flash in the gap (staging, 2026-12-09). `PROBE_BASE=http://localhost:<port>
 pnpm probe:deck-bar-gap` (local dev only, development Clerk, read-only): at 390x844 and 1300x900 it opens the first deck on /decks,
-scrolls down until the bar is stuck, then scrolls up in wheel steps while a rAF loop records, every frame, the header's bottom edge
-and the bar's top edge. Checks: the deck scrolls far enough, the bar is stuck with the header away, the header comes back, and the
-widest gap (bar top minus header bottom) over the stuck frames is at most 1px. `PROBE_SHOTS=<dir>` saves a frame per width,
-`PROBE_TRACE=1` (or `bad`) prints the frames. Mutation that fails it: the bar's `top` jumping to `--header-offset` instead of riding
-the header's slide (`top-[var(--header-offset,0px)]` with no transition in place of `UNDER_HEADER` in `builder-tabs.tsx`, or publishing
-`--header-offset` in the scroll tick, before the header's slide starts, in `use-quick-return.ts`): the first reads the header's whole height as the gap (79px), the second a smaller one on the first frames (62px measured).
+scrolls down until the bar is stuck, then scrolls up in wheel steps (the header comes back) and down again (it leaves) while a rAF
+loop records, every frame, the header's bottom edge and the bar's top edge. The phone runs twice, at full speed and with the CPU
+throttled 4x (CDP `Emulation.setCPUThrottlingRate`): a `top` transition runs on the main thread and starts a frame or more after the
+header's compositor slide, and the gap it opens grows with the throttle (shell motion handoff H3). Checks: the deck scrolls far enough,
+the bar is stuck with the header away, the header is drawn, and the widest gap (bar top minus header bottom) over the stuck frames is
+at most 1px on each leg. `PROBE_SHOTS=<dir>` saves a frame per width, `PROBE_TRACE=1` (or `bad`) prints the frames and the riders'
+`animate` calls. Mutation that fails it: `useQuickReturn` not handing the riders their translate (the `el.animate(...)` loop in
+`use-quick-return.ts` emptied): the bar's `top` lands on the header's room at once and the gap reads the header's whole height (79px)
+at both speeds on the scroll up. Publishing `--header-offset` in the scroll tick, before the header's slide starts, fails it by a smaller gap.
 Needs a deck on the signed-in account that is long enough to scroll about 1200px.
 
 
