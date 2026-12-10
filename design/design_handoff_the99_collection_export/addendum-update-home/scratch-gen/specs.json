@@ -1,0 +1,174 @@
+[
+ {
+  "id": "add-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-add-phone]"
+  ]
+ },
+ {
+  "id": "menu-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "add-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-add-phone]"
+  ]
+ },
+ {
+  "id": "menu-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest"
+  }
+ },
+ {
+  "id": "rest-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "rest"
+  }
+ },
+ {
+  "id": "add-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-add]"
+  ]
+ },
+ {
+  "id": "tour6-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "tour-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "tour-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "tour-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "lone-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1,
+   "lone": 1
+  },
+  "wait": 2200
+ },
+ {
+  "id": "lone-1300",
+  "w": 1300,
+  "h": 860,
+  "fix": {
+   "state": "rest",
+   "tour": 1,
+   "lone": 1
+  },
+  "wait": 2200
+ },
+ {
+  "id": "empty-add-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "empty"
+  }
+ }
+]

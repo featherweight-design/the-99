@@ -1,0 +1,104 @@
+[
+ {
+  "id": "menu-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "menu-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest"
+  },
+  "click": [
+   "[data-testid=collection-cards-menu]"
+  ]
+ },
+ {
+  "id": "rest-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest"
+  }
+ },
+ {
+  "id": "tour6-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "tour-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "tour-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest",
+   "tour": 1
+  },
+  "wait": 2200,
+  "click": [
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")",
+   "[data-tour-card] button:has-text(\"Next\")"
+  ]
+ },
+ {
+  "id": "lone-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "state": "rest",
+   "tour": 1,
+   "lone": 1
+  },
+  "wait": 2200
+ },
+ {
+  "id": "rest-360",
+  "w": 360,
+  "h": 780,
+  "fix": {
+   "state": "rest"
+  }
+ }
+]

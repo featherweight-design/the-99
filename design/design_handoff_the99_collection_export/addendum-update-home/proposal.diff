@@ -1,0 +1,246 @@
+diff --git a/src/components/collection/add-cards-sheet.tsx b/src/components/collection/add-cards-sheet.tsx
+index 3d75ea9d..3b6066c3 100644
+--- a/src/components/collection/add-cards-sheet.tsx
++++ b/src/components/collection/add-cards-sheet.tsx
+@@ -791,23 +791,21 @@ function AddMode({
+               <p className="m-0 hidden text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:block">{copy.emptyBody}</p>
+               <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:hidden">{copy.emptyBodyPhone}</p>
+               <p className="m-0 hidden text-[13px] leading-[1.6] text-[color:var(--fg-muted)] md:block">{copy.emptyNote}</p>
+-              {/* Phone only: the strip has no room for the upload, so it lives here (Hugh, 2026-10-09). With cards in, it is
+-                  the phone's one door to the upload flow, named as the desktop head's is (update door R1, U2): `Update
+-                  collection`, the row's whole name. At zero cards there is nothing to update, so it keeps its lead. */}
+-              <Link
+-                href="/collection/replace"
+-                data-testid="collection-update-phone"
+-                className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:hidden"
+-              >
+-                <span className="flex text-[color:var(--accent-text)]"><ReplaceIcon size={16} /></span>
+-                {(totalCardsNow ?? 0) > 0 ? (
+-                  <span className="flex-1 text-[color:var(--accent-text)]">{collectionEditCopy.head.update}</span>
+-                ) : (
++              {/* Phone only, and only at zero cards: "Have a file? Upload it instead" (Hugh, 2026-10-09). With cards in,
++                  Update collection lives in the Cards toolbar's ⋯ alone (collection update home R1, M1), so this sheet
++                  is only about adding cards. Cards draws no ⋯ at zero cards, so the upload's lead stays here then. */}
++              {(totalCardsNow ?? 0) === 0 ? (
++                <Link
++                  href="/collection/replace"
++                  data-testid="collection-upload-phone"
++                  className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:hidden"
++                >
++                  <span className="flex text-[color:var(--accent-text)]"><ReplaceIcon size={16} className="block" /></span>
+                   <span className="flex-1">{copy.uploadLead} <span className="text-[color:var(--accent-text)]">{copy.uploadInstead}</span></span>
+-                )}
+-                <span aria-hidden className="text-[color:var(--fg-faint)]">{"›"}</span>
+-                <PendingReporter href="/collection/replace" />
+-              </Link>
++                  <span aria-hidden className="text-[color:var(--fg-faint)]">{"›"}</span>
++                  <PendingReporter href="/collection/replace" />
++                </Link>
++              ) : null}
+               {/* S18: the same shape, under the upload on the phone and the only row on desktop, where the upload is in
+                   the head. Closes the sheet as it opens the pick, on a navigation in this tab only (`onNavigate`: a
+                   modified click opens a new tab and leaves this one as it was); the sheet's history entry stays under
+@@ -821,7 +819,7 @@ function AddMode({
+                     onClose(true);
+                     leave.go(PICK_FROM_COLLECTION_HREF);
+                   }}
+-                  className="flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:mt-[4px]"
++                  className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px]"
+                 >
+                   <span className="flex text-[color:var(--accent-text)]"><BoxIcon /></span>
+                   <span className="flex-1">{copy.preconLead} <span className="text-[color:var(--accent-text)]">{copy.preconPress}</span></span>
+diff --git a/src/components/collection/collection-cards-menu.tsx b/src/components/collection/collection-cards-menu.tsx
+index e50f34e2..063fc690 100644
+--- a/src/components/collection/collection-cards-menu.tsx
++++ b/src/components/collection/collection-cards-menu.tsx
+@@ -1,5 +1,5 @@
+ "use client";
+-// The Cards toolbar's ⋯ (collection export handoff R5, X2): phones only (below md), the last control of the Cards toolbar, at the
++// The Cards toolbar's File menu (collection export handoff R5, X2; a labeled chip since update home R2, M4): phones only (below md), the last control of the Cards toolbar, at the
+ // right end of row B (Filters · Sort · count · ⋯). From md the head draws Update · Export · Add cards instead, so this is not drawn there.
+ // The deck ⋯'s phone sheet (`DeckMenuSheet`, `SHEET_ROW`).
+ //
+@@ -15,6 +15,10 @@ import { collectionExportCopy as x } from "../../lib/copy/collection-export";
+ import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+ import { DeckMenuSheet, SHEET_ROW } from "../decks/deck-menu-sheet";
+ import { CollectionExportDialog, type ExportCounts } from "./collection-export-dialog";
++import { ReplaceIcon } from "./replace-icon";
++import { ExportIcon } from "./export-icon";
++import { TargetBox } from "../discovery/targets-provider";
++import { Chevron } from "../ui/chevron";
+ 
+ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts; filtered: boolean }) {
+   const [open, setOpen] = useState(false);
+@@ -42,12 +46,17 @@ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts
+         aria-expanded={open}
+         aria-controls={open ? panelId : undefined}
+         data-testid="collection-cards-menu"
+-        // The deck header's ⋯ plate at 44px, row B's height.
+-        className={`flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] p-0 font-mono text-[13px] tracking-[1px] transition-colors ${
+-          open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "bg-transparent text-[color:var(--fg-body)] hover:bg-[color:var(--elevated)]"
++        // Update home R2 (M4): a labeled chip in place of the bare ⋯, drawn as Sort's compact trigger beside it
++        // (FilterPanel chip look: 44px, rounded-full, 12.5px medium, --elevated, accent edge while open), so it reads as
++        // the row's other dropdown. "File": both rows are about the collection's file, one in and one out.
++        className={`relative inline-flex min-h-[44px] flex-none cursor-pointer items-center gap-[8px] whitespace-nowrap rounded-full border border-solid px-[13px] py-[8px] font-sans text-[12.5px] font-medium text-[color:var(--fg)] transition-colors ${
++          open ? "border-[color:var(--accent)] bg-[color:var(--border-strong)]" : "border-[color:var(--border-strong)] bg-[color:var(--elevated)]"
+         }`}
+       >
+-        …
++        <span>{x.menuLabel}</span>
++        <Chevron open={open} />
++        {/* The Collection tour's last stop on a phone (update home R1, T1): the ⋯ is Update collection's only door. */}
++        <TargetBox id="tour:collection-update" />
+       </button>
+       {open ? (
+         <DeckMenuSheet
+@@ -64,9 +73,12 @@ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts
+         >
+           <div data-menu-group>
+             <Link href="/collection/replace" className={row} {...sheetRow} onClickCapture={() => leaveDialogsForNavigation()}>
++              {/* The Add cards sheet's row mark (16px, --accent-text), so the two rows read as in and out (M2). */}
++              <span className="flex flex-none text-[color:var(--accent-text)]"><ReplaceIcon size={16} className="block" /></span>
+               <span className="truncate">{x.update}</span>
+             </Link>
+             <button type="button" onClick={openExport} aria-haspopup="dialog" data-testid="collection-export-phone" className={row} {...sheetRow}>
++              <span className="flex flex-none text-[color:var(--accent-text)]"><ExportIcon size={16} className="block" /></span>
+               <span className="truncate">{x.row}</span>
+             </button>
+           </div>
+diff --git a/src/components/collection/collection-place-head.tsx b/src/components/collection/collection-place-head.tsx
+index 7f6cab84..e6adac68 100644
+--- a/src/components/collection/collection-place-head.tsx
++++ b/src/components/collection/collection-place-head.tsx
+@@ -256,10 +256,12 @@ export function CollectionPlaceHead({
+             {hasCollection ? (
+               <GhostButton
+                 href="/collection/replace"
+-                className="inline-block text-[13px] px-[16px] py-[9px]"
++                className="relative inline-block text-[13px] px-[16px] py-[9px]"
+               >
+                 <ReplaceIcon />
+                 {collectionExportCopy.headUpdate}
++                {/* The Collection tour's last stop from md (update home R1, T1); the phone's is the Cards ⋯. */}
++                <TargetBox id="tour:collection-update" />
+               </GhostButton>
+             ) : null}
+             <GhostButton
+diff --git a/src/components/collection/collection-tour.tsx b/src/components/collection/collection-tour.tsx
+index 6fa8e944..d9235e23 100644
+--- a/src/components/collection/collection-tour.tsx
++++ b/src/components/collection/collection-tour.tsx
+@@ -17,6 +17,9 @@ export const COLLECTION_TOUR_STOPS: readonly PageTourStop<CollectionTourStop>[]
+   { key: "history", target: "tour:collection-history", kind: "slot", place: "under" },
+   { key: "wishlist", target: "tour:collection-wishlist", kind: "slot", place: "under" },
+   { key: "add", target: "tour:collection-add", kind: "slot", place: "under" },
++  // Update home R1 (T1): Update collection, last. The phone lights the Cards ⋯, md the head's Update. Engineering: a run
++  // that shows it stamps its catch-up (`stamps: "collectionUpdate"`, a new CatchUpStop + user_prefs column), as Pods does.
++  { key: "update", target: "tour:collection-update", kind: "slot", place: "under" },
+ ];
+ 
+ /** `due`: the server's answer (cards in, tour unspent). `cards`: the collection has any, without which a retake opens nothing. */
+diff --git a/src/components/collection/replace-icon.tsx b/src/components/collection/replace-icon.tsx
+index a4e4188a..aa12dbde 100644
+--- a/src/components/collection/replace-icon.tsx
++++ b/src/components/collection/replace-icon.tsx
+@@ -1,10 +1,8 @@
+-// The upload mark every collection surface draws (collection edit R1, "Icons"): 14px beside 13px
+-// text, 16px on a line, 18px in a tile. Never the ↻ glyph. Shared by the place head and the
+-// Add cards sheet, which both used to need their own copy.
+-
+-/* The handoff spells this mark as the "↻" glyph, but glyph metrics render it
+-   noticeably smaller than the label it sits beside and no font stack agrees on
+-   its size. Same mark, drawn at an explicit 14px so it matches the 13px text. */
++// The upload mark every collection surface draws for Update collection and the upload (collection update home R1, M1):
++// a page with its corner turned and an arrow leaving it upward, "send a file in". It replaced the ↻ (R5 head, Add cards
++// sheet row), which read as refresh or Sync beside Export's download tray, and sat close to the tutor key's ↑-on-a-bar.
++// 14px beside 13px text, 16px on a menu or sheet row, 18px in a tile. Drawn on Export's 24 grid at its 2px stroke, so the
++// head's two marks and the ⋯ sheet's two rows match.
+ export function ReplaceIcon({
+   size = 14,
+   className = "inline-block align-[-2px] mr-[6px]",
+@@ -16,17 +14,19 @@ export function ReplaceIcon({
+     <svg
+       width={size}
+       height={size}
+-      viewBox="0 0 16 16"
++      viewBox="0 0 24 24"
+       fill="none"
+       stroke="currentColor"
+-      strokeWidth="1.6"
++      strokeWidth="2"
+       strokeLinecap="round"
+       strokeLinejoin="round"
+       aria-hidden
+       className={className}
+     >
+-      <path d="M13.5 8a5.5 5.5 0 1 1-1.9-4.16" />
+-      <path d="M13.5 1.5v3.2h-3.2" />
++      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
++      <path d="M14 2v6h6" />
++      <path d="M12 18v-6" />
++      <path d="m9 15 3-3 3 3" />
+     </svg>
+   );
+ }
+diff --git a/src/lib/copy/collection-export.ts b/src/lib/copy/collection-export.ts
+index ed1aa337..3a69e1b0 100644
+--- a/src/lib/copy/collection-export.ts
++++ b/src/lib/copy/collection-export.ts
+@@ -12,8 +12,9 @@ export const collectionExportCopy = {
+   headUpdate: "Update",
+   headExport: "Export",
+   headExportAria: "Export your collection",
+-  /** The phone Cards toolbar's ⋯. */
+-  menuAria: "Collection options",
++  /** The phone Cards toolbar's File chip (update home R2): its label, and its name for a screen reader. */
++  menuLabel: "File",
++  menuAria: "File: update or export your collection",
+   /** The phone sheet's head, and under it what the collection holds. */
+   menuHead: "Your collection",
+   menuSub: (c: number, t: number) => holdings(c, t),
+diff --git a/src/lib/copy/collection-tour.ts b/src/lib/copy/collection-tour.ts
+index d90f51b1..c573cc42 100644
+--- a/src/lib/copy/collection-tour.ts
++++ b/src/lib/copy/collection-tour.ts
+@@ -9,7 +9,7 @@ import { TOUR_PARAM } from "./discovery";
+ /** About › Collection's head press: the tour again, on the Cards tab. */
+ export const COLLECTION_TOUR_HREF = `/collection?${TOUR_PARAM}=1`;
+ 
+-export type CollectionTourStop = "cards" | "sets" | "proxies" | "history" | "wishlist" | "add";
++export type CollectionTourStop = "cards" | "sets" | "proxies" | "history" | "wishlist" | "add" | "update";
+ 
+ export const collectionTourCopy = {
+   steps: {
+@@ -43,6 +43,12 @@ export const collectionTourCopy = {
+       title: 'Growing your collection',
+       body: 'Add any card to your collection by searching for it manually or using our handy-dandy card scanner.',
+     },
++    /** Update home R1 (T2): the tour's last stop, and the catch-up's lone card (`New · Update collection`). */
++    update: {
++      place: 'Update collection',
++      title: 'Bring in a newer file',
++      body: 'Have a newer list from another app? Upload it here to bring your collection up to date. Export is here too.',
++    },
+   },
+   /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
+   lit: {
+@@ -52,5 +58,6 @@ export const collectionTourCopy = {
+     history: 'the History tab',
+     wishlist: 'the Wishlist tab',
+     add: 'Add cards',
++    update: 'Update collection',
+   },
+ } as const;
+diff --git a/src/lib/discovery/targets.ts b/src/lib/discovery/targets.ts
+index a6cf69dc..bee65297 100644
+--- a/src/lib/discovery/targets.ts
++++ b/src/lib/discovery/targets.ts
+@@ -27,6 +27,8 @@ export const TOUR_TARGETS = [
+   "tour:collection-history",
+   "tour:collection-wishlist",
+   "tour:collection-add",
++  // Update collection: the Cards ⋯ on a phone, the head's Update from md (collection update home R1).
++  "tour:collection-update",
+   // The deck tour (walkthroughs plan, PR D): the next-step box, Recommended mix and four tabs.
+   "tour:deck-next",
+   "tour:deck-mix",
