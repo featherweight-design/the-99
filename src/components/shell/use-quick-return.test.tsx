@@ -77,13 +77,18 @@ describe("useQuickReturn", () => {
   // `data-rides-header` head gets the difference back as a translate to 0 on the header's own length.
   describe("the heads riding under it", () => {
     const animate = vi.fn();
-    function WithRider({ top }: { top: number }) {
+    // `sticksAt` is the head's own sticky `top`; `top` is where it is drawn. Stuck when they agree.
+    function WithRider({ top, sticksAt = top }: { top: number; sticksAt?: number }) {
       return (
         <>
           <Probe />
-          <div data-rides-header style={{ top: "0px" }} ref={(el) => {
-            if (el) el.getBoundingClientRect = () => ({ top }) as DOMRect;
-          }} />
+          <div
+            data-rides-header
+            style={{ top: `${sticksAt}px` }}
+            ref={(el) => {
+              if (el) el.getBoundingClientRect = () => ({ top }) as DOMRect;
+            }}
+          />
         </>
       );
     }
@@ -122,7 +127,7 @@ describe("useQuickReturn", () => {
     });
 
     it("leaves a head still in the page's flow alone", async () => {
-      render(<WithRider top={300} />);
+      render(<WithRider top={300} sticksAt={0} />);
       await toShown();
       expect(animate).not.toHaveBeenCalled();
     });
