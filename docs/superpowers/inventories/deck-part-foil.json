@@ -25,7 +25,8 @@
           "settle": 500
         },
         {
-          "wait": "main [data-testid='foil-tally']",
+          "wait": "[data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
           "settle": 1500
         }
       ]
@@ -47,7 +48,8 @@
           "settle": 500
         },
         {
-          "wait": "main [data-testid='foil-tally']",
+          "wait": "[data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
           "settle": 1500
         }
       ]
