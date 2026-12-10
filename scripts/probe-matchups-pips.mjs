@@ -90,9 +90,9 @@ async function run(browser, state, width) {
   });
   report(seen.length > 0, "the Colors split draws thumbs", `${seen.length} thumbs`);
   report(seen.every((t) => t.drawn), "every Colors thumb draws IdentityPips", `${seen.filter((t) => t.drawn).length} of ${seen.length}`);
-  report(seen.every((t) => t.size.every((w) => w === 7) && (t.gap === null || t.gap === 2)), "pips are 7px squares, 2px apart", JSON.stringify(seen.map((t) => [t.size[0], t.gap])));
+  report(seen.every((t) => t.size.length > 0 && t.size.every((w) => w === 7) && (t.gap === null || t.gap === 2)), "pips are 7px squares, 2px apart", JSON.stringify(seen.map((t) => [t.size[0], t.gap])));
   report(seen.every((t) => t.onElevated), "the thumb sits on the elevated tile", `${seen.filter((t) => t.onElevated).length} of ${seen.length}`);
-  report(seen.every((t) => t.inside), "the pips fit inside the thumb", `${seen.filter((t) => t.inside).length} of ${seen.length}`);
+  report(seen.every((t) => t.drawn && t.inside), "the pips fit inside the thumb", `${seen.filter((t) => t.inside).length} of ${seen.length}`);
   await context.close();
 }
 
