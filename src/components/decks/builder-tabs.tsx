@@ -17,6 +17,7 @@ import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
 import { TargetBox } from "../discovery/targets-provider";
+import { UNDER_HEADER } from "../ui/under-header";
 
 export interface BuilderTabSpec {
   id: BuilderView;
@@ -145,9 +146,10 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
       // Pinned at both widths on the page's own ground, and never hidden (Hugh, 2026-12-05: a bar that slid away on a
       // scroll down drew over the header before it stuck, left an empty band once it had, and came back on a thumb's
       // jitter). On a phone it rides under the returned header (`--header-offset`, the quick-return header's room)
-      // the way every sticky page head does.
+      // on the header's own slide (UNDER_HEADER) the way every sticky page head does: a `top` that jumped to the
+      // header's room while the header took 200ms to arrive left a band of cards between the two.
       {...{ [DECK_TABS_BAR_ATTR]: "" }}
-      className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] md:top-0 md:px-[30px] md:pt-[12px]`}
+      className={`sticky ${UNDER_HEADER} z-[25] px-[16px] pt-[10px] md:top-0 md:px-[30px] md:pt-[12px]`}
       style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
     >
       {/* The row, of which the tablist is one part: the version link and the

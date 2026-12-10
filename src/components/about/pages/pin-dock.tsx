@@ -125,9 +125,10 @@ export function PinDock({
   // Docked at the top, the floor follows the bars' LIVE bottom edge (orchestrator ruling, 2026-10-29), so the dock
   // climbs 12px under a header scrolling off with the page. One read a frame, on a passive listener attached only
   // while docked at the top and removed on undock or unmount. At 0 the floor clears and the CSS formula alone places
-  // it (the returned header, the back bar, the notch). The header's mode is watched too: `useQuickReturn` writes
-  // `--header-offset` in its own frame but `data-quick-return` only on React's commit, so a read in between sees the
-  // old mode, and at the page's top no further scroll comes to correct it.
+  // it (the returned header, the back bar, the notch). The header's mode is watched too: `data-quick-return` lands on
+  // React's commit, and a read in a frame before it sees the old mode (`useQuickReturn` now writes `--header-offset`
+  // in that same commit, but the header's own edge is still mid-slide), and at the page's top no further scroll comes
+  // to correct it.
   // The back bar rides the header's slide (UNDER_HEADER), so a read during that slide sees its edge mid-flight, and once
   // the scroll stops nothing else reads again: the end of its slide schedules one more read (Copilot round 4).
   const atTop = place.at === "top";
