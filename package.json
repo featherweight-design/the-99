@@ -69,6 +69,7 @@
     "db:restamp:prose": "tsx scripts/restamp-prose.ts",
     "push:keys": "node scripts/push-keys.mjs",
     "probe:routes": "node scripts/probe-routes.mjs",
+    "probe:matchups-pips": "node scripts/probe-matchups-pips.mjs",
     "probe:export-busy": "node scripts/probe-export-busy.mjs",
     "probe:filter-busy": "node scripts/probe-filter-busy.mjs",
     "probe:got-it-busy": "node scripts/probe-got-it-busy.mjs",
