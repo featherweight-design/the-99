@@ -365,11 +365,11 @@ function NearComboLine({
             }
           : undefined
       }
-      // `.cbk li.press`: the 2px accent outline, 2px off the line, while it is pressed or its press has focus.
+      // `.cbk li.press`: the 2px accent outline, 2px off the line, while its press has keyboard focus. A pointer press draws none (Hugh, 2026-12-10).
       className={
         "flex min-h-[44px] items-center gap-[10px] border-t border-[color:var(--border)]"
         + (press
-          ? " cursor-pointer active:rounded-[6px] active:[outline:2px_solid_var(--accent)] active:outline-offset-2 has-[[data-combo-press]:focus-visible]:rounded-[6px] has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-2"
+          ? " cursor-pointer has-[[data-combo-press]:focus-visible]:rounded-[6px] has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-2"
           : "")
       }
     >
