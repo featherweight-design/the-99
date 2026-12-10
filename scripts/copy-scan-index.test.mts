@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMBED_DIM } from "../src/lib/card-scan/match";
 import { parseHalfvec, publishScanIndexIn } from "./lib/scan-index";
-import { missingCardsRefusal } from "./copy-scan-index";
+import { MISSING_ORACLE_IDS_SQL, missingCardsRefusal } from "./copy-scan-index";
 
 describe("db:copy:scan-index", () => {
   it("reads a halfvec's text back into floats, refusing one of the wrong length", () => {
@@ -15,6 +15,16 @@ describe("db:copy:scan-index", () => {
     expect(missingCardsRefusal(1000, 10)).toBeNull();
     expect(missingCardsRefusal(1000, 11)).toMatch(/lacks 11 of the index's 1000 cards/);
     expect(missingCardsRefusal(0, 0)).toMatch(/no cards/);
+  });
+
+  // The index holds token rows whose oracle id is a token oracle id: production refused 997 of 35315 on 2026-12-10
+  // because the count looked in `cards` alone. An id is known in `cards` OR `tokens`; the 1% share is unchanged.
+  it("counts an index id as held when the target has it in cards or in tokens", () => {
+    expect(MISSING_ORACLE_IDS_SQL).toMatch(/not exists \(select 1 from cards c where c\.oracle_id = o\.id\)/);
+    expect(MISSING_ORACLE_IDS_SQL).toMatch(/and not exists \(select 1 from tokens t where t\.oracle_id = o\.id\)/);
+    expect(missingCardsRefusal(35315, 997)).toMatch(/lacks 997/);
+    expect(missingCardsRefusal(35315, 0)).toBeNull();
+    expect(missingCardsRefusal(35315, 353)).toBeNull();
   });
 
   it("writes a copied row's embedding as the source printed it, never re-rounded through floats", async () => {

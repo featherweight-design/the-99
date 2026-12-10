@@ -42,6 +42,16 @@ const figureOf = async (c: PoolClient): Promise<Figure> => {
   return { rows: Number(row.rows), md5: row.md5 };
 };
 
+/**
+ * How many of the index's oracle ids the target's catalog does not hold. The index also holds token rows, whose
+ * oracle id is a TOKEN oracle id, so an id is known when it is in `cards` or in `tokens` (the same rule the plan's
+ * printing check uses for `token_printings`). Counting `cards` alone refused a production that holds its tokens.
+ */
+export const MISSING_ORACLE_IDS_SQL =
+  "select count(*)::int as missing from unnest($1::uuid[]) as o(id) " +
+  "where not exists (select 1 from cards c where c.oracle_id = o.id) " +
+  "and not exists (select 1 from tokens t where t.oracle_id = o.id)";
+
 /** Why the target's catalog cannot take this index, or null: a share of its cards it does not hold. */
 export function missingCardsRefusal(cards: number, missing: number, share = MISSING_CARD_SHARE): string | null {
   if (cards === 0) return "the index names no cards";
@@ -96,10 +106,7 @@ async function main(): Promise<void> {
     const ready = (await target.query("select to_regclass('scan_index') is not null as ok")).rows[0] as { ok: boolean };
     if (!ready.ok) throw new CopyRefused("scan_index does not exist on the target yet: run after its migration 0137");
     const oracleIds = [...new Set(rows.keys.map((k) => k[2]))];
-    const [{ missing }] = (await target.query(
-      "select count(*)::int as missing from unnest($1::uuid[]) as o(id) where not exists (select 1 from cards c where c.oracle_id = o.id)",
-      [oracleIds],
-    )).rows as { missing: number }[];
+    const [{ missing }] = (await target.query(MISSING_ORACLE_IDS_SQL, [oracleIds])).rows as { missing: number }[];
     console.log(`target catalog: ${oracleIds.length - missing} of ${oracleIds.length} of the index's cards held`);
     const cardRefusal = missingCardsRefusal(oracleIds.length, missing);
     if (cardRefusal) throw new CopyRefused(cardRefusal);
