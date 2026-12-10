@@ -6,7 +6,7 @@
 //  - the sub-line (`tile-sub`) holds the set code alone: no chip, text equals the set code;
 //  - the chip reads `token` (the copy key lowercased) and the tile's accessible text carries it;
 //  - no availability marker on the tile (a token never claims one).
-// Mutation that fails it: put the compact TokenTag back in `nameSub` (chip in the sub-line, none on the meta line).
+// Mutation that fails it: put the TOKEN tag back in the tile's sub-line (`nameSub`) and drop the chip from the meta line.
 //
 // Fixture: one token, one printing and a hand count of 3 for the signed-in account; deleted in a `finally`. Needs a
 // server on local-dev or a scratch branch. Refuses staging and production by `neon.branch_id`.
@@ -164,8 +164,11 @@ try {
   await seed();
   for (const size of WIDTHS) await leg(browser, size);
 } finally {
-  await browser.close();
-  await cleanup();
+  try {
+    await browser.close();
+  } finally {
+    await cleanup();
+  }
 }
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
