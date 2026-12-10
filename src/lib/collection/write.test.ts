@@ -215,9 +215,10 @@ describe("planRevert", () => {
 
   it("stamps a hand add's new rows a millisecond apart in plan order, and a file's or an unstaggered write's the same instant", () => {
     const now = new Date("2026-12-10T03:50:08.000Z");
-    const plan = planAdd(coll(), [held(A, 1), held(B, 1), { ...held(A, 1), setCode: "m21" }]);
+    // A is held already (its row keeps its date, the upsert leaves it alone), so only B and the m21 printing count.
+    const plan = planAdd(coll(held(A, 1)), [held(A, 1), held(B, 1), { ...held(A, 1), setCode: "m21" }]);
     const times = (rows: ReturnType<typeof keptRows>) => rows.map((r) => (r as { addedAt: Date }).addedAt.getTime() - now.getTime());
-    expect(times(keptRows("u", plan, { now, exact: true }, true))).toEqual([0, 1, 2]);
+    expect(times(keptRows("u", plan, { now, exact: true }, true))).toEqual([0, 0, 1]);
     expect(times(keptRows("u", plan, { now, exact: true }, false))).toEqual([0, 0, 0]);
   });
 

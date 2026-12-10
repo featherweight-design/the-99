@@ -1427,12 +1427,13 @@ async function raisedCards(
 const INSERT_BATCH = 500;
 
 /**
- * The rows `writeRows` upserts. `stagger` (a hand add) stamps the plan's i-th kept row `i` ms after the
+ * The rows `writeRows` upserts. `stagger` (a hand add) stamps the plan's i-th NEW holding `i` ms after the
  * arrival, so holdings saved together keep the order they were added in: the Date added sort reads the stamp, and
  * one shared stamp tied them to name order.
  */
 export function keptRows(userId: string, plan: Planned[], arrival: Arrival, stagger: boolean) {
-  return plan.filter((p) => p.after !== null).map((p, i) => ({
+  let arrived = 0;
+  return plan.filter((p) => p.after !== null).map((p) => ({
     userId, ...identityOf(p),
     quantity: p.after!.quantity, scryfallId: p.after!.scryfallId, condition: p.after!.condition,
     // Only a NEW row takes these: the upsert below leaves a standing holding's date alone. A revert of a
@@ -1440,7 +1441,7 @@ export function keptRows(userId: string, plan: Planned[], arrival: Arrival, stag
     // A corrected holding keeps the old row's date even when that row was never dated: null stays null.
     ...(p.inherits && p.inherits.addedAt === null
       ? { addedAt: null, addedExact: false }
-      : restoredAdded(p.inherits ?? p.after, stagger ? { ...arrival, now: new Date(arrival.now.getTime() + i) } : arrival)),
+      : restoredAdded(p.inherits ?? p.after, stagger ? { ...arrival, now: new Date(arrival.now.getTime() + (p.before === null ? arrived++ : arrived)) } : arrival)),
   }));
 }
 
