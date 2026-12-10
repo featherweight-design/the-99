@@ -134,6 +134,22 @@ describe("NavigationPendingProvider", () => {
     expect(main().contains(overlay())).toBe(false);
   });
 
+  it("draws the Stats skeleton, not the crown, for a press on /decks?view=stats (the query survives the path-only target)", () => {
+    const stats = "/decks?view=stats";
+    state.pending.set(stats, true);
+    act(() => rerender(<App links={[...LINKS, stats]} />));
+    act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS));
+    expect(overlay()?.querySelectorAll("[data-stats-skeleton]").length).toBe(7);
+  });
+
+  it("draws the crown for a press on the bare /decks list", () => {
+    state.pending.set("/decks", true);
+    act(() => rerender(<App links={[...LINKS, "/decks"]} />));
+    act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS));
+    expect(overlay()?.querySelector("[data-stats-skeleton]")).toBeNull();
+    expect(overlay()?.textContent).toContain(shellLoading.loading.decks.heading);
+  });
+
   it("never shows a screen for a kept route", () => {
     press("/decks/abc");
     act(() => vi.advanceTimersByTime(2000));

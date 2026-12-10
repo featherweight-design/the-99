@@ -11,7 +11,7 @@ import { StatsLoading } from "../decks/lineup/stats-loading";
 export const OVERLAY_OUT_MS = 140;
 
 /**
- * The escalation screen (escalation addendum): the target route's `LoadingScreen`, laid over the
+ * The escalation screen (escalation addendum): the target route's `LoadingScreen` (or, for `shape="stats"`, the Stats view's `StatsLoading`), laid over the
  * visible part of a box once a navigation has been pending for 400ms — normally the shell's own
  * `<main>`, or a narrower registered content scope when the run never leaves one (collection tabs
  * overlay fix, #1222 follow-up), so a shared head above that scope stays visible and interactive.

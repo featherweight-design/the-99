@@ -90,7 +90,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   // that draws by its query (`/decks?view=stats`) has to be told apart before its path is stripped.
   const hrefs = useRef(new Map<string, string>());
   const routeOfPress = useCallback((to: string, from: string) => {
-    const id = [...pending.current.keys()].at(-1);
+    const id = [...pending.current].reverse().find(([, path]) => path === to)?.[0];
     return pendingRouteFor((id && hrefs.current.get(id)) || to, from);
   }, []);
   const running = useRef(false);

@@ -4,7 +4,7 @@ import { StallWatch } from "./nav-stall";
 
 /**
  * The one loading skeleton, parameterised by copy. The shell draws it for every
- * route but four (`ShellLoading` on a direct load, the pending overlay on a slow
+ * route but four, bar the Stats view's own shape (`ShellLoading` on a direct load, the pending overlay on a slow
  * press), and those four deck routes draw it from their own loading.tsx — the
  * markup is shared so no route's screen can drift apart visually.
  *

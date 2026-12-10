@@ -1,6 +1,6 @@
 "use client";
 
-// What `/decks?view=stats` draws while Stats is read on an arrival from another page (Stats loading R2): the page's own
+// What `/decks?view=stats` draws while Stats is read on an arrival from another page (Stats loading R1): the page's own
 // shape, not the crown screen, in AnalysisSkeleton's language. Real words where the words never change (the page title,
 // its two buttons, the view switch, the filter, every card's band title), breathing shapes for every figure
 // (`anim-skeleton` on `BAR`). The seven cards sit where LineupView puts them (one column on a phone, three rows from md:
