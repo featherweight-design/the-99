@@ -77,6 +77,6 @@ export function pageWindowIds(
   availability: Map<string, AvailabilitySummary> | null,
   get: (key: string) => string | null,
 ): Set<string> {
-  const joined = cards.map((c) => ({ ...c, availability: availability?.get(c.oracleId) ?? null }));
+  const joined = cards.map((c) => ({ ...c, availability: c.kind === "token" ? null : (availability?.get(c.oracleId) ?? null) }));
   return firstWindowIds(joined, parseBrowseParams(get, availability !== null));
 }

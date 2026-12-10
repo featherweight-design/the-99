@@ -14,7 +14,7 @@
 
 import { waiting } from "../ui/pending-mark";
 import { memo } from "react";
-import { TokenTag } from "../cards/token-tag";
+import { TokenChip } from "../cards/token-tag";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
 import { readCardPrice } from "../../lib/cards/copy-price";
@@ -234,6 +234,8 @@ export const GridView = memo(function GridView({
                 {/* The foil glint, FIRST on the meta line, before the in-use chip and the facts (foil mark addendum:
                     no dot here, every tile is owned). By the film's own rule, only over art. */}
                 {tally && <FoilTally tally={tally} />}
+                {/* A token says so in the chip slot, where a card's availability chip sits (list-wire never gives a token one). */}
+                {c.kind === "token" && <TokenChip />}
                 {c.availability && (
                   <>
                     {/* Below `md` ONLY: the word is dropped (collection surfaces, Call 3) —
@@ -317,11 +319,8 @@ export const GridView = memo(function GridView({
                the set code. */
             nameSub={
               c.kind === "token" ? (
-                // A token has no rarity, price or added date: the tag takes rarity's place, then its set.
-                <span className="flex min-w-0 items-center gap-[6px]">
-                  <TokenTag compact className="self-center" />
-                  <span className="truncate">{c.primarySetCode}</span>
-                </span>
+                // A token has no rarity, price or added date: its set alone. The kind is the chip above the name.
+                <>{c.primarySetCode}</>
               ) : showPrice || showAdded ? (
                 <span className="flex min-w-0">
                   {showPrice ? (
