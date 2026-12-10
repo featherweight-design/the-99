@@ -9,8 +9,8 @@
 //
 //   { version, planned, held, missing: [{ scryfallId, face, oracleId, url }] }
 //
-// `--tokens` adds token printings (`tokens` + `token_printings`) to the plan. Without it the plan is cards only, so a
-// run that never passes it (the production leg) never asks the index for a token; the known-printing check below
+// `--tokens` adds token printings (`tokens` + `token_printings`) to the plan. Without it the plan is cards only; both
+// legs of the daily workflow pass it, so a run that leaves it off asks the index for no token; the known-printing check below
 // counts token printings either way, so an index that already holds token rows still passes it.
 //
 // The rule is `planScanKeys` (`scripts/lib/scan-plan.ts`), the research lab's gallery rule. An empty `missing` is

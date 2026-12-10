@@ -14,6 +14,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   cleanly when the tables do not exist yet, because production's migration applies in its next build and
   a refresh can reach it first. `pnpm check:scryfall` scans for a token printing and a card naming it,
   which the first-entry read cannot see.
+  The scan index holds token rows on staging and production since 2026-12-10; its rules are in `docs/agents/collection-features.md`.
 
 - **`pnpm db:seed:prices` also prices tokens** (`token_printing_prices`, plan `2026-10-11-tokens-for-my-deck.md`):
   a feed row whose id is a `token_printings` id is written in the SAME transaction as the card rows, and the
