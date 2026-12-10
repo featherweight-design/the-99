@@ -5,9 +5,9 @@
 // press's pointerdown (a capture listener) to the first animation frame where it matters:
 //   1. Collection's slot is `aria-current="page"` within a frame or two of the press, while the
 //      router is still on `/` (the reply is held, so nothing has committed).
-//   2. Home's slot has dropped `aria-current` in that same frame: one highlight, never two or none.
-//   3. After the reply lands the router is on `/collection` and Collection is still the one lit.
-//   4. Pressing the slot of the page already open leaves it lit and moves nothing.
+//   2. Exactly one slot is lit in that frame (Home has dropped it): never two, never none.
+//   3. After the reply lands the router is on `/collection` and Collection is still the one lit,
+//      and pressing the slot of the page already open leaves it lit and moves nothing.
 //
 // Mutation it is built to fail: `useHighlightedPath` returning `pathname` (the highlight waits for
 // the commit, so check 1 reads Home lit at the press frame and Collection unlit).

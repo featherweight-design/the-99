@@ -48,11 +48,14 @@ export const PendingTarget = createContext<string | null>(null);
 /**
  * The path the nav should call current: the pressed item's target from the moment a navigation is
  * pending (the highlight moves at press, not when the page commits), the router's path otherwise.
- * A navigation that fails or is cancelled ends the run, the target clears, and the highlight is
- * back on the page still open.
+ * `owns` says whether a path belongs to one of the nav's slots: a press on a link that leaves the
+ * nav's own routes (a deck card to /about) keeps the highlight on the page still open rather than
+ * lighting nothing. A navigation that fails or is cancelled ends the run, the target clears, and
+ * the highlight is back on the page still open.
  */
-export function useHighlightedPath(pathname: string): string {
-  return useContext(PendingTarget) ?? pathname;
+export function useHighlightedPath(pathname: string, owns: (path: string) => boolean): string {
+  const target = useContext(PendingTarget);
+  return target != null && owns(target) ? target : pathname;
 }
 
 /** Resolve a link's href against the page it is pressed on: a bare query or hash is this page. */

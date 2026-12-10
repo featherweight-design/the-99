@@ -48,7 +48,7 @@ function Reporter({ href }: { href: string }) {
 }
 
 function Highlight() {
-  return <span data-testid="highlighted">{useHighlightedPath(state.path)}</span>;
+  return <span data-testid="highlighted">{useHighlightedPath(state.path, (path) => path !== "/discover")}</span>;
 }
 
 function App({ links }: { links: string[] }) {
@@ -97,10 +97,17 @@ describe("NavigationPendingProvider", () => {
     expect(lit()).toBe("/");
   });
 
+  it("leaves the highlight on the open page for a press that no nav slot owns", () => {
+    press("/discover");
+    expect(screen.getByTestId("highlighted").textContent).toBe("/");
+  });
+
   it("keeps the highlight on the pressed route through the commit", () => {
     const lit = () => screen.getByTestId("highlighted").textContent;
     press("/commanders");
+    expect(lit()).toBe("/commanders");
     state.path = "/commanders";
+    state.pending.set("/commanders", false);
     act(() => rerender(<App links={LINKS} />));
     expect(lit()).toBe("/commanders");
   });
