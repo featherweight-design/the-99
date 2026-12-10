@@ -132,8 +132,8 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
         last = y;
         return;
       }
-      // The header's own travel (H4): 8px down from the highest point since it turned sends the dock away, 12px up from
-      // the lowest brings it back, so the dock and the header leave and return on the same stretch of scroll. The
+      // The header's own travel (H4): 8px down from the highest point reached while shown sends the dock away, 12px up from
+      // the lowest point reached while hidden brings it back, so the dock and the header leave and return on the same stretch of scroll. The
       // reference follows the extreme, never the last frame, so a slow drag still adds up.
       if (hiddenNow) {
         if (y > last) last = y;

@@ -216,13 +216,17 @@ function cssMs(value: string): number | null {
 
 /**
  * The heads riding under the header that are stuck right now: `data-rides-header`, and sitting on their own sticky
- * `top` (its used value, so `calc(var(--header-offset) + var(--admin-head-h))` counts). One still in the page's flow
+ * `top` (its used value, so `calc(var(--header-offset) + var(--admin-head-h))` counts, less any slide still running). One still in the page's flow
  * sits below it, and the offset moving does not move it.
  */
 function stuckRiders(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>("[data-rides-header]")].filter((el) => {
-    const top = parseFloat(getComputedStyle(el).top);
-    return Number.isFinite(top) && Math.abs(el.getBoundingClientRect().top - top) <= 1;
+    const css = getComputedStyle(el);
+    if (css.position !== "sticky") return false;
+    const top = parseFloat(css.top);
+    // A head still mid-slide carries a residual `translate`: its resting edge is the drawn one less that.
+    const slid = parseFloat(css.translate.split(" ")[1] ?? "") || 0;
+    return Number.isFinite(top) && Math.abs(el.getBoundingClientRect().top - slid - top) <= 1;
   });
 }
 

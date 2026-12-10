@@ -84,7 +84,7 @@ describe("useQuickReturn", () => {
           <Probe />
           <div
             data-rides-header
-            style={{ top: `${sticksAt}px` }}
+            style={{ position: "sticky", top: `${sticksAt}px` }}
             ref={(el) => {
               if (el) el.getBoundingClientRect = () => ({ top }) as DOMRect;
             }}
