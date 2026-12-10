@@ -129,7 +129,7 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
   const firstRow = sheet?.shape === "locked" ? tools[0] : tools.find((t) => sheet?.rows.some((r) => TOOL_OF_ROW[r.id] === t.id));
   const lineBefore = sheet?.line ? firstRow?.id : undefined;
   return (
-    <ModalChrome title={s.title} closeLabel={s.close} onClose={onClose} width={520} fit returnFocusRef={returnFocusRef}>
+    <ModalChrome title={s.title} closeLabel={s.close} onClose={onClose} width={520} fit unstacked returnFocusRef={returnFocusRef}>
       <div data-credits-modal={sheet?.shape ?? "plain"} className="flex flex-col gap-[14px] px-[18px] pb-[18px] pt-[16px] text-left">
         <Status uses={uses} />
         <div className="rounded-[14px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))] bg-[color:var(--surface-inset)] p-[16px]">
