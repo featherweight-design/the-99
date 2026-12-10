@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Among card overlap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1100px;min-height:2200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">This deck among yours: rank over the value label, R1</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Decks › Stats, the This deck among yours card, rendered from current main (234357b) with a sample of 21 decks. The chosen deck, HD - Gishath, sits at the left end, the middle or the right end of every strip, with long (<i>tied …</i>) and short ranks mixed. One class change: the rank wraps inside its column instead of running into the strip.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The rank stays in its column.</b> A rank wider than the column wraps at its spaces, right aligned: <i>tied 5th</i> over <i>of 21</i>. The median line under it does the same when it is wide (<i>median</i> over <i>$1,389</i>). Nothing in the right column reaches into the strip, at any marker position.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The value label is unchanged.</b> It keeps its three placements: hung from the marker's left edge near the left end, centred in the middle, ending at the marker's right edge near the right end. At the right end it reaches at most 6px past the strip into the 10px gap, so at least 4px stays clear of the rank (measured).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Frame, row order, columns and bar scale unchanged.</b> Phone 74 · strip · 72, desktop 112 · strip · 110, same lo/hi ends. Desktop never wraps for up to 99 decks: <i>tied 20th of 21</i> is 108px in its 110px column.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">A4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A wrapped row grows by 1px</b> (53px against the 52px minimum). No new copy, no new tokens, nothing dims.</p>
+</div>
+</section><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Why the rank and not the label: at 390 the rank column is 72px, and every <i>tied</i> rank is 101 to 108px wide in 12px mono. It is set not to wrap and aligned right, so it runs 29 to 36px left into the strip. It covers the marker's label near the right end, and in every position it also covers the strip's top end figure (the <i>38</i> under Lands). Moving the label would leave that second overlap.</p><table style="border-collapse:collapse;font:13px 'IBM Plex Mono',monospace;color:#C9CDDA">
+<tr style="color:#959AAD"><td style="padding:4px 18px 4px 0">390, right end</td><td style="padding:4px 18px">rank</td><td style="padding:4px 18px">today: label to rank</td><td style="padding:4px 18px">proposed</td></tr>
+<tr><td style="padding:4px 18px 4px 0">Lands 37</td><td style="padding:4px 18px">tied 5th of 21</td><td style="padding:4px 18px;color:#E8A25C">−5px (over)</td><td style="padding:4px 18px">24px clear</td></tr>
+<tr><td style="padding:4px 18px 4px 0">Card draw 15</td><td style="padding:4px 18px">tied 1st of 21</td><td style="padding:4px 18px;color:#E8A25C">−25px (over)</td><td style="padding:4px 18px">4px clear</td></tr>
+<tr><td style="padding:4px 18px 4px 0">Deck value $2,488.00</td><td style="padding:4px 18px">1st of 21 / median $1,389</td><td style="padding:4px 18px;color:#E8A25C">−2px (over)</td><td style="padding:4px 18px">4px clear</td></tr>
+<tr><td style="padding:4px 18px 4px 0">any row, top end figure</td><td style="padding:4px 18px">tied …</td><td style="padding:4px 18px;color:#E8A25C">−19 to −26px</td><td style="padding:4px 18px">10px clear</td></tr>
+</table><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Right end, phone 390</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Today above the fix. Lands is your example: 37, tied 5th of 21.</p></div><div style="display:flex;gap:48px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:382px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/ao-base-right-390.webp" alt="Today" style="width:382px;height:645px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"><i>37</i> under <i>tied</i>; <i>tied 1st of 21</i> over <i>15</i>; ranks over the 38, 17 and 15 end figures.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:382px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">A1 A2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/ao-prop-right-390.webp" alt="Proposed" style="width:382px;height:648px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Each tied rank on two lines; the median $1,389 too.</figcaption>
+</figure></div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px">Every position, phone and desktop: the Right end, Middle and Left end boards.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

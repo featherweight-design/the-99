@@ -1,0 +1,13 @@
+const now = Date.now();
+const sess = (id: string, browser: string, type: string, mobile: boolean, city: string, ago: number) => ({ id, status: "active", lastActiveAt: new Date(now - ago), latestActivity: { browserName: browser, deviceType: type, isMobile: mobile, city, country: "US" } });
+const SESS = [sess("s1", "Safari", "iPhone", true, "Denver", 0), sess("s2", "Chrome", "Macintosh", false, "Denver", 3 * 3600e3)];
+const user = { id: "u1", getSessions: async () => SESS };
+const clerk = { loaded: true, session: { id: "s1" }, redirectToUserProfile: async () => {}, signOut: async () => {} };
+export const useClerk = () => clerk;
+export const useUser = () => ({ user, isLoaded: true, isSignedIn: true });
+export const useAuth = () => ({ isLoaded: true, isSignedIn: true, userId: "u1" });
+export const useReverification = (f: any) => f;
+export const SignedIn = ({ children }: any) => children; export const SignedOut = () => null;
+export const UserButton = () => null; export const ClerkProvider = ({ children }: any) => children;
+export const useSession = () => ({ session: clerk.session, isLoaded: true });
+export const useSignIn = () => ({}); export const useSignUp = () => ({});

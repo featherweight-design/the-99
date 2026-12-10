@@ -1,0 +1,2 @@
+import { data } from "./fxa"; import { strip } from "@/lib/lineup/among"; import { decksStatsCopy as c } from "@/lib/copy/decks-stats";
+for (const p of ["left","middle","right"]) { const d = data(p).decks; for (const k of ["manaValue","lands","ramp","draw","removal","valueCents"] as any) { const s = strip(d, d[0], k)!; console.log(p, k, s.chosen.at.toFixed(3), c.among.rank(s.chosen.rank, s.total, s.chosen.tied)); } }
