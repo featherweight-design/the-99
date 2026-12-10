@@ -24,20 +24,23 @@ import { Pool, neonConfig } from "@neondatabase/serverless";
 import ws from "ws";
 import { fetchedPath } from "../src/lib/catalog/fetch-dir";
 import { MAX_DELTA_ROWS } from "./lib/scan-index";
-import { catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, type PlanOracle, type PlanPrinting, type PlanToken } from "./lib/scan-plan";
+import { catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, scanEligibility, type BulkImageFacts, type PlanOracle, type PlanPrinting, type PlanToken } from "./lib/scan-plan";
 
 neonConfig.webSocketConstructor = ws;
 
-/** Scryfall ids whose bulk entry is a paper printing, not oversized, with a high-resolution scan (a lowres or placeholder image waits, and is picked up by the run after Scryfall replaces it). */
-async function paperIds(file: string): Promise<Set<string>> {
-  const ids = new Set<string>();
+/** Scryfall ids by what the bulk entry allows: `card` printings need a high-resolution scan (a lowres or placeholder image waits, and is picked up by the run after Scryfall replaces it), `token` printings also take a lowres one (`scanEligibility`). */
+async function paperIds(file: string): Promise<{ card: Set<string>; token: Set<string> }> {
+  const out = { card: new Set<string>(), token: new Set<string>() };
   const lines = createInterface({ input: createReadStream(file).pipe(createGunzip()), crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line) continue;
-    const raw = JSON.parse(line) as { id?: string; games?: string[]; oversized?: boolean; image_status?: string };
-    if (raw.id && Array.isArray(raw.games) && raw.games.includes("paper") && !raw.oversized && raw.image_status === "highres_scan") ids.add(raw.id);
+    const raw = JSON.parse(line) as BulkImageFacts & { id?: string };
+    if (!raw.id) continue;
+    const ok = scanEligibility(raw);
+    if (ok.card) out.card.add(raw.id);
+    if (ok.token) out.token.add(raw.id);
   }
-  return ids;
+  return out;
 }
 
 async function main(): Promise<number> {
@@ -48,7 +51,7 @@ async function main(): Promise<number> {
     console.error("usage: DATABASE_URL=... db:scan-index:plan <catalog-fetch dir> <out dir>");
     return 2;
   }
-  const paper = await paperIds(fetchedPath(fetchDirArg, "bulk-default_cards.jsonl.gz"));
+  const { card: paper, token: tokenPaper } = await paperIds(fetchedPath(fetchDirArg, "bulk-default_cards.jsonl.gz"));
   if (paper.size < 50_000) {
     console.error(`refusing: the bulk names only ${paper.size} paper printings; the file is not the default_cards bulk.`);
     return 2;
@@ -69,7 +72,7 @@ async function main(): Promise<number> {
     const held = new Set(
       ((await pool.query("select scryfall_id::text as s, face from scan_index")).rows as { s: string; face: string }[]).map((r) => `${r.s} ${r.face}`),
     );
-    const planned = [...planScanKeys(oracles, printings, paper), ...planTokenScanKeys(tokenRows, tokenPrintings, paper)];
+    const planned = [...planScanKeys(oracles, printings, paper), ...planTokenScanKeys(tokenRows, tokenPrintings, tokenPaper)];
     const known = new Set([...printings, ...tokenPrintings].map((p) => p.scryfallId));
     const shortfall = catalogShortfall(known, held);
     if (shortfall) {

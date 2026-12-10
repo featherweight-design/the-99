@@ -20,6 +20,21 @@ export const NON_GAME_LAYOUTS: ReadonlySet<string> = new Set([
 /** Layouts whose one card has two faces to scan (`DFC` in the lab's `plan_sets.py`). */
 export const DFC_LAYOUTS: ReadonlySet<string> = new Set(["transform", "modal_dfc", "meld", "reversible_card"]);
 
+/** The bulk entry's facts that decide whether its image may be indexed. */
+export type BulkImageFacts = { games?: string[]; oversized?: boolean; image_status?: string };
+
+/**
+ * Which indexes a Scryfall bulk entry's image may enter. A card needs a `highres_scan`, so a spoiler-week card waits
+ * for the next run. A TOKEN also takes a `lowres` image: Scryfall holds some tokens (163 of 3,216 printings on
+ * 2026-12-09, among them TDM 0008, 0009, 0010 and 0016) at `lowres` for months, and their art is simple enough that
+ * the lowres embedding still lands near the player's frame (measured 0.48 to 0.72 against saved scans of those four,
+ * where the nearest other row scored 0.36 to 0.38). A `placeholder` or missing image is never indexed.
+ */
+export function scanEligibility(raw: BulkImageFacts): { card: boolean; token: boolean } {
+  const paper = Array.isArray(raw.games) && raw.games.includes("paper") && !raw.oversized;
+  return { card: paper && raw.image_status === "highres_scan", token: paper && (raw.image_status === "highres_scan" || raw.image_status === "lowres") };
+}
+
 export type PlanOracle = { oracleId: string; layout: string; imageUri: string | null };
 export type PlanPrinting = {
   scryfallId: string;
@@ -29,7 +44,7 @@ export type PlanPrinting = {
 };
 export type PlanKey = { scryfallId: string; face: "front" | "back"; oracleId: string; url: string };
 
-/** `paper`: Scryfall ids whose bulk entry is on paper and not oversized. */
+/** `paper`: Scryfall ids whose bulk entry is on paper, not oversized, with a high-resolution scan (`scanEligibility().card`). */
 export function planScanKeys(oracles: readonly PlanOracle[], printings: readonly PlanPrinting[], paper: ReadonlySet<string>): PlanKey[] {
   const layout = new Map<string, string>();
   for (const o of oracles) if (!NON_GAME_LAYOUTS.has(o.layout) && o.imageUri) layout.set(o.oracleId, o.layout);
@@ -49,7 +64,7 @@ export type PlanToken = { oracleId: string; layout: string };
  * Keys for token printings (token PR 5). Opt-in: `scan-index-plan.ts` reads tokens only under `--tokens`, which the
  * workflow passes on the staging leg alone, so the production index stays free of token rows until the owner
  * publishes them. A token has no image of its own, so only the printing's counts. A printing is indexed when it is
- * paper (the same `paper` set as cards) and its token's layout is in `TOKEN_SCAN_LAYOUTS`; a `double_faced_token`
+ * paper and eligible as a token (`scanEligibility().token`: a `lowres` image counts, unlike a card's) and its token's layout is in `TOKEN_SCAN_LAYOUTS`; a `double_faced_token`
  * printing with a back image also gets a back row. `PlanPrinting.oracleId` is the TOKEN oracle id.
  */
 export function planTokenScanKeys(tokens: readonly PlanToken[], printings: readonly PlanPrinting[], paper: ReadonlySet<string>): PlanKey[] {
