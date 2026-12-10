@@ -31,8 +31,8 @@ export function revealTabPanel(panelId: string) {
 /**
  * An arrival at the Analysis tab by its address (`?tab=analysis`: a welcome sheet's Try it, a link from elsewhere) lands on
  * the pane, since the deck's header and list headings stand above it and the arrival would otherwise sit at the top of the
- * page with the pane below the fold. The tab row comes to the top, 8px clear, as `revealTabPanel` does, but in either
- * direction. Only from the top of the page: a reload the browser has already restored a scroll for, or a reader who has
+ * page with the pane below the fold. The tab row comes to the top, 8px clear, as `revealTabPanel` does, scrolling down
+ * only. Only from the top of the page: a reload the browser has already restored a scroll for, or a reader who has
  * moved, is left where they are. Focus goes to the panel as in F4.
  */
 export function landOnTabPanel(panelId: string) {
