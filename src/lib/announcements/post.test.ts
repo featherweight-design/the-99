@@ -24,6 +24,16 @@ describe("parsePost on real pages", () => {
     expect(bodyHtml).toContain('<deck-list product="63lQuzq4Svzs6us8v27lqT" deck-title="Federation Fleet">');
   });
 
+  it("reads a title that carries markup and entities as plain text", () => {
+    const page = fixture("star-trek-product-delays-in-select-regions.html").replaceAll(
+      "Magic: The Gathering\u00ae | Star Trek\u2122 Product Delays in Select Regions\"",
+      "MAGIC: THE GATHERING AND <i>STAR WARS</i> &trade; UNITE TWO LEGENDARY FANDOMS\"",
+    );
+    const r = parsePost(page, postUrl("star-trek-product-delays-in-select-regions"));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    expect(r.post.title).toBe("MAGIC: THE GATHERING AND STAR WARS \u2122 UNITE TWO LEGENDARY FANDOMS");
+  });
+
   it("resolves fields the payload names by parameter (category is `category:o` in the page)", () => {
     const r = parse("star-trek-product-delays-in-select-regions");
     if (!r.ok) throw new Error(JSON.stringify(r));
