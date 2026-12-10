@@ -3,7 +3,7 @@
 // shows the glint and the count on the deck's tile and on its list row; one line (the first part-foil it finds) is measured.
 //
 // Claims, per width: (1) at least one part-foil mark draws a count after its glint (tile on the grid view, row on the list view);
-// (2) the count is the "n" of the spoken "n of m foil" (tile aria-label / row description); (3) glint and count sit 2px
+// (2) the count is the "n" of the spoken "n of m foil" (tile label) or "n of your m copies are foil" (row description); (3) glint and count sit 2px
 // apart (+-1) on one line; (4) the host never grows sideways for the tally.
 //
 // Mutation it fails: make `foilCopies` never reach the deck line (drop the `foilCopies` spread in src/lib/decks/read.ts):
@@ -79,7 +79,7 @@ async function run(browser, state, width) {
       const said = `${host.querySelector("button[aria-label]")?.getAttribute("aria-label") ?? ""} ${host.textContent ?? ""}`;
       out.tallies.push({
         n: count.textContent.trim(),
-        spoken: /(\d+) of (\d+) (etched )?foil/.exec(said)?.slice(1, 3) ?? null,
+        spoken: /(\d+) of (?:your )?(\d+) (?:copies (?:is|are) )?(?:etched |foil)/.exec(said)?.slice(1, 3) ?? null,
         gap: cr.left - (gr.left + gr.width),
         dy: Math.abs((cr.top + cr.height / 2) - (gr.top + gr.height / 2)),
         overflow: host.scrollWidth - host.clientWidth,
