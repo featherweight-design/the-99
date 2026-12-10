@@ -53,7 +53,7 @@ export async function loadTokenListCards(userId: string, store: Store = "manapoo
     const [listed] = toListCards([card]);
     delete listed.tokenBuyUrl;
     // The Date added sort's figure is the write date of the total; a token never has an `since` bound.
-    listed.added = Math.floor(total.updatedAt.getTime() / 60_000);
+    listed.added = total.updatedAt.getTime() / 60_000;
     // The list's price is one integer, the figure `copiesPriceCode` reads of the token's one nonfoil fact.
     const code = price ? copiesPriceCode([{ read: { fact: price }, finishes: ["nonfoil"] }], priced.newestAsOf) : undefined;
     if (code !== undefined) listed.price = code;

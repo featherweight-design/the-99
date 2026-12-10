@@ -167,7 +167,7 @@ export type BrowseCard = {
   priceStore?: Store;
   oracleId: string;
   /**
-   * When the card last arrived, for the Date added sort (`addedOf`): unix MINUTES of its newest EXACT holding,
+   * When the card last arrived, for the Date added sort (`addedOf`): unix MINUTES (fractional: a save stamps its holdings a millisecond apart, in the order they were added) of its newest EXACT holding,
    * so a second printing added today lifts the card. Absent when none of its holdings has an exact date.
    */
   added?: number;
@@ -728,7 +728,7 @@ export function aggregateCollection(rows: RawCollectionRow[]): BrowseCard[] {
   for (const r of rows) {
     if (r.addedAt) {
       const slot = added.get(r.oracleId) ?? {};
-      if (r.addedExact) slot.exact = Math.max(slot.exact ?? -Infinity, Math.floor(r.addedAt.getTime() / 60_000));
+      if (r.addedExact) slot.exact = Math.max(slot.exact ?? -Infinity, r.addedAt.getTime() / 60_000);
       else slot.since = Math.min(slot.since ?? Infinity, Math.floor(r.addedAt.getTime() / 86_400_000));
       added.set(r.oracleId, slot);
     }
@@ -1070,7 +1070,7 @@ const SORT_COMPARATORS: Record<SortKey, (a: BrowseListCard, b: BrowseListCard) =
   // last, in both directions, before the direction is applied.
   price: (a, b) => (priceSortCents(a.price) ?? 0) - (priceSortCents(b.price) ?? 0),
   // Ascending is OLDEST first: the inexact block (every card only known to be there "since" some day) ties and
-  // falls to name, then the exact arrivals by their minute. A card with no date at all reaches here never:
+  // falls to name, then the exact arrivals by their stamp (to the millisecond, so one save keeps its add order). A card with no date at all reaches here never:
   // `sortCards` puts it last in both directions.
   added: (a, b) => (a.added === undefined ? 0 : 1) - (b.added === undefined ? 0 : 1)
     || (a.added ?? 0) - (b.added ?? 0),

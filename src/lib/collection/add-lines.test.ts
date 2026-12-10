@@ -36,6 +36,17 @@ describe("add lines", () => {
     expect(toPayload(lines)).toEqual([{ oracleId: OID, setCode: "c21", collectorNumber: "263", finish: "foil", quantity: 1 }]);
   });
 
+  it("sends the lines oldest first, the order they were added in", () => {
+    const line = (id: string, setCode: string): AddLineState => {
+      const c = choice({ setCode, collectorNumber: id });
+      return { id, oracleId: id.padEnd(36, "0"), name: id, imageUri: null, choices: [c], printing: c, finish: "nonfoil", quantity: 1 };
+    };
+    // The sheet holds the newest line first.
+    const drawn = [line("3", "m21"), line("2", "lea"), line("1", "c21")];
+    expect(toPayload(drawn).map((l) => l.setCode)).toEqual(["c21", "lea", "m21"]);
+    expect(drawn.map((l) => l.id)).toEqual(["3", "2", "1"]);
+  });
+
   it("combines an exact duplicate into the existing line, which moves to the top", () => {
     const c = choice();
     let lines = choosePrinting(openLine([], base([c], "a")), "a", c).lines;

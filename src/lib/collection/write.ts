@@ -472,7 +472,7 @@ export function settle(quantity: number, attrs: Omit<HistoryRowState, "quantity"
  * finish or set correction together (`HistoryRow.moved`); `inherits` is the date the arriving row takes from the
  * holding it replaces, so a correction keeps the card's added date.
  */
-type Planned = CollectionItemIdentity & {
+export type Planned = CollectionItemIdentity & {
   before: HistoryRowState | null;
   after: HistoryRowState | null;
   moved?: NonNullable<HistoryRow["moved"]>;
@@ -1187,7 +1187,7 @@ export async function applyCollectionChange(
           await tx.insert(collectionItems).values(values.slice(i, i + INSERT_BATCH));
         }
       } else {
-        await writeRows(tx, userId, plan, arrival);
+        await writeRows(tx, userId, plan, arrival, change.kind === "add" && !filed);
       }
       const assigned: AssignReport = { created: false };
       if (opts.assign && !opts.dryRun) {
@@ -1426,7 +1426,26 @@ async function raisedCards(
 /** Rows written in one statement each way: deletes for a zero, one upsert for the rest. */
 const INSERT_BATCH = 500;
 
-async function writeRows(tx: Tx, userId: string, plan: Planned[], arrival: Arrival): Promise<void> {
+/**
+ * The rows `writeRows` upserts. `stagger` (a hand add) stamps the plan's i-th NEW holding `i` ms after the
+ * arrival, so holdings saved together keep the order they were added in: the Date added sort reads the stamp, and
+ * one shared stamp tied them to name order.
+ */
+export function keptRows(userId: string, plan: Planned[], arrival: Arrival, stagger: boolean) {
+  let arrived = 0;
+  return plan.filter((p) => p.after !== null).map((p) => ({
+    userId, ...identityOf(p),
+    quantity: p.after!.quantity, scryfallId: p.after!.scryfallId, condition: p.after!.condition,
+    // Only a NEW row takes these: the upsert below leaves a standing holding's date alone. A revert of a
+    // removal brings the row back with the date its entry recorded.
+    // A corrected holding keeps the old row's date even when that row was never dated: null stays null.
+    ...(p.inherits && p.inherits.addedAt === null
+      ? { addedAt: null, addedExact: false }
+      : restoredAdded(p.inherits ?? p.after, stagger ? { ...arrival, now: new Date(arrival.now.getTime() + (p.before === null ? arrived++ : arrived)) } : arrival)),
+  }));
+}
+
+async function writeRows(tx: Tx, userId: string, plan: Planned[], arrival: Arrival, stagger = false): Promise<void> {
   const gone = plan.filter((p) => p.after === null);
   if (gone.length > 0) {
     // sql.param keeps each array ONE parameter; a bare array expands to a parameter list.
@@ -1443,16 +1462,7 @@ async function writeRows(tx: Tx, userId: string, plan: Planned[], arrival: Arriv
         and ci.collector_number = k.collector_number and ci.finish = k.finish
     `);
   }
-  const kept = plan.filter((p) => p.after !== null).map((p) => ({
-    userId, ...identityOf(p),
-    quantity: p.after!.quantity, scryfallId: p.after!.scryfallId, condition: p.after!.condition,
-    // Only a NEW row takes these: the upsert below leaves a standing holding's date alone. A revert of a
-    // removal brings the row back with the date its entry recorded.
-    // A corrected holding keeps the old row's date even when that row was never dated: null stays null.
-    ...(p.inherits && p.inherits.addedAt === null
-      ? { addedAt: null, addedExact: false }
-      : restoredAdded(p.inherits ?? p.after, arrival)),
-  }));
+  const kept = keptRows(userId, plan, arrival, stagger);
   for (let i = 0; i < kept.length; i += INSERT_BATCH) {
     // The after-states are absolute and were computed under the lock, so the upsert writes
     // them as they are rather than adding to whatever it finds.
