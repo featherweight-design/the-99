@@ -256,10 +256,11 @@ export function CollectionPlaceHead({
             {hasCollection ? (
               <GhostButton
                 href="/collection/replace"
-                className="inline-block text-[13px] px-[16px] py-[9px]"
+                className="relative inline-block text-[13px] px-[16px] py-[9px]"
               >
                 <ReplaceIcon />
                 {collectionExportCopy.headUpdate}
+                <TargetBox id="tour:collection-update" />
               </GhostButton>
             ) : null}
             <GhostButton

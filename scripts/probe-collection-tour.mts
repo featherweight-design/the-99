@@ -1,5 +1,6 @@
 // pnpm probe:collection-tour (run: tsx scripts/probe-collection-tour.mts): Collection's tour (walkthroughs plan, PR C)
-// in a real browser, at 1300x900 and 390x844, taken again from About › Collection's head press. Per width:
+// (seven stops, Update collection last, update home T1) and the Update catch-up (T2) in a real browser, at 1300x900,
+// 390x844 and 360x780, taken again from About › Collection's head press. Per width:
 //   1. About › Collection draws the press (`[data-tour-again]`) and pressing it lands on `/collection` with the tour
 //      open on stop 1, the `?tour=1` stripped from the address bar;
 //   2. it walks every stop with Next, and at each one: the ring sits on the lit control (the control's box plus the
@@ -21,9 +22,10 @@ import { assertScratchBranch } from "./lib/scratch-branch.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, PROBE_DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "PROBE_DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
-const STOPS = ["cards", "sets", "proxies", "history", "wishlist", "add"] as const;
+const STOPS = ["cards", "sets", "proxies", "history", "wishlist", "add", "update"] as const;
 
 let failed = 0;
+let USER_ID = "";
 const check = (label: string, ok: boolean, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"} ${label}${detail ? ` (${detail})` : ""}`);
   if (!ok) failed++;
@@ -108,7 +110,10 @@ async function run(page: Page, label: string, width: number, height: number) {
       check(`${label} stop ${i + 1} (${stop}) draws control, ring and card`, false, `control ${fmt(control)} ring ${fmt(ring)} card ${fmt(card)}`);
       break;
     }
-    const off = Math.max(Math.abs(ring.x - (control.x - 5)), Math.abs(ring.y - (control.y - 5)), Math.abs(ring.w - (control.w + 10)), Math.abs(ring.h - (control.h + 10)));
+    // The ring keeps 6px from the frame, so a control at the screen's edge draws a ring clamped in from its 5px halo.
+    const left = Math.max(control.x - 5, 6);
+    const right = Math.min(control.x + control.w + 5, m.vw - 6);
+    const off = Math.max(Math.abs(ring.x - left), Math.abs(ring.y - (control.y - 5)), Math.abs(ring.x + ring.w - right), Math.abs(ring.h - (control.h + 10)));
     check(`${label} stop ${i + 1} (${stop}) the ring sits on the control`, off <= 2, `control ${fmt(control)} ring ${fmt(ring)}`);
     const inside = control.x >= 0 && control.y >= 0 && control.x + control.w <= m.vw && control.y + control.h <= m.vh;
     check(`${label} stop ${i + 1} (${stop}) the control is wholly in view`, inside, `control ${fmt(control)} in ${m.vw}x${m.vh}`);
@@ -137,6 +142,34 @@ async function run(page: Page, label: string, width: number, height: number) {
   check(`${label} Finish closes the tour`, gone);
 }
 
+/** T2: the tour spent and the Update mark null plays Update alone on the lone card; its close stamps nothing more. */
+async function catchUp(page: Page, label: string, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  const sql = neon(PROBE_DATABASE_URL);
+  await sql`update user_prefs set collection_tour_seen_at = coalesce(collection_tour_seen_at, now()), collection_update_stop_seen_at = null where user_id = ${USER_ID}`;
+  // The tab remembers a spend in sessionStorage (`PageTour`), so a second catch-up in this tab needs it forgotten.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(`${BASE}/collection`, { waitUntil: "networkidle" });
+  const dialog = page.getByRole("dialog", { name: "Bring in a newer file", exact: true });
+  const opened = await dialog.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false);
+  check(`${label} the catch-up plays Update alone`, opened);
+  if (!opened) {
+    await page.screenshot({ path: `${process.env.PROBE_SHOTS ?? "."}/catchup-fail-${label.replace("@", "")}.png` });
+    return;
+  }
+  const words = (await dialog.textContent()) ?? "";
+  check(`${label} the catch-up is the lone card (New kicker, no Next)`, /New/.test(words) && (await dialog.getByRole("button", { name: "Next", exact: true }).count()) === 0, words.slice(0, 80));
+  const m = await measure(page, "update");
+  check(`${label} the catch-up lights the control and the card covers none of it`, !!m.control && !!m.card && !overlaps(m.card, m.control), `control ${fmt(m.control)} card ${fmt(m.card)}`);
+  await page.screenshot({ path: `${process.env.PROBE_SHOTS ?? "."}/catchup-${label.replace("@", "")}.png` });
+  await dialog.getByRole("button", { name: "Finish", exact: true }).click();
+  const [row] = await sql`select collection_update_stop_seen_at as at from user_prefs where user_id = ${USER_ID}`;
+  check(`${label} the catch-up claimed its own mark`, row?.at != null);
+  await page.goto(`${BASE}/collection`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(3000);
+  check(`${label} a later visit plays nothing`, (await page.getByRole("dialog").count()) === 0);
+}
+
 async function main() {
   // The spend writes through the dev server: `PROBE_DATABASE_URL` is the database it was started on, refused on
   // production, staging and local-dev before the first press.
@@ -152,8 +185,11 @@ async function main() {
   try {
     await clerkSetup();
     await signIn(page);
+    USER_ID = await page.evaluate(() => (window as any).Clerk.user.id as string);
     await run(page, "@1300", 1300, 900);
     await run(page, "@390", 390, 844);
+    await run(page, "@360", 360, 780);
+    for (const [label, w, h] of [["@1300", 1300, 900], ["@390", 390, 844], ["@360", 360, 780]] as const) await catchUp(page, label, w, h);
   } finally {
     await browser.close();
   }

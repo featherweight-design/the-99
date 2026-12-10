@@ -108,6 +108,7 @@ const TOUR_COLUMNS = [
   "pods_stop_seen_at",
   "friend_decks_stop_seen_at",
   "friend_spares_stop_seen_at",
+  "collection_update_stop_seen_at",
 ];
 
 async function spendTours(userId, sql = aboutSql()) {

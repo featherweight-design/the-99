@@ -25,7 +25,7 @@ import { perfRead } from "../../../lib/perf/timing";
 import { CollectionPlaceHead } from "../../../components/collection/collection-place-head";
 import { CollectionContentScope } from "../../../components/collection/collection-content-scope";
 import { CollectionTour } from "../../../components/collection/collection-tour";
-import { readPageTours } from "../../../lib/discovery/page-tours";
+import { catchUpOwed, readPageTours } from "../../../lib/discovery/page-tours";
 import { captureServerError } from "../../../lib/sentry/capture";
 
 export default async function CollectionListLayout({
@@ -62,7 +62,11 @@ export default async function CollectionListLayout({
       <ZoneProvider zone={timeZone}>
         <CollectionContentScope>{children}</CollectionContentScope>
       </ZoneProvider>
-      <CollectionTour due={hasCards && toursSeen !== null && toursSeen.collection === null} cards={hasCards} />
+      <CollectionTour
+        due={hasCards && toursSeen !== null && toursSeen.collection === null}
+        cards={hasCards}
+        updateOwed={hasCards && toursSeen !== null && catchUpOwed(toursSeen, "collectionUpdate")}
+      />
     </>
   );
 }
