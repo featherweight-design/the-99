@@ -10,6 +10,13 @@
  },
  "pages": [],
  "boards": {
+  "Chip.dc.html": {
+   "x": -1980,
+   "y": 0,
+   "w": 1900,
+   "h": 2900,
+   "title": "TOKEN chip above the name (R3 addendum)"
+  },
   "Main.dc.html": {
    "x": 0,
    "y": 0,
@@ -47,6 +54,7 @@
   }
  },
  "order": [
+  "Chip.dc.html",
   "Main.dc.html",
   "Cards.dc.html",
   "Edit.dc.html",

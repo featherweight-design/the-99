@@ -1,0 +1,64 @@
+diff -ru base/src/components/cards/token-tag.tsx prop/src/components/cards/token-tag.tsx
+--- base/src/components/cards/token-tag.tsx	2026-12-10 03:33:56.526248405 +0000
++++ prop/src/components/cards/token-tag.tsx	2026-12-10 03:34:27.632379029 +0000
+@@ -3,6 +3,25 @@
+ 
+ import { TokenGlyph } from "../decks/token-glyph";
+ import { tokensCopy } from "../../lib/copy/tokens";
++import { CARD_TILE_SLOT_BOX, slotOutline } from "../ui/card-tile-caption";
++
++/**
++ * The tile's TOKEN chip: the caption's meta slot above the name, where `none free` and the other
++ * tile chips sit (token chip addendum, Hugh 2026-12-09). The shared slot box, so it is the same
++ * height, radius and type as every chip beside it; neutral ink, because a token is a kind, not a state.
++ */
++export function TokenChip() {
++  return (
++    <span
++      data-token-tag=""
++      className={`${CARD_TILE_SLOT_BOX} tracking-[0.02em] text-[color:var(--fg-muted)]`}
++      style={slotOutline("var(--border-strong)")}
++    >
++      <TokenGlyph size={9} />
++      {tokensCopy.collection.tag.toLowerCase()}
++    </span>
++  );
++}
+ 
+ /** `compact` fits a tile's 14px sub-line (the grid), where the full tag would be clipped. */
+ export function TokenTag({ className = "", compact = false }: { className?: string; compact?: boolean }) {
+diff -ru base/src/components/collection/grid-view.tsx prop/src/components/collection/grid-view.tsx
+--- base/src/components/collection/grid-view.tsx	2026-12-10 03:33:56.532055663 +0000
++++ prop/src/components/collection/grid-view.tsx	2026-12-10 03:34:27.632897897 +0000
+@@ -14,7 +14,7 @@
+ 
+ import { waiting } from "../ui/pending-mark";
+ import { memo } from "react";
+-import { TokenTag } from "../cards/token-tag";
++import { TokenChip } from "../cards/token-tag";
+ import type { BrowseListCard } from "../../lib/collection/browse";
+ import { CARD_GRID_TRACKS } from "../ui/card-grid";
+ import { readCardPrice } from "../../lib/cards/copy-price";
+@@ -232,6 +232,8 @@
+                 {/* The foil glint, FIRST on the meta line, before the in-use chip and the facts (foil mark addendum:
+                     no dot here, every tile is owned). By the film's own rule, only over art. */}
+                 {c.imageUri && c.foil && <FoilGlint finish={c.foil} />}
++                {/* A token says so in the chip slot, where a card's availability chip sits (decks never claim tokens, so the two never meet). */}
++                {c.kind === "token" && <TokenChip />}
+                 {c.availability && (
+                   <>
+                     {/* Below `md` ONLY: the word is dropped (collection surfaces, Call 3) —
+@@ -315,11 +317,8 @@
+                the set code. */
+             nameSub={
+               c.kind === "token" ? (
+-                // A token has no rarity, price or added date: the tag takes rarity's place, then its set.
+-                <span className="flex min-w-0 items-center gap-[6px]">
+-                  <TokenTag compact className="self-center" />
+-                  <span className="truncate">{c.primarySetCode}</span>
+-                </span>
++                // A token has no rarity, price or added date: its set alone. The kind is the chip above the name.
++                <>{c.primarySetCode}</>
+               ) : showPrice || showAdded ? (
+                 <span className="flex min-w-0">
+                   {showPrice ? (
