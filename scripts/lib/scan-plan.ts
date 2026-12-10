@@ -62,8 +62,7 @@ export type PlanToken = { oracleId: string; layout: string };
 
 /**
  * Keys for token printings (token PR 5). Opt-in: `scan-index-plan.ts` reads tokens only under `--tokens`, which the
- * workflow passes on the staging leg alone, so the production index stays free of token rows until the owner
- * publishes them. A token has no image of its own, so only the printing's counts. A printing is indexed when it is
+ * workflow passes on both legs, each planning from its own database's token tables. A token has no image of its own, so only the printing's counts. A printing is indexed when it is
  * paper and eligible as a token (`scanEligibility().token`: a `lowres` image counts, unlike a card's) and its token's layout is in `TOKEN_SCAN_LAYOUTS`; a `double_faced_token`
  * printing with a back image also gets a back row. `PlanPrinting.oracleId` is the TOKEN oracle id.
  */
