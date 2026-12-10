@@ -30,6 +30,11 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
     expect(key("/decks/precons?view=rows")).toBe("kept:precons");
     expect(key("/decks/precons/EldraziUnbound_CMM")).toBe("decks");
     expect(key("/decks/new")).toBe("deckNew");
+    // Stats loading R1 (L1): only the Stats view of the list takes its own shape; the bare list and the Games view keep the crown.
+    expect(pendingRouteFor("/decks?view=stats")).toEqual({ kind: "overlay", key: "decks", shape: "stats" });
+    expect(pendingRouteFor("/decks?view=stats&tool=lineup")).toEqual({ kind: "overlay", key: "decks", shape: "stats" });
+    expect(pendingRouteFor("/decks")).toEqual({ kind: "overlay", key: "decks" });
+    expect(pendingRouteFor("/decks?view=games")).toEqual({ kind: "overlay", key: "decks" });
     // /credits draws its own skeleton (P6), never Home's crown.
     expect(key("/credits")).toBe("kept:credits");
     expect(key("/credits?checkout=done&session_id=cs_1")).toBe("kept:credits");

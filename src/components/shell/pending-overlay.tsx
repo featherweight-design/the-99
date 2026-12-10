@@ -5,12 +5,13 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import { shellCopy } from "../../lib/copy/shell";
 import type { LoadingKey } from "../../lib/shell/pending-routes";
 import { LoadingScreen } from "./loading-screen";
+import { StatsLoading } from "../decks/lineup/stats-loading";
 
 /** The fade out's length: `--motion-exit-quick` in `globals.css` (a test holds the two together). */
 export const OVERLAY_OUT_MS = 140;
 
 /**
- * The escalation screen (escalation addendum): the target route's `LoadingScreen`, laid over the
+ * The escalation screen (escalation addendum): the target route's `LoadingScreen` (or, for `shape="stats"`, the Stats view's `StatsLoading`), laid over the
  * visible part of a box once a navigation has been pending for 400ms — normally the shell's own
  * `<main>`, or a narrower registered content scope when the run never leaves one (collection tabs
  * overlay fix, #1222 follow-up), so a shared head above that scope stays visible and interactive.
@@ -24,11 +25,14 @@ export const OVERLAY_OUT_MS = 140;
  */
 export function PendingOverlay({
   screen,
+  shape,
   leaving,
   box: boxRef,
   onLeft,
 }: {
   screen: LoadingKey;
+  /** The route's own shape, drawn instead of the crown screen (Stats loading R1, L1). */
+  shape?: "stats";
   leaving: boolean;
   box: RefObject<HTMLElement | null>;
   onLeft: () => void;
@@ -68,7 +72,7 @@ export function PendingOverlay({
       }`}
       style={{ left: box?.left ?? 0, top: box?.top ?? 0 }}
     >
-      <LoadingScreen copy={shellCopy.loading[screen]} watch={false} />
+      {shape === "stats" ? <StatsLoading watch={false} /> : <LoadingScreen copy={shellCopy.loading[screen]} watch={false} />}
     </div>
   );
 }

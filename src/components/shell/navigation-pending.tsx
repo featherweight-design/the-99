@@ -86,12 +86,21 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   // Which reporters are pending, and where each goes. A Map so a press that moves from one link to
   // another (only the last link stays pending) ends the first without ending the run.
   const pending = useRef(new Map<string, string>());
+  // The same presses by their whole href, query kept: `pending` holds paths (the nav and the stall watch read paths), but a route
+  // that draws by its query (`/decks?view=stats`) has to be told apart before its path is stripped.
+  const hrefs = useRef(new Map<string, string>());
+  const routeOfPress = useCallback((to: string, from: string) => {
+    const id = [...pending.current].reverse().find(([, path]) => path === to)?.[0];
+    return pendingRouteFor((id && hrefs.current.get(id)) || to, from);
+  }, []);
   const running = useRef(false);
   // The run has been pending 400ms: from here any overlay route it points at shows at once.
   const due = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [shown, setShown] = useState<LoadingKey | null>(null);
+  // The shown route's own shape (Stats loading R1, L1), kept with `shown` so a leaving screen fades as the shape it was.
+  const [shownShape, setShownShape] = useState<"stats" | undefined>(undefined);
   const [leaving, setLeaving] = useState(false);
   const end = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -111,8 +120,13 @@ export function NavigationPendingProvider({ children, stall = null }: { children
   const report = useCallback<Reporter>(
     (id, href, isPending) => {
       const to = targetOf(href, pathname);
-      if (isPending && to !== pathname) pending.current.set(id, to);
-      else pending.current.delete(id);
+      if (isPending && to !== pathname) {
+        pending.current.set(id, to);
+        hrefs.current.set(id, href);
+      } else {
+        pending.current.delete(id);
+        hrefs.current.delete(id);
+      }
       noteNavTarget(id, isPending && to !== pathname ? href : null);
       setReports((n) => n + 1);
     },
@@ -128,9 +142,10 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     setTarget(last);
     if (running.current) {
       // A run that began on a kept route and moved to an overlay route after 400ms shows now.
-      const route = pendingRouteFor(last, pathname);
+      const route = routeOfPress(last, pathname);
       if (route.kind === "overlay" && (due.current || route.atPress)) {
         setShown(route.key);
+        setShownShape(route.shape);
         setOverlayBox(boxFor(pathname, last));
       } else if (!due.current) {
         // A press-time screen belongs to its own target: a run that moves on to one owing nothing yet drops it.
@@ -146,9 +161,10 @@ export function NavigationPendingProvider({ children, stall = null }: { children
     setOverlayBox(null);
     setLeaving(false);
     // A route that owes its screen at press (Help me choose's form from inside its place) paints it now, not at 400ms.
-    const atPress = pendingRouteFor(last, pathname);
+    const atPress = routeOfPress(last, pathname);
     if (atPress.kind === "overlay" && atPress.atPress) {
       setShown(atPress.key);
+      setShownShape(atPress.shape);
       setOverlayBox(boxFor(pathname, last));
     }
     timer.current = setTimeout(() => {
@@ -156,13 +172,14 @@ export function NavigationPendingProvider({ children, stall = null }: { children
       due.current = true;
       if (pending.current.size === 0) return;
       const to = [...pending.current.values()].at(-1)!;
-      const route = pendingRouteFor(to, pathname);
+      const route = routeOfPress(to, pathname);
       if (route.kind === "overlay") {
         setShown(route.key);
+        setShownShape(route.shape);
         setOverlayBox(boxFor(pathname, to));
       }
     }, OVERLAY_AFTER_MS);
-  }, [reports, pathname, end, boxFor]);
+  }, [reports, pathname, end, boxFor, routeOfPress]);
 
   // Code-started navigations (`usePendingPush`) run in `CodePushes`, which this provider mounts,
   // rather than in the component that starts them: that component can unmount before the new page
@@ -236,6 +253,8 @@ export function NavigationPendingProvider({ children, stall = null }: { children
 
   const lastRoute = target ? pendingRouteFor(target, pathname) : null;
   const screen = shown && lastRoute?.kind === "overlay" ? lastRoute.key : shown;
+  // Stats loading R1 (L1): the route's own shape, where it has one.
+  const shape = shown ? shownShape : undefined;
 
   // `aria-busy` and `inert` on whichever element the screen actually covers — the shell's own
   // <main> normally (by ref: two set routes render a nested <main> of their own, and a selector
@@ -317,6 +336,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
         {screen ? (
           <PendingOverlay
             screen={screen}
+            shape={shape}
             leaving={leaving}
             box={overlayBox ?? mainRef}
             onLeft={onLeft}
