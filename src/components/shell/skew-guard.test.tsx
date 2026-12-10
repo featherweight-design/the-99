@@ -92,12 +92,33 @@ describe("retargetReload", () => {
     expect(assign).toHaveBeenCalledWith("/friends?card=1");
   });
 
-  it("loads the address without its fragment, which a same-URL assign would not load", () => {
+  it("ignores a hash-only change: it loads nothing and the load already aims at this path", () => {
     expect(reloadForSkew()).toBe(true);
     assign.mockClear();
     vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/friends#open", pathname: "/friends", search: "", hash: "#open", assign, reload });
     expect(retargetReload()).toBe(true);
-    expect(assign).toHaveBeenCalledWith("/friends");
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("counts the safety release from the first start, however often the reader re-aims", () => {
+    vi.useFakeTimers();
+    const stop = vi.spyOn(window, "stop").mockImplementation(() => {});
+    try {
+      vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
+      expect(reloadForSkew()).toBe(true);
+      vi.setSystemTime(new Date("2026-12-05T10:04:00Z"));
+      vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/a", pathname: "/a", search: "", hash: "", assign, reload });
+      expect(retargetReload()).toBe(true);
+      assign.mockClear();
+      vi.setSystemTime(new Date("2026-12-05T10:05:01Z"));
+      vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/b", pathname: "/b", search: "", hash: "", assign, reload });
+      expect(retargetReload()).toBe(false);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(assign).not.toHaveBeenCalled();
+    } finally {
+      stop.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("stops a reload past the safety release and neither re-aims nor fires one", () => {

@@ -35,8 +35,9 @@ import { skewReloadTarget } from "../../lib/skew/nav-target";
 let inFlight: { aim: string; at: number } | null = null;
 const RELOAD_INFLIGHT_MS = 5 * 60_000;
 
+/** The address a load is aimed at: path and search. The fragment is never sent to the server and never decides a load. */
 function currentAddress(): string {
-  return window.location.pathname + window.location.search + window.location.hash;
+  return window.location.pathname + window.location.search;
 }
 
 /**
@@ -64,8 +65,9 @@ export function reloadForSkew(): boolean {
  * reader who moves meanwhile (a route, a search or a hash change, back or forward) would be pulled back to that address
  * when it lands, however long the load takes. Called on every address change: a reload aimed elsewhere is replaced by
  * one aimed at the current address (the loop guard has already counted this reload, so it does not count again), and
- * one aimed here is left alone. A load older than RELOAD_INFLIGHT_MS is stopped, never re-aimed or fired: the reader
- * is somewhere else by then, and the next route change decides afresh.
+ * one aimed here is left alone. A hash-only change loads nothing. A load older than RELOAD_INFLIGHT_MS, counted from its
+ * first start, is stopped, never re-aimed or fired: the reader is somewhere else by then, and the next route change
+ * decides afresh.
  */
 export function retargetReload(): boolean {
   if (!inFlight) return false;
@@ -76,10 +78,11 @@ export function retargetReload(): boolean {
   }
   const here = currentAddress();
   if (here === inFlight.aim) return true;
-  inFlight = { aim: here, at: Date.now() };
-  // Without the fragment: assigning a URL equal to the current one, fragment included, is a fragment navigation that
-  // loads nothing, and the document never needed the fragment.
-  window.location.assign(window.location.pathname + window.location.search);
+  // The start stays: the safety release counts from the first load, so a reader who keeps changing the address cannot
+  // keep one alive. Path and search only: assigning a URL equal to the current one, fragment included, is a fragment
+  // navigation that loads nothing.
+  inFlight = { aim: here, at: inFlight.at };
+  window.location.assign(here);
   return true;
 }
 

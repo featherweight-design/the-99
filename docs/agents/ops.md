@@ -35,12 +35,14 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   reload (`reloadForSkew` in `src/components/shell/skew-guard.tsx`) is aimed at the address of the moment it starts, and
   the page stays usable while its document loads. The mechanism is inferred from code, not seen in a trace: the load
   used to be re-aimed only on a pathname change and only within 30 seconds of its start, so a late route change, or a
-  change of the search or hash alone (a card opened by `mirrorUrl`), let the held document land on the old address.
-  Now `retargetReload` runs on every address change (the Navigation API's `currententrychange`, plus the pathname
-  effect) and re-aims the load at the current address (path and search; a fragment equal to the current URL would be a no-op navigation) however long it has been in flight. After five minutes it drops
-  the load (`window.stop()`) and fires nothing: the next real route change decides afresh. Next's own hard navigation on
-  a refresh mismatch is discarded when a navigation starts, and `public/sw.js` never navigates a client, so neither is
-  the path. Proof: `pnpm probe:skew-nav-bounce`. The 2026-12-05 "unfixed by design" note covers only a navigation that
+  change of the search alone (a card opened by `mirrorUrl`), let the held document land on the old address. Now
+  `retargetReload` runs on every address change (the Navigation API's `currententrychange`, plus the pathname effect)
+  and re-aims the load at the current path and search, however long it has been in flight; a hash-only change loads
+  nothing and is left alone. Five minutes after the load's first start it drops the load (`window.stop()`) and fires
+  nothing: the next real route change decides afresh. A browser without the Navigation API keeps only the pathname
+  re-aim. Next's own hard navigation on a refresh mismatch is discarded when a navigation starts, and `public/sw.js`
+  never navigates a client, so neither is the path. Proof: `pnpm probe:skew-nav-bounce`. The 2026-12-05 "unfixed by
+  design" note covers only a navigation that
   Next itself suspends the router for, where the reader cannot move first.
 
 - **Security headers and request counting** (payments scope PR S, `boards/scope-payments-2026-10-13.md` §5.8).
