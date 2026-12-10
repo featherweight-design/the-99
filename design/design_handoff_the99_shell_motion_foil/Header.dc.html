@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header and Your deck bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:3600px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Header and Your deck bar move as one (R2)</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Phone 390, the deck page from main with sample cards, frames stepped in time from the scroll that starts each move. Top of each pair is main today, bottom is R2. R2 fixes the flash of card rows between the header and the bar, and slows the entrance by moving it to the in-out curve. <a href="https://claude.ai/artifact/JPu6T6G55FBFJw7evCniqx" style="color:#E8A25C;font-weight:600">Scroll it yourself in the prototype</a> (Slow motion ×4 shows the curves).</p>
+</div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What was wrong in R1, measured</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The gap between the header's bottom edge and the bar's top edge, sampled every frame while the header comes back (Chromium, 390 wide).</p></div><table style="border-collapse:collapse;width:100%;max-width:1780px"><thead><tr><th style="text-align:left;padding:8px 12px;font:600 13px 'IBM Plex Sans';color:#959AAD;border-bottom:1px solid #262A35">Build</th><th style="text-align:left;padding:8px 12px;font:600 13px 'IBM Plex Sans';color:#959AAD;border-bottom:1px solid #262A35">Widest gap, full speed</th><th style="text-align:left;padding:8px 12px;font:600 13px 'IBM Plex Sans';color:#959AAD;border-bottom:1px solid #262A35">Widest gap, 4× CPU slowdown</th><th style="text-align:left;padding:8px 12px;font:600 13px 'IBM Plex Sans';color:#959AAD;border-bottom:1px solid #262A35">Why</th></tr></thead><tbody><tr><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">Today (main)</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">79px</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">79px</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">Bar jumps at once, header follows in 200ms</td></tr><tr><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">R1</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">15px</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">52px</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">Bar's <code>top</code> transition started a frame before the header and ran on the main thread</td></tr><tr><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">R2</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">0px</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">0px (6× too)</td><td style="padding:9px 12px;font-size:14px;color:#C9CDDA;border-bottom:1px solid #1C1F28;vertical-align:top">Offset written in the header's commit; bar moves by compositor <code>translate</code> on the header's clock</td></tr></tbody></table><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Header comes back (scroll up 40px)</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Today the bar drops 79px on the first frame and the header slides in over it. R2: the bar rides the header's bottom edge for 320ms, starting gently.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/h2-back-base.webp" alt="Today" style="width:1780px;height:247px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Bar jumps at 0ms, header lands at 200ms.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H1 H3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2</p></div>
+<img src="art/h2-back-prop.webp" alt="R2" style="width:1780px;height:247px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One edge, in-out over 320ms: 40ms in it has barely moved, 160ms it is half way.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Header goes away (scroll down)</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Today the bar jumps up under the header while it leaves at full speed. R2: both ease off together over 200ms.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/h2-away-base.webp" alt="Today" style="width:1780px;height:282px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">160ms ease-in; bar jumps to the top at once.</figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H1 H3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2</p></div>
+<img src="art/h2-away-prop.webp" alt="R2" style="width:1780px;height:282px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">200ms in-out; bar follows the header's edge.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Deck search dock</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">At the foot, above the tab bar: away, then back.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, away</p></div>
+<img src="art/d-away-base.webp" alt="Today, away" style="width:880px;height:135px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">200ms in-out.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:700px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, back</p></div>
+<img src="art/d-back-base.webp" alt="Today, back" style="width:700px;height:135px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">200ms in-out.</figcaption>
+</figure></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2, away</p></div>
+<img src="art/d-away-prop.webp" alt="R2, away" style="width:880px;height:135px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">200ms <code>--motion-ease</code>.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:700px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">H4</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2, back</p></div>
+<img src="art/d2-back-prop.webp" alt="R2, back" style="width:700px;height:135px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">320ms <code>--motion-ease</code>.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2></div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Header timing (R2).</b> Back over <code>--motion-duration</code> (320ms) on <code>--motion-ease</code>, the in-out curve: it starts gently instead of shooting in, which R1's ease-out did (half way in 60ms). Away over <code>--motion-quick</code> (200ms) on the same curve, replacing 160ms ease-in, which left at full speed and read as a cut. No beat. The shadow comes with it.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One source.</b> <code>--header-ms</code> and <code>--header-ease</code> are written as the tokens themselves, so everything that rides under the header reads the same numbers.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The Your deck bar moves WITH the header, not after it (R2: one clock).</b> <code>--header-offset</code> now changes in the same commit that moves the header, and the bar (<code>data-rides-header</code>) is handed the difference as a compositor <code>translate</code> that runs to 0 on the header's length and curve. Its top edge and the header's bottom edge are one moving line: measured gap 0px every frame, at full speed and at 4× and 6× CPU slowdown. R1's <code>top</code> transition started a frame early and ran on the main thread: 15px gap, 52px on a slow phone, which was the flash of card rows. Today the bar jumps 79px at once. Phone only: the desktop header never slides.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3b</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The other heads that ride under the header</b> take the same class in the build: Collection's filter bar, the announcements archive head, the admin heads. Same look, no new call.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Deck search dock</b> (Add a card by name): the header's timing at the foot (away 200ms, back 320ms, both <code>--motion-ease</code>), and the header's travel (8px down sends it, 12px up from the lowest point brings it, today 6px each way), so the two leave and come back on the same stretch of scroll. Still always shown near the top and at the page's foot, and focus brings it back.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Reduced motion:</b> header, bar and dock all jump, as shipped. The gap bug is engineering's separate fix; these frames assume the bar's top edge sits on the header's bottom edge.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":3600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

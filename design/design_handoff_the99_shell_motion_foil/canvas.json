@@ -1,0 +1,50 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-10T04:20:00Z"
+  },
+  "title": "Shell motion and Collection foil",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1900,
+      "h": 2520,
+      "title": "The calls"
+    },
+    "Nav.dc.html": {
+      "x": 1980,
+      "y": 0,
+      "w": 1900,
+      "h": 2200,
+      "title": "Nav highlight"
+    },
+    "Header.dc.html": {
+      "x": 3960,
+      "y": 0,
+      "w": 1900,
+      "h": 3600,
+      "title": "Header and Your deck bar"
+    },
+    "Foil.dc.html": {
+      "x": 5940,
+      "y": 0,
+      "w": 1900,
+      "h": 8060,
+      "title": "Foil in Collection"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Nav.dc.html",
+    "Header.dc.html",
+    "Foil.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}
