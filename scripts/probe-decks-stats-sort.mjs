@@ -4,7 +4,8 @@
 // Claims: (1) Value is the sorted head on arrival (desktop) / the Sort menu reads Value (phone);
 // (2) one press on another head (desktop) or a menu pick (phone) moves the sort state inside the next frame, with no
 // Server Action or network request behind it and no busy marker; (3) exactly one head carries aria-sort and the
-// visible rows reorder to match; (4) a second press on the same figure keeps it sorted.
+// visible rows reorder to match; (4) with every Server Action and RSC reply held 2 s, the press still lands inside
+// the frame (a sort that awaited the server would fail).
 //
 // Mutation it fails: make the head's onClick (desktop) and the OrderMenu onChange (phone) no-ops in
 // src/components/decks/lineup/deck-table-card.tsx.
@@ -65,6 +66,12 @@ const rowsOf = (page, desktop) => page.evaluate((d) => {
 async function run(browser, state, width) {
   const desktop = !width.isMobile;
   const context = await browser.newContext({ storageState: state, viewport: width.viewport, isMobile: width.isMobile, hasTouch: width.hasTouch });
+  // Hold every non-GET and RSC reply 2 s: an Instant press must not wait on any of them.
+  await context.route("**/*", async (route) => {
+    const req = route.request();
+    if (req.method() !== "GET" || req.url().includes("_rsc=")) await new Promise((r) => setTimeout(r, 2000));
+    await route.continue();
+  });
   const page = await context.newPage();
   console.log(`\n${width.label}`);
   const posts = [];
