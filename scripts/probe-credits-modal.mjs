@@ -10,6 +10,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { assertNotSharedBranch } from "./lib/scratch-branch.mjs";
 const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
@@ -48,6 +49,8 @@ async function signIn(page) {
 await clerkSetup();
 const b = await chromium.launch();
 const sql = neon(DATABASE_URL);
+// The probe writes marker rows: never staging or production, whatever .env points at.
+assertNotSharedBranch((await sql`select current_setting('neon.branch_id', true) as b`)[0]?.b, "probe-credits-modal");
 const failures = [];
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) failures.push(what); };
 const out = process.env.OUT;
@@ -66,6 +69,7 @@ try {
     await page.getByRole("button", { name: /where they work/i }).first().click();
     await page.locator("[data-credits-try=overview]").first().click();
     await page.waitForSelector("#panel-analysis", { timeout: 20000 });
+    check(new URL(page.url()).searchParams.get("tab") === "analysis", `${label}: Try it reached ?tab=analysis (${page.url()})`);
     await page.waitForTimeout(3000);
     const pane = await page.evaluate(() => ({ top: Math.round(document.querySelector("#panel-analysis").getBoundingClientRect().top), vh: innerHeight }));
     check(pane.top < pane.vh / 2, `${label}: Analysis pane in the top half after Try it (top ${pane.top} of ${pane.vh})`);
@@ -93,6 +97,11 @@ try {
     const still = await page.evaluate(() => ({ modal: !!document.querySelector("[data-credits-modal]"), picker: document.body.textContent.includes("Find a deck for it") }));
     check(still.modal && still.picker, `${label}: the modal and the picker both stand a second later`);
     if (out) await page.screenshot({ path: `${out}/${label}-credits-over-picker.png` });
+    // Escape closes the modal alone: the picker under it stays.
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(800);
+    const after = await page.evaluate(() => ({ modal: !!document.querySelector("[data-credits-modal]"), picker: document.body.textContent.includes("Find a deck for it") }));
+    check(!after.modal && after.picker, `${label}: Escape closes the credits modal and leaves the picker`);
     await page.close();
   }
 } finally {

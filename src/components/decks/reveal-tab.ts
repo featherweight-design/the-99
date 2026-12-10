@@ -33,15 +33,15 @@ export function revealTabPanel(panelId: string) {
  * the pane, since the deck's header and list headings stand above it and the arrival would otherwise sit at the top of the
  * page with the pane below the fold. The tab row comes to the top, 8px clear, as `revealTabPanel` does, scrolling down
  * only. Only from the top of the page: a reload the browser has already restored a scroll for, or a reader who has
- * moved, is left where they are. Focus goes to the panel as in F4.
+ * moved, is left where they are, focus included. An arrival from the top puts focus on the panel as in F4.
  */
 export function landOnTabPanel(panelId: string) {
   requestAnimationFrame(() => {
     const panel = document.getElementById(panelId);
     const row = panel?.parentElement?.querySelector<HTMLElement>('[role="tablist"]') ?? document.querySelector<HTMLElement>('[role="tablist"]');
     if (!panel || !row) return;
-    panel.focus({ preventScroll: true });
     if (window.scrollY > 4) return;
+    panel.focus({ preventScroll: true });
     const top = row.getBoundingClientRect().top - 8;
     if (top <= 0) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
