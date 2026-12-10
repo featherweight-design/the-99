@@ -2,9 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { deckOpenLoadingCopy } from "../../lib/copy/deck-flip";
 import { preconsLoadingCopy } from "../../lib/copy/shell";
+import { decksStatsCopy } from "../../lib/copy/decks-stats";
 
 let pathname = "/";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname, useSearchParams: () => new URLSearchParams() }));
+let search = "";
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useSearchParams: () => new URLSearchParams(search) }));
 
 const { ShellLoading } = await import("./shell-loading");
 
@@ -35,5 +37,18 @@ describe("ShellLoading", () => {
     pathname = "/decks/0b9f6c3e-1d2a-4c5b-8e7f-123456789abc/changes";
     render(<ShellLoading />);
     expect(screen.queryByText(deckOpenLoadingCopy.status)).toBeNull();
+  });
+
+  it("draws the Stats view's own shape on a direct load of /decks?view=stats, and the crown for the bare list", () => {
+    pathname = "/decks";
+    search = "view=stats";
+    const stats = render(<ShellLoading />);
+    expect(stats.container.querySelectorAll("[data-stats-skeleton]").length).toBe(7);
+    expect(screen.getByRole("status").textContent).toBe(decksStatsCopy.loading);
+    stats.unmount();
+    search = "";
+    const bare = render(<ShellLoading />);
+    expect(bare.container.querySelector("[data-stats-skeleton]")).toBeNull();
+    expect(bare.container.querySelector("[data-loading-screen]")).not.toBeNull();
   });
 });

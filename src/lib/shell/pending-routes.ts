@@ -13,7 +13,7 @@ export type LoadingKey = keyof typeof shellCopy.loading;
  * which picks the form or the results skeleton by address, never the crown screen.
  */
 export type PendingRoute =
-  | { kind: "overlay"; key: LoadingKey; atPress?: true }
+  | { kind: "overlay"; key: LoadingKey; atPress?: true; shape?: "stats" }
   | { kind: "kept"; screen: LoadingKey | "choose" | "precons" | "credits" };
 
 /** The path a link or push goes to, without its query or hash. */
@@ -58,6 +58,12 @@ function isResultsAddress(href: string): boolean {
   return new URLSearchParams(query).get("v") === "results";
 }
 
+/** The `?view=` a `/decks` address asks for (`page.tsx` reads the same parameter). */
+function viewOf(href: string): string | null {
+  const query = href.split("#")[0].split("?")[1] ?? "";
+  return new URLSearchParams(query).get("view");
+}
+
 /** The four routes under `commanders/(list)/layout.tsx`: `/commanders/[slug]` is a sibling outside the group. */
 function inCommandersPlace(href: string): boolean {
   const [top, second] = pathOf(href).split("/").filter(Boolean);
@@ -96,7 +102,9 @@ function routeFor(href: string): PendingRoute {
     case "discover":
       return { kind: "overlay", key: "discover" };
     case "decks":
-      if (second === undefined) return { kind: "overlay", key: "decks" };
+      // Stats loading R1 (L1): `/decks?view=stats` draws the Stats view's own shape (`StatsLoading`), not the crown screen. Its words
+      // stay the decks screen's, for anything that reads the key alone.
+      if (second === undefined) return viewOf(href) === "stats" ? { kind: "overlay", key: "decks", shape: "stats" } : { kind: "overlay", key: "decks" };
       // `/decks/import` inherited the /decks boundary (audit correction 5).
       if (second === "import") return { kind: "overlay", key: "decks" };
       // `/decks/shopping` (the all-decks cart) is a list route like `/decks`, not a deck id.

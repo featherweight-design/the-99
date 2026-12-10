@@ -25,6 +25,8 @@ const brews = (k: number) => `${n(k)} ${k === 1 ? "brew" : "brews"}`;
 export const decksStatsCopy = {
   // Decks · Games · Stats (game history R1c): the Tiles segment is renamed Decks in copy only; its value, URL and cookie stay `tiles`.
   view: { tiles: "Decks", games: "Games", stats: "Stats", aria: "Show decks as" },
+  /** Stats loading R1: the skeleton's one status line, for a screen reader (the shipped `Loading…`, as the Analysis opening and Games say). */
+  loading: "Loading…",
   /** The tile's `…` item, appended after the shipped ones: Stats with that deck chosen in This deck among yours. */
   menu: { among: "See it among your decks" },
   filter: {

@@ -1,0 +1,47 @@
+{
+  "feature": "Decks Stats loading skeleton (stats loading R1, #3859)",
+  "clearAbout": true,
+  "note": "Signed in as the audit account on a six-deck scratch branch (the card heights are measured on six decks). The loading row opens Stats from About's Open Stats link, the one arrival a press reports to the overlay, and holds the Stats request 8s so the skeleton is photographed; the loaded row takes the hold away and shows the same page landed, for the card tops to be compared by eye. This inventory writes nothing. The loading row settles 2.5 s into the 8 s hold, while About still sits under the skeleton, then photographs; the probe (pnpm probe:stats-loading) is what asserts the skeleton by selector.",
+  "rows": [
+    {
+      "id": "stats-loading",
+      "label": "/decks?view=stats, the skeleton an arrival draws once 400 ms is up",
+      "view": "src/components/decks/lineup/stats-loading.tsx",
+      "steps": [
+        {
+          "goto": "/about/decks",
+          "wait": "[data-testid='about-page-decks']",
+          "settle": 1500
+        },
+        {
+          "hold": "**/*view=stats*",
+          "ms": 8000
+        },
+        {
+          "clickRole": "link",
+          "name": "^Open Stats",
+          "settle": 1500
+        },
+        {
+          "wait": "[data-testid='about-page-decks']",
+          "settle": 2500
+        }
+      ]
+    },
+    {
+      "id": "stats-loaded",
+      "label": "/decks?view=stats, the page as it lands",
+      "view": "src/components/decks/lineup/lineup-view.tsx",
+      "steps": [
+        {
+          "unhold": "**/*view=stats*"
+        },
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card]",
+          "settle": 800
+        }
+      ]
+    }
+  ]
+}
