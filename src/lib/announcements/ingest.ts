@@ -18,12 +18,12 @@
  */
 import type { AnnouncementFeedKind } from "../feed/kinds";
 import { classifyAnnouncement, type AnnouncementKind } from "./classify";
+import { htmlToText } from "./html";
 import { parseDecklists, promisedDeckCount, type ParsedDeck } from "./decklists";
 import { buildNameIndex, matchCardName } from "./match-names";
 import { secondLineRole, type CommanderFacts } from "./pairing";
 import { parseOnSale } from "./on-sale";
 import { parsePost, type AnnouncementPost } from "./post";
-import { htmlToText } from "./html";
 import { announcementPostsOf, parseSitemap, SITEMAP_URL, type SitemapEntry } from "./sitemap";
 import { collectingPosts, collectingSlugs, parseCommanderDeckNames, type CollectingSet } from "./collecting";
 
@@ -164,11 +164,14 @@ export type IngestReport = {
 export const REMATCH_UTC_HOUR = 11;
 
 /**
- * A stored title that `htmlToText` would still change: it holds a tag or an entity, from a row saved before titles were
- * read as text (#3834). A plain `&` (`Q&A`) is not one, so a clean title is never due on this count.
+ * A stored title that still holds a tag or an entity, from a row saved before titles were read as text (#3834). A plain
+ * `&` (`Q&A`) and stray whitespace are not markup, so a clean title is never due on this count. A title whose source
+ * escapes markup twice (`&amp;lt;`) would read the same after a fetch and stay due; no post is known to do that, and a
+ * due post costs one request, sorted after every newer post.
  */
 export function titleHoldsMarkup(title: string): boolean {
-  return htmlToText(title) !== title;
+  const looksMarked = /<[^>]*>/.test(title) || /&(?:#x[0-9a-f]+|#\d+|[a-z]+);/i.test(title);
+  return looksMarked && htmlToText(title) !== title; // an entity the decoder does not know (`&foo;`) would stay as it is
 }
 
 /**

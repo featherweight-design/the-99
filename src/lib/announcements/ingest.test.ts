@@ -283,6 +283,8 @@ describe("a stored title that still holds markup", () => {
     expect(titleHoldsMarkup("Rock &amp; Roll")).toBe(true);
     expect(titleHoldsMarkup("Q&A: Magic's year")).toBe(false);
     expect(titleHoldsMarkup("Star Wars Commander decklists")).toBe(false);
+    expect(titleHoldsMarkup("  Star  Wars\u00a0decklists ")).toBe(false); // whitespace alone is not markup
+    expect(titleHoldsMarkup("Fish &foo; Chips")).toBe(false); // an entity the decoder leaves as it is would never converge
   });
 
   it("makes its post due though its lastmod is unchanged, and no other post", () => {
