@@ -4333,3 +4333,7 @@ landing), and shows at least 3 frames strictly between start and end (a jump sho
 `NavPill` without its transition classes (the pill jumps; "it travels" fails); the per-slot wash put back on a slot fails "no slot draws a
 wash". Not probed in a browser: the cancelled-navigation slide back and the mid-slide retarget (both are the CSS transition's own
 retarget from the drawn value), the none-to-slot fade and reduced motion (unit-tested on the classes in `nav-pill.test.tsx`).
+
+## probe:deck-tab-switch
+
+`pnpm probe:deck-tab-switch` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. At 390x844 (with and without reduced motion) and 1300x900 it scrolls to the foot of the deck page and presses Analysis, Tuning, Games, Versions and Your deck in turn. After each press, once the scroll settles, the panel's top sits under the pinned tab bar's foot by no more than 10px (the code lands it at 8) (or the page's own scroll clamp, for a panel too short to scroll further), and the panel holds focus. A press with the tab row already on screen does not scroll. It proves `landOnTabSwitch` (`src/components/decks/reveal-tab.ts`, called from `changeView`): with that call removed the page stays where the reader was and the landing checks fail. `PROBE_SHOTS=<dir>` writes a photograph per width.

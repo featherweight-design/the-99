@@ -1,4 +1,5 @@
-import { noteAppScroll } from "../../lib/ui/reveal";
+import { noteAppScroll, reveal } from "../../lib/ui/reveal";
+import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 
 /**
  * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
@@ -47,5 +48,36 @@ export function landOnTabPanel(panelId: string) {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     noteAppScroll();
     window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
+  });
+}
+
+/**
+ * A plain tab switch (the tab row's press, not Analyze's). The deck's tab bar is pinned, so the bar itself is on screen
+ * wherever the reader is; what a switch can leave behind is the reader deep in the page, looking at the foot of a
+ * shorter tab or the middle of a longer one. So when the new panel's top is above the pinned bar's foot, the panel's top is
+ * brought to 8px under the bar, and focus goes to the panel:
+ *
+ * - Only up, and only when the panel's top has scrolled out of sight. A panel whose top is on screen already: nothing moves.
+ * - Eased by the app's own scroll (`reveal`), and a jump under reduced motion.
+ * - Focus goes to the panel (it takes `tabIndex={-1}`) without a scroll, except when the reader is driving the tabs from
+ *   the keyboard: a press made by keyboard (arrow, Enter or Space) keeps focus on the tab so the next arrow lands (the tablist's own pattern).
+ */
+export function landOnTabSwitch(panelId: string) {
+  // A shorter panel makes the browser clamp the page's scroll upward in the commit that follows this press. That is the
+  // press's own doing, not the reader scrolling up, so it must not bring the phone header back over the bar.
+  noteAppScroll();
+  requestAnimationFrame(() => {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const active = document.activeElement;
+    const onTabByKeyboard = active instanceof HTMLElement && active.getAttribute("role") === "tab" && active.matches(":focus-visible");
+    if (!onTabByKeyboard) panel.focus({ preventScroll: true });
+    const bar = document.querySelector<HTMLElement>(`[${DECK_TABS_BAR_ATTR}]`);
+    const foot = bar?.getBoundingClientRect().bottom ?? 0;
+    if (panel.getBoundingClientRect().top >= foot) return;
+    const clear = foot + 8;
+    // `reveal` is the app's own scroll: it holds the phone header where it is for the whole run (a plain `scrollBy` up
+    // brings the header back mid-scroll and slides the bar down over the panel), and it jumps under reduced motion.
+    reveal(panel, "start", undefined, () => ({ top: clear, bottom: window.innerHeight }), { beat: false });
   });
 }
