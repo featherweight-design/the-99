@@ -643,6 +643,7 @@
     "probe:collection-refresh-p2": "node scripts/probe-collection-refresh-p2.mjs",
     "probe:deck-tabs-versions": "node scripts/probe-deck-tabs-versions.mjs",
     "probe:deck-tab-switch": "node scripts/probe-deck-tab-switch.mjs",
+    "probe:decks-stats-sort": "node scripts/probe-decks-stats-sort.mjs",
     "probe:deck-dock-foot": "node scripts/probe-deck-dock-foot.mjs",
     "probe:not-found-fan": "node scripts/probe-not-found-fan.mjs",
     "probe:set-fold-add-undo": "node scripts/probe-set-fold-add-undo.mjs"

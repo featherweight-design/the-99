@@ -69,15 +69,10 @@ async function signIn(page) {
 }
 
 
-/** Opens a Stats card by pressing its header, then returns its caption line (the last line naming prices). */
+/** Returns a Stats card's caption line (the last line naming prices). Every card is open, so there is nothing to press. */
 async function caption(page, id) {
   const card = onPage(page, `[data-stats-card="${id}"]`).first();
   await card.waitFor({ timeout: 30_000 });
-  const button = card.locator(":scope > button");
-  if ((await button.getAttribute("aria-expanded")) !== "true") {
-    await button.scrollIntoViewIfNeeded();
-    await button.click();
-  }
   const line = card.locator("span", { hasText: / prices, / }).last();
   await line.waitFor({ timeout: 15_000 });
   return (await line.textContent())?.trim() ?? "";
@@ -91,7 +86,7 @@ async function run(size) {
     await signIn(page);
 
     await page.goto(`${BASE}/decks?view=stats`, { waitUntil: "domcontentloaded" });
-    for (const id of ["worth", "collection"]) {
+    for (const id of ["decks", "collection"]) {
       const text = await caption(page, id);
       check(/(^| · )TCGplayer market prices, /.test(text) && !text.includes("Mana Pool"), `${size.name} Stats ${id} caption names TCGplayer market prices`, JSON.stringify(text));
     }

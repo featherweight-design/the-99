@@ -68,8 +68,8 @@ describe("daysAgo and podSizes", () => {
 });
 
 describe("spread", () => {
-  it("puts a single bracket on its own row and a pair of two on the boundary row between them", () => {
-    expect([slotOf([1]), slotOf([1, 2]), slotOf([4, 5]), slotOf([5]), slotOf([2, 4])]).toEqual([0, 1, 7, 8, null]);
+  it("holds only the five reachable ranges, and leaves any other range out", () => {
+    expect([slotOf([1, 2]), slotOf([2]), slotOf([3]), slotOf([4]), slotOf([5, 4]), slotOf([1]), slotOf([5]), slotOf([2, 4])]).toEqual([0, 1, 2, 3, 4, null, null, null]);
   });
 
   it("files each deck by its own stored range, and every other deck under not analyzed", () => {
@@ -79,10 +79,10 @@ describe("spread", () => {
       deck("Elves", { identity: ["G"] }),
       deck("Eldrazi", { bracket: { permits: [3], answered: null } }),
     ]);
-    expect(s.slots.map((x) => x.decks.map((d) => d.name))).toEqual([[], [], [], [], ["Eldrazi"], [], ["Brago"], ["Goblins"], []]);
+    expect(s.slots.map((x) => x.decks.map((d) => d.name))).toEqual([[], [], ["Eldrazi"], ["Brago"], ["Goblins"]]);
     expect(s.notAnalyzed.map((d) => d.name)).toEqual(["Elves"]);
     expect(s.analyzed).toBe(3);
-    expect(s.slots[7].brackets).toEqual([4, 5]);
+    expect(s.slots[4].brackets).toEqual([4, 5]);
     expect(s.colors.map((c) => [c.color, c.decks.length])).toEqual([["W", 1], ["U", 1], ["B", 0], ["R", 1], ["G", 1], ["C", 1]]);
     expect(s.sizes).toEqual([1, 2, 1, 0, 0, 0]);
     expect(fullestSlot(s)?.label).toBe("3");

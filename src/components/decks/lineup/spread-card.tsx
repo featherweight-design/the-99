@@ -1,8 +1,9 @@
 "use client";
 
-// "Brackets and colors" (handoff R2 SpreadCard). Nine bracket rows, `1 · 1–2 · 2 … 5`, each led by the shipped
+// "Brackets" and "Colors" (decks stats R1, B1–B4; was handoff R2 SpreadCard, one card). The bracket rows are the five
+// ranges a deck can hold, `1–2 · 2 · 3 · 4 · 4–5`, and only those holding a deck are drawn (B2). Each is led by the shipped
 // bracket mark (a range shows both, the upper at `DIM_OPACITY`), with a named chip per deck; then not analyzed,
-// with dashed chips. Each deck sits where its own tile's bracket says (lock 2). Decks per color: the shipped
+// with plain chips. Each deck sits where its own tile's bracket says (lock 2). Decks per color: the shipped
 // mana symbol as the key, untinted, and a bar of one segment per deck in scope with the first N lit, N the decks
 // that play the color, as the canvas draws it (Hugh, 2026-10-13, reversing the table's fixed-position bar). No
 // deck is marked chosen here: the deck select lives in This deck among yours, and the canvas's main frames draw
@@ -20,25 +21,27 @@ const ROW = "grid grid-cols-[56px_minmax(0,1fr)_18px] items-start gap-[10px] md:
 /** Every cell of a row takes the first chip's height, so a wrapped row reads as one row. */
 const CELL = "flex h-[34px] items-center md:h-[30px]";
 
+// R3: a not-analyzed chip drops its dashed edge (dashed retired with K5; it read as unavailable): a plain hairline, no ground.
 function Chip({ deck, dashed }: { deck: LineupDeck; dashed: boolean }) {
-  const note = deck.bracket?.answered ? copy.declared(deck.bracket.answered) : deck.identity.length === 0 ? copy.colorless : null;
+  // R2 (Hugh): no `declared N` words, which wrapped. The bracket the player declared inside the range is its own
+  // mark at the chip's end; colorless needs no word, the pips' hollow square says it.
+  const declared = deck.bracket?.answered ?? null;
   return (
     <span
       data-stats-chip={deck.id}
-      className={`inline-flex min-h-[34px] max-w-full items-center gap-[7px] rounded-[8px] pr-[10px] pl-[6px] md:min-h-[30px] ${dashed ? "border border-dashed border-[color:var(--border-dashed)]" : "border border-[color:var(--border-strong)]"} ${dashed ? "" : "bg-[var(--surface)]"}`}
+      className={`inline-flex min-h-[34px] max-w-full items-center gap-[7px] rounded-[8px] pr-[10px] pl-[6px] md:min-h-[30px] border ${dashed ? "border-[color:var(--border)]" : "border-[color:var(--border-strong)] bg-[var(--surface)]"}`}
     >
       <DeckName id={deck.id} name={deck.name} identity={deck.identity} small bold={false} />
-      {note ? <span className="font-mono text-[10px] text-[color:var(--fg-faint)]">{note}</span> : null}
+      {declared ? <span role="img" aria-label={copy.declared(declared)} className="-mr-[4px] inline-flex"><BracketMark bracket={declared} px={26} /></span> : null}
     </span>
   );
 }
 
-export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck[] }) {
+export function BracketsBody({ s }: { s: Spread }) {
   return (
     <>
-      <span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.axis}</span>
       <div className="flex flex-col">
-        {s.slots.map((slot) => {
+        {s.slots.filter((slot) => slot.decks.length > 0).map((slot) => {
           const range = slot.brackets.length === 2;
           const has = slot.decks.length > 0;
           return (
@@ -62,6 +65,7 @@ export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck
             </div>
           );
         })}
+        {s.notAnalyzed.length > 0 ? (
         <div data-stats-slot="not-analyzed" className={`${ROW} mt-[6px] min-h-[44px] pt-[9px] pb-[4px]`}>
           <span className={`${CELL} font-mono text-[10px] leading-[1.3] text-[color:var(--fg-muted)]`}>{copy.notAnalyzed}</span>
           <div className="flex min-w-0 flex-wrap items-center gap-[6px]">
@@ -69,10 +73,17 @@ export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck
           </div>
           <span className={`${CELL} justify-end font-mono text-[11px] text-[color:var(--fg-muted)]`}>{s.notAnalyzed.length || ""}</span>
         </div>
+        ) : null}
       </div>
       {s.analyzed === 0 ? <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.noneAnalyzed}</span> : null}
-      <div className="flex flex-col gap-[7px] border-t border-t-[color:var(--border)] pt-[12px]">
-        <span className="pb-[2px] font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.colorsHead}</span>
+    </>
+  );
+}
+
+export function ColorsBody({ s, decks }: { s: Spread; decks: readonly LineupDeck[] }) {
+  return (
+    <>
+      <div className="flex flex-col gap-[7px]">
         {/* One column track for every row (subgrid), so the figure column grows to the widest
             figure, `100 of 100` included, and every bar still starts and ends in one place. */}
         <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(60px,max-content)] gap-x-[10px] gap-y-[7px]">

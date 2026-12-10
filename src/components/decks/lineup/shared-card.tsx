@@ -94,6 +94,7 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
           );
         })}
       </HoverPreviewProvider>
+      {v.rows.length === 0 ? <span className="text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{copy.none}</span> : null}
       {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the squares the rows draw, at their size. */}
       <div className={KEY_BOX}>
         <MarkKey

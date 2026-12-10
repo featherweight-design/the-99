@@ -18,7 +18,7 @@
 
 | Property | Mobile | Desktop |
 |---|---|---|
-| position | view row, left. Shelf trigger right in Tiles; `Expand all` right in Stats | view row, first. Then 1px × 22 `--border-strong` hairline, margin 0 6 |
+| position | view row, left. Shelf trigger right in Tiles; `Expand all` right in Stats (retired, #3860 S1) | view row, first. Then 1px × 22 `--border-strong` hairline, margin 0 6 |
 | control | `role="tablist"`. 2px pad, 1px `--border-strong`, r 9, gap 2 | same |
 | segment | h 40, pad 0 13, r 7, 13px. Selected: `--elevated`, 600 `--fg`. Unselected: transparent, 400 `--fg-muted` | h 30 |
 | view row | pad 8 16 10, gap 8 | pad 10 22, gap 6, border-top 1px `--border`, wraps |
@@ -40,7 +40,7 @@
 |---|---|---|
 | position | view row, right (`flex:1` spacer) | view row, last, after the scope line |
 | type | 13 `--accent`, text button, min-h 44 | min-h 34 |
-| label | `Expand all` while any card is folded, `Collapse all` when every card is open | same |
+| label | `Expand all` while any card is folded, `Collapse all` when every card is open | same | (retired with the folds, #3860 S1)
 | action | opens or folds every card at once. Writes the fold memory (G10) | same |
 
 ## Shell + fold head (every card)
@@ -58,6 +58,8 @@
 | never folded away | a folded recency card still counts never-played decks in its summary | same |
 
 ## IdentityMark: clustered pips
+
+> Retired by decks stats R1 (P1): `IdentityPips` after the name replaces the clustered mark everywhere. The folds below retired with it (S1: every card open). Kept as history.
 
 Used in every deck row, chip, lane, select and Never-played name. 26 × 26 box, `flex: none`, `position: relative`.
 
@@ -165,6 +167,8 @@ Used in every deck row, chip, lane, select and Never-played name. 26 × 26 box, 
 
 ## WorthCard: "What each deck is worth" (ships)
 
+> Retired by decks stats R2 (#3860, T4): the Deck by deck table replaces this card and Jobs. Kept as history.
+
 | Property | Mobile | Desktop |
 |---|---|---|
 | head | total mono 22 / 600 `--fg`, alone | same |
@@ -180,6 +184,8 @@ Used in every deck row, chip, lane, select and Never-played name. 26 × 26 box, 
 | caption | `Mana Pool prices, 2h ago` mono 10.5 `--fg-faint` | same |
 
 ## JobsCard: "Jobs, deck by deck" (ships)
+
+> Retired by decks stats R2 (#3860, T4): see Deck by deck. Kept as history.
 
 | Property | Mobile | Desktop |
 |---|---|---|

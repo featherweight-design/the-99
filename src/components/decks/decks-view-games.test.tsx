@@ -32,7 +32,7 @@ const DECK = {
   lastPlayedAt: null, lastEditedAt: new Date(NOW), lastCommittedAt: null, inUseElsewhere: 0, proxiedCount: 0, createdAt: new Date(NOW),
 } as unknown as DeckListItem;
 const SHOPPING = { total: { copies: 0, cents: 0, pricedCopies: 0 }, byDeck: new Map() } as never;
-const LINEUP = { data: null, view: "tiles" as const, foldServer: null };
+const LINEUP = { data: null, view: "tiles" as const };
 const DECK_GAMES = { id: "d1", name: "HD - Gishath", identity: ["W", "R", "G"], commanderName: "Gishath", partnerName: null, commanderPrintedName: null, commanderImageUri: null, commanderArtCropUri: null };
 const PAYLOAD: GamesPayload = {
   filter: {},

@@ -9,20 +9,18 @@
   "rows": [
     {
       "id": "stats-worth",
-      "label": "/decks Stats: What each deck is worth, opened; the caption names the store and its figure",
-      "view": "src/components/decks/lineup/worth-card.tsx",
+      "label": "/decks Stats: Deck by deck; its foot names the store and its figure",
+      "view": "src/components/decks/lineup/deck-table-card.tsx",
       "steps": [
-        { "goto": "/decks?view=stats", "wait": "[data-stats-card=\"worth\"]", "settle": 1500 },
-        { "click": "[data-stats-card=\"worth\"] > button[aria-expanded=\"false\"]", "wait": "[data-stats-worth]", "settle": 800, "scrollTo": "[data-stats-card=\"worth\"]" }
+        { "goto": "/decks?view=stats", "wait": "[data-stats-card=\"decks\"]", "settle": 1500, "scrollTo": "[data-stats-card=\"decks\"]" }
       ]
     },
     {
       "id": "stats-collection",
-      "label": "/decks Stats: Your collection, opened; the caption names the store and its figure",
+      "label": "/decks Stats: Your collection, put to work; the caption names the store and its figure",
       "view": "src/components/decks/lineup/collection-card.tsx",
       "steps": [
-        { "goto": "/decks?view=stats", "wait": "[data-stats-card=\"collection\"]", "settle": 1500 },
-        { "click": "[data-stats-card=\"collection\"] > button[aria-expanded=\"false\"]", "wait": "[data-stats-card=\"collection\"] [data-unit-in]", "settle": 800, "scrollTo": "[data-stats-card=\"collection\"]" }
+        { "goto": "/decks?view=stats", "wait": "[data-stats-card=\"collection\"] [data-unit-in]", "settle": 1500, "scrollTo": "[data-stats-card=\"collection\"]" }
       ]
     },
     {

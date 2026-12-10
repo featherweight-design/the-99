@@ -29,12 +29,8 @@
         {
           "goto": "/decks?view=stats",
           "wait": "[data-decks-stats]",
-          "settle": 1200
-        },
-        {
-          "click": "[data-stats-expand]",
-          "settle": 800,
-          "scrollTo": "[data-stats-card=spread]"
+          "settle": 1200,
+          "scrollTo": "[data-stats-card=brackets]"
         }
       ]
     }

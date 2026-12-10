@@ -22,8 +22,8 @@ function Field({ k1, v1, k2, v2, on, all, unit }: { k1: string; v1: string; k2: 
   return (
     <div className="flex min-w-0 flex-col gap-[8px]">
       <div className="flex flex-wrap gap-x-[24px] gap-y-[6px]">
-        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{k1}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg)] md:text-[20px]">{v1}</span></span>
-        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{k2}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg-muted)] md:text-[20px]">{v2}</span></span>
+        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{k1}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg)] md:text-[20px]">{v1}</span></span>
+        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{k2}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg-muted)] md:text-[20px]">{v2}</span></span>
       </div>
       <div aria-hidden="true" className="flex flex-wrap gap-[2px]">
         {Array.from({ length: all }, (_, j) => (
