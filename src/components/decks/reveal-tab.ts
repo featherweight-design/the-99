@@ -60,7 +60,7 @@ export function landOnTabPanel(panelId: string) {
  * - Only up, and only when the panel's top has scrolled out of sight. A panel whose top is on screen already: nothing moves.
  * - Eased by the app's own scroll (`reveal`), and a jump under reduced motion.
  * - Focus goes to the panel (it takes `tabIndex={-1}`) without a scroll, except when the reader is driving the tabs from
- *   the keyboard: arrow keys keep focus on the tab so the next arrow lands (the tablist's own pattern).
+ *   the keyboard: a press made by keyboard (arrow, Enter or Space) keeps focus on the tab so the next arrow lands (the tablist's own pattern).
  */
 export function landOnTabSwitch(panelId: string) {
   // A shorter panel makes the browser clamp the page's scroll upward in the commit that follows this press. That is the
