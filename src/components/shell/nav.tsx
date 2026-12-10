@@ -15,6 +15,7 @@ import { Lock } from "../ui/lock";
 import { PendingPip } from "./pending-pip";
 import { useRailTag } from "./rail-tag";
 import { useHighlightedPath } from "./pending-report";
+import { NavPill } from "./nav-pill";
 import { onAnswerSeen } from "./answer-seen";
 import { usePendingPush } from "./pending-push";
 import { OfflinePill } from "../pwa/offline-pill";
@@ -572,13 +573,14 @@ const RAIL_TOUCH_SLOT =
 
 // The touch rail's visible label. `aria-hidden`: the slot is already named by its `aria-label`,
 // and the two strings are identical, so the name is heard once (audit E3). Its line is set to the
-// 12px the handoff draws rather than preflight's 1.5 (V-E1). Takes the slot's colour.
-function RailLabel({ label }: { label: string }) {
+// 12px the handoff draws rather than preflight's 1.5 (V-E1). Takes the slot's colour; `fades` (live slots)
+// turns it on the pill's curve, and the locked well draws no transition at all.
+function RailLabel({ label, fades = false }: { label: string; fades?: boolean }) {
   return (
     <span
       aria-hidden="true"
       data-rail-label
-      className="hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] touch:block"
+      className={`hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] touch:block ${fades ? "transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none" : ""}`}
     >
       {label}
     </span>
@@ -683,7 +685,8 @@ function NavSlot({ href, name, active, pip, className, handlers, moment = false,
       {...handlers}
       {...slotMoment}
       aria-current={active ? "page" : undefined}
-      className={`relative ${className}`}
+      data-nav-slot={href}
+      className={`relative z-[1] ${className}`}
     >
       <TargetBox id={tourSlot(href)} />
       {children}
@@ -775,6 +778,8 @@ export function NavRail({
   // The highlight follows the press (`useHighlightedPath`); badges and the rail tag stay on the router's path.
   const highlighted = useHighlightedPath(pathname, ownedBySlot);
   const items = ITEMS;
+  const lit = litSlot(highlighted, items);
+  const railNav = useRef<HTMLElement>(null);
   // Live slots only: a locked slot's note already names it, and two popovers from one slot is
   // the collision the handoff's D1 warned of. Home, live in first run, gets the tag.
   const { bind, tag } = useRailTag(pathname);
@@ -831,10 +836,12 @@ export function NavRail({
           both sides. The region still scrolls by touch and by wheel. */}
       <nav
         data-rail-nav
-        className="flex flex-col items-center gap-1 touch:min-h-0 touch:w-full touch:flex-1 touch:overflow-y-auto touch:pt-[4px] touch:pb-[8px] touch:[scrollbar-width:none] touch:[&::-webkit-scrollbar]:hidden"
+        ref={railNav}
+        className="relative isolate flex flex-col items-center gap-1 touch:min-h-0 touch:w-full touch:flex-1 touch:overflow-y-auto touch:pt-[4px] touch:pb-[8px] touch:[scrollbar-width:none] touch:[&::-webkit-scrollbar]:hidden"
         aria-label={shellCopy.navAria}
       >
         <RailSearchSlot bind={bind} />
+        <NavPill host={railNav} target={lit} radius="10px" />
         {liveItems(items, locked, openLock).map(({ href, label }) => {
           const active = isActive(highlighted, href);
           return (
@@ -847,16 +854,16 @@ export function NavRail({
               handlers={bind(href, label)}
               moment={momentOnSlot(!!friendsMoment, href)}
               badge={slotBadge(shown, href)}
-              // No `transition-colors`: the pending fill below must clear the frame the new page
-              // lands, not fade out over it (audit correction 4).
-              className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${RAIL_TOUCH_SLOT} ${
-                active
-                  ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)] [&_[data-rail-label]]:text-[color:var(--fg)]"
-                  : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover has-[[data-pending]]:bg-elevated-hover has-[[data-pending]]:text-[color:var(--fg)]"
+              // The wash is the rail's NavPill (call N1); the ink turns on the pill's own timing (N2). The pending
+              // pip stays; the hover-coloured pending fill is retired (N6).
+              className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${RAIL_TOUCH_SLOT} ${
+                lit === href
+                  ? "text-[color:var(--accent-text)] [&_[data-rail-label]]:text-[color:var(--fg)]"
+                  : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover"
               }`}
             >
               <NavIcon href={href} />
-              <RailLabel label={label} />
+              <RailLabel label={label} fades />
             </NavSlot>
           );
         })}
@@ -885,6 +892,13 @@ export function NavRail({
 }
 
 // ---------------------------------------------------------------------------
+// The slot the bar lights: the highlighted path's slot (N1: the pressed one from the frame of the press, through
+// `useHighlightedPath`; N3: a cancelled navigation hands it back to the page still open), else none (N5).
+function litSlot(highlighted: string, items: NavItem[]): string | null {
+  return items.find((i) => isActive(highlighted, i.href))?.href ?? null;
+}
+
+// ---------------------------------------------------------------------------
 // TabBar — mobile only (md:hidden, fixed bottom)
 // §Tab bar container / §Tab item Active / §Tab item Idle
 // ---------------------------------------------------------------------------
@@ -905,6 +919,8 @@ export function TabBar({
   const shown = useSeenBadges(badges, pathname);
   const highlighted = useHighlightedPath(pathname, ownedBySlot);
   const items = ITEMS;
+  const lit = litSlot(highlighted, items);
+  const bar = useRef<HTMLElement>(null);
 
   const slot = ({ href, label }: NavItem) => {
     const active = isActive(highlighted, href);
@@ -920,10 +936,12 @@ export function TabBar({
         pip="tab"
         moment={momentOnSlot(friendsMoment, href)}
         badge={slotBadge(shown, href)}
-        className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] ${
+        // Unlocked, the wash is the bar's NavPill (call N1) and the ink turns on its timing (N2). Locked keeps the
+        // per-slot wash: the bracket's slots do not move it (N6).
+        className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${
           active
-            ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)]"
-            : "bg-transparent text-[color:var(--fg-faint)] has-[[data-pending]]:text-[color:var(--fg)]"
+            ? `${locked ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] " : ""}text-[color:var(--accent-text)]`
+            : "bg-transparent text-[color:var(--fg-faint)]"
         }`}
       >
         <NavIcon href={href} />
@@ -933,7 +951,7 @@ export function TabBar({
             tracking, which buys 3px back and takes 320pt from 3.4px of
             clearance to 4.9px. Truncation is rejected — `Commanders` and
             `Collection` share a prefix. */}
-        <span className={`font-mono text-[9px] tracking-[0.06em] max-[359px]:text-[8.5px] max-[359px]:tracking-normal ${active ? "text-[color:var(--fg)]" : ""}`}>
+        <span className={`font-mono text-[9px] tracking-[0.06em] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none max-[359px]:text-[8.5px] max-[359px]:tracking-normal ${active ? "text-[color:var(--fg)]" : ""}`}>
           {label}
         </span>
       </NavSlot>
@@ -960,7 +978,7 @@ export function TabBar({
       // with the 52px item is exactly --tabbar-h. While locked the shell sets
       // --tabbar-h to 88px and the bar stacks the bracket over the tabs, with
       // 7px on top (4.1, 4.2).
-      className={`md:hidden fixed inset-x-0 bottom-0 z-40 flex h-[var(--tabbar-h)] px-2 pb-[14px] ${
+      className={`md:hidden fixed inset-x-0 bottom-0 z-40 isolate flex h-[var(--tabbar-h)] px-2 pb-[14px] ${
         locked ? "flex-col pt-[7px]" : "items-center pt-2"
       }`}
       style={{
@@ -968,7 +986,9 @@ export function TabBar({
         borderTop: "1px solid var(--border)",
       }}
       aria-label={shellCopy.navAria}
+      ref={bar}
     >
+      {!locked && <NavPill host={bar} target={lit} radius="12px" />}
       {locked ? (
         <>
           <TabBracket openLock={openLock} items={items} />

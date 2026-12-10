@@ -5,7 +5,7 @@ import { usePendingReport } from "./pending-report";
 /**
  * The nav slot's pending mark (navigation-pending handoff, P1): a 4px diamond in `--fg` under the
  * icon. It is a child of the slot's `<Link>` because `useLinkStatus` is only readable inside one,
- * and it carries `data-pending` so the slot takes its pending fill through `:has()`.
+ * and it carries `data-pending` so a slot can be told apart while a press is pending.
  *
  * The 120ms delay is CSS rather than a timer, so a navigation shorter than that paints nothing.
  * It sits 2px up in the pointer rail's 38px slot and 1px up in the 52px tab slot. The touch rail

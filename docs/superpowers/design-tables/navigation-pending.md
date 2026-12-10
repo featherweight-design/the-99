@@ -13,10 +13,10 @@ build in this PR; every row reads ✅.
 | ink | `var(--fg)` | same | `bg-[color:var(--fg)]` | ✅ |
 | position | centred, `bottom: 1px` | centred, `bottom: 2px` | `absolute left-1/2 -translate-x-1/2`, `pipBottom` | ✅ |
 | slot | `position: relative` | same | `relative` on the slot `<Link>` | ✅ |
-| slot fill while pending | none | `--elevated-hover` | `has-[[data-pending]]:bg-elevated-hover` (rail only) | ✅ |
-| slot ink while pending | `--fg` | `--fg` | `has-[[data-pending]]:text-[color:var(--fg)]` | ✅ |
-| fill and ink timing | at once (audit 7) | same | `:has()` matches the pip from press; the pip itself waits | ✅ |
-| rail `transition-colors` | — | removed, so the fill does not fade on landing (audit 4) | removed | ✅ |
+| slot fill while pending | none | `--elevated-hover` | retired in shell motion A2 (N6): the nav pill travels to the pressed slot instead | ✅ |
+| slot ink while pending | `--fg` | `--fg` | the pressed slot takes the lit ink through `useHighlightedPath` (A2) | ✅ |
+| fill and ink timing | at once (audit 7) | same | the pill and ink follow the press frame (A2); the pip itself waits | ✅ |
+| rail `transition-colors` | — | removed, so the fill does not fade on landing (audit 4) | back in A2 on ink only, on the pill's own length and curve (the fill is gone) | ✅ |
 | entrance | `pipIn` 160ms ease-out, 120ms delay, `both` | same | `.anim-pending-in` | ✅ |
 | pulse | `dots` 1.2s, starting at its peak (addendum 6) | same | `.anim-pending-pip`, `-320ms` | ✅ |
 | a11y | `aria-hidden`; focus stays on the link | same | `aria-hidden` | ✅ |
