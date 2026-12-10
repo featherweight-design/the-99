@@ -42,6 +42,7 @@ import { CommanderUndoRow } from "./commander-undo-row";
 import { useStandingHides } from "./use-standing-hides";
 import { commanderDetailHref } from "./list-nav";
 import { useDiscoveryCache } from "./discovery-cache";
+import { useWindowRestore } from "./use-window-restore";
 import { laneHref, useRerankAnnouncement } from "./list-nav";
 import { usePlace } from "./place-paths";
 // Imported, never redeclared: it is 25, and the reveal band only lines up with
@@ -471,6 +472,9 @@ export function DiscoveryView({
   // The window the reader can see, for the reveal's focus and announcement: a row whose fields
   // are still arriving is not revealed yet, so neither is it announced or focused.
   const settledShown = complete ? shown : held.rows.length;
+  // Back from a commander lands here again: the window and scroll the reader left come back with
+  // the history entry, and a fresh visit has none.
+  useWindowRestore(`discover:${listKey}`, shown, setShown, filtered.length, settledShown);
 
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
   const prevShown = useRef(settledShown);

@@ -1818,6 +1818,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   reverted against it and both fail: the tile's `sm:h-full` (24.75px spread) and the list's
   bottom padding (0.5px to the bar). Makes no writes; point it at `local-dev`.
 
+- `pnpm probe:commanders-back` proves that on `/commanders` and `/commanders/discover`, at 1300x900, 390x844 and 360x740, revealing to 50 rows, opening the 40th and pressing Back returns 50 rows with row 40 within 2px of where it was, a fresh arrival (a different address first) starts at 25, and a first visit starts at 25. The window and scroll ride the history entry's state (`useWindowRestore`, `mirrorState`). With the hook returning early it fails 12 checks (25 rows after Back, row 40 gone) and with it passes all 24. Makes no writes; point it at `local-dev` or a scratch branch.
+
 - `pnpm probe:discover-window` proves that at 1300x900 and 390x844 with the fields route HELD, so
   nothing arrives in the background while it looks: five URLs, each with its own order, colour
   and search, draw 25 rows on arrival and are not busy; `Show more` stays busy until the route is

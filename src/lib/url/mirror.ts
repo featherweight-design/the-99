@@ -4,6 +4,9 @@
 // `pushUrl` is the same write as a NEW history entry, for the state a reader expects Back to undo (a folder, a view): only
 // from a press, never from an effect, and under the same two rules. A filter, a sort or a stripped parameter stays a `mirrorUrl`.
 //
+// `mirrorState` is the same write for the entry's STATE alone (a revealed window, a scroll
+// offset): the address is left as it is, so Back to this entry hands the state back.
+//
 // Next patches `history.replaceState` so the router adopts whatever URL it is given, and adopting
 // a URL while a navigation is pending DROPS that navigation. Measured on main (1f's startup
 // diagnostic, 2026-09-29): a push to /decks, then /collection's and /discover's mirror effects
@@ -42,6 +45,25 @@ export function mirrorUrl(href: string | URL, state: unknown = null): void {
   if (!writable(url)) return;
   // The caller's own form, so a relative `?query` stays relative exactly as it was written.
   window.history.replaceState(withoutRouterMarks(state), "", href);
+}
+
+/**
+ * Merge `patch` into this entry's history state, keeping the address. Made only on the page the
+ * router has committed, so a late write from a page being left cannot land on the destination's
+ * entry. Call it from a press, or from the effect that follows one (a window the reader just changed), never from an effect that runs on mount alone.
+ */
+export function mirrorState(patch: Record<string, unknown>): void {
+  const live = window.location;
+  if (routePath !== null && live.pathname !== routePath) return;
+  const current = withoutRouterMarks(window.history.state);
+  const base = current !== null && typeof current === "object" ? current : {};
+  window.history.replaceState({ ...base, ...patch }, "", `${live.pathname}${live.search}${live.hash}`);
+}
+
+/** This entry's history state, or null: what Back hands to a page remounting on it. */
+export function readEntryState(): Record<string, unknown> | null {
+  const state: unknown = window.history.state;
+  return state !== null && typeof state === "object" ? (state as Record<string, unknown>) : null;
 }
 
 /** Put `href` in the address bar as a new entry, under the same rules as `mirrorUrl`: Back then undoes it. */

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mirrorUrl, pushUrl, setRoutePath } from "./mirror";
+import { mirrorState, mirrorUrl, pushUrl, readEntryState, setRoutePath } from "./mirror";
 
 let replace: ReturnType<typeof vi.spyOn>;
 
@@ -96,5 +96,21 @@ describe("pushUrl", () => {
     pushUrl("/collection?sort=quantity");
     expect(push).not.toHaveBeenCalled();
     push.mockRestore();
+  });
+});
+
+describe("mirrorState", () => {
+  it("merges into the entry's state and leaves the address alone", () => {
+    window.history.replaceState({ a: 1, __NA: true }, "", "/collection?sort=name");
+    replace.mockClear();
+    mirrorState({ b: 2 });
+    expect(window.location.search).toBe("?sort=name");
+    expect(readEntryState()).toEqual({ a: 1, b: 2 });
+  });
+
+  it("makes no write from a page the router has left", () => {
+    setRoutePath("/decks");
+    mirrorState({ b: 2 });
+    expect(replace).not.toHaveBeenCalled();
   });
 });
