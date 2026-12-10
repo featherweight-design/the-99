@@ -2059,6 +2059,13 @@
       "when": 1796693250508,
       "tag": "0296_token_hand_layer",
       "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1796882938033,
+      "tag": "0297_collection_update_stop",
+      "breakpoints": true
     }
   ]
 }

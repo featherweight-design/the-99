@@ -27,6 +27,7 @@ export const TOUR_TARGETS = [
   "tour:collection-history",
   "tour:collection-wishlist",
   "tour:collection-add",
+  "tour:collection-update",
   // The deck tour (walkthroughs plan, PR D): the next-step box, Recommended mix and four tabs.
   "tour:deck-next",
   "tour:deck-mix",

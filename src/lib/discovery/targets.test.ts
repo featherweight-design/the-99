@@ -22,6 +22,7 @@ describe("the target registry", () => {
       "tour:collection-history",
       "tour:collection-wishlist",
       "tour:collection-add",
+      "tour:collection-update",
       "tour:deck-next",
       "tour:deck-mix",
       "tour:deck-deck",

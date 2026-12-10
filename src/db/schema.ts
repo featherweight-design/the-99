@@ -2483,6 +2483,8 @@ export const userPrefs = pgTable(
     podsStopSeenAt: timestamp("pods_stop_seen_at", { withTimezone: true }),
     friendDecksStopSeenAt: timestamp("friend_decks_stop_seen_at", { withTimezone: true }),
     friendSparesStopSeenAt: timestamp("friend_spares_stop_seen_at", { withTimezone: true }),
+    /** The Collection tour's Update collection stop, the same way (update home T1/T2). Null with the tour spent is a catch-up owed. */
+    collectionUpdateStopSeenAt: timestamp("collection_update_stop_seen_at", { withTimezone: true }),
     /**
      * The fewest spare copies of a card this reader offers to friends (menu and Home G3, Settings' Spares
      * stepper, 1 to 9). 1 is every spare, the behavior before the setting existed. Read for a FRIEND only

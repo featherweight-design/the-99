@@ -18,6 +18,7 @@ import { CollectionExportDialog, type ExportCounts } from "./collection-export-d
 import { ReplaceIcon } from "./replace-icon";
 import { ExportIcon } from "./export-icon";
 import { Chevron } from "../ui/chevron";
+import { TargetBox } from "../discovery/targets-provider";
 
 export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts; filtered: boolean }) {
   const [open, setOpen] = useState(false);
@@ -54,6 +55,7 @@ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts
       >
         <span>{x.menuLabel}</span>
         <Chevron open={open} />
+        <TargetBox id="tour:collection-update" />
       </button>
       {open ? (
         <DeckMenuSheet

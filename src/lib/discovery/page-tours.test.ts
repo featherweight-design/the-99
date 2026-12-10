@@ -11,6 +11,7 @@ const NEVER: PageToursSeen = {
   pods: null,
   friendDecks: null,
   friendSpares: null,
+  collectionUpdate: null,
 };
 const seen = new Date("2026-11-29T00:00:00Z");
 
@@ -109,6 +110,9 @@ describe("catchUpOwed", () => {
   it("owes the stop once its tour is spent and its mark is null", () => {
     expect(catchUpOwed({ ...NEVER, friends: seen }, "pods")).toBe(true);
     expect(catchUpOwed({ ...NEVER, friendPage: seen }, "friendSpares")).toBe(true);
+    expect(catchUpOwed({ ...NEVER, collection: seen }, "collectionUpdate")).toBe(true);
+    expect(catchUpOwed(NEVER, "collectionUpdate")).toBe(false);
+    expect(catchUpOwed({ ...NEVER, collection: seen, collectionUpdate: seen }, "collectionUpdate")).toBe(false);
   });
 
   it("owes nothing once the stop is stamped", () => {

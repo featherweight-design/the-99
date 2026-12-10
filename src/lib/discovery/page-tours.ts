@@ -12,7 +12,7 @@ type Writer = Pick<typeof db, "insert" | "update">;
 /** The five page tours. Commanders' is discovery r4's (`design_handoff_the99_discovery_onboarding/r4/`). */
 export type PageTour = "collection" | "deck" | "friends" | "friendPage" | "commanders";
 /** The stops that can play alone later, once their tour is spent (decision 17). */
-export type CatchUpStop = "pods" | "friendDecks" | "friendSpares";
+export type CatchUpStop = "pods" | "friendDecks" | "friendSpares" | "collectionUpdate";
 /** What a spend claims: a tour, or a catch-up stop playing alone. */
 export type PageTourKey = PageTour | CatchUpStop;
 
@@ -25,13 +25,14 @@ const FIELD = {
   pods: "podsStopSeenAt",
   friendDecks: "friendDecksStopSeenAt",
   friendSpares: "friendSparesStopSeenAt",
+  collectionUpdate: "collectionUpdateStopSeenAt",
 } as const satisfies Record<PageTourKey, keyof typeof userPrefs.$inferSelect>;
 
 type Field = (typeof FIELD)[PageTourKey];
 
 /** The catch-up stops each tour can show, so a spend stamps only marks its own tour carries. */
 export const CATCH_UP_STOPS: Record<PageTourKey, readonly CatchUpStop[]> = {
-  collection: [],
+  collection: ["collectionUpdate"],
   deck: [],
   friends: ["pods"],
   friendPage: ["friendDecks", "friendSpares"],
@@ -39,6 +40,7 @@ export const CATCH_UP_STOPS: Record<PageTourKey, readonly CatchUpStop[]> = {
   pods: [],
   friendDecks: [],
   friendSpares: [],
+  collectionUpdate: [],
 };
 
 /** The tour a catch-up stop belongs to. */
@@ -46,6 +48,7 @@ export const TOUR_OF: Record<CatchUpStop, PageTour> = {
   pods: "friends",
   friendDecks: "friendPage",
   friendSpares: "friendPage",
+  collectionUpdate: "collection",
 };
 
 export type PageToursSeen = Record<PageTourKey, Date | null>;

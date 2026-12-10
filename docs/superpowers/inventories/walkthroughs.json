@@ -172,6 +172,41 @@
       "binding": "PageTour"
     },
     {
+      "id": "collection-tour-7",
+      "label": "/collection, tour stop 7 (Bring in a newer file)",
+      "view": "src/components/collection/collection-tour.tsx",
+      "steps": [
+        {
+          "goto": "/collection?tour=1",
+          "expectRedirect": "/collection",
+          "waitDialog": "Everything you own"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "clickTour": "^Next$"
+        },
+        {
+          "waitDialog": "Bring in a newer file",
+          "settle": 800
+        }
+      ],
+      "binding": "PageTour"
+    },
+    {
       "id": "deck-tour-1",
       "label": "a draft deck, tour stop 1 (What it needs next)",
       "view": "src/components/decks/deck-tour.tsx",

@@ -1,6 +1,6 @@
 /**
  * Collection's tour (walkthroughs plan `2026-11-29-walkthroughs.md`, PR C; handoff
- * `collection/addendum-tour/README.md`, /copy-review 2026-11-28). Six stops over the place strip, then Add cards. The
+ * `collection/addendum-tour/README.md`, /copy-review 2026-11-28). Seven stops over the place strip: five tabs, Add cards, then Update collection (update home T1, /copy-review 2026-12-09). The
  * kicker, ✕, Back, Next and Finish are `tourCopy`'s; the lone card's are `toursCopy.lone`'s.
  */
 
@@ -9,7 +9,7 @@ import { TOUR_PARAM } from "./discovery";
 /** About › Collection's head press: the tour again, on the Cards tab. */
 export const COLLECTION_TOUR_HREF = `/collection?${TOUR_PARAM}=1`;
 
-export type CollectionTourStop = "cards" | "sets" | "proxies" | "history" | "wishlist" | "add";
+export type CollectionTourStop = "cards" | "sets" | "proxies" | "history" | "wishlist" | "add" | "update";
 
 export const collectionTourCopy = {
   steps: {
@@ -43,6 +43,11 @@ export const collectionTourCopy = {
       title: 'Growing your collection',
       body: 'Add any card to your collection by searching for it manually or using our handy-dandy card scanner.',
     },
+    update: {
+      place: 'Update collection',
+      title: 'Bring in a newer file',
+      body: 'Have a newer list from another app? Upload it to bring your collection up to date. Export is here too.',
+    },
   },
   /** What each stop lights, bare, for the dialog's description: `TourCard` wraps it in `tourCopy.litAria`. */
   lit: {
@@ -52,5 +57,6 @@ export const collectionTourCopy = {
     history: 'the History tab',
     wishlist: 'the Wishlist tab',
     add: 'Add cards',
+    update: 'Update collection',
   },
 } as const;

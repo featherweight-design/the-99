@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TargetId } from "../../lib/discovery/targets";
 import { collectionTourCopy } from "../../lib/copy/collection-tour";
 import { tourCopy } from "../../lib/copy/discovery";
+import { toursCopy } from "../../lib/copy/tours";
+import { COLLECTION_TOUR_HREF } from "../../lib/copy/collection-tour";
 
 const nav = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(nav.query) }));
@@ -31,7 +33,17 @@ function Lit({ id, label }: { id: TargetId; label: string }) {
 }
 
 /** The Collection list layout: the place strip (or not) and the tour beside it. */
-function Collection({ due = true, cards = true, strip = true }: { due?: boolean; cards?: boolean; strip?: boolean }) {
+function Collection({
+  due = true,
+  cards = true,
+  strip = true,
+  updateOwed = false,
+}: {
+  due?: boolean;
+  cards?: boolean;
+  strip?: boolean;
+  updateOwed?: boolean;
+}) {
   return (
     <TargetsProvider>
       {strip && (
@@ -42,9 +54,10 @@ function Collection({ due = true, cards = true, strip = true }: { due?: boolean;
           <Lit id="tour:collection-history" label="History" />
           <Lit id="tour:collection-wishlist" label="Wishlist" />
           <Lit id="tour:collection-add" label="Add" />
+          <Lit id="tour:collection-update" label="Update" />
         </div>
       )}
-      <CollectionTour due={due} cards={cards} />
+      <CollectionTour due={due} cards={cards} updateOwed={updateOwed} />
     </TargetsProvider>
   );
 }
@@ -116,22 +129,33 @@ describe("CollectionTour", () => {
     expect(card()).toBeInTheDocument();
   });
 
-  it("walks the six stops in strip order, the last card ending at its buttons", async () => {
+  it("walks the seven stops in strip order, Update last, and its full run stamps the Update catch-up", async () => {
+    render(<Collection />);
+    await arrive();
+    for (const key of ["cards", "sets", "proxies", "history", "wishlist", "add"] as const) {
+      expect(card()).toHaveAccessibleName(collectionTourCopy.steps[key].title);
+      fireEvent.click(within(card()).getByRole("button", { name: /^Next$/ }));
+    }
+    expect(card()).toHaveAccessibleName(collectionTourCopy.steps.update.title);
+    expect(within(card()).getByText(tourCopy.kicker(7, 7, collectionTourCopy.steps.update.place))).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
+  });
+
+  it("numbers Add cards 6 of 7", async () => {
     render(<Collection />);
     await arrive();
     for (const key of ["cards", "sets", "proxies", "history", "wishlist"] as const) {
       expect(card()).toHaveAccessibleName(collectionTourCopy.steps[key].title);
       fireEvent.click(within(card()).getByRole("button", { name: /^Next$/ }));
     }
-    expect(card()).toHaveAccessibleName(collectionTourCopy.steps.add.title);
-    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
+    expect(within(card()).getByText(tourCopy.kicker(6, 7, collectionTourCopy.steps.add.place))).toBeInTheDocument();
   });
 
   it("draws no foot line when only one stop is drawn: the lone card's ✕ is named Close to skip", async () => {
     render(
       <TargetsProvider>
         <Lit id="tour:collection-cards" label="Cards" />
-        <CollectionTour due cards />
+        <CollectionTour due cards updateOwed={false} />
       </TargetsProvider>,
     );
     await arrive();
@@ -211,5 +235,36 @@ describe("CollectionTour", () => {
     await arrive();
     expect(card()).toHaveAccessibleName(collectionTourCopy.steps.cards.title);
     expect(mirror).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the Update collection catch-up (update home T2)", () => {
+  it("plays Update alone on the lone card once owed and claims its own mark", async () => {
+    render(<Collection due={false} updateOwed />);
+    await arrive();
+    expect(card()).toHaveAccessibleName(collectionTourCopy.steps.update.title);
+    expect(spend).toHaveBeenCalledTimes(1);
+    expect(spend).toHaveBeenCalledWith("collectionUpdate");
+    expect(within(card()).getByText(toursCopy.lone.kicker(collectionTourCopy.steps.update.place))).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
+    expect(card()).not.toHaveTextContent(/See this tour again|stops? ·/);
+  });
+
+  it("stays shut when another tab already took it", async () => {
+    spend.mockImplementation(() => Promise.resolve({ claimed: false }));
+    render(<Collection due={false} updateOwed />);
+    await arrive();
+    expect(spend).toHaveBeenCalledWith("collectionUpdate");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gives way to a retake from About: the tour plays Update and stamps it, and the catch-up never claims", async () => {
+    const asked = new URL(COLLECTION_TOUR_HREF, "http://localhost");
+    nav.query = asked.search.slice(1);
+    window.history.replaceState(null, "", `${asked.pathname}${asked.search}`);
+    render(<Collection due={false} updateOwed />);
+    await arrive();
+    expect(card()).toHaveAccessibleName(collectionTourCopy.steps.cards.title);
+    expect(spend).not.toHaveBeenCalledWith("collectionUpdate");
   });
 });
