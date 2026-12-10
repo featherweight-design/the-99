@@ -51,7 +51,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   embedding run: `pnpm db:copy:scan-index [--dry-run]` (Hugh runs it on production) takes the harness's three variables
   (`CATALOG_COPY_SOURCE_URL`, `CATALOG_COPY_TARGET_URL`, `CATALOG_COPY_TARGET_BRANCH`, never defaulted, the target checked by
   `neon.branch_id`), reads the source's rows in one repeatable-read snapshot, refuses rows the seed would refuse and a target
-  whose catalog lacks over 1% of the index's cards, and publishes through the seed's own `publishScanIndexIn` in one
+  whose catalog (`cards` or `tokens`, since the index holds token rows) lacks over 1% of the index's oracle ids, and publishes through the seed's own `publishScanIndexIn` in one
   transaction, verified by count and md5 against the source before it commits. Each embedding is written as the source
   printed it: read into floats and printed again, a halfvec does not always land on the same fp16 value, and the first
   run's verify caught exactly that. Measured on two scratch branches of local-dev: 103,823 rows in 121s at 1.5GB resident. `pnpm probe:card-scan-match` proves it on a scratch branch.
