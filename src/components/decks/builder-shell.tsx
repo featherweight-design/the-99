@@ -82,7 +82,7 @@ import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
-import { landOnTabPanel, revealTabPanel } from "./reveal-tab";
+import { landOnTabPanel, landOnTabSwitch, revealTabPanel } from "./reveal-tab";
 import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-tabs";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
@@ -713,13 +713,14 @@ export function BuilderShell({
     (next: BuilderView) => {
       if (next === "tuning" && view !== "tuning") captureToolEvent("tuning_opened", { from: "tab", tool: "hub" });
       setView(next);
+      if (next !== view) landOnTabSwitch(`panel-${next}`);
     },
     [view],
   );
   // An arrival on Analysis by its address (the welcome sheet's Try it, Overview) lands on the pane, once.
   useEffect(() => {
     if (view === "analysis" && new URL(window.location.href).searchParams.get("tab") === "analysis") landOnTabPanel("panel-analysis");
-    // Arrival only: the tab row's own presses are where `revealTabPanel` is called.
+    // Arrival only: a tab row press lands through `landOnTabSwitch` (in `changeView`), Analyze's through `revealTabPanel`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // An arrival on Tuning by its address (`?tab=tuning`, the retired `?tab=consider`, a landing), counted once.
@@ -2203,7 +2204,7 @@ export function BuilderShell({
                 </HoverPreviewProvider>
               </div>
             ) : view === "tuning" ? (
-              <div id="panel-tuning" role="tabpanel" aria-labelledby="tab-tuning" className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
+              <div id="panel-tuning" role="tabpanel" tabIndex={-1} aria-labelledby="tab-tuning" className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
                 {/* Tool discovery B2: the Tuning hub in a tab of its own, with Consider its first tool. The hub draws
                     for any deck (Mana Balance and Consider need no reading). */}
                 <HoverPreviewProvider>
@@ -2288,7 +2289,7 @@ export function BuilderShell({
                 </HoverPreviewProvider>
               </div>
             ) : view === "games" ? (
-              <div id="panel-games" role="tabpanel" aria-labelledby="tab-games">
+              <div id="panel-games" role="tabpanel" tabIndex={-1} aria-labelledby="tab-games">
                 <GamesPanel
                   deckId={deck.id}
                   deck={{ name: deck.name, artUri: deck.commander.artCropUri ?? null }}
@@ -2311,7 +2312,7 @@ export function BuilderShell({
                 />
               </div>
             ) : view === "versions" ? (
-              <div id="panel-versions" role="tabpanel" aria-labelledby="tab-versions">
+              <div id="panel-versions" role="tabpanel" tabIndex={-1} aria-labelledby="tab-versions">
                 <VersionRail
                   deckId={deck.id}
                   deckName={deck.name}
@@ -2323,7 +2324,7 @@ export function BuilderShell({
                 />
               </div>
             ) : (
-            <div id="panel-deck" role="tabpanel" aria-labelledby="tab-deck">
+            <div id="panel-deck" role="tabpanel" tabIndex={-1} aria-labelledby="tab-deck">
             {isEmpty ? (
               <DeckPanelContext.Provider value={deckPanel}>
               <EmptyDeckNotes
