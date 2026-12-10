@@ -1,26 +1,26 @@
 "use client";
 
-// Stats on /decks (handoff `design_handoff_the99_lineup`, R2): every deck side by side, one card per figure,
-// with decks as its rows. The shelves, search and tile filters leave; a folder never scopes Stats (ruling 3).
+// Stats on /decks (decks stats R1; was handoff `design_handoff_the99_lineup`, R2): every deck side by side, in the deck
+// Stats tab's cards (`Shell`), every card open, no folds (L-S1). Deck by deck leads at full width; below it two columns
+// from md, as the deck tab draws its six (L-S2). The shelves, search and tile filters leave; a folder never scopes Stats (ruling 3).
 // The filter has two positions, held for this visit: `All decks` (brews included) and `Finished only`, which
 // leaves brews out of every chart.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { decksStatsCopy } from "../../../lib/copy/decks-stats";
-import { defaultChosen, jobsGrid, strip, worth } from "../../../lib/lineup/among";
-import { fullestSlot, recency, scoped, spread } from "../../../lib/lineup/figures";
+import { defaultChosen } from "../../../lib/lineup/among";
+import { recency, scoped, spread } from "../../../lib/lineup/figures";
 import type { LineupData, LineupFilter } from "../../../lib/lineup/types";
-import { sharedView } from "../../../lib/lineup/shared";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { AmongBody } from "./among-card";
 import { SharedBody } from "./shared-card";
 import { CollectionBody, type WantedPick } from "./collection-card";
 import { collectionScope, wantedRows } from "../../../lib/lineup/collection";
-import { FoldCard, useDecksStatsFold } from "./fold";
-import { JobsBody } from "./jobs-card";
-import { WorthBody } from "./worth-card";
-import { RecencyBody } from "./recency-card";
-import { SpreadBody } from "./spread-card";
+import { Shell } from "../deck-stats-shell";
+import { DeckTableBody, DeckTableFoot } from "./deck-table-card";
+import { useStoreInfo } from "../../stores/store-provider";
+import { RecencyBody, RecencyFoot } from "./recency-card";
+import { BracketsBody, ColorsBody } from "./spread-card";
 import { viewPanelId, viewTabId } from "./stats-view-switch";
 import { SegmentedSwitch } from "../../ui/segmented-switch";
 
@@ -60,7 +60,8 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
   amongDeck?: string | null;
 }) {
   const [filter, setFilter] = useState<LineupFilter>("all");
-  const fold = useDecksStatsFold(foldServer);
+  void foldServer; // The fold cookie retires with the folds (L-S1).
+  const store = useStoreInfo();
   const decks = useMemo(() => scoped(data.decks, filter), [data.decks, filter]);
   const brews = data.decks.filter((d) => d.brew).length;
   const one = data.decks.length === 1;
@@ -68,7 +69,6 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
   const scope = filter === "finished" ? copy.filter.scopeFinished(decks.length, brews) : one ? copy.filter.one : copy.filter.scopeAll(decks.length, brews);
   const rec = useMemo(() => recency(decks, now), [decks, now]);
   const spr = useMemo(() => spread(decks), [decks]);
-  const top = fullestSlot(spr);
   // The deck This deck among yours compares, and that Worth and Jobs mark: the reader's pick while it is in
   // scope, else the one played most recently (a brew picked, then left out by Finished only, falls back).
   const [picked, setPicked] = useState<string | null>(amongDeck);
@@ -82,34 +82,60 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
   // focus has gone with Tiles. Once per arrival (a later fold of that card is the reader's own). With no card to
   // compare in (one deck, or no build figures), nothing is opened or remembered and focus goes to the first head.
   const arrived = useRef<string | null>(null);
-  const { show } = fold;
   const canCompare = comparing !== null;
+  // Arriving from a tile's `See it among your decks`: This deck among yours scrolls into view with its select focused.
   useEffect(() => {
     if (!amongDeck || arrived.current === amongDeck) return;
     arrived.current = amongDeck;
-    if (canCompare) show("among");
-    document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] > button' : "[data-stats-card] > button")?.focus();
-  }, [amongDeck, canCompare, show]);
-  const rank = (key: "valueCents" | "ramp") => {
-    const s = comparing ? strip(decks, comparing, key) : null;
-    return s ? copy.among.rank(s.chosen.rank, s.total, s.chosen.tied) : "";
-  };
-  const w = useMemo(() => worth(decks, "most"), [decks]);
-  const sharedTop = useMemo(() => (data.shared ? sharedView(data.shared, new Set(decks.map((d) => d.id)), "most") : null), [data.shared, decks]);
-  const grid = useMemo(() => jobsGrid(decks, "ramp"), [decks]);
-  const expand = (
-    <button type="button" data-stats-expand onClick={() => fold.setAll(!fold.allOpen)} className="inline-flex min-h-[44px] items-center text-[13px] text-[color:var(--accent-text)] md:min-h-[34px]">
-      {fold.allOpen ? copy.fold.collapseAll : copy.fold.expandAll}
-    </button>
-  );
+    const el = document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] select' : '[data-stats-card="decks"]');
+    el?.scrollIntoView({ block: "start" });
+    el?.focus({ preventScroll: true });
+  }, [amongDeck, canCompare]);
   const scopeLine = <span data-stats-scope className="font-mono text-[11px] text-[color:var(--fg-muted)]">{scope}</span>;
+
+  const priced = data.pricesAsOf ? copy.worth.caption(store, copy.worth.age((Date.parse(now) - Date.parse(data.pricesAsOf)) / 60_000)) : null;
+  const last = (
+    <Shell id="recency" title={copy.recency.title} denom={copy.recency.denom(rec.lanes.length, decks.length)} foot={rec.axis ? <RecencyFoot /> : null}>
+      <RecencyBody r={rec} total={decks.length} />
+    </Shell>
+  );
+  const brackets = (
+    <Shell id="brackets" title={copy.spread.title} denom={copy.spread.denom(spr.analyzed, decks.length)}>
+      <BracketsBody s={spr} />
+    </Shell>
+  );
+  const colors = (
+    <Shell id="colors" title={copy.spread.colorsTitle} denom={copy.spread.colorsDenom(decks.length)}>
+      <ColorsBody s={spr} decks={decks} />
+    </Shell>
+  );
+  const shared = data.shared ? (
+    <Shell id="shared" title={copy.shared.title} denom={decks.length === 1 ? copy.filter.one : copy.shared.denom(decks.length, filter === "finished" ? data.cardCounts.finished : data.cardCounts.all)}>
+      <SharedBody shared={data.shared} decks={decks} />
+    </Shell>
+  ) : null;
+  const collection = data.collection ? (() => {
+    const c = data.collection;
+    // Dated by the collection's own price read, not the decks', which ran first.
+    const age = c.asOf ? copy.worth.age((Date.parse(now) - Date.parse(c.asOf)) / 60_000) : null;
+    return (
+      <Shell id="collection" title={copy.collection.title} denom={copy.collection.denom(c.copies, c.cards)}>
+        <CollectionBody c={c} decks={decks} filter={filter} age={age} pick={wantedPick} onPick={setWantedPick} />
+      </Shell>
+    );
+  })() : null;
+  const among = comparing ? (
+    <Shell id="among" title={copy.among.title} denom={copy.among.denom(decks.length)}>
+      <AmongBody decks={decks} chosen={comparing} onChoose={setPicked} />
+    </Shell>
+  ) : null;
 
   return (
     // Every card name in Stats opens its card (handoff R1 call 11). The view takes the Tiles view's container and
-    // gutters, the whole of `<main>` with 22px sides from md (Hugh, 2026-10-12), rather than a 900 column pinned left.
+    // gutters, the whole of `<main>` with 22px sides from md (Hugh, 2026-10-12).
     <CardDetailProvider>
     <div data-decks-stats className="flex min-h-0 w-full flex-auto flex-col">
-      {/* The view row: the switch, then (from md) the filter and its scope line in the same row. */}
+      {/* The view row: the switch, then (from md) the filter and its scope line in the same row. Expand all retires with the folds. */}
       <div className="flex items-center gap-[8px] px-[16px] pt-[8px] pb-[10px] md:flex-wrap md:gap-[6px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:py-[10px]">
         {viewSwitch}
         <span aria-hidden="true" className="mx-[6px] hidden h-[22px] w-[1px] flex-none bg-[var(--border-strong)] md:block" />
@@ -117,103 +143,36 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
           <Filter filter={filter} onFilter={setFilter} phone={false} />
           {scopeLine}
         </span>
-        <span className="flex-1" />
-        {expand}
       </div>
       <div className="flex flex-col gap-[8px] px-[16px] pb-[12px] md:hidden">
         <Filter filter={filter} onFilter={setFilter} phone />
         {scopeLine}
       </div>
 
-      <div role="tabpanel" id={viewPanelId("stats")} aria-labelledby={viewTabId("stats")} className="flex flex-col gap-[10px] px-[16px] pt-[4px] pb-[20px] md:gap-[12px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:pt-[14px] md:pb-[18px]">
-        {one ? <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.one}</p> : null}
-        <FoldCard
-          id="recency"
-          title={copy.recency.title}
-          denom={copy.recency.denom(rec.lanes.length, decks.length)}
-          summary={rec.lastAgo === null ? copy.summary.recencyNone(rec.never.length) : copy.summary.recency(rec.lastAgo, rec.wins, rec.games, rec.never.length)}
-          open={fold.open.has("recency")}
-          onToggle={() => fold.toggle("recency")}
-        >
-          <RecencyBody r={rec} total={decks.length} />
-        </FoldCard>
-        <FoldCard
-          id="spread"
-          title={copy.spread.title}
-          denom={copy.spread.denom(spr.analyzed, decks.length)}
-          summary={top ? copy.summary.spread(top.label, top.decks.length, spr.notAnalyzed.length) : copy.summary.spreadNone(spr.notAnalyzed.length)}
-          open={fold.open.has("spread")}
-          onToggle={() => fold.toggle("spread")}
-        >
-          <SpreadBody s={spr} decks={decks} />
-        </FoldCard>
-        {sharedTop ? (
-          <FoldCard
-            id="shared"
-            title={copy.shared.title}
-            denom={decks.length === 1 ? copy.filter.one : copy.shared.denom(decks.length, filter === "finished" ? data.cardCounts.finished : data.cardCounts.all)}
-            summary={decks.length < 2 ? copy.summary.sharedOne : !sharedTop.rows[0] ? copy.summary.sharedNone : copy.summary.shared(sharedTop.rows[0].name, sharedTop.rows[0].decks.length, sharedTop.rows[0].owned, sharedTop.wantedMore)}
-            open={fold.open.has("shared")}
-            onToggle={() => fold.toggle("shared")}
-          >
-            <SharedBody shared={data.shared!} decks={decks} />
-          </FoldCard>
-        ) : null}
-        {data.collection ? (() => {
-          const c = data.collection;
-          const sc = collectionScope(c, filter);
-          const inScope = new Set(decks.map((d) => d.id));
-          const chosen = wantedPick.deckId && inScope.has(wantedPick.deckId) ? wantedPick.deckId : null;
-          const wanted = wantedRows(c, inScope, chosen).filter((r) => r.pct >= wantedPick.cut).length;
-          // Dated by the collection's own price read, not the decks', which ran first.
-          const age = c.asOf ? copy.worth.age((Date.parse(now) - Date.parse(c.asOf)) / 60_000) : null;
-          return (
-            <FoldCard
-              id="collection"
-              title={copy.collection.title}
-              denom={copy.collection.denom(c.copies, c.cards)}
-              summary={copy.summary.collection(sc.inDeckCopies, c.copies, c.pricedCopies > 0 ? sc.pctValue : null, wanted)}
-              open={fold.open.has("collection")}
-              onToggle={() => fold.toggle("collection")}
-            >
-              <CollectionBody c={c} decks={decks} filter={filter} age={age} pick={wantedPick} onPick={setWantedPick} />
-            </FoldCard>
-          );
-        })() : null}
-        {comparing ? (
-          <>
-            <FoldCard
-              id="among"
-              title={copy.among.title}
-              denom={copy.among.denom(decks.length)}
-              summary={copy.summary.among(comparing.name, rank("valueCents"), rank("ramp"))}
-              open={fold.open.has("among")}
-              onToggle={() => fold.toggle("among")}
-            >
-              <AmongBody decks={decks} chosen={comparing} onChoose={setPicked} />
-            </FoldCard>
-            <FoldCard
-              id="jobs"
-              title={copy.jobs.title}
-              denom={copy.jobs.denom(built.length)}
-              summary={copy.summary.jobs(grid.range.ramp, grid.range.draw, grid.range.removal)}
-              open={fold.open.has("jobs")}
-              onToggle={() => fold.toggle("jobs")}
-            >
-              <JobsBody decks={decks} chosenId={comparing.id} />
-            </FoldCard>
-            <FoldCard
-              id="worth"
-              title={copy.worth.title}
-              denom={copy.worth.denom(w.rows.length)}
-              summary={copy.summary.worth(w.sumCents, w.maxCents, w.medianCents)}
-              open={fold.open.has("worth")}
-              onToggle={() => fold.toggle("worth")}
-            >
-              <WorthBody decks={decks} chosenId={comparing.id} pricesAsOf={data.pricesAsOf} now={now} />
-            </FoldCard>
-          </>
-        ) : null}
+      <div role="tabpanel" id={viewPanelId("stats")} aria-labelledby={viewTabId("stats")} className="flex flex-col gap-[14px] px-[16px] pt-[4px] pb-[24px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:pt-[16px]">
+        {one ? <p className="order-first m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.one}</p> : null}
+        {/* R2 (Hugh): Last played back near the top. From md: Last played beside Brackets and Colors, then Deck by
+            deck at full width, then the rest in two stacks. A phone reads one column in the `order` given (the rows and
+            stacks are `contents` there). */}
+        <div className="contents md:grid md:grid-cols-2 md:items-start md:gap-[14px]">
+          <div className="order-1 min-w-0 md:order-none">{last}</div>
+          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-[14px]">
+            <div className="order-3 min-w-0 md:order-none">{brackets}</div>
+            <div className="order-4 min-w-0 md:order-none">{colors}</div>
+          </div>
+        </div>
+        <div className="order-2 min-w-0 md:order-none">
+          <Shell id="decks" title={copy.table.title} denom={copy.table.denom(decks.length)} foot={<DeckTableFoot priced={priced} />}>
+            <DeckTableBody decks={decks} chosenId={comparing?.id ?? null} />
+          </Shell>
+        </div>
+        <div className="contents md:grid md:grid-cols-2 md:items-start md:gap-[14px]">
+          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-[14px]">
+            <div className="order-5 min-w-0 md:order-none">{shared}</div>
+            <div className="order-6 min-w-0 md:order-none">{among}</div>
+          </div>
+          <div className="order-7 min-w-0 md:order-none">{collection}</div>
+        </div>
       </div>
     </div>
     </CardDetailProvider>

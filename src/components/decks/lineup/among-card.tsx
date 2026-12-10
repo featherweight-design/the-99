@@ -39,7 +39,7 @@ export function AmongBody({ decks, chosen, onChoose }: { decks: readonly LineupD
         </div>
         {GROUPS.map((g) => (
           <div key={g.name} className="flex flex-col">
-            <span className="pt-[10px] pb-[2px] font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.groups[g.name]}</span>
+            <span className="pt-[10px] pb-[2px] font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.groups[g.name]}</span>
             {g.keys.map((key) => {
               const s = strip(decks, chosen, key);
               if (!s) return null;

@@ -107,17 +107,27 @@ export function recency(decks: readonly LineupDeck[], now: string): Recency {
   };
 }
 
-/** The nine bracket rows, in order: `1 · 1–2 · 2 · 2–3 · 3 · 3–4 · 4 · 4–5 · 5`. */
+/**
+ * The bracket rows, in order: the five ranges `permitsFor` can return, `1–2 · 2 · 3 · 4 · 4–5` (decks stats R1, B1).
+ * `1`, `2–3`, `3–4` and `5` are never a stored range (`isReachablePermits`), so they are not rows. The card draws a
+ * row only when a deck sits on it (B2).
+ */
 export type BracketSlot = { brackets: [Bracket] | [Bracket, Bracket]; label: string; decks: LineupDeck[] };
 
-export const SLOT_LABELS = ["1", "1–2", "2", "2–3", "3", "3–4", "4", "4–5", "5"] as const;
+const SLOTS: readonly { label: string; brackets: [Bracket] | [Bracket, Bracket] }[] = [
+  { label: "1–2", brackets: [1, 2] },
+  { label: "2", brackets: [2] },
+  { label: "3", brackets: [3] },
+  { label: "4", brackets: [4] },
+  { label: "4–5", brackets: [4, 5] },
+];
+export const SLOT_LABELS = SLOTS.map((s) => s.label);
 
-/** Which row a deck's stored range sits on: a single bracket, or the boundary between two. */
+/** Which row a deck's stored range sits on, or null for a range no row holds. */
 export function slotOf(permits: readonly number[]): number | null {
-  const sorted = [...permits].sort((a, b) => a - b);
-  if (sorted.length === 1) return (sorted[0] - 1) * 2;
-  if (sorted.length === 2 && sorted[1] === sorted[0] + 1) return (sorted[0] - 1) * 2 + 1;
-  return null;
+  const key = [...permits].sort((a, b) => a - b).join(",");
+  const i = SLOTS.findIndex((s) => s.brackets.join(",") === key);
+  return i < 0 ? null : i;
 }
 
 export type Spread = {
@@ -131,11 +141,7 @@ export type Spread = {
 };
 
 export function spread(decks: readonly LineupDeck[]): Spread {
-  const slots: BracketSlot[] = SLOT_LABELS.map((label, i) => ({
-    label,
-    brackets: (i % 2 === 0 ? [i / 2 + 1] : [(i + 1) / 2, (i + 3) / 2]) as BracketSlot["brackets"],
-    decks: [],
-  }));
+  const slots: BracketSlot[] = SLOTS.map((s) => ({ label: s.label, brackets: s.brackets, decks: [] }));
   const notAnalyzed: LineupDeck[] = [];
   for (const deck of decks) {
     const slot = deck.bracket ? slotOf(deck.bracket.permits) : null;
@@ -160,4 +166,19 @@ export function byName(a: string, b: string): number {
   const l = a.toLowerCase();
   const r = b.toLowerCase();
   return l < r ? -1 : l > r ? 1 : 0;
+}
+
+/** Decks stats R1 (L2): where a played deck's last game falls, by whole days ago. */
+export type RecencyGroup = "older" | "quarter" | "month" | "week";
+export const RECENCY_GROUPS: readonly RecencyGroup[] = ["older", "quarter", "month", "week"];
+export function groupOf(ago: number): RecencyGroup {
+  return ago <= 7 ? "week" : ago <= 30 ? "month" : ago <= 90 ? "quarter" : "older";
+}
+
+/** The played lanes in their groups, stalest group first and stalest deck first in each; an empty group is left out (L3). */
+export function recencyGroups(lanes: readonly RecencyLane[]): { group: RecencyGroup; lanes: RecencyLane[] }[] {
+  return RECENCY_GROUPS.map((group) => ({
+    group,
+    lanes: lanes.filter((l) => groupOf(l.ago) === group).sort((a, b) => b.ago - a.ago || byName(a.deck.name, b.deck.name)),
+  })).filter((g) => g.lanes.length > 0);
 }

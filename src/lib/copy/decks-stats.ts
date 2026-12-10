@@ -35,7 +35,6 @@ export const decksStatsCopy = {
     scopeFinished: (decks: number, brewCount: number) => `${n(decks)} finished ${decks === 1 ? "deck" : "decks"} · ${brews(brewCount)} left out`,
     one: "1 deck",
   },
-  fold: { expandAll: "Expand all", collapseAll: "Collapse all" },
   summary: {
     recency: (ago: number, winCount: number, games: number, never: number) => `last game ${n(ago)} ${ago === 1 ? "day" : "days"} ago · won ${n(winCount)} of ${n(games)} · ${n(never)} never played`,
     recencyNone: (never: number) => `no games logged · ${n(never)} never played`,
@@ -53,6 +52,18 @@ export const decksStatsCopy = {
       `ramp ${n(ramp[0])} to ${n(ramp[1])} · card draw ${n(draw[0])} to ${n(draw[1])} · removal ${n(removal[0])} to ${n(removal[1])}`,
   },
   one: "Stats compares your decks. Add another to fill every chart.",
+  /** Decks stats R1 (T1–T6): the lead card, one row per deck with its own build figures, every column a sort. */
+  table: {
+    title: "Deck by deck",
+    denom: (decks: number) => `${n(decks)} ${decks === 1 ? "deck" : "decks"}`,
+    deck: "Deck",
+    cols: { bracket: "Bracket", manaValue: "Avg. MV", lands: "Lands", ramp: "Ramp", draw: "Draw", removal: "Removal", value: "Value" },
+    /** Phone: the Sort menu's heading; it also picks the one figure each row draws. */
+    showAria: "Sort decks by",
+    sorted: "↓",
+    noFigures: "–",
+    foot: "Press a column to sort.",
+  },
   recency: {
     title: "When each deck last played",
     denom: (played: number, total: number) => `${n(played)} of ${n(total)} played`,
@@ -68,14 +79,21 @@ export const decksStatsCopy = {
     neverCount: (deckCount: number, total: number) => `${n(deckCount)} of ${n(total)}`,
     noGames: "No games logged yet.",
     noGamesSub: "Log games from a deck’s Games tab.",
-    caption: "Right edge is today.",
+    /** Decks stats R1 (L1–L6): each played deck in the group its last game falls in, stalest group first. */
+    groups: { week: "Last 7 days", month: "Last 30 days", quarter: "1 to 3 months ago", older: "Over 3 months ago" },
+    groupCount: (deckCount: number) => `${n(deckCount)}`,
+    /** More games than the row draws: the oldest are counted, not drawn. */
+    moreBeads: (k: number) => `+${n(k)}`,
     /** The door to the cross-deck Games view (game history R1c), beside the caption. */
     everyGame: "See every game \u203a",
     /** The axis span in the head: `Jul to Oct 2026`, or `Oct 2026` inside one month. */
     span: (fromDate: string, toDate: string, sameYear: boolean) => (fromDate === toDate ? toDate : sameYear ? `${fromDate.split(" ")[0]} to ${toDate}` : `${fromDate} to ${toDate}`),
   },
   spread: {
-    title: "Brackets and colors",
+    /** Decks stats R1 (B1–B3): Brackets and Colors are two cards. */
+    title: "Brackets",
+    colorsTitle: "Colors",
+    colorsDenom: (decks: number) => `${n(decks)} ${decks === 1 ? "deck" : "decks"}`,
     denom: (analyzed: number, total: number) => `${n(analyzed)} of ${n(total)} analyzed`,
     axis: "ANALYZED BRACKET",
     notAnalyzed: "not analyzed",
@@ -125,7 +143,7 @@ export const decksStatsCopy = {
     },
   },
   jobs: {
-    title: "Jobs, deck by deck",
+    title: "Deck by deck",
     denom: (decks: number) => `${n(decks)} decks`,
     cols: { lands: "Lands", ramp: "Ramp", draw: "Draw", removal: "Removal" },
     deck: "Deck",
