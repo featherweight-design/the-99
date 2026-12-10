@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, type PlanOracle, type PlanPrinting } from "./scan-plan";
+import { DFC_LAYOUTS, NON_GAME_LAYOUTS, catalogShortfall, missingScanKeys, planScanKeys, planTokenScanKeys, scanEligibility, type PlanOracle, type PlanPrinting } from "./scan-plan";
 
 const oracle = (n: number, layout = "normal", imageUri: string | null = `https://img/o${n}`): PlanOracle => ({ oracleId: `o${n}`, layout, imageUri });
 const printing = (id: string, n: number, back: string | null = null, front: string | null = `https://img/${id}`): PlanPrinting =>
@@ -103,5 +103,23 @@ describe("planTokenScanKeys", () => {
 
   it("is the whole of what a card plan would not: a token oracle is dropped by planScanKeys", () => {
     expect(planScanKeys([oracle(1, "token")], [printing("p1", 1)], new Set(["p1"]))).toEqual([]);
+  });
+});
+
+describe("scanEligibility", () => {
+  const raw = (image_status: string, extra: object = {}) => ({ games: ["paper"], image_status, ...extra });
+
+  it("takes a lowres image for a token and never for a card", () => {
+    expect(scanEligibility(raw("lowres"))).toEqual({ card: false, token: true });
+    expect(scanEligibility(raw("highres_scan"))).toEqual({ card: true, token: true });
+  });
+
+  it.each(["placeholder", "missing", undefined])("indexes neither with a %s image", (status) => {
+    expect(scanEligibility(raw(status as string))).toEqual({ card: false, token: false });
+  });
+
+  it("indexes neither when the printing is digital-only or oversized", () => {
+    expect(scanEligibility({ games: ["mtgo"], image_status: "lowres" })).toEqual({ card: false, token: false });
+    expect(scanEligibility(raw("lowres", { oversized: true }))).toEqual({ card: false, token: false });
   });
 });
