@@ -22,6 +22,7 @@ import { RecencyBody, RecencyFoot } from "./recency-card";
 import { BracketsBody, ColorsBody } from "./spread-card";
 import { viewPanelId, viewTabId } from "./stats-view-switch";
 import { SegmentedSwitch } from "../../ui/segmented-switch";
+import { noteAppScroll } from "../../../lib/ui/reveal";
 
 const copy = decksStatsCopy;
 
@@ -85,6 +86,7 @@ export function LineupView({ data, now, viewSwitch, amongDeck = null }: {
     const el = document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] select' : '[data-stats-card="decks"]');
     // With nothing to compare in, the Deck by deck card takes focus: a card is not focusable until it is told to be.
     if (!canCompare) el?.setAttribute("tabindex", "-1");
+    noteAppScroll();
     el?.scrollIntoView({ block: "start" });
     el?.focus({ preventScroll: true });
   }, [amongDeck, canCompare]);
