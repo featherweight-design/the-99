@@ -101,6 +101,14 @@ describe("encodeCollection / decodeCollection", () => {
     expect(decoded[1].kind).toBe("token");
   });
 
+  // Two catalog tokens share an oracle id with a card, so a deck can hold the id: the token tile keeps its one chip slot.
+  it("never gives a token row an availability, even when a deck holds its oracle id", () => {
+    const rows = [card("t", { kind: "token", typeLine: "Token Artifact - Treasure", imageUri: null, quantity: 3 })];
+    const held = new Map<string, Availability>([["t", full([claim("d1", "Izzet Spells", true)])]]);
+    const decoded = decodeCollection(encodeCollection(rows, held));
+    expect(decoded[0].availability).toBeNull();
+  });
+
   // The claim bit is `holdsCopy`: a brew the player gave a copy to decodes as holding it, so the
   // `/collection` marker names it. An ungranted brew stays unsleeved (the case above).
   it("decodes a brew given a copy as holding it", () => {

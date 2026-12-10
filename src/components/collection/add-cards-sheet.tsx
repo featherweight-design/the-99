@@ -1015,7 +1015,7 @@ function ResultRow({
         </span>
         <span className="truncate text-[10.5px] text-[color:var(--fg-faint)]">{meta}</span>
       </span>
-      {row.kind === "token" && <TokenTag compact />}
+      {row.kind === "token" && <TokenTag />}
       {active && <span aria-hidden className="text-[11px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.resultAdd}</span>}
     </li>
   );

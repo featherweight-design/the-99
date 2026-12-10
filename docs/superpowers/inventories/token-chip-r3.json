@@ -1,0 +1,30 @@
+{
+  "feature": "Token chip R3: TOKEN above the name (handoff token_scan_manage, Addendum R3)",
+  "clearAbout": true,
+  "note": "Collection tiles and rows with tokens (?quick=token) at rest. The chip sits on the tile's meta line above the name, the sub-line holds the set code alone, the row keeps its full TOKEN tag. `pnpm probe:token-chip` measures position, outline, accessible text and the no-availability rule at 390 and 1300. The Add-cards line draws the same full tag as the row and is not on this sheet (it needs a sheet open). No `shares` block: the tile chip (TokenChip) lives in one view and the row keeps TokenTag, so import equality across the two has nothing to compare.",
+  "rows": [
+    {
+      "id": "collection-tiles",
+      "label": "/collection, Tokens chip, grid tiles",
+      "view": "src/components/collection/grid-view.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token&view=grid",
+          "wait": "[data-token-tag]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "collection-rows",
+      "label": "/collection, Tokens chip, list rows",
+      "steps": [
+        {
+          "goto": "/collection?quick=token&view=rows",
+          "wait": "[data-token-tag]",
+          "settle": 1500
+        }
+      ]
+    }
+  ]
+}

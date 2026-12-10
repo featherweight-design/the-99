@@ -127,7 +127,10 @@ export function encodeCollection(
     if (price !== undefined) wire.p = price;
     if (added !== undefined) wire.ad = added;
     if (since !== undefined) wire.sn = since;
-    const a = availability?.get(card.oracleId);
+    // A token never carries availability: decks claim cards, and two tokens (Spacecraft Illusion, Spirit Sorcerer)
+    // share an oracle id with a card, so the lookup alone could hand a token a deck's claim and put two chips in
+    // the tile's one chip slot.
+    const a = card.kind === "token" ? undefined : availability?.get(card.oracleId);
     if (a) {
       // The bit is `holdsCopy`, the one question a marker asks of it: a brew the player gave a
       // copy to holds it as a committed deck does, so it decodes as `mature`.
