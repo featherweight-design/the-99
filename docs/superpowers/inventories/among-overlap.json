@@ -1,0 +1,19 @@
+{
+  "feature": "Among card rank overlap (among card overlap R1, #3865)",
+  "fullPage": true,
+  "note": "Signed in as the audit account on local-dev (21 decks, so tied ranks like 'tied 5th of 21' occur). One route, two widths: the This deck among yours card on Decks > Stats. At 390 the rank wraps inside its column and no longer runs into the strip; at 1300 nothing wraps. This inventory writes nothing; the probe (pnpm probe:among-overlap) asserts the geometry.",
+  "rows": [
+    {
+      "id": "among-card",
+      "label": "/decks?view=stats, This deck among yours",
+      "view": "src/components/decks/lineup/among-card.tsx",
+      "steps": [
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card='among'] [data-stats-strip]",
+          "settle": 1000
+        }
+      ]
+    }
+  ]
+}
