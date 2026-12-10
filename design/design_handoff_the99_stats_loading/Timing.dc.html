@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats loading timing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1500px;min-height:760px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">The timing beat</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">No new timers: the shell&#39;s overlay beat with Stats&#39; shape in it.</p>
+</div><div style="display:flex;flex-direction:column;gap:14px;max-width:1300px"><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">0 ms</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The press. The link answers as every shell navigation does: the nav wash slides to Decks (200 ms, shell motion N1), the top strip runs. The page pressed from stays up.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">400 ms</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Still pending: the overlay fades in over <code>--motion-quick</code> with the Stats skeleton (L1). A read that lands before 400 ms shows no skeleton at all, as today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">while waiting</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Shapes breathe, 1.4 s a cycle. Nothing is pressable; the rail and tab bar stay live.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">read lands</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The page commits beneath; the overlay fades out over <code>--motion-exit-quick</code> (140 ms).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">direct load</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A refresh or typed address streams the skeleton from the first byte (the shell&#39;s fallback), then the page.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">8 s</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">The stall watch reports a stuck screen, as for any loading screen.</p>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

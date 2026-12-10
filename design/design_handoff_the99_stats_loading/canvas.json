@@ -1,0 +1,42 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T15:10:00Z"
+ },
+ "title": "Stats loading state",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1640,
+   "h": 2700,
+   "title": "Main \u00b7 calls, today vs proposed, busy edge"
+  },
+  "Timing.dc.html": {
+   "x": 0,
+   "y": 2820,
+   "w": 1500,
+   "h": 760,
+   "title": "Timing"
+  },
+  "All-cards.dc.html": {
+   "x": 1720,
+   "y": 0,
+   "w": 3240,
+   "h": 5900,
+   "title": "Every card, and the fade"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Timing.dc.html",
+  "All-cards.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
