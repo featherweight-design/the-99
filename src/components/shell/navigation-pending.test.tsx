@@ -142,6 +142,16 @@ describe("NavigationPendingProvider", () => {
     expect(overlay()?.querySelectorAll("[data-stats-skeleton]").length).toBe(7);
   });
 
+  it("keeps each link's own query when two pending links share a path: the pressed one decides the shape", () => {
+    state.pending.set("/decks?view=games", true);
+    act(() => rerender(<App links={[...LINKS, "/decks?view=games", "/decks?view=stats"]} />));
+    state.pending.delete("/decks?view=games");
+    state.pending.set("/decks?view=stats", true);
+    act(() => rerender(<App links={[...LINKS, "/decks?view=games", "/decks?view=stats"]} />));
+    act(() => vi.advanceTimersByTime(OVERLAY_AFTER_MS));
+    expect(overlay()?.querySelectorAll("[data-stats-skeleton]").length).toBe(7);
+  });
+
   it("draws the crown for a press on the bare /decks list", () => {
     state.pending.set("/decks", true);
     act(() => rerender(<App links={[...LINKS, "/decks"]} />));

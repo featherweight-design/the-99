@@ -16,8 +16,6 @@
 // scratch branch off local-dev trimmed to six (docs/probes.md).
 //
 //   PROBE_BASE=http://localhost:3181 pnpm probe:stats-loading
-//
-//   PROBE_BASE=http://localhost:3148 pnpm probe:stats-loading
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
