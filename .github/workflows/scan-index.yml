@@ -109,8 +109,10 @@ jobs:
       - name: Plan the delta
         env:
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
-        # `--tokens` on the staging leg only: tokens reach the production index through the owner's own publish.
-        run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan ${{ matrix.target == 'staging' && '--tokens' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        # `--tokens` on both legs: each plans from its own database's `tokens` and `token_printings`, which that database's
+        # own printings ingest fills, so a leg can only plan a token its catalog already holds. Production's index took
+        # its first token rows from the owner's `db:copy:scan-index` on 2026-12-10; this keeps them current from then on.
+        run: pnpm --silent db:scan-index:plan /tmp/catalog-fetch /tmp/scan-plan --tokens | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Is anything missing
         id: missing
         run: |
