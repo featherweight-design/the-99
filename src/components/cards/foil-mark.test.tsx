@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { foilMarkCopy, foilSpoken } from "../../lib/copy/foil-mark";
+import { foilMarkCopy, foilPartSentence, foilSpoken } from "../../lib/copy/foil-mark";
 import { OPEN_DELAY_MS } from "./fact-tooltip";
 import { FOIL_MARK_PX, FoilGlint, FoilMark, FoilTally } from "./foil-mark";
 
@@ -96,8 +96,8 @@ describe("FoilTally", () => {
     expect(await screen.findByText("1 of your 2 copies is foil.", undefined, { timeout: OPEN_DELAY_MS + 500 })).toBeInTheDocument();
   });
   it("says etched in the sentence and the verb agrees with the count", () => {
-    expect(foilMarkCopy.part(2, 3, true)).toBe("2 of your 3 copies are etched foil.");
-    expect(foilMarkCopy.part(1, 2, false)).toBe("1 of your 2 copies is foil.");
+    expect(foilPartSentence(2, 3, true)).toBe("2 of your 3 copies are etched foil.");
+    expect(foilPartSentence(1, 2, false)).toBe("1 of your 2 copies is foil.");
   });
 });
 

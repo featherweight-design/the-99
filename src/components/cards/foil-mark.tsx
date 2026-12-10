@@ -18,7 +18,7 @@ import { useId } from "react";
 
 import type { FoilFinish } from "../../lib/collection/browse";
 import type { FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
-import { foilMarkCopy } from "../../lib/copy/foil-mark";
+import { foilMarkCopy, foilPartSentence } from "../../lib/copy/foil-mark";
 import { FactTooltip } from "./fact-tooltip";
 
 /** 12px on every surface, and not a prop: a per-mount size is a per-mount drift (the fact mark's own rule). */
@@ -87,7 +87,7 @@ export function FoilGlint({
 }) {
   const sentence = precon
     ? precon.quantity > 1 ? foilMarkCopy.tooltip.preconMany : foilMarkCopy.tooltip.preconOne
-    : part ? foilMarkCopy.part(part.n, part.of, finish === "etched") : foilMarkCopy.tooltip[finish];
+    : part ? foilPartSentence(part.n, part.of, finish === "etched") : foilMarkCopy.tooltip[finish];
   return (
     <FactTooltip sentence={sentence}>
       <FoilMark finish={finish} silent={silent} />
