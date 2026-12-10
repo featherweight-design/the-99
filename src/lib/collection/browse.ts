@@ -17,6 +17,7 @@ const WUBRG_ORDER: Record<string, number> = { W: 0, U: 1, B: 2, R: 3, G: 4 };
 import type { PrintingPrices } from "../cards/price-lookup";
 import type { Store } from "../stores/rows";
 import { cardPriceCode, priceSortCents } from "./copy-price";
+import { foldAdded, type AddedFigures } from "./added-at";
 import { matchesQuick, quickMask, type QuickKey } from "./quick-filters";
 import type { ModalComboPartner } from "../combos/near-miss";
 import type { CardCombos } from "../combos/near-combos";
@@ -739,14 +740,9 @@ export function aggregateCollection(rows: RawCollectionRow[]): BrowseCard[] {
   // not be allowed to heal when a third row arrives carrying an id.
   const ambiguousIds = new Set<string>();
   // The Date added sort's two figures, per card, folded from its holdings (see `BrowseCard.added`).
-  const added = new Map<string, { exact?: number; since?: number }>();
+  const added = new Map<string, AddedFigures>();
   for (const r of rows) {
-    if (r.addedAt) {
-      const slot = added.get(r.oracleId) ?? {};
-      if (r.addedExact) slot.exact = Math.max(slot.exact ?? -Infinity, r.addedAt.getTime() / 60_000);
-      else slot.since = Math.min(slot.since ?? Infinity, Math.floor(r.addedAt.getTime() / 86_400_000));
-      added.set(r.oracleId, slot);
-    }
+    if (r.addedAt) added.set(r.oracleId, foldAdded(added.get(r.oracleId) ?? {}, r));
     const setCode = r.setCode.toUpperCase();
     const printing: BrowsePrinting = {
       setCode,

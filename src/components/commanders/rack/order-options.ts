@@ -12,6 +12,8 @@ export const ORDER_OPTIONS: Record<
   owned: [
     { key: "fit", label: commandersCopy.order.fit },
     { key: "name", label: commandersCopy.order.name },
+    { key: "added", label: commandersCopy.order.addedNewest },
+    { key: "added-asc", label: commandersCopy.order.addedOldest },
   ],
   // The two rankings lead, and in that order: they decide which commanders the
   // list holds, and the other three only arrange what they left.

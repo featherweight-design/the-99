@@ -372,6 +372,7 @@
     "probe:list-scroll": "node scripts/probe-list-scroll.mjs",
     "probe:grid-art": "node scripts/probe-grid-art.mjs",
     "probe:discover-window": "node scripts/probe-discover-window.mjs",
+    "probe:commanders-added": "node scripts/probe-commanders-added.mjs",
     "probe:commanders-back": "node scripts/probe-commanders-back.mjs",
     "probe:collection-window": "node scripts/probe-collection-window.mjs",
     "probe:printing-pick": "node scripts/probe-printing-pick.mjs",

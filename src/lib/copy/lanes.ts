@@ -7,6 +7,7 @@
 // The locale is pinned, as in commanders-plane.ts: an unpinned toLocaleString() renders "3.301"
 // or "3 301" for a reader whose machine is not on en-US, and the FIGURE ships as written.
 import type { FilterPanelCopy } from "./collection";
+import { collectionAddedCopy } from "./collection-added";
 
 const n = (v: number) => v.toLocaleString("en-US");
 
@@ -191,7 +192,9 @@ export const commandersCopy = {
   order: {
     fit: "Fit",
     name: "Name",
-    added: "Recently added",
+    // Collection's Date added, in its two directions: one wording for the sort wherever it is offered.
+    addedNewest: `${collectionAddedCopy.sortLabel} · ${collectionAddedCopy.direction.desc}`,
+    addedOldest: `${collectionAddedCopy.sortLabel} · ${collectionAddedCopy.direction.asc}`,
   },
 
   // The legend names what the control DOES, and it does two things now: it picks

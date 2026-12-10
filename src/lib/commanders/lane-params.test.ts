@@ -70,6 +70,12 @@ describe("parseLaneParams", () => {
     expect(parseLaneParams(sp("o=recent"), "discover").order).toBe("recent");
   });
 
+  it("reads Date added, both directions, on the owned lane only", () => {
+    expect(parseLaneParams(sp("o=added"), "owned").order).toBe("added");
+    expect(parseLaneParams(sp("o=added-asc"), "owned").order).toBe("added-asc");
+    expect(parseLaneParams(sp("o=added"), "discover").order).toBe("bestfit");
+  });
+
   it("falls back to the legacy join, avail and sort keys", () => {
     expect(parseLaneParams(sp("join=exact"), "owned").match).toBe("exactly");
     expect(parseLaneParams(sp("avail=free"), "owned").avail).toBe("free");
@@ -148,6 +154,15 @@ describe("serializeLaneParams", () => {
         "owned",
       ),
     ).toBe("?q=druid&c=b%2Cg&m=exact&a=free&o=name");
+  });
+
+  it("round-trips Date added through the address, writing it as an order", () => {
+    for (const order of ["added", "added-asc"] as const) {
+      const p: LaneParams = { ...defaultParams("owned"), order };
+      const qs = serializeLaneParams(p, "owned");
+      expect(qs).toBe(`?o=${order}`);
+      expect(parseLaneParams(new URLSearchParams(qs), "owned")).toEqual(p);
+    }
   });
 
   it("never writes availability on discover", () => {

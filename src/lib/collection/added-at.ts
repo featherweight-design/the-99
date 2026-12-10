@@ -47,3 +47,17 @@ export function addedByKey(
  */
 export const dateOf = (h: { addedAt?: string | null; addedExact?: boolean }): { addedAt?: string | null; addedExact?: boolean } =>
   h.addedAt !== undefined ? { addedAt: h.addedAt, addedExact: h.addedExact } : {};
+
+/** A card's two date figures, folded from its holdings: `added` unix MINUTES, `since` unix DAYS (see `BrowseCard.added`). */
+export type AddedFigures = { exact?: number; since?: number };
+
+/**
+ * Folds one holding's date into its card's figures: the newest EXACT holding wins `exact` (minutes, fractional so a
+ * save's holdings keep their add order), and the oldest inexact one `since` (days). A row nothing could date adds nothing.
+ */
+export function foldAdded(slot: AddedFigures, holding: { addedAt?: Date | null; addedExact?: boolean }): AddedFigures {
+  if (!holding.addedAt) return slot;
+  if (holding.addedExact) slot.exact = Math.max(slot.exact ?? -Infinity, holding.addedAt.getTime() / 60_000);
+  else slot.since = Math.min(slot.since ?? Infinity, Math.floor(holding.addedAt.getTime() / 86_400_000));
+  return slot;
+}
