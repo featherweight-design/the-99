@@ -791,23 +791,21 @@ function AddMode({
               <p className="m-0 hidden text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:block">{copy.emptyBody}</p>
               <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:hidden">{copy.emptyBodyPhone}</p>
               <p className="m-0 hidden text-[13px] leading-[1.6] text-[color:var(--fg-muted)] md:block">{copy.emptyNote}</p>
-              {/* Phone only: the strip has no room for the upload, so it lives here (Hugh, 2026-10-09). With cards in, it is
-                  the phone's one door to the upload flow, named as the desktop head's is (update door R1, U2): `Update
-                  collection`, the row's whole name. At zero cards there is nothing to update, so it keeps its lead. */}
-              <Link
-                href="/collection/replace"
-                data-testid="collection-update-phone"
-                className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:hidden"
-              >
-                <span className="flex text-[color:var(--accent-text)]"><ReplaceIcon size={16} /></span>
-                {(totalCardsNow ?? 0) > 0 ? (
-                  <span className="flex-1 text-[color:var(--accent-text)]">{collectionEditCopy.head.update}</span>
-                ) : (
+              {/* Phone only, and only at zero cards: "Have a file? Upload it instead" (Hugh, 2026-10-09). With cards in,
+                  Update collection lives in the Cards toolbar's File menu alone (collection update home R1, M1), so this sheet
+                  is only about adding cards. Cards draws no File menu at zero cards, so the upload's lead stays here then. */}
+              {(totalCardsNow ?? 0) === 0 ? (
+                <Link
+                  href="/collection/replace"
+                  data-testid="collection-upload-phone"
+                  className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:hidden"
+                >
+                  <span className="flex text-[color:var(--accent-text)]"><ReplaceIcon size={16} className="block" /></span>
                   <span className="flex-1">{copy.uploadLead} <span className="text-[color:var(--accent-text)]">{copy.uploadInstead}</span></span>
-                )}
-                <span aria-hidden className="text-[color:var(--fg-faint)]">{"›"}</span>
-                <PendingReporter href="/collection/replace" />
-              </Link>
+                  <span aria-hidden className="text-[color:var(--fg-faint)]">{"›"}</span>
+                  <PendingReporter href="/collection/replace" />
+                </Link>
+              ) : null}
               {/* S18: the same shape, under the upload on the phone and the only row on desktop, where the upload is in
                   the head. Closes the sheet as it opens the pick, on a navigation in this tab only (`onNavigate`: a
                   modified click opens a new tab and leaves this one as it was); the sheet's history entry stays under
@@ -821,7 +819,7 @@ function AddMode({
                     onClose(true);
                     leave.go(PICK_FROM_COLLECTION_HREF);
                   }}
-                  className="flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px] md:mt-[4px]"
+                  className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px]"
                 >
                   <span className="flex text-[color:var(--accent-text)]"><BoxIcon /></span>
                   <span className="flex-1">{copy.preconLead} <span className="text-[color:var(--accent-text)]">{copy.preconPress}</span></span>

@@ -339,7 +339,7 @@ describe("CollectionPlaceHead \u00b7 Add cards (collection editing)", () => {
     expect(add).toHaveTextContent(collectionEditCopy.head.addShort);
     expect(add).toHaveAccessibleName(collectionEditCopy.head.add);
     expect(add.className).not.toContain("basis-0");
-    // The strip's links are the tabs alone: the Update door lives in the Add cards sheet on the phone (update door R1).
+    // The strip's links are the tabs alone: the Update door lives in the Cards File menu on the phone (update home R1).
     const tabs = within(strip()).getAllByRole("link");
     expect(within(strip()).queryByTestId("collection-update-phone")).toBeNull();
     for (const tab of tabs) expect(tab.className).toContain("max-md:basis-0");

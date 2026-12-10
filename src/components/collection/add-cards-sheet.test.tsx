@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PrintingChoice, CatalogCardResult } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet, type AddCardsSheetProps } from "./add-cards-sheet";
@@ -433,35 +433,38 @@ void act;
 // No-collection entry S18: the way into Precons I own, one 52px row in the empty state at both widths.
 describe("AddCardsSheet (add): the precon row", () => {
   const precon = () => screen.queryByRole("link", { name: `${copy.preconLead} ${copy.preconPress}` });
-  const upload = () => screen.getByRole("link", { name: collectionEditCopy.head.update });
+  const upload = () => screen.getByTestId("collection-upload-phone");
 
-  it("is absent unless the host turns it on, and the empty state keeps its upload row", () => {
+  it("is absent unless the host turns it on, and with cards in the sheet has no upload row", () => {
     mount();
     expect(precon()).toBeNull();
-    expect(upload()).toBeInTheDocument();
-  });
-
-  it("with cards in, the phone's upload row is the Update collection door; at zero cards it keeps its lead", () => {
-    mount();
-    expect(upload()).toHaveAttribute("href", "/collection/replace");
-    expect(upload()).toHaveAttribute("data-testid", "collection-update-phone");
-    expect(upload().className).toContain("md:hidden");
-    cleanup();
-    mount({ totalCards: 0 });
-    const lead = screen.getByRole("link", { name: `${copy.uploadLead} ${copy.uploadInstead}` });
-    expect(lead).toHaveAttribute("href", "/collection/replace");
+    expect(screen.queryByTestId("collection-upload-phone")).toBeNull();
+    expect(screen.queryByTestId("collection-update-phone")).toBeNull();
     expect(screen.queryByRole("link", { name: collectionEditCopy.head.update })).toBeNull();
   });
 
-  it("sits under the upload on the phone and is the only row on desktop, in the same 52px shape", () => {
+  it("at zero cards the phone keeps its upload lead; Update collection lives in the Cards File menu (update home M1)", () => {
+    mount({ totalCards: 0 });
+    expect(upload()).toHaveAttribute("href", "/collection/replace");
+    expect(upload().className).toContain("md:hidden");
+    expect(screen.getByRole("link", { name: `${copy.uploadLead} ${copy.uploadInstead}` })).toBe(upload());
+    expect(screen.queryByRole("link", { name: collectionEditCopy.head.update })).toBeNull();
+  });
+
+  it("with cards in the precon row stands alone with its own top margin at every width, in the 52px shape", () => {
     mount({ preconPick: true });
     const row = precon()!;
     expect(row).toHaveAttribute("href", "/decks/precons?pick=own&from=collection");
-    // Upload first in document order; the upload is phone only, so on desktop the precon row stands alone.
-    expect(upload().compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(upload().className).toContain("md:hidden");
+    expect(screen.queryByTestId("collection-upload-phone")).toBeNull();
+    expect(row.className).toContain("mt-[4px]");
     expect(row.className).not.toContain("md:hidden");
     expect(row.className).toContain("min-h-[52px]");
+  });
+
+  it("at zero cards the precon row sits under the upload row, in the same 52px shape", () => {
+    mount({ preconPick: true, totalCards: 0 });
+    const row = precon()!;
+    expect(upload().compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(row.parentElement).toBe(upload().parentElement);
   });
 
