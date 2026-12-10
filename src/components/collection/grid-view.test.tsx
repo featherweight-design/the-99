@@ -379,7 +379,13 @@ describe("GridView foil glint", () => {
     renderTiles({ ...card, imageUri: "https://cards.example/t.jpg", facts: ["gameChanger", "massLandDenial"], comboPartner });
     expect(screen.queryByText(/^\+\d/)).toBeNull();
   });
-  it("draws nothing for a plain card, part-foil, or a card with no art", () => {
+  it("marks a part-foil card with the count, first on the meta line, and says the part after the name", () => {
+    renderTiles({ ...card, quantity: 3, imageUri: "https://cards.example/t.jpg", foilCopies: 2, foilEtched: 2 });
+    expect(glints()).toHaveLength(1);
+    expect(document.querySelector("button [data-testid='foil-tally']")!.textContent).toBe("2");
+    expect(screen.getAllByRole("button")[0].textContent).toContain(`${card.name}, 2 of 3 etched foil`);
+  });
+  it("draws nothing for a plain card or a card with no art", () => {
     const { unmount } = renderTiles({ ...card, imageUri: "https://cards.example/t.jpg" });
     expect(glints()).toHaveLength(0);
     unmount();

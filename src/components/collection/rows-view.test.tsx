@@ -230,6 +230,16 @@ describe("RowsView foil glint", () => {
     renderRows({ ...card, quantity: 999, imageUri: "https://cards.example/t.jpg", foil: "foil" });
     expect(cell().className).not.toContain("max-md:flex-wrap");
   });
+  it("counts the foil copies after a part-foil holding, wraps from 10 on the phone, and speaks the part", () => {
+    renderRows({ ...card, quantity: 2, imageUri: "https://cards.example/t.jpg", foilCopies: 1 });
+    const cell = () => document.querySelector("button [data-testid='foil-mark']")!.closest("span.font-mono")!;
+    expect(document.querySelector("button [data-testid='foil-tally']")!.textContent).toBe("1");
+    expect(screen.getAllByRole("button")[0].getAttribute("aria-label")).toContain(`${card.name}, 1 of 2 foil`);
+    expect(cell().className).not.toContain("max-md:flex-wrap");
+    cleanup();
+    renderRows({ ...card, quantity: 10, imageUri: "https://cards.example/t.jpg", foilCopies: 3 });
+    expect(cell().className).toContain("max-md:flex-wrap");
+  });
   it("draws nothing for a plain card, or one with no art", () => {
     renderRows({ ...card, imageUri: "https://cards.example/t.jpg" });
     expect(document.querySelector("button [data-testid='foil-mark']")).toBeNull();

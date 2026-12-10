@@ -735,6 +735,20 @@ describe("the foil film's finish", () => {
     expect(soleFoilFinish({})).toBeUndefined();
   });
 
+  it("counts foil and etched copies across every printing, and ships nothing for a card with none", () => {
+    const [agg] = aggregateCollection([
+      raw({ collectorNumber: "263", finish: "foil", quantity: 1 }),
+      raw({ setCode: "lea", collectorNumber: "270", finish: "etched", quantity: 2 }),
+      raw({ setCode: "cmm", collectorNumber: "41", finish: "nonfoil", quantity: 3 }),
+    ]);
+    const [list] = toListCards([agg]);
+    expect(list.foilCopies).toBe(3);
+    expect(list.foilEtched).toBe(2);
+    const [plain] = aggregateCollection([raw({ finish: "nonfoil" })]);
+    expect(Object.hasOwn(toListCards([plain])[0], "foilCopies")).toBe(false);
+    expect(Object.hasOwn(toListCards([plain])[0], "foilEtched")).toBe(false);
+  });
+
   it("follows the drawn printing, so a pick moves it and clears it", () => {
     const [agg] = aggregateCollection([
       raw({ collectorNumber: "263", finish: "foil", quantity: 2, exactImageUri: "https://img/c21-263.jpg" }),

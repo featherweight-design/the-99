@@ -290,6 +290,13 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   deck). The tile's root carries `TILE_FIELD`, a size container, and the corners round by `max(9px, 3.4cqw)`, so the
   fixed 9px that let the matte through at 480-767px (a ~361px tile wants 11px) no longer does. Needs
   seeded precons; writes nothing.
+- `PROBE_BASE=http://localhost:<port> pnpm probe:foil-tally` proves the Collection's part-foil tally (foil handoff F1 to F5), signed in as
+  the audit account, `/collection?quick=foil` at 390 (rows), 390 (grid, toggled) and 1300 (grid): a card held in some, not all, of its copies as foil draws the
+  glint and a count 2px after it (+-1) on one line; the count is the `n` of the surface's spoken ", n of m foil"; and the tile or row does not
+  grow sideways (scrollWidth within 1px of clientWidth). Local dev only, read-only; the account must hold a part-foil card. The list payload is
+  cached per reader under the deployment id, so a mutation to `toListCards` shows only after the cache entry is replaced; mutate the
+  client half instead. Mutation: `return { finish }` in place of the part branch of `foilTallyOf` in `src/lib/collection/foil-tally.ts`: no
+  card draws a count, 2 FAILED.
 - `pnpm probe:foil-film` proves what the foil film draws (foil handoff R1), against the BUILT stylesheet: run
   `pnpm build` first (the stub-DB build will do). It loads the compiled CSS into a static page of five tiles in the
   shipped markup and reads computed styles, with no server, no database and no sign-in: the film holds while the art
