@@ -573,13 +573,14 @@ const RAIL_TOUCH_SLOT =
 
 // The touch rail's visible label. `aria-hidden`: the slot is already named by its `aria-label`,
 // and the two strings are identical, so the name is heard once (audit E3). Its line is set to the
-// 12px the handoff draws rather than preflight's 1.5 (V-E1). Takes the slot's colour.
-function RailLabel({ label }: { label: string }) {
+// 12px the handoff draws rather than preflight's 1.5 (V-E1). Takes the slot's colour; `fades` (live slots)
+// turns it on the pill's curve, and the locked well draws no transition at all.
+function RailLabel({ label, fades = false }: { label: string; fades?: boolean }) {
   return (
     <span
       aria-hidden="true"
       data-rail-label
-      className="hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none touch:block"
+      className={`hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] touch:block ${fades ? "transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none" : ""}`}
     >
       {label}
     </span>
@@ -862,7 +863,7 @@ export function NavRail({
               }`}
             >
               <NavIcon href={href} />
-              <RailLabel label={label} />
+              <RailLabel label={label} fades />
             </NavSlot>
           );
         })}
