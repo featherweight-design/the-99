@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { REVEAL_STEP } from "../../lib/commanders/reveal-step";
+import { noteAppScroll } from "../../lib/ui/reveal";
 import { mirrorState, readEntryState } from "../../lib/url/mirror";
 
 // A list's revealed window and scroll offset ride the history entry's own state, so Back to the
@@ -59,6 +60,7 @@ export function useWindowRestore(
     const saved = restored.current;
     if (!saved || done.current || drawn < Math.min(saved.shown, total)) return;
     done.current = true;
+    noteAppScroll();
     window.scrollTo(0, saved.scrollY);
   }, [drawn, total]);
 
