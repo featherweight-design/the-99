@@ -47,7 +47,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { HoverPreviewProvider } from "../hover-preview";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { TOUCH_HIT } from "../../ui/touch-hit";
-import { UNDER_HEADER } from "../../ui/under-header";
+import { RIDES_HEADER, UNDER_HEADER } from "../../ui/under-header";
 
 type LineCompare = (a: SelectedLine, b: SelectedLine) => number;
 
@@ -535,6 +535,7 @@ function CartBody({
                   scroll under them, and plain blocks on desktop, where the list has its own box. */}
               <div
                 data-cart-controls
+                {...RIDES_HEADER}
                 className={`sticky ${UNDER_HEADER} z-[2] -mx-[16px] flex flex-col gap-[12px] border-b border-b-[color:var(--border)] bg-[color:var(--bg)] px-[16px] py-[10px] md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0`}
               >
                 {/* The switch has nothing to switch between with one deck (E1). The key has its own line below. */}

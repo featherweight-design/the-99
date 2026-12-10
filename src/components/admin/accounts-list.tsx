@@ -16,6 +16,7 @@ import { FailedToast, RevealFailedToast, ShowButton } from "./show-button";
 import { useReveal, utcHourMinute, type Revealed } from "./use-reveal";
 import { lookUpAccount } from "../../app/admin/accounts/actions";
 import type { LookUpResult } from "../../lib/admin/lookup";
+import { RIDES_HEADER } from "../ui/under-header";
 
 // The Accounts list (admin STATES A1 to A3; design table, Accounts and the R2 deltas). As on Switches,
 // the shell scrolls the document: the search is pinned under the head at `--admin-head-h`, and the
@@ -215,6 +216,7 @@ export function AccountsList({
       </p>
       <div
         ref={pinRef}
+        {...RIDES_HEADER}
         className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none flex-col gap-[12px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[12px] md:px-[28px]"
       >
         <SearchField
@@ -253,6 +255,7 @@ export function AccountsList({
         <div data-testid="account-card" className="overflow-clip rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]">
           <div
             aria-hidden
+            {...RIDES_HEADER}
             className={`sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px)+var(--admin-pin-h,0px))] z-[1] hidden bg-[color:var(--surface-rail)] px-[16px] py-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] ${GRID}`}
           >
             <span>{copy.cols.account}</span>

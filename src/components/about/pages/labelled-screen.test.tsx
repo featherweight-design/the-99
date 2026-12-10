@@ -339,12 +339,12 @@ describe("LabelledScreen docks a pressed pin's label on a phone (R4 board 3)", (
       expect(cls).toContain("data-[about-dock-at=top]:bottom-auto");
       // The foot's place is untouched.
       expect(cls).toContain("bottom-[calc(var(--tabbar-h)+12px)]");
-      // nav's slide: --header-ms (200 back, 160 away) and --header-ease, as every head riding under it.
+      // nav's slide: --header-ms (the motion tokens: 200 away, 320 back) and --header-ease, as every head riding under it.
       expect(cls).toEqual(
         expect.arrayContaining([
           "transition-[top]",
-          "duration-[var(--header-ms,200ms)]",
-          "ease-[var(--header-ease,var(--motion-ease-out))]",
+          "duration-[var(--header-ms,var(--motion-quick))]",
+          "ease-[var(--header-ease,var(--motion-ease))]",
           "motion-reduce:transition-none",
         ]),
       );
@@ -434,7 +434,7 @@ describe("LabelledScreen docks a pressed pin's label on a phone (R4 board 3)", (
       done();
     });
 
-    it("measures again when the back bar's slide ends, so a mid-slide edge is never kept as the floor (Copilot round 4)", () => {
+    it("measures again when the back bar's slide finishes, so a mid-slide edge is never kept as the floor (Copilot round 4)", async () => {
       const raf = frames();
       const boxes = { two: [300, 340], three: [700, 730], css: 12, bar: [0, 79], back: [79, 120] as number[] };
       const done = stage(boxes);
@@ -442,7 +442,10 @@ describe("LabelledScreen docks a pressed pin's label on a phone (R4 board 3)", (
       header.setAttribute("data-quick-return", "shown");
       const { container } = draw();
       pin(phoneOf(container), "a/s/three");
-      // The header leaves: the scroll's frame reads the back bar halfway up its slide.
+      // The header leaves: the scroll's frame reads the back bar halfway up its slide, which is a running animation.
+      let finish: () => void = () => {};
+      const back = document.querySelector("[data-about-back]") as HTMLElement;
+      back.getAnimations = (() => [{ finished: new Promise<void>((r) => (finish = r)) }]) as unknown as HTMLElement["getAnimations"];
       header.setAttribute("data-quick-return", "away");
       boxes.back = [59, 100];
       scroll();
@@ -450,18 +453,13 @@ describe("LabelledScreen docks a pressed pin's label on a phone (R4 board 3)", (
       expect(floorOf(container)).toBe("100px");
       // The slide ends with no further scroll: its end alone schedules the read, and the floor drops to the bar's rest.
       boxes.back = [0, 47];
-      const back = document.querySelector("[data-about-back]")!;
-      act(() => {
-        back.dispatchEvent(new Event("transitionend", { bubbles: true }));
+      await act(async () => {
+        finish();
+        await Promise.resolve();
       });
       expect(raf.pending()).toBe(1);
       raf.flush();
       expect(floorOf(container)).toBe("47px");
-      // A transition ending anywhere else reads nothing.
-      act(() => {
-        dockOf(container).dispatchEvent(new Event("transitionend", { bubbles: true }));
-      });
-      expect(raf.pending()).toBe(0);
       done();
     });
 

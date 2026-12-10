@@ -17,9 +17,14 @@
 export const AWAY_AFTER_PX = 8;
 /** Upward travel from the lowest point that brings the header back. */
 export const BACK_AFTER_PX = 12;
-/** The slide away, and the slide back (the sheet curve's length). */
-export const AWAY_MS = 160;
-export const BACK_MS = 200;
+/**
+ * The slide away and the slide back (shell motion handoff, H1): away on `--motion-quick` (200ms), back on
+ * `--motion-duration` (320ms), both on `--motion-ease` (in-out, so the return starts gently). The header's classes,
+ * `--header-ms` and the riders' translate (`useQuickReturn`) all read the tokens; these are the fallbacks for a
+ * page that cannot read them, and what the tests pin.
+ */
+export const AWAY_MS = 200;
+export const BACK_MS = 320;
 /** How long a scroll after a navigation or a history move is treated as the app's, not the reader's. */
 export const SETTLE_MS = 300;
 

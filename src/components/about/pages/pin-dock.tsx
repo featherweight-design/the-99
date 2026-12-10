@@ -80,12 +80,12 @@ export function topEdgeNow(): number {
  * the returned header (`--about-back-h` is the back bar's height while it shows, `--header-offset` the room a returned
  * header takes), and 12px under the live bottom edge of a header still in the page and the back bar (`--about-dock-floor`, set at the
  * tap and followed on scroll, cleared at 0). Its `top`
- * moves on the header's own slide (`--header-ms`, `--header-ease`: 200ms back, 160ms away); reduced motion jumps. At
+ * moves on the header's own slide (`--header-ms`, `--header-ease`: the motion tokens, 200ms away and 320ms back); reduced motion jumps. At
  * the foot `top` is `auto`, which never animates. Following a header in the page (`data-about-dock-follow`) it moves
  * with the scroll, unanimated. Every class spelled whole so Tailwind sees it.
  */
 export const DOCK_AT_TOP =
-  "data-[about-dock-at=top]:top-[max(env(safe-area-inset-top,0px)_+_12px,var(--header-offset,0px)_+_var(--about-back-h,0px)_+_12px,var(--about-dock-floor,0px)_+_12px)] data-[about-dock-at=top]:bottom-auto transition-[top] duration-[var(--header-ms,200ms)] ease-[var(--header-ease,var(--motion-ease-out))] motion-reduce:transition-none data-[about-dock-follow]:transition-none";
+  "data-[about-dock-at=top]:top-[max(env(safe-area-inset-top,0px)_+_12px,var(--header-offset,0px)_+_var(--about-back-h,0px)_+_12px,var(--about-dock-floor,0px)_+_12px)] data-[about-dock-at=top]:bottom-auto transition-[top] duration-[var(--header-ms,var(--motion-quick))] ease-[var(--header-ease,var(--motion-ease))] motion-reduce:transition-none data-[about-dock-follow]:transition-none";
 
 /** A header still in the page and on screen: the floor then moves with every scroll, so the dock follows it frame by
  *  frame rather than easing after it (the slide is for the header's own return and departure). */
@@ -129,8 +129,9 @@ export function PinDock({
   // React's commit, and a read in a frame before it sees the old mode (`useQuickReturn` now writes `--header-offset`
   // in that same commit, but the header's own edge is still mid-slide), and at the page's top no further scroll comes
   // to correct it.
-  // The back bar rides the header's slide (UNDER_HEADER), so a read during that slide sees its edge mid-flight, and once
-  // the scroll stops nothing else reads again: the end of its slide schedules one more read (Copilot round 4).
+  // The back bar rides the header's slide (a `translate` animation, RIDES_HEADER), so a read during that slide sees its
+  // edge mid-flight, and once the scroll stops nothing else reads again: the end of its slide schedules one more read
+  // (Copilot round 4).
   const atTop = place.at === "top";
   useEffect(() => {
     if (!atTop) return;
@@ -147,17 +148,15 @@ export function PinDock({
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     const header = document.querySelector("header[data-quick-return]");
-    const modes = header ? new MutationObserver(onScroll) : null;
-    if (header && modes) modes.observe(header, { attributes: true, attributeFilter: ["data-quick-return"] });
-    const onSlideEnd = (e: Event) => {
-      if (e.target instanceof Element && e.target.matches("[data-about-back]")) onScroll();
+    // A mode change starts the back bar's slide in the same commit: when it finishes (or is cancelled) read once more.
+    const onMode = () => {
+      onScroll();
+      for (const slide of document.querySelector("[data-about-back]")?.getAnimations?.() ?? []) slide.finished.then(onScroll, onScroll);
     };
-    window.addEventListener("transitionend", onSlideEnd);
-    window.addEventListener("transitioncancel", onSlideEnd);
+    const modes = header ? new MutationObserver(onMode) : null;
+    if (header && modes) modes.observe(header, { attributes: true, attributeFilter: ["data-quick-return"] });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("transitionend", onSlideEnd);
-      window.removeEventListener("transitioncancel", onSlideEnd);
       modes?.disconnect();
       if (frame !== null) cancelAnimationFrame(frame);
     };

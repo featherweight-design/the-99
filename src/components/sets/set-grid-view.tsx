@@ -54,7 +54,7 @@ import { useHeadCollapse } from "./use-head-collapse";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { SearchIcon } from "../ui/search-icon";
 import { CARD_GRID_TRACKS } from "../ui/card-grid";
-import { UNDER_HEADER } from "../ui/under-header";
+import { RIDES_HEADER, UNDER_HEADER } from "../ui/under-header";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
@@ -714,6 +714,7 @@ export function SetGridView(props: SetGridViewProps) {
            became the phone's original defect at a second width — a ~300px header held over
            the grid for the 120px band past the threshold, measured at `top 0px` while the
            cards moved under it. The rule is one rule now. */
+        {...RIDES_HEADER}
         className={`${shy ? "sticky" : ""} ${UNDER_HEADER} z-[2] pb-[12px] pt-[10px]`}
         style={{ background: "var(--bg)", borderBottom: "1px solid var(--border)" }}
       >

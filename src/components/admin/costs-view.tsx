@@ -19,6 +19,7 @@ import { CopyLines } from "../copy-lines";
 import { PendingReporter } from "../shell/pending-reporter";
 import { CostsDetail, fill, INK, SectionHead } from "./costs-detail";
 import { SettingAction } from "./setting-dialog";
+import { RIDES_HEADER } from "../ui/under-header";
 
 // The Costs core (admin STATES C1 to C7; design table, Costs and the R2 deltas): the pinned month
 // bar, the four tiles, the caps and the player trend. Pure render over `costSummary`; the caps in
@@ -275,7 +276,7 @@ export function CostsView({
 
   return (
     <>
-      <div className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none flex-col items-start justify-between gap-[10px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[14px] md:flex-row md:items-center md:px-[28px] md:pb-[14px] md:pt-[18px]">
+      <div {...RIDES_HEADER} className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none flex-col items-start justify-between gap-[10px] border-0 border-solid border-[color:var(--border)] [border-bottom-width:1px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[14px] md:flex-row md:items-center md:px-[28px] md:pb-[14px] md:pt-[18px]">
         <div className="flex items-center gap-[10px]">
           <Link href={prevHref} aria-label={copy.period.previous} className="px-[6px] text-[18px] text-[color:var(--fg-muted)]">
             ‹<PendingReporter href={prevHref} />

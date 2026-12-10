@@ -42,7 +42,7 @@ import { useIsDesktop } from "../ui/use-is-desktop";
 import { ViewToggle, type ViewToggleOption } from "../ui/view-toggle";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
 import { FiltersBoxTrigger } from "../ui/filters-box-trigger";
-import { UNDER_HEADER } from "../ui/under-header";
+import { RIDES_HEADER, UNDER_HEADER } from "../ui/under-header";
 import { noteAppScroll } from "../../lib/ui/reveal";
 
 export { useIsDesktop };
@@ -501,6 +501,7 @@ export function FilterBar({
       <div ref={restOffsetSentinelRef} aria-hidden className="h-0" />
       <div
         ref={headRef}
+        {...RIDES_HEADER}
         className={[
           `sticky ${UNDER_HEADER} z-[2] flex flex-col gap-[6px]`,
           "min-[900px]:flex-row min-[900px]:items-center min-[900px]:gap-[8px]",

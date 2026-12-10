@@ -1,0 +1,70 @@
+{
+  "feature": "Shell motion PR A1: the heads that ride under the quick-return header (H1 to H5)",
+  "note": "At rest and scrolled past the header on every route that has a sticky head riding `--header-offset` (`data-rides-header`). The motion itself (translate length and curve, no gap, 4x CPU) is `pnpm probe:deck-bar-gap`; a sheet is the screen at rest. The announcements archive (flag off locally: /announcements is the 404) and the admin heads are not photographed: /admin is the app's 404 without ADMIN_USER_IDS and ADMIN_ENV_LABEL, and their change is the same marker. The deck rows take the deck from SHEET_DECK_ID (any long deck id on the signed-in account).",
+  "rows": [
+    {
+      "id": "deck-bar-top",
+      "label": "Deck details, the pinned Your deck bar at rest",
+      "view": "src/components/decks/builder-tabs.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${SHEET_DECK_ID}",
+          "wait": "[data-deck-tabs-bar]",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "deck-bar-stuck",
+      "label": "Deck details, scrolled: the bar stuck at the top",
+      "view": "src/components/decks/builder-tabs.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${SHEET_DECK_ID}",
+          "wait": "[data-deck-tabs-bar]",
+          "settle": 800
+        },
+        {
+          "scroll": 900,
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "collection-filter-bar",
+      "label": "Collection, the filter bar at rest",
+      "view": "src/components/collection/filter-bar.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "h1",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "cart-controls",
+      "label": "Shopping cart, the controls head at rest",
+      "view": "src/components/decks/cart/cart-view.tsx",
+      "steps": [
+        {
+          "goto": "/decks/shopping",
+          "wait": "h1",
+          "settle": 1200
+        }
+      ]
+    },
+    {
+      "id": "about-back-bar",
+      "label": "About, the back bar and pinned dock",
+      "view": "src/components/about/pages/back-bar.tsx",
+      "steps": [
+        {
+          "goto": "/about/collection",
+          "wait": "h1",
+          "settle": 1000
+        }
+      ]
+    }
+  ]
+}

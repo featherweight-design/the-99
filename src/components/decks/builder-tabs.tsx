@@ -17,7 +17,8 @@ import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
 import { TargetBox } from "../discovery/targets-provider";
-import { UNDER_HEADER } from "../ui/under-header";
+import { AWAY_AFTER_PX, BACK_AFTER_PX } from "../../lib/ui/quick-return";
+import { RIDES_HEADER, UNDER_HEADER } from "../ui/under-header";
 
 export interface BuilderTabSpec {
   id: BuilderView;
@@ -105,8 +106,6 @@ function Tab({
   );
 }
 
-/** Scroll travel, in px, that counts as a direction: a resting thumb's jitter is not. */
-const HIDE_SLACK_PX = 6;
 /** Within this many px of the top the phone bar is always shown. */
 const ALWAYS_SHOWN_PX = 120;
 /** Within this many px of the page's foot the bar is always shown, so it never covers what follows it. */
@@ -120,17 +119,35 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     let last = window.scrollY;
+    let hiddenNow = false;
     const onScroll = () => {
       const y = window.scrollY;
       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
       // At the page's foot the bar stays in its own slot: a hidden bar keeps its box (a transform moves only the paint),
       // so it left that slot empty and drew over the legal line that follows it (#3739).
       const atFoot = y + window.innerHeight >= document.documentElement.scrollHeight - FOOT_SHOWN_PX;
-      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) setHidden(false);
-      else if (y > last + HIDE_SLACK_PX) setHidden(true);
-      else if (y < last - HIDE_SLACK_PX) setHidden(false);
-      else return;
-      last = y;
+      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) {
+        hiddenNow = false;
+        setHidden(false);
+        last = y;
+        return;
+      }
+      // The header's own travel (H4): 8px down from the highest point reached while shown sends the dock away, 12px up from
+      // the lowest point reached while hidden brings it back, so the dock and the header leave and return on the same stretch of scroll. The
+      // reference follows the extreme, never the last frame, so a slow drag still adds up.
+      if (hiddenNow) {
+        if (y > last) last = y;
+        else if (last - y >= BACK_AFTER_PX) {
+          hiddenNow = false;
+          setHidden(false);
+          last = y;
+        }
+      } else if (y < last) last = y;
+      else if (y - last >= AWAY_AFTER_PX) {
+        hiddenNow = true;
+        setHidden(true);
+        last = y;
+      }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -146,9 +163,10 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
       // Pinned at both widths on the page's own ground, and never hidden (Hugh, 2026-12-05: a bar that slid away on a
       // scroll down drew over the header before it stuck, left an empty band once it had, and came back on a thumb's
       // jitter). On a phone it rides under the returned header (`--header-offset`, the quick-return header's room)
-      // on the header's own slide (UNDER_HEADER) the way every sticky page head does: a `top` that jumped to the
-      // header's room while the header took 200ms to arrive left a band of cards between the two.
+      // with the header (RIDES_HEADER, `useQuickReturn`): a `top` that jumped to the header's room while the header
+      // was still arriving left a band of cards between the two.
       {...{ [DECK_TABS_BAR_ATTR]: "" }}
+      {...RIDES_HEADER}
       className={`sticky ${UNDER_HEADER} z-[25] px-[16px] pt-[10px] md:top-0 md:px-[30px] md:pt-[12px]`}
       style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
     >

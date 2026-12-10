@@ -18,6 +18,7 @@ import { CopyLines } from "../copy-lines";
 import { PendingReporter } from "../shell/pending-reporter";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { SearchField } from "../ui/text-field";
+import { RIDES_HEADER } from "../ui/under-header";
 import { usePublishedHeight } from "./admin-head";
 
 // The Switches list (admin STATES L1 to L6; design table, Switches list and the R2 deltas). The
@@ -198,6 +199,7 @@ export function SwitchesList({
     <>
       <div
         ref={pinRef}
+        {...RIDES_HEADER}
         className="sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px))] z-[1] flex flex-none flex-col gap-[10px] bg-[color:var(--bg)] px-[16px] pb-[12px] pt-[14px] md:px-[28px] md:pb-[14px] md:pt-[18px]"
       >
         <SearchField
@@ -232,6 +234,7 @@ export function SwitchesList({
         <div className="overflow-clip rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]">
           <div
             aria-hidden
+            {...RIDES_HEADER}
             className={`sticky top-[calc(var(--header-offset,0px)+var(--admin-head-h,0px)+var(--admin-pin-h,0px))] z-[1] hidden bg-[color:var(--surface-rail)] px-[14px] py-[9px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-faint)] ${GRID}`}
           >
             <span>{copy.cols.name}</span>

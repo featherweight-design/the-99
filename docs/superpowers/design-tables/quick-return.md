@@ -38,7 +38,7 @@ Sources: card search handoff README §3, STATES, Header-Phone Q1–Q5, R2 Deck-P
 | Property | Mobile |
 |---|---|
 | Trigger | page scrolled past the header AND 8px of downward travel since the last turn |
-| Motion | slides up, 160ms, `cubic-bezier(.4,0,1,1)` |
+| Motion | slides up, 200ms (`--motion-quick`), `--motion-ease` |
 | Translate distance | not stated (header absent in frame; implied its 73px) |
 | Drawn | header not in frame; filter head pinned at `top:0px` |
 
@@ -98,7 +98,7 @@ Sources: card search handoff README §3, STATES, Header-Phone Q1–Q5, R2 Deck-P
 | State | Triggering condition | What renders |
 |---|---|---|
 | At the top (Q1) | `scrollY` ≤ header | In-flow 73px header, no shadow |
-| Away (Q2) | 8px down past it | Header gone (160ms up); filter head pinned at top 0 |
+| Away (Q2) | 8px down past it | Header gone (200ms up); filter head pinned at top 0 |
 | Returned (Q3, DP2) | 12px up from lowest point | Absolute header at top 0 with `0 10px 28px rgba(0,0,0,.5)`; filter head at 73px; deck: 582px list between header and dock |
 | Under a sheet (Q4) | sheet or modal up | Header frozen under scrim (z 6 < 7 < 8) |
 | Keyboard up (Q5, DP3) | page field focused | Header away and suspended |

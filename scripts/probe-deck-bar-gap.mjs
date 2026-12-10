@@ -10,11 +10,12 @@
 // bottom. A positive gap is page showing between the two. A negative one (the bar under the header) hides no
 // page, so only the widest positive gap is asserted.
 //
-// Mutation it is built to fail: the bar's `top` jumping instead of riding the header's slide (UNDER_HEADER
-// replaced by `top-[var(--header-offset,0px)]` with no transition in builder-tabs.tsx): the bar lands at the
-// header's room at once, the header takes 200ms to arrive, and the gap reads the header's missing height for
-// those frames. Publishing `--header-offset` in the scroll tick instead of at the commit (use-quick-return.ts)
-// fails it too, by a smaller gap on the first frames.
+// Both legs (up, then down) run at full speed and again with the CPU four times slower (phone only).
+//
+// Mutations it is built to fail: the riders' translate dropped (delete the `el.animate(...)` loop in
+// use-quick-return.ts): the bar's `top` lands at the header's room at once while the header takes 320ms to
+// arrive, and the gap reads the header's missing height for those frames. Publishing `--header-offset` in the
+// scroll tick instead of at the commit fails it too, by a smaller gap on the first frames.
 //
 // Read-only: it signs in and scrolls. Local dev only (development Clerk instance, +clerk_test address, code 424242).
 //
@@ -34,8 +35,11 @@ const SHOTS = process.env.PROBE_SHOTS ?? null;
 // Sub-pixel layout slack.
 const SLACK_PX = 1;
 const WIDTHS = [
-  { label: "phone 390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  { label: "desktop 1300", viewport: { width: 1300, height: 900 } },
+  { label: "phone 390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, cpu: 1 },
+  // The same scroll with the main thread four times slower: a `top` transition starts a frame or more after the
+  // header's compositor slide and the gap opens (shell motion handoff H3, measured 15px at full speed, 52px at 4x).
+  { label: "phone 390, CPU x4", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, cpu: 4 },
+  { label: "desktop 1300", viewport: { width: 1300, height: 900 }, cpu: 1 },
 ];
 
 let failures = 0;
@@ -70,6 +74,16 @@ async function signIn(browser) {
 // scrolled off) and where the bar's top edge is, while the bar is stuck.
 const WATCH = () => {
   const seen = (window.__gap = { frames: [], on: true });
+  // PROBE_TRACE=1 also prints the riders' translate calls (the keyframes and length each head was given).
+  seen.anim = [];
+  if (!window.__animWrapped) {
+    window.__animWrapped = true;
+    const orig = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) {
+      window.__gap.anim.push({ t: performance.now(), k: JSON.stringify(k), o: JSON.stringify(o), rider: this.hasAttribute('data-rides-header') });
+      return orig.call(this, k, o);
+    };
+  }
   const tick = () => {
     if (!seen.on) return;
     const header = [...document.querySelectorAll("header[data-quick-return]")].find((el) => el.getClientRects().length > 0);
@@ -87,6 +101,7 @@ async function run(browser, state, width) {
   const context = await browser.newContext({ storageState: state, viewport: width.viewport, isMobile: width.isMobile, hasTouch: width.hasTouch });
   const page = await context.newPage();
   console.log(`\n${width.label}`);
+  if (width.cpu > 1) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: width.cpu });
   await page.goto(`${BASE}/decks`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () => [...document.querySelectorAll("main a[href^='/decks/']")].some((a) => /^\/decks\/[0-9a-f-]{36}$/.test(a.getAttribute("href"))),
@@ -114,27 +129,34 @@ async function run(browser, state, width) {
   const stuck = await page.evaluate(() => Math.abs(document.querySelector("[data-deck-tabs-bar]").getBoundingClientRect().top));
   report(stuck <= SLACK_PX, "the bar is stuck at the top, header away", `bar top ${stuck.toFixed(1)}`);
 
-  // Up, in wheel steps a thumb makes, one frame apart.
+  // Up (the header comes back), then down again (it leaves): each in wheel steps a thumb makes, one frame apart.
+  for (const [leg, dy] of [["up", -40], ["down", 40]]) {
+    await measureLeg(page, width, leg, dy);
+  }
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-bar-gap-${width.viewport.width}-cpu${width.cpu}.png` });
+  await context.close();
+}
+
+async function measureLeg(page, width, leg, dy) {
   await page.evaluate(WATCH);
   // Short of where the bar lets go of the top and rides the page again (a gap under a carried bar is the page).
   for (let i = 0; i < 6; i++) {
-    await page.mouse.wheel(0, -40);
+    await page.mouse.wheel(0, dy);
     await page.waitForTimeout(16);
   }
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(700 * width.cpu);
   const frames = await page.evaluate(() => {
     window.__gap.on = false;
     return window.__gap.frames;
   });
+  if (process.env.PROBE_TRACE) console.log('   animate calls', JSON.stringify(await page.evaluate(() => window.__gap.anim)));
   // Frames where the bar is stuck (not carried by the page): its top within a header's height of the screen's.
   const gaps = frames.filter((f) => f.bt < 140).map((f) => ({ ...f, gap: f.bt - f.hb }));
   const worst = gaps.reduce((a, f) => (f.gap > a.gap ? f : a), { gap: -Infinity });
   if (process.env.PROBE_TRACE) for (const f of gaps.filter((g) => process.env.PROBE_TRACE === 'bad' ? g.gap > SLACK_PX : true).slice(0, 30)) console.log(`   t${Math.round(f.t)} y${Math.round(f.y)} hb${f.hb.toFixed(1)} bt${f.bt.toFixed(1)}`);
   const sawHeader = frames.some((f) => f.hb > 0);
-  report(width.viewport.width >= 768 || sawHeader, "the header came back during the scroll up", `${frames.length} frames`);
-  report(gaps.length > 0 && worst.gap <= SLACK_PX, "no frame shows page between the header and the bar", `${gaps.length} frames, widest gap ${worst.gap === -Infinity ? "n/a" : worst.gap.toFixed(1)}px at header bottom ${worst.hb?.toFixed?.(1)} / bar top ${worst.bt?.toFixed?.(1)}`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-bar-gap-${width.viewport.width}.png` });
-  await context.close();
+  report(width.viewport.width >= 768 || sawHeader, `the header was drawn during the scroll ${leg}`, `${frames.length} frames`);
+  report(gaps.length > 0 && worst.gap <= SLACK_PX, `scroll ${leg}: no frame shows page between the header and the bar`, `${gaps.length} frames, widest gap ${worst.gap === -Infinity ? "n/a" : worst.gap.toFixed(1)}px at header bottom ${worst.hb?.toFixed?.(1)} / bar top ${worst.bt?.toFixed?.(1)}`);
 }
 
 const browser = await chromium.launch();

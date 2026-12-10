@@ -4,6 +4,7 @@ import { act, render } from "@testing-library/react";
 import { StrictMode, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScrollLock } from "../../lib/a11y/dialog";
+import { AWAY_MS, BACK_MS } from "../../lib/ui/quick-return";
 import { isPageField, slidesInto, useQuickReturn } from "./use-quick-return";
 
 const nav = vi.hoisted(() => ({ path: "/collection" }));
@@ -72,6 +73,74 @@ describe("useQuickReturn", () => {
     expect(document.documentElement.style.getPropertyValue("--header-offset")).toBe("79px");
   });
 
+  // H3: the heads under the header move WITH it. The offset jumps in the commit that moves the header, and each stuck
+  // `data-rides-header` head gets the difference back as a translate to 0 on the header's own length.
+  describe("the heads riding under it", () => {
+    const animate = vi.fn();
+    // `sticksAt` is the head's own sticky `top`; `top` is where it is drawn. Stuck when they agree.
+    function WithRider({ top, sticksAt = top }: { top: number; sticksAt?: number }) {
+      return (
+        <>
+          <Probe />
+          <div
+            data-rides-header
+            style={{ position: "sticky", top: `${sticksAt}px` }}
+            ref={(el) => {
+              if (el) el.getBoundingClientRect = () => ({ top }) as DOMRect;
+            }}
+          />
+        </>
+      );
+    }
+    beforeEach(() => {
+      animate.mockClear();
+      Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as { animate?: unknown }).animate;
+    });
+    async function toShown() {
+      await act(async () => vi.advanceTimersByTime(400));
+      await scrollTo(400);
+      await scrollTo(600);
+      animate.mockClear();
+      await scrollTo(580);
+    }
+
+    it("slides a stuck head from the old offset to 0 over the back length", async () => {
+      render(<WithRider top={0} />);
+      await toShown();
+      expect(animate).toHaveBeenCalledTimes(1);
+      expect(animate).toHaveBeenCalledWith([{ translate: "0 -79px" }, { translate: "0 0" }], { duration: BACK_MS, easing: "ease-in-out" });
+    });
+
+    it("slides it back the other way, over the away length", async () => {
+      render(<WithRider top={79} />);
+      await act(async () => vi.advanceTimersByTime(400));
+      await scrollTo(400);
+      await scrollTo(600);
+      await scrollTo(580);
+      animate.mockClear();
+      await scrollTo(700);
+      expect(header().dataset.mode).toBe("away");
+      expect(animate).toHaveBeenCalledWith([{ translate: "0 79px" }, { translate: "0 0" }], { duration: AWAY_MS, easing: "ease-in-out" });
+    });
+
+    it("leaves a head still in the page's flow alone", async () => {
+      render(<WithRider top={300} sticksAt={0} />);
+      await toShown();
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("jumps under reduced motion, by the media query", async () => {
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      render(<WithRider top={0} />);
+      await toShown();
+      expect(animate).not.toHaveBeenCalled();
+      expect(document.documentElement.style.getPropertyValue("--header-offset")).toBe("79px");
+    });
+  });
+
   // StrictMode mounts, cleans up and mounts again: a frame id left behind by the cleanup read as one already scheduled,
   // and the header never moved again (found on the contact sheet).
   it("still reads the scroll after StrictMode's remount", async () => {
@@ -115,17 +184,17 @@ describe("useQuickReturn", () => {
     expect(header().dataset.mode).toBe("away");
   });
 
-  it("moves the heads under it on its own slide: 160ms ease-in away, 200ms on the sheet curve back", async () => {
+  it("moves the heads under it on its own slide: the motion tokens, 200ms away and 320ms back, one curve", async () => {
     render(<Probe />);
     await act(async () => vi.advanceTimersByTime(400));
     const root = document.documentElement.style;
     await scrollTo(400);
     await scrollTo(600);
-    expect(root.getPropertyValue("--header-ms")).toBe("160ms");
-    expect(root.getPropertyValue("--header-ease")).toBe("cubic-bezier(0.4, 0, 1, 1)");
+    expect(root.getPropertyValue("--header-ms")).toBe("var(--motion-quick)");
+    expect(root.getPropertyValue("--header-ease")).toBe("var(--motion-ease)");
     await scrollTo(580);
-    expect(root.getPropertyValue("--header-ms")).toBe("200ms");
-    expect(root.getPropertyValue("--header-ease")).toBe("var(--motion-ease-out)");
+    expect(root.getPropertyValue("--header-ms")).toBe("var(--motion-duration)");
+    expect(root.getPropertyValue("--header-ease")).toBe("var(--motion-ease)");
   });
 
   it("brings an away header back on the entrance's timing when a keyboard reader tabs into it", async () => {
@@ -142,13 +211,13 @@ describe("useQuickReturn", () => {
     await act(async () => vi.advanceTimersByTime(400));
     await scrollTo(400);
     await scrollTo(600);
-    expect(document.documentElement.style.getPropertyValue("--header-ms")).toBe("160ms");
+    expect(document.documentElement.style.getPropertyValue("--header-ms")).toBe("var(--motion-quick)");
     await act(async () => {
       getByText("Account").focus();
       vi.advanceTimersToNextFrame();
     });
     expect(header().dataset.mode).toBe("shown");
-    expect(document.documentElement.style.getPropertyValue("--header-ms")).toBe("200ms");
+    expect(document.documentElement.style.getPropertyValue("--header-ms")).toBe("var(--motion-duration)");
     expect(document.documentElement.style.getPropertyValue("--header-offset")).toBe("79px");
   });
 
