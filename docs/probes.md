@@ -4162,6 +4162,16 @@ Fixture: a scratch branch made from local-dev, which the dev server reads, where
 
 `pnpm probe:receipt-show-all` (`PROBE_BASE` = a local dev server, `SUMMARY_LONG` = a confirmed upload whose `cleared` list holds more than four rows) presses the import receipt's Show all at 390x844 and 1300x900. It checks that the No longer to buy deck box shows four rows; that Show all follows the row list inside the box's foot band (its own 1px top hairline), next to the section's note; that the control is at least 44px tall at 390 and the 11px mono link at both widths; and that pressing it draws every row, removes the control and leaves no sideways scroll. It is read-only: it signs in as the audit account and loads one receipt. The contact-sheet inventory `collection-refresh-receipt.json` says how to make `SUMMARY_LONG` on a scratch branch. Mutations that fail it: `min-h-[20px]` in place of `min-h-[44px]` on `SHOW_ALL` fails the 44px check at 390, and drawing `more` above the rows in `SectionBox` fails "Show all follows the row list" at both widths.
 
+## probe:nav-highlight
+
+`pnpm probe:nav-highlight` (`PROBE_BASE`, `E2E_AUDIT_USER_EMAIL`) proves the nav highlight moves at press time (`useHighlightedPath` in `src/components/shell/pending-report.ts`), at 1300x900 (rail) and 390x844 (tab bar). From Home it presses Collection with that route's RSC reply held 2.5 s and stamps in the page:
+
+1. Collection's slot is `aria-current="page"` within 100 ms of the pointerdown (30-38 ms measured), while the router is still on `/`.
+2. Exactly one slot is lit in that frame.
+3. After the commit Collection is still the one lit, and pressing the open page's own slot moves nothing.
+
+Needs an engine because it is the first painted frame of a state under a held network reply. Read-only: it signs in and presses. Mutation: `useHighlightedPath` returning `pathname` fails check 1 (3.6 s, lit only at the commit) and the "router still on Home" check at both widths.
+
 ## probe:nav-pending
 
 `pnpm probe:nav-pending` (`PROBE_BASE`, `E2E_AUDIT_USER_EMAIL`) proves navigation pending and its escalation to the full screen (`src/components/shell/navigation-pending.tsx`), at 1300x900 and 390x844 on Chromium's Slow 4G profile:

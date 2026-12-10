@@ -14,6 +14,7 @@ import { NavIcon, type NavHref } from "./nav-icons";
 import { Lock } from "../ui/lock";
 import { PendingPip } from "./pending-pip";
 import { useRailTag } from "./rail-tag";
+import { useHighlightedPath } from "./pending-report";
 import { onAnswerSeen } from "./answer-seen";
 import { usePendingPush } from "./pending-push";
 import { OfflinePill } from "../pwa/offline-pill";
@@ -72,6 +73,8 @@ function liveItems(items: NavItem[], locked: boolean, openLock: OpenLock): NavIt
   const held = new Set(lockedItems(items, openLock).map((i) => i.href));
   return items.filter((i) => !held.has(i.href));
 }
+
+const ownedBySlot = (path: string) => ITEMS.some((item) => isActive(path, item.href));
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
@@ -769,6 +772,8 @@ export function NavRail({
 }: { locked: boolean; openLock?: OpenLock; theme: ThemeKey; badges?: NavBadges } & AdminDoorProps) {
   const pathname = usePathname();
   const shown = useSeenBadges(badges, pathname);
+  // The highlight follows the press (`useHighlightedPath`); badges and the rail tag stay on the router's path.
+  const highlighted = useHighlightedPath(pathname, ownedBySlot);
   const items = ITEMS;
   // Live slots only: a locked slot's note already names it, and two popovers from one slot is
   // the collision the handoff's D1 warned of. Home, live in first run, gets the tag.
@@ -831,7 +836,7 @@ export function NavRail({
       >
         <RailSearchSlot bind={bind} />
         {liveItems(items, locked, openLock).map(({ href, label }) => {
-          const active = isActive(pathname, href);
+          const active = isActive(highlighted, href);
           return (
             <NavSlot
               key={href}
@@ -859,7 +864,7 @@ export function NavRail({
         {/* Home stays outside the well, above it (1.1); the well replaces the
             divider and lone padlock the rail drew before (1.2). Friends, live, sits above it
             with Home (menu and Home handoff, "Rail · first run"). */}
-        {locked && <RailLock pathname={pathname} openLock={openLock} items={items} />}
+        {locked && <RailLock pathname={highlighted} openLock={openLock} items={items} />}
       </nav>
 
       {/* ------------------------------------------------------------------ */}
@@ -898,10 +903,11 @@ export function TabBar({
 }) {
   const pathname = usePathname();
   const shown = useSeenBadges(badges, pathname);
+  const highlighted = useHighlightedPath(pathname, ownedBySlot);
   const items = ITEMS;
 
   const slot = ({ href, label }: NavItem) => {
-    const active = isActive(pathname, href);
+    const active = isActive(highlighted, href);
     return (
       <NavSlot
         key={href}
@@ -966,7 +972,7 @@ export function TabBar({
       {locked ? (
         <>
           <TabBracket openLock={openLock} items={items} />
-          <TabLockSlots pathname={pathname} liveBefore={liveBefore} liveAfter={liveAfter} openLock={openLock} items={items} />
+          <TabLockSlots pathname={highlighted} liveBefore={liveBefore} liveAfter={liveAfter} openLock={openLock} items={items} />
         </>
       ) : (
         live.map(slot)
