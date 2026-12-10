@@ -36,6 +36,8 @@ const draw = (lineup: Parameters<typeof DecksView>[0]["lineup"]) =>
 
 beforeEach(() => {
   read.stats.mockReset();
+  // jsdom ships no scrollIntoView; the arrival from a tile's menu calls it.
+  Element.prototype.scrollIntoView = vi.fn();
   window.history.replaceState(null, "", "/decks");
   localStorage.clear();
 });

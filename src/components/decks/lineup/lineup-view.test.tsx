@@ -139,7 +139,9 @@ describe("LineupView: brackets and colors", () => {
     draw({ ...DATA, decks: DATA.decks.map((d) => ({ ...d, build: b })) });
     expect(within(card("among")).getByRole("combobox", { name: decksStatsCopy.among.selectAria })).toBeTruthy();
     expect(card("brackets").querySelector('[class*="border-[color:var(--accent)]"]')).toBeNull();
-    expect(card("brackets").querySelector('[class*="text-[color:var(--accent-text)]"]')).toBeNull();
+    // The band title's own diamond wears the accent on every card; any other accent ink is a chosen mark.
+    const accented = [...card("brackets").querySelectorAll('[class*="text-[color:var(--accent-text)]"]')].filter((e) => e.textContent !== "◆");
+    expect(accented).toEqual([]);
     expect([...card("colors").querySelectorAll("[data-stats-color] [aria-hidden] > span")].some((s) => (s as HTMLElement).style.boxShadow)).toBe(false);
   });
 });
