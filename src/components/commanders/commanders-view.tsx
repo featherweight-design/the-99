@@ -61,6 +61,7 @@ import {
   REVEAL_STEP, RevealControl, EndOfRanking, revealAnnouncement,
 } from "./reveal-control";
 import { mirrorUrl } from "../../lib/url/mirror";
+import { useWindowRestore } from "./use-window-restore";
 
 export type AvailMode = "all" | "free";
 
@@ -548,6 +549,9 @@ export function CommandersView({
   // The window belongs to the current result set, not the session, so every
   // filter change puts it back to the first batch.
   const [shown, setShown] = useState(REVEAL_STEP);
+  // Back from a commander lands here again: the window and scroll the reader left come back with
+  // the history entry, and a fresh visit has none.
+  useWindowRestore(`owned:${JSON.stringify(params)}`, shown, setShown, filtered.length);
 
   // Every control on the rack lands here. Both rankings are already on the
   // client, so even `Build from` is a state change: no push, no transition,
