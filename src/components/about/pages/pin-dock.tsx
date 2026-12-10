@@ -129,8 +129,9 @@ export function PinDock({
   // React's commit, and a read in a frame before it sees the old mode (`useQuickReturn` now writes `--header-offset`
   // in that same commit, but the header's own edge is still mid-slide), and at the page's top no further scroll comes
   // to correct it.
-  // The back bar rides the header's slide (UNDER_HEADER), so a read during that slide sees its edge mid-flight, and once
-  // the scroll stops nothing else reads again: the end of its slide schedules one more read (Copilot round 4).
+  // The back bar rides the header's slide (a `translate` animation, RIDES_HEADER), so a read during that slide sees its
+  // edge mid-flight, and once the scroll stops nothing else reads again: the end of its slide schedules one more read
+  // (Copilot round 4).
   const atTop = place.at === "top";
   useEffect(() => {
     if (!atTop) return;
@@ -147,17 +148,15 @@ export function PinDock({
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     const header = document.querySelector("header[data-quick-return]");
-    const modes = header ? new MutationObserver(onScroll) : null;
-    if (header && modes) modes.observe(header, { attributes: true, attributeFilter: ["data-quick-return"] });
-    const onSlideEnd = (e: Event) => {
-      if (e.target instanceof Element && e.target.matches("[data-about-back]")) onScroll();
+    // A mode change starts the back bar's slide in the same commit: when it finishes (or is cancelled) read once more.
+    const onMode = () => {
+      onScroll();
+      for (const slide of document.querySelector("[data-about-back]")?.getAnimations?.() ?? []) slide.finished.then(onScroll, onScroll);
     };
-    window.addEventListener("transitionend", onSlideEnd);
-    window.addEventListener("transitioncancel", onSlideEnd);
+    const modes = header ? new MutationObserver(onMode) : null;
+    if (header && modes) modes.observe(header, { attributes: true, attributeFilter: ["data-quick-return"] });
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("transitionend", onSlideEnd);
-      window.removeEventListener("transitioncancel", onSlideEnd);
       modes?.disconnect();
       if (frame !== null) cancelAnimationFrame(frame);
     };

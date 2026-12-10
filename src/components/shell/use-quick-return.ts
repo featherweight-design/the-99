@@ -57,6 +57,8 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
   const scheduleRef = useRef<() => void>(() => {});
   // The mode the last commit drew: the offset for a mode change is written there, not in the tick.
   const committedMode = useRef<QuickReturnMode>("page");
+  // The offset last written, so the next mode change knows what its heads are moving from.
+  const lastOffset = useRef(0);
 
   useLayoutEffect(() => {
     const el = header.current;
@@ -76,6 +78,7 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
       observer.disconnect();
       root.style.removeProperty("--header-h");
       root.style.removeProperty("--header-offset");
+      lastOffset.current = 0;
       root.style.removeProperty("--header-ms");
       root.style.removeProperty("--header-ease");
     };
@@ -105,10 +108,13 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
       }
       // Everything below reads the FINAL mode: the step's, with a keyboard return already applied.
       // A change of mode waits for the commit below that gives the header its slide: written here, the heads riding
-      // under it would start their `top` transition a frame or more before the header's own `translate`, and the
-      // gap between the two edges would show the page. Within a mode (a resize of the header) it is written now.
+      // under it would jump a frame or more before the header's own `translate` starts, and the gap between the two
+      // edges would show the page. Within a mode (a resize of the header) it is written now.
       // Compared with the COMMITTED mode: `state.current` is already the new one by the next tick, before React commits.
-      if (next.mode === committedMode.current) root.style.setProperty("--header-offset", `${headerOffset(next.mode, height.current)}px`);
+      if (next.mode === committedMode.current) {
+        lastOffset.current = headerOffset(next.mode, height.current);
+        root.style.setProperty("--header-offset", `${lastOffset.current}px`);
+      }
       // The heads riding under it move on the header's own slide, so their edges stay together both ways.
       if (next.mode !== state.current.mode || !root.style.getPropertyValue("--header-ms")) {
         const away = next.mode === "away";
@@ -179,7 +185,6 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
   // on the header's own length and curve, so its top edge and the header's bottom edge are one moving line. A `top`
   // transition cannot do this: it runs on the main thread and starts a frame after the header's compositor slide (a 15px
   // gap at full speed, 52px at 4x CPU throttle: `pnpm probe:deck-bar-gap`).
-  const lastOffset = useRef(0);
   useLayoutEffect(() => {
     committedMode.current = view.mode;
     const root = document.documentElement;
@@ -188,6 +193,8 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
     lastOffset.current = next;
     // Read which heads are stuck BEFORE the offset moves them: one still in the page's flow is not riding anything.
     const riders = view.slides && next !== prev ? stuckRiders() : [];
+    // A slide still running (a reversal inside it) is where the head is drawn now: the new one starts from there.
+    const slid = riders.map((el) => residualTranslate(el));
     root.style.setProperty("--header-offset", `${next}px`);
     // The check is the media query, not only the `motion-reduce` class: this is script, so the class cannot stop it.
     if (!riders.length || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -195,7 +202,10 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
     const away = view.mode === "away";
     const duration = cssMs(css.getPropertyValue(away ? "--motion-quick" : "--motion-duration")) ?? (away ? AWAY_MS : BACK_MS);
     const easing = css.getPropertyValue("--motion-ease").trim() || "ease-in-out";
-    for (const el of riders) el.animate([{ translate: `0 ${prev - next}px` }, { translate: "0 0" }], { duration, easing });
+    riders.forEach((el, i) => {
+      el.getAnimations?.().forEach((a) => a.cancel());
+      el.animate([{ translate: `0 ${prev - next + slid[i]}px` }, { translate: "0 0" }], { duration, easing });
+    });
   }, [view.mode, view.slides]);
 
   // A new page arrives with the header in place, and its own scroll restore is the app's.
@@ -214,6 +224,11 @@ function cssMs(value: string): number | null {
   return m ? parseFloat(m[1]) * (m[2] === "s" ? 1000 : 1) : null;
 }
 
+/** The vertical `translate` a head is drawn with right now (a slide still running), 0 at rest. */
+function residualTranslate(el: HTMLElement): number {
+  return parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "") || 0;
+}
+
 /**
  * The heads riding under the header that are stuck right now: `data-rides-header`, and sitting on their own sticky
  * `top` (its used value, so `calc(var(--header-offset) + var(--admin-head-h))` counts, less any slide still running). One still in the page's flow
@@ -225,8 +240,7 @@ function stuckRiders(): HTMLElement[] {
     if (css.position !== "sticky") return false;
     const top = parseFloat(css.top);
     // A head still mid-slide carries a residual `translate`: its resting edge is the drawn one less that.
-    const slid = parseFloat(css.translate.split(" ")[1] ?? "") || 0;
-    return Number.isFinite(top) && Math.abs(el.getBoundingClientRect().top - slid - top) <= 1;
+    return Number.isFinite(top) && Math.abs(el.getBoundingClientRect().top - residualTranslate(el) - top) <= 1;
   });
 }
 
