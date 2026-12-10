@@ -72,7 +72,9 @@ export function parsePost(html: string, url: string): PostParseResult {
   if (!props) return { ok: false, reason: "no-article" };
 
   const contentfulId = nonEmpty(asString(props.get("id")));
-  const title = nonEmpty(asString(props.get("title")));
+  // Contentful titles carry markup (`<i>STAR WARS</i>`): plain text, like the excerpt, so every surface and push shows words.
+  const titleHtml = asString(props.get("title"));
+  const title = titleHtml ? nonEmpty(htmlToText(titleHtml)) : null;
   const category = nonEmpty(asString(props.get("category")));
   const dateRaw = asString(props.get("publishedDateTime"));
   const publishedDate = dateRaw ? toUtcIso(dateRaw.trim()) : null;
