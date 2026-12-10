@@ -55,6 +55,8 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
 
   // Schedules one step for the next frame; set by the listeners' effect, called by the navigation effect too.
   const scheduleRef = useRef<() => void>(() => {});
+  // The mode the last commit drew: the offset for a mode change is written there, not in the tick.
+  const committedMode = useRef<QuickReturnMode>("page");
 
   useLayoutEffect(() => {
     const el = header.current;
@@ -63,8 +65,8 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
     const measure = () => {
       height.current = el.offsetHeight;
       root.style.setProperty("--header-h", `${height.current}px`);
-      // The offset is the height while the header is back, so it moves with it (and goes to 0 when the header is
-      // hidden from `md` up).
+      // The offset is the height while the header is back, so it follows it (and goes to 0 when the header is hidden
+      // from `md` up): the step this schedules writes it.
       scheduleRef.current();
     };
     measure();
@@ -102,7 +104,11 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
         if (next.mode === "away") next = { mode: "shown", y: next.y, mark: next.y };
       }
       // Everything below reads the FINAL mode: the step's, with a keyboard return already applied.
-      root.style.setProperty("--header-offset", `${headerOffset(next.mode, height.current)}px`);
+      // A change of mode waits for the commit below that gives the header its slide: written here, the heads riding
+      // under it would start their `top` transition a frame or more before the header's own `translate`, and the
+      // gap between the two edges would show the page. Within a mode (a resize of the header) it is written now.
+      // Compared with the COMMITTED mode: `state.current` is already the new one by the next tick, before React commits.
+      if (next.mode === committedMode.current) root.style.setProperty("--header-offset", `${headerOffset(next.mode, height.current)}px`);
       // The heads riding under it move on the header's own slide, so their edges stay together both ways.
       if (next.mode !== state.current.mode || !root.style.getPropertyValue("--header-ms")) {
         const away = next.mode === "away";
@@ -166,6 +172,13 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
       frame.current = null;
     };
   }, [header]);
+
+  // The room a returned header takes is published in the same commit that gives the header its slide, so the heads
+  // riding under it and the header start their transitions in the same frame and stay together.
+  useLayoutEffect(() => {
+    committedMode.current = view.mode;
+    document.documentElement.style.setProperty("--header-offset", `${headerOffset(view.mode, height.current)}px`);
+  }, [view.mode]);
 
   // A new page arrives with the header in place, and its own scroll restore is the app's.
   useEffect(() => {

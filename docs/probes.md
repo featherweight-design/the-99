@@ -3833,6 +3833,20 @@ pages, scrolls and presses links. Exits 1 if any landing settles anywhere but 0.
 `PROBE_STARTS`, `PROBE_SIZE`, `PROBE_ENGINES` and `PROBE_SLOW=1` to match the reader's device and the page they came from.
 
 
+## probe:deck-bar-gap
+
+On a phone, Deck details' pinned "Your deck" bar and the app header move together on a scroll back up, so no frame shows the
+page between them. Hugh saw the header snap back and cards flash in the gap (staging, 2026-12-09). `PROBE_BASE=http://localhost:<port>
+pnpm probe:deck-bar-gap` (local dev only, development Clerk, read-only): at 390x844 and 1300x900 it opens the first deck on /decks,
+scrolls down until the bar is stuck, then scrolls up in wheel steps while a rAF loop records, every frame, the header's bottom edge
+and the bar's top edge. Checks: the deck scrolls far enough, the bar is stuck with the header away, the header comes back, and the
+widest gap (bar top minus header bottom) over the stuck frames is at most 1px. `PROBE_SHOTS=<dir>` saves a frame per width,
+`PROBE_TRACE=1` (or `bad`) prints the frames. Mutation that fails it: the bar's `top` jumping to `--header-offset` instead of riding
+the header's slide (`top-[var(--header-offset,0px)]` with no transition in place of `UNDER_HEADER` in `builder-tabs.tsx`, or publishing
+`--header-offset` in the scroll tick, before the header's slide starts, in `use-quick-return.ts`): the first reads the header's whole height as the gap (79px), the second a smaller one on the first frames (62px measured).
+Needs a deck on the signed-in account that is long enough to scroll about 1200px.
+
+
 ## probe:anthropic-cost
 
 `pnpm probe:anthropic-cost [YYYY-MM ...]` reads The 99 workspace's month from Anthropic's Usage and Cost Admin API
