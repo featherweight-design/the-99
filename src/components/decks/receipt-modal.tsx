@@ -139,6 +139,7 @@ export function ModalChrome({
   back,
   initialFocusRef,
   returnFocusRef,
+  unstacked = false,
   children,
 }: {
   mark?: React.ReactNode;
@@ -152,6 +153,12 @@ export function ModalChrome({
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** Where focus returns on close, when the opener may be gone or is not the last focused control (as `SocialModal`'s). Unset, the opener. */
   returnFocusRef?: React.RefObject<HTMLElement | null>;
+  /**
+   * The sheet never stands under a card: it registers no sheet with the card in front, so that card keeps drawing as it
+   * was (its Find a deck picker stays mounted, and with it the opener whose state holds this sheet). For a sheet with no
+   * card to open from it, raised over a surface that is itself under a card (the credits modal, over the picker).
+   */
+  unstacked?: boolean;
   /** The dialog's name while `title` is empty (a sheet whose title waits on its reads): read, never drawn. */
   pendingName?: string;
   /** The eyebrow header's title when it names another reader (a `PersonText`): drawn in place of `title`, which is then empty. */
@@ -242,8 +249,8 @@ export function ModalChrome({
   const hasFooter = stackFooter !== undefined;
   const onCard = overCard !== undefined;
   useEffect(
-    () => registerSheet?.(backLabel, hasFooter ? (id, layout, priced) => footerRef.current?.(id, layout, priced) ?? null : undefined, onCard, backKind),
-    [registerSheet, backLabel, hasFooter, onCard, backKind],
+    () => (unstacked ? undefined : registerSheet?.(backLabel, hasFooter ? (id, layout, priced) => footerRef.current?.(id, layout, priced) ?? null : undefined, onCard, backKind)),
+    [registerSheet, backLabel, hasFooter, onCard, backKind, unstacked],
   );
 
   // The card in front of this one. The sheet steps down a ground behind it, which is the second

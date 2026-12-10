@@ -82,7 +82,7 @@ import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
 import { firstCommitReady } from "../../lib/decks/first-commit";
 import { useMomentHold } from "../../lib/moments/hold";
-import { revealTabPanel } from "./reveal-tab";
+import { landOnTabPanel, revealTabPanel } from "./reveal-tab";
 import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-tabs";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
@@ -716,6 +716,12 @@ export function BuilderShell({
     },
     [view],
   );
+  // An arrival on Analysis by its address (the welcome sheet's Try it, Overview) lands on the pane, once.
+  useEffect(() => {
+    if (view === "analysis" && new URL(window.location.href).searchParams.get("tab") === "analysis") landOnTabPanel("panel-analysis");
+    // Arrival only: the tab row's own presses are where `revealTabPanel` is called.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // An arrival on Tuning by its address (`?tab=tuning`, the retired `?tab=consider`, a landing), counted once.
   useEffect(() => {
     if (view === "tuning") captureToolEvent("tuning_opened", { from: "url", tool: initialHubTool ?? "hub" });
