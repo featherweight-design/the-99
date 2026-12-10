@@ -194,7 +194,8 @@ export function canSave(lines: AddLineState[]): boolean {
 
 /** What `addToCollection` takes. The server resolves the printing's id; the client never names it. */
 export function toPayload(lines: AddLineState[]) {
-  return lines.filter((l) => l.printing !== null && l.kind !== "token").map((l) => ({
+  // The sheet draws the newest line first; the save goes oldest first, so the server stamps the order they were added in.
+  return [...lines].reverse().filter((l) => l.printing !== null && l.kind !== "token").map((l) => ({
     oracleId: l.oracleId,
     setCode: l.printing!.setCode,
     collectorNumber: l.printing!.collectorNumber,

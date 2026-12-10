@@ -6,7 +6,7 @@ import type { HistoryRow } from "../../db/schema";
 import { collectionItemKey, type CollectionItemIdentity } from "./key";
 import {
   committedShortfalls, countMoves, entryPlacements, newlyShort, shortChoices, normalizeItems, placementToUndo, restoreToUndo, planAdd, planEdit, planReplace,
-  planDigest, planRevert, staleEdits, unseenHoldings, staleRevert, warningCovers, type ShortDeck,
+  planDigest, planRevert, keptRows, staleEdits, unseenHoldings, staleRevert, warningCovers, type ShortDeck,
 } from "./write";
 
 const A = "00000000-0000-0000-0000-00000000000a";
@@ -211,6 +211,14 @@ describe("planRevert", () => {
     // A row that still stands keeps the date it has: the revert does not plan one for it.
     const [standing] = planRevert(coll(held(A, 5)), [dated]);
     expect(standing.after).not.toHaveProperty("addedAt");
+  });
+
+  it("stamps a hand add's new rows a millisecond apart in plan order, and a file's or an unstaggered write's the same instant", () => {
+    const now = new Date("2026-12-10T03:50:08.000Z");
+    const plan = planAdd(coll(), [held(A, 1), held(B, 1), { ...held(A, 1), setCode: "m21" }]);
+    const times = (rows: ReturnType<typeof keptRows>) => rows.map((r) => (r as { addedAt: Date }).addedAt.getTime() - now.getTime());
+    expect(times(keptRows("u", plan, { now, exact: true }, true))).toEqual([0, 1, 2]);
+    expect(times(keptRows("u", plan, { now, exact: true }, false))).toEqual([0, 0, 0]);
   });
 
   it("recreates a removed row with the columns it had", () => {

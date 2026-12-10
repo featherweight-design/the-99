@@ -258,14 +258,22 @@ describe("aggregateCollection", () => {
   });
   describe("Date added figures", () => {
     const at = (iso: string) => new Date(iso);
-    it("takes the newest EXACT holding in minutes, and no since when one exists", () => {
+    it("takes the newest EXACT holding in minutes (fractional), and no since when one exists", () => {
       const [agg] = aggregateCollection([
         raw({ setCode: "c21", collectorNumber: "1", addedAt: at("2026-10-01T00:00:00Z"), addedExact: true }),
         raw({ setCode: "lea", collectorNumber: "2", addedAt: at("2026-10-12T00:00:30Z"), addedExact: true }),
         raw({ setCode: "m21", collectorNumber: "3", addedAt: at("2026-09-02T00:00:00Z"), addedExact: false }),
       ]);
-      expect(agg.added).toBe(Math.floor(at("2026-10-12T00:00:30Z").getTime() / 60_000));
+      expect(agg.added).toBe(at("2026-10-12T00:00:30Z").getTime() / 60_000);
       expect(agg.since).toBeUndefined();
+    });
+    it("keeps the order of holdings saved in the same minute, a millisecond apart", () => {
+      const stamp = (oracleId: string, ms: number) =>
+        raw({ oracleId, addedAt: new Date(Date.parse("2026-12-10T03:50:08.000Z") + ms), addedExact: true });
+      const cards = aggregateCollection([stamp("z-first", 0), stamp("a-second", 1), stamp("m-third", 2)]);
+      const byId = new Map(cards.map((c) => [c.oracleId, c.added!]));
+      expect(byId.get("z-first")!).toBeLessThan(byId.get("a-second")!);
+      expect(byId.get("a-second")!).toBeLessThan(byId.get("m-third")!);
     });
     it("falls to the oldest inexact holding in days when none is exact", () => {
       const [agg] = aggregateCollection([
