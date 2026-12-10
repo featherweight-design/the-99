@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stats loading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1640px;min-height:2700px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Decks › Stats loading state · R2</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">For issue #3846. R2 follows the approved all-decks Stats redesign (seven open cards in DeckBox frames, three rows on desktop). Today an arrival at Stats from another page shows the generic Decks screen (Shuffling up). Every frame is the real /decks page from main 5541f80 with the Stats redesign&#39;s diff and <code>scratch-gen/proposal.diff</code>; the fixture is six decks (one brew). No new copy.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><section style="width:720px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Calls</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Where it shows.</b> An arrival at <code>/decks?view=stats</code> from another page (a link, Try it on Stats for your decks, Back) and a direct load or refresh. The <code>/decks</code> pending route reads <code>?view=stats</code>: the overlay draws <code>StatsLoading</code> in place of the crown screen at the same 400 ms (<code>OVERLAY_AFTER_MS</code>), and the shell&#39;s page-load fallback streams it at once.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The redesigned page as it lands.</b> Real words where they never change: the Decks title and its two buttons, Decks · Games · Stats with Stats chosen, All decks chosen (every visit starts there), and each card&#39;s band title with its ◆. Shapes for every figure: the cart and precons cells, the scope line, each band&#39;s count, every body and foot.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>LineupView&#39;s grid, card for card.</b> Desktop: Last played beside Brackets over Colors, then Deck by deck full width, then Shared over Among beside Collection. Phone: one column, Last played, Deck by deck, Brackets, Colors, Shared, Among, Collection (the same <code>contents</code> and <code>order-N</code> classes). Every card&#39;s top lands within 1 px of the loaded one at 390 and 1300.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Each card in its DeckBox frame,</b> held at the usual six-deck height, band and foot included (<code>STATS_CARD_HEIGHT</code>, as AnalysisSkeleton&#39;s A2). Bodies are their own shapes: totals, the Never played box and age groups; bracket rows with chips; colour bars; Deck by deck&#39;s column heads and rows (Sort pill and bars on a phone); shared rows with squares; Among&#39;s strips; Collection&#39;s square blocks and wanted rows. A bigger lineup grows inside its card once it lands.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No busy edge once the skeleton is up.</b> The Stats segment is drawn chosen and still. The edge belongs to a press on the switch, and this reader pressed a link elsewhere; the skeleton is the one picture of the wait. An in-page press keeps today&#39;s behaviour (tiles kept, edge on Stats) and never shows the skeleton, since it is not a navigation. The two never show together.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Motion: nothing new.</b> Shapes breathe with <code>anim-skeleton</code> (1.4 s). The overlay fades in with <code>anim-overlay-in</code> (<code>--motion-quick</code>) and out over <code>--motion-exit-quick</code> (140 ms) above the new page; because the shapes sit where the figures land, the fade reads as the figures filling in. Reduced motion: no breathing, 100 ms fades, as shipped.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L7</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Nothing in it is pressable.</b> The drawn page is <code>inert</code> and <code>aria-hidden</code>. One screen-reader status, <i>Loading…</i> (the shipped string Analysis and Games use). It carries <code>StallWatch</code> like every loading screen.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L8</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Waiting rules (K1, F1–F5).</b> Nothing dims: New deck stays cream, the chosen segments keep full ink, the bars are the deck page&#39;s <code>BAR</code>. No scroll: the reader arrives at the top.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Arriving from another page</h2>
+<div style="display:flex;flex-direction:column;gap:24px"><div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#C9CDDA;background:#262A35;border-radius:5px;padding:2px 7px">BEFORE</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/s2-today-390.webp" alt="Today" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The generic decks screen at 400 ms.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/s2-skel-390.webp" alt="Proposed" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The redesigned Stats&#39; shape.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:230px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">LOADED</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Landed</p></div>
+<img src="art/s2-loaded-390.webp" alt="Landed" style="width:230px;height:498px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The read in; nothing moved.</figcaption>
+</figure></div>
+<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#C9CDDA;background:#262A35;border-radius:5px;padding:2px 7px">BEFORE</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today, desktop</p></div>
+<img src="art/s2-today-1300.webp" alt="Today, desktop" style="width:360px;height:249px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:360px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed, desktop</p></div>
+<img src="art/s2-skel-1300.webp" alt="Proposed, desktop" style="width:360px;height:249px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div></div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Is the busy edge still drawn once the skeleton is up?</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1200px">No (L5). The two cases, side by side:</p></div><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">TODAY</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">In-page press on Stats</p></div>
+<img src="art/s2-press-390.webp" alt="In-page press on Stats" style="width:260px;height:563px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Shipped, unchanged: tiles kept, the busy edge along the Stats segment until the read lands. No skeleton.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:260px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">AFTER</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Arrival from elsewhere</p></div>
+<img src="art/s2-skel-390.webp" alt="Arrival from elsewhere" style="width:260px;height:563px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The skeleton; Stats chosen and still, no edge.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:520px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">TODAY</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">In-page press, desktop</p></div>
+<img src="art/s2-press-1300.webp" alt="In-page press, desktop" style="width:520px;height:360px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2></div><p style="margin:0;font-size:14px;line-height:1.7;color:#C9CDDA;max-width:1400px"><b>Q1.</b> Draw all seven cards, or only the four every lineup has? Recommend seven: most readers who reach Stats have three decks or more (its moment&#39;s own bar). Among, the one a small lineup lacks most often, sits at the foot of its stack, so dropping it moves nothing. <b>Q2.</b> The cart and precons cells as shapes, not their titles? Recommend shapes: the cart cell is absent when nothing is missing, so a drawn title could be a cell that never lands.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":2700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
