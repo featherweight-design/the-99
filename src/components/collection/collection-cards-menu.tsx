@@ -1,5 +1,5 @@
 "use client";
-// The Cards toolbar's ⋯ (collection export handoff R5, X2): phones only (below md), the last control of the Cards toolbar, at the
+// The Cards toolbar's File menu (collection export handoff R5, X2; a labeled chip since update home R2, M4): phones only (below md), the last control of the Cards toolbar, at the
 // right end of row B (Filters · Sort · count · ⋯). From md the head draws Update · Export · Add cards instead, so this is not drawn there.
 // The deck ⋯'s phone sheet (`DeckMenuSheet`, `SHEET_ROW`).
 //
@@ -15,6 +15,9 @@ import { collectionExportCopy as x } from "../../lib/copy/collection-export";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { DeckMenuSheet, SHEET_ROW } from "../decks/deck-menu-sheet";
 import { CollectionExportDialog, type ExportCounts } from "./collection-export-dialog";
+import { ReplaceIcon } from "./replace-icon";
+import { ExportIcon } from "./export-icon";
+import { Chevron } from "../ui/chevron";
 
 export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts; filtered: boolean }) {
   const [open, setOpen] = useState(false);
@@ -42,12 +45,15 @@ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         data-testid="collection-cards-menu"
-        // The deck header's ⋯ plate at 44px, row B's height.
-        className={`flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-solid border-[color:var(--border-strong)] p-0 font-mono text-[13px] tracking-[1px] transition-colors ${
-          open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : "bg-transparent text-[color:var(--fg-body)] hover:bg-[color:var(--elevated)]"
+        // Update home R2 (M4): a labeled chip in place of the bare ⋯, drawn as Sort's compact trigger beside it
+        // (FilterPanel chip look: 44px, rounded-full, 12.5px medium, --elevated, accent edge while open), so it reads as
+        // the row's other dropdown. "File": both rows are about the collection's file, one in and one out.
+        className={`relative inline-flex min-h-[44px] flex-none cursor-pointer items-center gap-[8px] whitespace-nowrap rounded-full border border-solid px-[13px] py-[8px] font-sans text-[12.5px] font-medium text-[color:var(--fg)] transition-colors ${
+          open ? "border-[color:var(--accent)] bg-[color:var(--border-strong)]" : "border-[color:var(--border-strong)] bg-[color:var(--elevated)]"
         }`}
       >
-        …
+        <span>{x.menuLabel}</span>
+        <Chevron open={open} />
       </button>
       {open ? (
         <DeckMenuSheet
@@ -64,9 +70,12 @@ export function CollectionCardsMenu({ counts, filtered }: { counts: ExportCounts
         >
           <div data-menu-group>
             <Link href="/collection/replace" className={row} {...sheetRow} onClickCapture={() => leaveDialogsForNavigation()}>
+              {/* The Add cards sheet's row mark (16px, --accent-text), so the two rows read as in and out (M2). */}
+              <span className="flex flex-none text-[color:var(--accent-text)]"><ReplaceIcon size={16} className="block" /></span>
               <span className="truncate">{x.update}</span>
             </Link>
             <button type="button" onClick={openExport} aria-haspopup="dialog" data-testid="collection-export-phone" className={row} {...sheetRow}>
+              <span className="flex flex-none text-[color:var(--accent-text)]"><ExportIcon size={16} className="block" /></span>
               <span className="truncate">{x.row}</span>
             </button>
           </div>

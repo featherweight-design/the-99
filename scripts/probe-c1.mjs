@@ -75,7 +75,7 @@ try {
         check(await page.waitForURL("**/collection/replace", { timeout: 15_000 }).then(() => true, () => false), `${vp.label}: the door opens /collection/replace`);
       }
     } else {
-      // Update door R1: the strip carries no icon link, Add + sits alone at the trailing edge, and the door is the Add cards sheet's first row.
+      // Update door R1: the strip carries no icon link, Add + sits alone at the trailing edge, and the door is the Cards toolbar's File menu.
       const tabs = page.locator('[data-testid^="collection-tab-"]:visible');
       const strip = tabs.first().locator("xpath=ancestor::nav[1]");
       check((await strip.locator('a[href="/collection/replace"]').count()) === 0, `${vp.label}: the strip draws no link to /collection/replace`);
@@ -87,15 +87,24 @@ try {
       const ab = await add.boundingBox();
       check(!!ab && ab.x >= 0 && ab.x + ab.width <= vp.width + 0.5 && ab.height >= 44, `${vp.label}: Add + sits inside the viewport at 44px (${JSON.stringify(ab)})`);
       if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-collection-${vp.label}.png` });
+      // Update home M1: the Add cards sheet no longer carries Update collection once there are cards.
       await add.click();
-      const row = page.locator('[data-testid="collection-update-phone"]:visible').first();
-      check(await row.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), `${vp.label}: Add + opens a sheet with the Update collection row`);
       await page.waitForTimeout(900); // the sheet slides up; measure it settled
-      if (await row.count()) {
-        check((await row.innerText()).replace(/[\s›]+$/, "").trim() === "Update collection", `${vp.label}: the row is named "Update collection"`);
-        const rb = await row.boundingBox();
-        check(rb.height >= 44 && rb.x >= 0 && rb.x + rb.width <= vp.width && rb.y + rb.height <= vp.height, `${vp.label}: the row is a 44px+ tap inside the viewport (${JSON.stringify(rb)})`);
-        if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-sheet-${vp.label}.png` });
+      check((await page.locator('[data-testid="collection-update-phone"], [data-testid="collection-upload-phone"]').count()) === 0, `${vp.label}: the Add cards sheet has no Update collection or upload row`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(600);
+      // Update home M4: the File chip on the Cards toolbar is the one phone home.
+      const file = page.locator('[data-testid="collection-cards-menu"]:visible').first();
+      check(await file.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), `${vp.label}: the Cards toolbar draws the File chip`);
+      if (await file.count()) {
+        check((await file.innerText()).trim() === "File", `${vp.label}: the chip reads "File"`);
+        const fb = await file.boundingBox();
+        check(!!fb && fb.height >= 44 && fb.x >= 0 && fb.x + fb.width <= vp.width + 0.5, `${vp.label}: the File chip is 44px and inside the viewport (${JSON.stringify(fb)})`);
+        await file.click();
+        const row = page.getByRole("link", { name: "Update collection" }).first();
+        check(await row.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false), `${vp.label}: File opens a sheet with the Update collection row`);
+        await page.waitForTimeout(900);
+        if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/c1-file-sheet-${vp.label}.png` });
         await row.click();
         check(await page.waitForURL("**/collection/replace", { timeout: 15_000 }).then(() => true, () => false), `${vp.label}: the row opens /collection/replace`);
       }

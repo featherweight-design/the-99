@@ -12,8 +12,9 @@ export const collectionExportCopy = {
   headUpdate: "Update",
   headExport: "Export",
   headExportAria: "Export your collection",
-  /** The phone Cards toolbar's ⋯. */
-  menuAria: "Collection options",
+  /** The phone Cards toolbar's File chip (update home R2): its label, and its name for a screen reader. */
+  menuLabel: "File",
+  menuAria: "File: update or export your collection",
   /** The phone sheet's head, and under it what the collection holds. */
   menuHead: "Your collection",
   menuSub: (c: number, t: number) => holdings(c, t),

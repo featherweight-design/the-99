@@ -6,6 +6,7 @@
 
 import { HomeSearchPanel } from "./home-search-panel";
 import { GhostButton, PrimaryButton } from "@/components/ui/button";
+import { ReplaceIcon } from "../collection/replace-icon";
 import { CountUp } from "@/components/ui/count-up";
 import { countParts } from "../../lib/ui/count-parts";
 import { refreshCopy } from "../../lib/copy/refresh";
@@ -122,26 +123,6 @@ export type DashboardProps = {
   now: string;
 };
 
-/** §Update collection — refresh icon. 14px, drawn on a 20px viewBox. */
-function RefreshIcon() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M16.5 10a6.5 6.5 0 1 1-2.1-4.8" />
-      <path d="M16.8 3.4v3.2h-3.2" />
-    </svg>
-  );
-}
-
 export function Dashboard(props: DashboardProps) {
   // Both arrive at the copy module pre-formatted: it formats no numbers by
   // contract, and the greeting's freshness figure is a word, not a date.
@@ -212,7 +193,7 @@ export function Dashboard(props: DashboardProps) {
             href="/collection/replace"
             className="flex h-[44px] flex-auto items-center justify-center gap-[8px] rounded-[10px] text-[14px] font-normal text-[color:var(--fg)] sm:h-[32px] sm:flex-none sm:justify-start sm:rounded-[8px] sm:px-[12px] sm:text-[12.5px] sm:text-[color:var(--fg-body)]"
           >
-            <RefreshIcon />
+            <ReplaceIcon />
             {refreshCopy.home.updateCollection}
           </GhostButton>
           {/* Ruling 14: the page's one filled button, and bone rather than
