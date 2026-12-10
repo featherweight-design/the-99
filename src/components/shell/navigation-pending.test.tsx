@@ -31,7 +31,7 @@ vi.mock("./orphan-guard", async (importOriginal) => {
 
 const { default: Link } = await import("next/link");
 const { NavigationPendingProvider, OVERLAY_AFTER_MS, ShellMain } = await import("./navigation-pending");
-const { usePendingReport, usePendingContentScope } = await import("./pending-report");
+const { usePendingReport, usePendingContentScope, useHighlightedPath } = await import("./pending-report");
 const { OVERLAY_OUT_MS } = await import("./pending-overlay");
 const { use, useEffect, useLayoutEffect, useRef, useState } = await import("react");
 const { usePendingPush } = await import("./pending-push");
@@ -47,9 +47,14 @@ function Reporter({ href }: { href: string }) {
   return usePendingReport(href) ? <span data-testid={`mark ${href}`} /> : null;
 }
 
+function Highlight() {
+  return <span data-testid="highlighted">{useHighlightedPath(state.path)}</span>;
+}
+
 function App({ links }: { links: string[] }) {
   return (
     <NavigationPendingProvider>
+      <Highlight />
       <ShellMain className="">
         {links.map((href) => (
           <Link key={href} href={href}>
@@ -83,6 +88,23 @@ afterEach(() => {
 });
 
 describe("NavigationPendingProvider", () => {
+  it("moves the nav highlight to the pressed route at press time, and back when the run ends without arriving", () => {
+    const lit = () => screen.getByTestId("highlighted").textContent;
+    expect(lit()).toBe("/");
+    press("/commanders");
+    expect(lit()).toBe("/commanders");
+    press("/commanders", false);
+    expect(lit()).toBe("/");
+  });
+
+  it("keeps the highlight on the pressed route through the commit", () => {
+    const lit = () => screen.getByTestId("highlighted").textContent;
+    press("/commanders");
+    state.path = "/commanders";
+    act(() => rerender(<App links={LINKS} />));
+    expect(lit()).toBe("/commanders");
+  });
+
   it("records the pressed link's href for a skew reload, and drops it once the link settles", () => {
     expect(skewReloadTarget()).toBeNull();
     press("/commanders");

@@ -39,6 +39,22 @@ export type PendingContext = {
 
 export const Report = createContext<PendingContext | null>(null);
 
+/**
+ * The route the pending run is heading to, or null with none running. Its own context, apart from
+ * `Report`, so a press that sets or clears it re-renders only its readers (the nav), not every mark.
+ */
+export const PendingTarget = createContext<string | null>(null);
+
+/**
+ * The path the nav should call current: the pressed item's target from the moment a navigation is
+ * pending (the highlight moves at press, not when the page commits), the router's path otherwise.
+ * A navigation that fails or is cancelled ends the run, the target clears, and the highlight is
+ * back on the page still open.
+ */
+export function useHighlightedPath(pathname: string): string {
+  return useContext(PendingTarget) ?? pathname;
+}
+
 /** Resolve a link's href against the page it is pressed on: a bare query or hash is this page. */
 export function targetOf(href: string, pathname: string): string {
   return href.startsWith("?") || href.startsWith("#") ? pathname : pathOf(href);

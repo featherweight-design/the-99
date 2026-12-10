@@ -14,6 +14,7 @@ import { NavIcon, type NavHref } from "./nav-icons";
 import { Lock } from "../ui/lock";
 import { PendingPip } from "./pending-pip";
 import { useRailTag } from "./rail-tag";
+import { useHighlightedPath } from "./pending-report";
 import { onAnswerSeen } from "./answer-seen";
 import { usePendingPush } from "./pending-push";
 import { OfflinePill } from "../pwa/offline-pill";
@@ -769,6 +770,8 @@ export function NavRail({
 }: { locked: boolean; openLock?: OpenLock; theme: ThemeKey; badges?: NavBadges } & AdminDoorProps) {
   const pathname = usePathname();
   const shown = useSeenBadges(badges, pathname);
+  // The highlight follows the press (`useHighlightedPath`); badges and the rail tag stay on the router's path.
+  const highlighted = useHighlightedPath(pathname);
   const items = ITEMS;
   // Live slots only: a locked slot's note already names it, and two popovers from one slot is
   // the collision the handoff's D1 warned of. Home, live in first run, gets the tag.
@@ -831,7 +834,7 @@ export function NavRail({
       >
         <RailSearchSlot bind={bind} />
         {liveItems(items, locked, openLock).map(({ href, label }) => {
-          const active = isActive(pathname, href);
+          const active = isActive(highlighted, href);
           return (
             <NavSlot
               key={href}
@@ -898,10 +901,11 @@ export function TabBar({
 }) {
   const pathname = usePathname();
   const shown = useSeenBadges(badges, pathname);
+  const highlighted = useHighlightedPath(pathname);
   const items = ITEMS;
 
   const slot = ({ href, label }: NavItem) => {
-    const active = isActive(pathname, href);
+    const active = isActive(highlighted, href);
     return (
       <NavSlot
         key={href}

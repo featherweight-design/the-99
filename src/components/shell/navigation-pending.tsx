@@ -18,7 +18,7 @@ import {
 
 import { pendingRouteFor, type LoadingKey } from "../../lib/shell/pending-routes";
 import { noteNavTarget } from "../../lib/skew/nav-target";
-import { Report, targetOf, useReportPending, type PendingScope, type Reporter } from "./pending-report";
+import { PendingTarget, Report, targetOf, useReportPending, type PendingScope, type Reporter } from "./pending-report";
 import { PendingOverlay } from "./pending-overlay";
 import { COVERED_WITH_MAIN } from "./covered-layer";
 import { useOrphanGuard } from "./orphan-guard";
@@ -309,6 +309,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
 
   return (
     <Report.Provider value={context}>
+      <PendingTarget.Provider value={target}>
       <StallContext.Provider value={stall}>
       <CodePushes register={registerPush} />
       <MainRef.Provider value={mainRef}>
@@ -323,6 +324,7 @@ export function NavigationPendingProvider({ children, stall = null }: { children
         ) : null}
       </MainRef.Provider>
       </StallContext.Provider>
+      </PendingTarget.Provider>
     </Report.Provider>
   );
 }
