@@ -188,6 +188,7 @@ try {
         const clamped = g.scrollY >= maxY - 2;
         check(label, `${tab}: from y=${before} the panel's top lands under the bar (${clear}px clear)`, clear >= -1 && (clear <= 10 || clamped), JSON.stringify(g));
         check(label, `${tab}: focus is on the panel`, g.focused, JSON.stringify(g));
+        if (process.env.PROBE_SHOTS) await page.screenshot({ path: `${process.env.PROBE_SHOTS}/${label.replaceAll(" ", "-")}-${tab}.png` });
       }
       // Already on screen: with the tab row in view and the panel's top below the bar, a press moves nothing.
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -203,7 +204,6 @@ try {
       await settle(page);
       const still = await page.evaluate(() => Math.round(window.scrollY));
       check(label, "tab row on screen: a switch does not scroll", Math.abs(still - placed) <= 2, `before=${placed} after=${still}`);
-      await page.screenshot({ path: process.env.PROBE_SHOTS ? `${process.env.PROBE_SHOTS}/tab-switch-${label.replaceAll(" ", "-")}.png` : undefined, type: "png" }).catch(() => {});
       await context.close();
     }
   }
