@@ -19,12 +19,13 @@ type TallyCard = Pick<BrowseListCard, "quantity" | "foil" | "foilCopies" | "foil
  * are etched. A key is absent at 0, so a card with no foil puts nothing on the wire. The one place the card-wide sum is taken (`printing-region.tsx` counts per printing, a different scope): the
  * Collection list and a deck's lines spread this; card details reads it through `foilTallyOfHeld`. Never their own loop.
  */
-export function foilCountsOf(printings: readonly { finishes: Partial<Record<Finish, number>> }[]): { foilCopies?: number; foilEtched?: number } {
+export function foilCountsOf(printings: readonly { finishes?: Partial<Record<Finish, number>> }[]): { foilCopies?: number; foilEtched?: number } {
   let foilCopies = 0;
   let foilEtched = 0;
   for (const p of printings) {
-    foilCopies += (p.finishes.foil ?? 0) + (p.finishes.etched ?? 0);
-    foilEtched += p.finishes.etched ?? 0;
+    const f = p.finishes;
+    foilCopies += (f?.foil ?? 0) + (f?.etched ?? 0);
+    foilEtched += f?.etched ?? 0;
   }
   return { ...(foilCopies > 0 ? { foilCopies } : {}), ...(foilEtched > 0 ? { foilEtched } : {}) };
 }

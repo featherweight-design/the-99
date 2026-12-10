@@ -115,7 +115,10 @@ describe("CardModalSheet", () => {
   it("draws the foil tally beside the desktop You own count of a part-foil stack, and none on a non-foil one", () => {
     const held = (finishes: Record<string, number>[]) => ({ ...card, quantity: 3, printings: finishes.map((f) => ({ setCode: "RVR", finishes: f })) }) as unknown as BrowseCard;
     render(<CardModalSheet {...props({ card: held([{ nonfoil: 2 }, { foil: 1 }]) })} />);
-    expect(screen.getByTestId("foil-tally").textContent).toBe("1");
+    // jsdom applies no breakpoint, so the phone line and the desktop field both draw: each carries the same count.
+    const tallies = screen.getAllByTestId("foil-tally");
+    expect(tallies.length).toBeGreaterThanOrEqual(2);
+    expect(tallies.map((t) => t.textContent)).toEqual(tallies.map(() => "1"));
     cleanup();
     render(<CardModalSheet {...props({ card: held([{ nonfoil: 3 }]) })} />);
     expect(screen.queryByTestId("foil-tally")).toBeNull();
