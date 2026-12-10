@@ -30,7 +30,8 @@ import { CardFactMark } from "../cards/card-fact-mark";
 import { comboClauseSpoken } from "../cards/combo-clause";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
-import { FoilGlint } from "../cards/foil-mark";
+import { FoilTally } from "../cards/foil-mark";
+import { foilTallyOf } from "../../lib/collection/foil-tally";
 import { foilSpoken } from "../../lib/copy/foil-mark";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { CollectionMarkKey } from "./collection-mark-key";
@@ -147,7 +148,8 @@ export const GridView = memo(function GridView({
         ];
         // The foil glint takes one glyph's room (12px and its gap) on the same line, so a foil tile collapses one
         // mark sooner: the worst line, glint + two facts + combo, would overrun the 3-up phone tile.
-        const maxMarks = c.imageUri && c.foil ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
+        const tally = foilTallyOf(c);
+        const maxMarks = tally ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
         const tooMany = allMarks.length > maxMarks;
         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;
         const moreCount = tooMany ? allMarks.length - shownMarks.length : 0;
@@ -231,7 +233,7 @@ export const GridView = memo(function GridView({
               <>
                 {/* The foil glint, FIRST on the meta line, before the in-use chip and the facts (foil mark addendum:
                     no dot here, every tile is owned). By the film's own rule, only over art. */}
-                {c.imageUri && c.foil && <FoilGlint finish={c.foil} />}
+                {tally && <FoilTally tally={tally} />}
                 {c.availability && (
                   <>
                     {/* Below `md` ONLY: the word is dropped (collection surfaces, Call 3) —
@@ -375,7 +377,7 @@ export const GridView = memo(function GridView({
             nameSpoken={
               <span className="sr-only">
                 {printedNameOf(c)}
-                {c.imageUri ? foilSpoken(c.foil) : ""}
+                {tally ? foilSpoken(tally.finish, tally.part) : ""}
                 {/* The facts ride the SPOKEN name rather than the meta line, so they are
                     heard straight after the card they describe. The glyphs above are
                     aria-hidden, which is what lets this sit in the reading order the

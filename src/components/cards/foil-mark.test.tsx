@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { foilMarkCopy, foilSpoken } from "../../lib/copy/foil-mark";
 import { OPEN_DELAY_MS } from "./fact-tooltip";
-import { FOIL_MARK_PX, FoilGlint, FoilMark } from "./foil-mark";
+import { FOIL_MARK_PX, FoilGlint, FoilMark, FoilTally } from "./foil-mark";
 
 function pointer(fine: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({
@@ -82,7 +82,30 @@ describe("FoilGlint", () => {
   });
 });
 
+describe("FoilTally", () => {
+  it("is the glint alone when every copy is foil", () => {
+    render(<FoilTally tally={{ finish: "foil" }} />);
+    expect(screen.getByTestId("foil-mark")).toBeInTheDocument();
+    expect(screen.queryByTestId("foil-tally")).toBeNull();
+  });
+  it("adds the count after the glint when only some copies are foil, and says it on hover", async () => {
+    pointer(true);
+    render(<FoilTally tally={{ finish: "foil", part: { n: 1, of: 2 } }} />);
+    expect(screen.getByTestId("foil-tally").textContent).toBe("1");
+    fireEvent.pointerEnter(screen.getByTestId("foil-mark"));
+    expect(await screen.findByText("1 of your 2 copies is foil.", undefined, { timeout: OPEN_DELAY_MS + 500 })).toBeInTheDocument();
+  });
+  it("says etched in the sentence and the verb agrees with the count", () => {
+    expect(foilMarkCopy.part(2, 3, true)).toBe("2 of your 3 copies are etched foil.");
+    expect(foilMarkCopy.part(1, 2, false)).toBe("1 of your 2 copies is foil.");
+  });
+});
+
 describe("foilSpoken", () => {
+  it("names the part held", () => {
+    expect(foilSpoken("foil", { n: 1, of: 2 })).toBe(", 1 of 2 foil");
+    expect(foilSpoken("etched", { n: 2, of: 3 })).toBe(", 2 of 3 etched foil");
+  });
   it("is the clause a name takes, and nothing for a card with no finish", () => {
     expect(foilSpoken("foil")).toBe(foilMarkCopy.spoken.foil);
     expect(foilSpoken("etched")).toBe(foilMarkCopy.spoken.etched);

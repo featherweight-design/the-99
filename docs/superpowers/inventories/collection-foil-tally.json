@@ -1,0 +1,30 @@
+{
+  "feature": "Collection PR B: the foil tally (F1 to F5)",
+  "note": "The Collection at rest with the Foil quick chip on, so every tile and row shows its glint: alone where every copy is foil, with the count where only some are. The count geometry and the spoken part are `pnpm probe:foil-tally`; a sheet is the screen at rest. Foil on scan results, Add cards lines, the decklist, read-only tiles, precon and trade-confirm is not drawn by the handoff and is not part of this sheet.",
+  "rows": [
+    {
+      "id": "collection-foil",
+      "label": "/collection?quick=foil: glint and tally on tiles and rows",
+      "view": "src/components/collection/grid-view.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil",
+          "wait": "button [data-testid='foil-mark']",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "collection",
+      "label": "/collection: no foil chip, the tally beside plain cards",
+      "view": "src/components/collection/rows-view.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    }
+  ]
+}

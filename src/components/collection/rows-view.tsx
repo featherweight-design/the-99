@@ -21,7 +21,8 @@ import { CardFactMark } from "../cards/card-fact-mark";
 import { comboClauseSpoken } from "../cards/combo-clause";
 import { ComboMark } from "../cards/combo-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
-import { FoilGlint } from "../cards/foil-mark";
+import { FoilTally } from "../cards/foil-mark";
+import { foilTallyOf } from "../../lib/collection/foil-tally";
 import { foilSpoken } from "../../lib/copy/foil-mark";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { CollectionMarkKey } from "./collection-mark-key";
@@ -155,6 +156,11 @@ export const RowsView = memo(function RowsView({
   );
 });
 
+function foilSpokenOf(c: BrowseListCard): string {
+  const t = foilTallyOf(c);
+  return t ? foilSpoken(t.finish, t.part) : "";
+}
+
 /**
  * What a collection row says aloud: the cells (`CollectionRowCells`) draw cost pips, bracket marks, the rarity dot
  * and the availability marker SILENTLY, so whichever control hosts them speaks this. `/collection` makes it the row
@@ -164,7 +170,7 @@ export const RowsView = memo(function RowsView({
 export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | null = null): string {
   return availabilityCopy.collection.rowAria(
     // The finish rides the name, so it is heard straight after the card it describes.
-    printedNameOf(c) + (c.imageUri ? foilSpoken(c.foil) : ""),
+    printedNameOf(c) + foilSpokenOf(c),
     c.typeLine,
     c.quantity,
     // The pips are `aria-hidden`, so without this clause a screen-reader user
@@ -195,16 +201,17 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
  * (with a ✕ to let the card go), so the two rows are the same component, not a copy.
  */
 export function CollectionRowCells({ card: c, showPrice = false, showAdded = false }: { card: BrowseListCard; showPrice?: boolean; showAdded?: boolean }) {
+  const tally = foilTallyOf(c);
   return (
     <>
       {/* Quantity — §Row: Quantity Column: mono 13px mobile / 14px desktop, --accent-text, font-weight 500 */}
-      <span className={`flex items-center gap-[4px] whitespace-nowrap font-mono text-[13px] md:text-[14px] font-medium${c.imageUri && c.foil && c.quantity >= 1000 ? " max-md:flex-wrap" : ""}`} style={{ color: "var(--accent-text)" }}>
+      <span className={`flex items-center gap-[4px] whitespace-nowrap font-mono text-[13px] md:text-[14px] font-medium${tally && c.quantity >= (tally.part ? 10 : 1000) ? " max-md:flex-wrap" : ""}`} style={{ color: "var(--accent-text)" }}>
         ×{c.quantity}
         {/* The foil glint in the count column, after `×N` (foil mark addendum): no new column, so every name
             keeps its full width. The phone column is 38px and the cell does not wrap, so `×10` to `×99` with a glint
             run up to ~9px past it, into the 10px gap before the name, and so do three digits; from `×1000` (the cap is far higher) the
             glint wraps under the count on the phone, so the name column is never reached. */}
-        {c.imageUri && c.foil && <FoilGlint finish={c.foil} />}
+        {tally && <FoilTally tally={tally} />}
       </span>
 
       {/* Name column — §Row: Name Column Container: min-width 0 */}

@@ -17,6 +17,7 @@
 import { useId } from "react";
 
 import type { FoilFinish } from "../../lib/collection/browse";
+import type { FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
 import { foilMarkCopy } from "../../lib/copy/foil-mark";
 import { FactTooltip } from "./fact-tooltip";
 
@@ -75,18 +76,37 @@ export function FoilGlint({
   finish,
   silent = true,
   precon,
+  part,
 }: {
   finish: FoilFinish;
   silent?: boolean;
   /** A precon tile or row: how many copies of this card the box holds, which picks `this deck's copy` or `copies`. */
   precon?: { quantity: number };
+  /** Some, not all, of the copies are foil (F5): the tooltip counts them. */
+  part?: { n: number; of: number };
 }) {
   const sentence = precon
     ? precon.quantity > 1 ? foilMarkCopy.tooltip.preconMany : foilMarkCopy.tooltip.preconOne
-    : foilMarkCopy.tooltip[finish];
+    : part ? foilMarkCopy.part(part.n, part.of, finish === "etched") : foilMarkCopy.tooltip[finish];
   return (
     <FactTooltip sentence={sentence}>
       <FoilMark finish={finish} silent={silent} />
     </FactTooltip>
+  );
+}
+
+/**
+ * The Collection's mark (F2): the glint alone when every copy is foil, the glint and the count when only some are
+ * (mono, `--fg-muted`, 2px gap). The count is silent: the surface's spoken name says "1 of 2 foil".
+ */
+export function FoilTally({ tally }: { tally: FoilTallyShape }) {
+  if (!tally.part) return <FoilGlint finish={tally.finish} />;
+  return (
+    <span className="inline-flex flex-none items-center gap-[2px]" data-testid="foil-tally">
+      <FoilGlint finish={tally.finish} part={tally.part} />
+      <span aria-hidden="true" className="font-mono text-[11px] leading-none text-[var(--fg-muted)]">
+        {tally.part.n}
+      </span>
+    </span>
   );
 }

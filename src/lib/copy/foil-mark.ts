@@ -15,13 +15,17 @@ export const foilMarkCopy = {
     preconOne: "This deck’s copy is foil.",
     preconMany: "This deck’s copies are foil.",
   },
+  /** Foil handoff F5: some, not all, of the copies. `n` of `of` copies held, across every printing. */
+  part: (n: number, of: number, etched: boolean) =>
+    `${n} of your ${of} copies ${n === 1 ? "is" : "are"} ${etched ? "etched foil" : "foil"}.`,
   /** Appended to a name in its tile's or row's accessible name. */
   spoken: { foil: ", foil", etched: ", etched foil" },
   /** The glint's own accessible name when it is not silent. */
   name: { foil: "foil", etched: "etched foil" },
 } as const;
 
-/** The clause a name takes, or nothing for a card with no finish to say. */
-export function foilSpoken(finish: FoilFinish | undefined): string {
-  return finish ? foilMarkCopy.spoken[finish] : "";
+/** The clause a name takes, or nothing for a card with no finish to say. `part` is the "n of m" a part-foil holding adds. */
+export function foilSpoken(finish: FoilFinish | undefined, part?: { n: number; of: number }): string {
+  if (!finish) return "";
+  return part ? `, ${part.n} of ${part.of} ${foilMarkCopy.name[finish]}` : foilMarkCopy.spoken[finish];
 }
