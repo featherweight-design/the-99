@@ -27,7 +27,7 @@ export function IdentityPips({
   gap?: number;
   /**
    * Draw a colorless identity as one hollow square (decks stats R1, P2) rather than nothing. Lists that line a
-   * deck's pips up against other decks' (Stats, Games, the matchups' Colors split) take it, so an empty identity
+   * deck's pips up against other decks' (Stats, Games, the deck select, the matchups' Colors split) take it, so an empty identity
    * still reads as a fact; the commander rows and spines keep drawing nothing.
    */
   colorless?: boolean;
