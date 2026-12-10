@@ -12,6 +12,9 @@ function scrollTo(y: number) {
   });
 }
 
+// One ref for every render: a fresh `{ current: null }` per render re-runs the hook's effect and resets its reference points.
+const BAR = { current: null };
+
 describe("useHiddenOnScrollDown", () => {
   beforeEach(() => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
@@ -23,7 +26,7 @@ describe("useHiddenOnScrollDown", () => {
   });
 
   it("hides after AWAY_AFTER_PX down and returns after BACK_AFTER_PX up, not before", () => {
-    const { result } = renderHook(() => useHiddenOnScrollDown({ current: null }));
+    const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     scrollTo(400 + AWAY_AFTER_PX - 1);
     expect(result.current[0]).toBe(false);
     scrollTo(400 + AWAY_AFTER_PX);
@@ -36,13 +39,13 @@ describe("useHiddenOnScrollDown", () => {
   });
 
   it("a slow drag adds up: the reference follows the extreme, not the last frame", () => {
-    const { result } = renderHook(() => useHiddenOnScrollDown({ current: null }));
+    const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     for (let y = 401; y <= 400 + AWAY_AFTER_PX; y++) scrollTo(y);
     expect(result.current[0]).toBe(true);
   });
 
   it("is always shown near the top of the page", () => {
-    const { result } = renderHook(() => useHiddenOnScrollDown({ current: null }));
+    const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     scrollTo(400 + AWAY_AFTER_PX);
     expect(result.current[0]).toBe(true);
     scrollTo(50);
