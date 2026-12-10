@@ -193,7 +193,7 @@ export function Dashboard(props: DashboardProps) {
             href="/collection/replace"
             className="flex h-[44px] flex-auto items-center justify-center gap-[8px] rounded-[10px] text-[14px] font-normal text-[color:var(--fg)] sm:h-[32px] sm:flex-none sm:justify-start sm:rounded-[8px] sm:px-[12px] sm:text-[12.5px] sm:text-[color:var(--fg-body)]"
           >
-            <ReplaceIcon />
+            <ReplaceIcon className="block" />
             {refreshCopy.home.updateCollection}
           </GhostButton>
           {/* Ruling 14: the page's one filled button, and bone rather than

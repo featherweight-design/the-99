@@ -792,8 +792,8 @@ function AddMode({
               <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)] md:hidden">{copy.emptyBodyPhone}</p>
               <p className="m-0 hidden text-[13px] leading-[1.6] text-[color:var(--fg-muted)] md:block">{copy.emptyNote}</p>
               {/* Phone only, and only at zero cards: "Have a file? Upload it instead" (Hugh, 2026-10-09). With cards in,
-                  Update collection lives in the Cards toolbar's ⋯ alone (collection update home R1, M1), so this sheet
-                  is only about adding cards. Cards draws no ⋯ at zero cards, so the upload's lead stays here then. */}
+                  Update collection lives in the Cards toolbar's File menu alone (collection update home R1, M1), so this sheet
+                  is only about adding cards. Cards draws no File menu at zero cards, so the upload's lead stays here then. */}
               {(totalCardsNow ?? 0) === 0 ? (
                 <Link
                   href="/collection/replace"
