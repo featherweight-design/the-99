@@ -19,6 +19,7 @@ import type { Store } from "../stores/rows";
 import { cardPriceCode, priceSortCents } from "./copy-price";
 import { foldAdded, type AddedFigures } from "./added-at";
 import { matchesQuick, quickMask, type QuickKey } from "./quick-filters";
+import { foilCountsOf } from "./foil-tally";
 import type { ModalComboPartner } from "../combos/near-miss";
 import type { CardCombos } from "../combos/near-combos";
 import type { CardFact } from "../copy/card-mark";
@@ -417,11 +418,7 @@ export function toListCards(cards: BrowseCard[]): BrowseListCard[] {
       ...rest
     } = card;
     const counts = new Map<string, number>();
-    let foilCopies = 0;
-    let foilEtched = 0;
     for (const p of printings) {
-      foilCopies += (p.finishes.foil ?? 0) + (p.finishes.etched ?? 0);
-      foilEtched += p.finishes.etched ?? 0;
       // Uppercased here rather than trusted: `buildSetOptions` looks these codes
       // up against uppercased catalog codes, and the aggregation that builds
       // `BrowseCard` is not the only thing that can construct one.
@@ -430,8 +427,7 @@ export function toListCards(cards: BrowseCard[]): BrowseListCard[] {
     }
     const list: BrowseListCard = { ...rest, setCounts: [...counts] };
     // Set only when present, like `q`: an absent key costs nothing on the wire.
-    if (foilCopies > 0) list.foilCopies = foilCopies;
-    if (foilEtched > 0) list.foilEtched = foilEtched;
+    Object.assign(list, foilCountsOf(printings));
     // `cardArt` writes `foil` as an explicit undefined so a pick clears it, and React's server payload
     // keeps an undefined key (`"$undefined"`) where JSON drops it: at a few thousand plain cards that
     // is tens of kilobytes, so the list drops the key where there is no film.

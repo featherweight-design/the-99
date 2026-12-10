@@ -21,6 +21,8 @@ import { SHEET, type SheetSnap } from "./card-sheet-gesture";
 import type { SheetFooterLayout } from "./card-detail-context";
 import { Chevron } from "../ui/chevron";
 import { OracleText } from "./oracle-text";
+import { FoilTally } from "./foil-mark";
+import { foilCountsOf, foilTallyOfCounts, type FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
 import { ProxyDetail, BracketFactsDetail, OwnedLine, AvailabilityDetail } from "./card-detail-blocks";
 
 const pickerCopy = printingPickerCopy.printing;
@@ -130,6 +132,8 @@ export function CardModalSheet({
   onEditCopies, receiptLink, commanderBox, onPrev, onNext, sheetRef, gripRef, doorRef, sheetBodyRef, mobileTriggerRef, desktopTriggerRef,
   prevButtonRef, nextButtonRef, registerCloseRef, registerBackRef, onClose,
 }: CardModalSheetProps) {
+  // The Collection tile's own foil rule, read off the card's printings: the desktop "You own" field draws it beside the count.
+  const ownedTally = foilTallyOfCounts({ quantity: card.quantity, ...foilCountsOf(card.printings) });
   return (
   <div
     ref={sheetRef}
@@ -505,7 +509,7 @@ export function CardModalSheet({
             <>
               <MetaField label={cardModalCopy.meta.rarity} value={RARITY_LABEL[card.rarity]} rarity />
               <MetaField label={cardModalCopy.meta.identity} value={identityName(card.colorIdentity)} identity={card.colorIdentity} />
-              <MetaField label={cardModalCopy.meta.youOwn} value={`×${card.quantity} ${card.quantity === 1 ? "copy" : "copies"}`} quantity />
+              <MetaField label={cardModalCopy.meta.youOwn} value={`×${card.quantity} ${card.quantity === 1 ? "copy" : "copies"}`} quantity tally={ownedTally} />
             </>
           )}
         </div>
@@ -646,8 +650,8 @@ function MetaCell({
 }
 
 function MetaField({
-  label, value, identity, quantity, rarity, hint,
-}: { label: string; value: string; identity?: string[]; quantity?: boolean; rarity?: boolean; hint?: string }) {
+  label, value, identity, quantity, rarity, hint, tally,
+}: { label: string; value: string; identity?: string[]; quantity?: boolean; rarity?: boolean; hint?: string; tally?: FoilTallyShape }) {
   return (
     <div>
       {/* §Meta Label desktop: mono 10px, letter-spacing 0.14em, uppercase, --fg-faint */}
@@ -676,6 +680,7 @@ function MetaField({
         >
           {value}
         </span>
+        {tally && <FoilTally tally={tally} />}
       </div>
       {hint ? <div className="mt-[4px] font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>{hint}</div> : null}
     </div>

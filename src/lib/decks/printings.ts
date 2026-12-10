@@ -30,6 +30,7 @@ import {
 import { selectCollectionRows } from "../collection/browse-read";
 import { recordSoftFailure } from "../cache/soft-failure";
 import type { PricePick } from "./price-query";
+import { foilCountsOf } from "../collection/foil-tally";
 
 /** A deck's pick as stored: `set_code` lowercase, `collector_number` text. */
 export type DeckPick = { setCode: string; collectorNumber: string };
@@ -168,12 +169,6 @@ export async function readDeckPrintings(
     const p = held ?? resolvedPrinting(card);
     if (!p) continue;
     if (held && pick) heldPicks.set(card.oracleId, pick);
-    let foilCopies = 0;
-    let foilEtched = 0;
-    for (const printing of card.printings) {
-      foilCopies += (printing.finishes.foil ?? 0) + (printing.finishes.etched ?? 0);
-      foilEtched += printing.finishes.etched ?? 0;
-    }
     printings.set(card.oracleId, {
       quantity: card.quantity,
       // The Collection's own resolution already carries its printed name; a deck pick may be a
@@ -187,8 +182,7 @@ export async function readDeckPrintings(
       // Only over this printing's own art: an artless one draws a representative or the catalog's
       // picture, and a film there would lie over another printing's art.
       foil: p.hasOwnArt ? soleFoilFinish(p.finishes) : undefined,
-      ...(foilCopies > 0 ? { foilCopies } : {}),
-      ...(foilEtched > 0 ? { foilEtched } : {}),
+      ...foilCountsOf(card.printings),
     });
   }
 
