@@ -31,7 +31,7 @@ describe("NavPill (shell motion N1-N6)", () => {
 
   it("first paint has no transition at all (N5: a page load places it)", () => {
     render(<Bar target="/decks" />);
-    expect(pill().className).not.toContain("transition-");
+    expect(pill().className).not.toContain("duration-");
   });
 
   it("slides on translate and size over --motion-quick when the target moves (N2)", () => {

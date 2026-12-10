@@ -58,16 +58,25 @@ export function NavPill({
       placed.current = true;
     };
     measure();
-    let size = `${el.clientWidth}x${el.clientHeight}`;
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
-      const now = `${el.clientWidth}x${el.clientHeight}`;
-      if (now === size) return;
-      size = now;
-      // A resize re-places without sliding.
-      first.current = true;
-      measure();
-    });
+    // The bar or a slot changing size (a touch media query, a rotation) re-places the pill without sliding.
+    const geometry = () =>
+      `${el.clientWidth}x${el.clientHeight}|` +
+      [...el.querySelectorAll<HTMLElement>("[data-nav-slot]")]
+        .map((n) => `${n.offsetLeft},${n.offsetTop},${n.offsetWidth},${n.offsetHeight}`)
+        .join(";");
+    let size = geometry();
+    const ro =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const now = geometry();
+            if (now === size) return;
+            size = now;
+            first.current = true;
+            measure();
+          });
     ro?.observe(el);
+    el.querySelectorAll("[data-nav-slot]").forEach((n) => ro?.observe(n));
     return () => ro?.disconnect();
   }, [host, target]);
 

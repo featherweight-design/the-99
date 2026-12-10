@@ -86,10 +86,15 @@ async function run(browser, state, width) {
   // Press Decks with a real click, recording every frame from the press.
   const target = await page.evaluate((sel) => {
     const nav = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
-    const a = nav.querySelector("[data-nav-slot='/decks']");
+    const a = nav?.querySelector("[data-nav-slot='/decks']");
+    if (!a) return null;
     const r = a.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, bar.replace(":visible", ""));
+  if (!target) {
+    report(false, "the bar has a Decks slot to press", "no [data-nav-slot='/decks'] (a locked first-run account?)");
+    return;
+  }
   await page.evaluate((sel) => {
     const nav = [...document.querySelectorAll(sel)].find((n) => n.getClientRects().length > 0);
     const seen = (window.__pill = { frames: [], t0: 0, on: true });
