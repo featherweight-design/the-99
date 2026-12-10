@@ -1,0 +1,4 @@
+[{"id":"grid-390","w":390,"h":1300,"fix":{"tokens":"few","view":"grid","h":1300,"path":"/collection"}},
+{"id":"grid-1300","w":1300,"h":1100,"fix":{"tokens":"few","view":"grid","h":1100,"path":"/collection"}},
+{"id":"rows-390","w":390,"h":1100,"fix":{"tokens":"few","view":"rows","h":1100,"path":"/collection"}},
+{"id":"rows-1300","w":1300,"h":1100,"fix":{"tokens":"few","view":"rows","h":1100,"path":"/collection"}}]

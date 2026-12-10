@@ -68,7 +68,17 @@ ManaBox keeps tokens in the same collection list as cards (tokens are scannable 
 Archidekt collections also hold tokens as ordinary collection entries alongside cards. None of them gives tokens a
 separate place; the collection list plus a filter is the shared pattern, which R2 follows with the existing Quick strip.
 
+## Addendum R3: the TOKEN chip moves above the name (approved 2026-12-09)
+
+As built from R2, the tag sat on the tile's sub-line in rarity's place: a boxed caps tag in a 9px `leading-none` `truncate` line, heavier than the chips around it, and its bottom border clipped (the 14px compact tag overflows the line's box). Hugh (2026-12-09): put it where _none free_ sits. Approved 8:48 PM MT. Board `Chip.dc.html`, rendered from main f49bff67 with `scratch-gen/proposal_r3.diff`.
+
+- **C1 Tile.** A token's tile draws a TOKEN chip as the first occupant of the caption's meta line (after the foil glint): `CARD_TILE_SLOT_BOX`, 1px `--border-strong` outline (`slotOutline`), `--fg-muted` ink, token glyph at 9px, then the word in the slot's lowercase mono (_token_), the same box, height and type as _none free_. Decks never claim tokens, so it never meets an availability chip. Phone keeps the word (it fits the 3-up caption).
+- **C2 Sub-line.** The token's sub-line is the set code alone. The `compact` TokenTag variant is retired.
+- **C3 Row.** Unchanged: the tag stays after the name, in the cluster where the availability marker sits.
+- **B1 Build bug.** The clipped border is the compact tag inside the sub-line's overflow box; C1 removes it.
+
 ## Files
 
 - `art/tk2-*.webp` (R2 Cards and Edit boards), `art/tk-scan-*`, `art/tk-sheet-*`, `art/tk-deck-*` (R1, unchanged)
+- `art/tk3-*.webp` and `Chip.dc.html` (R3 addendum); `scratch-gen/gen_r3.py`, `proposal_r3.diff`, `entry_r3.tsx`, `specs_r3.json`, `sizes_r3.json`
 - `scratch-gen/` harness: `entry.tsx`, `specs.json`, `gen.py`, `proposal.diff` (R2), `HOW.md`
