@@ -4313,3 +4313,15 @@ Fails with the fix reverted (two foot checks at 390): a hidden dock kept its lay
 ## probe:credits-modal
 
 `PROBE_BASE=<dev url> pnpm probe:credits-modal` (`E2E_AUDIT_USER_EMAIL`, `CLERK_SECRET_KEY`; local-dev or a scratch branch, never staging or production) proves the two behaviors of the "Where credits work" modal. At 390 and 1300: (1) with a welcome lot, pressing the Overview Try it link ("A deck's Analysis tab") lands the deck's Analysis pane in the top half of the viewport, not at the top of deck details; (2) with the free daily run spent, opening a card, then Find a deck for it, then `What uses credits?` shows the modal and both it and the picker still stand a second later. It writes only marker rows (a `probe-credits-modal` welcome grant and one `model_calls` row), removed in a `finally`. `OUT=<dir>` keeps screenshots. It presses nothing model-backed. With `ModalChrome`'s `unstacked` flag and the `landOnTabPanel` call reverted, all six checks fail.
+
+## probe:nav-pill
+
+The nav's one highlight travels to the slot you press (shell motion N1-N6). `PROBE_BASE=http://localhost:<port> pnpm probe:nav-pill`
+(local dev only, development Clerk, read-only): at 390x844 (tab bar) and 1300x900 (rail) it opens `/`, checks there is exactly one
+`[data-nav-pill]`, that it sits on the current page's slot (centre and size within 1px) and that no slot draws a background of its own,
+then presses the Decks slot with a real mouse down and up while a rAF loop records the pill's centre every frame from the press.
+Checks: the pill reaches the pressed slot within 400ms, starts moving within 100ms of the press (it follows the press, not the page
+landing), and shows at least 3 frames strictly between start and end (a jump shows none). Mutation that fails it: the `slide` branch of
+`NavPill` without its transition classes (the pill jumps; "it travels" fails); the per-slot wash put back on a slot fails "no slot draws a
+wash". Not probed in a browser: the cancelled-navigation slide back and the mid-slide retarget (both are the CSS transition's own
+retarget from the drawn value), the none-to-slot fade and reduced motion (unit-tested on the classes in `nav-pill.test.tsx`).

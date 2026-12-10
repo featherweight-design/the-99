@@ -1,0 +1,66 @@
+{
+  "feature": "Shell motion PR A2: the nav pill (N1 to N6)",
+  "note": "The pill at rest on each of the five slots, phone tab bar and desktop rail. The travel itself (press frame, 200ms, no jump, one pill, no per-slot wash) is `pnpm probe:nav-pill`; a sheet is the screen at rest. The locked (first-run) bar keeps its per-slot wash and is not photographed: the dev account is past first run. Cancel, retarget and none-to-slot fade are the CSS transition's own behaviour and are covered by the unit test on the classes.",
+  "rows": [
+    {
+      "id": "home",
+      "label": "/ Home: the nav pill on its slot",
+      "view": "src/components/shell/nav.tsx",
+      "steps": [
+        {
+          "goto": "/",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "collection",
+      "label": "/collection: the nav pill on its slot",
+      "view": "src/components/shell/nav.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "commanders",
+      "label": "/commanders: the nav pill on its slot",
+      "view": "src/components/shell/nav.tsx",
+      "steps": [
+        {
+          "goto": "/commanders",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "decks",
+      "label": "/decks: the nav pill on its slot",
+      "view": "src/components/shell/nav.tsx",
+      "steps": [
+        {
+          "goto": "/decks",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    },
+    {
+      "id": "friends",
+      "label": "/friends: the nav pill on its slot",
+      "view": "src/components/shell/nav.tsx",
+      "steps": [
+        {
+          "goto": "/friends",
+          "wait": ":is(h1, h2, a, button) >> nth=0",
+          "settle": 900
+        }
+      ]
+    }
+  ]
+}

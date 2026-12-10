@@ -121,7 +121,8 @@ describe("NavRail", () => {
     pathname = "/decks";
     render(<NavRail locked={false} theme="amonkhet" />);
     const cls = screen.getByRole("link", { name: "Decks" }).className;
-    expect(cls).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    // The wash is the rail's one NavPill now (shell motion N1), not the slot's own background.
+    expect(cls).not.toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     expect(cls).toContain("text-[color:var(--accent-text)]");
     expect(cls).toContain("[&_[data-rail-label]]:text-[color:var(--fg)]");
     expect(screen.getByRole("link", { name: "Collection" }).className).not.toContain("--accent");
@@ -213,7 +214,8 @@ describe("TabBar", () => {
     pathname = "/decks";
     render(<TabBar locked={false} />);
     const decks = screen.getByRole("link", { name: "Decks" });
-    expect(decks.className).toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
+    // Unlocked, the wash is the bar's one NavPill (shell motion N1), not the slot's own background.
+    expect(decks.className).not.toContain("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
     expect(decks.className).toContain("text-[color:var(--accent-text)]");
     expect(within(decks).getByText("Decks").className).toContain("text-[color:var(--fg)]");
     const other = screen.getByRole("link", { name: "Collection" });
