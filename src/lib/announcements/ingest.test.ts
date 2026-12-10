@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogLookup, DECKLIST_FLOOR, decklistRecord, feedKindOf, isGone, overdue, parsedDeckOf, planFetches, REMATCH_UTC_HOUR,
-  rematchDecklists, runAnnouncementsIngest, USER_AGENT, type AnnouncementRecord, type CatalogCard, type DecklistRecord, type IngestAlert, type IngestStore, type KnownPost,
+  rematchDecklists, runAnnouncementsIngest, titleHoldsMarkup, USER_AGENT, type AnnouncementRecord, type CatalogCard, type DecklistRecord, type IngestAlert, type IngestStore, type KnownPost,
 } from "./ingest";
 import { SITEMAP_URL } from "./sitemap";
 import { fixture, postUrl } from "./__fixtures__/load";
@@ -265,7 +265,7 @@ it("alerts on a section the parser skips only in a Commander decklists post", as
 });
 
 describe("planFetches", () => {
-  const known = (url: string, lastmod: string | null) => ({ url, lastmod }) as KnownPost;
+  const known = (url: string, lastmod: string | null, title = "A title") => ({ url, lastmod, title }) as KnownPost;
   it("is new posts and edited ones, newest first", () => {
     const entries = [
       { url: "a", lastmod: "2026-01-01" },
@@ -274,6 +274,48 @@ describe("planFetches", () => {
       { url: "d", lastmod: null },
     ];
     expect(planFetches(entries, [known("a", "2026-01-01"), known("c", "2025-12-01"), known("d", null)]).map((e) => e.url)).toEqual(["b", "c"]);
+  });
+});
+
+describe("a stored title that still holds markup", () => {
+  it("is told apart from one that only has a plain ampersand", () => {
+    expect(titleHoldsMarkup("<i>STAR WARS</i> Commander decklists")).toBe(true);
+    expect(titleHoldsMarkup("Rock &amp; Roll")).toBe(true);
+    expect(titleHoldsMarkup("Q&A: Magic's year")).toBe(false);
+    expect(titleHoldsMarkup("Star Wars Commander decklists")).toBe(false);
+    expect(titleHoldsMarkup("  Star  Wars\u00a0decklists ")).toBe(false); // whitespace alone is not markup
+    expect(titleHoldsMarkup("Fish &foo; Chips")).toBe(false); // an entity the decoder leaves as it is would never converge
+  });
+
+  it("makes its post due though its lastmod is unchanged, and no other post", () => {
+    const entries = [
+      { url: "a", lastmod: "2026-01-01" },
+      { url: "b", lastmod: "2026-01-02" },
+    ];
+    const stored = [
+      { url: "a", lastmod: "2026-01-01", title: "<i>STAR WARS</i> decklists" },
+      { url: "b", lastmod: "2026-01-02", title: "Q&A" },
+    ] as KnownPost[];
+    expect(planFetches(entries, stored).map((e) => e.url)).toEqual(["a"]);
+  });
+
+  it("is rewritten as text by the next run, and the run after fetches nothing", async () => {
+    const mem = memoryStore();
+    const site = web(pages());
+    await run({ store: mem.store, site });
+    const id = "6AMDy9tWTDw5CheGr12ZpF";
+    const row = mem.rows.get(id)!;
+    const clean = row.post.title;
+    mem.rows.set(id, { ...row, post: { ...row.post, title: `<i>${clean}</i>` } });
+
+    const second = web(pages());
+    const { report } = await run({ store: mem.store, site: second });
+    expect(report.due).toBe(1);
+    expect(second.calls.map((c) => c.url)).toEqual([SITEMAP_URL, postUrl("star-trek-commander-decklists")]);
+    expect(mem.rows.get(id)!.post.title).toBe(clean);
+
+    const third = web(pages());
+    expect((await run({ store: mem.store, site: third })).report.due).toBe(0);
   });
 });
 

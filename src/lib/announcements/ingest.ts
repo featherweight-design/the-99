@@ -18,6 +18,7 @@
  */
 import type { AnnouncementFeedKind } from "../feed/kinds";
 import { classifyAnnouncement, type AnnouncementKind } from "./classify";
+import { htmlToText } from "./html";
 import { parseDecklists, promisedDeckCount, type ParsedDeck } from "./decklists";
 import { buildNameIndex, matchCardName } from "./match-names";
 import { secondLineRole, type CommanderFacts } from "./pairing";
@@ -162,11 +163,29 @@ export type IngestReport = {
  */
 export const REMATCH_UTC_HOUR = 11;
 
-/** The sitemap entries due a fetch: new to the store, or edited since. Newest `lastmod` first, so new posts lead. */
+/**
+ * A stored title that still holds a tag or an entity, from a row saved before titles were read as text (#3834). A plain
+ * `&` (`Q&A`) and stray whitespace are not markup, so a clean title is never due on this count. A title whose source
+ * escapes markup twice (`&amp;lt;`) would read the same after a fetch and stay due; no post is known to do that, and a
+ * due post costs one request, sorted after every newer post.
+ */
+export function titleHoldsMarkup(title: string): boolean {
+  const looksMarked = /<[^>]*>/.test(title) || /&(?:#x[0-9a-f]+|#\d+|[a-z]+);/i.test(title);
+  return looksMarked && htmlToText(title) !== title; // an entity the decoder does not know (`&foo;`) would stay as it is
+}
+
+/**
+ * The sitemap entries due a fetch: new to the store, edited since, or stored with a title that still holds markup (the
+ * fetch re-parses it and the save rewrites it, with no change to the post's `lastmod`). Newest `lastmod` first, so new
+ * posts lead.
+ */
 export function planFetches(entries: readonly SitemapEntry[], known: readonly KnownPost[]): SitemapEntry[] {
-  const stored = new Map(known.map((k) => [k.url, k.lastmod]));
+  const stored = new Map(known.map((k) => [k.url, k]));
   return entries
-    .filter((e) => !stored.has(e.url) || stored.get(e.url) !== e.lastmod)
+    .filter((e) => {
+      const k = stored.get(e.url);
+      return !k || k.lastmod !== e.lastmod || titleHoldsMarkup(k.title);
+    })
     .sort((a, b) => (b.lastmod ?? "").localeCompare(a.lastmod ?? ""));
 }
 
