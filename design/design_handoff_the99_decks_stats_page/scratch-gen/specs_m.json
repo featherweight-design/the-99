@@ -1,0 +1,4 @@
+[
+ {"id":"m-390","w":390,"h":900,"fix":{},"click":["[role=radio]:nth-child(2)"]},
+ {"id":"m-1300","w":1300,"h":720,"fix":{},"click":["[role=radio]:nth-child(2)"]}
+]

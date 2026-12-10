@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All-decks Stats page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:6900px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">All-decks Stats page, R3</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Decks › Stats, redrawn from current main (5541f80) with a sample of 18 decks, 9 of them played. The page now reads like a deck's own Stats tab: every card open, a deck-by-deck table first, the last-played card turned into rows you can scan for stale decks, only brackets a deck can have, and the app's square identity pips in place of the clustered mark. Phone and desktop share every call.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R3: style pass (headings, accent)</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every card is the deck tabs' one box</b> (<code>DeckBox</code> + <code>DeckBoxBand</code>, the deck details heading sweep): the accent diamond, the display face at 15/17, the count in mono <code>--accent-text</code> right after the title, on the rail band with a hairline under it. It replaces the Stats card's own serif head (Tailwind's default serif, with no theme token), so <code>Shell</code> changes once and <b>the deck's own Stats tab takes the same head</b> (Desktop board, last row).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Links and footnotes move to the foot band</b> (<code>DeckBoxFoot</code>): See every game › on Last played; Press a column to sort · prices on Deck by deck.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Last played's age groups use Your deck's group head</b> (◆, display 15/16, mono count), in sentence case: Over 3 months ago, 1 to 3 months ago, Last 30 days, Last 7 days. Mono labels inside cards (column heads, THE BUILD, IN A DECK) take the refresh's 0.06em tracking.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Accent for place and choice</b> (theme accents A1): the sorted column's head is <code>--accent-text</code> with its ↓, and the deck picked in This deck among yours keeps its accent name. Buttons stay bone; the Decks · Stats and All decks switches already wear the chosen look from main.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">H5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>No dashed edges for a state</b> (dashed retired with K5): the Never played well is a plain hairline box on the rail ground, and a not-analyzed bracket chip is a plain hairline chip with no ground.</p>
+</div>
+</section><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">R2: your six notes</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone sort:</b> the condensed switch becomes the app's Sort menu pill, and Value (deck cost) is a sort, first in the menu and the default everywhere. T2 T3</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Desktop:</b> Value sits right after Bracket. T1</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone tab bar mid-page:</b> that was my screenshot (a full-page capture froze the fixed bar where the viewport ended), not the design. Re-shot; the bar sits at the foot.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Last played near the top:</b> kept, and moved up. It is not redundant with Decks › Games: Games lists games, so a deck you never played or have not played in months never shows there. This card lists decks, stalest first. S2</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Declared X:</b> now the small declared bracket mark at the end of the chip. B4</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Bracket 1 too small:</b> the table draws the full 26px mark, not the 22px chip form. T1</p>
+</div>
+</section><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Layout</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every card open, in the deck Stats tab's card.</b> The same frame the deck's own Stats tab draws (title, its count on the right, one rule under the head). The folds, their one-line summaries and Expand all retire.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Last played stays near the top</b> (R2). From 768: top row When each deck last played beside Brackets over Colors; then Deck by deck full width; then Cards your decks share over This deck among yours, beside Your collection. A phone reads one column: Last played, Deck by deck, Brackets, Colors, Shared, This deck among yours, Collection.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">S3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The view row is unchanged:</b> Decks · Stats, All decks / Finished only, and the scope line. Finished only narrows every card, as today.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Deck by deck</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One row per deck, its own figures:</b> name and identity, bracket mark (26px full mark, so bracket 1 reads as clearly as the rest), then Value in whole dollars right beside it (R2), then Avg. MV, Lands, and Ramp, Draw and Removal as the deck Jobs card's squares (one per copy, in the job's colour, count first).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Every column head sorts</b>, most first then by name (the shipped Jobs card's rule, <i>Press a column to sort.</i>); <b>Value by default</b> (R2: deck cost). The deck chosen in This deck among yours is named in accent, as Jobs and Worth mark it today.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Phone: one figure per row, picked from the app's Sort menu</b> (R2, replaces the cramped switch): the <i>Sort · Value ▾</i> pill the Suggested changes toolbar draws, opening Value, Ramp, Draw, Removal, Lands, Avg. MV, Bracket. Each row keeps its bracket mark; jobs draw squares, Lands, Avg. MV and Value a bar in Worth's look.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It takes over Jobs, deck by deck and What each deck is worth</b>, whose rows were these same decks. The price line moves to its foot. A deck with no build figures, or no bracket, shows a dash.</p>
+</div>
+</section></div><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">When each deck last played</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Stalest first</b>, since the card is for decks you have not played, or not lately. Never played stays on top in its dashed box. Then every played deck sits under the age of its last game: Over 3 months ago, 1 to 3 months ago, Last 30 days, Last 7 days; stalest first in each. A group with no deck is not drawn.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Each deck's games are its own row</b> of the Results card's beads, oldest to newest, so W and L never stack on another deck's timeline. Up to 12 beads (8 on a phone); older games count in a <i>+N</i> ahead of them.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">L3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Right column:</b> <i>2 days ago</i> over <i>won 3 of 7</i>. The totals line and See every game › stay. <i>Right edge is today.</i> retires with the timeline.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Brackets and Colors</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Two cards, Brackets and Colors</b>, so they pair up in the two stacks.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Only ranges a deck can hold:</b> 1–2, 2, 3, 4, 4–5. The analysis never stores 1, 2–3, 3–4 or 5 alone (<code>isReachablePermits</code>), so those rows are gone. A row draws only when a deck sits on it, and not analyzed only when a deck is.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Colors is unchanged inside</b>: the mana symbols, one bar segment per deck, the count line.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">B4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Declared bracket as a mark, not words</b> (R2): a deck chip whose analysis differs from its declared bracket ends in the small declared mark (named <i>declared 3</i> to a screen reader), so the chip stays on one line. The <i>colorless</i> word on chips goes too; the hollow pip says it.</p>
+</div>
+</section></div><div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap"><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Identity pips</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The clustered mark retires everywhere it is drawn:</b> every deck name in Stats, the deck select, the Games view's Most played, and Deck › Games › Matchups › Colors. In its place the app's identity pips (<code>IdentityPips</code>): the squared WUBRG pips the commander rows, deck spines and seat picker already draw, after the name as on commander rows.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Colorless is one hollow square</b> in <code>--fg-faint</code>, opt-in, so lists that line decks up still say it; commander rows and spines keep drawing nothing, as shipped.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">P3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Matchups, Colors:</b> the pips sit in the thumb's tile (the <code>--elevated</code> ground the friend initials use), 7px so five fit, the same slot as art and initials on the other two splits.</p>
+</div>
+</section>
+<section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The rest</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Cards your decks share, Your collection, put to work and This deck among yours</b> are unchanged inside; only their frame changes. A tile's <i>See it among your decks</i> now scrolls to This deck among yours and focuses its select (there is no fold to open).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">O2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Loading skeleton:</b> it has its own thread. If this layout lands, the skeleton follows it: Deck by deck full width, then the two stacks.</p>
+</div>
+</section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions (drawn with the recommendation)</h2></div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Last played reads stalest first. Newest first is the other reading. <b>Rec: stalest first</b>, since that is what the card is for.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">With every card open the phone page is long (about 5,900px for 18 decks; the deck Stats tab is long the same way). <b>Rec: keep all open</b> to match the deck tab, rather than keep folds on phones only.</p>
+</div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed, desktop 1300</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The whole page. Full size on the Desktop board.</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:880px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S1 S2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed R3</p></div>
+<img src="art/r3-prop-p-1300.webp" alt="Proposed R3" style="width:880px;height:2031px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Last played and Brackets/Colors on top, Deck by deck full width.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:300px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">S2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed R3, phone</p></div>
+<img src="art/r3-prop-p-390.webp" alt="Proposed R3, phone" style="width:300px;height:4542px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">One column, Last played first.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":6900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
