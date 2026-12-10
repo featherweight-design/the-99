@@ -17,7 +17,7 @@ import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
 import { gameMatchupsCopy } from "../../lib/copy/game-matchups";
 import { matchupRows, singleGameCaption, type MatchupRow, type MatchupSplit, type Thumb } from "../../lib/decks/matchup-rows";
 import type { GameMark, Matchups } from "../../lib/decks/matchups";
-import { IdentityMark } from "./lineup/identity-mark";
+import { IdentityPips } from "../commanders/commander-art";
 import { ArtLayer } from "../ui/art-layer";
 import { PersonName } from "../../lib/person-name";
 import { OpponentInitials } from "./opponent-initials";
@@ -35,12 +35,12 @@ function ThumbView({ thumb }: { thumb: Thumb }) {
       aria-hidden
       className={
         "relative flex h-[34px] w-[48px] shrink-0 items-center justify-center gap-[2px] overflow-hidden rounded-[6px] md:h-[38px] md:w-[56px] md:rounded-[7px] " +
-        (thumb.kind === "pips" ? "bg-transparent" : "bg-[color:var(--elevated)]") +
+        "bg-[color:var(--elevated)]" +
         " font-mono text-[11px] font-medium text-[color:var(--fg-muted)]"
       }
     >
       {thumb.kind === "art" && <ArtLayer src={thumb.imageUri} style={{ backgroundPosition: "50% 20%" }} />}
-      {thumb.kind === "pips" && <IdentityMark identity={thumb.colorIdentity} />}
+      {thumb.kind === "pips" && <IdentityPips colorIdentity={thumb.colorIdentity} size={7} gap={2} colorless />}
       {thumb.kind === "initials" && <OpponentInitials n={thumb.name} />}
     </span>
   );

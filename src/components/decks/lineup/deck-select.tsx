@@ -7,7 +7,7 @@
 import { twMerge } from "tailwind-merge";
 import type { LineupDeck } from "../../../lib/lineup/types";
 import { Chevron } from "../../ui/chevron";
-import { IdentityMark } from "./identity-mark";
+import { IdentityPips } from "../../commanders/commander-art";
 
 export function DeckSelect({ decks, value, onChange, label, allLabel, className }: {
   decks: readonly Pick<LineupDeck, "id" | "name" | "identity">[];
@@ -23,7 +23,7 @@ export function DeckSelect({ decks, value, onChange, label, allLabel, className 
   const chosen = decks.find((d) => d.id === value);
   return (
     <label className={twMerge("relative flex min-h-[44px] w-full max-w-full items-center gap-[8px] rounded-[9px] border border-[color:var(--border-strong)] bg-[var(--surface)] px-[12px] text-[13.5px] text-[color:var(--fg)] md:min-h-[36px] md:w-auto md:self-start", className)}>
-      {chosen ? <IdentityMark identity={chosen.identity} /> : null}
+      {chosen ? <IdentityPips colorIdentity={chosen.identity} colorless /> : null}
       <select
         aria-label={label}
         value={value}

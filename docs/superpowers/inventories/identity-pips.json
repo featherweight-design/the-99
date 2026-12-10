@@ -1,0 +1,27 @@
+{
+  "feature": "Identity pips after the name: Matchups Colors (decks stats P1-P3)",
+  "note": "Needs a local dev server and GAMES_DECK, a deck of the signed-in account whose games recorded opponents.",
+  "rows": [
+    {
+      "id": "matchups-colors-pips",
+      "label": "Games tab: Matchups by colors, pips on the elevated tile",
+      "view": "src/components/decks/game-matchups.tsx",
+      "steps": [
+        {
+          "goto": "/decks/${GAMES_DECK}?tab=games",
+          "wait": "#game-matchups-heading",
+          "settle": 1500
+        },
+        {
+          "clickRole": "radio",
+          "name": "^Colors$",
+          "settle": 500
+        },
+        {
+          "scrollTo": "#game-matchups-heading",
+          "settle": 500
+        }
+      ]
+    }
+  ]
+}

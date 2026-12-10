@@ -120,6 +120,21 @@ describe("the switch", () => {
     expect(within(section).queryByText("Tymna the Weaver")).toBeNull();
   });
 
+  it("draws the Colors thumbs as pips on the elevated tile, seven pixels wide with a two pixel gap, and a hollow square for colorless", () => {
+    const g = [game("g1", "win"), game("g2", "loss")];
+    const colors = { g1: [seat({ commander: yuriko, colorIdentity: ["U", "R"] })], g2: [seat({ commander: tymna, colorIdentity: [] })] };
+    mount(g, wire(g, colors));
+    fireEvent.click(screen.getByRole("radio", { name: copy.byColors }));
+    const section = screen.getByRole("heading", { name: copy.heading }).closest("section")!;
+    const two = section.querySelector("[data-identity-pips='UR']") as HTMLElement;
+    expect(two.style.gap).toBe("2px");
+    expect((two.firstElementChild as HTMLElement).style.width).toBe("7px");
+    expect(two.parentElement).toHaveClass("bg-[color:var(--elevated)]");
+    const hollow = section.querySelector("[data-identity-pips='C']") as HTMLElement;
+    expect(hollow.parentElement).toHaveClass("bg-[color:var(--elevated)]");
+    expect((hollow.firstElementChild as HTMLElement).style.width).toBe("7px");
+  });
+
   it("marks a friend's initials, drawn while they were seated with no commander", () => {
     const g = [game("g1", "win")];
     const solo = { g1: [seat({ friend: { key: "f2", name: named("Jo Park") } })] };

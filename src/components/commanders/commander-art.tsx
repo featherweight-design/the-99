@@ -20,14 +20,28 @@ export function IdentityPips({
   colorIdentity,
   size = 8,
   gap = 3,
+  colorless = false,
 }: {
-  colorIdentity: string[];
+  colorIdentity: readonly string[];
   size?: number;
   gap?: number;
+  /**
+   * Draw a colorless identity as one hollow square (decks stats R1, P2) rather than nothing. Lists that line a
+   * deck's pips up against other decks' (Stats, Games, the deck select, the matchups' Colors split) take it, so an empty identity
+   * still reads as a fact; the commander rows and spines keep drawing nothing.
+   */
+  colorless?: boolean;
 }) {
-  if (colorIdentity.length === 0) return null;
+  if (colorIdentity.length === 0) {
+    if (!colorless) return null;
+    return (
+      <span aria-hidden="true" data-identity-pips="C" className="flex shrink-0 items-center">
+        <span className="block shrink-0 rounded-[2px] border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={{ width: size, height: size }} />
+      </span>
+    );
+  }
   return (
-    <span aria-hidden="true" className="flex shrink-0 items-center" style={{ gap }}>
+    <span aria-hidden="true" data-identity-pips={colorIdentity.join("")} className="flex shrink-0 items-center" style={{ gap }}>
       {colorIdentity.map((color) => (
         <span
           key={color}
