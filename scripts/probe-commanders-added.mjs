@@ -1,8 +1,9 @@
 // probe:commanders-added — the owned lane's Date added order.
 //
 // On /commanders at 1300x900, 390x844 and 360x740: press Order, pick Date added · Newest. Expected: the
-// address carries `o=added`, every drawn row's foot line carries a date figure, the order is newest first
-// (figures read left to right never get newer), and Oldest first flips it to `o=added-asc`. Then open the
+// address carries `o=added`, every drawn row's foot line carries a date figure, undated rows come last, and
+// Oldest first writes `o=added-asc` and draws the figures in a different order than Newest (the direction and
+// tie rules themselves are pinned by `added-order.test.ts`). Then open the
 // first row and press Back: the order, the figures and the first row survive. A fresh load of the bare lane
 // carries no date figure (Fit is untouched). Screenshots go to PROBE_SHOTS when it is set.
 //
@@ -118,7 +119,8 @@ async function run1(browser, width, height) {
     await pick(page, /Date added · Oldest/);
     report(`${label}: Oldest writes o=added-asc`, new URL(page.url()).searchParams.get("o") === "added-asc", page.url());
     const oldest = (await figures(page)).filter((f) => f !== null);
-    report(`${label}: Oldest reverses the first dated figure`, oldest.length === 0 || oldest[0] !== drawn[0] || new Set(drawn).size === 1, `${oldest[0]} vs ${drawn[0]}`);
+    const differs = oldest.join("|") !== drawn.join("|") || new Set(drawn).size === 1;
+    report(`${label}: Oldest draws the figures in another order`, differs, `${oldest.slice(0, 3)} vs ${drawn.slice(0, 3)}`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/commanders-added-oldest-${label}.png` });
   } finally {
     await context.close();
