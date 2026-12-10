@@ -15,7 +15,6 @@ import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { AmongBody } from "./among-card";
 import { SharedBody } from "./shared-card";
 import { CollectionBody, type WantedPick } from "./collection-card";
-import { collectionScope, wantedRows } from "../../../lib/lineup/collection";
 import { Shell } from "../deck-stats-shell";
 import { DeckTableBody, DeckTableFoot } from "./deck-table-card";
 import { useStoreInfo } from "../../stores/store-provider";
@@ -49,18 +48,15 @@ function Filter({ filter, onFilter, phone }: { filter: LineupFilter; onFilter: (
   );
 }
 
-export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null }: {
+export function LineupView({ data, now, viewSwitch, amongDeck = null }: {
   data: LineupData;
   /** The server's clock, ISO: every "N days ago" is measured against it. */
   now: string;
-  /** The fold memory the page read from its cookie, so the server draws the cards this browser keeps open. */
-  foldServer: string | null;
   viewSwitch: ReactNode;
   /** A tile's `See it among your decks`: the deck This deck among yours opens on, with that card open and focused. */
   amongDeck?: string | null;
 }) {
   const [filter, setFilter] = useState<LineupFilter>("all");
-  void foldServer; // The fold cookie retires with the folds (L-S1).
   const store = useStoreInfo();
   const decks = useMemo(() => scoped(data.decks, filter), [data.decks, filter]);
   const brews = data.decks.filter((d) => d.brew).length;

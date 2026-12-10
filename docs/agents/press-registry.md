@@ -66,3 +66,4 @@ Rows were seeded on 2026-12-05 from what shipped, each class checked against the
 2. If the class is Instant or Waits, add the delayed-reply probe (2 s) and cite it.
 3. If the class is Heavy by latency, measure server p95 on staging and record the figure here. A figure that was not measured is left as "not measured".
 4. If the class is Design, stop and report it; the row stays "Design (pending)" until Design rules.
+| Deck table sort: column heads (desktop), Sort menu (phone) | `src/components/decks/lineup/deck-table-card.tsx`, `src/components/decks/deck-sort-menu.tsx` | Instant | Client-only: the rows and figures are already in the page, so the sort is local state and the lit head (`aria-sort`) and the order move in the press frame. Nothing to refuse, no request. | n/a | #3860; `pnpm probe:decks-stats-sort` |

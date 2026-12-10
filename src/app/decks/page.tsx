@@ -14,14 +14,12 @@ import { cachePageForUser } from "../../lib/cache/page-cache";
 import { getRankedList } from "../../lib/recs/ranked-list";
 import { buildableCount } from "../../lib/recs/buildable";
 import { DecksView } from "../../components/decks/decks-view";
-import { cookies } from "next/headers";
 import { ZoneProvider } from "../../components/zone-context";
 import { resolveZone } from "../../lib/zone/server";
 import { readLineupCached } from "../../lib/lineup/cached";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { StoreProvider } from "../../components/stores/store-provider";
 import { requestFlags } from "../../lib/flags/request";
-import { DECKS_STATS_OPEN_COOKIE } from "../../components/ui/view-cookie";
 import { pageLanding } from "../../lib/discovery/page-landing";
 import { TOOL_PARAM } from "../../lib/discovery/tool-param";
 import { ToolLandingMount } from "../../components/discovery/tool-landing-mount";
@@ -57,8 +55,6 @@ export default async function DecksPage({
   // Stats on /decks: the page draws Stats for `?view=stats` alone and reads the Stats payload only then. A bare /decks is always Tiles: the
   // view is no longer remembered (Hugh, 2026-10-13), so a returning reader is never opened on Stats. It is
   // its own cache entry, so Tiles pays nothing for it.
-  // Only the Stats cards' fold memory is read from here.
-  const jar = await cookies();
   const askedView = Array.isArray(params.view) ? params.view[0] : params.view;
   const asked: "tiles" | "stats" | "games" = askedView === "stats" || askedView === "games" ? askedView : "tiles";
   // The Stats view's flag below; Games has its own read (after the cached payload) and draws as Decks until it lands.
@@ -182,7 +178,6 @@ export default async function DecksPage({
         lineup={{
           data: lineupData ? await lineupData : null,
           view,
-          foldServer: jar.get(DECKS_STATS_OPEN_COOKIE)?.value ?? null,
         }}
         games={{ data: games, failed: gamesFailed }}
       />

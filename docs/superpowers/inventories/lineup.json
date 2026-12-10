@@ -1,12 +1,12 @@
 {
-  "feature": "Stats on /decks (Lineup), PRs 1-5: the switch, the seven cards, the tile's See it among your decks, and the About entry",
-  "note": "Needs LINEUP_ENABLED=true and LIST_CACHE_ENABLED on the server, an account with several decks (a pull:staging copy), and LINEUP_MENU_DECK naming a deck that is not the one played most recently, so the menu row's choice is visible. ALL_DECKS_CART_ENABLED adds the cart link to an opened shared row. Rows run in order in one context per width, and fold memory carries between them: `s1` runs before the menu row (whose press opens This deck among yours), `l2` opens every card once, and the rows after it read them open.",
+  "feature": "Stats on /decks (Lineup): the switch, the cards in the Deck box look, the deck table, the tile's See it among your decks",
+  "note": "Needs LINEUP_ENABLED=true and LIST_CACHE_ENABLED on the server, an account with several decks (a pull:staging copy), and LINEUP_MENU_DECK naming a deck that is not the one played most recently, so the menu row's choice is visible. ALL_DECKS_CART_ENABLED adds the cart link to an opened shared row. Every card is open (the folds retired, decks stats R1 S1), so no row depends on another.",
   "clearAbout": true,
   "out": "contact-sheets/lineup",
   "rows": [
     {
       "id": "p1-tiles",
-      "label": "/decks Tiles: the Tiles · Stats switch beside the shelves",
+      "label": "/decks Tiles: the Tiles \u00b7 Stats switch beside the shelves",
       "view": "src/components/decks/lineup/stats-view-switch.tsx",
       "steps": [
         {
@@ -17,20 +17,8 @@
       ]
     },
     {
-      "id": "s1",
-      "label": "/decks?view=stats: the cards, folded to their summaries",
-      "view": "src/components/decks/lineup/lineup-view.tsx",
-      "steps": [
-        {
-          "goto": "/decks?view=stats",
-          "wait": "[data-decks-stats]",
-          "settle": 1500
-        }
-      ]
-    },
-    {
       "id": "menu",
-      "label": "A tile's … menu: See it among your decks, appended after the shipped rows",
+      "label": "A tile's \u2026 menu: See it among your decks, appended after the shipped rows",
       "view": "src/components/decks/deck-card-overflow.tsx",
       "steps": [
         {
@@ -72,18 +60,74 @@
       ]
     },
     {
-      "id": "l2",
-      "label": "Expand all: every card open",
+      "id": "s1",
+      "label": "/decks?view=stats: every card open, Last played first (S1, S2)",
       "view": "src/components/decks/lineup/lineup-view.tsx",
       "steps": [
         {
           "goto": "/decks?view=stats",
           "wait": "[data-decks-stats]",
+          "settle": 1500
+        }
+      ]
+    },
+    {
+      "id": "recency",
+      "label": "Last played: age groups and result beads (L1, L2)",
+      "view": "src/components/decks/lineup/recency-card.tsx",
+      "steps": [
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card=recency]",
           "settle": 1200
         },
         {
-          "click": "[data-stats-expand]",
-          "settle": 800
+          "scrollTo": "[data-stats-card=recency]"
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "label": "Deck by deck: every head sorts, Value first (T1-T4)",
+      "view": "src/components/decks/lineup/deck-table-card.tsx",
+      "steps": [
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card=decks]",
+          "settle": 1200
+        },
+        {
+          "scrollTo": "[data-stats-card=decks]"
+        }
+      ]
+    },
+    {
+      "id": "brackets",
+      "label": "Brackets: reachable ranges, a chip ends in its declared mark (B1-B3)",
+      "view": "src/components/decks/lineup/spread-card.tsx",
+      "steps": [
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card=brackets]",
+          "settle": 1200
+        },
+        {
+          "scrollTo": "[data-stats-card=brackets]"
+        }
+      ]
+    },
+    {
+      "id": "colors",
+      "label": "Colors: lit segments per color (B4)",
+      "view": "src/components/decks/lineup/spread-card.tsx",
+      "steps": [
+        {
+          "goto": "/decks?view=stats",
+          "wait": "[data-stats-card=colors]",
+          "settle": 1200
+        },
+        {
+          "scrollTo": "[data-stats-card=colors]"
         }
       ]
     },
@@ -101,21 +145,6 @@
           "clickRole": "radio",
           "name": "^Finished only$",
           "settle": 800
-        }
-      ]
-    },
-    {
-      "id": "spread",
-      "label": "Brackets and colors",
-      "view": "src/components/decks/lineup/spread-card.tsx",
-      "steps": [
-        {
-          "goto": "/decks?view=stats",
-          "wait": "[data-decks-stats]",
-          "settle": 1200
-        },
-        {
-          "scrollTo": "[data-stats-card=spread]"
         }
       ]
     },
@@ -184,36 +213,6 @@
         },
         {
           "scrollTo": "[data-stats-card=among]"
-        }
-      ]
-    },
-    {
-      "id": "jobs",
-      "label": "Jobs, deck by deck",
-      "view": "src/components/decks/lineup/jobs-card.tsx",
-      "steps": [
-        {
-          "goto": "/decks?view=stats",
-          "wait": "[data-decks-stats]",
-          "settle": 1200
-        },
-        {
-          "scrollTo": "[data-stats-card=jobs]"
-        }
-      ]
-    },
-    {
-      "id": "worth",
-      "label": "What each deck is worth",
-      "view": "src/components/decks/lineup/worth-card.tsx",
-      "steps": [
-        {
-          "goto": "/decks?view=stats",
-          "wait": "[data-decks-stats]",
-          "settle": 1200
-        },
-        {
-          "scrollTo": "[data-stats-card=worth]"
         }
       ]
     }

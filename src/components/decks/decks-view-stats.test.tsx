@@ -49,7 +49,7 @@ describe("DecksView: Stats on /decks", () => {
   });
 
   it("draws Decks · Stats with Decks selected beside the shelves (P1)", () => {
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     const tabs = screen.getByRole("tablist", { name: decksStatsCopy.view.aria });
     expect(screen.getByRole("tab", { name: "Decks" }).getAttribute("aria-selected")).toBe("true");
     expect(tabs).toBeTruthy();
@@ -58,7 +58,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("reads Stats on the first press, flips in place, writes ?view=stats and remembers nothing", async () => {
     read.stats.mockResolvedValue(STATS);
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     fireEvent.click(screen.getByRole("tab", { name: "Stats" }));
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).not.toBeNull());
     expect(window.location.search).toBe("?view=stats");
@@ -84,7 +84,7 @@ describe("DecksView: Stats on /decks", () => {
         { id: "d2", name: "HD - Brago", identity: ["W", "U"], brew: false, bracket: null, games: [], build: build(12), basis: "Brago" },
       ],
     });
-    render(<DecksView decks={[DECK, second]} folders={[]} shopping={SHOPPING} buildable={0} cards={0} now={NOW} lineup={{ data: null, view: "tiles", foldServer: null }} />);
+    render(<DecksView decks={[DECK, second]} folders={[]} shopping={SHOPPING} buildable={0} cards={0} now={NOW} lineup={{ data: null, view: "tiles" }} />);
     fireEvent.click(screen.getByRole("button", { name: /HD - Gishath/, expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: decksStatsCopy.menu.among }));
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).not.toBeNull());
@@ -96,7 +96,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("opens nothing and focuses the first card when there is no deck to compare", async () => {
     read.stats.mockResolvedValue(STATS);
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     fireEvent.click(screen.getByRole("button", { name: /HD - Gishath/, expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: decksStatsCopy.menu.among }));
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).not.toBeNull());
@@ -107,7 +107,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("keeps focus on the tile's trigger when the Stats read fails", async () => {
     read.stats.mockRejectedValue(new Error("down"));
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     const trigger = screen.getByRole("button", { name: /HD - Gishath/, expanded: false });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: decksStatsCopy.menu.among }));
@@ -125,7 +125,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("remembers nothing when the first read fails either", async () => {
     read.stats.mockRejectedValue(new Error("down"));
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     fireEvent.click(screen.getByRole("tab", { name: "Stats" }));
     await waitFor(() => expect(read.stats).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
@@ -136,7 +136,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("makes the switch one tab stop naming its panel, and an arrow moves to Stats", async () => {
     read.stats.mockResolvedValue(STATS);
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     const tiles = screen.getByRole("tab", { name: "Decks" });
     expect([tiles.tabIndex, screen.getByRole("tab", { name: "Stats" }).tabIndex]).toEqual([0, -1]);
     expect(document.getElementById(tiles.getAttribute("aria-controls")!)?.getAttribute("role")).toBe("tabpanel");
@@ -147,7 +147,7 @@ describe("DecksView: Stats on /decks", () => {
   });
 
   it("draws Stats when the server drew it, from ?view=stats", () => {
-    draw({ data: STATS, view: "stats", foldServer: null });
+    draw({ data: STATS, view: "stats" });
     expect(screen.getByRole("tab", { name: "Stats" }).getAttribute("aria-selected")).toBe("true");
     expect(document.querySelector("[data-decks-stats]")).not.toBeNull();
   });
@@ -155,7 +155,7 @@ describe("DecksView: Stats on /decks", () => {
   // The shell's Decks link clears the query without unmounting: a bare /decks must not keep Stats drawn.
   it("goes back to Tiles when the address bar loses ?view=stats, and a later flip needs no read", async () => {
     window.history.replaceState(null, "", "/decks?view=stats");
-    draw({ data: STATS, view: "stats", foldServer: null });
+    draw({ data: STATS, view: "stats" });
     expect(document.querySelector("[data-decks-stats]")).not.toBeNull();
     act(() => { window.history.pushState(null, "", "/decks"); window.dispatchEvent(new PopStateEvent("popstate")); });
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).toBeNull());
@@ -167,7 +167,7 @@ describe("DecksView: Stats on /decks", () => {
 
   it("puts Stats back from the held payload when Back returns to ?view=stats", async () => {
     window.history.replaceState(null, "", "/decks?view=stats");
-    draw({ data: STATS, view: "stats", foldServer: null });
+    draw({ data: STATS, view: "stats" });
     act(() => { window.history.pushState(null, "", "/decks"); window.dispatchEvent(new PopStateEvent("popstate")); });
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).toBeNull());
     act(() => { window.history.pushState(null, "", "/decks?view=stats"); window.dispatchEvent(new PopStateEvent("popstate")); });
@@ -180,7 +180,7 @@ describe("DecksView: the Stats press answers while the read runs", () => {
   it("fills the Stats segment and draws the pending mark in the press's own commit, as Tiles lets go of its fill", async () => {
     let land: (d: LineupData) => void = () => {};
     read.stats.mockReturnValue(new Promise<LineupData>((r) => { land = r; }));
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     const stats = screen.getByRole("tab", { name: "Stats" });
     expect(stats.querySelector("[data-pending]")).toBeNull();
     fireEvent.click(stats);
@@ -202,7 +202,7 @@ describe("DecksView: the Stats press answers while the read runs", () => {
 
   it("takes the mark off a Stats whose read failed", async () => {
     read.stats.mockRejectedValue(new Error("down"));
-    draw({ data: null, view: "tiles", foldServer: null });
+    draw({ data: null, view: "tiles" });
     fireEvent.click(screen.getByRole("tab", { name: "Stats" }));
     // While the read runs the fill has moved: Stats holds it and Tiles does not.
     expect(screen.getByRole("tab", { name: "Decks" })).not.toHaveClass("bg-[color-mix(in_oklab,var(--accent)_16%,transparent)]");
@@ -233,7 +233,7 @@ describe("DecksView: Stats' moment", () => {
       const decks = Array.from({ length: count }, (_, i) => ({ ...DECK, id: `d${i}`, name: `Deck ${i}` }));
       render(
         <MomentsProvider live={["lineup"]} spent={[]}>
-          <DecksView decks={decks} folders={[]} shopping={SHOPPING} buildable={0} cards={0} now={NOW} lineup={{ data: null, view: "tiles", foldServer: null }} />
+          <DecksView decks={decks} folders={[]} shopping={SHOPPING} buildable={0} cards={0} now={NOW} lineup={{ data: null, view: "tiles" }} />
         </MomentsProvider>,
       );
       const group = screen.getAllByRole("tablist")[0].parentElement!;

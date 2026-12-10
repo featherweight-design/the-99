@@ -38,7 +38,7 @@ const visit = async (searchParams: Record<string, string> = {}) => {
   const children = ((await DecksPage({ searchParams: Promise.resolve(searchParams) })) as ReactElement<{ children: ReactElement[] }>).props.children;
   // The view sits inside the page's ZoneProvider (the fragment's last child), then its StoreProvider.
   const provider = children[children.length - 1] as ReactElement<{ children: ReactElement }>;
-  return (provider.props.children as ReactElement<{ children: ReactElement }>).props.children as ReactElement<{ lineup?: { data: unknown; view: string; foldServer: string | null } | null; games?: { data: { games: unknown[]; next: string | null; aggregates: Record<string, unknown>; filter?: unknown } | null; failed: boolean } | null }>;
+  return (provider.props.children as ReactElement<{ children: ReactElement }>).props.children as ReactElement<{ lineup?: { data: unknown; view: string } | null; games?: { data: { games: unknown[]; next: string | null; aggregates: Record<string, unknown>; filter?: unknown } | null; failed: boolean } | null }>;
 };
 
 beforeEach(() => {
@@ -66,7 +66,7 @@ describe("/decks' zero-state door (discovery R3 E1)", () => {
 describe("/decks' lineup prop", () => {
   it("hands a bare visit the Tiles view and reads no Stats payload", async () => {
     const page = await visit();
-    expect(page.props.lineup).toEqual({ data: null, view: "tiles", foldServer: null });
+    expect(page.props.lineup).toEqual({ data: null, view: "tiles" });
     expect(lineup.read).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe("/decks' lineup prop", () => {
     lineup.read.mockResolvedValueOnce(payload);
     const page = await visit({ view: "stats" });
     expect(lineup.read).toHaveBeenCalledTimes(1);
-    expect(page.props.lineup).toEqual({ data: payload, view: "stats", foldServer: null });
+    expect(page.props.lineup).toEqual({ data: payload, view: "stats" });
   });
 });
 
@@ -122,7 +122,7 @@ describe("/decks' games prop", () => {
     // The wire carries the filters' counts: Result and deck options read them.
     expect(page.props.games?.data?.aggregates).toMatchObject({ byResult: { wins: 1, losses: 0, draws: 0 }, byDeck: [{ games: 1 }] });
     expect(page.props.games?.data?.filter).toEqual({});
-    expect(page.props.lineup).toEqual({ data: null, view: "tiles", foldServer: null });
+    expect(page.props.lineup).toEqual({ data: null, view: "tiles" });
     expect(lineup.read).not.toHaveBeenCalled();
   });
 

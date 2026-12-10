@@ -59,6 +59,8 @@
 
 ## IdentityMark: clustered pips
 
+> Retired by decks stats R1 (P1): `IdentityPips` after the name replaces the clustered mark everywhere. The folds below retired with it (S1: every card open). Kept as history.
+
 Used in every deck row, chip, lane, select and Never-played name. 26 × 26 box, `flex: none`, `position: relative`.
 
 | Count | Pip centres (px from box centre, x, y) |

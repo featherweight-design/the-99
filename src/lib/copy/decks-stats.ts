@@ -125,13 +125,6 @@ export const decksStatsCopy = {
     moneyShort: (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`,
   },
   worth: {
-    title: "What each deck is worth",
-    denom: (decks: number) => `${n(decks)} decks`,
-    sortAria: "Order",
-    sortMost: "Most first",
-    sortName: "By name",
-    median: (cents: number) => `the median deck, ${money(cents)}`,
-    money,
     /** `Mana Pool prices, 2h ago`: the reader's store and the newest price the values were read at. */
     caption: (s: StoreInfo, age: string) => storeCopy.deckCost(s, age),
     /** Rounded first, then the unit picked, so 59.6 minutes reads `1h ago` and 47.6 hours `2d ago`. */
@@ -141,14 +134,6 @@ export const decksStatsCopy = {
       const h = Math.round(minutes / 60);
       return h < 48 ? `${h}h ago` : `${Math.round(minutes / 1440)}d ago`;
     },
-  },
-  jobs: {
-    title: "Deck by deck",
-    denom: (decks: number) => `${n(decks)} decks`,
-    cols: { lands: "Lands", ramp: "Ramp", draw: "Draw", removal: "Removal" },
-    deck: "Deck",
-    sorted: "↓",
-    foot: "Press a column to sort.",
   },
   shared: {
     title: "Cards your decks share",
