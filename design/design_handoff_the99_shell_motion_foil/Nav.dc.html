@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nav highlight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1900px;min-height:2200px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">The nav highlight travels</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Rendered from the proposal running in the real shell, frames stepped in time. The pressed slot gets the wash at the press; the page lands whenever the server answers. <a href="https://claude.ai/artifact/JPu6T6G55FBFJw7evCniqx" style="color:#E8A25C;font-weight:600">Try it in the prototype</a> with a slow server (2s) and the Cancel button.</p>
+</div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone tab bar · Decks to Collection</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">From the press. 50ms in it is most of the way there; 200ms it has landed, ink with it.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N1 N2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Press</p></div>
+<img src="art/n-navphone-go.webp" alt="Press" style="width:1780px;height:109px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The wash leaves Decks on the press frame and lands on Collection at 200ms.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone tab bar · cancelled</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Home was pressed from Decks, and the navigation cancelled 90ms in (frame 0 is the cancel). The wash turns round from where it is and is back on Decks in about 180ms.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1780px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Cancel</p></div>
+<img src="art/n-navphone-cancel.webp" alt="Cancel" style="width:1780px;height:109px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Back to the page you are on, same curve, no snap.</figcaption>
+</figure><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop rail · press, then a cancel</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">The pointer rail at 1280: same 200ms, vertical. Right: Home pressed from Decks, cancelled 90ms in (the hover fill on Home is the pointer still over it).</p></div><div style="display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:590px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N2</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Rail press</p></div>
+<img src="art/n-navrail-go.webp" alt="Rail press" style="width:590px;height:582px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Decks to Collection.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:590px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">N3</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Rail cancel</p></div>
+<img src="art/n-navrail-cancel.webp" alt="Rail cancel" style="width:590px;height:582px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Home, then back to Decks.</figcaption>
+</figure></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The calls</h2></div><div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One wash per bar, and it travels.</b> The shipped chosen look (16% accent wash; 12px radius in the tab bar, 10px in the rail) is drawn once, under the slots, and goes to the slot that was <i>pressed</i>, on the frame of the press (engineering's lag fix sets it), else the current page's slot. The slots stop drawing a wash of their own.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Timing.</b> <code>translate</code> and size over <code>--motion-quick</code> (200ms) on <code>--motion-ease-out</code>, no beat: it answers a press (Hugh 2026-10-12, press feedback eases only). The ink (icon to <code>--accent-text</code>, label to <code>--fg</code>, the old slot back to <code>--fg-faint</code>) turns over the same 200ms and curve, so wash and ink land together. The rail slides vertically, same numbers.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Cancelled navigation</b> (Back, a refused or abandoned load, the press undone): the wash slides back to the current page's slot from wherever it is, same curve, never a snap. Cancelled mid-slide, it reverses and takes only the time it had travelled (about 180ms when cancelled 90ms in, the browser's own reversal).</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Another press mid-slide</b> retargets from where the wash is, a fresh 200ms from there.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A page with no slot</b> (Settings, a card's page): the wash fades where it stands over <code>--motion-exit-quick</code> (140ms). Arriving at a slotted page from none, it fades in at its slot over 200ms, no slide. A page load places it with no motion.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">N6</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Unchanged:</b> reduced motion jumps; the first-run locked bar keeps its own per-slot wash and a locked slot never moves the wash (it opens its note); locked slots keep their shipped look (the 0.5 dim rule is not touched); the 4px pending pip stays. The rail's hover-coloured pending fill retires: the wash is already on that slot.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1900,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

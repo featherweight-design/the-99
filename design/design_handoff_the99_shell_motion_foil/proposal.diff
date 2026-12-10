@@ -1,0 +1,584 @@
+diff --git a/src/components/cards/foil-mark.tsx b/src/components/cards/foil-mark.tsx
+index f35c2baa..4fe8cfc6 100644
+--- a/src/components/cards/foil-mark.tsx
++++ b/src/components/cards/foil-mark.tsx
+@@ -90,3 +90,30 @@ export function FoilGlint({
+     </FactTooltip>
+   );
+ }
++
++/**
++ * Collection's glint (call F1–F3): the shipped glint, and when only some copies are foil, how many, right after it. The
++ * number is the meta line's mono figure (`--fg-muted`, the tile's sub-line ink), 2px from the glint, so `✦1` reads as one
++ * mark. Every copy foil draws the glint alone, exactly as shipped. Silent: the tile and the row speak the clause.
++ */
++export function FoilTally({ copies, quantity, etched, size = "tile" }: { copies: number; quantity: number; etched?: boolean; size?: "tile" | "row" }) {
++  if (copies <= 0) return null;
++  const finish = etched ? "etched" : "foil";
++  const part = copies < quantity;
++  const sentence = part ? foilMarkCopy.tooltip.part(copies, quantity, !!etched) : foilMarkCopy.tooltip[finish];
++  return (
++    <FactTooltip sentence={sentence}>
++      <span data-foil-tally={part ? "part" : "all"} className="inline-flex flex-none items-center gap-[2px]">
++        <FoilMark finish={finish} silent />
++        {part && (
++          <span
++            aria-hidden
++            className={`font-mono font-medium leading-none tabular-nums text-[color:var(--fg-muted)] ${size === "tile" ? "text-[10.5px]" : "text-[11px] md:text-[12px]"}`}
++          >
++            {copies}
++          </span>
++        )}
++      </span>
++    </FactTooltip>
++  );
++}
+diff --git a/src/components/collection/grid-view.tsx b/src/components/collection/grid-view.tsx
+index 7003747a..7d93345a 100644
+--- a/src/components/collection/grid-view.tsx
++++ b/src/components/collection/grid-view.tsx
+@@ -30,8 +30,8 @@ import { CardFactMark } from "../cards/card-fact-mark";
+ import { comboClauseSpoken } from "../cards/combo-clause";
+ import { ComboMark } from "../cards/combo-mark";
+ import { FactTooltip } from "../cards/fact-tooltip";
+-import { FoilGlint } from "../cards/foil-mark";
+-import { foilSpoken } from "../../lib/copy/foil-mark";
++import { FoilTally } from "../cards/foil-mark";
++import { foilTallySpoken } from "../../lib/copy/foil-mark";
+ import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
+ import { CollectionMarkKey } from "./collection-mark-key";
+ import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
+@@ -147,7 +147,7 @@ export const GridView = memo(function GridView({
+         ];
+         // The foil glint takes one glyph's room (12px and its gap) on the same line, so a foil tile collapses one
+         // mark sooner: the worst line, glint + two facts + combo, would overrun the 3-up phone tile.
+-        const maxMarks = c.imageUri && c.foil ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
++        const maxMarks = c.foilCopies ? MAX_TILE_MARKS - 1 : MAX_TILE_MARKS;
+         const tooMany = allMarks.length > maxMarks;
+         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;
+         const moreCount = tooMany ? allMarks.length - shownMarks.length : 0;
+@@ -231,7 +231,8 @@ export const GridView = memo(function GridView({
+               <>
+                 {/* The foil glint, FIRST on the meta line, before the in-use chip and the facts (foil mark addendum:
+                     no dot here, every tile is owned). By the film's own rule, only over art. */}
+-                {c.imageUri && c.foil && <FoilGlint finish={c.foil} />}
++                {/* Call F1: card-wide, art or none; the tally rides the glint when only some copies are foil. */}
++                {c.foilCopies ? <FoilTally copies={c.foilCopies} quantity={c.quantity} etched={c.foilEtched} /> : null}
+                 {c.availability && (
+                   <>
+                     {/* Below `md` ONLY: the word is dropped (collection surfaces, Call 3) —
+@@ -375,7 +376,7 @@ export const GridView = memo(function GridView({
+             nameSpoken={
+               <span className="sr-only">
+                 {printedNameOf(c)}
+-                {c.imageUri ? foilSpoken(c.foil) : ""}
++                {foilTallySpoken(c)}
+                 {/* The facts ride the SPOKEN name rather than the meta line, so they are
+                     heard straight after the card they describe. The glyphs above are
+                     aria-hidden, which is what lets this sit in the reading order the
+diff --git a/src/components/collection/rows-view.tsx b/src/components/collection/rows-view.tsx
+index c64c6773..cb8c245e 100644
+--- a/src/components/collection/rows-view.tsx
++++ b/src/components/collection/rows-view.tsx
+@@ -21,8 +21,8 @@ import { CardFactMark } from "../cards/card-fact-mark";
+ import { comboClauseSpoken } from "../cards/combo-clause";
+ import { ComboMark } from "../cards/combo-mark";
+ import { FactTooltip } from "../cards/fact-tooltip";
+-import { FoilGlint } from "../cards/foil-mark";
+-import { foilSpoken } from "../../lib/copy/foil-mark";
++import { FoilTally } from "../cards/foil-mark";
++import { foilTallySpoken } from "../../lib/copy/foil-mark";
+ import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
+ import { CollectionMarkKey } from "./collection-mark-key";
+ import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
+@@ -164,7 +164,7 @@ export const RowsView = memo(function RowsView({
+ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | null = null): string {
+   return availabilityCopy.collection.rowAria(
+     // The finish rides the name, so it is heard straight after the card it describes.
+-    printedNameOf(c) + (c.imageUri ? foilSpoken(c.foil) : ""),
++    printedNameOf(c) + foilTallySpoken(c),
+     c.typeLine,
+     c.quantity,
+     // The pips are `aria-hidden`, so without this clause a screen-reader user
+@@ -198,13 +198,13 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
+   return (
+     <>
+       {/* Quantity — §Row: Quantity Column: mono 13px mobile / 14px desktop, --accent-text, font-weight 500 */}
+-      <span className={`flex items-center gap-[4px] whitespace-nowrap font-mono text-[13px] md:text-[14px] font-medium${c.imageUri && c.foil && c.quantity >= 1000 ? " max-md:flex-wrap" : ""}`} style={{ color: "var(--accent-text)" }}>
++      <span className={`flex items-center gap-[4px] whitespace-nowrap font-mono text-[13px] md:text-[14px] font-medium${c.foilCopies && (c.quantity >= 1000 || (c.foilCopies < c.quantity && c.quantity >= 10)) ? " max-md:flex-wrap max-md:gap-y-[2px]" : ""}`} style={{ color: "var(--accent-text)" }}>
+         ×{c.quantity}
+         {/* The foil glint in the count column, after `×N` (foil mark addendum): no new column, so every name
+             keeps its full width. The phone column is 38px and the cell does not wrap, so `×10` to `×99` with a glint
+             run up to ~9px past it, into the 10px gap before the name, and so do three digits; from `×1000` (the cap is far higher) the
+             glint wraps under the count on the phone, so the name column is never reached. */}
+-        {c.imageUri && c.foil && <FoilGlint finish={c.foil} />}
++        {c.foilCopies ? <FoilTally copies={c.foilCopies} quantity={c.quantity} etched={c.foilEtched} size="row" /> : null}
+       </span>
+ 
+       {/* Name column — §Row: Name Column Container: min-width 0 */}
+diff --git a/src/components/decks/builder-shell.tsx b/src/components/decks/builder-shell.tsx
+index fe8cca22..0a2e5690 100644
+--- a/src/components/decks/builder-shell.tsx
++++ b/src/components/decks/builder-shell.tsx
+@@ -2572,8 +2572,11 @@ export function BuilderShell({
+                   // since the press that opens the bar is outside it and clears it (`useSearchDismiss`).
+                   topOffOpen ? "max-md:hidden" : "",
+                   // Scrolling down steps the bar behind the app tab bar (`z-40`); a phone only (md:translate-y-0).
+-                  "transition-transform duration-200 motion-reduce:transition-none md:translate-y-0",
+-                  quickAddAway ? "max-md:translate-y-full" : "",
++                  // Call H4: the header's timing, mirrored at the foot: away 200ms, back 320ms, both in-out.
++                  "transition-transform motion-reduce:transition-none md:translate-y-0",
++                  quickAddAway
++                    ? "max-md:translate-y-full duration-[var(--motion-quick)] ease-[var(--motion-ease)]"
++                    : "duration-[var(--motion-duration)] ease-[var(--motion-ease)]",
+                 ].join(" ")}
+                 onFocusCapture={revealQuickAdd}
+                 style={{ background: "var(--bg)", borderTop: "1px solid var(--border)" }}
+diff --git a/src/components/decks/builder-tabs.tsx b/src/components/decks/builder-tabs.tsx
+index d81fc121..56c03bd7 100644
+--- a/src/components/decks/builder-tabs.tsx
++++ b/src/components/decks/builder-tabs.tsx
+@@ -1,4 +1,6 @@
+ "use client";
++
++import { AWAY_AFTER_PX, BACK_AFTER_PX } from "../../lib/ui/quick-return";
+ // BuilderTabs — the decklist, Analysis, Tuning, Games and Versions as peers, per design
+ // table §1. Every cell is a tab over a panel in this document: Versions used to
+ // be a link to a route of its own, which made it the one cell that took the deck
+@@ -104,8 +106,6 @@ function Tab({
+   );
+ }
+ 
+-/** Scroll travel, in px, that counts as a direction: a resting thumb's jitter is not. */
+-const HIDE_SLACK_PX = 6;
+ /** Within this many px of the top the phone bar is always shown. */
+ const ALWAYS_SHOWN_PX = 120;
+ /** Within this many px of the page's foot the bar is always shown, so it never covers what follows it. */
+@@ -119,17 +119,23 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
+   const [hidden, setHidden] = useState(false);
+   useEffect(() => {
+     let last = window.scrollY;
++    let hiddenNow = false;
+     const onScroll = () => {
+       const y = window.scrollY;
+       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
+       // At the page's foot the bar stays in its own slot: a hidden bar keeps its box (a transform moves only the paint),
+       // so it left that slot empty and drew over the legal line that follows it (#3739).
+       const atFoot = y + window.innerHeight >= document.documentElement.scrollHeight - FOOT_SHOWN_PX;
+-      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) setHidden(false);
+-      else if (y > last + HIDE_SLACK_PX) setHidden(true);
+-      else if (y < last - HIDE_SLACK_PX) setHidden(false);
+-      else return;
+-      last = y;
++      // Call H4: the header's travel (8px down sends it, 12px up from the lowest point brings it), so the dock and the
++      // header leave and come back on the same stretch of scroll.
++      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) { setHidden(false); last = y; return; }
++      if (hiddenNow) {
++        if (y > last) last = y;
++        else if (last - y >= BACK_AFTER_PX) { hiddenNow = false; setHidden(false); last = y; }
++      } else {
++        if (y < last) last = y;
++        else if (y - last >= AWAY_AFTER_PX) { hiddenNow = true; setHidden(true); last = y; }
++      }
+     };
+     window.addEventListener("scroll", onScroll, { passive: true });
+     return () => window.removeEventListener("scroll", onScroll);
+@@ -147,6 +153,9 @@ export function BuilderTabs({ tabs, view, onViewChange, children, anchor, target
+       // jitter). On a phone it rides under the returned header (`--header-offset`, the quick-return header's room)
+       // the way every sticky page head does.
+       {...{ [DECK_TABS_BAR_ATTR]: "" }}
++      // Call H3: the bar moves WITH the header (`data-rides-header`: useQuickReturn hands it the header's own slide as a
++      // compositor translate, in the header's commit), so its top edge stays on the header's bottom edge both ways.
++      data-rides-header=""
+       className={`sticky top-[var(--header-offset,0px)] z-[25] px-[16px] pt-[10px] md:top-0 md:px-[30px] md:pt-[12px]`}
+       style={{ borderBottom: "1px solid var(--border)", background: "var(--bg)", boxShadow: pinned ? "0 6px 14px -10px rgba(0,0,0,.7)" : undefined }}
+     >
+diff --git a/src/components/shell/nav-pill.tsx b/src/components/shell/nav-pill.tsx
+new file mode 100644
+index 00000000..38d1febb
+--- /dev/null
++++ b/src/components/shell/nav-pill.tsx
+@@ -0,0 +1,92 @@
++"use client";
++
++// The nav highlight that travels (shell motion round, calls N1–N6). One pill per bar: the shipped chosen look (the 16%
++// accent wash, the slot's own radius) drawn once, under the slots, and slid to the slot it names. The slots draw no wash
++// of their own; their ink still turns on `aria-current`, on the pill's own length and curve, so ink and wash land together.
++//
++// N1 Where it goes: the pressed slot from the frame of the press (`useHighlightedPath`, shipped in #3835), else the
++//    current page's slot. N2 How: `translate` + `width`/`height` over `--motion-quick` (200ms) on `--motion-ease-out`,
++//    no beat (press feedback, Hugh 2026-10-12). N3 Cancelled: the pending target clears and the pill slides back to the current
++//    page's slot on the same timing, from wherever it is (a retarget, never a snap). N4 Pressed again mid-slide: it
++//    retargets from where it is. N5 No slot for this page: it fades where it stands over `--motion-exit-quick`; arriving
++//    from none it fades in at its slot, no slide. N6 Reduced motion: it jumps.
++
++import { useEffect, useRef, useState, type RefObject } from "react";
++
++type Box = { x: number; y: number; w: number; h: number };
++
++export function NavPill({
++  host,
++  target,
++  radius,
++}: {
++  /** The bar whose `[data-nav-slot]` children the pill measures. */
++  host: RefObject<HTMLElement | null>;
++  /** The href the pill names (pressed, else current), or null for none. */
++  target: string | null;
++  radius: string;
++}) {
++  const [box, setBox] = useState<Box | null>(null);
++  const [shown, setShown] = useState(false);
++  // Arriving from no slot (or on first paint) the pill is placed, not slid.
++  const placed = useRef(false);
++  // First paint: placed with no transition at all, so a page load neither slides nor fades the pill in.
++  const first = useRef(true);
++  const [slide, setSlide] = useState(false);
++  const [still, setStill] = useState(true);
++
++  // A passive effect, not a layout one: the bar's ref is attached after its children's layout effects run.
++  useEffect(() => {
++    const el = host.current;
++    if (!el) return;
++    const measure = () => {
++      const slot = target ? el.querySelector<HTMLElement>(`[data-nav-slot="${CSS.escape(target)}"]`) : null;
++      if (!slot) {
++        setShown(false);
++        placed.current = false;
++        return;
++      }
++      setSlide(placed.current);
++      setStill(first.current);
++      first.current = false;
++      setBox({ x: slot.offsetLeft, y: slot.offsetTop, w: slot.offsetWidth, h: slot.offsetHeight });
++      setShown(true);
++      placed.current = true;
++    };
++    measure();
++    let size = `${el.clientWidth}x${el.clientHeight}`;
++    const ro = new ResizeObserver(() => {
++      const now = `${el.clientWidth}x${el.clientHeight}`;
++      if (now === size) return;
++      size = now;
++      // A resize re-places without sliding.
++      placed.current = false;
++      measure();
++    });
++    ro.observe(el);
++    return () => ro.disconnect();
++  }, [host, target]);
++
++  return (
++    <span
++      aria-hidden
++      data-nav-pill=""
++      className={`pointer-events-none absolute top-0 left-0 bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] motion-reduce:transition-none ${
++        still
++          ? ""
++          : slide
++          ? "transition-[translate,width,height,opacity] duration-[var(--motion-quick)] ease-[var(--motion-ease-out)]"
++          : shown
++            ? "transition-[opacity] duration-[var(--motion-quick)] ease-[var(--motion-ease)]"
++            : "transition-[opacity] duration-[var(--motion-exit-quick)] ease-[var(--motion-ease)]"
++      }`}
++      style={{
++        borderRadius: radius,
++        translate: box ? `${box.x}px ${box.y}px` : undefined,
++        width: box?.w ?? 0,
++        height: box?.h ?? 0,
++        opacity: shown ? 1 : 0,
++      }}
++    />
++  );
++}
+diff --git a/src/components/shell/nav.tsx b/src/components/shell/nav.tsx
+index dbffc738..e4237cd4 100644
+--- a/src/components/shell/nav.tsx
++++ b/src/components/shell/nav.tsx
+@@ -13,6 +13,7 @@ import { AccountMenu } from "./account-menu";
+ import { NavIcon, type NavHref } from "./nav-icons";
+ import { Lock } from "../ui/lock";
+ import { PendingPip } from "./pending-pip";
++import { NavPill } from "./nav-pill";
+ import { useRailTag } from "./rail-tag";
+ import { useHighlightedPath } from "./pending-report";
+ import { onAnswerSeen } from "./answer-seen";
+@@ -578,7 +579,7 @@ function RailLabel({ label }: { label: string }) {
+     <span
+       aria-hidden="true"
+       data-rail-label
+-      className="hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] touch:block"
++      className="hidden font-mono text-[9px] leading-[12px] tracking-[0.06em] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none touch:block"
+     >
+       {label}
+     </span>
+@@ -683,7 +684,8 @@ function NavSlot({ href, name, active, pip, className, handlers, moment = false,
+       {...handlers}
+       {...slotMoment}
+       aria-current={active ? "page" : undefined}
+-      className={`relative ${className}`}
++      data-nav-slot={href}
++      className={`relative z-[1] ${className}`}
+     >
+       <TargetBox id={tourSlot(href)} />
+       {children}
+@@ -778,6 +780,8 @@ export function NavRail({
+   // Live slots only: a locked slot's note already names it, and two popovers from one slot is
+   // the collision the handoff's D1 warned of. Home, live in first run, gets the tag.
+   const { bind, tag } = useRailTag(pathname);
++  const lit = litSlot(highlighted, items);
++  const railNav = useRef<HTMLElement>(null);
+ 
+   return (
+     <aside
+@@ -831,10 +835,12 @@ export function NavRail({
+           both sides. The region still scrolls by touch and by wheel. */}
+       <nav
+         data-rail-nav
+-        className="flex flex-col items-center gap-1 touch:min-h-0 touch:w-full touch:flex-1 touch:overflow-y-auto touch:pt-[4px] touch:pb-[8px] touch:[scrollbar-width:none] touch:[&::-webkit-scrollbar]:hidden"
++        ref={railNav}
++        className="relative isolate flex flex-col items-center gap-1 touch:min-h-0 touch:w-full touch:flex-1 touch:overflow-y-auto touch:pt-[4px] touch:pb-[8px] touch:[scrollbar-width:none] touch:[&::-webkit-scrollbar]:hidden"
+         aria-label={shellCopy.navAria}
+       >
+         <RailSearchSlot bind={bind} />
++        <NavPill host={railNav} target={lit} radius="10px" />
+         {liveItems(items, locked, openLock).map(({ href, label }) => {
+           const active = isActive(highlighted, href);
+           return (
+@@ -849,10 +855,11 @@ export function NavRail({
+               badge={slotBadge(shown, href)}
+               // No `transition-colors`: the pending fill below must clear the frame the new page
+               // lands, not fade out over it (audit correction 4).
+-              className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] ${RAIL_TOUCH_SLOT} ${
+-                active
+-                  ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)] [&_[data-rail-label]]:text-[color:var(--fg)]"
+-                  : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover has-[[data-pending]]:bg-elevated-hover has-[[data-pending]]:text-[color:var(--fg)]"
++              // The wash is the rail's NavPill now (call N1); the ink turns on the pill's own timing (N2).
++              className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${RAIL_TOUCH_SLOT} ${
++                lit === href
++                  ? "text-[color:var(--accent-text)] [&_[data-rail-label]]:text-[color:var(--fg)]"
++                  : "bg-transparent text-[color:var(--fg-faint)] hover:bg-elevated-hover"
+               }`}
+             >
+               <NavIcon href={href} />
+@@ -884,6 +891,13 @@ export function NavRail({
+   );
+ }
+ 
++// ---------------------------------------------------------------------------
++// The slot the bar lights: the highlighted path's slot (N1: the pressed one from the frame of the press, through
++// `useHighlightedPath`; N3: a cancelled navigation hands it back to the page still open), else none (N5).
++function litSlot(highlighted: string, items: NavItem[]): string | null {
++  return items.find((i) => isActive(highlighted, i.href))?.href ?? null;
++}
++
+ // ---------------------------------------------------------------------------
+ // TabBar — mobile only (md:hidden, fixed bottom)
+ // §Tab bar container / §Tab item Active / §Tab item Idle
+@@ -905,6 +919,8 @@ export function TabBar({
+   const shown = useSeenBadges(badges, pathname);
+   const highlighted = useHighlightedPath(pathname, ownedBySlot);
+   const items = ITEMS;
++  const lit = litSlot(highlighted, items);
++  const bar = useRef<HTMLElement>(null);
+ 
+   const slot = ({ href, label }: NavItem) => {
+     const active = isActive(highlighted, href);
+@@ -920,10 +936,12 @@ export function TabBar({
+         pip="tab"
+         moment={momentOnSlot(friendsMoment, href)}
+         badge={slotBadge(shown, href)}
+-        className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] ${
+-          active
+-            ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] text-[color:var(--accent-text)]"
+-            : "bg-transparent text-[color:var(--fg-faint)] has-[[data-pending]]:text-[color:var(--fg)]"
++        // Unlocked, the wash is the bar's NavPill (call N1) and the ink turns on its timing (N2). Locked keeps the
++        // shipped per-slot wash: the bracket's slots do not move.
++        className={`flex h-[52px] flex-1 flex-col items-center justify-center gap-[3px] rounded-[12px] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none ${
++          lit === href
++            ? `${locked ? "bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] " : ""}text-[color:var(--accent-text)]`
++            : "bg-transparent text-[color:var(--fg-faint)]"
+         }`}
+       >
+         <NavIcon href={href} />
+@@ -933,7 +951,7 @@ export function TabBar({
+             tracking, which buys 3px back and takes 320pt from 3.4px of
+             clearance to 4.9px. Truncation is rejected — `Commanders` and
+             `Collection` share a prefix. */}
+-        <span className={`font-mono text-[9px] tracking-[0.06em] max-[359px]:text-[8.5px] max-[359px]:tracking-normal ${active ? "text-[color:var(--fg)]" : ""}`}>
++        <span className={`font-mono text-[9px] tracking-[0.06em] transition-colors duration-[var(--motion-quick)] ease-[var(--motion-ease-out)] motion-reduce:transition-none max-[359px]:text-[8.5px] max-[359px]:tracking-normal ${lit === href ? "text-[color:var(--fg)]" : ""}`}>
+           {label}
+         </span>
+       </NavSlot>
+@@ -960,7 +978,7 @@ export function TabBar({
+       // with the 52px item is exactly --tabbar-h. While locked the shell sets
+       // --tabbar-h to 88px and the bar stacks the bracket over the tabs, with
+       // 7px on top (4.1, 4.2).
+-      className={`md:hidden fixed inset-x-0 bottom-0 z-40 flex h-[var(--tabbar-h)] px-2 pb-[14px] ${
++      className={`md:hidden fixed inset-x-0 bottom-0 z-40 isolate flex h-[var(--tabbar-h)] px-2 pb-[14px] ${
+         locked ? "flex-col pt-[7px]" : "items-center pt-2"
+       }`}
+       style={{
+@@ -968,7 +986,9 @@ export function TabBar({
+         borderTop: "1px solid var(--border)",
+       }}
+       aria-label={shellCopy.navAria}
++      ref={bar}
+     >
++      {!locked && <NavPill host={bar} target={lit} radius="12px" />}
+       {locked ? (
+         <>
+           <TabBracket openLock={openLock} items={items} />
+@@ -1059,11 +1079,11 @@ const QUICK_RETURN: Record<QuickReturnMode, string> = {
+ };
+ 
+ /**
+- * The slides: away in 160ms on an ease-in, back in 200ms on the sheet curve (`--motion-ease-out`). `translate`, not
++ * The slides (shell motion H1, R2): away in `--motion-quick`, back in `--motion-duration`, both on `--motion-ease`. `translate`, not
+  * `transform`: Tailwind 4's `translate-y-*` set the individual property.
+  */
+ const QUICK_RETURN_SLIDE: Record<QuickReturnMode, string> = {
+   page: "",
+-  away: "transition-[translate] duration-[160ms] ease-[cubic-bezier(0.4,0,1,1)]",
+-  shown: "transition-[translate,box-shadow] duration-[200ms] ease-[var(--motion-ease-out)]",
++  away: "transition-[translate] duration-[var(--motion-quick)] ease-[var(--motion-ease)]",
++  shown: "transition-[translate,box-shadow] duration-[var(--motion-duration)] ease-[var(--motion-ease)]",
+ };
+diff --git a/src/components/shell/use-quick-return.ts b/src/components/shell/use-quick-return.ts
+index 2b57fdeb..e2daeaf3 100644
+--- a/src/components/shell/use-quick-return.ts
++++ b/src/components/shell/use-quick-return.ts
+@@ -102,12 +102,16 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
+         if (next.mode === "away") next = { mode: "shown", y: next.y, mark: next.y };
+       }
+       // Everything below reads the FINAL mode: the step's, with a keyboard return already applied.
+-      root.style.setProperty("--header-offset", `${headerOffset(next.mode, height.current)}px`);
++      // A mode change writes the offset in the commit that moves the header (H3, R2), never here: written a frame
++      // early, the heads under it started their move before the header did and opened a band between them. Here only
++      // a height change while the mode holds.
++      if (next.mode === state.current.mode) root.style.setProperty("--header-offset", `${headerOffset(next.mode, height.current)}px`);
+       // The heads riding under it move on the header's own slide, so their edges stay together both ways.
+       if (next.mode !== state.current.mode || !root.style.getPropertyValue("--header-ms")) {
+         const away = next.mode === "away";
+-        root.style.setProperty("--header-ms", away ? `${AWAY_MS}ms` : `${BACK_MS}ms`);
+-        root.style.setProperty("--header-ease", away ? "cubic-bezier(0.4, 0, 1, 1)" : "var(--motion-ease-out)");
++        // The tokens themselves (H1), so the heads riding under it read the same values the header does.
++        root.style.setProperty("--header-ms", away ? "var(--motion-quick)" : "var(--motion-duration)");
++        root.style.setProperty("--header-ease", "var(--motion-ease)");
+       }
+       state.current = next;
+       const under = scrollLocked();
+@@ -174,6 +178,28 @@ export function useQuickReturn(header: RefObject<HTMLElement | null>): QuickRetu
+     scheduleRef.current();
+   }, [pathname]);
+ 
++  // H3 (R2): the heads that ride under the header move in the SAME commit and on the SAME clock as it. The offset jumps
++  // in layout, and each stuck head is handed the difference back as a compositor `translate` that runs to 0 on the
++  // header's own length and curve, so its top edge and the header's bottom edge are one moving line.
++  const lastOffset = useRef(0);
++  useLayoutEffect(() => {
++    const root = document.documentElement;
++    const next = headerOffset(view.mode, height.current);
++    const prev = lastOffset.current;
++    lastOffset.current = next;
++    // Read which heads are stuck under the header BEFORE the offset moves them: one still in the page's flow is not.
++    const riders = [...document.querySelectorAll<HTMLElement>("[data-rides-header]")].filter(
++      (el) => Math.abs(el.getBoundingClientRect().top - prev) <= 1,
++    );
++    root.style.setProperty("--header-offset", `${next}px`);
++    if (!view.slides || next === prev || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
++    const css = getComputedStyle(root);
++    const away = view.mode === "away";
++    const duration = parseFloat(css.getPropertyValue(away ? "--motion-quick" : "--motion-duration")) || (away ? AWAY_MS : BACK_MS);
++    const easing = css.getPropertyValue("--motion-ease").trim() || "ease-in-out";
++    for (const el of riders) el.animate([{ translate: `0 ${prev - next}px` }, { translate: "0 0" }], { duration, easing });
++  }, [view.mode, view.slides]);
++
+   return view;
+ }
+ 
+diff --git a/src/lib/collection/browse.ts b/src/lib/collection/browse.ts
+index 1ea75154..34794044 100644
+--- a/src/lib/collection/browse.ts
++++ b/src/lib/collection/browse.ts
+@@ -395,6 +395,14 @@ export type BrowseListCard = Omit<
+    * the first window and a filter or a count cannot wait for it. Absent when 0.
+    */
+   q?: number;
++  /**
++   * The foil glint's tally (Collection foil marker, call F1): the copies of this card held foil or etched, in ANY
++   * printing. Absent when none. The glint draws alone when it equals `quantity` and with this number beside it when
++   * it is less. A card-wide figure, unlike `foil`, which is the drawn printing's film and stays as it was.
++   */
++  foilCopies?: number;
++  /** Every one of `foilCopies` is etched: the glint's words say "etched foil" (the ink is the same, R4). */
++  foilEtched?: true;
+ };
+ 
+ /** Drops what only the modal reads, and rolls the printings up into set counts. */
+@@ -423,6 +431,11 @@ export function toListCards(cards: BrowseCard[]): BrowseListCard[] {
+     // The quick chips' bits (`quick-filters.ts`): read here, where the printings and facts are both in hand.
+     const q = quickMask(card.facts, printings);
+     if (q !== 0) list.q = q;
++    // The glint's tally (call F1): foil and etched copies across every printing, set only when there are some.
++    let foil = 0, etched = 0;
++    for (const p of printings) { foil += p.finishes.foil ?? 0; etched += p.finishes.etched ?? 0; }
++    if (foil + etched > 0) list.foilCopies = foil + etched;
++    if (etched > 0 && foil === 0) list.foilEtched = true;
+     // Set only when present: an absent key costs nothing on the wire, and `undefined` does.
+     if (comboPartner) list.comboPartner = { name: comboPartner.name };
+     return list;
+diff --git a/src/lib/copy/foil-mark.ts b/src/lib/copy/foil-mark.ts
+index 1008228a..7781f4c7 100644
+--- a/src/lib/copy/foil-mark.ts
++++ b/src/lib/copy/foil-mark.ts
+@@ -14,9 +14,16 @@ export const foilMarkCopy = {
+     /** A precon: the box's own copies, never the player's. */
+     preconOne: "This deck’s copy is foil.",
+     preconMany: "This deck’s copies are foil.",
++    /** Collection, some copies foil (call F2): the tally beside the glint, in words. */
++    part: (n: number, of: number, etched: boolean) =>
++      `${n} of your ${of} copies ${n === 1 ? "is" : "are"} ${etched ? "etched foil" : "foil"}.`,
++    /** Collection, every copy foil across printings that are not one finish's film (foil + etched). */
++    allMixed: "Every copy you own is foil or etched foil.",
+   },
+   /** Appended to a name in its tile's or row's accessible name. */
+   spoken: { foil: ", foil", etched: ", etched foil" },
++  /** Appended to a Collection tile's or row's name when only some copies are foil (call F2): ", 1 of 2 foil". */
++  spokenPart: (n: number, of: number, etched: boolean) => `, ${n} of ${of} ${etched ? "etched foil" : "foil"}`,
+   /** The glint's own accessible name when it is not silent. */
+   name: { foil: "foil", etched: "etched foil" },
+ } as const;
+@@ -25,3 +32,11 @@ export const foilMarkCopy = {
+ export function foilSpoken(finish: FoilFinish | undefined): string {
+   return finish ? foilMarkCopy.spoken[finish] : "";
+ }
++
++/** A Collection card's foil clause (call F2): all copies, some, or nothing. */
++export function foilTallySpoken(c: { quantity: number; foilCopies?: number; foilEtched?: true }): string {
++  const n = c.foilCopies ?? 0;
++  if (n === 0) return "";
++  const etched = c.foilEtched === true;
++  return n >= c.quantity ? foilMarkCopy.spoken[etched ? "etched" : "foil"] : foilMarkCopy.spokenPart(n, c.quantity, etched);
++}
+diff --git a/src/lib/ui/quick-return.ts b/src/lib/ui/quick-return.ts
+index 562945c1..ef191c99 100644
+--- a/src/lib/ui/quick-return.ts
++++ b/src/lib/ui/quick-return.ts
+@@ -17,9 +17,13 @@
+ export const AWAY_AFTER_PX = 8;
+ /** Upward travel from the lowest point that brings the header back. */
+ export const BACK_AFTER_PX = 12;
+-/** The slide away, and the slide back (the sheet curve's length). */
+-export const AWAY_MS = 160;
+-export const BACK_MS = 200;
++/**
++ * The slide away and the slide back (shell motion round, calls H1–H2): away on `--motion-quick` (200ms) and the
++ * in-out curve, so it eases off rather than leaving at full speed; back on `--motion-duration` (320ms) and the
++ * decelerating curve, no beat: it answers the thumb. Everything riding under the header reads these (`--header-ms`).
++ */
++export const AWAY_MS = 200; // --motion-quick
++export const BACK_MS = 320; // --motion-duration
+ /** How long a scroll after a navigation or a history move is treated as the app's, not the reader's. */
+ export const SETTLE_MS = 300;
+ 
