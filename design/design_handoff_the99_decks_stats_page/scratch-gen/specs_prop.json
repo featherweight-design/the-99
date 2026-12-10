@@ -1,0 +1,46 @@
+[
+ {
+  "id": "p-1300",
+  "w": 1300,
+  "h": 900,
+  "fix": {
+   "path": "/decks",
+   "search": "view=stats"
+  },
+  "full": true
+ },
+ {
+  "id": "p-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "path": "/decks",
+   "search": "view=stats"
+  },
+  "full": true
+ },
+ {
+  "id": "p-1300-value",
+  "w": 1300,
+  "h": 1000,
+  "fix": {
+   "path": "/decks",
+   "search": "view=stats"
+  },
+  "click": [
+   "[role=columnheader] button:has-text('Value')"
+  ]
+ },
+ {
+  "id": "p-390-value",
+  "w": 390,
+  "h": 1400,
+  "fix": {
+   "path": "/decks",
+   "search": "view=stats"
+  },
+  "click": [
+   "[role=radio]:has-text('Value')"
+  ]
+ }
+]

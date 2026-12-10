@@ -1,0 +1,1098 @@
+diff --git a/src/components/commanders/commander-art.tsx b/src/components/commanders/commander-art.tsx
+index e1822ddd..fcec0716 100644
+--- a/src/components/commanders/commander-art.tsx
++++ b/src/components/commanders/commander-art.tsx
+@@ -20,14 +20,28 @@ export function IdentityPips({
+   colorIdentity,
+   size = 8,
+   gap = 3,
++  colorless = false,
+ }: {
+-  colorIdentity: string[];
++  colorIdentity: readonly string[];
+   size?: number;
+   gap?: number;
++  /**
++   * Draw a colorless identity as one hollow square (decks stats R1, P2) rather than nothing. Lists that line a
++   * deck's pips up against other decks' (Stats, Games, the matchups' Colors split) take it, so an empty identity
++   * still reads as a fact; the commander rows and spines keep drawing nothing.
++   */
++  colorless?: boolean;
+ }) {
+-  if (colorIdentity.length === 0) return null;
++  if (colorIdentity.length === 0) {
++    if (!colorless) return null;
++    return (
++      <span aria-hidden="true" data-identity-pips="C" className="flex shrink-0 items-center">
++        <span className="block shrink-0 rounded-[2px] border-[1.5px] border-solid border-[color:var(--fg-faint)]" style={{ width: size, height: size }} />
++      </span>
++    );
++  }
+   return (
+-    <span aria-hidden="true" className="flex shrink-0 items-center" style={{ gap }}>
++    <span aria-hidden="true" data-identity-pips={colorIdentity.join("")} className="flex shrink-0 items-center" style={{ gap }}>
+       {colorIdentity.map((color) => (
+         <span
+           key={color}
+diff --git a/src/components/decks/deck-stats-shell.tsx b/src/components/decks/deck-stats-shell.tsx
+index 19f7ba21..da23a865 100644
+--- a/src/components/decks/deck-stats-shell.tsx
++++ b/src/components/decks/deck-stats-shell.tsx
+@@ -1,22 +1,18 @@
+ import type { ReactNode } from "react";
++import { DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
+ 
+-/** One Stats card's chrome: the figure role and its label, the header with its rule, and the denominator. */
+-export function Shell({ title, id, label, denom, info, describedBy, children }: { title: string; id: string; label?: string; denom?: string; info?: ReactNode; describedBy?: string; children?: ReactNode }) {
++/**
++ * One Stats card: the deck tabs' one box (`DeckBox`, deck details refresh), so a Stats card heads the way every other
++ * deck-tab box does: the band's diamond, the display face and the mono count on the rail ground, a hairline under it.
++ * The denominator is the band's count; an ⓘ sits at the band's end. A link or footnote goes in the foot band.
++ * The figure role and its label stay on the box (decks stats R3, Hugh 2026-12-10: line up with the heading sweep).
++ */
++export function Shell({ title, id, label, denom, info, describedBy, foot, children }: { title: string; id: string; label?: string; denom?: string; info?: ReactNode; describedBy?: string; foot?: ReactNode; children?: ReactNode }) {
+   return (
+-    <section
+-      role="figure"
+-      aria-label={label ?? title}
+-      aria-describedby={describedBy}
+-      data-stats-card={id}
+-      className="flex flex-col gap-[16px] rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[16px] md:px-[22px] md:py-[20px]"
+-    >
+-      <header className="relative flex items-baseline gap-[10px] border-b border-b-[color:var(--border)] pb-[10px]">
+-        <h3 className="whitespace-nowrap font-serif text-[17px] text-[color:var(--fg)] md:text-[19px]">{title}</h3>
+-        {info}
+-        <span className="flex-1" />
+-        {denom ? <span className="whitespace-nowrap text-right font-mono text-[10.5px] text-[color:var(--fg-faint)]">{denom}</span> : null}
+-      </header>
+-      {children}
+-    </section>
++    <DeckBox role="figure" aria-label={label ?? title} aria-describedby={describedBy} data-stats-card={id} className="mt-0!">
++      <DeckBoxBand as="h3" title={title} count={denom ? <span className="whitespace-nowrap">{denom}</span> : undefined} aside={info} />
++      {children ? <div className="flex flex-col gap-[16px] px-[14px] py-[16px] md:px-[16px]">{children}</div> : null}
++      {foot ? <DeckBoxFoot>{foot}</DeckBoxFoot> : null}
++    </DeckBox>
+   );
+ }
+diff --git a/src/components/decks/game-matchups.tsx b/src/components/decks/game-matchups.tsx
+index dfbb9b67..f8d121e2 100644
+--- a/src/components/decks/game-matchups.tsx
++++ b/src/components/decks/game-matchups.tsx
+@@ -17,7 +17,7 @@ import { KEY_BOX, MarkKey, type MarkKeyEntry } from "./mark-key";
+ import { gameMatchupsCopy } from "../../lib/copy/game-matchups";
+ import { matchupRows, singleGameCaption, type MatchupRow, type MatchupSplit, type Thumb } from "../../lib/decks/matchup-rows";
+ import type { GameMark, Matchups } from "../../lib/decks/matchups";
+-import { IdentityMark } from "./lineup/identity-mark";
++import { IdentityPips } from "../commanders/commander-art";
+ import { ArtLayer } from "../ui/art-layer";
+ import { PersonName } from "../../lib/person-name";
+ import { OpponentInitials } from "./opponent-initials";
+@@ -35,12 +35,12 @@ function ThumbView({ thumb }: { thumb: Thumb }) {
+       aria-hidden
+       className={
+         "relative flex h-[34px] w-[48px] shrink-0 items-center justify-center gap-[2px] overflow-hidden rounded-[6px] md:h-[38px] md:w-[56px] md:rounded-[7px] " +
+-        (thumb.kind === "pips" ? "bg-transparent" : "bg-[color:var(--elevated)]") +
++        "bg-[color:var(--elevated)]" +
+         " font-mono text-[11px] font-medium text-[color:var(--fg-muted)]"
+       }
+     >
+       {thumb.kind === "art" && <ArtLayer src={thumb.imageUri} style={{ backgroundPosition: "50% 20%" }} />}
+-      {thumb.kind === "pips" && <IdentityMark identity={thumb.colorIdentity} />}
++      {thumb.kind === "pips" && <IdentityPips colorIdentity={thumb.colorIdentity} size={7} gap={2} colorless />}
+       {thumb.kind === "initials" && <OpponentInitials n={thumb.name} />}
+     </span>
+   );
+diff --git a/src/components/decks/games-view.tsx b/src/components/decks/games-view.tsx
+index 168462df..e120b410 100644
+--- a/src/components/decks/games-view.tsx
++++ b/src/components/decks/games-view.tsx
+@@ -36,7 +36,7 @@ import { groupByMonth, monthKey, MonthBox, SummaryBox, type SummaryCell } from "
+ import { formatPlayed } from "../../lib/decks/format";
+ import { ArtLayer } from "../ui/art-layer";
+ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+-import { IdentityMark } from "./lineup/identity-mark";
++import { IdentityPips } from "../commanders/commander-art";
+ import { GamesFailedToast } from "./games-failed-toast";
+ import { useZone } from "../zone-context";
+ 
+@@ -269,7 +269,7 @@ function Summary({ data, games, decks, against }: { data: GamesPayload; games: r
+       sub: copy.boxes.mostOf(s.mostPlayed.games, s.games),
+       art: deck?.artUri
+         ? <span aria-hidden className={`relative h-[26px] w-[26px] flex-none overflow-hidden rounded-[6px] bg-elevated ${ART_CROP_TRIM.box}`}><ArtLayer src={deck.artUri} style={{ backgroundPosition: "50% 25%", ...ART_CROP_TRIM.layer }} /></span>
+-        : deck ? <IdentityMark identity={deck.identity} /> : null,
++        : deck ? <IdentityPips colorIdentity={deck.identity} colorless /> : null,
+     });
+   }
+   const foot = (
+diff --git a/src/components/decks/lineup/among-card.tsx b/src/components/decks/lineup/among-card.tsx
+index d1444a8a..544b43c1 100644
+--- a/src/components/decks/lineup/among-card.tsx
++++ b/src/components/decks/lineup/among-card.tsx
+@@ -39,7 +39,7 @@ export function AmongBody({ decks, chosen, onChoose }: { decks: readonly LineupD
+         </div>
+         {GROUPS.map((g) => (
+           <div key={g.name} className="flex flex-col">
+-            <span className="pt-[10px] pb-[2px] font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.groups[g.name]}</span>
++            <span className="pt-[10px] pb-[2px] font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.groups[g.name]}</span>
+             {g.keys.map((key) => {
+               const s = strip(decks, chosen, key);
+               if (!s) return null;
+diff --git a/src/components/decks/lineup/collection-card.tsx b/src/components/decks/lineup/collection-card.tsx
+index 10e86fcb..0564ca50 100644
+--- a/src/components/decks/lineup/collection-card.tsx
++++ b/src/components/decks/lineup/collection-card.tsx
+@@ -22,8 +22,8 @@ function Field({ k1, v1, k2, v2, on, all, unit }: { k1: string; v1: string; k2:
+   return (
+     <div className="flex min-w-0 flex-col gap-[8px]">
+       <div className="flex flex-wrap gap-x-[24px] gap-y-[6px]">
+-        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{k1}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg)] md:text-[20px]">{v1}</span></span>
+-        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{k2}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg-muted)] md:text-[20px]">{v2}</span></span>
++        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{k1}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg)] md:text-[20px]">{v1}</span></span>
++        <span className="flex flex-col gap-[2px]"><span className="font-mono text-[9.5px] tracking-[0.06em] text-[color:var(--fg-faint)]">{k2}</span><span className="whitespace-nowrap font-mono text-[17px] font-semibold text-[color:var(--fg-muted)] md:text-[20px]">{v2}</span></span>
+       </div>
+       <div aria-hidden="true" className="flex flex-wrap gap-[2px]">
+         {Array.from({ length: all }, (_, j) => (
+diff --git a/src/components/decks/lineup/deck-link.tsx b/src/components/decks/lineup/deck-link.tsx
+index fb49eeb9..98f0cf1d 100644
+--- a/src/components/decks/lineup/deck-link.tsx
++++ b/src/components/decks/lineup/deck-link.tsx
+@@ -1,8 +1,9 @@
+ import Link from "next/link";
+-import { IdentityMark } from "./identity-mark";
++import { IdentityPips } from "../../commanders/commander-art";
+ 
+-/** A deck's name as the Stats view draws it everywhere: its identity mark, then a link to the deck
+- *  with the tile's dotted accent underline (handoff R1 call 11). */
++/** A deck's name as the Stats view draws it everywhere: a link to the deck with the tile's dotted accent
++ *  underline (handoff R1 call 11), then its identity as the app's square pips, the commander rows' order
++ *  (decks stats R1, P1: the clustered mark retires). */
+ export function DeckName({ id, name, identity, small = false, accent = false, bold = accent }: {
+   id: string;
+   name: string;
+@@ -15,13 +16,13 @@ export function DeckName({ id, name, identity, small = false, accent = false, bo
+ }) {
+   return (
+     <span className="flex min-w-0 items-center gap-[7px]">
+-      <IdentityMark identity={identity} />
+       <Link
+         href={`/decks/${id}`}
+         className={`min-w-0 truncate underline decoration-dotted decoration-[color:var(--accent)] underline-offset-[3px] ${small ? "text-[12.5px]" : "text-[13px]"} leading-[1.4] ${accent ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg)]"} ${bold ? "font-semibold" : ""}`}
+       >
+         {name}
+       </Link>
++      <IdentityPips colorIdentity={identity} colorless />
+     </span>
+   );
+ }
+diff --git a/src/components/decks/lineup/deck-select.tsx b/src/components/decks/lineup/deck-select.tsx
+index a3cac329..b997e862 100644
+--- a/src/components/decks/lineup/deck-select.tsx
++++ b/src/components/decks/lineup/deck-select.tsx
+@@ -7,7 +7,7 @@
+ import { twMerge } from "tailwind-merge";
+ import type { LineupDeck } from "../../../lib/lineup/types";
+ import { Chevron } from "../../ui/chevron";
+-import { IdentityMark } from "./identity-mark";
++import { IdentityPips } from "../../commanders/commander-art";
+ 
+ export function DeckSelect({ decks, value, onChange, label, allLabel, className }: {
+   decks: readonly Pick<LineupDeck, "id" | "name" | "identity">[];
+@@ -23,7 +23,7 @@ export function DeckSelect({ decks, value, onChange, label, allLabel, className
+   const chosen = decks.find((d) => d.id === value);
+   return (
+     <label className={twMerge("relative flex min-h-[44px] w-full max-w-full items-center gap-[8px] rounded-[9px] border border-[color:var(--border-strong)] bg-[var(--surface)] px-[12px] text-[13.5px] text-[color:var(--fg)] md:min-h-[36px] md:w-auto md:self-start", className)}>
+-      {chosen ? <IdentityMark identity={chosen.identity} /> : null}
++      {chosen ? <IdentityPips colorIdentity={chosen.identity} colorless /> : null}
+       <select
+         aria-label={label}
+         value={value}
+diff --git a/src/components/decks/lineup/deck-table-card.tsx b/src/components/decks/lineup/deck-table-card.tsx
+new file mode 100644
+index 00000000..7057280e
+--- /dev/null
++++ b/src/components/decks/lineup/deck-table-card.tsx
+@@ -0,0 +1,158 @@
++"use client";
++
++// "Deck by deck" (decks stats R1, T1–T6): the Stats page's lead card, one row per deck with its own build figures,
++// in the deck Stats tab's look (Hugh, 2026-12-10: the stats in each deck are the more helpful and visually interesting
++// ones). Ramp, Draw and Removal are the deck Jobs card's squares in their job colors; the rest are figures. Every
++// column head sorts, most first then by name (the Jobs card's rule); Value by default, beside Bracket (R2). On a phone a row has room for one
++// figure, so the app's Sort menu picks it and sorts by it (R2: Hugh, the switch was too condensed). It takes over Jobs, deck by deck and What each deck is
++// worth, whose rows were these same decks.
++
++import { useState } from "react";
++import { decksStatsCopy } from "../../../lib/copy/decks-stats";
++import type { LineupDeck } from "../../../lib/lineup/types";
++import { byName } from "../../../lib/lineup/figures";
++import { BracketMark } from "../bracket-mark";
++import { OrderMenu } from "../deck-sort-menu";
++import { refreshCopy } from "../../../lib/copy/refresh";
++import { DeckName } from "./deck-link";
++
++const copy = decksStatsCopy.table;
++/** Whole dollars, as This deck among yours prints a strip's ends: the column has room for $1,288, not $1,288.00. */
++const money = decksStatsCopy.among.moneyShort;
++
++type Col = "bracket" | "manaValue" | "lands" | "ramp" | "draw" | "removal" | "value";
++const COLS: readonly Col[] = ["bracket", "value", "manaValue", "lands", "ramp", "draw", "removal"];
++const JOB: Partial<Record<Col, string>> = { ramp: "var(--job-ramp)", draw: "var(--job-draw)", removal: "var(--job-removal)" };
++/** Phone: the figures the switch offers, in the order the desktop heads read. */
++const PHONE: readonly Col[] = ["value", "ramp", "draw", "removal", "lands", "manaValue", "bracket"];
++
++function num(d: LineupDeck, c: Col): number | null {
++  if (c === "bracket") return d.bracket ? Math.max(...d.bracket.permits) * 10 + Math.min(...d.bracket.permits) : null;
++  const b = d.build;
++  if (!b) return null;
++  return c === "manaValue" ? b.manaValue : c === "value" ? b.valueCents : b[c];
++}
++const label = (d: LineupDeck, c: Col): string => {
++  const v = num(d, c);
++  if (v === null) return copy.noFigures;
++  return c === "value" ? money(v) : c === "manaValue" ? v.toFixed(2) : String(v);
++};
++function sorted(decks: readonly LineupDeck[], by: Col): LineupDeck[] {
++  return [...decks].sort((a, b) => (num(b, by) ?? -1) - (num(a, by) ?? -1) || byName(a.name, b.name));
++}
++
++/** The deck Jobs card's squares, one per copy, then the count. */
++function Squares({ n, color, max }: { n: number; color: string; max: number }) {
++  return (
++    <span className="flex min-w-0 items-center gap-[7px]">
++      <span className="w-[18px] flex-none text-right font-mono text-[11.5px] tabular-nums text-[color:var(--fg)]">{n}</span>
++      <span aria-hidden="true" className="flex flex-wrap gap-[2px]" style={{ maxWidth: max }}>
++        {Array.from({ length: n }, (_, k) => <span key={k} className="size-[8px] rounded-[1px]" style={{ background: color }} />)}
++      </span>
++    </span>
++  );
++}
++
++function Bracket({ d }: { d: LineupDeck }) {
++  if (!d.bracket) return <span className="font-mono text-[11px] text-[color:var(--fg-locked)]">{copy.noFigures}</span>;
++  const [lo, hi] = [Math.min(...d.bracket.permits), Math.max(...d.bracket.permits)] as const;
++  return (
++    <span className="flex items-center" aria-label={decksStatsCopy.spread.bracketAria(lo, hi === lo ? null : hi)} role="img">
++      {/* 26, the full form the Brackets card draws: at 22 the chip form's 1 reads small (Hugh, R1). */}
++      <BracketMark bracket={lo as 1} px={26} />
++      {hi !== lo ? <span className="-ml-[5px] inline-flex"><BracketMark bracket={hi as 1} px={26} dim /></span> : null}
++    </span>
++  );
++}
++
++const DESK = "grid grid-cols-[minmax(200px,1fr)_64px_72px_58px_48px_196px_196px_196px] items-center gap-x-[12px]";
++
++/** The foot band: how to sort (desktop, where the heads are the control) and the price line. */
++export function DeckTableFoot({ priced }: { priced: string | null }) {
++  return (
++    <span className="font-mono text-[10.5px] leading-[1.6] text-[color:var(--fg-faint)]">
++      <span className="hidden md:inline">{copy.foot}{priced ? " · " : ""}</span>{priced}
++    </span>
++  );
++}
++
++export function DeckTableBody({ decks, chosenId }: { decks: readonly LineupDeck[]; chosenId: string | null }) {
++  const [by, setBy] = useState<Col>("value");
++  const rows = sorted(decks, by);
++  const phoneBy: Col = by;
++  const phoneRows = sorted(decks, phoneBy);
++  const most = Math.max(1, ...decks.map((d) => num(d, phoneBy) ?? 0));
++  return (
++    <>
++      {/* Desktop: every figure a column, every head a sort. */}
++      <div role="table" aria-label={copy.title} className="hidden flex-col md:flex">
++        <div role="row" className={`${DESK} border-b border-b-[color:var(--border)] pb-[6px]`}>
++          <span role="columnheader" className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.deck}</span>
++          {COLS.map((c) => (
++            <span key={c} role="columnheader" aria-sort={by === c ? "descending" : undefined} className={JOB[c] ? "pl-[25px]" : c === "bracket" ? "" : "text-right"}>
++              <button type="button" onClick={() => setBy(c)} className={`min-h-[28px] font-mono text-[9.5px] uppercase tracking-[0.06em] ${by === c ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>
++                {copy.cols[c]}{by === c ? ` ${copy.sorted}` : ""}
++              </button>
++            </span>
++          ))}
++        </div>
++        {rows.map((d) => (
++          <div key={d.id} role="row" data-stats-deck-row={d.id} className={`${DESK} min-h-[38px] border-b border-b-[color:var(--border)] py-[4px] last:border-b-0`}>
++            <span role="rowheader" className="min-w-0"><DeckName id={d.id} name={d.name} identity={d.identity} accent={d.id === chosenId} /></span>
++            <span role="cell"><Bracket d={d} /></span>
++            <span role="cell" className={`text-right font-mono text-[11.5px] tabular-nums ${by === "value" ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{label(d, "value")}</span>
++            {(["manaValue", "lands"] as const).map((c) => (
++              <span key={c} role="cell" className={`text-right font-mono text-[11.5px] tabular-nums ${by === c ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{label(d, c)}</span>
++            ))}
++            {(["ramp", "draw", "removal"] as const).map((c) => (
++              <span key={c} role="cell">{d.build ? <Squares n={d.build[c]} color={JOB[c]!} max={170} /> : <span className="pl-[25px] font-mono text-[11px] text-[color:var(--fg-locked)]">{copy.noFigures}</span>}</span>
++            ))}
++          </div>
++        ))}
++      </div>
++
++      {/* Phone: one figure per row, picked and sorted by the switch. */}
++      <div className="flex flex-col gap-[10px] md:hidden">
++        {/* The app's order menu as a labelled pill (Tuning's Consider list draws the same): `Sort · Value ▾`. */}
++        <div>
++          <OrderMenu<Col>
++            value={phoneBy}
++            order={PHONE}
++            labels={copy.cols}
++            triggerLabel={refreshCopy.decks.sort}
++            heading={copy.showAria}
++            onChange={setBy}
++            pill={{
++              trigger:
++                "inline-flex min-h-[44px] cursor-pointer items-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[11px] text-[13px] font-medium text-[color:var(--fg)]",
++              menu: "left-0",
++            }}
++          />
++        </div>
++        <div className="flex flex-col">
++          {phoneRows.map((d) => {
++            const v = num(d, phoneBy);
++            return (
++              <div key={d.id} data-stats-deck-row={d.id} className="flex flex-col gap-[6px] border-b border-b-[color:var(--border)] py-[9px] last:border-b-0">
++                <span className="flex min-w-0 items-center gap-[10px]">
++                  <span className="min-w-0 flex-1"><DeckName id={d.id} name={d.name} identity={d.identity} accent={d.id === chosenId} /></span>
++                  <Bracket d={d} />
++                </span>
++                {phoneBy === "bracket" ? null : JOB[phoneBy] ? (
++                  d.build ? <Squares n={d.build[phoneBy as "ramp"]} color={JOB[phoneBy]!} max={300} /> : <span className="font-mono text-[11px] text-[color:var(--fg-locked)]">{copy.noFigures}</span>
++                ) : (
++                  <span className="flex items-center gap-[10px]">
++                    <span aria-hidden="true" className="relative h-[10px] flex-1">
++                      {v !== null ? <span className="absolute inset-y-0 left-0 rounded-r-[3px] bg-[var(--fg-muted)] opacity-75" style={{ width: `${(v / most) * 100}%` }} /> : null}
++                    </span>
++                    <span className="w-[72px] text-right font-mono text-[11.5px] tabular-nums text-[color:var(--fg)]">{label(d, phoneBy)}</span>
++                  </span>
++                )}
++              </div>
++            );
++          })}
++        </div>
++      </div>
++    </>
++  );
++}
+diff --git a/src/components/decks/lineup/identity-mark.tsx b/src/components/decks/lineup/identity-mark.tsx
+deleted file mode 100644
+index 2695725e..00000000
+--- a/src/components/decks/lineup/identity-mark.tsx
++++ /dev/null
+@@ -1,60 +0,0 @@
+-// A deck's color identity as clustered pips (handoff R2, "IdentityMark"): mana-colored 7px dots in a fixed
+-// 26px box, hugged by one dashed outline drawn as the union of a halo per pip (and a centre halo for three
+-// or more). The count is a shape: one, two in a row, a triangle, a diamond, a star, W U B R G clockwise from
+-// the top. Colorless is one hollow grey pip. Never the only label: every caller prints the deck name, so
+-// the mark is `aria-hidden`.
+-
+-import { PIP_STYLE } from "../mana-color-parts";
+-
+-const BOX = 26;
+-const PIP = 7;
+-const HALO_OUTER = 5.5;
+-const HALO_INNER = 4.5;
+-
+-/** Pip centres in px from the box centre, by count (the design table's). */
+-export const PIP_CENTRES: Record<number, readonly (readonly [number, number])[]> = {
+-  1: [[0, 0]],
+-  2: [[-4, 0], [4, 0]],
+-  3: [[0, -4.6], [4, 2.3], [-4, 2.3]],
+-  4: [[0, -5.6], [5.6, 0], [0, 5.6], [-5.6, 0]],
+-  5: [0, 1, 2, 3, 4].map((i) => {
+-    const a = ((-90 + i * 72) * Math.PI) / 180;
+-    return [6.8 * Math.cos(a), 6.8 * Math.sin(a)] as const;
+-  }),
+-};
+-
+-const ORDER = ["W", "U", "B", "R", "G"] as const;
+-
+-export function IdentityMark({ identity }: { identity: readonly string[] }) {
+-  const colors = ORDER.filter((c) => identity.includes(c));
+-  const pips: readonly ("W" | "U" | "B" | "R" | "G" | "C")[] = colors.length > 0 ? colors : ["C"];
+-  const centres = PIP_CENTRES[pips.length];
+-  // Centred on its own vertical extent, so a triangle does not sit high in the box.
+-  const ys = centres.map((p) => p[1]);
+-  const dy = -(Math.min(...ys) + Math.max(...ys)) / 2;
+-  const halos = pips.length >= 3 ? [...centres, [0, 0] as const] : centres;
+-  const at = (x: number, y: number, r: number) => ({ left: BOX / 2 + x - r, top: BOX / 2 + y + dy - r, width: r * 2, height: r * 2 });
+-  return (
+-    <span aria-hidden="true" data-identity-mark={pips.join("")} className="relative inline-block flex-none" style={{ width: BOX, height: BOX }}>
+-      {halos.map(([x, y], i) => (
+-        <span key={`o${i}`} className="absolute rounded-full bg-[var(--border-dashed)]" style={at(x, y, HALO_OUTER)} />
+-      ))}
+-      {halos.map(([x, y], i) => (
+-        <span key={`i${i}`} className="absolute rounded-full bg-[var(--bg)]" style={at(x, y, HALO_INNER)} />
+-      ))}
+-      {pips.map((c, i) => (
+-        <span
+-          key={c}
+-          data-pip={c}
+-          className="absolute box-border rounded-full"
+-          style={{
+-            ...at(centres[i][0], centres[i][1], PIP / 2),
+-            ...(c === "C"
+-              ? { border: `1.5px solid ${PIP_STYLE.C.bg}` }
+-              : { background: PIP_STYLE[c].bg, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.3)" }),
+-          }}
+-        />
+-      ))}
+-    </span>
+-  );
+-}
+diff --git a/src/components/decks/lineup/lineup-view.tsx b/src/components/decks/lineup/lineup-view.tsx
+index 95953832..e6431dc7 100644
+--- a/src/components/decks/lineup/lineup-view.tsx
++++ b/src/components/decks/lineup/lineup-view.tsx
+@@ -1,26 +1,26 @@
+ "use client";
+ 
+-// Stats on /decks (handoff `design_handoff_the99_lineup`, R2): every deck side by side, one card per figure,
+-// with decks as its rows. The shelves, search and tile filters leave; a folder never scopes Stats (ruling 3).
++// Stats on /decks (decks stats R1; was handoff `design_handoff_the99_lineup`, R2): every deck side by side, in the deck
++// Stats tab's cards (`Shell`), every card open, no folds (L-S1). Deck by deck leads at full width; below it two columns
++// from md, as the deck tab draws its six (L-S2). The shelves, search and tile filters leave; a folder never scopes Stats (ruling 3).
+ // The filter has two positions, held for this visit: `All decks` (brews included) and `Finished only`, which
+ // leaves brews out of every chart.
+ 
+ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+ import { decksStatsCopy } from "../../../lib/copy/decks-stats";
+-import { defaultChosen, jobsGrid, strip, worth } from "../../../lib/lineup/among";
+-import { fullestSlot, recency, scoped, spread } from "../../../lib/lineup/figures";
++import { defaultChosen } from "../../../lib/lineup/among";
++import { recency, scoped, spread } from "../../../lib/lineup/figures";
+ import type { LineupData, LineupFilter } from "../../../lib/lineup/types";
+-import { sharedView } from "../../../lib/lineup/shared";
+ import { CardDetailProvider } from "../../cards/card-detail-provider";
+ import { AmongBody } from "./among-card";
+ import { SharedBody } from "./shared-card";
+ import { CollectionBody, type WantedPick } from "./collection-card";
+ import { collectionScope, wantedRows } from "../../../lib/lineup/collection";
+-import { FoldCard, useDecksStatsFold } from "./fold";
+-import { JobsBody } from "./jobs-card";
+-import { WorthBody } from "./worth-card";
+-import { RecencyBody } from "./recency-card";
+-import { SpreadBody } from "./spread-card";
++import { Shell } from "../deck-stats-shell";
++import { DeckTableBody, DeckTableFoot } from "./deck-table-card";
++import { useStoreInfo } from "../../stores/store-provider";
++import { RecencyBody, RecencyFoot } from "./recency-card";
++import { BracketsBody, ColorsBody } from "./spread-card";
+ import { viewPanelId, viewTabId } from "./stats-view-switch";
+ import { SegmentedSwitch } from "../../ui/segmented-switch";
+ 
+@@ -60,7 +60,8 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
+   amongDeck?: string | null;
+ }) {
+   const [filter, setFilter] = useState<LineupFilter>("all");
+-  const fold = useDecksStatsFold(foldServer);
++  void foldServer; // The fold cookie retires with the folds (L-S1).
++  const store = useStoreInfo();
+   const decks = useMemo(() => scoped(data.decks, filter), [data.decks, filter]);
+   const brews = data.decks.filter((d) => d.brew).length;
+   const one = data.decks.length === 1;
+@@ -68,7 +69,6 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
+   const scope = filter === "finished" ? copy.filter.scopeFinished(decks.length, brews) : one ? copy.filter.one : copy.filter.scopeAll(decks.length, brews);
+   const rec = useMemo(() => recency(decks, now), [decks, now]);
+   const spr = useMemo(() => spread(decks), [decks]);
+-  const top = fullestSlot(spr);
+   // The deck This deck among yours compares, and that Worth and Jobs mark: the reader's pick while it is in
+   // scope, else the one played most recently (a brew picked, then left out by Finished only, falls back).
+   const [picked, setPicked] = useState<string | null>(amongDeck);
+@@ -82,34 +82,60 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
+   // focus has gone with Tiles. Once per arrival (a later fold of that card is the reader's own). With no card to
+   // compare in (one deck, or no build figures), nothing is opened or remembered and focus goes to the first head.
+   const arrived = useRef<string | null>(null);
+-  const { show } = fold;
+   const canCompare = comparing !== null;
++  // Arriving from a tile's `See it among your decks`: This deck among yours scrolls into view with its select focused.
+   useEffect(() => {
+     if (!amongDeck || arrived.current === amongDeck) return;
+     arrived.current = amongDeck;
+-    if (canCompare) show("among");
+-    document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] > button' : "[data-stats-card] > button")?.focus();
+-  }, [amongDeck, canCompare, show]);
+-  const rank = (key: "valueCents" | "ramp") => {
+-    const s = comparing ? strip(decks, comparing, key) : null;
+-    return s ? copy.among.rank(s.chosen.rank, s.total, s.chosen.tied) : "";
+-  };
+-  const w = useMemo(() => worth(decks, "most"), [decks]);
+-  const sharedTop = useMemo(() => (data.shared ? sharedView(data.shared, new Set(decks.map((d) => d.id)), "most") : null), [data.shared, decks]);
+-  const grid = useMemo(() => jobsGrid(decks, "ramp"), [decks]);
+-  const expand = (
+-    <button type="button" data-stats-expand onClick={() => fold.setAll(!fold.allOpen)} className="inline-flex min-h-[44px] items-center text-[13px] text-[color:var(--accent-text)] md:min-h-[34px]">
+-      {fold.allOpen ? copy.fold.collapseAll : copy.fold.expandAll}
+-    </button>
+-  );
++    const el = document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] select' : '[data-stats-card="decks"]');
++    el?.scrollIntoView({ block: "start" });
++    el?.focus({ preventScroll: true });
++  }, [amongDeck, canCompare]);
+   const scopeLine = <span data-stats-scope className="font-mono text-[11px] text-[color:var(--fg-muted)]">{scope}</span>;
+ 
++  const priced = data.pricesAsOf ? copy.worth.caption(store, copy.worth.age((Date.parse(now) - Date.parse(data.pricesAsOf)) / 60_000)) : null;
++  const last = (
++    <Shell id="recency" title={copy.recency.title} denom={copy.recency.denom(rec.lanes.length, decks.length)} foot={rec.axis ? <RecencyFoot /> : null}>
++      <RecencyBody r={rec} total={decks.length} />
++    </Shell>
++  );
++  const brackets = (
++    <Shell id="brackets" title={copy.spread.title} denom={copy.spread.denom(spr.analyzed, decks.length)}>
++      <BracketsBody s={spr} />
++    </Shell>
++  );
++  const colors = (
++    <Shell id="colors" title={copy.spread.colorsTitle} denom={copy.spread.colorsDenom(decks.length)}>
++      <ColorsBody s={spr} decks={decks} />
++    </Shell>
++  );
++  const shared = data.shared ? (
++    <Shell id="shared" title={copy.shared.title} denom={decks.length === 1 ? copy.filter.one : copy.shared.denom(decks.length, filter === "finished" ? data.cardCounts.finished : data.cardCounts.all)}>
++      <SharedBody shared={data.shared} decks={decks} />
++    </Shell>
++  ) : null;
++  const collection = data.collection ? (() => {
++    const c = data.collection;
++    // Dated by the collection's own price read, not the decks', which ran first.
++    const age = c.asOf ? copy.worth.age((Date.parse(now) - Date.parse(c.asOf)) / 60_000) : null;
++    return (
++      <Shell id="collection" title={copy.collection.title} denom={copy.collection.denom(c.copies, c.cards)}>
++        <CollectionBody c={c} decks={decks} filter={filter} age={age} pick={wantedPick} onPick={setWantedPick} />
++      </Shell>
++    );
++  })() : null;
++  const among = comparing ? (
++    <Shell id="among" title={copy.among.title} denom={copy.among.denom(decks.length)}>
++      <AmongBody decks={decks} chosen={comparing} onChoose={setPicked} />
++    </Shell>
++  ) : null;
++
+   return (
+     // Every card name in Stats opens its card (handoff R1 call 11). The view takes the Tiles view's container and
+-    // gutters, the whole of `<main>` with 22px sides from md (Hugh, 2026-10-12), rather than a 900 column pinned left.
++    // gutters, the whole of `<main>` with 22px sides from md (Hugh, 2026-10-12).
+     <CardDetailProvider>
+     <div data-decks-stats className="flex min-h-0 w-full flex-auto flex-col">
+-      {/* The view row: the switch, then (from md) the filter and its scope line in the same row. */}
++      {/* The view row: the switch, then (from md) the filter and its scope line in the same row. Expand all retires with the folds. */}
+       <div className="flex items-center gap-[8px] px-[16px] pt-[8px] pb-[10px] md:flex-wrap md:gap-[6px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:py-[10px]">
+         {viewSwitch}
+         <span aria-hidden="true" className="mx-[6px] hidden h-[22px] w-[1px] flex-none bg-[var(--border-strong)] md:block" />
+@@ -117,103 +143,36 @@ export function LineupView({ data, now, foldServer, viewSwitch, amongDeck = null
+           <Filter filter={filter} onFilter={setFilter} phone={false} />
+           {scopeLine}
+         </span>
+-        <span className="flex-1" />
+-        {expand}
+       </div>
+       <div className="flex flex-col gap-[8px] px-[16px] pb-[12px] md:hidden">
+         <Filter filter={filter} onFilter={setFilter} phone />
+         {scopeLine}
+       </div>
+ 
+-      <div role="tabpanel" id={viewPanelId("stats")} aria-labelledby={viewTabId("stats")} className="flex flex-col gap-[10px] px-[16px] pt-[4px] pb-[20px] md:gap-[12px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:pt-[14px] md:pb-[18px]">
+-        {one ? <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.one}</p> : null}
+-        <FoldCard
+-          id="recency"
+-          title={copy.recency.title}
+-          denom={copy.recency.denom(rec.lanes.length, decks.length)}
+-          summary={rec.lastAgo === null ? copy.summary.recencyNone(rec.never.length) : copy.summary.recency(rec.lastAgo, rec.wins, rec.games, rec.never.length)}
+-          open={fold.open.has("recency")}
+-          onToggle={() => fold.toggle("recency")}
+-        >
+-          <RecencyBody r={rec} total={decks.length} />
+-        </FoldCard>
+-        <FoldCard
+-          id="spread"
+-          title={copy.spread.title}
+-          denom={copy.spread.denom(spr.analyzed, decks.length)}
+-          summary={top ? copy.summary.spread(top.label, top.decks.length, spr.notAnalyzed.length) : copy.summary.spreadNone(spr.notAnalyzed.length)}
+-          open={fold.open.has("spread")}
+-          onToggle={() => fold.toggle("spread")}
+-        >
+-          <SpreadBody s={spr} decks={decks} />
+-        </FoldCard>
+-        {sharedTop ? (
+-          <FoldCard
+-            id="shared"
+-            title={copy.shared.title}
+-            denom={decks.length === 1 ? copy.filter.one : copy.shared.denom(decks.length, filter === "finished" ? data.cardCounts.finished : data.cardCounts.all)}
+-            summary={decks.length < 2 ? copy.summary.sharedOne : !sharedTop.rows[0] ? copy.summary.sharedNone : copy.summary.shared(sharedTop.rows[0].name, sharedTop.rows[0].decks.length, sharedTop.rows[0].owned, sharedTop.wantedMore)}
+-            open={fold.open.has("shared")}
+-            onToggle={() => fold.toggle("shared")}
+-          >
+-            <SharedBody shared={data.shared!} decks={decks} />
+-          </FoldCard>
+-        ) : null}
+-        {data.collection ? (() => {
+-          const c = data.collection;
+-          const sc = collectionScope(c, filter);
+-          const inScope = new Set(decks.map((d) => d.id));
+-          const chosen = wantedPick.deckId && inScope.has(wantedPick.deckId) ? wantedPick.deckId : null;
+-          const wanted = wantedRows(c, inScope, chosen).filter((r) => r.pct >= wantedPick.cut).length;
+-          // Dated by the collection's own price read, not the decks', which ran first.
+-          const age = c.asOf ? copy.worth.age((Date.parse(now) - Date.parse(c.asOf)) / 60_000) : null;
+-          return (
+-            <FoldCard
+-              id="collection"
+-              title={copy.collection.title}
+-              denom={copy.collection.denom(c.copies, c.cards)}
+-              summary={copy.summary.collection(sc.inDeckCopies, c.copies, c.pricedCopies > 0 ? sc.pctValue : null, wanted)}
+-              open={fold.open.has("collection")}
+-              onToggle={() => fold.toggle("collection")}
+-            >
+-              <CollectionBody c={c} decks={decks} filter={filter} age={age} pick={wantedPick} onPick={setWantedPick} />
+-            </FoldCard>
+-          );
+-        })() : null}
+-        {comparing ? (
+-          <>
+-            <FoldCard
+-              id="among"
+-              title={copy.among.title}
+-              denom={copy.among.denom(decks.length)}
+-              summary={copy.summary.among(comparing.name, rank("valueCents"), rank("ramp"))}
+-              open={fold.open.has("among")}
+-              onToggle={() => fold.toggle("among")}
+-            >
+-              <AmongBody decks={decks} chosen={comparing} onChoose={setPicked} />
+-            </FoldCard>
+-            <FoldCard
+-              id="jobs"
+-              title={copy.jobs.title}
+-              denom={copy.jobs.denom(built.length)}
+-              summary={copy.summary.jobs(grid.range.ramp, grid.range.draw, grid.range.removal)}
+-              open={fold.open.has("jobs")}
+-              onToggle={() => fold.toggle("jobs")}
+-            >
+-              <JobsBody decks={decks} chosenId={comparing.id} />
+-            </FoldCard>
+-            <FoldCard
+-              id="worth"
+-              title={copy.worth.title}
+-              denom={copy.worth.denom(w.rows.length)}
+-              summary={copy.summary.worth(w.sumCents, w.maxCents, w.medianCents)}
+-              open={fold.open.has("worth")}
+-              onToggle={() => fold.toggle("worth")}
+-            >
+-              <WorthBody decks={decks} chosenId={comparing.id} pricesAsOf={data.pricesAsOf} now={now} />
+-            </FoldCard>
+-          </>
+-        ) : null}
++      <div role="tabpanel" id={viewPanelId("stats")} aria-labelledby={viewTabId("stats")} className="flex flex-col gap-[14px] px-[16px] pt-[4px] pb-[24px] md:border-t md:border-t-[color:var(--border)] md:px-[22px] md:pt-[16px]">
++        {one ? <p className="order-first m-0 text-[13px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.one}</p> : null}
++        {/* R2 (Hugh): Last played back near the top. From md: Last played beside Brackets and Colors, then Deck by
++            deck at full width, then the rest in two stacks. A phone reads one column in the `order` given (the rows and
++            stacks are `contents` there). */}
++        <div className="contents md:grid md:grid-cols-2 md:items-start md:gap-[14px]">
++          <div className="order-1 min-w-0 md:order-none">{last}</div>
++          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-[14px]">
++            <div className="order-3 min-w-0 md:order-none">{brackets}</div>
++            <div className="order-4 min-w-0 md:order-none">{colors}</div>
++          </div>
++        </div>
++        <div className="order-2 min-w-0 md:order-none">
++          <Shell id="decks" title={copy.table.title} denom={copy.table.denom(decks.length)} foot={<DeckTableFoot priced={priced} />}>
++            <DeckTableBody decks={decks} chosenId={comparing?.id ?? null} />
++          </Shell>
++        </div>
++        <div className="contents md:grid md:grid-cols-2 md:items-start md:gap-[14px]">
++          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-[14px]">
++            <div className="order-5 min-w-0 md:order-none">{shared}</div>
++            <div className="order-6 min-w-0 md:order-none">{among}</div>
++          </div>
++          <div className="order-7 min-w-0 md:order-none">{collection}</div>
++        </div>
+       </div>
+     </div>
+     </CardDetailProvider>
+diff --git a/src/components/decks/lineup/recency-card.tsx b/src/components/decks/lineup/recency-card.tsx
+index 6eae60c0..f40b83d7 100644
+--- a/src/components/decks/lineup/recency-card.tsx
++++ b/src/components/decks/lineup/recency-card.tsx
+@@ -1,14 +1,15 @@
+ "use client";
+ 
+-// "When each deck last played" (handoff R2 RecencyCard, R1 call 4). Each played deck gets a lane on one time
+-// axis, from the first game in scope to today, with every game a Results bead and a line from the last game
+-// to the right edge. Never-played decks sit in one dashed group, never hidden under any filter. Results are
+-// raw, with the pod size each game had (ruling 4).
++// "When each deck last played" (decks stats R1, L1–L6; was handoff R2 RecencyCard). What the card is for is the decks
++// you have not played, or not lately (Hugh, 2026-12-10), so it reads stalest first: Never played, then each played deck
++// in the group its last game falls in (over 3 months, 1 to 3 months, last 30 days, last 7 days), an empty group left
++// out. A deck's games are its own row of Results beads, the deck Stats tab's Results card's look, oldest to newest, so
++// W and L never share a timeline with another deck's. Results are raw, with the pod size each game had (ruling 4).
+ 
+ import Link from "next/link";
+ import { decksStatsCopy } from "../../../lib/copy/decks-stats";
+ import { PendingReporter } from "../../shell/pending-reporter";
+-import type { Recency } from "../../../lib/lineup/figures";
++import { recencyGroups, type Recency } from "../../../lib/lineup/figures";
+ import { Bead } from "../deck-stats-results";
+ import { DeckName } from "./deck-link";
+ 
+@@ -18,6 +19,8 @@ const copy = decksStatsCopy.recency;
+ const GAMES_VIEW_HREF = "/decks?view=games";
+ const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
++/** The most beads a row draws, phone then desktop; older games are counted in a `+N` ahead of them (L4). */
++const BEADS = { phone: 8, wide: 12 } as const;
+ 
+ /** `Jul to Oct 2026`, from the axis's own two ends. */
+ export function spanText(from: string, to: string): string {
+@@ -26,63 +29,36 @@ export function spanText(from: string, to: string): string {
+   return copy.span(a, b, a.slice(-4) === b.slice(-4));
+ }
+ 
+-const pct = (at: number) => `${(at * 100).toFixed(3)}%`;
++function Beads({ beads, max, className }: { beads: Recency["lanes"][number]["beads"]; max: number; className: string }) {
++  const shown = beads.slice(-max);
++  const more = beads.length - shown.length;
++  return (
++    <span aria-hidden="true" className={`items-center gap-[4px] ${className}`}>
++      {more > 0 ? <span className="pr-[2px] font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.moreBeads(more)}</span> : null}
++      {shown.map((b, i) => <Bead key={i} result={b.result} className="h-[18px] w-[18px] rounded-[4px] text-[9.5px] md:h-[20px] md:w-[20px] md:text-[10px]" />)}
++    </span>
++  );
++}
++
++/** The card's foot band: the one door to the cross-deck Games view (game history R1c call 1). Only once a game exists. */
++export function RecencyFoot() {
++  return (
++    <Link href={GAMES_VIEW_HREF} data-stats-every-game className="ml-auto inline-flex min-h-[44px] items-center text-[13px] font-medium leading-[normal] text-[color:var(--accent-text)] md:min-h-[28px]">
++      {copy.everyGame}
++      <PendingReporter href={GAMES_VIEW_HREF} />
++    </Link>
++  );
++}
+ 
+ export function RecencyBody({ r, total }: { r: Recency; total: number }) {
++  const groups = recencyGroups(r.lanes);
+   return (
+     <>
+       {r.axis ? (
+-        <>
+-          <div className="flex flex-wrap items-baseline gap-x-[14px] gap-y-[6px]">
+-            <span className="font-mono text-[22px] font-semibold leading-none text-[color:var(--fg)]">{copy.won(r.wins, r.games)}</span>
+-            <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.games(r.games, r.pods, spanText(r.axis.from, r.axis.to))}</span>
+-          </div>
+-          <div className="flex flex-col">
+-            <div className="grid grid-cols-[minmax(0,1fr)] border-b border-b-[color:var(--border)] pb-[4px] md:min-h-[28px] md:grid-cols-[230px_minmax(0,1fr)_150px] md:items-center md:gap-[14px] md:pb-0">
+-              <span className="hidden md:block" />
+-              <div aria-hidden="true" className="relative h-[16px] font-mono text-[9.5px] text-[color:var(--fg-faint)]">
+-                {r.axis.months.map((m) => (
+-                  <span key={m.label + m.at} className="absolute top-0 -translate-x-[1px]" style={{ left: pct(m.at) }}>{m.label}</span>
+-                ))}
+-              </div>
+-              <span className="hidden text-right font-mono text-[9.5px] tracking-[0.08em] text-[color:var(--fg-faint)] md:block">{copy.head}</span>
+-            </div>
+-            {r.lanes.map((lane) => (
+-              <div
+-                key={lane.deck.id}
+-                data-stats-lane={lane.deck.id}
+-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[2px] border-b border-b-[color:var(--border)] py-[6px] [grid-template-areas:'n_f'_'l_l'] md:min-h-[40px] md:grid-cols-[230px_minmax(0,1fr)_150px] md:gap-[14px] md:py-0 md:[grid-template-areas:'n_l_f']"
+-              >
+-                <span className="[grid-area:n] min-w-0"><DeckName id={lane.deck.id} name={lane.deck.name} identity={lane.deck.identity} /></span>
+-                <div aria-hidden="true" className="relative h-[30px] [grid-area:l]">
+-                  {r.axis!.months.map((m) => (
+-                    <span key={m.label + m.at} className="absolute top-0 bottom-0 w-[1px] bg-[var(--border)]" style={{ left: pct(m.at) }} />
+-                  ))}
+-                  <span className="absolute top-0 right-0 bottom-0 w-[1px] bg-[var(--border-strong)]" />
+-                  <span className="absolute right-0 left-0 top-[14px] h-[1px] bg-[var(--border-strong)]" />
+-                  <span className="absolute right-0 top-[13px] h-[3px] rounded-[2px] bg-[color:color-mix(in_oklab,var(--fg-muted)_45%,transparent)]" style={{ left: pct(lane.lastAt) }} />
+-                  {lane.beads.map((b, i) => {
+-                    // Games on one date share a position; each later one steps right by a bead, so every
+-                    // game is seen and the first still sits on its date.
+-                    const same = lane.beads.slice(0, i).filter((x) => x.at === b.at).length;
+-                    return (
+-                    // The bead's own loss fill is transparent; on a lane it sits over the baseline, so it gets the
+-                    // card's ground under it (`--surface-sunken`, the table's loss fill).
+-                    <span key={i} data-bead-step={same || undefined} className="absolute top-[15px] -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-[var(--surface-sunken)]" style={{ left: same ? `calc(${pct(b.at)} + ${same * 17}px)` : pct(b.at) }}>
+-                      <Bead result={b.result} className="h-[14px] w-[14px] rounded-[4px] text-[9px] md:h-[16px] md:w-[16px]" />
+-                    </span>
+-                    );
+-                  })}
+-                </div>
+-                <div className="flex flex-col items-end gap-[1px] [grid-area:f]">
+-                  <span className="whitespace-nowrap font-mono text-[11.5px] text-[color:var(--fg)]">{copy.ago(lane.ago)}</span>
+-                  <span className="whitespace-nowrap font-mono text-[10px] text-[color:var(--fg-faint)]">{copy.deckResult(lane.wins, lane.games, lane.pods)}</span>
+-                  <span className="sr-only">{copy.gamesAria(lane.beads.map((b) => ({ result: b.result, date: DAY.format(new Date(b.playedAt)) })))}</span>
+-                </div>
+-              </div>
+-            ))}
+-          </div>
+-        </>
++        <div className="flex flex-wrap items-baseline gap-x-[14px] gap-y-[6px]">
++          <span className="font-mono text-[22px] font-semibold leading-none text-[color:var(--fg)]">{copy.won(r.wins, r.games)}</span>
++          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.games(r.games, r.pods, spanText(r.axis.from, r.axis.to))}</span>
++        </div>
+       ) : (
+         <div className="flex flex-col gap-[6px]">
+           <span className="text-[14px] text-[color:var(--fg-body)]">{copy.noGames}</span>
+@@ -90,28 +66,48 @@ export function RecencyBody({ r, total }: { r: Recency; total: number }) {
+         </div>
+       )}
+       {r.never.length > 0 ? (
+-        <div data-stats-never className="flex flex-col gap-[10px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] px-[14px] pt-[12px] pb-[14px]">
++        <div data-stats-never className="flex flex-col gap-[8px] rounded-[10px] border border-[color:var(--border)] bg-[color:var(--surface-rail)] px-[14px] pt-[11px] pb-[12px]">
+           <div className="flex flex-wrap items-baseline gap-x-[10px]">
+             <span className="text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.never}</span>
+             <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.neverCount(r.never.length, total)}</span>
+           </div>
+-          <div className="flex flex-wrap gap-x-[14px] gap-y-[6px]">
++          <div className="flex flex-wrap gap-x-[16px] gap-y-[4px]">
+             {r.never.map((d) => (
+-              <span key={d.id} className="inline-flex min-h-[28px] items-center"><DeckName id={d.id} name={d.name} identity={d.identity} small /></span>
++              <span key={d.id} className="inline-flex min-h-[30px] max-w-full items-center"><DeckName id={d.id} name={d.name} identity={d.identity} small /></span>
+             ))}
+           </div>
+         </div>
+       ) : null}
+-      {r.axis ? (
+-        <div className="flex items-center gap-[10px]">
+-          <span className="font-mono text-[10.5px] leading-[1.6] text-[color:var(--fg-faint)]">{copy.caption}</span>
+-          {/* The one door to the cross-deck Games view (game history R1c call 1): this card is where Stats already counts games across decks. */}
+-          <Link href={GAMES_VIEW_HREF} data-stats-every-game className="ml-auto inline-flex min-h-[44px] items-center text-[13px] font-medium leading-[normal] text-[color:var(--accent-text)] md:min-h-[28px]">
+-            {copy.everyGame}
+-            <PendingReporter href={GAMES_VIEW_HREF} />
+-          </Link>
++      {groups.map(({ group, lanes }) => (
++        <div key={group} data-stats-age={group} className="flex flex-col">
++          {/* The deck refresh's group head (Your deck's All groups): diamond, display face, mono count; the rows' hairlines follow. */}
++          <h4 className="m-0 flex items-center gap-[9px] pb-[6px] font-display text-[15px] font-semibold leading-[1.2] text-[color:var(--fg)] md:text-[16px]">
++            <span aria-hidden className="text-[8px] leading-none text-[color:var(--accent-text)]">◆</span>
++            {copy.groups[group]}
++            <span className="font-mono text-[11px] font-normal tracking-[.08em] text-[color:var(--accent-text)]">{copy.groupCount(lanes.length)}</span>
++          </h4>
++          {lanes.map((lane) => (
++            <div
++              key={lane.deck.id}
++              data-stats-lane={lane.deck.id}
++              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-[10px] gap-y-[5px] border-b border-b-[color:var(--border)] py-[8px] [grid-template-areas:'n_f'_'b_r'] last:border-b-0 md:min-h-[44px] md:grid-cols-[minmax(0,1fr)_auto_104px] md:gap-[14px] md:py-[4px] md:[grid-template-areas:'n_b_f']"
++            >
++              <span className="min-w-0 [grid-area:n]"><DeckName id={lane.deck.id} name={lane.deck.name} identity={lane.deck.identity} /></span>
++              <span className="flex min-w-0 items-center gap-[8px] [grid-area:b]">
++                <Beads beads={lane.beads} max={BEADS.phone} className="flex md:hidden" />
++                <Beads beads={lane.beads} max={BEADS.wide} className="hidden md:flex" />
++              </span>
++              <span className="flex flex-col items-end gap-[1px] [grid-area:f]">
++                <span className="whitespace-nowrap font-mono text-[11.5px] text-[color:var(--fg)]">{copy.ago(lane.ago)}</span>
++                <span className="hidden whitespace-nowrap font-mono text-[10px] text-[color:var(--fg-faint)] md:block">{copy.won(lane.wins, lane.games)}</span>
++              </span>
++              {/* Phone: the record under the date, right of the beads. Desktop: under the date in the same column. */}
++              <span className="whitespace-nowrap text-right font-mono text-[10px] text-[color:var(--fg-faint)] [grid-area:r] md:hidden">{copy.won(lane.wins, lane.games)}</span>
++              <span className="sr-only">{copy.deckResult(lane.wins, lane.games, lane.pods)}. {copy.gamesAria(lane.beads.map((b) => ({ result: b.result, date: DAY.format(new Date(b.playedAt)) })))}</span>
++            </div>
++          ))}
+         </div>
+-      ) : null}
++      ))}
+     </>
+   );
+ }
+diff --git a/src/components/decks/lineup/spread-card.tsx b/src/components/decks/lineup/spread-card.tsx
+index 35536e9d..c7e808b2 100644
+--- a/src/components/decks/lineup/spread-card.tsx
++++ b/src/components/decks/lineup/spread-card.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+-// "Brackets and colors" (handoff R2 SpreadCard). Nine bracket rows, `1 · 1–2 · 2 … 5`, each led by the shipped
++// "Brackets" and "Colors" (decks stats R1, B1–B4; was handoff R2 SpreadCard, one card). The bracket rows are the five
++// ranges a deck can hold, `1–2 · 2 · 3 · 4 · 4–5`, and only those holding a deck are drawn (B2). Each is led by the shipped
+ // bracket mark (a range shows both, the upper at `DIM_OPACITY`), with a named chip per deck; then not analyzed,
+ // with dashed chips. Each deck sits where its own tile's bracket says (lock 2). Decks per color: the shipped
+ // mana symbol as the key, untinted, and a bar of one segment per deck in scope with the first N lit, N the decks
+@@ -20,25 +21,27 @@ const ROW = "grid grid-cols-[56px_minmax(0,1fr)_18px] items-start gap-[10px] md:
+ /** Every cell of a row takes the first chip's height, so a wrapped row reads as one row. */
+ const CELL = "flex h-[34px] items-center md:h-[30px]";
+ 
++// R3: a not-analyzed chip drops its dashed edge (dashed retired with K5; it read as unavailable): a plain hairline, no ground.
+ function Chip({ deck, dashed }: { deck: LineupDeck; dashed: boolean }) {
+-  const note = deck.bracket?.answered ? copy.declared(deck.bracket.answered) : deck.identity.length === 0 ? copy.colorless : null;
++  // R2 (Hugh): no `declared N` words, which wrapped. The bracket the player declared inside the range is its own
++  // mark at the chip's end; colorless needs no word, the pips' hollow square says it.
++  const declared = deck.bracket?.answered ?? null;
+   return (
+     <span
+       data-stats-chip={deck.id}
+-      className={`inline-flex min-h-[34px] max-w-full items-center gap-[7px] rounded-[8px] pr-[10px] pl-[6px] md:min-h-[30px] ${dashed ? "border border-dashed border-[color:var(--border-dashed)]" : "border border-[color:var(--border-strong)]"} ${dashed ? "" : "bg-[var(--surface)]"}`}
++      className={`inline-flex min-h-[34px] max-w-full items-center gap-[7px] rounded-[8px] pr-[10px] pl-[6px] md:min-h-[30px] border ${dashed ? "border-[color:var(--border)]" : "border-[color:var(--border-strong)] bg-[var(--surface)]"}`}
+     >
+       <DeckName id={deck.id} name={deck.name} identity={deck.identity} small bold={false} />
+-      {note ? <span className="font-mono text-[10px] text-[color:var(--fg-faint)]">{note}</span> : null}
++      {declared ? <span role="img" aria-label={copy.declared(declared)} className="-mr-[4px] inline-flex"><BracketMark bracket={declared} px={26} /></span> : null}
+     </span>
+   );
+ }
+ 
+-export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck[] }) {
++export function BracketsBody({ s }: { s: Spread }) {
+   return (
+     <>
+-      <span className="font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.axis}</span>
+       <div className="flex flex-col">
+-        {s.slots.map((slot) => {
++        {s.slots.filter((slot) => slot.decks.length > 0).map((slot) => {
+           const range = slot.brackets.length === 2;
+           const has = slot.decks.length > 0;
+           return (
+@@ -62,6 +65,7 @@ export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck
+             </div>
+           );
+         })}
++        {s.notAnalyzed.length > 0 ? (
+         <div data-stats-slot="not-analyzed" className={`${ROW} mt-[6px] min-h-[44px] pt-[9px] pb-[4px]`}>
+           <span className={`${CELL} font-mono text-[10px] leading-[1.3] text-[color:var(--fg-muted)]`}>{copy.notAnalyzed}</span>
+           <div className="flex min-w-0 flex-wrap items-center gap-[6px]">
+@@ -69,10 +73,17 @@ export function SpreadBody({ s, decks }: { s: Spread; decks: readonly LineupDeck
+           </div>
+           <span className={`${CELL} justify-end font-mono text-[11px] text-[color:var(--fg-muted)]`}>{s.notAnalyzed.length || ""}</span>
+         </div>
++        ) : null}
+       </div>
+       {s.analyzed === 0 ? <span className="text-[12.5px] leading-[1.55] text-[color:var(--fg-body)] [text-wrap:pretty]">{copy.noneAnalyzed}</span> : null}
+-      <div className="flex flex-col gap-[7px] border-t border-t-[color:var(--border)] pt-[12px]">
+-        <span className="pb-[2px] font-mono text-[9.5px] tracking-[0.12em] text-[color:var(--fg-faint)]">{copy.colorsHead}</span>
++    </>
++  );
++}
++
++export function ColorsBody({ s, decks }: { s: Spread; decks: readonly LineupDeck[] }) {
++  return (
++    <>
++      <div className="flex flex-col gap-[7px]">
+         {/* One column track for every row (subgrid), so the figure column grows to the widest
+             figure, `100 of 100` included, and every bar still starts and ends in one place. */}
+         <div className="grid grid-cols-[24px_minmax(0,1fr)_minmax(60px,max-content)] gap-x-[10px] gap-y-[7px]">
+diff --git a/src/lib/copy/decks-stats.ts b/src/lib/copy/decks-stats.ts
+index e5333aae..c3e7c751 100644
+--- a/src/lib/copy/decks-stats.ts
++++ b/src/lib/copy/decks-stats.ts
+@@ -35,7 +35,6 @@ export const decksStatsCopy = {
+     scopeFinished: (decks: number, brewCount: number) => `${n(decks)} finished ${decks === 1 ? "deck" : "decks"} · ${brews(brewCount)} left out`,
+     one: "1 deck",
+   },
+-  fold: { expandAll: "Expand all", collapseAll: "Collapse all" },
+   summary: {
+     recency: (ago: number, winCount: number, games: number, never: number) => `last game ${n(ago)} ${ago === 1 ? "day" : "days"} ago · won ${n(winCount)} of ${n(games)} · ${n(never)} never played`,
+     recencyNone: (never: number) => `no games logged · ${n(never)} never played`,
+@@ -53,6 +52,18 @@ export const decksStatsCopy = {
+       `ramp ${n(ramp[0])} to ${n(ramp[1])} · card draw ${n(draw[0])} to ${n(draw[1])} · removal ${n(removal[0])} to ${n(removal[1])}`,
+   },
+   one: "Stats compares your decks. Add another to fill every chart.",
++  /** Decks stats R1 (T1–T6): the lead card, one row per deck with its own build figures, every column a sort. */
++  table: {
++    title: "Deck by deck",
++    denom: (decks: number) => `${n(decks)} ${decks === 1 ? "deck" : "decks"}`,
++    deck: "Deck",
++    cols: { bracket: "Bracket", manaValue: "Avg. MV", lands: "Lands", ramp: "Ramp", draw: "Draw", removal: "Removal", value: "Value" },
++    /** Phone: the Sort menu's heading; it also picks the one figure each row draws. */
++    showAria: "Sort decks by",
++    sorted: "↓",
++    noFigures: "–",
++    foot: "Press a column to sort.",
++  },
+   recency: {
+     title: "When each deck last played",
+     denom: (played: number, total: number) => `${n(played)} of ${n(total)} played`,
+@@ -68,14 +79,21 @@ export const decksStatsCopy = {
+     neverCount: (deckCount: number, total: number) => `${n(deckCount)} of ${n(total)}`,
+     noGames: "No games logged yet.",
+     noGamesSub: "Log games from a deck’s Games tab.",
+-    caption: "Right edge is today.",
++    /** Decks stats R1 (L1–L6): each played deck in the group its last game falls in, stalest group first. */
++    groups: { week: "Last 7 days", month: "Last 30 days", quarter: "1 to 3 months ago", older: "Over 3 months ago" },
++    groupCount: (deckCount: number) => `${n(deckCount)}`,
++    /** More games than the row draws: the oldest are counted, not drawn. */
++    moreBeads: (k: number) => `+${n(k)}`,
+     /** The door to the cross-deck Games view (game history R1c), beside the caption. */
+     everyGame: "See every game \u203a",
+     /** The axis span in the head: `Jul to Oct 2026`, or `Oct 2026` inside one month. */
+     span: (fromDate: string, toDate: string, sameYear: boolean) => (fromDate === toDate ? toDate : sameYear ? `${fromDate.split(" ")[0]} to ${toDate}` : `${fromDate} to ${toDate}`),
+   },
+   spread: {
+-    title: "Brackets and colors",
++    /** Decks stats R1 (B1–B3): Brackets and Colors are two cards. */
++    title: "Brackets",
++    colorsTitle: "Colors",
++    colorsDenom: (decks: number) => `${n(decks)} ${decks === 1 ? "deck" : "decks"}`,
+     denom: (analyzed: number, total: number) => `${n(analyzed)} of ${n(total)} analyzed`,
+     axis: "ANALYZED BRACKET",
+     notAnalyzed: "not analyzed",
+@@ -125,7 +143,7 @@ export const decksStatsCopy = {
+     },
+   },
+   jobs: {
+-    title: "Jobs, deck by deck",
++    title: "Deck by deck",
+     denom: (decks: number) => `${n(decks)} decks`,
+     cols: { lands: "Lands", ramp: "Ramp", draw: "Draw", removal: "Removal" },
+     deck: "Deck",
+diff --git a/src/lib/lineup/figures.ts b/src/lib/lineup/figures.ts
+index 56dca65d..ff969526 100644
+--- a/src/lib/lineup/figures.ts
++++ b/src/lib/lineup/figures.ts
+@@ -107,17 +107,27 @@ export function recency(decks: readonly LineupDeck[], now: string): Recency {
+   };
+ }
+ 
+-/** The nine bracket rows, in order: `1 · 1–2 · 2 · 2–3 · 3 · 3–4 · 4 · 4–5 · 5`. */
++/**
++ * The bracket rows, in order: the five ranges `permitsFor` can return, `1–2 · 2 · 3 · 4 · 4–5` (decks stats R1, B1).
++ * `1`, `2–3`, `3–4` and `5` are never a stored range (`isReachablePermits`), so they are not rows. The card draws a
++ * row only when a deck sits on it (B2).
++ */
+ export type BracketSlot = { brackets: [Bracket] | [Bracket, Bracket]; label: string; decks: LineupDeck[] };
+ 
+-export const SLOT_LABELS = ["1", "1–2", "2", "2–3", "3", "3–4", "4", "4–5", "5"] as const;
++const SLOTS: readonly { label: string; brackets: [Bracket] | [Bracket, Bracket] }[] = [
++  { label: "1–2", brackets: [1, 2] },
++  { label: "2", brackets: [2] },
++  { label: "3", brackets: [3] },
++  { label: "4", brackets: [4] },
++  { label: "4–5", brackets: [4, 5] },
++];
++export const SLOT_LABELS = SLOTS.map((s) => s.label);
+ 
+-/** Which row a deck's stored range sits on: a single bracket, or the boundary between two. */
++/** Which row a deck's stored range sits on, or null for a range no row holds. */
+ export function slotOf(permits: readonly number[]): number | null {
+-  const sorted = [...permits].sort((a, b) => a - b);
+-  if (sorted.length === 1) return (sorted[0] - 1) * 2;
+-  if (sorted.length === 2 && sorted[1] === sorted[0] + 1) return (sorted[0] - 1) * 2 + 1;
+-  return null;
++  const key = [...permits].sort((a, b) => a - b).join(",");
++  const i = SLOTS.findIndex((s) => s.brackets.join(",") === key);
++  return i < 0 ? null : i;
+ }
+ 
+ export type Spread = {
+@@ -131,11 +141,7 @@ export type Spread = {
+ };
+ 
+ export function spread(decks: readonly LineupDeck[]): Spread {
+-  const slots: BracketSlot[] = SLOT_LABELS.map((label, i) => ({
+-    label,
+-    brackets: (i % 2 === 0 ? [i / 2 + 1] : [(i + 1) / 2, (i + 3) / 2]) as BracketSlot["brackets"],
+-    decks: [],
+-  }));
++  const slots: BracketSlot[] = SLOTS.map((s) => ({ label: s.label, brackets: s.brackets, decks: [] }));
+   const notAnalyzed: LineupDeck[] = [];
+   for (const deck of decks) {
+     const slot = deck.bracket ? slotOf(deck.bracket.permits) : null;
+@@ -161,3 +167,18 @@ export function byName(a: string, b: string): number {
+   const r = b.toLowerCase();
+   return l < r ? -1 : l > r ? 1 : 0;
+ }
++
++/** Decks stats R1 (L2): where a played deck's last game falls, by whole days ago. */
++export type RecencyGroup = "older" | "quarter" | "month" | "week";
++export const RECENCY_GROUPS: readonly RecencyGroup[] = ["older", "quarter", "month", "week"];
++export function groupOf(ago: number): RecencyGroup {
++  return ago <= 7 ? "week" : ago <= 30 ? "month" : ago <= 90 ? "quarter" : "older";
++}
++
++/** The played lanes in their groups, stalest group first and stalest deck first in each; an empty group is left out (L3). */
++export function recencyGroups(lanes: readonly RecencyLane[]): { group: RecencyGroup; lanes: RecencyLane[] }[] {
++  return RECENCY_GROUPS.map((group) => ({
++    group,
++    lanes: lanes.filter((l) => groupOf(l.ago) === group).sort((a, b) => b.ago - a.ago || byName(a.deck.name, b.deck.name)),
++  })).filter((g) => g.lanes.length > 0);
++}
