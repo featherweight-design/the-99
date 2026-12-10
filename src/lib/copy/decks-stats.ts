@@ -35,22 +35,6 @@ export const decksStatsCopy = {
     scopeFinished: (decks: number, brewCount: number) => `${n(decks)} finished ${decks === 1 ? "deck" : "decks"} · ${brews(brewCount)} left out`,
     one: "1 deck",
   },
-  summary: {
-    recency: (ago: number, winCount: number, games: number, never: number) => `last game ${n(ago)} ${ago === 1 ? "day" : "days"} ago · won ${n(winCount)} of ${n(games)} · ${n(never)} never played`,
-    recencyNone: (never: number) => `no games logged · ${n(never)} never played`,
-    spread: (slot: string, deckCount: number, unanalyzedCount: number) => `bracket ${slot} holds ${n(deckCount)} · ${n(unanalyzedCount)} not analyzed`,
-    spreadNone: (unanalyzedCount: number) => `${n(unanalyzedCount)} not analyzed`,
-    shared: (card: string, decks: number, owned: number, wanted: number) => `${card} in ${n(decks)} decks, you own ${n(owned)} · ${n(wanted)} wanted more than you own`,
-    sharedOne: "needs two decks",
-    sharedNone: "no card in two decks",
-    // With no copy priced there is no value to give a share of, so the clause goes.
-    collection: (inDeck: number, copies: number, pctValue: number | null, wanted: number) =>
-      `${n(inDeck)} of ${n(copies)} copies in a deck · ${pctValue === null ? "" : `${pctValue}% of the value · `}${n(wanted)} wanted by your commanders`,
-    among: (deck: string, valueRank: string, rampRank: string) => `${deck} · ${valueRank} by value, ${rampRank} by ramp`,
-    worth: (totalPrice: number, highestPrice: number, medianPrice: number) => `${money(totalPrice)} · most ${money(highestPrice)} · median ${money(medianPrice)}`,
-    jobs: (ramp: readonly [number, number], draw: readonly [number, number], removal: readonly [number, number]) =>
-      `ramp ${n(ramp[0])} to ${n(ramp[1])} · card draw ${n(draw[0])} to ${n(draw[1])} · removal ${n(removal[0])} to ${n(removal[1])}`,
-  },
   one: "Stats compares your decks. Add another to fill every chart.",
   /** Decks stats R1 (T1–T6): the lead card, one row per deck with its own build figures, every column a sort. */
   table: {
@@ -71,7 +55,6 @@ export const decksStatsCopy = {
     games: (games: number, sizes: readonly number[], span: string) => `${games === 1 ? "1 game" : `${n(games)} games`} · ${pods(sizes)} · ${span}`,
     ago: (days: number) => (days === 0 ? "today" : days === 1 ? "1 day ago" : `${n(days)} days ago`),
     deckResult: (winCount: number, games: number, sizes: readonly number[]) => `won ${n(winCount)} of ${n(games)} · ${pods(sizes)}`,
-    head: "LAST · RESULTS",
     /** The lane's games for a screen reader, oldest first: the beads say this, and they are hidden. */
     gamesAria: (games: readonly { result: "win" | "loss" | "draw"; date: string }[]) =>
       games.map((g) => `${{ win: "won", loss: "lost", draw: "drew" }[g.result]} ${g.date}`).join(", "),
@@ -95,7 +78,6 @@ export const decksStatsCopy = {
     colorsTitle: "Colors",
     colorsDenom: (decks: number) => `${n(decks)} ${decks === 1 ? "deck" : "decks"}`,
     denom: (analyzed: number, total: number) => `${n(analyzed)} of ${n(total)} analyzed`,
-    axis: "ANALYZED BRACKET",
     notAnalyzed: "not analyzed",
     none: "none",
     declared: (bracket: number) => `declared ${bracket}`,
@@ -138,6 +120,7 @@ export const decksStatsCopy = {
   shared: {
     title: "Cards your decks share",
     denom: (decks: number, cards: number) => `${n(decks)} decks · ${n(cards)} ${cards === 1 ? "card" : "cards"}`,
+    none: "no card in two decks",
     chipsAria: "Which cards",
     chipMost: "In the most decks",
     chipWanted: (cardCount: number) => `Wanted more than you own · ${n(cardCount)}`,

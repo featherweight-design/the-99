@@ -85,11 +85,11 @@ export function DeckTableBody({ decks, chosenId }: { decks: readonly LineupDeck[
   return (
     <>
       {/* Desktop: every figure a column, every head a sort. */}
-      <div role="table" aria-label={copy.title} className="hidden flex-col md:flex">
+      <div role="table" aria-label={copy.title} className="hidden flex-col overflow-x-auto md:flex">
         <div role="row" className={`${DESK} border-b border-b-[color:var(--border)] pb-[6px]`}>
           <span role="columnheader" className="font-mono text-[9.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{copy.deck}</span>
           {COLS.map((c) => (
-            <span key={c} role="columnheader" aria-sort={by === c ? "descending" : undefined} className={JOB[c] ? "pl-[25px]" : c === "bracket" ? "" : "text-right"}>
+            <span key={c} role="columnheader" aria-sort={by === c ? "descending" : "none"} className={JOB[c] ? "pl-[25px]" : c === "bracket" ? "" : "text-right"}>
               <button type="button" onClick={() => setBy(c)} className={`min-h-[28px] font-mono text-[9.5px] uppercase tracking-[0.06em] ${by === c ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-faint)]"}`}>
                 {copy.cols[c]}{by === c ? ` ${copy.sorted}` : ""}
               </button>

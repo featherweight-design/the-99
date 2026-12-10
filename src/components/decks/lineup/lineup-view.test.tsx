@@ -74,10 +74,10 @@ describe("LineupView: one deck", () => {
 });
 
 describe("LineupView: recency", () => {
-  it("draws a lane per played deck, newest first, with raw results and pod sizes, and every never-played deck", () => {
+  it("draws a lane per played deck, stalest group first, with raw results and pod sizes, and every never-played deck", () => {
     draw();
     const lanes = [...card("recency").querySelectorAll("[data-stats-lane]")].map((l) => l.getAttribute("data-stats-lane"));
-    expect(lanes).toEqual(["scrappy", "tovolar"]);
+    expect(lanes).toEqual(["tovolar", "scrappy"]);
     expect(within(card("recency")).getByText("won 1 of 3")).toBeTruthy();
     // The beads are hidden from the tree; the sr-only line says every game, oldest first.
     expect(card("recency").querySelector('[data-stats-lane="tovolar"] .sr-only')?.textContent).toContain("lost Jul 17, lost Sep 12");
@@ -90,7 +90,7 @@ describe("LineupView: recency", () => {
     draw();
     const groups = [...card("recency").querySelectorAll("[data-stats-age]")].map((g) => g.getAttribute("data-stats-age"));
     // Scrappy played 6 days before NOW; Tovolar's last game is 29 days before.
-    expect(groups).toEqual(["week", "month"]);
+    expect(groups).toEqual(["month", "week"]);
     expect(card("recency").querySelector('[data-stats-age="week"] [data-stats-lane="scrappy"]')).not.toBeNull();
     expect(card("recency").querySelector('[data-stats-age="month"] [data-stats-lane="tovolar"]')).not.toBeNull();
     expect(card("recency").querySelector('[data-stats-age="quarter"]')).toBeNull();
@@ -258,7 +258,7 @@ describe("LineupView: cards your decks share", () => {
 
   it("says no card is in two decks when the decks share none, and counts one card in the singular", () => {
     render(<LineupView data={{ ...SH, shared: [] }} now={NOW} viewSwitch={null} />);
-    expect(within(card("shared")).getByText(decksStatsCopy.summary.sharedNone)).toBeTruthy();
+    expect(within(card("shared")).getByText(decksStatsCopy.shared.none)).toBeTruthy();
     expect(within(card("shared")).getByText("4 decks · 0 cards")).toBeTruthy();
   });
 

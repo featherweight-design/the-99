@@ -90,19 +90,18 @@ describe("DecksView: Stats on /decks", () => {
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).not.toBeNull());
     const among = document.querySelector('[data-stats-card="among"]') as HTMLElement;
     expect((among.querySelector("select") as HTMLSelectElement).value).toBe("d1");
-    expect(document.activeElement).toBe(among.querySelector(":scope > button"));
+    expect(document.activeElement).toBe(among.querySelector("select"));
     expect(window.location.search).toBe("?view=stats");
   });
 
-  it("opens nothing and focuses the first card when there is no deck to compare", async () => {
+  it("focuses Deck by deck when there is no deck to compare", async () => {
     read.stats.mockResolvedValue(STATS);
     draw({ data: null, view: "tiles" });
     fireEvent.click(screen.getByRole("button", { name: /HD - Gishath/, expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: decksStatsCopy.menu.among }));
     await waitFor(() => expect(document.querySelector("[data-decks-stats]")).not.toBeNull());
     expect(document.querySelector('[data-stats-card="among"]')).toBeNull();
-    expect(localStorage.getItem("the99:decks:stats:open") ?? "").not.toContain("among");
-    expect(document.activeElement).toBe(document.querySelector("[data-stats-card] > button"));
+    expect(document.activeElement).toBe(document.querySelector('[data-stats-card="decks"]'));
   });
 
   it("keeps focus on the tile's trigger when the Stats read fails", async () => {

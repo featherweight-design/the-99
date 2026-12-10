@@ -156,7 +156,7 @@ export function spread(decks: readonly LineupDeck[]): Spread {
   return { slots, notAnalyzed, analyzed: decks.length - notAnalyzed.length, colors, sizes };
 }
 
-/** The slot holding the most decks, first on a tie: the folded card's summary. */
+/** The slot holding the most decks, first on a tie. */
 export function fullestSlot(s: Spread): BracketSlot | null {
   return s.slots.reduce<BracketSlot | null>((best, slot) => (slot.decks.length > (best?.decks.length ?? 0) ? slot : best), null);
 }

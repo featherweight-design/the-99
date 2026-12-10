@@ -24,13 +24,13 @@ export type LineupDeck = {
   build: LineupBuild | null;
 };
 
-/** What This deck among yours, Jobs and What each deck is worth draw for a deck. */
+/** What This deck among yours and Deck by deck draw for a deck. */
 export type LineupBuild = {
   /** Average mana value of the 99's nonland cards (`averageManaValue`), unrounded; null for an all-land list. */
   manaValue: number | null;
   /** Land copies in the 99. */
   lands: number;
-  /** Copies in each job, from `jobTally` over the 99's nonland cards: the deck's own Jobs card. */
+  /** Copies in each job, from `jobTally` over the 99's nonland cards: the deck Stats tab's Jobs card and Deck by deck. */
   ramp: number;
   draw: number;
   removal: number;

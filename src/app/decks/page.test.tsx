@@ -28,7 +28,6 @@ vi.mock("../../lib/lineup/cached", () => ({ readLineupCached: lineup.read }));
 const history = vi.hoisted(() => ({ load: vi.fn(async (..._a: unknown[]): Promise<unknown> => null) }));
 vi.mock("../../lib/games/history", () => ({ loadGameHistory: history.load }));
 vi.mock("../../lib/zone/server", () => ({ resolveZone: async () => "America/Denver" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 const { default: DecksPage } = await import("./page");
 const { DecksView } = await import("../../components/decks/decks-view");

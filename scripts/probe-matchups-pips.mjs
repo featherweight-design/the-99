@@ -5,7 +5,7 @@
 // (2) the pips are 7px squares with a 2px gap; (3) the thumb sits on the --elevated tile (never transparent);
 // (4) the pips fit inside the thumb (no sideways growth).
 //
-// Mutation it fails: restore `<IdentityMark identity=...>` and `bg-transparent` for pips in src/components/decks/game-matchups.tsx.
+// Mutation it fails: swap the `IdentityPips` in the Colors thumb of src/components/decks/game-matchups.tsx for a plain `<span>` (IdentityMark is retired).
 //
 // Read-only. Needs PROBE_DECK = a deck id of the audit account whose games recorded opponents.
 //

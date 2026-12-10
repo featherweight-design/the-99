@@ -11,7 +11,7 @@ export function DeckName({ id, name, identity, small = false, accent = false, bo
   small?: boolean;
   /** The chosen deck: its name in accent. */
   accent?: boolean;
-  /** And at 600, which Worth and Jobs draw and a bracket chip does not. */
+  /** And at 600, which Deck by deck draws and a bracket chip does not. */
   bold?: boolean;
 }) {
   return (

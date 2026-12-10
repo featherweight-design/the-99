@@ -109,9 +109,8 @@ try {
       await page.waitForTimeout(600);
     };
 
-    // The Lineup cards open collapsed: Expand all draws the keys.
+    // Every Lineup card is open: the keys are already drawn.
     await page.goto(`${BASE}/decks?view=stats`, { waitUntil: "domcontentloaded" });
-    await page.getByText("Expand all", { exact: true }).first().click({ timeout: 45_000 }).catch(() => {});
     await page.locator('[role="group"][aria-label="What the squares mean"]').first().waitFor({ state: "attached", timeout: 15_000 }).catch(() => {});
     await page.waitForTimeout(600);
     const shared = await measure(page, "What the squares mean");

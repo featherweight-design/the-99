@@ -300,7 +300,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
 - `PROBE_DECK=<deck id> PROBE_BASE=http://localhost:<port> pnpm probe:matchups-pips` proves the Matchups Colors split draws the shared `IdentityPips` (decks
   stats P1-P3), signed in as the audit account, one deck's Games tab at 390 and 1300: every Colors thumb is a `[data-identity-pips]` host, pips are 7px
   squares 2px apart, the thumb sits on the `--elevated` tile and the pips stay inside it. Local dev only, read-only; the deck's games must have recorded
-  opponents. Mutation: restore `IdentityMark` and `bg-transparent` for the pips thumb in `src/components/decks/game-matchups.tsx`, every claim fails.
+  opponents. Mutation: swap the `IdentityPips` in the Colors thumb of `src/components/decks/game-matchups.tsx` for a plain `<span>` (`IdentityMark` is retired), every claim fails.
 - `PROBE_DECK=<deck id> PROBE_BASE=http://localhost:<port> pnpm probe:deck-part-foil` proves the deck page's part-foil tally (issue #3847, foil handoff F2/Q1),
   signed in as the audit account, one deck at 390 and 1300 in both the card view and the list view: a line the reader holds some, not all, of in foil
   draws the glint and a count 2px after it (+-1) on one line; the count is the `n` of the spoken "n of m foil" (tile label, row description); and the host

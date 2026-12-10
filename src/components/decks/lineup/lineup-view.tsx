@@ -65,18 +65,17 @@ export function LineupView({ data, now, viewSwitch, amongDeck = null }: {
   const scope = filter === "finished" ? copy.filter.scopeFinished(decks.length, brews) : one ? copy.filter.one : copy.filter.scopeAll(decks.length, brews);
   const rec = useMemo(() => recency(decks, now), [decks, now]);
   const spr = useMemo(() => spread(decks), [decks]);
-  // The deck This deck among yours compares, and that Worth and Jobs mark: the reader's pick while it is in
+  // The deck This deck among yours compares, and that Deck by deck marks: the reader's pick while it is in
   // scope, else the one played most recently (a brew picked, then left out by Finished only, falls back).
   const [picked, setPicked] = useState<string | null>(amongDeck);
-  // Held here, not in the card's body, so the folded summary counts what the select and the cut last showed.
+  // Held here, not in the card's body, so the card keeps the select and the cut across a filter change.
   const [wantedPick, setWantedPick] = useState<WantedPick>({ deckId: null, cut: 40 });
   const chosen = decks.find((d) => d.id === picked) ?? defaultChosen(decks);
   // The build cards compare decks, so they need two with figures (T1: one deck draws none of them).
   const built = decks.filter((d) => d.build);
   const comparing = built.length >= 2 && chosen?.build ? chosen : null;
-  // Arriving from a tile: open This deck among yours and put focus on its head, since the tile's menu that had
-  // focus has gone with Tiles. Once per arrival (a later fold of that card is the reader's own). With no card to
-  // compare in (one deck, or no build figures), nothing is opened or remembered and focus goes to the first head.
+  // Arriving from a tile: put focus on This deck among yours' select, since the tile's menu that had focus has gone
+  // with Tiles. Once per arrival. With no card to compare in (one deck, or no build figures), focus goes to Deck by deck.
   const arrived = useRef<string | null>(null);
   const canCompare = comparing !== null;
   // Arriving from a tile's `See it among your decks`: This deck among yours scrolls into view with its select focused.
@@ -84,6 +83,8 @@ export function LineupView({ data, now, viewSwitch, amongDeck = null }: {
     if (!amongDeck || arrived.current === amongDeck) return;
     arrived.current = amongDeck;
     const el = document.querySelector<HTMLElement>(canCompare ? '[data-stats-card="among"] select' : '[data-stats-card="decks"]');
+    // With nothing to compare in, the Deck by deck card takes focus: a card is not focusable until it is told to be.
+    if (!canCompare) el?.setAttribute("tabindex", "-1");
     el?.scrollIntoView({ block: "start" });
     el?.focus({ preventScroll: true });
   }, [amongDeck, canCompare]);

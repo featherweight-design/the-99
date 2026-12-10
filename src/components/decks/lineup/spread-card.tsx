@@ -3,7 +3,7 @@
 // "Brackets" and "Colors" (decks stats R1, B1–B4; was handoff R2 SpreadCard, one card). The bracket rows are the five
 // ranges a deck can hold, `1–2 · 2 · 3 · 4 · 4–5`, and only those holding a deck are drawn (B2). Each is led by the shipped
 // bracket mark (a range shows both, the upper at `DIM_OPACITY`), with a named chip per deck; then not analyzed,
-// with dashed chips. Each deck sits where its own tile's bracket says (lock 2). Decks per color: the shipped
+// with plain chips. Each deck sits where its own tile's bracket says (lock 2). Decks per color: the shipped
 // mana symbol as the key, untinted, and a bar of one segment per deck in scope with the first N lit, N the decks
 // that play the color, as the canvas draws it (Hugh, 2026-10-13, reversing the table's fixed-position bar). No
 // deck is marked chosen here: the deck select lives in This deck among yours, and the canvas's main frames draw
