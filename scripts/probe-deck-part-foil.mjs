@@ -1,6 +1,6 @@
 // probe:deck-part-foil — the deck page's part-foil tally (issue #3847, foil handoff F2/Q1).
 // Real browser, signed in as the audit account, one deck at 390 and 1300. A line the reader holds some, not all, of in foil
-// shows the glint and the count on the deck's tile and on its list row; one line (the first part-foil it finds) is measured.
+// shows the glint and the count on the deck's tile and on its list row; up to six part-foil marks per width are measured.
 //
 // Claims, per width: (1) at least one part-foil mark draws a count after its glint (tile on the grid view, row on the list view);
 // (2) the count is the "n" of the spoken "n of m foil" (tile label) or "n of your m copies are foil" (row description); (3) glint and count sit 2px
