@@ -75,6 +75,7 @@
     "probe:got-it-busy": "node scripts/probe-got-it-busy.mjs",
     "probe:credits-sheet": "node scripts/probe-credits-sheet.mjs",
     "probe:edit-foil-split": "node scripts/probe-edit-foil-split.mjs",
+    "probe:skew-nav-bounce": "node scripts/probe-skew-nav-bounce.mjs",
     "probe:skew-reload-retarget": "node scripts/probe-skew-reload-retarget.mjs",
     "probe:type-search": "node scripts/probe-type-search.mjs",
     "probe:upload-reading": "node scripts/probe-upload-reading.mjs",

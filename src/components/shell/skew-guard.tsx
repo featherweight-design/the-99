@@ -28,12 +28,17 @@ import { skewReloadHeld } from "../../lib/skew/hold";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
 
 /**
- * When a skew reload was last started. The document is replaced by it within seconds; a load that never lands (aborted,
- * offline) stops counting as in flight after RELOAD_INFLIGHT_MS. Keep that below SKEW_RELOAD_GAP_MS: a re-aim skips the
- * loop guard because the reload it replaces already counted.
+ * The skew reload in flight: the address its document was aimed at, and when it started. The document replaces the
+ * page within seconds; while this script still runs it has not landed, and the reader can move on meanwhile. A load that
+ * never lands (aborted, offline, a cold deployment that never answers) is let go after RELOAD_INFLIGHT_MS, by `window.stop()`.
  */
-let reloadStartedAt = 0;
-const RELOAD_INFLIGHT_MS = 30_000;
+let inFlight: { aim: string; at: number } | null = null;
+const RELOAD_INFLIGHT_MS = 5 * 60_000;
+
+/** The address a load is aimed at: path and search. The fragment is never sent to the server and never decides a load. */
+function currentAddress(): string {
+  return window.location.pathname + window.location.search;
+}
 
 /**
  * Reloads once under the loop guard; false when the guard refuses. A reload that lands mid-navigation (a chunk for the
@@ -49,7 +54,7 @@ export function reloadForSkew(): boolean {
     return false;
   }
   const to = skewReloadTarget();
-  reloadStartedAt = Date.now();
+  inFlight = { aim: to ?? currentAddress(), at: Date.now() };
   if (to) window.location.assign(to);
   else window.location.reload();
   return true;
@@ -57,12 +62,27 @@ export function reloadForSkew(): boolean {
 
 /**
  * The page keeps working while a reload loads, and the reload was aimed at the address of the moment it started: a
- * reader who navigates meanwhile is pulled back to that page when it lands. A new navigation to the current address
- * replaces the one in flight (the loop guard has already counted this reload, so it does not count again).
+ * reader who moves meanwhile (a route, a search or a hash change, back or forward) would be pulled back to that address
+ * when it lands, however long the load takes. Called on every address change: a reload aimed elsewhere is replaced by
+ * one aimed at the current address (the loop guard has already counted this reload, so it does not count again), and
+ * one aimed here is left alone. A hash-only change loads nothing. A load older than RELOAD_INFLIGHT_MS, counted from its
+ * first start, is stopped, never re-aimed or fired: the reader is somewhere else by then, and the next route change
+ * decides afresh.
  */
 export function retargetReload(): boolean {
-  if (Date.now() - reloadStartedAt > RELOAD_INFLIGHT_MS) return false;
-  window.location.assign(window.location.pathname + window.location.search + window.location.hash);
+  if (!inFlight) return false;
+  if (Date.now() - inFlight.at > RELOAD_INFLIGHT_MS) {
+    inFlight = null;
+    window.stop();
+    return false;
+  }
+  const here = currentAddress();
+  if (here === inFlight.aim) return true;
+  // The start stays: the safety release counts from the first load, so a reader who keeps changing the address cannot
+  // keep one alive. Path and search only: assigning a URL equal to the current one, fragment included, is a fragment
+  // navigation that loads nothing.
+  inFlight = { aim: here, at: inFlight.at };
+  window.location.assign(here);
   return true;
 }
 
@@ -155,12 +175,18 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     };
     const onError = (e: ErrorEvent) => onSkewError(e.error ?? e.message);
     const onRejection = (e: PromiseRejectionEvent) => onSkewError(e.reason);
+    // Any address change, not only a new pathname: opening a card or a filter writes the search or hash, which a load
+    // already aimed at the old address would undo. The Navigation API sees every one (history writes, back, forward).
+    const nav = (window as unknown as { navigation?: EventTarget }).navigation;
+    const onAddress = () => void retargetReload();
+    nav?.addEventListener("currententrychange", onAddress);
     document.addEventListener("visibilitychange", check);
     document.addEventListener("focusout", onFocusOut);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
     return () => {
       clearTimeout(blurTimer);
+      nav?.removeEventListener("currententrychange", onAddress);
       document.removeEventListener("visibilitychange", check);
       document.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("error", onError);

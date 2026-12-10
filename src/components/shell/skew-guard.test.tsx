@@ -49,6 +49,7 @@ describe("retargetReload", () => {
       vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
       expect(reloadForSkew()).toBe(true);
       assign.mockClear();
+      reload.mockClear();
       vi.stubGlobal("location", { origin: "http://localhost", pathname: "/decks", search: "?sort=new", hash: "", assign, reload });
       expect(retargetReload()).toBe(true);
       expect(assign).toHaveBeenCalledWith("/decks?sort=new");
@@ -57,16 +58,85 @@ describe("retargetReload", () => {
     }
   });
 
-  it("does nothing once the reload has had its time to land", () => {
+  it("leaves a reload aimed at the address the reader is on", () => {
+    expect(reloadForSkew()).toBe(true);
+    assign.mockClear();
+    reload.mockClear();
+    expect(retargetReload()).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("keeps re-aiming however long the load takes, up to the safety release", () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
       expect(reloadForSkew()).toBe(true);
       assign.mockClear();
-      vi.setSystemTime(new Date("2026-12-05T10:00:31Z"));
+      reload.mockClear();
+      vi.setSystemTime(new Date("2026-12-05T10:02:00Z"));
+      vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/collection", pathname: "/collection", search: "", hash: "", assign, reload });
+      expect(retargetReload()).toBe(true);
+      expect(assign).toHaveBeenCalledWith("/collection");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("re-aims on a search-only change", () => {
+    expect(reloadForSkew()).toBe(true);
+    assign.mockClear();
+    reload.mockClear();
+    vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/friends?card=1", pathname: "/friends", search: "?card=1", hash: "", assign, reload });
+    expect(retargetReload()).toBe(true);
+    expect(assign).toHaveBeenCalledWith("/friends?card=1");
+  });
+
+  it("ignores a hash-only change: it loads nothing and the load already aims at this path", () => {
+    expect(reloadForSkew()).toBe(true);
+    assign.mockClear();
+    vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/friends#open", pathname: "/friends", search: "", hash: "#open", assign, reload });
+    expect(retargetReload()).toBe(true);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("counts the safety release from the first start, however often the reader re-aims", () => {
+    vi.useFakeTimers();
+    const stop = vi.spyOn(window, "stop").mockImplementation(() => {});
+    try {
+      vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
+      expect(reloadForSkew()).toBe(true);
+      vi.setSystemTime(new Date("2026-12-05T10:04:00Z"));
+      vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/a", pathname: "/a", search: "", hash: "", assign, reload });
+      expect(retargetReload()).toBe(true);
+      assign.mockClear();
+      vi.setSystemTime(new Date("2026-12-05T10:05:01Z"));
+      vi.stubGlobal("location", { origin: "http://localhost", href: "http://localhost/b", pathname: "/b", search: "", hash: "", assign, reload });
       expect(retargetReload()).toBe(false);
+      expect(stop).toHaveBeenCalledTimes(1);
       expect(assign).not.toHaveBeenCalled();
     } finally {
+      stop.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops a reload past the safety release and neither re-aims nor fires one", () => {
+    vi.useFakeTimers();
+    const stop = vi.spyOn(window, "stop").mockImplementation(() => {});
+    try {
+      vi.setSystemTime(new Date("2026-12-05T10:00:00Z"));
+      expect(reloadForSkew()).toBe(true);
+      assign.mockClear();
+      reload.mockClear();
+      vi.setSystemTime(new Date("2026-12-05T10:05:01Z"));
+      expect(retargetReload()).toBe(false);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(assign).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+      expect(retargetReload()).toBe(false);
+    } finally {
+      stop.mockRestore();
       vi.useRealTimers();
     }
   });
