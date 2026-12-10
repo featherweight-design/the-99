@@ -7,7 +7,7 @@
 import type { ReactNode, MutableRefObject, Ref } from "react";
 import { ArrivalOrder } from "@/components/ui/arrival-queue";
 import type { CommanderRowItem } from "../../lib/commanders/rankings";
-import { CommanderRow } from "./commander-row";
+import { CommanderRow, type CommanderRowView } from "./commander-row";
 import { commanderDetailHref } from "./list-nav";
 
 type Hide = { onHide: () => void; hideRef?: Ref<HTMLButtonElement> };
@@ -23,6 +23,7 @@ export function CommandersList({
   trailing,
   hrefFor,
   pickedThemes,
+  dateFor,
 }: {
   rows: readonly CommanderRowItem[];
   /** Each slug's place in the whole ranking, which the windowed rows do not carry. */
@@ -41,6 +42,8 @@ export function CommandersList({
   trailing?: ReactNode;
   /** The picked `Themes ▾` labels a row carries, which its sentence leads with. Absent, the shipped sentence. */
   pickedThemes?: (r: CommanderRowItem) => string[] | undefined;
+  /** The Date added figure a row draws while the owned lane is ordered by it. Absent, or null for a commander nothing could date, the row draws none. */
+  dateFor?: (r: CommanderRowItem) => CommanderRowView["date"] | null;
 }) {
   return (
     <ArrivalOrder>
@@ -97,6 +100,7 @@ export function CommandersList({
                   // than read, because the lane has no price to read.
                   price: { kind: "absent" },
                   priceOk: true,
+                  date: dateFor?.(r) ?? undefined,
                   href: hrefFor ? hrefFor(r) : commanderDetailHref(r.slug, avail),
                 }}
               />

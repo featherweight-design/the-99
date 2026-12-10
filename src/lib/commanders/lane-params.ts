@@ -7,12 +7,11 @@ import { normalizeThemeSlugs, type ThemeMatch } from "../themes/commander-themes
 export type { ThemeMatch };
 
 export type Lane = "owned" | "discover";
-// `added` is deliberately absent. The handoff's owned order reads Fit · Name ·
-// Recently added, but nothing can implement the third: `collection_items` has
-// no timestamp, and an upload deletes and re-inserts every holding, so there is
-// no acquisition date to sort on. An option that quietly falls back to Fit is
-// the same class of defect this redesign exists to remove.
-export type OwnedOrder = "fit" | "name";
+// The handoff's owned order reads Fit · Name · Recently added. The third is Collection's Date added
+// (`collection_items.added_at`, the commander's newest holding), in Collection's two directions:
+// `added` is Newest first and `added-asc` Oldest first, one key each because the control is a flat
+// list of orders. A commander nothing could date sorts last in both.
+export type OwnedOrder = "fit" | "name" | "added" | "added-asc";
 // `bestfit` and `new` are the two rankings the server produces; the other three
 // arrange a list the client already holds. They are one control rather than an
 // order plus a scope because a separate scope could not be obeyed — the client
@@ -41,7 +40,7 @@ export type LaneParams = {
 const WUBRG = ["w", "u", "b", "r", "g"] as const;
 
 const ORDERS: Record<Lane, readonly LaneOrder[]> = {
-  owned: ["fit", "name"],
+  owned: ["fit", "name", "added", "added-asc"],
   discover: ["bestfit", "new", "popularity", "name", "recent"],
 };
 

@@ -1,6 +1,6 @@
 "use client";
 // Order — the rack's trailing control, and the one whose options come from the
-// lane rather than from here: the owned lane sorts on Fit · Name, discover on
+// lane rather than from here: the owned lane sorts on Fit · Name · Date added, discover on
 // Best fit · Something new · Popularity · Name · Recently released, and this
 // component knows neither list.
 //

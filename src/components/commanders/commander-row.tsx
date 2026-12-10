@@ -37,6 +37,7 @@ import { IdentityPips } from "./commander-art";
 import { PendingTrack } from "../shell/pending-track";
 import { EyeOff } from "./eye-off";
 import { hideCommanderCopy } from "../../lib/copy/commander-explained";
+import { DateFigure } from "../collection/date-figure";
 
 const { price: priceCopy, untagged } = discoveryCopy;
 
@@ -126,6 +127,12 @@ export type CommanderRowView = {
   /** False when the price read FAILED. The figure is omitted rather than drawn
       as `absent`, which would claim the feed has never carried the printing. */
   priceOk: boolean;
+  /**
+   * The Date added figure, only while the owned lane is ordered by it (`dateFor` in `commanders-list.tsx`): it takes the
+   * price slot's place in the foot line, as it does on `/collection`, with its spoken clause after the name. Absent
+   * for a commander nothing could date, and on every other order.
+   */
+  date?: { card: { added?: number; since?: number }; spoken: string };
   /** Where the row goes, or null for a row that links nowhere (the landing demo, while the public pages are off). */
   href: string | null;
 };
@@ -326,6 +333,9 @@ export function CommanderRow({
           },
         ]
       : []),
+    ...(item.date
+      ? [{ key: "date", node: <DateFigure card={item.date.card} className="font-mono text-[11.5px] font-medium" /> }]
+      : []),
     ...(priceDrawn
       ? [{ key: "price", node: <PriceFigure price={item.price} priceOk={item.priceOk} /> }]
       : []),
@@ -350,7 +360,7 @@ export function CommanderRow({
       {item.href !== null && (
         <Link
           href={item.href}
-          aria-label={`${commanderDisplayName(item)} · ${explainedCopy.score.scoreAria(item.score, item.measurableTotal)}`}
+          aria-label={`${commanderDisplayName(item)} · ${explainedCopy.score.scoreAria(item.score, item.measurableTotal)}${item.date ? ` · ${item.date.spoken}` : ""}`}
           className="absolute inset-0 z-[1] overflow-hidden"
         >
           {/* The row's own pending track, along its bottom edge. */}

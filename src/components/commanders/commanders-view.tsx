@@ -61,6 +61,10 @@ import {
   REVEAL_STEP, RevealControl, EndOfRanking, revealAnnouncement,
 } from "./reveal-control";
 import { mirrorUrl } from "../../lib/url/mirror";
+import type { LaneDates } from "../../lib/commanders/added-lane";
+import { orderedByAdded } from "../../lib/commanders/added-order";
+import { readCardDate } from "../collection/date-figure";
+import { useZone } from "../zone-context";
 import { useWindowRestore } from "./use-window-restore";
 
 export type AvailMode = "all" | "free";
@@ -89,10 +93,12 @@ const colourName = (hue: string) =>
  * untouched, which is also what keeps the rank numerals meaningful: they are
  * built over the unfiltered list in fit order and never renumber.
  */
-function ordered<T extends { name: string; printedName?: string | null }>(
+function ordered<T extends { name: string; printedName?: string | null; oracleId?: string }>(
   rows: T[],
   order: LaneOrder,
+  dates?: LaneDates,
 ): T[] {
+  if (order === "added" || order === "added-asc") return orderedByAdded(rows, order, dates);
   if (order !== "name") return rows;
   // By the name DRAWN. An A-Z list is alphabetical in the names on screen or it is not
   // alphabetical at all — a copy printed `Freya, Queen of the Valkyries` filed under I
@@ -138,6 +144,8 @@ export type CommandersViewProps = {
   /** `Themes ▾`'s index, counted over this payload's own rows and aligned to `laneOracleIds(results)`. Absent when
       the read failed, and then the control is not drawn and a `?t=` is not applied. */
   themes?: LaneThemes;
+  /** Each owned commander's Date added figures (`added-lane.ts`), read per request. Absent when the read failed, and then `Date added` keeps the list in Fit order. */
+  dates?: LaneDates;
   /** The mode the reader last chose, saved per account: what the page opens in when the URL
       names none, and what the URL is written against, so `a=` appears only where the mode
       on screen differs from it. `all` for an account that has never chosen. */
@@ -157,6 +165,7 @@ export function CommandersView({
   availOk,
   printedIn,
   themes,
+  dates,
   savedAvail = "all",
   helpMeChoose = false,
 }: CommandersViewProps) {
@@ -432,8 +441,8 @@ export function CommandersView({
   const narrowed = useMemo(() => inThemes(inSets(searched)), [inThemes, inSets, searched]);
 
   const filtered = useMemo(
-    () => ordered(filterByColors(narrowed, colors, params.match), params.order),
-    [narrowed, colors, params.match, params.order],
+    () => ordered(filterByColors(narrowed, colors, params.match), params.order, dates),
+    [narrowed, colors, params.match, params.order, dates],
   );
 
   // The panel's rows: this lane's sets, each counting the rows the OTHER controls leave. Search
@@ -630,7 +639,7 @@ export function CommandersView({
       [...returned].map(([control, rows]) => ({ control, rows: rows.length, changedAt: 0 })),
     );
     if (best === null) return null;
-    const back = ordered(returned.get(best.control) as typeof searched, params.order);
+    const back = ordered(returned.get(best.control) as typeof searched, params.order, dates);
     // The DRAWN name: this sentence offers to bring a row back, and naming it by the
     // oracle name would promise a commander no row on this lane is captioned with.
     const kind: "color" | "sets" | "themes" =
@@ -640,7 +649,7 @@ export function CommandersView({
           ? "sets"
           : "color";
     return { name: commanderDisplayName(back[0]), control: best.control, rows: best.rows, kind };
-  }, [colors, narrowed, searched, setCodes, themeCodes, themeLabel, inSets, inThemes, params.match, params.order]);
+  }, [colors, narrowed, searched, setCodes, themeCodes, themeLabel, inSets, inThemes, params.match, params.order, dates]);
 
   // The named correction, and only it: one pip goes out and every other control
   // stays where the reader put it. The control is carried as the reader's word
@@ -660,6 +669,19 @@ export function CommandersView({
       colors: rawColors.filter((hue) => colourName(hue) !== nearest.control),
     });
   }, [nearest, update, params, rawColors, setCodes]);
+
+  // The Date added figure, only while the lane is ordered by it: the day as `/collection` draws it, in the
+  // reader's zone, and the clause the row's name gains.
+  const zone = useZone();
+  const byAdded = params.order === "added" || params.order === "added-asc";
+  const dateFor = useCallback(
+    (r: CommanderRowItem) => {
+      const card = byAdded ? dates?.[r.oracleId] : undefined;
+      const read = card ? readCardDate(card, Date.now(), zone) : null;
+      return card && read ? { card, spoken: read.spoken } : null;
+    },
+    [byAdded, dates, zone],
+  );
 
   const windowed = useMemo(() => filtered.slice(0, shown), [filtered, shown]);
   const remaining = Math.max(0, filtered.length - shown);
@@ -937,6 +959,7 @@ export function CommandersView({
               avail={avail}
               wasWindowed={wasWindowed}
               itemRefs={itemRefs}
+              dateFor={dateFor}
               hideSlot={(r) =>
                 hides.standing(r.slug) ? (
                   <CommanderUndoRow
