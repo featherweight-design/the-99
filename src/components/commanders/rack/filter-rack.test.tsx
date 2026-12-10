@@ -189,7 +189,10 @@ describe("FilterRack", () => {
 
     renderRack("owned");
     fireEvent.click(screen.getByRole("button", { name: "Order · Fit" }));
-    expect(screen.getByRole("menu", { name: "Order" })).toHaveTextContent(/^FitName$/);
+    const { fit, name, addedNewest, addedOldest } = commandersCopy.order;
+    expect(screen.getByRole("menu", { name: "Order" })).toHaveTextContent(
+      new RegExp(`^${[fit, name, addedNewest, addedOldest].join("")}$`),
+    );
   });
 
   it("badges the Filters trigger with the active control count, below 1024px", () => {
