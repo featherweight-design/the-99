@@ -80,7 +80,7 @@
           "settle": 2000
         }
       ],
-      "binding": "FoilGlint"
+      "binding": "FoilTally"
     },
     {
       "id": "precon-card-view",

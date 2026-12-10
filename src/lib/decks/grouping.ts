@@ -118,6 +118,13 @@ export type DeckDetailCard = {
    */
   foil?: FoilFinish;
   /**
+   * Foil or etched copies of the card the player holds, across every printing (foil handoff F1, as the Collection counts
+   * them). Read with `quantity` by `foilTallyOf` for the part-foil mark. Absent when none.
+   */
+  foilCopies?: number;
+  /** Of `foilCopies`, how many are etched. Absent when 0. */
+  foilEtched?: number;
+  /**
    * Scryfall's layout word, for the `//` mark (#363). Optional for the same
    * reason the three above are; absent means no mark, which is the right way
    * for this to fail — see `lib/cards/faces.ts`.

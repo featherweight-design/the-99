@@ -12,7 +12,7 @@ await (await import("../cards/card-detail-provider")).warmCardModal();
 import { proxyCopy } from "../../lib/copy/proxies";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { PendingChangeProvider } from "./pending-change";
-import { foilMarkCopy } from "../../lib/copy/foil-mark";
+import { foilMarkCopy, foilSpoken } from "../../lib/copy/foil-mark";
 
 const { addCardToDeck, removeCardFromDeck } = vi.hoisted(() => ({
   addCardToDeck: vi.fn(),
@@ -600,7 +600,16 @@ describe("DeckCardTile foil glint", () => {
     expect(dot).not.toBeNull();
     expect(screen.getAllByRole("button").some((b) => (b.getAttribute("aria-label") ?? "").includes(foilMarkCopy.spoken.etched))).toBe(true);
   });
-  it("draws nothing for a plain card, part-foil, or a card with no art", () => {
+  it("draws glint and count when only some copies are foil, glint alone when all are, and says it in the name", () => {
+    renderTile(<DeckCardTile deckId="d1" card={{ ...card, quantity: 4, foilCopies: 1 } as DeckDetailCard} />);
+    expect(screen.getByTestId("foil-tally").textContent).toContain("1");
+    expect(screen.getAllByRole("button").some((b) => (b.getAttribute("aria-label") ?? "").includes(foilSpoken("foil", { n: 1, of: 4 })))).toBe(true);
+    cleanup();
+    renderTile(<DeckCardTile deckId="d1" card={{ ...card, quantity: 4, foilCopies: 4 } as DeckDetailCard} />);
+    expect(glints()).toHaveLength(1);
+    expect(screen.queryByTestId("foil-tally")).toBeNull();
+  });
+  it("draws nothing for a plain card, or a card with no art", () => {
     renderTile(<DeckCardTile deckId="d1" card={card} />);
     expect(glints()).toHaveLength(0);
     cleanup();

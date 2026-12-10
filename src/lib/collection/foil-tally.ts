@@ -11,7 +11,8 @@ export type FoilTally = {
   part?: { n: number; of: number };
 };
 
-type TallyCard = Pick<BrowseListCard, "quantity" | "imageUri" | "foil" | "foilCopies" | "foilEtched">;
+/** A Collection list card or a deck line: what the tally reads, with `imageUri` as optional as a hand-built deck card makes it. */
+type TallyCard = Pick<BrowseListCard, "quantity" | "foil" | "foilCopies" | "foilEtched"> & { imageUri?: string | null };
 
 export function foilTallyOf(c: TallyCard): FoilTally | undefined {
   // The glint keeps the film's own rule that it lives over art: a card drawn as a placeholder says nothing.
