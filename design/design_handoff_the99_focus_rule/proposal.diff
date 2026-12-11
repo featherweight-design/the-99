@@ -1,0 +1,191 @@
+diff --git a/src/components/collection/quick-filter-strip.tsx b/src/components/collection/quick-filter-strip.tsx
+index ed73fde3..9c8f0f83 100644
+--- a/src/components/collection/quick-filter-strip.tsx
++++ b/src/components/collection/quick-filter-strip.tsx
+@@ -99,13 +99,14 @@ export function QuickFilterStrip({
+               e.currentTarget.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+             }}
+             className={[
+-              "relative flex flex-none cursor-pointer items-center border-0 bg-transparent p-0",
++              "group/chip relative flex flex-none cursor-pointer items-center border-0 bg-transparent p-0 focus-visible:outline-none",
+               phone ? "h-[44px]" : "after:absolute after:left-1/2 after:top-1/2 after:h-[44px] after:w-full after:min-w-[44px] after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']",
+             ].join(" ")}
+           >
+             <span
+               className={[
+-                "flex items-center gap-[5px] rounded-full border border-solid px-[8px] py-[2px] font-mono text-[11px] leading-[14px]",
++                // The keyboard ring is the pill's (focus rule, chip class), 2px off it, never the 44px box around it.
++                "flex items-center gap-[5px] rounded-full border border-solid px-[8px] py-[2px] font-mono text-[11px] leading-[14px] group-focus-visible/chip:outline-2 group-focus-visible/chip:outline-solid group-focus-visible/chip:outline-offset-2 group-focus-visible/chip:outline-[color:var(--accent)]",
+                 on
+                   ? "border-[color:var(--accent)] bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[color:var(--fg)]"
+                   : "border-dashed border-[color:var(--border-dashed)] text-[color:var(--fg-muted)]",
+diff --git a/src/components/decks/combo-where-line.tsx b/src/components/decks/combo-where-line.tsx
+index 4c53a92f..de878530 100644
+--- a/src/components/decks/combo-where-line.tsx
++++ b/src/components/decks/combo-where-line.tsx
+@@ -61,11 +61,12 @@ export function MissingPieceWhereLine({ where, on }: { where: CardComboWhere; on
+               // The combo's detail lists every deck holding a copy (G4); the row names the first.
+               where.decks.map((d) => d.name).join(", ")
+             ) : (
+-            // `.dlk`: card details' In your decks link, its hit reaching 44px tall past the 14px line. A pointer press draws no ring (only keyboard :focus-visible, the global base rule does), as the combo line.
++            // `.dlk`: card details' In your decks link. Its hit reaches 44px tall past the 14px line through a pseudo-element, not
++            // padding, so the keyboard ring hugs the words (focus rule F4); a pointer press draws no ring (F1, #3872).
+             <Link
+               href={`/decks/${deck.id}`}
+               aria-label={copy.where.deckLinkAria(deck.name)}
+-              className="inline -my-[15px] py-[15px] leading-[14px] [overflow-wrap:anywhere] [box-decoration-break:clone] text-[color:var(--fg-body)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors"
++              className="relative inline rounded-[3px] leading-[14px] [overflow-wrap:anywhere] [box-decoration-break:clone] text-[color:var(--fg-body)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors after:absolute after:-inset-x-[3px] after:-inset-y-[15px] after:content-['']"
+             >
+               {deck.name}
+             </Link>
+diff --git a/src/components/decks/combos-close-sheet.tsx b/src/components/decks/combos-close-sheet.tsx
+index 93b62d52..f1ec922c 100644
+--- a/src/components/decks/combos-close-sheet.tsx
++++ b/src/components/decks/combos-close-sheet.tsx
+@@ -350,7 +350,7 @@ function ComboRow({
+         onOpen(combo.variantId);
+       }}
+       // `.or.press`: the 2px accent outline, 1px off the row, while the row is pressed or its press has focus.
+-      className="relative flex cursor-pointer items-start gap-[10px] rounded-[9px] bg-[color:var(--surface-rail)] py-[10px] pr-[4px] pl-[11px] active:[outline:2px_solid_var(--accent)] active:outline-offset-1 has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-1 lg:min-h-[44px] lg:items-center lg:gap-[12px] lg:py-0 lg:pr-[6px] lg:pl-[14px]"
++      className="relative flex cursor-pointer items-start gap-[10px] rounded-[9px] bg-[color:var(--surface-rail)] py-[10px] pr-[4px] pl-[11px] has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-1 lg:min-h-[44px] lg:items-center lg:gap-[12px] lg:py-0 lg:pr-[6px] lg:pl-[14px]"
+     >
+       {/* `.gl`: the lemniscate, and the turn-again mark under it (beside it from md) for a loop of turns. */}
+       <span className="flex flex-none flex-col gap-[5px] pt-[2px] lg:w-[38px] lg:flex-row lg:pt-0">
+diff --git a/src/components/decks/precons/precon-tile.tsx b/src/components/decks/precons/precon-tile.tsx
+index 899aec67..88617b60 100644
+--- a/src/components/decks/precons/precon-tile.tsx
++++ b/src/components/decks/precons/precon-tile.tsx
+@@ -91,7 +91,7 @@ export function PreconTile({ row, href, eager = false, isNew = false, early = fa
+   const hasFoot = !early && (row.built.length > 0 || row.twinName !== null || row.unmapped > 0);
+   return (
+     <li
+-      className={`${TILE_SHELL} art-lift-host relative min-w-0 border border-solid border-[color:var(--border)] bg-[color:var(--surface)] md:hover:border-[color:var(--border-strong)] transition-colors`}
++      className={`${TILE_SHELL} art-lift-host relative min-w-0 has-[a[data-tile-press]:focus-visible]:outline-2 has-[a[data-tile-press]:focus-visible]:outline-solid has-[a[data-tile-press]:focus-visible]:outline-offset-2 has-[a[data-tile-press]:focus-visible]:outline-[color:var(--accent)] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] md:hover:border-[color:var(--border-strong)] transition-colors`}
+       data-testid={early ? "early-tile" : undefined}
+       hidden={hidden || undefined}
+       style={hidden ? { display: "none" } : undefined}
+@@ -128,7 +128,9 @@ export function PreconTile({ row, href, eager = false, isNew = false, early = fa
+               : row.commanders.length > 0
+                 ? copy.aria(row.name, row.commanders.map((c) => c.name), row.owned, row.of)
+                 : rowCopy.aria(row.name, row.owned, row.of)}
+-            className="text-[color:var(--fg)] no-underline after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
++            data-tile-press
++            // The whole tile is the press, so the tile's edge takes the keyboard ring (focus rule, tile class), not the name.
++            className="text-[color:var(--fg)] no-underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
+           >
+             {row.name}
+             <PendingReporter href={href} />
+diff --git a/src/components/feed/dismiss.test.tsx b/src/components/feed/dismiss.test.tsx
+index 8a1c4482..a17757bb 100644
+--- a/src/components/feed/dismiss.test.tsx
++++ b/src/components/feed/dismiss.test.tsx
+@@ -99,8 +99,9 @@ describe("What's new on Home", () => {
+     render(<WhatsNew feed={feed([view(1), view(2)])} now={NOW} />);
+     const first = screen.getByRole("button", { name: plain(d.aria(titleOf(1))) });
+     const second = screen.getByRole("button", { name: plain(d.aria(titleOf(2))) });
+-    expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-[8px]", "focus-visible:outline-transparent", "focus-visible:shadow-[0_0_0_2px_var(--accent)]"]));
+-    // A transparent outline, never none: forced-colors mode drops the shadow and paints the outline in a system color.
++    // A 32px square on the ✕ (focus rule, icon class): 6px inside the phone's 44px box, on the desktop's 32px box. An outline,
++    // never none: forced-colors mode repaints it in a system color.
++    expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-[8px]", "focus-visible:outline-[color:var(--accent)]", "focus-visible:-outline-offset-[6px]", "md:focus-visible:outline-offset-0"]));
+     expect(second.className).not.toContain("focus-visible:outline-none");
+     // A keyboard press leaves the pressed ✕ :focus-visible; the ring rides a marker, since a scripted focus does not match it.
+     const matches = vi.spyOn(first, "matches").mockImplementation((q: string) => q === ":focus-visible");
+diff --git a/src/components/feed/dismiss.tsx b/src/components/feed/dismiss.tsx
+index 0c663c88..f1fa1315 100644
+--- a/src/components/feed/dismiss.tsx
++++ b/src/components/feed/dismiss.tsx
+@@ -41,15 +41,15 @@ export function DismissButton({ title, onPress, disabled = false, className = ""
+   /** The box's margins: by default it ends an action line; the offer line sets its own (`.ofr .x4`, `.ofo .hd .x4`). */
+   margin?: string;
+ }) {
+-  // The ring is a box-shadow over a TRANSPARENT outline, never `outline-none`: forced-colors mode drops shadows and
+-  // repaints the outline in a system color, so a keyboard reader in High Contrast still finds the focused ✕.
++  // The ring is an outline (forced-colors mode repaints it in a system color), a 32px square centred on the ✕ at both
++  // widths (focus rule, icon class): 6px inside the phone's 44px box, on the desktop's 32px box.
+   return (
+     <button
+       type="button"
+       data-feed-dismiss
+       {...personAttrs(
+         { "aria-label": label ?? d.aria(title) },
+-        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-transparent focus-visible:shadow-[0_0_0_2px_var(--accent)] data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-transparent data-[ring]:shadow-[0_0_0_2px_var(--accent)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-disabled:cursor-default ${HIT} ${className}`,
++        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] focus-visible:-outline-offset-[6px] md:focus-visible:outline-offset-0 data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-[color:var(--accent)] data-[ring]:-outline-offset-[6px] md:data-[ring]:outline-offset-0 text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-disabled:cursor-default ${HIT} ${className}`,
+       )}
+       {...held(disabled)}
+       onClick={(e) => {
+diff --git a/src/components/social/friend-spares-tab.tsx b/src/components/social/friend-spares-tab.tsx
+index 6d0c680b..4a03438f 100644
+--- a/src/components/social/friend-spares-tab.tsx
++++ b/src/components/social/friend-spares-tab.tsx
+@@ -209,7 +209,8 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
+ const TILE_BOX = "relative block w-full cursor-pointer overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
+ /** The board's `.ti.lit` (2px accent, 3px off): ringed while its modal is open, and when focus comes back to it. */
+ const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
+-const RING_ON_FOCUS = "focus:outline-solid focus:outline-2 focus:outline-offset-[3px] focus:outline-[color:var(--accent)]";
++/** Keyboard focus only (focus rule F1): a tap that opens the sheet, and the sheet handing focus back after a tap on its ✕, draw no ring. */
++const RING_ON_FOCUS = "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[color:var(--accent)]";
+ 
+ function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
+   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
+diff --git a/src/components/ui/focus-rule.test.ts b/src/components/ui/focus-rule.test.ts
+new file mode 100644
+index 00000000..673b92a9
+--- /dev/null
++++ b/src/components/ui/focus-rule.test.ts
+@@ -0,0 +1,55 @@
++import { readdirSync, readFileSync, statSync } from "node:fs";
++import { join, relative } from "node:path";
++import { describe, expect, it } from "vitest";
++
++/**
++ * The focus rule (`docs/agents/focus-rule.md`, Hugh 2026-12-11): a pointer press draws no ring on any control; only
++ * keyboard focus (`:focus-visible`) does. A ring written on `active:` draws on every tap and click (the combo lines,
++ * #3869; card details' deck name); one written on bare `focus:` draws after a tap, and again when a sheet hands focus back.
++ * Text-entry fields are the one exception: a field takes its focus look on a tap too, because typing follows.
++ */
++
++const ROOT = join(process.cwd(), "src/components");
++
++/** A ring, by any of the three ways this app draws one: an outline, a Tailwind ring, a 0-blur box-shadow. */
++const RING = String.raw`(?:\[outline:|outline(?:-solid|-[0-9]|-offset|-\[color)|ring-[0-9]|ring-\[color|shadow-\[(?:inset_)?0_0_0_)`;
++/** `active:` or a bare `focus:` (not `focus-visible:`, `focus-within:`, `group-focus…`, `peer-focus…`), then a ring. */
++export const POINTER_RING = new RegExp(String.raw`(?:^|[\s"'\x60{])(?:active|focus):${RING}`, "g");
++
++/** Text-entry fields, whose focus look a pointer focus draws as well (rule F2). Each says which field. */
++const FIELDS: Record<string, string> = {
++  "copy-editor/fill-field.tsx": "the copy editor's contenteditable field",
++};
++
++function files(dir: string): string[] {
++  return readdirSync(dir).flatMap((name) => {
++    const path = join(dir, name);
++    if (statSync(path).isDirectory()) return files(path);
++    return /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path) ? [path] : [];
++  });
++}
++
++describe("focus rule: a pointer press draws no ring", () => {
++  it("finds a ring on active: or a bare focus:", () => {
++    expect("x active:[outline:2px_solid_var(--accent)]".match(POINTER_RING)).toHaveLength(1);
++    expect(" focus:outline-solid focus:outline-2".match(POINTER_RING)).toHaveLength(2);
++    expect(" focus-visible:outline-2 has-[:focus-visible]:outline-2 group-focus-visible/chip:outline-2 focus:outline-none".match(POINTER_RING)).toBeNull();
++  });
++
++  it("no control outside a text-entry field rings on active: or a bare focus:", () => {
++    const hits: string[] = [];
++    for (const path of files(ROOT)) {
++      const rel = relative(ROOT, path);
++      if (FIELDS[rel]) continue;
++      const source = readFileSync(path, "utf8");
++      source.split("\n").forEach((line, i) => {
++        for (const m of line.matchAll(POINTER_RING)) hits.push(`${rel}:${i + 1} ${m[0].trim()}`);
++      });
++    }
++    expect(hits).toEqual([]);
++  });
++
++  it("every field it excuses still exists", () => {
++    for (const rel of Object.keys(FIELDS)) expect(() => statSync(join(ROOT, rel))).not.toThrow();
++  });
++});

@@ -1,0 +1,10 @@
+[{"id":"deck-link","spec":"text","sel":"[data-spec=text] a[href^='/decks/']"},
+ {"id":"combo-line","spec":"text","sel":"[data-combo-press]"},
+ {"id":"dismiss","spec":"icon","sel":"[data-feed-dismiss]"},
+ {"id":"chip","spec":"chip","sel":"[data-quick-strip] button","nth":1},
+ {"id":"segment","spec":"segment","sel":"[role=tab]","nth":1},
+ {"id":"row","spec":"row","sel":"[data-ways-group] :is(a,button)","nth":0},
+ {"id":"tile","spec":"tile","sel":"[data-spec=tile] a"},
+ {"id":"field","spec":"field","sel":"[data-spec=field] input"},
+ {"id":"primary","spec":"button","sel":"[data-t=primary]"},
+ {"id":"ghost","spec":"button","sel":"[data-t=ghost]"}]
