@@ -31,10 +31,14 @@ export function tokenSheetShapes(data: { choices: TokenPrintingChoice[]; holding
   const byId = new Map(data.choices.map((p) => [p.scryfallId, p]));
   const holdings: CardHolding[] = data.holdings.flatMap((h) => {
     const p = byId.get(h.tokenPrintingId);
-    return p ? [{ setCode: p.setCode, collectorNumber: p.collectorNumber, finish: "nonfoil" as const, quantity: h.quantity, condition: null }] : [];
+    return p ? [{ setCode: p.setCode, collectorNumber: p.collectorNumber, finish: h.finish, quantity: h.quantity, condition: null }] : [];
   });
+  // What no printing names: the unnamed foil copies are a line of their own, the rest of the total is nonfoil.
   const named = holdings.reduce((n, h) => n + h.quantity, 0);
-  if (data.total > named) holdings.push({ ...NO_PRINTING, finish: "nonfoil", quantity: data.total - named, condition: null });
+  const rest = Math.max(0, data.total - named);
+  const unnamedFoil = Math.min(data.foil ?? 0, rest);
+  if (unnamedFoil > 0) holdings.push({ ...NO_PRINTING, finish: "foil", quantity: unnamedFoil, condition: null });
+  if (rest - unnamedFoil > 0) holdings.push({ ...NO_PRINTING, finish: "nonfoil", quantity: rest - unnamedFoil, condition: null });
   return { choices, holdings, tokenTotal: data.total };
 }
 
@@ -51,21 +55,26 @@ export function tokenLineOf(
   const done = removeAll ? [] : lines.filter(isComplete);
   const total = done.reduce((n, l) => n + l.quantity, 0);
   const idOf = new Map(read.choices.map((p) => [`${p.setCode}|${p.collectorNumber}`, p.scryfallId]));
-  // A printing held in both finishes is two holdings: its count is their sum.
+  // Counts per printing AND finish: a save names only the rows it changed, so a foil row it never touched stands.
+  const cell = (setCode: string, collectorNumber: string, finish: string) => `${setCode}|${collectorNumber}|${finish}`;
   const before = new Map<string, number>();
-  for (const h of read.holdings) before.set(`${h.setCode}|${h.collectorNumber}`, (before.get(`${h.setCode}|${h.collectorNumber}`) ?? 0) + h.quantity);
+  for (const h of read.holdings) before.set(cell(h.setCode, h.collectorNumber, h.finish), (before.get(cell(h.setCode, h.collectorNumber, h.finish)) ?? 0) + h.quantity);
   const after = new Map<string, number>();
   for (const l of done) {
-    const key = `${l.printing!.setCode}|${l.printing!.collectorNumber}`;
+    const key = cell(l.printing!.setCode, l.printing!.collectorNumber, l.finish);
     after.set(key, (after.get(key) ?? 0) + l.quantity);
   }
-  const printings: { tokenPrintingId: string; quantity: number }[] = [];
+  const printings: { tokenPrintingId: string; finish?: "foil"; quantity: number }[] = [];
+  let foil: number | undefined;
   if (total > 0) {
     for (const key of new Set([...before.keys(), ...after.keys()])) {
-      const id = idOf.get(key);
+      const [setCode, collectorNumber, finish] = key.split("|");
       const quantity = after.get(key) ?? 0;
-      if (id !== undefined && quantity !== (before.get(key) ?? 0)) printings.push({ tokenPrintingId: id, quantity });
+      if (quantity === (before.get(key) ?? 0)) continue;
+      if (setCode === "" && collectorNumber === "") { if (finish === "foil") foil = quantity; continue; }
+      const id = idOf.get(`${setCode}|${collectorNumber}`);
+      if (id !== undefined) printings.push({ tokenPrintingId: id, ...(finish === "foil" ? { finish: "foil" as const } : {}), quantity });
     }
   }
-  return { tokenOracleId, quantity: total, expected: read.tokenTotal, ...(printings.length > 0 ? { printings } : {}) };
+  return { tokenOracleId, quantity: total, expected: read.tokenTotal, ...(printings.length > 0 ? { printings } : {}), ...(foil !== undefined ? { foil } : {}) };
 }
