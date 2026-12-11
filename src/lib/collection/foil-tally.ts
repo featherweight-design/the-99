@@ -1,7 +1,7 @@
 // What a Collection tile or row says about foil (foil handoff F1 to F3): the card-wide rule, read off the list payload (card details reads the same rule off `BrowseCard.printings`).
 // A mark shows when ANY copy, in any printing, is foil or etched (the Foil quick chip's own test). When every copy is
 // foil the glint stands alone; when only some are, it carries the count. The film over the art is a separate rule
-// and does not read this: the grid and deck tile read `soleFoilFinish` (F4), card details `heldFoilFinish` (any foil copy).
+// and does not read this: the Collection and card details read `heldFoilFinish` (any foil copy), a deck's surfaces `soleFoilFinish`.
 import type { BrowseListCard, Finish, FoilFinish } from "./browse";
 
 export type FoilTally = {
@@ -43,7 +43,8 @@ export function foilTallyOf(c: TallyCard): FoilTally | undefined {
 export function foilTallyOfCounts(c: Omit<TallyCard, "imageUri">): FoilTally | undefined {
   const n = c.foilCopies ?? 0;
   // No count yet (a fields batch has landed the drawn printing's film before the list re-read, or a hand-built card): the
-  // glint still says what the drawn printing's film says.
+  // glint still says what the drawn printing's film says. On the Collection that film is any-foil, so this lone glint can
+  // stand for a part-foil stack until the counts arrive; the next list read brings the count.
   if (n === 0) return c.foil ? { finish: c.foil } : undefined;
   const finish: FoilFinish = (c.foilEtched ?? 0) >= n ? "etched" : "foil";
   return n >= c.quantity ? { finish } : { finish, part: { n, of: c.quantity } };

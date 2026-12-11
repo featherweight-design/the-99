@@ -4,6 +4,7 @@ import {
   backImageIsOwn,
   resolveBackImageUri,
   aggregateCollection,
+  cardArt,
   cssUrl,
   filterCards,
   formatLastUpdated,
@@ -724,13 +725,13 @@ describe("finish aggregation (#105 decision 9)", () => {
   });
 });
 
-// The foil film (foil handoff R1): the drawn printing's finish, when every copy held of it shares it.
+// The foil film (foil handoff R1): a deck's film is the drawn printing's finish when every copy held of it shares it (`soleFoilFinish`); the Collection and card details film once any copy is foil (`heldFoilFinish`).
 describe("the foil film's finish", () => {
-  it("is foil or etched only when every copy held is that finish", () => {
+  it("soleFoilFinish is foil or etched only when every copy held is that finish", () => {
     expect(soleFoilFinish({ foil: 2 })).toBe("foil");
     expect(soleFoilFinish({ etched: 1, nonfoil: 0 })).toBe("etched");
     expect(soleFoilFinish({ nonfoil: 1 })).toBeUndefined();
-    // Mixed draws nothing on the grid (audit ruling G8).
+    // Mixed draws nothing on a deck's tile (foil ruling 2026-12-11); the Collection reads heldFoilFinish.
     expect(soleFoilFinish({ nonfoil: 3, foil: 1 })).toBeUndefined();
     expect(soleFoilFinish({ foil: 1, etched: 1 })).toBeUndefined();
     expect(soleFoilFinish({})).toBeUndefined();
@@ -740,6 +741,16 @@ describe("the foil film's finish", () => {
     expect(heldFoilFinish({ foil: 1, etched: 1 })).toBe("foil");
     expect(heldFoilFinish({ nonfoil: 3 })).toBeUndefined();
     expect(heldFoilFinish({})).toBeUndefined();
+  });
+
+  // Foil ruling 2026-12-11: the Collection draws the film over a part-foil stack, as card details does; a deck keeps sole.
+  it("puts the film on a Collection card once any copy of the drawn printing is foil, only over its own art", () => {
+    const own = { imageUri: "own.png", hasOwnArt: true };
+    expect(cardArt("Sol Ring", printing({ ...own, quantity: 3, finishes: { nonfoil: 2, foil: 1 } })).foil).toBe("foil");
+    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { nonfoil: 1, etched: 1 } })).foil).toBe("etched");
+    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { foil: 2 } })).foil).toBe("foil");
+    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { nonfoil: 2 } })).foil).toBeUndefined();
+    expect(cardArt("Sol Ring", printing({ imageUri: "rep.png", hasOwnArt: false, quantity: 3, finishes: { nonfoil: 2, foil: 1 } })).foil).toBeUndefined();
   });
 
   it("counts foil and etched copies across every printing, and ships nothing for a card with none", () => {

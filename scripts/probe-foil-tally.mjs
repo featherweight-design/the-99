@@ -16,6 +16,10 @@
 // The film over the art in details (same open): a visible [data-testid='foil-film'] in the dialog on a part-foil card.
 // Mutation for that: make `faceFilm` (src/lib/collection/browse.ts) return `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)`.
 //
+// The film over the art on the Collection grid (foil ruling 2026-12-11, `addendum-part-film`): in a grid view the first six part-foil tiles each
+// carry `data-foil` (foil, etched or none) equal to the film their card details draws, so the tile and the dialog it opens agree. The rows draw no art of their own.
+// Mutation for that: `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)` in `cardArt` (`browse.ts`): tiles lose a film their details keeps, the claim FAILS.
+//
 // Read-only: it signs in and reads the page. Needs an audit account holding at least one card in part-foil.
 //
 //   PROBE_BASE=http://localhost:3101 pnpm probe:foil-tally
@@ -96,6 +100,23 @@ async function run(browser, state, width) {
   for (const t of seen.tallies.slice(0, 6)) {
     report(t.spoken && t.spoken[0] === t.n, "the count is the n of the spoken 'n of m'", `count ${t.n}, spoken ${t.spoken?.join(" of ")}`);
     report(t.gap >= 1 && t.gap <= 3.5 && t.dy <= 2, "glint and count sit 2px apart on one line", `gap ${t.gap.toFixed(1)}px, dy ${t.dy.toFixed(1)}px`);
+  }
+  if (width.label.includes("grid")) {
+    // The tile says what card details says: for the first part-foil tiles, the tile's `data-foil` (foil, etched or none) is the film its dialog draws.
+    const tileFilm = () => page.evaluate(() => [...document.querySelectorAll("main button")].filter((b) => b.querySelector("[data-testid='foil-tally']")).map((b) => b.querySelector("[data-foil]")?.getAttribute("data-foil") ?? null));
+    const films = (await tileFilm()).slice(0, 6);
+    let agree = 0, filmed = 0;
+    for (let i = 0; i < films.length; i += 1) {
+      await page.locator("main button:has([data-testid='foil-tally'])").nth(i).click();
+      await page.waitForSelector("[role='dialog'] [data-testid='foil-tally']", { state: "visible", timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      const dialogFilm = await page.evaluate(() => [...document.querySelectorAll("[role='dialog'] [data-testid='foil-film']")].find((e) => e.getClientRects().length > 0)?.getAttribute("data-foil") ?? null);
+      if (dialogFilm === films[i]) agree += 1;
+      if (films[i]) filmed += 1;
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("[role='dialog']", { state: "detached", timeout: 10_000 }).catch(() => {});
+    }
+    report(films.length > 0 && agree === films.length, "a part-foil grid tile's data-foil is the film card details draws", `${agree} of ${films.length} agree, ${filmed} filmed`);
   }
   const worst = Math.max(0, ...seen.tallies.map((t) => t.overflow));
   report(worst <= 1, "no tally host grows sideways (every part-foil card on screen)", `worst ${worst}px of ${seen.tallies.length}`);
