@@ -177,7 +177,7 @@ The tilt (`data-tilt`, `@property`, the glare, the hover rule that plays no band
 | Front | the shown printing's own art (`hasOwnArt`, `imageUri`) and every copy held of it one foil finish | `faceFilm(resolvedPrinting(preview), "front")`, never `preview.foil`, which a pick does not recompute |
 | Back | as the front, and the back art is that printing's own (`hasOwnBack`, `backImageUri`) | `faceFilm(resolved, "back")` |
 | A pick | follows the pick at once | the same `resolved` the face draws |
-| Mixed holding, unowned card, suggestion, token, oracle-level or representative art | never | `soleFoilFinish` is undefined, or `hasOwnArt` is false |
+| Unowned card, suggestion, token, oracle-level or representative art | never | no foil copy held, or `hasOwnArt` is false. A MIXED holding is amended (Hugh, 2026-12-10): details draws the film once any copy is foil (`heldFoilFinish`); the grid and deck tile keep `soleFoilFinish` |
 | A precon's open view | the box's finish for the printing it views: an all-foil box card draws its film whoever owns what (Hugh, 2026-10-28, amending call 6) | `ViewPrinting.finish` → `openAtPrinting.finish` → `viewedFinish` on the shown row; `faceFilm` prefers it |
 
 ### Mid views: R1's tile film, still (G10)
@@ -194,7 +194,7 @@ The tilt (`data-tilt`, `@property`, the glare, the hover rule that plays no band
 |---|---|---|
 | 1 Shown printing all foil, own art | film | `faceFilm` front, large |
 | 3 Etched | silver film | `data-foil="etched"` |
-| 4 Mixed | plain | `soleFoilFinish` undefined |
+| 4 Mixed | film in details (amended 2026-12-10); plain on the grid | `heldFoilFinish` in details, `soleFoilFinish` undefined on the grid |
 | 5 Picked a plain printing | film leaves with the face | read off `resolved`, not `preview.foil` |
 | 6 Another printing's or oracle art | plain | `hasOwnArt` false |
 | 7 Unowned | plain | `finishes: {}` |

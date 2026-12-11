@@ -13,6 +13,9 @@
 // Card details (same file, per width): the first part-foil card opened draws the glint and the same count beside its owned count.
 // Mutation for that: drop the `{tally && <FoilTally …/>}` from `OwnedLine` (card-detail-blocks.tsx, phone) or the `tally` prop on the desktop `MetaField` (card-modal-sheet.tsx).
 //
+// The film over the art in details (same open): a visible [data-testid='foil-film'] in the dialog on a part-foil card.
+// Mutation for that: make `faceFilm` (src/lib/collection/browse.ts) return `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)`.
+//
 // Read-only: it signs in and reads the page. Needs an audit account holding at least one card in part-foil.
 //
 //   PROBE_BASE=http://localhost:3101 pnpm probe:foil-tally
@@ -103,8 +106,11 @@ async function run(browser, state, width) {
     // The VISIBLE tally in the dialog: the phone's owned line or the desktop's "You own" field (the other is display:none).
     const det = await page.evaluate(() => {
       const t = [...document.querySelectorAll("[role='dialog'] [data-testid='foil-tally']")].find((e) => e.getClientRects().length > 0);
-      return { glint: !!t?.querySelector("[data-testid='foil-mark']"), count: t?.lastElementChild?.textContent.trim() ?? null };
+      // The FILM over the art (not the chip): a part-foil card opens with the film an all-foil card gets, on the layout in view.
+      const film = [...document.querySelectorAll("[role='dialog'] [data-testid='foil-film']")].find((e) => e.getClientRects().length > 0);
+      return { glint: !!t?.querySelector("[data-testid='foil-mark']"), count: t?.lastElementChild?.textContent.trim() ?? null, film: film?.getAttribute("data-foil") ?? null };
     });
+    report(det.film === "foil" || det.film === "etched", "card details lays the foil film over the art of a part-foil card", `film ${det.film}`);
     report(det.glint, "card details draws the glint on a part-foil card (owned line on the phone, You own on desktop)");
     report(det.count !== null && det.count === seen.tallies[0].n, "details counts the same foil copies as the tile", `tile ${seen.tallies[0].n}, details ${det.count}`);
   }

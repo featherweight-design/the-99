@@ -298,7 +298,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   cached per reader under the deployment id, so a mutation to `toListCards` shows only after the cache entry is replaced; mutate the
   client half instead. Mutation: `return { finish }` in place of the part branch of `foilTallyOfCounts` in `src/lib/collection/foil-tally.ts`: no
   card draws a count, 2 FAILED. It also opens the first part-foil card and requires the same glint and count beside the owned count in
-  card details (the phone's owned line, desktop's "You own" field): the tally there is `foilTallyOfHeld(card)`.
+  card details (the phone's owned line, desktop's "You own" field): the tally there is `foilTallyOfHeld(card)`. It also requires the foil FILM (`[data-testid='foil-film']`, visible) in that dialog: `faceFilm` reads `heldFoilFinish`, so any foil copy draws it. Mutation: `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)` in `faceFilm` (`browse.ts`): the film claim FAILS.
   Mutation: drop `tally={ownedTally}` from the desktop "You own" field in `card-modal-sheet.tsx` or the tally from `OwnedLine`: the details claims FAIL.
 - `PROBE_DECK=<deck id> PROBE_BASE=http://localhost:<port> pnpm probe:matchups-pips` proves the Matchups Colors split draws the shared `IdentityPips` (decks
   stats P1-P3), signed in as the audit account, one deck's Games tab at 390 and 1300: every Colors thumb is a `[data-identity-pips]` host, pips are 7px
