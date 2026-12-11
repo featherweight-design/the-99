@@ -1,0 +1,50 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-11T02:30:00Z"
+ },
+ "title": "Token foil",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1900,
+   "h": 3000,
+   "title": "Token foil"
+  },
+  "Sheet.dc.html": {
+   "x": 1980,
+   "y": 0,
+   "w": 2600,
+   "h": 2100,
+   "title": "The sheet"
+  },
+  "Tiles.dc.html": {
+   "x": 0,
+   "y": 3120,
+   "w": 1900,
+   "h": 2500,
+   "title": "Tiles and rows"
+  },
+  "Details.dc.html": {
+   "x": 1980,
+   "y": 2220,
+   "w": 2400,
+   "h": 1900,
+   "title": "Details"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Sheet.dc.html",
+  "Tiles.dc.html",
+  "Details.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}
