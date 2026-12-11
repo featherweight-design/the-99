@@ -13,11 +13,11 @@ describe("token edit sheet with foil", () => {
   const read = tokenSheetShapes({ choices: [choice], holdings: [{ tokenPrintingId: P, finish: "nonfoil", quantity: 2 } as never, { tokenPrintingId: P, finish: "foil", quantity: 1 } as never], total: 5, foil: 1 });
 
   it("keeps each finish a holding of its own and the unnamed foil a line of its own", () => {
-    expect(read.holdings.map((h) => [h.finish, h.quantity, h.setCode])).toEqual([["nonfoil", 2, "tfoo"], ["foil", 1, "tfoo"], ["foil", 1, ""], ["nonfoil", 0 + 1, ""]]);
+    expect(read.holdings.map((h) => [h.finish, h.quantity, h.setCode])).toEqual([["nonfoil", 2, "tfoo"], ["foil", 1, "tfoo"], ["foil", 1, ""], ["nonfoil", 1, ""]]);
   });
 
   it("a save that changes nothing names no printing and no foil", () => {
-    const lines = read.holdings.map((h) => line(h.finish, h.quantity, h));
+    const lines = read.holdings.map((h) => line(h.finish as "nonfoil" | "foil", h.quantity, h));
     const out = tokenLineOf(T, read, lines, false);
     expect(out.printings).toBeUndefined();
     expect(out.foil).toBeUndefined();
