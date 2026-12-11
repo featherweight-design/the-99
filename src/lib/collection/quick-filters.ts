@@ -2,7 +2,7 @@
 // counts they print. Pure: the browser reads it, so does the server's first window, and both must agree.
 //
 // FIVE CHIPS ARE A KEPT COLUMN, NOT A FIELD READ OFF THE CARD. `facts` is a draw field (withheld past the first
-// window until the fields route fills it) and `foil` is the finish every copy of the DRAWN printing shares, so
+// window until the fields route fills it) and `foil` is the film over the DRAWN printing alone (any foil copy of it), so
 // neither can decide a filter or a count. `q` is one small int per card, set where the printings are still in hand,
 // and every predicate below reads it alone. In no deck is not here: it is `availability = ["free"]`, so the chip
 // and the Availability menu's Free are one state.

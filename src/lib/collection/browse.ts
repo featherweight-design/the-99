@@ -125,9 +125,10 @@ export type Finish = "nonfoil" | "foil" | "etched";
 export type FoilFinish = Exclude<Finish, "nonfoil">;
 
 /**
- * The finish the foil film draws for a printing: foil (or etched) when every copy held of it has
- * that finish, else none. A mixed holding draws nothing on the grid (audit ruling G8); card details
- * names the split.
+ * The finish a deck's film draws for a printing: foil (or etched) when every copy held of it has
+ * that finish, else none. A deck's slot holds one of your copies and nothing records which, so only
+ * an all-foil holding is sure the slot's copy is foil (foil ruling 2026-12-11); a part-foil line
+ * shows the tally alone. The Collection and card details read `heldFoilFinish`.
  */
 export function soleFoilFinish(finishes: Partial<Record<Finish, number>>): FoilFinish | undefined {
   const held = (Object.keys(finishes) as Finish[]).filter((f) => (finishes[f] ?? 0) > 0);
@@ -137,7 +138,7 @@ export function soleFoilFinish(finishes: Partial<Record<Finish, number>>): FoilF
 /**
  * The finish card details' film takes for a printing the reader holds: foil (or etched, when every foil copy is etched)
  * once ANY copy of it is foil, so a part-foil stack opens with the film its all-foil twin gets (Hugh, 2026-12-10). The
- * grid and a deck's tile keep `soleFoilFinish`, where a mixed holding draws nothing (G8). `foilTallyOfCounts` picks the
+ * Collection grid, rows' hover preview and token tiles take it too (2026-12-11); a deck's surfaces keep `soleFoilFinish`. `foilTallyOfCounts` picks the
  * finish by the same rule over a card's summed counts.
  */
 export function heldFoilFinish(finishes: Partial<Record<Finish, number>>): FoilFinish | undefined {
@@ -920,8 +921,10 @@ export function cardArt(cardName: string, printing: BrowsePrinting): CardArt {
     imageUri: printing.imageUri,
     // Always the key, undefined when there is no film, so a pick laid over a foil row clears it.
     // JSON drops an undefined value, so the wire carries nothing for a plain card.
-    // Only over the printing's own art: a fallback picture belongs to another printing.
-    foil: printing.hasOwnArt ? soleFoilFinish(printing.finishes) : undefined,
+    // Only over the printing's own art: a fallback picture belongs to another printing. Any held copy of the printing
+    // foil draws it, as card details does (foil ruling 2026-12-11): the Collection stands for your copies, so a part-foil
+    // stack opens with the film it shows here. A deck's tile keeps `soleFoilFinish` (lib/decks/printings.ts).
+    foil: printing.hasOwnArt ? heldFoilFinish(printing.finishes) : undefined,
     // Exact equality, verbatim, per spec: a printing whose flavor name IS the
     // oracle name has not renamed anything, and normalising would silently
     // change which cards count as renamed.

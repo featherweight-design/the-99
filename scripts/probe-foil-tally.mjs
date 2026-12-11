@@ -16,6 +16,10 @@
 // The film over the art in details (same open): a visible [data-testid='foil-film'] in the dialog on a part-foil card.
 // Mutation for that: make `faceFilm` (src/lib/collection/browse.ts) return `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)`.
 //
+// The film over the art on the Collection grid (foil ruling 2026-12-11, `addendum-part-film`): in a grid view a part-foil tile
+// (it draws a count) carries `data-foil` on its art (not every one: the tally counts foil in any printing, the film only the drawn printing's own), foil or etched, as a deck tile does not. The rows draw no art of their own.
+// Mutation for that: `soleFoilFinish(printing.finishes)` in place of `heldFoilFinish(...)` in `cardArt` (`browse.ts`): no part-foil tile carries `data-foil`, the claim FAILS.
+//
 // Read-only: it signs in and reads the page. Needs an audit account holding at least one card in part-foil.
 //
 //   PROBE_BASE=http://localhost:3101 pnpm probe:foil-tally
@@ -96,6 +100,14 @@ async function run(browser, state, width) {
   for (const t of seen.tallies.slice(0, 6)) {
     report(t.spoken && t.spoken[0] === t.n, "the count is the n of the spoken 'n of m'", `count ${t.n}, spoken ${t.spoken?.join(" of ")}`);
     report(t.gap >= 1 && t.gap <= 3.5 && t.dy <= 2, "glint and count sit 2px apart on one line", `gap ${t.gap.toFixed(1)}px, dy ${t.dy.toFixed(1)}px`);
+  }
+  if (width.label.includes("grid")) {
+    const film = await page.evaluate(() => {
+      const tiles = [...document.querySelectorAll("main button")].filter((b) => b.querySelector("[data-testid='foil-tally']"));
+      return { tiles: tiles.length, filmed: tiles.filter((b) => ["foil", "etched"].includes(b.querySelector("[data-foil]")?.getAttribute("data-foil") ?? "")).length };
+    });
+    // Not every tile: the tally counts foil in ANY printing, the film only the drawn printing's own (R2), so a few part-foil tiles stay plain.
+    report(film.filmed > 0, "a part-foil grid tile carries the foil film over its art (data-foil)", `${film.filmed} of ${film.tiles} part-foil tiles`);
   }
   const worst = Math.max(0, ...seen.tallies.map((t) => t.overflow));
   report(worst <= 1, "no tally host grows sideways (every part-foil card on screen)", `worst ${worst}px of ${seen.tallies.length}`);
