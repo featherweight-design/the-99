@@ -12,8 +12,7 @@
 // Removal is every holding at zero: `Remove from collection` stages it, and Save reads
 // `Remove N copies` (an elevated secondary, never the accent).
 
-import type { Finish } from "../../lib/collection/browse";
-import { finishesByPrinting } from "../../lib/collection/edit-reopen";
+import { finishesByPrinting, type FinishSplit } from "../../lib/collection/edit-reopen";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
@@ -56,7 +55,7 @@ export type EditResult = {
     total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean;
     /** Token foil: each printing's copies by finish as the save leaves them (`SET|number` keys), so the reopened details draw
      *  the glint and film at once instead of after the re-read. */
-    finishes?: Record<string, Partial<Record<Finish, number>>>;
+    finishes?: FinishSplit;
   };
 };
 
