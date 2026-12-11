@@ -90,11 +90,11 @@ query is involved anywhere in this design. Rules that apply under every capabili
 
 | Surface | Component | Sets `data-foil` when | Mobile | Desktop |
 |---|---|---|---|---|
-| Deck Card view | `decks/deck-card-tile.tsx` | the deck's resolved (drawn) printing (pick → Collection pick → default) is owned, and every owned copy of it is foil (or every one etched). **(audit G5)** drawn printing, not only the pin, accepted | film | film + band |
-| Collection grid | `collection/grid-view.tsx` | the printing the tile draws has `finishes` with only `foil` (or only `etched`) above zero | film | film + band |
+| Deck Card view | `decks/deck-card-tile.tsx` | the deck's resolved (drawn) printing (pick → Collection pick → default) is owned, and every owned copy of it is foil (or every one etched). **(audit G5)** drawn printing, not only the pin, accepted. Part foil: no film, the ✦1 tally alone (part-film addendum R3, R4) | film | film + band |
+| Collection grid | `collection/grid-view.tsx` | **(part-film addendum, 2026-12-11)** any held copy of the printing the tile draws is foil or etched (`heldFoilFinish`, via `cardArt`); etched when every foil copy is etched. Was: only `foil` (or only `etched`) above zero | film | film + band |
 | Precon open view | `decks/read-only-card-tile.tsx` | `card.printedFoil` (`foil > 0 && foil === quantity`) | film | film + band |
 | Precon basic land tile (dashed tile at foot of Lands) | `decks/read-only-card-tile.tsx` | its printing is foil | film | film + band |
-| Tokens | `decks/token-tile.tsx` | never this round (`token_printing_holdings` records no finish); span untouched | plain | plain |
+| Tokens | `decks/token-tile.tsx`; Collection token tile in `collection/grid-view.tsx` | deck Tokens box: never yet (no finish recorded), the deck rule once it is. Collection token tile: the Collection rule once token foil (#3873) is built (part-film addendum R6) | plain / film | plain / film + band |
 | Suggestions | `suggestion-tile.tsx` | never (locked) | plain | plain |
 | Precon box tiles on `/precons` | — | never (a box is not a copy) | plain | plain |
 | Card details, zoom, hover preview | — | out of scope (G4); built in R2, below | as main | as main |
@@ -106,8 +106,8 @@ query is involved anywhere in this design. Rules that apply under every capabili
 | Only real copies | from OWNED finishes only; never a suggestion, an unowned commander, a draft the player does not hold, or a printing that merely exists in foil |
 | Owned at least one | the player owns at least one copy of the drawn printing |
 | All-foil | every owned copy foil → `"foil"`; every owned copy etched → `"etched"` |
-| Mixed | foil + nonfoil, or foil + etched → no `data-foil`; no partial film |
-| Grid cue for mixed | **(audit G8)** none; the count stays in card details (`×3 · 1 foil`) |
+| Mixed (part foil) | **(part-film addendum, 2026-12-11, replaces "no film")** a surface that stands for your copies (Collection grid, rows' hover preview, card details, Collection token tile) draws the film once ANY held copy of the drawn printing is foil (`heldFoilFinish`); a surface that stands for a deck's slot (deck tile, deck hover preview, deck Tokens box) draws it only when EVERY held copy is (`soleFoilFinish`). Foil + etched draws foil |
+| Count for part foil | the ✦N tally (#3845) on Collection tiles and rows, deck tiles and deck list rows, and in card details; the film never carries the count. **(audit G8)** superseded |
 | Only over art | no img (`no art on file`) → do not set `data-foil` |
 | Deck finish read | a finish read beside `selectCollectionRows` in `lib/decks/printings.ts`; no schema change |
 
@@ -132,7 +132,7 @@ query is involved anywhere in this design. Rules that apply under every capabili
 | 2 Foil hovered / focused | state 1 + `:is(a,button):is(:hover,:focus-visible)`, fine pointer + hover, motion welcome | film + one 640ms `::after` band (desktop); n/a on mobile | `data-foil="foil"`, press is `a` or `button` |
 | 3 Etched at rest | every owned copy etched | silver `::before` film | `data-foil="etched"` |
 | 4 Etched hovered / focused | state 3 + as state 2 | silver film + band (desktop); n/a on mobile | `data-foil="etched"` |
-| 5 Mixed finishes | `×3 · 1 foil`; foil + etched; a deck pin owned in both | plain tile | no `data-foil` |
+| 5 Mixed finishes | `×3 · 1 foil`; foil + etched; a deck pin owned in both | Collection tile: film + ✦1 (part-film addendum). Deck tile: plain + ✦1 | Collection `data-foil` from `heldFoilFinish`; deck none |
 | 6 Art arriving | `img:not([src])`, or `data-arrival="pending"` (held under either motion preference) | no film, sunken ground | `data-foil` set, film at `opacity: 0` |
 | 7 Art landing | `data-arrival="in"`, reduced-motion no-preference | film fades in with the art, 300ms | `data-foil`, img `data-arrival="in"` |
 | 8 Art cached / painted before hydration | `data-arrival="done"` once armed; no mark before hydration | film at once when `done`; held while unmarked | `data-foil` |
@@ -177,14 +177,14 @@ The tilt (`data-tilt`, `@property`, the glare, the hover rule that plays no band
 | Front | the shown printing's own art (`hasOwnArt`, `imageUri`) and every copy held of it one foil finish | `faceFilm(resolvedPrinting(preview), "front")`, never `preview.foil`, which a pick does not recompute |
 | Back | as the front, and the back art is that printing's own (`hasOwnBack`, `backImageUri`) | `faceFilm(resolved, "back")` |
 | A pick | follows the pick at once | the same `resolved` the face draws |
-| Unowned card, suggestion, token, oracle-level or representative art | never | no foil copy held, or `hasOwnArt` is false. A MIXED holding is amended (Hugh, 2026-12-10): details draws the film once any copy is foil (`heldFoilFinish`); the grid and deck tile keep `soleFoilFinish` |
+| Unowned card, suggestion, token, oracle-level or representative art | never | no foil copy held, or `hasOwnArt` is false. A MIXED holding is amended (Hugh, 2026-12-10): details draws the film once any copy is foil (`heldFoilFinish`); the Collection grid follows (2026-12-11), the deck tile keeps `soleFoilFinish` |
 | A precon's open view | the box's finish for the printing it views: an all-foil box card draws its film whoever owns what (Hugh, 2026-10-28, amending call 6) | `ViewPrinting.finish` → `openAtPrinting.finish` → `viewedFinish` on the shown row; `faceFilm` prefers it |
 
 ### Mid views: R1's tile film, still (G10)
 
 | Surface | Markup | Arrival | Finish from |
 |---|---|---|---|
-| Hover preview (`hover-preview.tsx`, desktop only) | `FoilFilm` with no `data-foil-size`, inside the preview box | its own preload, no queue (the box has no `<img>` and no list) | `usePreviewRow(imageUri, foil)` / `PreviewButton foil`: `collection/rows-view.tsx` and `decks/decklist-row.tsx`; every other caller passes none |
+| Hover preview (`hover-preview.tsx`, desktop only) | `FoilFilm` with no `data-foil-size`, inside the preview box | its own preload, no queue (the box has no `<img>` and no list) | `usePreviewRow(imageUri, foil)` / `PreviewButton foil`: `collection/rows-view.tsx` (Collection rule: any foil copy) and `decks/decklist-row.tsx` (deck rule: every copy); every other caller passes none |
 | Phone peek, desktop neighbor plate | `<span data-foil data-foil-still>` AFTER the `ArtLayer` div, one parent | the layer's own mark, through `[data-arrival="pending"\|"failed"] ~ [data-foil] { opacity: 0 }` and `[data-arrival="in"] ~ [data-foil]` fading with it | `SiblingCard.foil`: the provider's `plate()` reads `faceFilm` off the printing it draws (the deck's pick included); a `viewPrintings` override draws none; the Collection and deck lists pass their own `.foil` |
 | Still | `[data-foil-still]` plays no band on hover or focus | | |
 
@@ -194,7 +194,7 @@ The tilt (`data-tilt`, `@property`, the glare, the hover rule that plays no band
 |---|---|---|
 | 1 Shown printing all foil, own art | film | `faceFilm` front, large |
 | 3 Etched | silver film | `data-foil="etched"` |
-| 4 Mixed | film in details (amended 2026-12-10); plain on the grid | `heldFoilFinish` in details, `soleFoilFinish` undefined on the grid |
+| 4 Mixed | film in details (amended 2026-12-10) and on the Collection grid (2026-12-11); plain on the deck tile | `heldFoilFinish` in details and `cardArt`; `soleFoilFinish` on the deck tile |
 | 5 Picked a plain printing | film leaves with the face | read off `resolved`, not `preview.foil` |
 | 6 Another printing's or oracle art | plain | `hasOwnArt` false |
 | 7 Unowned | plain | `finishes: {}` |
@@ -228,3 +228,22 @@ hold is `useCardSheetGestures`' (`tiltRef`). The drop shadow is `var(--card-shad
 | 12 Zoom | tilts on press and move, a tap closes | `card-zoom-tilt` (no phone zoom, G5) |
 | 15 to 17 | reduced motion: no tilt, shadow kept, no hold; transparency and forced colors: no light | no-preference; `[data-glare]` hidden |
 | Phone caption "No hover, no tilt." | not built | a canvas slip (G14) |
+
+
+## Addendum · Part foil, one ruling (2026-12-11)
+
+Source: `design/design_handoff_the99_foil_treatment/addendum-part-film/` (README, READINESS, `proposal.diff`). Approved by
+Hugh 2026-12-11. The film says the art on screen is a foil copy you hold: a your-copies surface draws it for ANY foil
+copy of the drawn printing, a deck-slot surface only when EVERY copy is foil (part foil there shows the ✦1 tally alone).
+
+| Surface | Film draws when | Part foil (1 of 3) | All foil | No foil |
+|---|---|---|---|---|
+| Collection grid and rows | any held copy of the drawn printing is foil, over its own art | film + ✦1 | film + ✦ | plain |
+| Card details (peek, neighbor plates) | any held copy of the shown printing is foil (#3871) | film, ×3 ✦1 | film, ×3 ✦ | plain |
+| Deck tile (Card view) | every held copy of the drawn printing is foil | no film, ✦1 | film + ✦ | plain |
+| Hover preview (desktop) | the rule of the row it opens from | Collection row: film. Deck row: none | film | plain |
+| Deck list rows | no film of their own; preview as above | ✦1 | ✦ | nothing |
+| Tokens | Collection tile: Collection rule. Details: details rule. Deck Tokens box: deck rule | tile film + ✦1, details film | film | plain |
+
+Build: `cardArt` (`src/lib/collection/browse.ts`) takes `heldFoilFinish`; `src/lib/decks/printings.ts` keeps
+`soleFoilFinish`. Only over the printing's own art; reduced motion, transparency and forced colors unchanged; no schema change.
