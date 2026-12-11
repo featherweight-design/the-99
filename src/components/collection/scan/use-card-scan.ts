@@ -333,9 +333,9 @@ export function useCardScan(
   });
   // Marks of optimistic adds that were taken back: a later rollback never restores one of them.
   const takenBack = useRef(new WeakSet<object>());
-  // The answer is drawn: the timing row's frame-to-guess ends at the commit that puts it on the panel (a sure card or
+  // The answer is drawn: the timing row's frame-to-guess ends at the commit that puts it on the panel (a sure card, a token pick or
   // Not sure), which the next paint shows. A panel over it (a printing step, Added, a hold) is not the answer drawn.
-  const answerShown = answer !== null && screen.kind === "scanning" && ((screen.panel.kind === "sure" && !screen.panel.held) || screen.panel.kind === "notSure");
+  const answerShown = answer !== null && screen.kind === "scanning" && ((screen.panel.kind === "sure" && !screen.panel.held) || screen.panel.kind === "notSure" || screen.panel.kind === "pickToken");
   useLayoutEffect(() => {
     if (!answerShown) return;
     scanMark("scan:answer-drawn");
@@ -370,7 +370,7 @@ export function useCardScan(
         heldSnap.current = null;
         const capture: ScanCapture = {
           photo: snap.crop ? (depsRef.current.photo ?? photoOf)(snap.crop) : null,
-          guesses: [g, ...snap.named.filter((x) => x.oracleId !== g.oracleId)].slice(0, 3).map(({ oracleId, name, imageUri, printings }) => ({ oracleId, name, imageUri, printings })),
+          guesses: [g, ...snap.named.filter((x) => x.oracleId !== g.oracleId && x.kind !== "token")].slice(0, 3).map(({ oracleId, name, imageUri, printings }) => ({ oracleId, name, imageUri, printings })),
         };
         out = await onAdd(g, mode, capture, picked);
       } finally {

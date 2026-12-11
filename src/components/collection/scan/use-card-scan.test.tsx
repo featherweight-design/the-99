@@ -231,6 +231,20 @@ describe("useCardScan", () => {
     expect(hook.result.current.torch.on).toBe(true);
   });
 
+  it("a token read asks, adds nothing until the pick, then adds one copy saying how many the reader holds (token scan pick)", async () => {
+    const TOKEN = { ...SOL, oracleId: "44444444-4444-4444-8444-444444444444", name: "Treasure", typeLine: "Token Artifact", kind: "token", owned: 2 };
+    for (const mode of ["fast", "normal"] as const) {
+      const fetch = vi.fn(() => json({ index: "all", guesses: [TOKEN], margin: 0.4 }));
+      const { hook, onAdd } = setup({ fetch: fetch as unknown as typeof globalThis.fetch });
+      act(() => hook.result.current.setMode(mode));
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "pickToken" } }), { timeout: 4000 });
+      expect(onAdd).not.toHaveBeenCalled();
+      await act(async () => hook.result.current.pick(TOKEN.oracleId));
+      expect(onAdd).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", owned: { have: 2, after: 3 } } });
+    }
+  });
+
   it("hands each add the card's photo as read and the closest cards, the added one first (L2)", async () => {
     const SIGNET = { ...SOL, oracleId: "22222222-2222-4222-8222-222222222222", name: "Arcane Signet", imageUri: "https://img/signet", score: 0.96 };
     const fetch = vi.fn(() => json({ index: "all", guesses: [SOL, SIGNET], margin: 0.01 }));
