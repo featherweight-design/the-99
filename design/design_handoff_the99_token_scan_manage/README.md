@@ -82,3 +82,9 @@ As built from R2, the tag sat on the tile's sub-line in rarity's place: a boxed 
 - `art/tk2-*.webp` (R2 Cards and Edit boards), `art/tk-scan-*`, `art/tk-sheet-*`, `art/tk-deck-*` (R1, unchanged)
 - `art/tk3-*.webp` and `Chip.dc.html` (R3 addendum); `scratch-gen/gen_r3.py`, `proposal_r3.diff`, `entry_r3.tsx`, `specs_r3.json`, `sizes_r3.json`
 - `scratch-gen/` harness: `entry.tsx`, `specs.json`, `gen.py`, `proposal.diff` (R2), `HOW.md`
+
+## Addendum: scan pick (2026-12-11, approved R1)
+
+A scanned token never adds by itself, in Auto or Normal: the shipped Not sure panel asks *Which token is it?* with tagged
+tiles, a tap adds one copy (`addTokenLine`, no printing step), *Skip* turns the read down. Supersedes T7/T8's "scanner
+reads tokens" for the add step. See `addendum-scan-pick/README.md` (calls P1–P9, engineering flags E1–E4, READINESS Yellow).
