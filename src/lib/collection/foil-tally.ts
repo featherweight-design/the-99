@@ -1,7 +1,7 @@
 // What a Collection tile or row says about foil (foil handoff F1 to F3): the card-wide rule, read off the list payload (card details reads the same rule off `BrowseCard.printings`).
 // A mark shows when ANY copy, in any printing, is foil or etched (the Foil quick chip's own test). When every copy is
 // foil the glint stands alone; when only some are, it carries the count. The film over the art is a separate rule
-// (`soleFoilFinish`, F4) and does not read this.
+// and does not read this: the grid and deck tile read `soleFoilFinish` (F4), card details `heldFoilFinish` (any foil copy).
 import type { BrowseListCard, Finish, FoilFinish } from "./browse";
 
 export type FoilTally = {
