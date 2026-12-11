@@ -180,7 +180,7 @@ export type SiblingCard = {
   imageUri?: string | null;
   colorIdentity?: readonly string[];
   /**
-   * The finish of the copy `imageUri` draws, when every copy held of it shares one and the art is its own (foil
+   * The foil finish of the copy `imageUri` draws, once any copy held of it is foil and the art is its own (foil
    * handoff R2, G10): the peek and the neighbor plate draw R1's tile film from it. Absent draws none, the safe
    * direction, so an opener that cannot know it passes nothing.
    */

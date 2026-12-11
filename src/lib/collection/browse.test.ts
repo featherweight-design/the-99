@@ -725,9 +725,9 @@ describe("finish aggregation (#105 decision 9)", () => {
   });
 });
 
-// The foil film (foil handoff R1): the drawn printing's finish, when every copy held of it shares it.
+// The foil film (foil handoff R1): a deck's film is the drawn printing's finish when every copy held of it shares it (`soleFoilFinish`); the Collection and card details film once any copy is foil (`heldFoilFinish`).
 describe("the foil film's finish", () => {
-  it("is foil or etched only when every copy held is that finish", () => {
+  it("soleFoilFinish is foil or etched only when every copy held is that finish", () => {
     expect(soleFoilFinish({ foil: 2 })).toBe("foil");
     expect(soleFoilFinish({ etched: 1, nonfoil: 0 })).toBe("etched");
     expect(soleFoilFinish({ nonfoil: 1 })).toBeUndefined();

@@ -213,7 +213,7 @@ export const GridView = memo(function GridView({
             {/* The 1px inner edge, drawn OVER the art. An inset shadow on this box would
                 paint under its img child and vanish. `rounded-[inherit]` keeps the edge on
                 the clip's rounded corners. It carries the foil film too (`data-foil`, foil
-                handoff R1): the drawn printing's finish, when every copy held of it shares one, and only
+                handoff R1): the drawn printing's foil finish once ANY copy held of it is foil (part-foil ruling 2026-12-11), and only
                 over art: never over the identity plate a card with none draws. */}
             <span
               aria-hidden
