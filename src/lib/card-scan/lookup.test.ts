@@ -48,8 +48,8 @@ describe("lookupGuesses", () => {
     ];
     const r = await lookupGuesses(vec, SCAN_MODEL);
     expect(stub.opts).toEqual({ isolationLevel: "repeatable read" });
-    // A row is a token's when `cards` has no row for its oracle id.
-    expect(text(2).sql).toContain('(c.oracle_id is null) as "isToken"');
+    // A row is a token's when `tokens` has its oracle id and `cards` does not.
+    expect(text(2).sql).toContain('(c.oracle_id is null and t.oracle_id is not null) as "isToken"');
     expect(r).toEqual({
       kind: "ok",
       index: "all-20261014",

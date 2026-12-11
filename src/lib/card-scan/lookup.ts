@@ -49,7 +49,7 @@ export async function lookupGuesses(embedding: Float32Array, model: string): Pro
             select n.oracle_id::text as "oracleId", n.scryfall_id::text as "scryfallId",
                    coalesce(c.name, t.name, '') as name, coalesce(c.type_line, t.type_line, '') as "typeLine",
                    coalesce(p.image_uri, c.image_uri, tp.image_uri) as "imageUri", n.distance::float8 as distance,
-                   (c.oracle_id is null) as "isToken"
+                   (c.oracle_id is null and t.oracle_id is not null) as "isToken"
             from (
               select s.oracle_id, s.scryfall_id, s.embedding <=> ${vec}::halfvec(256) as distance
               from scan_index s

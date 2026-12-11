@@ -54,7 +54,7 @@ export function vectorLiteral(v: Float32Array): string {
  */
 export type NearRow = {
   oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; distance: number;
-  /** The row's oracle id is a token's: `cards` has no row for it. */
+  /** The row's oracle id is a token's: `tokens` has it and `cards` does not. */
   isToken: boolean;
 };
 
