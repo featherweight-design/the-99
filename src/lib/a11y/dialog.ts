@@ -343,6 +343,7 @@ let listening = false;
 
 type NavigationLike = {
   currentEntry: { key: string; index: number } | null;
+  entries: () => { key: string; url: string | null }[];
   addEventListener: (
     type: string,
     listener: (e: { navigationType?: string; destination?: { index: number } }) => void,
@@ -487,6 +488,57 @@ function arm(entry: BackEntry) {
   stand(entry);
 }
 
+/**
+ * A forward traversal `reArm` issued that has not landed yet: the key of the entry it goes to. Set while it is in flight,
+ * so the release of a dialog that closed meanwhile waits for it (see `whenForwardLands`).
+ */
+let forwardTo: string | null = null;
+let forwardWaiters: (() => void)[] = [];
+let forwardFallback: ReturnType<typeof setTimeout> | null = null;
+
+function forwardLanded() {
+  forwardTo = null;
+  if (forwardFallback !== null) clearTimeout(forwardFallback);
+  forwardFallback = null;
+  const waiters = forwardWaiters;
+  forwardWaiters = [];
+  waiters.forEach((run) => run());
+}
+
+/** Runs `run` at once, or once the forward traversal in flight has landed (a pop that never lands gives way after a second). */
+function whenForwardLands(run: () => void) {
+  if (forwardTo === null) run();
+  else forwardWaiters.push(run);
+}
+
+/**
+ * Stand the dialog on its entry again after a Back popped it. Chrome (Android) marks a `pushState` made with no user
+ * activation as an entry Back may skip, and a push made inside `popstate` has none: a dialog that stayed up (the phone's
+ * full sheet stepping down to its teaser) then cost the reader the entry under it, and Back left one entry early. The
+ * entry the Back came off is still there, one step forward, when the browser keeps its entries and the next one is the dialog's
+ * own (same key, same path): go forward onto it instead of pushing a new one. A traversal is not a push, so nothing is marked.
+ * Without the Navigation API (Firefox) no entry can be told apart from another, and it pushes as before.
+ */
+function reArm(entry: BackEntry) {
+  const nav = navigationApi();
+  const index = nav?.currentEntry?.index;
+  const ahead = nav && index != null ? nav.entries()[index + 1] : undefined;
+  if (
+    entry.key === null || !ahead || ahead.key !== entry.key
+    || (ahead.url !== null && new URL(ahead.url).pathname !== entry.path)
+  ) {
+    arm(entry);
+    return;
+  }
+  selfPops += 1;
+  selfPopsUntil = Date.now() + 1_000;
+  forwardTo = entry.key;
+  forwardFallback = setTimeout(forwardLanded, 1_000);
+  entry.onHistory = true;
+  stand(entry);
+  window.history.forward();
+}
+
 function onPopState(event: PopStateEvent) {
   const left = hrefBeforeTraverse;
   hrefBeforeTraverse = null;
@@ -494,6 +546,7 @@ function onPopState(event: PopStateEvent) {
   const landed = currentKey();
   if (selfPops > 0) {
     selfPops -= 1;
+    if (forwardTo !== null && landed === forwardTo) forwardLanded();
     restoreHref(pendingRestore);
     pendingRestore = null;
     pinScrollY(pendingScrollY);
@@ -541,7 +594,7 @@ function onPopState(event: PopStateEvent) {
   // found no entry and left the route with the dialog still drawn. A dialog that
   // DID close is cleaned up moments later, sees its entry still on the history,
   // and takes it off by the same self-pop as any other close.
-  arm(top);
+  reArm(top);
 }
 
 function listen() {
@@ -681,24 +734,28 @@ export function useBackDismiss(open: boolean, onClose: () => void, canClose: () 
         // test file's environment is torn down with the timer still queued, and the
         // reads below then raise on a window that no longer exists.
         if (typeof window === "undefined") return;
-        if (!entry.onHistory) return;
-        entry.onHistory = false;
-        const current = currentKey();
-        const ours = entry.key === null || current === entry.key;
-        if (entry.leaving || !ours || window.location.pathname !== entry.path) {
-          // A link inside the dialog navigated. Its entry stays under the new route,
-          // and a traversal back onto it steps past (rule 2). Only when no other
-          // dialog is still up: a lower dialog closing under an open one is not
-          // reachable from the page — the one above is aria-modal over a scrim — and
-          // an orphan made there would sit under a live entry.
-          if (entry.key !== null && backStack.length === 0) orphans.add(entry.key);
-          return;
-        }
-        pendingRestore = window.location.href;
-        pendingScrollY = window.scrollY;
-        selfPops += 1;
-        selfPopsUntil = Date.now() + 1_000;
-        window.history.back();
+        // A forward traversal `reArm` issued is still on its way onto this entry: taking the entry off first would
+        // read the page one step short of it, and the `back()` would land one entry too low.
+        whenForwardLands(() => {
+          if (!entry.onHistory) return;
+          entry.onHistory = false;
+          const current = currentKey();
+          const ours = entry.key === null || current === entry.key;
+          if (entry.leaving || !ours || window.location.pathname !== entry.path) {
+            // A link inside the dialog navigated. Its entry stays under the new route,
+            // and a traversal back onto it steps past (rule 2). Only when no other
+            // dialog is still up: a lower dialog closing under an open one is not
+            // reachable from the page — the one above is aria-modal over a scrim — and
+            // an orphan made there would sit under a live entry.
+            if (entry.key !== null && backStack.length === 0) orphans.add(entry.key);
+            return;
+          }
+          pendingRestore = window.location.href;
+          pendingScrollY = window.scrollY;
+          selfPops += 1;
+          selfPopsUntil = Date.now() + 1_000;
+          window.history.back();
+        });
       }, 0);
     };
   }, [open]);

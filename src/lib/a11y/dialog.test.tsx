@@ -1,5 +1,5 @@
-import { fireEvent, render, renderHook, waitFor } from "@testing-library/react";
-import { StrictMode, useRef } from "react";
+import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
+import { StrictMode, useRef, useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { afterScrollRestored, leaveDialogsForNavigation, useBackDismiss, useDialogA11y } from "./dialog";
 
@@ -1096,5 +1096,164 @@ describe("useBackDismiss", () => {
     push.mockRestore();
     back.mockRestore();
     hook.unmount();
+  });
+});
+
+// Android Chrome's history-manipulation intervention: a `pushState` made with no user activation marks the entry it leaves as
+// one Back may skip. jsdom's history knows nothing of that, and neither does Playwright's `goBack`, so these cases run the
+// module against a fake session history that does (and a fake Navigation API over it). A push inside `popstate` has no
+// activation; one made anywhere else is a press's. Reverting the forward-restoration in `dialog.ts` makes the first two fail.
+describe("useBackDismiss on a history that skips entries pushed without a press", () => {
+  const TRAVERSAL_MS = 5;
+  const settle = () => new Promise((r) => setTimeout(r, 80));
+  beforeAll(() => new Promise((r) => setTimeout(r, 1_100)));
+
+  type Fake = {
+    index: () => number;
+    /** The user's Back: lands on the nearest entry below that is not skippable, as Chrome does. */
+    userBack: () => void;
+    landings: number[];
+    skippable: () => number[];
+    pushesInPopstate: () => number;
+    keys: () => string[];
+    uninstall: () => void;
+  };
+
+  function installFakeHistory(withNavigationApi = true): Fake {
+    // Two entries under the dialog's: the app's own, and the page the reader is on.
+    const entries = [{ key: "k0", skippable: false }, { key: "k1", skippable: false }];
+    let index = 1;
+    let next = 2;
+    let inPopstate = false;
+    let pushesInPopstate = 0;
+    const landings: number[] = [];
+    const traverse = (to: () => number) => {
+      setTimeout(() => {
+        index = Math.max(0, Math.min(entries.length - 1, to()));
+        inPopstate = true;
+        try {
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        } finally {
+          inPopstate = false;
+        }
+      }, TRAVERSAL_MS);
+    };
+    // The worst case for a traversal issued while another is in flight: it is measured from where the page is NOW.
+    const relative = (delta: number) => {
+      const from = index;
+      return () => from + delta;
+    };
+    vi.spyOn(window.history, "pushState").mockImplementation(() => {
+      if (inPopstate) {
+        pushesInPopstate += 1;
+        entries[index].skippable = true;
+      }
+      entries.splice(index + 1);
+      entries.push({ key: `k${next++}`, skippable: false });
+      index = entries.length - 1;
+    });
+    vi.spyOn(window.history, "replaceState").mockImplementation(() => {});
+    vi.spyOn(window.history, "back").mockImplementation(() => traverse(relative(-1)));
+    vi.spyOn(window.history, "forward").mockImplementation(() => traverse(relative(1)));
+    if (withNavigationApi) {
+      Object.defineProperty(window, "navigation", {
+        configurable: true,
+        value: {
+          get currentEntry() {
+            return { key: entries[index].key, index };
+          },
+          entries: () => entries.map((e) => ({ key: e.key, url: window.location.href })),
+          addEventListener: () => {},
+        },
+      });
+    }
+    return {
+      index: () => index,
+      userBack: () => {
+        const from = index;
+        let target = from - 1;
+        while (target > 0 && entries[target].skippable) target -= 1;
+        traverse(() => target);
+        setTimeout(() => landings.push(target), TRAVERSAL_MS + 1);
+      },
+      landings,
+      skippable: () => entries.flatMap((e, i) => (e.skippable ? [i] : [])),
+      pushesInPopstate: () => pushesInPopstate,
+      keys: () => entries.map((e) => e.key),
+      uninstall: () => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(window, "navigation");
+      },
+    };
+  }
+
+  let fake: Fake | null = null;
+  let unmountAll: (() => void)[] = [];
+  afterEach(async () => {
+    unmountAll.forEach((u) => u());
+    unmountAll = [];
+    await settle();
+    fake?.uninstall();
+    fake = null;
+  });
+
+  // The phone's full sheet stepping down to its teaser: `close()` leaves the dialog mounted, and the Back must leave the
+  // reader on the page beneath it, one Back per rung.
+  it("keeps the page's entry under a dialog that stays up through Back (the phone full-sheet step-down)", async () => {
+    fake = installFakeHistory();
+    const onClose = vi.fn();
+    const hook = renderHook(() => useBackDismiss(true, onClose));
+    unmountAll.push(hook.unmount);
+    expect(fake.index()).toBe(2);
+    fake.userBack();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await settle();
+    fake.userBack();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    await settle();
+    // Each Back lands on the page's own entry, never past it, and no entry was pushed from inside `popstate`.
+    expect(fake.landings).toEqual([1, 1]);
+    expect(fake.pushesInPopstate()).toBe(0);
+    expect(fake.skippable()).toEqual([]);
+    // The dialog is back on its entry for the next Back.
+    expect(fake.index()).toBe(2);
+  });
+
+  it("takes a dialog that closes through Back down to the page's entry, leaving nothing skippable", async () => {
+    fake = installFakeHistory();
+    function Host() {
+      const [open, set] = useState(true);
+      useBackDismiss(open, () => {
+        // Committed after the handler returns, as React commits a state change made outside its own events.
+        void Promise.resolve().then(() => act(() => set(false)));
+      });
+      return null;
+    }
+    const view = render(<Host />);
+    unmountAll.push(view.unmount);
+    expect(fake.index()).toBe(2);
+    fake.userBack();
+    await settle();
+    await settle();
+    // The release waited for the forward traversal onto the dialog's entry, then took that entry off: the page is where it
+    // was, with nothing past it, and the app's own entry beneath it is not marked.
+    expect(fake.index()).toBe(1);
+    expect(fake.landings).toEqual([1]);
+    expect(fake.pushesInPopstate()).toBe(0);
+    expect(fake.skippable()).toEqual([]);
+  });
+
+  // Firefox has no Navigation API: an entry cannot be told apart from another, so the dialog stands on a fresh push as it
+  // always did.
+  it("pushes a fresh entry when there is no Navigation API to tell the dialog's entry by", async () => {
+    fake = installFakeHistory(false);
+    const onClose = vi.fn();
+    const hook = renderHook(() => useBackDismiss(true, onClose));
+    unmountAll.push(hook.unmount);
+    fake.userBack();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(fake.pushesInPopstate()).toBe(1);
+    expect(fake.index()).toBe(2);
   });
 });
