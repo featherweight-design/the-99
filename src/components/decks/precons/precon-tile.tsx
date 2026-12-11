@@ -91,7 +91,7 @@ export function PreconTile({ row, href, eager = false, isNew = false, early = fa
   const hasFoot = !early && (row.built.length > 0 || row.twinName !== null || row.unmapped > 0);
   return (
     <li
-      className={`${TILE_SHELL} art-lift-host relative min-w-0 border border-solid border-[color:var(--border)] bg-[color:var(--surface)] md:hover:border-[color:var(--border-strong)] transition-colors`}
+      className={`${TILE_SHELL} art-lift-host relative min-w-0 has-[a[data-tile-press]:focus-visible]:outline-2 has-[a[data-tile-press]:focus-visible]:outline-solid has-[a[data-tile-press]:focus-visible]:outline-offset-2 has-[a[data-tile-press]:focus-visible]:outline-[color:var(--accent)] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] md:hover:border-[color:var(--border-strong)] transition-colors`}
       data-testid={early ? "early-tile" : undefined}
       hidden={hidden || undefined}
       style={hidden ? { display: "none" } : undefined}
@@ -128,7 +128,9 @@ export function PreconTile({ row, href, eager = false, isNew = false, early = fa
               : row.commanders.length > 0
                 ? copy.aria(row.name, row.commanders.map((c) => c.name), row.owned, row.of)
                 : rowCopy.aria(row.name, row.owned, row.of)}
-            className="text-[color:var(--fg)] no-underline after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
+            data-tile-press
+            // The whole tile is the press, so the tile's edge takes the keyboard ring (focus rule, tile class), not the name.
+            className="text-[color:var(--fg)] no-underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']"
           >
             {row.name}
             <PendingReporter href={href} />

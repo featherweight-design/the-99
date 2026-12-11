@@ -41,15 +41,15 @@ export function DismissButton({ title, onPress, disabled = false, className = ""
   /** The box's margins: by default it ends an action line; the offer line sets its own (`.ofr .x4`, `.ofo .hd .x4`). */
   margin?: string;
 }) {
-  // The ring is a box-shadow over a TRANSPARENT outline, never `outline-none`: forced-colors mode drops shadows and
-  // repaints the outline in a system color, so a keyboard reader in High Contrast still finds the focused ✕.
+  // The ring is an outline (forced-colors mode repaints it in a system color), a 32px square centred on the ✕ at both
+  // widths (focus rule, icon class): 6px inside the phone's 44px box, on the desktop's 32px box.
   return (
     <button
       type="button"
       data-feed-dismiss
       {...personAttrs(
         { "aria-label": label ?? d.aria(title) },
-        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-transparent focus-visible:shadow-[0_0_0_2px_var(--accent)] data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-transparent data-[ring]:shadow-[0_0_0_2px_var(--accent)] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-disabled:cursor-default ${HIT} ${className}`,
+        `z-[1] ${margin} flex h-[44px] w-[44px] flex-none cursor-pointer md:h-[32px] md:w-[32px] items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] focus-visible:-outline-offset-[6px] md:focus-visible:outline-offset-0 data-[ring]:outline-2 data-[ring]:outline-solid data-[ring]:outline-[color:var(--accent)] data-[ring]:-outline-offset-[6px] md:data-[ring]:outline-offset-0 text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] aria-disabled:cursor-default ${HIT} ${className}`,
       )}
       {...held(disabled)}
       onClick={(e) => {

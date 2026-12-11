@@ -99,13 +99,14 @@ export function QuickFilterStrip({
               e.currentTarget.scrollIntoView?.({ inline: "nearest", block: "nearest" });
             }}
             className={[
-              "relative flex flex-none cursor-pointer items-center border-0 bg-transparent p-0",
+              "group/chip relative flex flex-none cursor-pointer items-center border-0 bg-transparent p-0 focus-visible:outline-none",
               phone ? "h-[44px]" : "after:absolute after:left-1/2 after:top-1/2 after:h-[44px] after:w-full after:min-w-[44px] after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']",
             ].join(" ")}
           >
             <span
               className={[
-                "flex items-center gap-[5px] rounded-full border border-solid px-[8px] py-[2px] font-mono text-[11px] leading-[14px]",
+                // The keyboard ring is the pill's (focus rule, chip class), 2px off it, never the 44px box around it.
+                "flex items-center gap-[5px] rounded-full border border-solid px-[8px] py-[2px] font-mono text-[11px] leading-[14px] group-focus-visible/chip:outline-2 group-focus-visible/chip:outline-solid group-focus-visible/chip:outline-offset-2 group-focus-visible/chip:outline-[color:var(--accent)]",
                 on
                   ? "border-[color:var(--accent)] bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[color:var(--fg)]"
                   : "border-dashed border-[color:var(--border-dashed)] text-[color:var(--fg-muted)]",
