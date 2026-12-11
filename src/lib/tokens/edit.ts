@@ -100,7 +100,7 @@ export async function applyTokenLines(
 
 /**
  * Writes each line's unnamed foil count, after the total and the printing rows are in: the room is the total less the
- * effective printing rows (every finish). A line naming `foil` above it refuses; one that does not name it keeps the
+ * effective printing rows (every finish). A line naming `foil` above it throws `FoilOverflow` (the write's transaction rolls back, as a malformed line does; a sheet built from the read never exceeds it); one that does not name it keeps the
  * stored count, held down to the room (a lowered total or a raised printing never leaves foil over it). A token holding
  * only an ownership row gets its hand count row first, at its total, so the foil count has a row to live on.
  */

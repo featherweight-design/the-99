@@ -164,6 +164,8 @@ export async function setHandRows(runner: Exec, userId: string, sets: readonly H
         ? sql`select foil_quantity as quantity from token_hand_counts where user_id = ${userId} and token_oracle_id = ${s.tokenOracleId}::uuid`
         : sql`select quantity from token_hand_counts where user_id = ${userId} and token_oracle_id = ${s.tokenOracleId}::uuid`)
       : await runner.execute<{ quantity: number }>(sql`select quantity from token_hand_printings where user_id = ${userId} and token_printing_id = ${s.tokenPrintingId}::uuid and finish = ${finish}`);
+    // The unnamed foil lives on the count row: with none there is nothing to set, and nothing to record.
+    if (unnamed && rows.length === 0) continue;
     const before = rows[0]?.quantity ?? null;
     if (unnamed ? (before ?? 0) === (s.quantity ?? 0) : before === s.quantity) continue;
     if (s.onlyIfCurrent !== undefined && before !== s.onlyIfCurrent) continue;

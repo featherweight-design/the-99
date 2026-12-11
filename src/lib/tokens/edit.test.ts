@@ -38,7 +38,7 @@ function runner(world: World) {
       if (text.includes("unnest(")) return { rows: Object.entries(world.totals ?? {}).map(([id, total]) => ({ id, total })) };
       if (text.includes("cross join (values")) return { rows: (world.printings ?? []).map((p) => ({ finish: "nonfoil", ...p })) };
       if (text.includes("hp.quantity = 0")) return { rows: world.zeros ?? [] };
-      if (text.startsWith("select hc.token_oracle_id as id, least(hc.foil_quantity")) return { rows: Object.entries(world.foils ?? {}).map(([id, foil]) => ({ id, foil })) };
+      if (text.startsWith("select hc.token_oracle_id as id, hc.foil_quantity")) return { rows: Object.entries(world.foils ?? {}).map(([id, foil]) => ({ id, foil })) };
       if (text.startsWith("select foil_quantity as quantity from token_hand_counts")) {
         const v = world.foils?.[String(built.params[1])];
         return { rows: v === undefined ? [] : [{ quantity: v }] };
