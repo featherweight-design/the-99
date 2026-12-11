@@ -108,7 +108,7 @@ describe("What's new on Home", () => {
     await act(async () => { fireEvent.click(first); });
     expect(document.activeElement).toBe(second);
     expect(second).toHaveAttribute("data-ring");
-    expect(second.className.split(/\s+/)).toContain("data-[ring]:shadow-[0_0_0_2px_var(--accent)]");
+    expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["data-[ring]:outline-[color:var(--accent)]", "data-[ring]:-outline-offset-[6px]", "md:data-[ring]:outline-offset-0"]));
     act(() => { second.blur(); });
     expect(second).not.toHaveAttribute("data-ring");
     matches.mockRestore();
