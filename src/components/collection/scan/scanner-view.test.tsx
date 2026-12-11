@@ -267,6 +267,21 @@ describe("ScannerView", () => {
     expect(p.onNoneOfThese).toHaveBeenCalled();
   });
 
+  it("asks which token it is: each tile tagged, a tap picks one, a held token says so, and Skip turns the read down (token scan pick)", () => {
+    const T1: ScanGuess = { oracleId: "44444444-4444-4444-8444-444444444444", name: "Treasure", typeLine: "Token Artifact", imageUri: null, kind: "token" };
+    const T2: ScanGuess = { ...T1, oracleId: "55555555-5555-4555-8555-555555555555", name: "Gold" };
+    const onSkip = vi.fn();
+    const p = draw({ panel: { kind: "pickToken", guesses: [T1, T2], listed: [2, 0] }, onSkip });
+    expect(panel().textContent).toContain(copy.view.whichToken);
+    expect(panel().textContent).toContain("×2");
+    fireEvent.click(screen.getByRole("button", { name: /Gold/ }));
+    expect(p.onPick).toHaveBeenCalledWith(T2.oracleId);
+    fireEvent.click(screen.getByRole("button", { name: copy.view.noneOfThese }));
+    expect(p.onNoneOfThese).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: copy.view.skip }));
+    expect(onSkip).toHaveBeenCalled();
+  });
+
   it("leaves the sleeve line out without sheen", () => {
     draw({ panel: { kind: "notSure", guesses: [SOL, ARC, MIND], sleeves: false } });
     expect(panel().textContent).not.toContain(copy.view.sleeves);

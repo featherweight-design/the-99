@@ -5,6 +5,7 @@ import type { PrintingChoice } from "../../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import { CLOSER_BELOW, outlineInBox, outlineShare, type OutlineStore } from "../../../lib/scan/outline";
 import { PrintingRegion } from "../../cards/printing-region";
+import { TokenTag } from "../../cards/token-tag";
 import { orderPrintings } from "../../../lib/scan/printing-order";
 import { outlineLook, scanThumb, type ScanGuess, type ScanLoading, type ScanMode, type ScanPanel, type ScanScreen, type ScanTorch } from "./scan-view";
 
@@ -45,6 +46,8 @@ export type ScannerViewProps = {
   onCancelHold: () => void;
   onPick: (oracleId: string) => void;
   onNoneOfThese: () => void;
+  /** (token scan pick P4) Skip on the token pick: this read is turned down and the camera reads on. */
+  onSkip?: () => void;
   /** Normal mode's printing step: a printing chosen, and Not this card. */
   onChoosePrinting?: (printing: PrintingChoice) => void;
   onNotThis?: () => void;
@@ -292,7 +295,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
   const phone = p.layout === "phone";
   const { panel } = p;
   const H = phone ? HEAD : HEAD_DESK;
-  const gap = panel.kind === "added" ? "gap-[6px]" : panel.kind === "notSure" ? "gap-[12px]" : "gap-[14px]";
+  const gap = panel.kind === "added" ? "gap-[6px]" : panel.kind === "notSure" || panel.kind === "pickToken" ? "gap-[12px]" : "gap-[14px]";
   const box = phone ? `${PANEL_PHONE} ${gap}` : PANEL_DESK;
   switch (panel.kind) {
     case "looking": {
@@ -344,7 +347,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
       // says so from the answer's own frame, before the add has even been handed over. A card that never left the
       // frame since it was added is the one sure card Auto does not take, and says how to add another.
       if (p.mode === "fast" && !panel.held && panel.again?.kind !== "duplicate") {
-        return <AddedPanel name={panel.guess.name} box={phone ? `${PANEL_PHONE} gap-[6px]` : PANEL_DESK} head={H} />;
+        return <AddedPanel name={panel.guess.name} owned={null} box={phone ? `${PANEL_PHONE} gap-[6px]` : PANEL_DESK} head={H} />;
       }
       return <SurePanel {...p} panel={panel} box={box} />;
     case "choose":
@@ -370,7 +373,56 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         </div>
       );
     case "added":
-      return <AddedPanel name={panel.name} box={box} head={H} />;
+      return <AddedPanel name={panel.name} owned={panel.owned ?? null} box={box} head={H} />;
+    case "pickToken":
+      // Token scan pick (Hugh, 2026-12-11): a token never goes on by itself, in Auto or Normal. The Not sure panel's
+      // tiles and links, each tile tagged; a tap is one copy. A token already on the list says so on its tile.
+      return (
+        <div data-testid="scan-panel" data-state="pickToken" className={box}>
+          <p className={H}>{copy.view.whichToken}</p>
+          <div className={phone ? "flex flex-col gap-[12px]" : "flex gap-[14px]"}>
+            <div className={`grid grid-cols-3 gap-[10px] ${phone ? "" : "w-[270px] flex-none"}`}>
+              {panel.guesses.map((g, i) => (
+                <button
+                  key={g.oracleId}
+                  type="button"
+                  onClick={() => p.onPick(g.oracleId)}
+                  className="flex min-w-0 flex-col gap-[6px] border-0 bg-transparent p-0 text-left"
+                >
+                  <Thumb guess={g} className="aspect-[63/88] w-full rounded-[9px]" />
+                  <span className={`line-clamp-2 leading-[1.3] text-[color:var(--fg)] ${phone ? "text-[12px]" : "text-[11.5px]"}`}>{g.name}</span>
+                  {/* The tag, and on the list already its count: one line on a phone, the count wraps under it in the desktop's narrower tile. */}
+                  <span className="flex flex-wrap items-center gap-x-[6px] gap-y-[4px]">
+                    <TokenTag />
+                    {panel.listed[i] > 0 && (
+                      <span className="whitespace-nowrap font-mono text-[11px] text-[color:var(--success)]">
+                        <span aria-hidden="true">✓ ×{panel.listed[i]}</span>
+                        <span className="sr-only">{`${copy.fix.onList} ×${panel.listed[i]}`}</span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-[8px]">
+              <button
+                type="button"
+                onClick={p.onNoneOfThese}
+                className="min-h-[44px] border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--accent-text)]"
+              >
+                {copy.view.noneOfThese}
+              </button>
+              <button
+                type="button"
+                onClick={p.onSkip}
+                className="min-h-[44px] border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--fg-muted)]"
+              >
+                {copy.view.skip}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
     case "notSure":
       return (
         <div data-testid="scan-panel" data-state="notSure" className={box}>
@@ -466,13 +518,15 @@ export function Thumb({ guess, className }: { guess: ScanGuess; className: strin
   );
 }
 
-function AddedPanel({ name, box, head }: { name: string; box: string; head: string }) {
+function AddedPanel({ name, owned, box, head }: { name: string; owned: { have: number; after: number } | null; box: string; head: string }) {
   return (
     <div data-testid="scan-panel" data-state="added" className={box}>
       <p className={head}>
         <span aria-hidden="true" className="text-[color:var(--success)]">✓ </span>
         {copy.view.added(name)}
       </p>
+      {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
+      {owned && <p className="m-0 font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</p>}
       <p className={BODY}>{copy.view.next}</p>
     </div>
   );

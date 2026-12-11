@@ -2954,6 +2954,12 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   printings action is still held in flight; the scanner never says it is adding; a failed printings read takes the card
   back off the list with the `view.removed` toast and is not taken again while it stays in view. Mutation-checked:
   drop the sheet's rollback and both widths fail. It writes nothing (the list is never saved). Needs a server at `PROBE_BASE`.
+- `pnpm probe:scan-token-pick` proves the token scan pick in Chromium at 390 and 1300, in Auto and Normal, with the fake
+  camera and a stubbed match whose only guess is a token: the panel asks "Which token is it?", nothing is on the list
+  while the camera holds the token in view, nothing says "came off the list" or "couldn't load printings", and one tap
+  on the token's tile puts exactly one copy on the list. Mutation-checked: drop the `kind === "token"` branch in
+  `scanScreen` and Auto adds the token by itself, so the nothing-added check fails. It writes nothing (the list is never
+  saved). Needs a server at `PROBE_BASE`.
 - `pnpm probe:scan-foil` proves the Add sheet's foil picker (card-scan finish addendum, F1-F8) in Chromium at 390 and 1300: a
   line of three copies draws its Foil chip as a dropdown offering 1 to 3 (a popover on desktop, the full-width "How many
   are foil?" sheet on phone); Escape closes the picker without the Add sheet's discard question, and Back does the same on

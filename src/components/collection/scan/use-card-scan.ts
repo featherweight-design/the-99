@@ -148,7 +148,12 @@ export function useCardScan(
   const [server, setServer] = useState<ServerState>({ kind: "idle" });
   const [read, setRead] = useState<{ cardInView: boolean; dark: boolean }>({ cardInView: false, dark: false });
   const [held, setHeld] = useState<ScanGuess | null>(null);
-  const [added, setAdded] = useState<{ name: string; imageUri: string | null } | null>(null);
+  const [added, setAdded] = useState<{ name: string; imageUri: string | null; owned?: { have: number; after: number } | null } | null>(null);
+  // The list as the last render saw it, for an add's `after` (token scan pick A3), read before the add lands.
+  const listedRef = useRef(listed);
+  useEffect(() => {
+    listedRef.current = listed;
+  });
   const [lastAdded, setLastAdded] = useState<{ oracleId: string; emptiedSince: boolean } | null>(null);
   const [dismissed, setDismissed] = useState<object | null>(null);
   // Normal mode's printing step for one card, held until a printing is chosen or the card is turned down: the
@@ -328,9 +333,9 @@ export function useCardScan(
   });
   // Marks of optimistic adds that were taken back: a later rollback never restores one of them.
   const takenBack = useRef(new WeakSet<object>());
-  // The answer is drawn: the timing row's frame-to-guess ends at the commit that puts it on the panel (a sure card or
+  // The answer is drawn: the timing row's frame-to-guess ends at the commit that puts it on the panel (a sure card, a token pick or
   // Not sure), which the next paint shows. A panel over it (a printing step, Added, a hold) is not the answer drawn.
-  const answerShown = answer !== null && screen.kind === "scanning" && ((screen.panel.kind === "sure" && !screen.panel.held) || screen.panel.kind === "notSure");
+  const answerShown = answer !== null && screen.kind === "scanning" && ((screen.panel.kind === "sure" && !screen.panel.held) || screen.panel.kind === "notSure" || screen.panel.kind === "pickToken");
   useLayoutEffect(() => {
     if (!answerShown) return;
     scanMark("scan:answer-drawn");
@@ -355,6 +360,7 @@ export function useCardScan(
         return false;
       }
       committing.current = true;
+      const onListBefore = listedRef.current.get(g.oracleId) ?? 0;
       const startedAt = now();
       let out: AddOutcome;
       let snap: Snap;
@@ -364,7 +370,7 @@ export function useCardScan(
         heldSnap.current = null;
         const capture: ScanCapture = {
           photo: snap.crop ? (depsRef.current.photo ?? photoOf)(snap.crop) : null,
-          guesses: [g, ...snap.named.filter((x) => x.oracleId !== g.oracleId)].slice(0, 3).map(({ oracleId, name, imageUri, printings }) => ({ oracleId, name, imageUri, printings })),
+          guesses: [g, ...snap.named.filter((x) => x.oracleId !== g.oracleId && x.kind !== "token")].slice(0, 3).map(({ oracleId, name, imageUri, printings }) => ({ oracleId, name, imageUri, printings })),
         };
         out = await onAdd(g, mode, capture, picked);
       } finally {
@@ -383,7 +389,9 @@ export function useCardScan(
       setChoosing(null);
       depsRef.current.timer?.added(startedAt, now());
       const mark = { oracleId: g.oracleId, emptiedSince: empties.current !== snap.empties };
-      const shown = { name: g.name, imageUri: g.imageUri };
+      // A token the reader already holds says the count it lands at (token scan pick A3): this copy and any on the list.
+      const have = g.kind === "token" ? (g.owned ?? 0) : 0;
+      const shown = { name: g.name, imageUri: g.imageUri, owned: have > 0 ? { have, after: have + onListBefore + 1 } : null };
       // The mark this add replaced: a take-back puts it back, so the copy added before it is still the duplicate
       // (R1) and the card in view is not taken again and again.
       let before: typeof lastAdded = null;
@@ -530,7 +538,7 @@ export function useCardScan(
   }, [stopChoosing, now]);
 
   const current = screen.kind === "scanning" && screen.panel.kind === "sure" ? screen.panel.guess : null;
-  const notSure = screen.kind === "scanning" && screen.panel.kind === "notSure" ? screen.panel.guesses : [];
+  const notSure = screen.kind === "scanning" && (screen.panel.kind === "notSure" || screen.panel.kind === "pickToken") ? screen.panel.guesses : [];
 
   return {
     screen,
@@ -581,7 +589,8 @@ export function useCardScan(
     pick: (oracleId) => {
       const g = notSure.find((x) => x.oracleId === oracleId);
       if (!g) return;
-      if (mode === "fast") return void commit(g);
+      // Token scan pick P2: a token is one copy at a tap in either mode, with no printing step.
+      if (mode === "fast" || g.kind === "token") return void commit(g);
       choose(g, { named: notSure, crop: lastCrop.current, empties: empties.current }, answer);
     },
     choosePrinting: (printing) => {

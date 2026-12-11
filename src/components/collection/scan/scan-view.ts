@@ -10,7 +10,12 @@ import type { PrintingChoice } from "../../../lib/collection/catalog-read";
 /** A card the server named, as the panel draws it. */
 /** `printings`: the card's printings the server scored near the scan, best first (`Guess.printings`); empty from a
  * server built before it, or a guess that did not come from the camera. */
-export type ScanGuess = { oracleId: string; name: string; typeLine: string; imageUri: string | null; printings?: readonly ScoredPrinting[] };
+/** `kind` "token": the index row is a token printing (token scan pick); a card leaves it unset. `owned`: a token's copies
+ * already in the reader's collection, for the added panel's `you own ×2 → ×3` (unset: not known). */
+export type ScanGuess = {
+  oracleId: string; name: string; typeLine: string; imageUri: string | null; printings?: readonly ScoredPrinting[];
+  kind?: "token"; owned?: number;
+};
 
 /** The result panel. A name never shows before three answers agree (`unsure`), and a sure answer the list already
  * holds says so: `duplicate` while the card never left the frame, `second` once it did. */
@@ -18,13 +23,20 @@ export type ScanPanel =
   | { kind: "looking" }
   | { kind: "unsure"; agreeing: 0 | 1 | 2 }
   | { kind: "sure"; guess: ScanGuess; held: boolean; again: null | { kind: "duplicate" | "second"; count: number } }
-  | { kind: "added"; name: string }
+  /** `owned`: a token the reader already held, its count before and after this copy (token scan pick A3). */
+  | { kind: "added"; name: string; owned?: { have: number; after: number } | null }
   | { kind: "notSure"; guesses: ScanGuess[]; sleeves: boolean }
   /**
    * Normal mode's printing step, in the camera (Hugh, 2026-10-16): the card read, and its printings once they load
    * (`null` while they do). Picking one puts the card on the list at that printing.
    */
-  | { kind: "choose"; guess: ScanGuess; choices: PrintingChoice[] | null };
+  | { kind: "choose"; guess: ScanGuess; choices: PrintingChoice[] | null }
+  /**
+   * A token read (token scan pick, Hugh 2026-12-11): a token never adds by itself, in Auto or Normal. The answer's
+   * tokens, best first, at most three, each a press that puts one copy on the list; `listed` is each one's copies on
+   * the list already, in the same order. Same shape sure or not: the pick is the confirmation.
+   */
+  | { kind: "pickToken"; guesses: ScanGuess[]; listed: number[] };
 
 /**
  * The looking panel while the scanner cannot read yet (loading addendum; "loading L1-L4", never bare L1-L4, which name

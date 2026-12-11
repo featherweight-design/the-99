@@ -201,6 +201,7 @@ export function CardScanner({
         onAdd={add}
         onCancelHold={cancelHold}
         onPick={pick}
+        onSkip={dismiss}
         onNoneOfThese={() => {
           dismiss();
           onNoneOfThese();
