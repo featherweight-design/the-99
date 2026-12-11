@@ -130,7 +130,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `BrowseCard.unnamedFoil` (`loadTokenDetail`, held to the room), which the receipt's tally (`foilTallyOfHeld`) counts and no
   film draws, so details says what the Collection row says. The Collection token tile draws the film by the Collection rule
   (part-foil ruling R6): any held foil copy of the drawn printing (`heldFoilFinish` in `loadTokenListCards`); foil on no
-  printing draws none. A deck's Tokens box keeps the deck rule (`soleFoilFinish` in `read.ts`).
+  printing draws none. A deck's Tokens box keeps the deck rule for its film (`soleFoilFinish` in `read.ts`), and its tally
+  counts the unnamed foil too (`unnamed_foil` in `userTokenStateQuery`), so all three surfaces agree on the count.
 
 ## From AGENTS.md (moved 2026-10-28)
 
