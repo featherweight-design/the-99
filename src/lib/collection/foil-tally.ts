@@ -50,7 +50,12 @@ export function foilTallyOfCounts(c: Omit<TallyCard, "imageUri">): FoilTally | u
   return n >= c.quantity ? { finish } : { finish, part: { n, of: c.quantity } };
 }
 
-/** Card details' tally: the card's quantity and printings, through the same sum and rule as the Collection tile. */
-export function foilTallyOfHeld(card: { quantity: number; printings: Parameters<typeof foilCountsOf>[0] }): FoilTally | undefined {
-  return foilTallyOfCounts({ quantity: card.quantity, ...foilCountsOf(card.printings) });
+/**
+ * Card details' tally: the card's quantity and printings, through the same sum and rule as the Collection tile. A token's
+ * foil copies on no printing (`unnamedFoil`) add to the sum, as the Collection row's count includes them.
+ */
+export function foilTallyOfHeld(card: { quantity: number; printings: Parameters<typeof foilCountsOf>[0]; unnamedFoil?: number }): FoilTally | undefined {
+  const counts = foilCountsOf(card.printings);
+  const foilCopies = (counts.foilCopies ?? 0) + (card.unnamedFoil ?? 0);
+  return foilTallyOfCounts({ quantity: card.quantity, ...counts, ...(foilCopies > 0 ? { foilCopies } : {}) });
 }

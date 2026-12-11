@@ -7,6 +7,8 @@
 //
 // Read-only: the staged lines are discarded with the context, nothing is saved. PROBE_OWNED_QUERY names a card the account owns whose
 // printing has a foil finish (default Sol Ring). PROBE_BASE=<dev url>, PROBE_SHOTS=<dir> keeps the frames.
+// PROBE_TOKEN=<name> runs the same steps on a token the account owns instead (token foil, PR B): it opens the token from
+// /collection?quick=token, and its catalog printing must list a foil finish. Still read-only.
 //   PROBE_BASE=http://localhost:3721 node scripts/probe-edit-foil-split.mjs
 import { mkdirSync } from "node:fs";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -16,6 +18,7 @@ import { requireEnv } from "./lib/env.mjs";
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const QUERY = process.env.PROBE_OWNED_QUERY ?? "Sol Ring";
+const TOKEN = process.env.PROBE_TOKEN;
 const SHOTS = process.env.PROBE_SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 let failed = 0;
@@ -45,7 +48,7 @@ async function signIn(page) {
 
 const SIZES = { phone: { width: 390, height: 844, touch: true }, desktop: { width: 1300, height: 900, touch: false } };
 const sheet = (page) => page.getByRole("dialog", { name: "Search all cards" });
-const card = (page) => page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: new RegExp(QUERY, "i") }) });
+const card = (page) => page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: new RegExp(TOKEN ?? QUERY, "i") }) });
 
 // The popover animates in, so a press waits for it to settle (Playwright's "stable" never lands on it), then lands for real.
 async function pickOne(page) {
@@ -58,18 +61,25 @@ async function pickOne(page) {
 async function run(browser, name, { width, height, touch }) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, serviceWorkers: "block" });
   const page = await ctx.newPage();
-  const shot = (tag) => (SHOTS ? page.screenshot({ path: `${SHOTS}/edit-foil-${name}-${tag}.png` }) : null);
+  const shot = (tag) => (SHOTS ? page.screenshot({ path: `${SHOTS}/edit-foil-${name}-${tag}.png` }) : Promise.resolve());
   try {
     await signIn(page);
-    await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
-    for (let i = 0; i < 8 && !(await sheet(page).isVisible()); i++) {
-      await page.getByRole("button", { name: "Search all cards", exact: true }).locator("visible=true").first().click();
-      await sheet(page).waitFor({ timeout: 3_000 }).catch(() => {});
+    if (TOKEN) {
+      await page.goto(`${BASE}/collection?quick=token`, { waitUntil: "domcontentloaded" });
+      const tile = page.locator("main").getByRole("button", { name: TOKEN }).locator("visible=true").first();
+      await tile.waitFor({ timeout: 30_000 });
+      await tile.click();
+    } else {
+      await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
+      for (let i = 0; i < 8 && !(await sheet(page).isVisible()); i++) {
+        await page.getByRole("button", { name: "Search all cards", exact: true }).locator("visible=true").first().click();
+        await sheet(page).waitFor({ timeout: 3_000 }).catch(() => {});
+      }
+      await sheet(page).getByRole("combobox").fill(QUERY);
+      const option = sheet(page).getByRole("option").first();
+      await option.waitFor({ timeout: 30_000 });
+      await option.click();
     }
-    await sheet(page).getByRole("combobox").fill(QUERY);
-    const option = sheet(page).getByRole("option").first();
-    await option.waitFor({ timeout: 30_000 });
-    await option.click();
     await card(page).first().waitFor({ timeout: 30_000 });
     const more = card(page).first().getByRole("button", { name: /All details/ }).locator("visible=true").first();
     if (await more.count()) await more.click();
@@ -85,7 +95,8 @@ async function run(browser, name, { width, height, touch }) {
 
     // A line of one copy keeps the toggle. Raise the first unlit-Foil line to three copies (local state, never saved).
     // Tag it first: once it asks how many, its chip is no longer a button named Foil and a lazy locator would slide to another line.
-    await lines().filter({ has: page.getByRole("button", { name: "Foil", exact: true }) }).first().evaluate((el) => el.setAttribute("data-probe-src", ""));
+    // A token held as one line of many copies already asks how many: tag the first line whose chip is the unlit dropdown.
+    await (TOKEN ? lines().filter({ has: page.locator('[aria-label="Foil: How many are foil?"]') }) : lines().filter({ has: page.getByRole("button", { name: "Foil", exact: true }) })).first().evaluate((el) => el.setAttribute("data-probe-src", ""));
     const src = edit.locator("[data-probe-src]");
     for (let i = 0; i < 2; i++) await src.getByRole("button", { name: "More", exact: true }).click();
     const dd = src.locator(trigger);

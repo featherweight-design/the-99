@@ -47,6 +47,14 @@ export function orderHeld(held: readonly HeldTokenPrinting[]): HeldTokenPrinting
  * (`assembleTokenDetail`) both read THIS list, so an unpicked token opens on the art its row shows. Printings
  * `facts` does not know are dropped.
  */
+/**
+ * Token foil: the copies held foil on no printing that a reader counts. The stored figure, held to the room the named
+ * printings leave in the total (the writer's own bound), so the Collection row, details and a deck's Tokens box agree.
+ */
+export function boundUnnamedFoil(stored: number, total: number, held: readonly { quantity: number }[]): number {
+  return Math.max(0, Math.min(stored, total - held.reduce((s, h) => s + h.quantity, 0)));
+}
+
 export function heldGroups(
   held: readonly HeldTokenPrinting[],
   facts: (tokenPrintingId: string) => PrintingFacts | undefined,

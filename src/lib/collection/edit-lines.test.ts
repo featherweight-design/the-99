@@ -279,3 +279,12 @@ describe("editSetFinish with a count (edit-finish S1-S5)", () => {
     }
   });
 });
+
+describe("linesFromHoldings, token foil (Q2)", () => {
+  it("gives a token's No printing recorded line nonfoil and foil, a card's synthetic line only the finish it holds", () => {
+    const token = { ...card, kind: "token" as const };
+    expect(linesFromHoldings(token, CHOICES, [h("", "", 2)])[0].printing?.finishes).toEqual(["nonfoil", "foil"]);
+    expect(linesFromHoldings(card, CHOICES, [h("", "", 2)])[0].printing?.finishes).toEqual(["nonfoil"]);
+    expect(linesFromHoldings(token, CHOICES, [h("zzz", "9", 1)])[0].printing?.finishes).toEqual(["nonfoil"]);
+  });
+});

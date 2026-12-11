@@ -42,4 +42,10 @@ describe("foilTallyOfHeld", () => {
   it("is the tally of a card's printings, as card details reads it", () => {
     expect(foilTallyOfHeld({ quantity: 3, printings: [{ finishes: { nonfoil: 2 } }, { finishes: { foil: 1 } }] })).toEqual({ finish: "foil", part: { n: 1, of: 3 } });
   });
+
+  it("counts a token's foil copies on no printing, as the Collection row does", () => {
+    expect(foilTallyOfHeld({ quantity: 4, printings: [{ finishes: {} }], unnamedFoil: 1 })).toEqual({ finish: "foil", part: { n: 1, of: 4 } });
+    expect(foilTallyOfHeld({ quantity: 3, printings: [{ finishes: { nonfoil: 1, foil: 1 } }], unnamedFoil: 1 })).toEqual({ finish: "foil", part: { n: 2, of: 3 } });
+    expect(foilTallyOfHeld({ quantity: 2, printings: [], unnamedFoil: 2 })).toEqual({ finish: "foil" });
+  });
 });

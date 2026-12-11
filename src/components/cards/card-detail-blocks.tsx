@@ -272,6 +272,9 @@ export function AvailabilityDetail({
   // have nowhere to put it. Anywhere else a receipt with nothing in it stays absent, as it was.
   if ((onEditCopies || receiptLink) && (!a || (state === "free" && a.claims.length === 0 && drafts.length === 0))) {
     const owned = a ? a.owned : card.quantity;
+    // Token foil (2026-12-11): a token's details have no You own field or owned line (both card-only), so its receipt
+    // draws the tally beside the count, the Collection tile's own rule. A card keeps its tally where it is.
+    const tokenTally = card.kind === "token" ? foilTallyOfHeld({ quantity: owned, printings: card.printings, unnamedFoil: card.unnamedFoil }) : undefined;
     return (
       <div
         data-testid="owned-receipt"
@@ -282,6 +285,7 @@ export function AvailabilityDetail({
         {owned > 0 ? (
           <div className="mt-[8px] flex items-center gap-[8px] text-[13px]" style={{ color: "var(--fg-body)" }}>
             <span className="font-mono" style={{ color: "var(--accent-text)" }}>×{owned}</span>
+            {tokenTally && <FoilTally tally={tokenTally} />}
           </div>
         ) : (
           // Owned in none, under either link: A4's `none`, so the receipt reads `none → ×1` once a purchase or an Add

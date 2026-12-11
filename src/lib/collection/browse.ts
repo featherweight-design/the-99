@@ -176,6 +176,8 @@ export type BrowseCard = {
   kind?: "token";
   /** A token's link: Mana Pool's product its price is for, another store's search; null when the store prices none. */
   tokenBuyUrl?: string | null;
+  /** A token's foil copies that name no printing (`loadTokenDetail`): counted in the foil tally, never a film. Absent at 0. */
+  unnamedFoil?: number;
   /**
    * The store card details' prices and link come from (store preference): the reader's, set by `loadCardDetail` and
    * `loadTokenDetail`. Absent on every other payload, which reads as Mana Pool.

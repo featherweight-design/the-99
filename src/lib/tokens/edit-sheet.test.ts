@@ -30,3 +30,16 @@ describe("token edit sheet with foil", () => {
     expect(out.foil).toBe(0);
   });
 });
+
+describe("token edit sheet choices (token foil)", () => {
+  it("offers the catalog's finishes, nonfoil when it lists none, and splits owned by finish", () => {
+    const shapes = tokenSheetShapes({
+      choices: [{ ...choice, finishes: ["nonfoil", "foil"] as never }, { ...choice, scryfallId: "x", collectorNumber: "2", finishes: [] as never, owned: 1, ownedFoil: 0 }],
+      holdings: [], total: 0,
+    });
+    expect(shapes.choices.map((c) => [c.finishes, c.owned])).toEqual([
+      [["nonfoil", "foil"], { nonfoil: 1, foil: 1 }],
+      [["nonfoil"], { nonfoil: 1 }],
+    ]);
+  });
+});

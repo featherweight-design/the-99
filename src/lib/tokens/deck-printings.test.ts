@@ -41,6 +41,12 @@ describe("assembleTokenDetail with held printings", () => {
   const p = (scryfallId: string, setCode: string, imageUri: string | null = `img-${scryfallId}`) =>
     ({ scryfallId, setCode, collectorNumber: "1", imageUri, backImageUri: null });
 
+  it("carries the foil copies on no printing, held to the room the named printings leave", () => {
+    expect(assembleTokenDetail(token, [p("a", "aaa")], null, null, [], "manapool", 4, 1).unnamedFoil).toBe(1);
+    expect(assembleTokenDetail(token, [p("a", "aaa")], null, null, [{ tokenPrintingId: "a", quantity: 3 }], "manapool", 4, 2).unnamedFoil).toBe(1);
+    expect(assembleTokenDetail(token, [p("a", "aaa")], null, null, [{ tokenPrintingId: "a", quantity: 4 }], "manapool", 4, 2)).not.toHaveProperty("unnamedFoil");
+  });
+
   it("lists only the shown printing, at no copies, when the player holds none", () => {
     const card = assembleTokenDetail(token, [p("a", "aaa"), p("b", "bbb")], null, null);
     expect(card.printings.map((x) => [x.scryfallId, x.quantity])).toEqual([["a", 0]]);
