@@ -1,0 +1,325 @@
+diff --git a/src/components/collection/add-cards-sheet.tsx b/src/components/collection/add-cards-sheet.tsx
+index e19de998..cd362482 100644
+--- a/src/components/collection/add-cards-sheet.tsx
++++ b/src/components/collection/add-cards-sheet.tsx
+@@ -440,6 +440,13 @@ function AddMode({
+   async function addScanned(guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked): Promise<AddOutcome> {
+     // A save in flight (or done) has already read the list: a card scanned now would land behind it, unsaved.
+     if (listRead()) return false;
++    // Token scan pick P2: a picked token goes on as the search's token does, one copy, no printing read (the card path
++    // read a card's printings for it, found none and said it could not, on every token).
++    if (guess.kind === "token") {
++      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 });
++      captureEngagement("card_scan_added", { mode });
++      return true;
++    }
+     if (!picked && mode === "fast") return { settled: addPending(guess, scan) };
+     let choices: PrintingChoice[] = picked?.choices ?? [];
+     // Normal's pick in the camera brings the printings it chose from; anything else reads them now.
+diff --git a/src/components/collection/scan/card-scanner.tsx b/src/components/collection/scan/card-scanner.tsx
+index 5f0366d6..a331b3cf 100644
+--- a/src/components/collection/scan/card-scanner.tsx
++++ b/src/components/collection/scan/card-scanner.tsx
+@@ -201,6 +201,7 @@ export function CardScanner({
+         onAdd={add}
+         onCancelHold={cancelHold}
+         onPick={pick}
++        onSkip={dismiss}
+         onNoneOfThese={() => {
+           dismiss();
+           onNoneOfThese();
+diff --git a/src/components/collection/scan/scan-view.ts b/src/components/collection/scan/scan-view.ts
+index 5c456fe4..00a2b75b 100644
+--- a/src/components/collection/scan/scan-view.ts
++++ b/src/components/collection/scan/scan-view.ts
+@@ -10,7 +10,12 @@ import type { PrintingChoice } from "../../../lib/collection/catalog-read";
+ /** A card the server named, as the panel draws it. */
+ /** `printings`: the card's printings the server scored near the scan, best first (`Guess.printings`); empty from a
+  * server built before it, or a guess that did not come from the camera. */
+-export type ScanGuess = { oracleId: string; name: string; typeLine: string; imageUri: string | null; printings?: readonly ScoredPrinting[] };
++/** `kind` "token": the index row is a token printing (token scan pick); a card leaves it unset. `owned`: a token's copies
++ * already in the reader's collection, for the added panel's `you own ×2 → ×3` (unset: not known). */
++export type ScanGuess = {
++  oracleId: string; name: string; typeLine: string; imageUri: string | null; printings?: readonly ScoredPrinting[];
++  kind?: "token"; owned?: number;
++};
+ 
+ /** The result panel. A name never shows before three answers agree (`unsure`), and a sure answer the list already
+  * holds says so: `duplicate` while the card never left the frame, `second` once it did. */
+@@ -18,13 +23,20 @@ export type ScanPanel =
+   | { kind: "looking" }
+   | { kind: "unsure"; agreeing: 0 | 1 | 2 }
+   | { kind: "sure"; guess: ScanGuess; held: boolean; again: null | { kind: "duplicate" | "second"; count: number } }
+-  | { kind: "added"; name: string }
++  /** `owned`: a token the reader already held, its count before and after this copy (token scan pick A3). */
++  | { kind: "added"; name: string; owned?: { have: number; after: number } | null }
+   | { kind: "notSure"; guesses: ScanGuess[]; sleeves: boolean }
+   /**
+    * Normal mode's printing step, in the camera (Hugh, 2026-10-16): the card read, and its printings once they load
+    * (`null` while they do). Picking one puts the card on the list at that printing.
+    */
+-  | { kind: "choose"; guess: ScanGuess; choices: PrintingChoice[] | null };
++  | { kind: "choose"; guess: ScanGuess; choices: PrintingChoice[] | null }
++  /**
++   * A token read (token scan pick, Hugh 2026-12-11): a token never adds by itself, in Auto or Normal. The answer's
++   * tokens, best first, at most three, each a press that puts one copy on the list; `listed` is each one's copies on
++   * the list already, in the same order. Same shape sure or not: the pick is the confirmation.
++   */
++  | { kind: "pickToken"; guesses: ScanGuess[]; listed: number[] };
+ 
+ /**
+  * The looking panel while the scanner cannot read yet (loading addendum; "loading L1-L4", never bare L1-L4, which name
+diff --git a/src/components/collection/scan/scanner-view.tsx b/src/components/collection/scan/scanner-view.tsx
+index e450a636..cf0e0944 100644
+--- a/src/components/collection/scan/scanner-view.tsx
++++ b/src/components/collection/scan/scanner-view.tsx
+@@ -5,6 +5,7 @@ import type { PrintingChoice } from "../../../lib/collection/catalog-read";
+ import { collectionEditCopy } from "../../../lib/copy/collection-edit";
+ import { CLOSER_BELOW, outlineInBox, outlineShare, type OutlineStore } from "../../../lib/scan/outline";
+ import { PrintingRegion } from "../../cards/printing-region";
++import { TokenTag } from "../../cards/token-tag";
+ import { orderPrintings } from "../../../lib/scan/printing-order";
+ import { outlineLook, scanThumb, type ScanGuess, type ScanLoading, type ScanMode, type ScanPanel, type ScanScreen, type ScanTorch } from "./scan-view";
+ 
+@@ -45,6 +46,8 @@ export type ScannerViewProps = {
+   onCancelHold: () => void;
+   onPick: (oracleId: string) => void;
+   onNoneOfThese: () => void;
++  /** (token scan pick P4) Skip on the token pick: this read is turned down and the camera reads on. */
++  onSkip?: () => void;
+   /** Normal mode's printing step: a printing chosen, and Not this card. */
+   onChoosePrinting?: (printing: PrintingChoice) => void;
+   onNotThis?: () => void;
+@@ -292,7 +295,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
+   const phone = p.layout === "phone";
+   const { panel } = p;
+   const H = phone ? HEAD : HEAD_DESK;
+-  const gap = panel.kind === "added" ? "gap-[6px]" : panel.kind === "notSure" ? "gap-[12px]" : "gap-[14px]";
++  const gap = panel.kind === "added" ? "gap-[6px]" : panel.kind === "notSure" || panel.kind === "pickToken" ? "gap-[12px]" : "gap-[14px]";
+   const box = phone ? `${PANEL_PHONE} ${gap}` : PANEL_DESK;
+   switch (panel.kind) {
+     case "looking": {
+@@ -344,7 +347,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
+       // says so from the answer's own frame, before the add has even been handed over. A card that never left the
+       // frame since it was added is the one sure card Auto does not take, and says how to add another.
+       if (p.mode === "fast" && !panel.held && panel.again?.kind !== "duplicate") {
+-        return <AddedPanel name={panel.guess.name} box={phone ? `${PANEL_PHONE} gap-[6px]` : PANEL_DESK} head={H} />;
++        return <AddedPanel name={panel.guess.name} owned={null} box={phone ? `${PANEL_PHONE} gap-[6px]` : PANEL_DESK} head={H} />;
+       }
+       return <SurePanel {...p} panel={panel} box={box} />;
+     case "choose":
+@@ -370,7 +373,56 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
+         </div>
+       );
+     case "added":
+-      return <AddedPanel name={panel.name} box={box} head={H} />;
++      return <AddedPanel name={panel.name} owned={panel.owned ?? null} box={box} head={H} />;
++    case "pickToken":
++      // Token scan pick (Hugh, 2026-12-11): a token never goes on by itself, in Auto or Normal. The Not sure panel's
++      // tiles and links, each tile tagged; a tap is one copy. A token already on the list says so on its tile.
++      return (
++        <div data-testid="scan-panel" data-state="pickToken" className={box}>
++          <p className={H}>{copy.view.whichToken}</p>
++          <div className={phone ? "flex flex-col gap-[12px]" : "flex gap-[14px]"}>
++            <div className={`grid grid-cols-3 gap-[10px] ${phone ? "" : "w-[270px] flex-none"}`}>
++              {panel.guesses.map((g, i) => (
++                <button
++                  key={g.oracleId}
++                  type="button"
++                  onClick={() => p.onPick(g.oracleId)}
++                  className="flex min-w-0 flex-col gap-[6px] border-0 bg-transparent p-0 text-left"
++                >
++                  <Thumb guess={g} className="aspect-[63/88] w-full rounded-[9px]" />
++                  <span className={`line-clamp-2 leading-[1.3] text-[color:var(--fg)] ${phone ? "text-[12px]" : "text-[11.5px]"}`}>{g.name}</span>
++                  {/* The tag, and on the list already its count: one line on a phone, the count wraps under it in the desktop's narrower tile. */}
++                  <span className="flex flex-wrap items-center gap-x-[6px] gap-y-[4px]">
++                    <TokenTag />
++                    {panel.listed[i] > 0 && (
++                      <span className="whitespace-nowrap font-mono text-[11px] text-[color:var(--success)]">
++                        <span aria-hidden="true">✓ ×{panel.listed[i]}</span>
++                        <span className="sr-only">{`${copy.fix.onList} ×${panel.listed[i]}`}</span>
++                      </span>
++                    )}
++                  </span>
++                </button>
++              ))}
++            </div>
++            <div className="flex flex-col gap-[8px]">
++              <button
++                type="button"
++                onClick={p.onNoneOfThese}
++                className="min-h-[44px] border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--accent-text)]"
++              >
++                {copy.view.noneOfThese}
++              </button>
++              <button
++                type="button"
++                onClick={p.onSkip}
++                className="min-h-[44px] border-0 bg-transparent p-0 text-left text-[13.5px] text-[color:var(--fg-muted)]"
++              >
++                {copy.view.skip}
++              </button>
++            </div>
++          </div>
++        </div>
++      );
+     case "notSure":
+       return (
+         <div data-testid="scan-panel" data-state="notSure" className={box}>
+@@ -466,13 +518,15 @@ export function Thumb({ guess, className }: { guess: ScanGuess; className: strin
+   );
+ }
+ 
+-function AddedPanel({ name, box, head }: { name: string; box: string; head: string }) {
++function AddedPanel({ name, owned, box, head }: { name: string; owned: { have: number; after: number } | null; box: string; head: string }) {
+   return (
+     <div data-testid="scan-panel" data-state="added" className={box}>
+       <p className={head}>
+         <span aria-hidden="true" className="text-[color:var(--success)]">✓ </span>
+         {copy.view.added(name)}
+       </p>
++      {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
++      {owned && <p className="m-0 font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</p>}
+       <p className={BODY}>{copy.view.next}</p>
+     </div>
+   );
+diff --git a/src/components/collection/scan/screen-state.ts b/src/components/collection/scan/screen-state.ts
+index b5a8d78e..3a2a0058 100644
+--- a/src/components/collection/scan/screen-state.ts
++++ b/src/components/collection/scan/screen-state.ts
+@@ -20,7 +20,7 @@ export type ScanInputs = {
+   /** The guess under the player's finger (V4), frozen while the press is down. */
+   held: ScanGuess | null;
+   /** The card just added (V5), shown until the hook clears it. */
+-  added: { name: string } | null;
++  added: { name: string; owned?: { have: number; after: number } | null } | null;
+   /** Copies of each card on the list, by oracle id. */
+   onList: ReadonlyMap<string, number>;
+   /** The card last added, and whether the frame has emptied since: unbroken view is a duplicate, not a new copy. */
+@@ -34,7 +34,7 @@ export type ScanInputs = {
+ export function scanScreen(i: ScanInputs): ScanScreen {
+   if (i.blocked) return { kind: "blocked" };
+   const scanning = (panel: Extract<ScanScreen, { kind: "scanning" }>["panel"]): ScanScreen => ({ kind: "scanning", panel, dark: i.dark });
+-  if (i.added) return scanning({ kind: "added", name: i.added.name });
++  if (i.added) return scanning({ kind: "added", name: i.added.name, owned: i.added.owned ?? null });
+   if (i.choosing) return scanning({ kind: "choose", guess: i.choosing.guess, choices: i.choosing.choices });
+   if (i.held) return scanning({ kind: "sure", guess: i.held, held: true, again: againFor(i, i.held.oracleId) });
+   const s = i.server;
+@@ -49,6 +49,12 @@ export function scanScreen(i: ScanInputs): ScanScreen {
+       if (s.result === i.dismissed) return scanning({ kind: "unsure", agreeing: 0 });
+       const guesses = s.result.guesses.map(toScanGuess);
+       if (guesses.length === 0) return scanning({ kind: "looking" });
++      // Token scan pick P1: a read whose best guess is a token asks, sure or not, in both modes. Its tokens only: a card
++      // among the guesses is left to None of these and the search.
++      if (guesses[0].kind === "token") {
++        const tokens = guesses.filter((g) => g.kind === "token").slice(0, 3);
++        return scanning({ kind: "pickToken", guesses: tokens, listed: tokens.map((g) => i.onList.get(g.oracleId) ?? 0) });
++      }
+       if (s.result.sure) return scanning({ kind: "sure", guess: guesses[0], held: false, again: againFor(i, guesses[0].oracleId) });
+       // No sheen signal reaches the scanner yet, so the sleeve line stays off rather than guessing.
+       return scanning({ kind: "notSure", guesses: guesses.slice(0, 3), sleeves: false });
+@@ -69,8 +75,14 @@ function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "
+   return count === 0 ? null : { kind: "second", count };
+ }
+ 
+-export function toScanGuess(g: { oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[] }): ScanGuess {
+-  return { oracleId: g.oracleId, name: g.name, typeLine: g.typeLine ?? "", imageUri: g.imageUri ?? null, ...(g.printings?.length ? { printings: g.printings } : {}) };
++export function toScanGuess(g: {
++  oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[]; kind?: "card" | "token"; owned?: number;
++}): ScanGuess {
++  return {
++    oracleId: g.oracleId, name: g.name, typeLine: g.typeLine ?? "", imageUri: g.imageUri ?? null, ...(g.printings?.length ? { printings: g.printings } : {}),
++    // Token scan pick E1/E2: the match answer names a token row and the reader's copies of it.
++    ...(g.kind === "token" ? { kind: "token" as const, owned: g.owned ?? 0 } : {}),
++  };
+ }
+ 
+ /** How long a cached open may take before it says it is starting (loading L4): a faster device never sees it. */
+diff --git a/src/components/collection/scan/use-card-scan.ts b/src/components/collection/scan/use-card-scan.ts
+index 44b4c0a7..43d28197 100644
+--- a/src/components/collection/scan/use-card-scan.ts
++++ b/src/components/collection/scan/use-card-scan.ts
+@@ -148,7 +148,12 @@ export function useCardScan(
+   const [server, setServer] = useState<ServerState>({ kind: "idle" });
+   const [read, setRead] = useState<{ cardInView: boolean; dark: boolean }>({ cardInView: false, dark: false });
+   const [held, setHeld] = useState<ScanGuess | null>(null);
+-  const [added, setAdded] = useState<{ name: string; imageUri: string | null } | null>(null);
++  const [added, setAdded] = useState<{ name: string; imageUri: string | null; owned?: { have: number; after: number } | null } | null>(null);
++  // The list as the last render saw it, for an add's `after` (token scan pick A3), read before the add lands.
++  const listedRef = useRef(listed);
++  useEffect(() => {
++    listedRef.current = listed;
++  });
+   const [lastAdded, setLastAdded] = useState<{ oracleId: string; emptiedSince: boolean } | null>(null);
+   const [dismissed, setDismissed] = useState<object | null>(null);
+   // Normal mode's printing step for one card, held until a printing is chosen or the card is turned down: the
+@@ -355,6 +360,7 @@ export function useCardScan(
+         return false;
+       }
+       committing.current = true;
++      const onListBefore = listedRef.current.get(g.oracleId) ?? 0;
+       const startedAt = now();
+       let out: AddOutcome;
+       let snap: Snap;
+@@ -383,7 +389,9 @@ export function useCardScan(
+       setChoosing(null);
+       depsRef.current.timer?.added(startedAt, now());
+       const mark = { oracleId: g.oracleId, emptiedSince: empties.current !== snap.empties };
+-      const shown = { name: g.name, imageUri: g.imageUri };
++      // A token the reader already holds says the count it lands at (token scan pick A3): this copy and any on the list.
++      const have = g.kind === "token" ? (g.owned ?? 0) : 0;
++      const shown = { name: g.name, imageUri: g.imageUri, owned: have > 0 ? { have, after: have + onListBefore + 1 } : null };
+       // The mark this add replaced: a take-back puts it back, so the copy added before it is still the duplicate
+       // (R1) and the card in view is not taken again and again.
+       let before: typeof lastAdded = null;
+@@ -530,7 +538,7 @@ export function useCardScan(
+   }, [stopChoosing, now]);
+ 
+   const current = screen.kind === "scanning" && screen.panel.kind === "sure" ? screen.panel.guess : null;
+-  const notSure = screen.kind === "scanning" && screen.panel.kind === "notSure" ? screen.panel.guesses : [];
++  const notSure = screen.kind === "scanning" && (screen.panel.kind === "notSure" || screen.panel.kind === "pickToken") ? screen.panel.guesses : [];
+ 
+   return {
+     screen,
+@@ -581,7 +589,8 @@ export function useCardScan(
+     pick: (oracleId) => {
+       const g = notSure.find((x) => x.oracleId === oracleId);
+       if (!g) return;
+-      if (mode === "fast") return void commit(g);
++      // Token scan pick P2: a token is one copy at a tap in either mode, with no printing step.
++      if (mode === "fast" || g.kind === "token") return void commit(g);
+       choose(g, { named: notSure, crop: lastCrop.current, empties: empties.current }, answer);
+     },
+     choosePrinting: (printing) => {
+diff --git a/src/lib/card-scan/match.ts b/src/lib/card-scan/match.ts
+index f0ac244d..01a029f3 100644
+--- a/src/lib/card-scan/match.ts
++++ b/src/lib/card-scan/match.ts
+@@ -64,6 +64,12 @@ export type ScoredPrinting = { scryfallId: string; score: number };
+ export type Guess = {
+   oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; score: number;
+   printings: ScoredPrinting[];
++  /**
++   * (token scan pick E1/E2, engineering) "token" when the row's oracle id is a token's (`lookupGuesses` joins `tokens`
++   * when `cards` has none), and the reader's copies of that token (`token_ownership`). Unset for a card.
++   */
++  kind?: "card" | "token";
++  owned?: number;
+ };
+ 
+ export type MatchAnswer = { guesses: Guess[]; margin: number | null };
+diff --git a/src/lib/copy/collection-edit.ts b/src/lib/copy/collection-edit.ts
+index 07572406..eb555491 100644
+--- a/src/lib/copy/collection-edit.ts
++++ b/src/lib/copy/collection-edit.ts
+@@ -689,6 +689,10 @@ export const collectionEditCopy = {
+       notSure: "Not sure. Which is it?",
+       sleeves: "Sleeves and glare make this harder. Tilt the card away from the light.",
+       noneOfThese: "None of these",
++      /** (new, token scan pick, for /copy-review) The token pick's heading: a scanned token never adds by itself. */
++      whichToken: "Which token is it?",
++      /** (new, token scan pick, for /copy-review) Turns this read down; the camera reads on. */
++      skip: "Skip",
+       /** (new, for /copy-review) Normal's printing step: the card read is not the one in hand. */
+       notThis: "Not this card",
+       /** (new, for /copy-review) Normal's printing step: takes the printing selected (the best scored one, at first). */
