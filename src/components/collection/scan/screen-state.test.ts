@@ -44,7 +44,7 @@ describe("scanScreen", () => {
 
   it("freezes a held guess over whatever the scanner now says, and shows an add until it clears", () => {
     expect(panel({ held: guess, server: { kind: "idle" } })).toEqual({ kind: "sure", guess, held: true, again: null });
-    expect(panel({ added: { name: "Sol Ring" }, held: guess })).toEqual({ kind: "added", name: "Sol Ring" });
+    expect(panel({ added: { name: "Sol Ring" }, held: guess })).toEqual({ kind: "added", name: "Sol Ring", owned: null });
   });
 
   it("reads on past an answer turned down with None of these", () => {
