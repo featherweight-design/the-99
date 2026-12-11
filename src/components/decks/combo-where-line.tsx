@@ -61,11 +61,11 @@ export function MissingPieceWhereLine({ where, on }: { where: CardComboWhere; on
               // The combo's detail lists every deck holding a copy (G4); the row names the first.
               where.decks.map((d) => d.name).join(", ")
             ) : (
-            // `.dlk`: card details' In your decks link, its hit reaching 44px tall past the 14px line.
+            // `.dlk`: card details' In your decks link, its hit reaching 44px tall past the 14px line. A pointer press draws no ring (only keyboard :focus-visible, the global base rule does), as the combo line.
             <Link
               href={`/decks/${deck.id}`}
               aria-label={copy.where.deckLinkAria(deck.name)}
-              className="inline -my-[15px] py-[15px] leading-[14px] [overflow-wrap:anywhere] [box-decoration-break:clone] text-[color:var(--fg-body)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors active:rounded-[3px] active:[outline:2px_solid_var(--accent)] active:outline-offset-2"
+              className="inline -my-[15px] py-[15px] leading-[14px] [overflow-wrap:anywhere] [box-decoration-break:clone] text-[color:var(--fg-body)] underline underline-offset-2 decoration-[color:var(--border-strong)] hover:decoration-current transition-colors"
             >
               {deck.name}
             </Link>

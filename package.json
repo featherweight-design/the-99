@@ -190,6 +190,7 @@
     "probe:tracker-dice-throw": "node scripts/probe-tracker-dice-throw.mjs",
     "probe:back-label": "node scripts/probe-back-label.mjs",
     "probe:card-partner-back": "node scripts/probe-card-partner-back.mjs",
+    "probe:card-deck-link-ring": "node scripts/probe-card-deck-link-ring.mjs",
     "probe:combo-root": "node scripts/probe-combo-root.mjs",
     "probe:combo-presses": "node scripts/probe-combo-presses.mjs",
     "probe:consider-add": "node scripts/probe-consider-add.mjs",
