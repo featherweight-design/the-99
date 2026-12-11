@@ -111,6 +111,21 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   unmarks a token by hand calls `invalidateCollectionReaders` (`hand-guard.test.ts` pins it); an upload, a precon add
   and the Edit copies path already do.
 
+- **Token foil is a hand-layer fact** (migration 0298; handoff `design/design_handoff_the99_token_foil/`). `token_hand_printings`
+  carries a `finish` (`nonfoil` | `foil`) in its key, and `token_hand_counts.foil_quantity` is the copies held foil that name no
+  printing (a "No printing recorded" line's foil). Per printing and finish, `effectivePrintings` reads: nonfoil = its hand row, else
+  the upload and precon holdings sum; **foil = its hand row alone**, since an upload and a precon never say foil. So an upload
+  and a precon add only ever raise nonfoil, and a hand foil row beside them stays; a hand nonfoil row replaces the holdings sum
+  but never the foil row (tested both ways in `hand.test.ts` and `edit.test.ts`).
+  **The bound** (enforced in the writer, `settleUnnamedFoil` in `edit.ts`): foil copies never exceed the total. The room for the
+  unnamed foil is the total less every effective printing row of either finish; an explicit `foil` above it throws `FoilOverflow`
+  (the action refuses), and an absent `foil` keeps the stored count held down to the room. The reader clamps the same way
+  (`least(foil_quantity, quantity)`), so a stale row never reads above the total.
+  **Unmark (T6)** sets the total, `foil_quantity` and every printing row of BOTH finishes to 0 in one write, deck-tile unmark
+  included (it goes through the same `hand.ts` path); a re-mark starts from nonfoil. **History:** a foil row rides `token_rows`
+  with `finish: "foil"` (the unnamed foil has `tokenPrintingId: null`), so a revert restores the split; the copies up/down sums count
+  total rows only (`finish` absent). The deck tile's film still reads `soleFoilFinish` (a mixed holding draws none).
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.

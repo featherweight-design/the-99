@@ -2,7 +2,8 @@ import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { sets, tokenPrintings, tokens } from "../../db/schema";
 import { isFinish, type Finish } from "../collection/key";
-import { effectivePrintings, effectiveTotals } from "./hand";
+import { heldOfEffective } from "./deck-printings";
+import { effectivePrintings, effectiveTotals, unnamedFoils } from "./hand";
 
 /**
  * The catalog reads behind the token side of the Add cards sheet and the Edit copies sheet (task 8.12, PR 3): finding a
@@ -53,22 +54,24 @@ export type TokenPrintingChoice = {
   releasedAt: string | null;
   imageUri: string | null;
   finishes: Finish[];
-  /** Copies the player effectively holds of this printing: its hand row, else the upload and precon holdings. */
+  /** Copies the player effectively holds of this printing in every finish: each finish's hand row, else (nonfoil) the upload and precon holdings. */
   owned: number;
+  /** Of `owned`, the copies held foil. */
+  ownedFoil: number;
 };
 
 /** One printing the player holds of a token, as the Edit copies sheet's lines start from it. */
-export type TokenHolding = { tokenPrintingId: string; quantity: number };
+export type TokenHolding = { tokenPrintingId: string; finish: "nonfoil" | "foil"; quantity: number };
 
 /**
  * The Edit copies sheet's start for one token: every catalog printing with the player's count of it, the holdings (the
- * printings held above 0), and the token's effective total. All read in one pass over the same hand-layer rule.
+ * printings held above 0, one per finish), the token's effective total and its unnamed foil count. All read in one pass over the same hand-layer rule.
  */
 export async function loadTokenEditSheetData(
   userId: string,
   tokenOracleId: string,
-): Promise<{ choices: TokenPrintingChoice[]; holdings: TokenHolding[]; total: number } | null> {
-  const [catalog, held, totals] = await Promise.all([
+): Promise<{ choices: TokenPrintingChoice[]; holdings: TokenHolding[]; total: number; foil: number } | null> {
+  const [catalog, held, totals, unnamed] = await Promise.all([
     db
       .select({
         scryfallId: tokenPrintings.scryfallId, setCode: tokenPrintings.setCode, setName: sets.name,
@@ -82,14 +85,17 @@ export async function loadTokenEditSheetData(
       .orderBy(sql`${sets.releasedAt} desc nulls last`, asc(tokenPrintings.setCode), asc(tokenPrintings.collectorNumber)),
     effectivePrintings(db, userId, { tokenIds: [tokenOracleId] }),
     effectiveTotals(db, userId, [tokenOracleId]),
+    unnamedFoils(db, userId, [tokenOracleId]),
   ]);
   const [known] = await db.select({ id: tokens.oracleId }).from(tokens).where(eq(tokens.oracleId, tokenOracleId));
   if (!known) return null;
-  const owned = new Map(held.map((h) => [h.tokenPrintingId, h.quantity]));
+  const owned = new Map(heldOfEffective(held).map((h) => [h.tokenPrintingId, h]));
   return {
-    choices: catalog.map((p) => ({ ...p, finishes: p.finishes.filter(isFinish), owned: owned.get(p.scryfallId) ?? 0 })),
-    holdings: held.map((h) => ({ tokenPrintingId: h.tokenPrintingId, quantity: h.quantity })),
+    choices: catalog.map((p) => ({ ...p, finishes: p.finishes.filter(isFinish), owned: owned.get(p.scryfallId)?.quantity ?? 0, ownedFoil: owned.get(p.scryfallId)?.foil ?? 0 })),
+    holdings: held.map((h) => ({ tokenPrintingId: h.tokenPrintingId, finish: h.finish, quantity: h.quantity })),
     total: totals.get(tokenOracleId) ?? 0,
+    // Copies held foil that name no printing (a "No printing recorded" line's foil).
+    foil: Math.min(unnamed.get(tokenOracleId) ?? 0, totals.get(tokenOracleId) ?? 0),
   };
 }
 

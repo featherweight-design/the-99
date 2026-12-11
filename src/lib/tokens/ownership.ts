@@ -265,6 +265,11 @@ export async function tokenOwnershipTablesExist(runner: Pick<Runner, "execute"> 
         -- 0296's hand layer: every effective read joins it.
         and to_regclass('public.token_hand_counts') is not null
         and to_regclass('public.token_hand_printings') is not null
+        -- 0298's foil columns: every effective printing and total read names them.
+        and exists (select 1 from information_schema.columns
+          where table_schema = 'public' and table_name = 'token_hand_printings' and column_name = 'finish')
+        and exists (select 1 from information_schema.columns
+          where table_schema = 'public' and table_name = 'token_hand_counts' and column_name = 'foil_quantity')
         -- 0117's column: every ownership write and the revert's clear name it.
         and exists (select 1 from information_schema.columns
           where table_schema = 'public' and table_name = 'token_ownership' and column_name = 'entry_id')) as ok

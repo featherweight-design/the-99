@@ -4,7 +4,7 @@ import type { SQL } from "drizzle-orm";
 
 vi.mock("../../db", () => ({ db: {} }));
 
-import { applyTokenLines, revertTokenRows } from "./edit";
+import { applyTokenLines, FoilOverflow, revertTokenRows } from "./edit";
 
 const U = "user_1";
 const T1 = "11111111-1111-4111-8111-111111111111";
@@ -16,11 +16,13 @@ const dialect = new PgDialect();
 type World = {
   totals?: Record<string, number>;
   /** The effective printings, per token, the player holds. */
-  printings?: { tokenOracleId: string; tokenPrintingId: string; quantity: number }[];
+  printings?: { tokenOracleId: string; tokenPrintingId: string; finish?: "nonfoil" | "foil"; quantity: number }[];
   /** Hand printing zeros. */
   zeros?: { tokenOracleId: string; tokenPrintingId: string }[];
   /** Today's hand rows, keyed `token|printing-or-empty`. */
   hand?: Record<string, number>;
+  /** The unnamed foil copies, per token (the hand count's `foil_quantity`). */
+  foils?: Record<string, number>;
 };
 
 /** A runner that answers each read from `world` and records every write's SQL text and params. */
@@ -34,8 +36,13 @@ function runner(world: World) {
       const built = dialect.sqlToQuery(q);
       const text = built.sql.replace(/\s+/g, " ").trim();
       if (text.includes("unnest(")) return { rows: Object.entries(world.totals ?? {}).map(([id, total]) => ({ id, total })) };
-      if (text.includes("coalesce(hp.quantity, h.total)")) return { rows: world.printings ?? [] };
+      if (text.includes("cross join (values")) return { rows: (world.printings ?? []).map((p) => ({ finish: "nonfoil", ...p })) };
       if (text.includes("hp.quantity = 0")) return { rows: world.zeros ?? [] };
+      if (text.startsWith("select hc.token_oracle_id as id, hc.foil_quantity")) return { rows: Object.entries(world.foils ?? {}).map(([id, foil]) => ({ id, foil })) };
+      if (text.startsWith("select foil_quantity as quantity from token_hand_counts")) {
+        const v = world.foils?.[String(built.params[1])];
+        return { rows: v === undefined ? [] : [{ quantity: v }] };
+      }
       if (text.startsWith("select quantity from token_hand_counts")) {
         const v = hand[`${built.params[1]}|`];
         return { rows: v === undefined ? [] : [{ quantity: v }] };
@@ -107,6 +114,45 @@ describe("applyTokenLines", () => {
     const r = runner({ totals: { [T1]: 2 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
     const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 0, expected: 2, printings: [{ tokenPrintingId: P2, quantity: 0 }] }]);
     expect(out.rows.filter((x) => x.tokenPrintingId === P2)).toHaveLength(1);
+  });
+});
+
+describe("foil copies", () => {
+  it("an unmark zeroes a foil printing row and the unnamed foil with the total (T6)", async () => {
+    const r = runner({
+      totals: { [T1]: 3 }, foils: { [T1]: 1 },
+      printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 1 }, { tokenOracleId: T1, tokenPrintingId: P1, finish: "foil", quantity: 1 }],
+    });
+    const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 0, expected: 3 }]);
+    expect(out.rows).toContainEqual({ tokenOracleId: T1, tokenPrintingId: P1, finish: "foil", before: null, after: 0 });
+    expect(out.rows).toContainEqual({ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 1, after: 0 });
+    expect(out.rows).toContainEqual({ tokenOracleId: T1, tokenPrintingId: P1, before: null, after: 0 });
+  });
+
+  it("a foil printing count is a row of its own finish, beside the nonfoil one", async () => {
+    const r = runner({ totals: { [T1]: 2 } });
+    const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 2, expected: 2, printings: [{ tokenPrintingId: P1, quantity: 1 }, { tokenPrintingId: P1, finish: "foil", quantity: 1 }] }]);
+    expect(out.rows).toEqual([
+      { tokenOracleId: T1, tokenPrintingId: P1, before: null, after: 1 },
+      { tokenOracleId: T1, tokenPrintingId: P1, finish: "foil", before: null, after: 1 },
+    ]);
+  });
+
+  it("refuses foil above what the total leaves after the named printings", async () => {
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, finish: "foil", quantity: 2 }] });
+    await expect(applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 3, expected: 3, foil: 2 }])).rejects.toBeInstanceOf(FoilOverflow);
+  });
+
+  it("writes the unnamed foil within the room", async () => {
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, foils: { [T1]: 0 } });
+    const ok = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 3, expected: 3, foil: 2 }]);
+    expect(ok.rows).toEqual([{ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 0, after: 2 }]);
+  });
+
+  it("a revert puts the foil row back to its before", async () => {
+    const r = runner({ hand: { [`${T1}|`]: 3 }, foils: { [T1]: 0 } });
+    const out = await revertTokenRows(r as never, U, [{ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 2, after: 0 }]);
+    expect(out).toEqual([{ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 0, after: 2 }]);
   });
 });
 

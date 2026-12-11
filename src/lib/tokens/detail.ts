@@ -117,7 +117,7 @@ export function assembleTokenDetail(
 ): BrowseCard {
   const byId = new Map(printings.map((p) => [p.scryfallId, p]));
   // The picker's tiles, one per set and number, from the same list the deck's row reads (`heldGroups`).
-  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity }));
+  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity, foil: h.foil ?? 0 }));
   const catalog = (price && printings.find((p) => p.scryfallId === price.printing.scryfallId))
     ?? [...printings].sort((a, b) =>
       a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, "en", { numeric: true })
@@ -174,7 +174,7 @@ export function assembleTokenDetail(
     // printing has art): the modal's resolver then finds the same art, and its picker still lists only the
     // held rows (it offers the printings with copies).
     printings: [
-      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity)),
+      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity, h.foil)),
       ...(chosen && !heldRows.some((h) => h.p.scryfallId === chosen.scryfallId) ? [tokenPrinting(chosen, 0)] : []),
     ],
     setCodes: heldRows.length > 0 ? [...new Set(heldRows.map((h) => h.p.setCode.toUpperCase()))] : set ? [set] : [],
@@ -183,10 +183,11 @@ export function assembleTokenDetail(
   };
 }
 
-function tokenPrinting(p: TokenDetailPrinting, quantity: number): BrowseCard["printings"][number] {
+/** `foil` of the `quantity` copies are held foil: the printing then reads its finishes split, as a card's does (`heldFoilFinish`, `soleFoilFinish`). */
+function tokenPrinting(p: TokenDetailPrinting, quantity: number, foil = 0): BrowseCard["printings"][number] {
   return {
     setCode: p.setCode.toUpperCase(), scryfallId: p.scryfallId, setName: null, collectorNumber: p.collectorNumber,
-    releasedAt: null, quantity, finishes: {}, imageUri: p.imageUri, backImageUri: p.backImageUri,
+    releasedAt: null, quantity, finishes: foil > 0 ? { ...(quantity > foil ? { nonfoil: quantity - foil } : {}), foil } : {}, imageUri: p.imageUri, backImageUri: p.backImageUri,
     flavorName: null,
     // The back is this printing's own (a double-faced or reversible token), so the modal's turn
     // and its zoom can show it; the token layouts are not two-faced by layout alone.

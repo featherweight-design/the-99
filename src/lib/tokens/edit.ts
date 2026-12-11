@@ -1,5 +1,5 @@
 export type { HandRow } from "./hand";
-import { effectivePrintings, effectiveTotals, handZeroPrintings, readAfterUnmark, setHandRows, type HandRow, type HandSet } from "./hand";
+import { effectivePrintings, effectiveTotals, handZeroPrintings, readAfterUnmark, setHandRows, unnamedFoils, type HandRow, type HandSet } from "./hand";
 import type { db } from "../../db";
 
 /**
@@ -20,9 +20,21 @@ export type TokenLine = {
   quantity: number;
   /** The total the sheet showed: a different effective total today refuses with `stale`. Edit only. */
   expected?: number;
-  /** Counts the sheet set for named printings of this token. */
-  printings?: { tokenPrintingId: string; quantity: number }[];
+  /** Counts the sheet set for named printings of this token, one per finish (`finish` absent is nonfoil). */
+  printings?: { tokenPrintingId: string; finish?: "foil"; quantity: number }[];
+  /**
+   * The copies of the total held foil that name no printing. Absent leaves the stored count as it is (held to what the
+   * total leaves room for); present sets it, and one above the room refuses (`FoilOverflow`).
+   */
+  foil?: number;
 };
+
+/** A foil count the writer cannot hold: more foil copies than the total leaves room for after the named printings. */
+export class FoilOverflow extends Error {
+  constructor(readonly tokenOracleId: string, readonly allowed: number) {
+    super(`foil copies of ${tokenOracleId} exceed the ${allowed} the total leaves room for`);
+  }
+}
 
 export type TokenStale = { tokenOracleId: string; current: number };
 
@@ -65,32 +77,61 @@ export async function applyTokenLines(
       else if (now === 0) raised.push(l.tokenOracleId);
     }
     for (const p of l.printings ?? []) {
-      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, quantity: p.quantity });
+      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish ? { finish: p.finish } : {}), quantity: p.quantity });
     }
   }
   if (unmarked.length > 0) {
     await readAfterUnmark(runner, userId, unmarked);
     for (const p of await effectivePrintings(runner, userId, { tokenIds: unmarked })) {
-      sets.push({ tokenOracleId: p.tokenOracleId, tokenPrintingId: p.tokenPrintingId, quantity: 0 });
+      sets.push({ tokenOracleId: p.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish === "foil" ? { finish: "foil" as const } : {}), quantity: 0 });
     }
+    const foils = await unnamedFoils(runner, userId, unmarked);
+    for (const [id, n] of foils) if (n > 0) sets.push({ tokenOracleId: id, tokenPrintingId: null, finish: "foil", quantity: 0 });
   }
   if (raised.length > 0) {
     for (const z of await handZeroPrintings(runner, userId, raised)) {
       sets.push({ tokenOracleId: z.tokenOracleId, tokenPrintingId: z.tokenPrintingId, quantity: null });
     }
   }
-  return { rows: await setHandRows(runner, userId, dedupe([...sets, ...named])), stale: [] };
+  const rows = await setHandRows(runner, userId, dedupe([...sets, ...named]));
+  rows.push(...await settleUnnamedFoil(runner, userId, lines));
+  return { rows, stale: [] };
+}
+
+/**
+ * Writes each line's unnamed foil count, after the total and the printing rows are in: the room is the total less the
+ * effective printing rows (every finish). A line naming `foil` above it throws `FoilOverflow` (the write's transaction rolls back, as a malformed line does; a sheet built from the read never exceeds it); one that does not name it keeps the
+ * stored count, held down to the room (a lowered total or a raised printing never leaves foil over it). A token holding
+ * only an ownership row gets its hand count row first, at its total, so the foil count has a row to live on.
+ */
+async function settleUnnamedFoil(runner: Exec, userId: string, lines: readonly TokenLine[]): Promise<HandRow[]> {
+  const ids = [...new Set(lines.map((l) => l.tokenOracleId))];
+  const totals = await effectiveTotals(runner, userId, ids);
+  const held = await effectivePrintings(runner, userId, { tokenIds: ids });
+  const stored = await unnamedFoils(runner, userId, ids);
+  const sets: HandSet[] = [];
+  for (const l of lines) {
+    const total = totals.get(l.tokenOracleId) ?? 0;
+    const named = held.filter((p) => p.tokenOracleId === l.tokenOracleId).reduce((n, p) => n + p.quantity, 0);
+    const room = Math.max(0, total - named);
+    if (l.foil !== undefined && l.foil > room) throw new FoilOverflow(l.tokenOracleId, room);
+    const want = Math.min(l.foil ?? stored.get(l.tokenOracleId) ?? 0, room);
+    if (want === (stored.get(l.tokenOracleId) ?? 0)) continue;
+    if (!stored.has(l.tokenOracleId)) sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, quantity: total });
+    sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, finish: "foil", quantity: want });
+  }
+  return setHandRows(runner, userId, sets);
 }
 
 /** The last set of a row wins, so a printing the sheet named after an unmark's zero keeps the sheet's count. */
 function dedupe(sets: HandSet[]): HandSet[] {
   const by = new Map<string, HandSet>();
-  for (const s of sets) by.set(`${s.tokenOracleId}|${s.tokenPrintingId ?? ""}`, s);
+  for (const s of sets) by.set(`${s.tokenOracleId}|${s.tokenPrintingId ?? ""}|${s.finish ?? ""}`, s);
   return [...by.values()];
 }
 
 /** Puts the hand layer back as an entry found it: each row's `before` (null deletes it), last change first.
  * Returns the rows it applied, which are the entry's inverse (a row a later edit changed is skipped, so it is not in it). */
 export async function revertTokenRows(runner: Exec, userId: string, rows: readonly HandRow[]): Promise<HandRow[]> {
-  return setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before, onlyIfCurrent: r.after })));
+  return setHandRows(runner, userId, [...rows].reverse().map((r) => ({ tokenOracleId: r.tokenOracleId, tokenPrintingId: r.tokenPrintingId, quantity: r.before, ...(r.finish ? { finish: r.finish } : {}), onlyIfCurrent: r.after })));
 }

@@ -356,9 +356,9 @@ export const listColumns = sql`
     ) end), 0)::bigint
     from jsonb_array_elements(h.rows) e
   ) + (
-    -- A token's total rows only (a printing's count is a part of it): the hand layer's before and after, null as 0.
+    -- A token's total rows only (a printing's count, and the unnamed foil count, are parts of it): the hand layer's before and after, null as 0.
     select coalesce(sum(greatest(coalesce((tr ->> 'after')::int, 0) - coalesce((tr ->> 'before')::int, 0), 0)), 0)::bigint
-    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null
+    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null and tr ->> 'finish' is null
   ) as copies_up,
   (
     select coalesce(sum(case when e ->> 'movedOut' is not null then 0 else greatest(
@@ -368,7 +368,7 @@ export const listColumns = sql`
     from jsonb_array_elements(h.rows) e
   ) + (
     select coalesce(sum(greatest(coalesce((tr ->> 'before')::int, 0) - coalesce((tr ->> 'after')::int, 0), 0)), 0)::bigint
-    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null
+    from jsonb_array_elements(h.token_rows) tr where tr ->> 'tokenPrintingId' is null and tr ->> 'finish' is null
   ) as copies_down,
   -- Set when the entry is exactly one finish or set correction (its two marked rows and nothing else).
   (
@@ -554,7 +554,7 @@ async function readTokenRows(rows: readonly HandRow[]): Promise<HistoryTokenRow[
   // The total row carries the figures; a token whose only row is a printing's reads as a change of details (null, null).
   const lines = new Map<string, { before: number | null; after: number | null }>();
   for (const t of rows) {
-    if (t.tokenPrintingId === null) lines.set(t.tokenOracleId, { before: t.before, after: t.after });
+    if (t.tokenPrintingId === null && t.finish === undefined) lines.set(t.tokenOracleId, { before: t.before, after: t.after });
     else if (!lines.has(t.tokenOracleId)) lines.set(t.tokenOracleId, { before: null, after: null });
   }
   const { rows: named } = await db.execute<{ id: string; name: string }>(sql`

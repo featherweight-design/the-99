@@ -386,10 +386,16 @@ export const tokenHandCounts = pgTable("token_hand_counts", {
   userId: text("user_id").notNull(),
   tokenOracleId: uuid("token_oracle_id").notNull().references(() => tokens.oracleId),
   quantity: integer("quantity").notNull(),
+  /**
+   * Of `quantity`, the copies held foil that name no printing (token foil, 2026-12-11). The writer
+   * (`applyTokenLines`) keeps it at or under the total less the printing rows; the column only bounds it below.
+   */
+  foilQuantity: integer("foil_quantity").notNull().default(0),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [
   primaryKey({ columns: [t.userId, t.tokenOracleId] }),
   check("token_hand_counts_quantity_nonneg", sql`${t.quantity} >= 0`),
+  check("token_hand_counts_foil_nonneg", sql`${t.foilQuantity} >= 0`),
 ]);
 
 /**
@@ -399,10 +405,13 @@ export const tokenHandCounts = pgTable("token_hand_counts", {
 export const tokenHandPrintings = pgTable("token_hand_printings", {
   userId: text("user_id").notNull(),
   tokenPrintingId: uuid("token_printing_id").notNull(),
+  /** `nonfoil` or `foil` (token foil): each finish of a printing is its own hand row, read per finish. */
+  finish: text("finish").notNull().default("nonfoil"),
   quantity: integer("quantity").notNull(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [
-  primaryKey({ columns: [t.userId, t.tokenPrintingId] }),
+  primaryKey({ columns: [t.userId, t.tokenPrintingId, t.finish] }),
+  check("token_hand_printings_finish_known", sql`${t.finish} in ('nonfoil', 'foil')`),
   foreignKey({ name: "token_hand_printings_printing_fk", columns: [t.tokenPrintingId], foreignColumns: [tokenPrintings.scryfallId] }),
   check("token_hand_printings_quantity_nonneg", sql`${t.quantity} >= 0`),
 ]);
@@ -641,7 +650,7 @@ export const collectionHistory = pgTable("collection_history", {
   // from before that carries no `printings`, and its tokens name no printing.
   preconTokens: jsonb("precon_tokens").$type<{ tokenOracleId: string; quantity: number; printings?: { tokenPrintingId: string; quantity: number }[] }[]>(),
   // A token edit's before and after, HAND-layer values only (null: no hand row); a revert restores them. Written by the edit path (task 8.12 PR 3); the column ships with the tables so one migration covers both.
-  tokenRows: jsonb("token_rows").$type<{ tokenOracleId: string; tokenPrintingId: string | null; before: number | null; after: number | null }[]>(),
+  tokenRows: jsonb("token_rows").$type<{ tokenOracleId: string; tokenPrintingId: string | null; finish?: "foil"; before: number | null; after: number | null }[]>(),
   prunedAt: timestamp("pruned_at"),
   raised: integer("raised").notNull(),
   lowered: integer("lowered").notNull(),

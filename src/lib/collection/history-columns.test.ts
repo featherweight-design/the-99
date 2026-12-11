@@ -67,7 +67,7 @@ describe("listColumns: the tokens an entry changed", () => {
   });
 
   it("adds a token's total row to the copies up and down, and leaves its printings' counts out", () => {
-    const totals = sql.match(/from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null/g) ?? [];
+    const totals = sql.match(/from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null and tr ->> 'finish' is null/g) ?? [];
     expect(totals).toHaveLength(2);
     expect(sql).toContain("greatest(coalesce((tr ->> 'after')::int, 0) - coalesce((tr ->> 'before')::int, 0), 0)");
     expect(sql).toContain("greatest(coalesce((tr ->> 'before')::int, 0) - coalesce((tr ->> 'after')::int, 0), 0)");
