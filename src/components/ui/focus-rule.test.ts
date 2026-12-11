@@ -14,7 +14,7 @@ const ROOT = join(process.cwd(), "src/components");
 /** A ring, by any of the three ways this app draws one: an outline, a Tailwind ring, a 0-blur box-shadow. */
 const RING = String.raw`(?:\[outline:|outline(?:-solid|-[0-9]|-offset|-\[color)|ring-[0-9]|ring-\[color|shadow-\[(?:inset_)?0_0_0_)`;
 /** `active:` or a bare `focus:` (not `focus-visible:`, `focus-within:`, `group-focus…`, `peer-focus…`), then a ring. */
-export const POINTER_RING = new RegExp(String.raw`(?:^|[\s"'\x60{])(?:active|focus):${RING}`, "g");
+export const POINTER_RING = new RegExp(String.raw`(?:^|[\s"'\x60{:])(?:active|focus):${RING}`, "g");
 
 /** Text-entry fields, whose focus look a pointer focus draws as well (rule F2). Each says which field. */
 const FIELDS: Record<string, string> = {
@@ -33,6 +33,7 @@ describe("focus rule: a pointer press draws no ring", () => {
   it("finds a ring on active: or a bare focus:", () => {
     expect("x active:[outline:2px_solid_var(--accent)]".match(POINTER_RING)).toHaveLength(1);
     expect(" focus:outline-solid focus:outline-2".match(POINTER_RING)).toHaveLength(2);
+    expect(" md:focus:outline-2 lg:active:[outline:2px_solid_var(--accent)]".match(POINTER_RING)).toHaveLength(2);
     expect(" focus-visible:outline-2 has-[:focus-visible]:outline-2 group-focus-visible/chip:outline-2 focus:outline-none".match(POINTER_RING)).toBeNull();
   });
 
