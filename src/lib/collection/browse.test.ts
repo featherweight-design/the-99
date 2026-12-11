@@ -11,6 +11,7 @@ import {
   printedFaceName,
   printedNameOf,
   printingCaption,
+  heldFoilFinish,
   soleFoilFinish,
   resolveImageUri,
   resolveFlavorName,
@@ -733,6 +734,12 @@ describe("the foil film's finish", () => {
     expect(soleFoilFinish({ nonfoil: 3, foil: 1 })).toBeUndefined();
     expect(soleFoilFinish({ foil: 1, etched: 1 })).toBeUndefined();
     expect(soleFoilFinish({})).toBeUndefined();
+    // Card details reads it once any copy is foil: a part-foil holding gets its all-foil twin's film.
+    expect(heldFoilFinish({ nonfoil: 2, foil: 1 })).toBe("foil");
+    expect(heldFoilFinish({ nonfoil: 2, etched: 1 })).toBe("etched");
+    expect(heldFoilFinish({ foil: 1, etched: 1 })).toBe("foil");
+    expect(heldFoilFinish({ nonfoil: 3 })).toBeUndefined();
+    expect(heldFoilFinish({})).toBeUndefined();
   });
 
   it("counts foil and etched copies across every printing, and ships nothing for a card with none", () => {

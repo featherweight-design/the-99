@@ -129,8 +129,20 @@ describe("where details reads foil", () => {
     expect(films(phone())).toHaveLength(0);
   });
 
-  it("draws nothing over a mixed holding", () => {
-    mount(card({ printings: [printing({ finishes: { foil: 1, nonfoil: 2 } })] }));
+  it("draws the film over a part-foil holding on both layouts, the same film an all-foil one gets", () => {
+    mount(card({ quantity: 3, printings: [printing({ finishes: { foil: 1, nonfoil: 2 } })] }));
+    expect(ownFilm(desktop())).toHaveAttribute("data-foil", "foil");
+    expect(ownFilm(phone())).toHaveAttribute("data-foil", "foil");
+  });
+
+  it("draws the silver film when every foil copy of a part-foil holding is etched", () => {
+    mount(card({ quantity: 3, printings: [printing({ finishes: { etched: 1, nonfoil: 2 } })] }));
+    expect(ownFilm(desktop())).toHaveAttribute("data-foil", "etched");
+  });
+
+  it("draws nothing over a plain printing though another printing of the card is foil", () => {
+    const plain = printing({ setCode: "RVR", scryfallId: "s-2", collectorNumber: "214", finishes: { nonfoil: 2 }, imageUri: "https://img/plain.jpg" });
+    mount(card({ quantity: 3, printings: [printing({ finishes: { foil: 1 } }), plain], preferredPrinting: { setCode: "RVR", collectorNumber: "214" } }));
     expect(films(desktop())).toHaveLength(0);
   });
 
