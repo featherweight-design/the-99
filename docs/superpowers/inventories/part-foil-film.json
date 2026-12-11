@@ -9,7 +9,7 @@
   ],
   "rows": [
     {
-      "id": "collection-tile",
+      "id": "collection-tile-phone",
       "label": "/collection?quick=foil, grid, details of its part-foil card open with the film",
       "view": "src/components/cards/card-modal.tsx",
       "binding": "FoilFilm",
@@ -24,13 +24,40 @@
           "click": "button:has([data-testid='foil-tally'])"
         },
         {
-          "wait": "[role=dialog] [data-testid='foil-film']",
+          "wait": "[role=dialog] [data-testid='modal-art-mobile-tilt'] [data-testid='foil-film']",
           "settle": 2500
         }
+      ],
+      "widths": [
+        "phone"
       ]
     },
     {
-      "id": "collection-row",
+      "id": "collection-tile-desktop",
+      "label": "/collection?quick=foil, grid, details of its part-foil card open with the film",
+      "view": "src/components/cards/card-modal.tsx",
+      "binding": "FoilFilm",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil&view=grid",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog] [data-testid='modal-art-desktop-tilt'] [data-testid='foil-film']",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "collection-row-phone",
       "label": "/collection?quick=foil, rows, details of its part-foil card open with the film",
       "view": "src/components/cards/card-modal.tsx",
       "binding": "FoilFilm",
@@ -45,9 +72,36 @@
           "click": "button:has([data-testid='foil-tally'])"
         },
         {
-          "wait": "[role=dialog] [data-testid='foil-film']",
+          "wait": "[role=dialog] [data-testid='modal-art-mobile-tilt'] [data-testid='foil-film']",
           "settle": 2500
         }
+      ],
+      "widths": [
+        "phone"
+      ]
+    },
+    {
+      "id": "collection-row-desktop",
+      "label": "/collection?quick=foil, rows, details of its part-foil card open with the film",
+      "view": "src/components/cards/card-modal.tsx",
+      "binding": "FoilFilm",
+      "steps": [
+        {
+          "goto": "/collection?quick=foil&view=rows",
+          "wait": "button [data-testid='foil-tally']",
+          "scrollTo": "[data-testid='foil-tally']",
+          "settle": 900
+        },
+        {
+          "click": "button:has([data-testid='foil-tally'])"
+        },
+        {
+          "wait": "[role=dialog] [data-testid='modal-art-desktop-tilt'] [data-testid='foil-film']",
+          "settle": 2500
+        }
+      ],
+      "widths": [
+        "desktop"
       ]
     }
   ]
