@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { tokenPrintings, tokens } from "../../db/schema";
-import { toListCards, type BrowseListCard } from "../collection/browse";
+import { heldFoilFinish, toListCards, type BrowseListCard } from "../collection/browse";
 import { copiesPriceCode } from "../cards/copy-price";
 import type { Store } from "../stores/rows";
 import { loadHeldTokenPrintings } from "./deck-printings";
@@ -54,6 +54,11 @@ export async function loadTokenListCards(userId: string, store: Store = "manapoo
     delete listed.tokenBuyUrl;
     // Token foil: the tally counts every foil copy, the unnamed ones too (a printing's finishes cannot name those).
     if (total.foil > 0) listed.foilCopies = total.foil; else delete listed.foilCopies;
+    // The tile's film (part-foil ruling R6): the Collection rule, any held foil copy of the drawn printing, over its own
+    // art (a token printing's picture is its own). Foil on no printing draws none.
+    const drawn = card.imageUri ? card.printings.find((x) => x.imageUri === card.imageUri && x.quantity > 0) : undefined;
+    const film = drawn ? heldFoilFinish(drawn.finishes) : undefined;
+    if (film) listed.foil = film; else delete listed.foil;
     // The Date added sort's figure is the write date of the total; a token never has an `since` bound.
     listed.added = total.updatedAt.getTime() / 60_000;
     // The list's price is one integer, the figure `copiesPriceCode` reads of the token's one nonfoil fact.

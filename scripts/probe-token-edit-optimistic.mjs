@@ -211,6 +211,18 @@ async function leg(browser, size) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.getByText(NAME).first().waitFor({ timeout: 60_000 });
     }
+    // Part foil on a named printing (part-foil ruling R6): the Collection tile draws the film over the drawn printing,
+    // as card details does, beside the ✦1 tally. The fixture's printing holds 2 nonfoil and 1 foil of the 3.
+    const [tp] = await sql`select scryfall_id from token_printings where token_oracle_id = ${made.token}`;
+    await sql`insert into token_hand_printings (user_id, token_printing_id, finish, quantity) values (${userId}, ${tp.scryfall_id}, 'nonfoil', 2), (${userId}, ${tp.scryfall_id}, 'foil', 1)`;
+    // The grid at both widths (the phone opens on rows, which draw no film of their own).
+    await page.goto(`${BASE}/collection?quick=token&view=grid`, { waitUntil: "domcontentloaded" });
+    const tile = page.locator("main button").filter({ hasText: NAME }).filter({ has: page.locator("[data-foil], [data-testid='foil-tally']") }).locator("visible=true").first();
+    await tile.waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(1000);
+    const t = { film: await tile.locator("[data-foil]").count(), tally: await tile.locator('[data-testid="foil-tally"]').count() };
+    report(`${tag} part-foil printing: the Collection token tile draws the film and the tally`, t.film >= 1 && t.tally >= 1, JSON.stringify(t));
+    await sql`delete from token_hand_printings where token_printing_id = ${tp.scryfall_id}`;
   } finally {
     await context.close();
   }

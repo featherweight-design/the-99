@@ -128,7 +128,9 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   **UI (PR B):** Edit copies splits a token's lines by finish as it does a card's; the "No printing recorded" line offers foil too
   (`syntheticPrinting` in `edit-lines.ts`), and its foil copies are the unnamed foil. Card details reads the unnamed foil as
   `BrowseCard.unnamedFoil` (`loadTokenDetail`, held to the room), which the receipt's tally (`foilTallyOfHeld`) counts and no
-  film draws, so details says what the Collection row says.
+  film draws, so details says what the Collection row says. The Collection token tile draws the film by the Collection rule
+  (part-foil ruling R6): any held foil copy of the drawn printing (`heldFoilFinish` in `loadTokenListCards`); foil on no
+  printing draws none. A deck's Tokens box keeps the deck rule (`soleFoilFinish` in `read.ts`).
 
 ## From AGENTS.md (moved 2026-10-28)
 
