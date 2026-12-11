@@ -11,6 +11,7 @@ import { preconsCopy } from "../../lib/copy/precons";
 import { PICK_RECEIPT_PARAM, pickReceiptDismissKey } from "../../lib/precons/pick";
 import type { PickReceipt } from "../../lib/precons/pick-receipt-read";
 import { mirrorUrl } from "../../lib/url/mirror";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { ArrivalBandShell, ArrivalDismiss } from "../decks/arrival-strip";
 import { useLocalFlag } from "../decks/use-local-flag";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -29,7 +30,7 @@ export function PreconPickReceipt({ receipt }: { receipt: PickReceipt }) {
   if (dismissed) return null;
   const href = held.entryIds.length === 1 ? `/collection/history?entry=${held.entryIds[0]}` : "/collection/history";
   const history = (
-    <Link href={href} prefetch={false} className="-my-[11px] inline-block py-[11px] text-[color:var(--accent-text)] underline underline-offset-2">
+    <Link href={href} prefetch={false} className={`${TOUCH_HIT_INLINE} inline rounded-[3px] text-[color:var(--accent-text)] underline underline-offset-2`}>
       {copy.history}
       <PendingReporter href={href} />
     </Link>

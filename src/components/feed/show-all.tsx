@@ -27,9 +27,9 @@ export function ShowAllFooter({ hidden, total, onExpand, aside, clear }: { hidde
           <button
             type="button"
             onClick={onExpand}
-            className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)] md:min-h-[36px]"
+            className="group/txt flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg)] focus-visible:outline-none md:min-h-[36px]"
           >
-            {c.showAll(total)}
+            <span className="rounded-[3px] group-focus-visible/txt:outline-2 group-focus-visible/txt:outline-solid group-focus-visible/txt:outline-offset-2 group-focus-visible/txt:outline-[color:var(--accent)]">{c.showAll(total)}</span>
           </button>
         )}
       </div>

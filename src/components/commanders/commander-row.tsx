@@ -571,7 +571,7 @@ export function CommanderRow({
             >
               <EyeOff
                 size={16}
-                className="box-content rounded-[6px] group-active/hide:bg-[color:var(--elevated)] group-active/hide:p-[5px] group-active/hide:m-[-5px] group-focus-visible/hide:outline-2 group-focus-visible/hide:outline-offset-4 group-focus-visible/hide:outline-[color:var(--accent)]"
+                className="box-content rounded-[6px] group-active/hide:bg-[color:var(--elevated)] group-active/hide:p-[5px] group-active/hide:m-[-5px] group-focus-visible/hide:outline-2 group-focus-visible/hide:outline-offset-8 group-focus-visible/hide:outline-[color:var(--accent)]"
               />
             </button>
           </div>
