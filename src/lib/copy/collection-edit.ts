@@ -689,6 +689,10 @@ export const collectionEditCopy = {
       notSure: "Not sure. Which is it?",
       sleeves: "Sleeves and glare make this harder. Tilt the card away from the light.",
       noneOfThese: "None of these",
+      /** (new, token scan pick, for /copy-review) The token pick's heading: a scanned token never adds by itself. */
+      whichToken: "Which token is it?",
+      /** (new, token scan pick, for /copy-review) Turns this read down; the camera reads on. */
+      skip: "Skip",
       /** (new, for /copy-review) Normal's printing step: the card read is not the one in hand. */
       notThis: "Not this card",
       /** (new, for /copy-review) Normal's printing step: takes the printing selected (the best scored one, at first). */

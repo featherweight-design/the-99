@@ -440,6 +440,13 @@ function AddMode({
   async function addScanned(guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked): Promise<AddOutcome> {
     // A save in flight (or done) has already read the list: a card scanned now would land behind it, unsaved.
     if (listRead()) return false;
+    // Token scan pick P2: a picked token goes on as the search's token does, one copy, no printing read (the card path
+    // read a card's printings for it, found none and said it could not, on every token).
+    if (guess.kind === "token") {
+      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 });
+      captureEngagement("card_scan_added", { mode });
+      return true;
+    }
     if (!picked && mode === "fast") return { settled: addPending(guess, scan) };
     let choices: PrintingChoice[] = picked?.choices ?? [];
     // Normal's pick in the camera brings the printings it chose from; anything else reads them now.

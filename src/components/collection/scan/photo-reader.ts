@@ -127,7 +127,8 @@ export function usePhotoReader(
     }
     const guesses = r.guesses.map(toScanGuess);
     if (guesses.length === 0) return { kind: "failed" };
-    if (r.sure) return { kind: "sure", guess: guesses[0], guesses: guesses.slice(0, 3) };
+    // Token scan pick E3: a token is never a sure row, so Add the sure ones skips it and the player picks it.
+    if (r.sure && guesses[0].kind !== "token") return { kind: "sure", guess: guesses[0], guesses: guesses.slice(0, 3) };
     return { kind: "notSure", guesses: guesses.slice(0, 3) };
   }, []);
 

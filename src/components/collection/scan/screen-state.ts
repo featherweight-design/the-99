@@ -20,7 +20,7 @@ export type ScanInputs = {
   /** The guess under the player's finger (V4), frozen while the press is down. */
   held: ScanGuess | null;
   /** The card just added (V5), shown until the hook clears it. */
-  added: { name: string } | null;
+  added: { name: string; owned?: { have: number; after: number } | null } | null;
   /** Copies of each card on the list, by oracle id. */
   onList: ReadonlyMap<string, number>;
   /** The card last added, and whether the frame has emptied since: unbroken view is a duplicate, not a new copy. */
@@ -34,7 +34,7 @@ export type ScanInputs = {
 export function scanScreen(i: ScanInputs): ScanScreen {
   if (i.blocked) return { kind: "blocked" };
   const scanning = (panel: Extract<ScanScreen, { kind: "scanning" }>["panel"]): ScanScreen => ({ kind: "scanning", panel, dark: i.dark });
-  if (i.added) return scanning({ kind: "added", name: i.added.name });
+  if (i.added) return scanning({ kind: "added", name: i.added.name, owned: i.added.owned ?? null });
   if (i.choosing) return scanning({ kind: "choose", guess: i.choosing.guess, choices: i.choosing.choices });
   if (i.held) return scanning({ kind: "sure", guess: i.held, held: true, again: againFor(i, i.held.oracleId) });
   const s = i.server;
@@ -49,6 +49,12 @@ export function scanScreen(i: ScanInputs): ScanScreen {
       if (s.result === i.dismissed) return scanning({ kind: "unsure", agreeing: 0 });
       const guesses = s.result.guesses.map(toScanGuess);
       if (guesses.length === 0) return scanning({ kind: "looking" });
+      // Token scan pick P1: a read whose best guess is a token asks, sure or not, in both modes. Its tokens only: a card
+      // among the guesses is left to None of these and the search.
+      if (guesses[0].kind === "token") {
+        const tokens = guesses.filter((g) => g.kind === "token").slice(0, 3);
+        return scanning({ kind: "pickToken", guesses: tokens, listed: tokens.map((g) => i.onList.get(g.oracleId) ?? 0) });
+      }
       if (s.result.sure) return scanning({ kind: "sure", guess: guesses[0], held: false, again: againFor(i, guesses[0].oracleId) });
       // No sheen signal reaches the scanner yet, so the sleeve line stays off rather than guessing.
       return scanning({ kind: "notSure", guesses: guesses.slice(0, 3), sleeves: false });
@@ -69,8 +75,14 @@ function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "
   return count === 0 ? null : { kind: "second", count };
 }
 
-export function toScanGuess(g: { oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[] }): ScanGuess {
-  return { oracleId: g.oracleId, name: g.name, typeLine: g.typeLine ?? "", imageUri: g.imageUri ?? null, ...(g.printings?.length ? { printings: g.printings } : {}) };
+export function toScanGuess(g: {
+  oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[]; kind?: "card" | "token"; owned?: number;
+}): ScanGuess {
+  return {
+    oracleId: g.oracleId, name: g.name, typeLine: g.typeLine ?? "", imageUri: g.imageUri ?? null, ...(g.printings?.length ? { printings: g.printings } : {}),
+    // Token scan pick E1/E2: the match answer names a token row and the reader's copies of it.
+    ...(g.kind === "token" ? { kind: "token" as const, owned: g.owned ?? 0 } : {}),
+  };
 }
 
 /** How long a cached open may take before it says it is starting (loading L4): a faster device never sees it. */

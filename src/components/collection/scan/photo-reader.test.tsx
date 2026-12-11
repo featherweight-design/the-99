@@ -50,6 +50,16 @@ describe("usePhotoReader", () => {
     expect(d.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("never reads a token as a sure row, so Add the sure ones skips it (token scan pick E3)", async () => {
+    const token = { ...guess("t", "Treasure"), kind: "token" as const, owned: 2 };
+    const { d } = deps({ fetch: vi.fn(async () => answer([token as never, guess("b", "B")], 0.3)) });
+    const { result } = renderHook(() => usePhotoReader(d, vi.fn(async () => true), "fast", vi.fn()));
+    act(() => result.current.choose([file("one.jpg")]));
+    await waitFor(() => expect(result.current.rows.map((r) => r.state.kind)).toEqual(["notSure"]));
+    const s = result.current.rows[0].state;
+    expect(s.kind === "notSure" && s.guesses[0]).toMatchObject({ kind: "token", owned: 2 });
+  });
+
   it("offers the top three when the margin is under the gate, and reads a file it cannot open as no card", async () => {
     const { d } = deps({ fetch: vi.fn(async () => answer([guess("a", "A"), guess("b", "B"), guess("c", "C"), guess("d", "D")], 0.001)) });
     const { result } = renderHook(() => usePhotoReader(d, vi.fn(async () => true), "fast", vi.fn()));

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { scanLoading, scanScreen, type ScanInputs } from "./screen-state";
+import { scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
 import type { FileLoad, ModelLoad } from "../../../lib/scan/model-progress";
 import type { ServerState } from "../../../lib/scan/server-scan";
 
-const SOL = { oracleId: "11111111-1111-4111-8111-111111111111", name: "Sol Ring", scryfallId: "s1", typeLine: "Artifact", imageUri: "https://img/sol", score: 0.97, printings: [], kind: "card" as const };
+const SOL = { oracleId: "11111111-1111-4111-8111-111111111111", name: "Sol Ring", scryfallId: "s1", typeLine: "Artifact", imageUri: "https://img/sol", score: 0.97, printings: [], kind: "card" as "card" | "token", owned: undefined as number | undefined };
 const ARC = { ...SOL, oracleId: "22222222-2222-4222-8222-222222222222", name: "Arcane Signet", score: 0.95 };
 const MIND = { ...SOL, oracleId: "33333333-3333-4333-8333-333333333333", name: "Mind Stone", score: 0.94 };
 const match = (sure: boolean, guesses = [SOL, ARC, MIND]): ServerState => ({
@@ -59,6 +59,34 @@ describe("scanScreen", () => {
     expect(panel({ server: { kind: "refused", reason: "off" } })).toEqual({ kind: "looking" });
     expect(panel({ server: match(true, []) })).toEqual({ kind: "looking" });
     expect(scanScreen({ ...base, dark: true })).toMatchObject({ dark: true });
+  });
+});
+
+describe("scanScreen token pick (token scan pick P1)", () => {
+  const TOK = { ...SOL, oracleId: "44444444-4444-4444-8444-444444444444", name: "Treasure", typeLine: "Token Artifact", kind: "token" as "card" | "token", owned: 2 as number | undefined };
+  const TOK2 = { ...TOK, oracleId: "55555555-5555-4555-8555-555555555555", name: "Gold" };
+
+  it("asks for a token read, sure or not, and never offers it as a sure add", () => {
+    for (const sure of [true, false]) {
+      const p = panel({ server: match(sure, [TOK, TOK2, SOL]) });
+      expect(p.kind).toBe("pickToken");
+      expect(p.kind === "pickToken" && p.guesses.map((g) => g.name)).toEqual(["Treasure", "Gold"]);
+    }
+  });
+
+  it("says how many of each token are on the list already", () => {
+    const p = panel({ server: match(true, [TOK, TOK2]), onList: new Map([[TOK.oracleId, 3]]) });
+    expect(p.kind === "pickToken" && p.listed).toEqual([3, 0]);
+  });
+
+  it("leaves a read led by a card as it was", () => {
+    expect(panel({ server: match(true, [SOL, TOK]) }).kind).toBe("sure");
+    expect(panel({ server: match(false, [SOL, TOK]) }).kind).toBe("notSure");
+  });
+
+  it("carries kind and owned onto the guess, and nothing onto a card", () => {
+    expect(toScanGuess(TOK)).toMatchObject({ kind: "token", owned: 2 });
+    expect(toScanGuess(SOL)).not.toHaveProperty("kind");
   });
 });
 

@@ -107,7 +107,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   the effective total, `added` the write date of that figure, `price` the one-integer code `copiesPriceCode` reads of
   the token's nonfoil fact. A token read that fails is a soft failure (the list is not stored), and the fields route
   (`loadBrowseCardsFor`) never reads tokens. Name and type search include tokens; a pressed Availability filter and
-  every card chip leave them out. The Tokens quick chip and the Scan board are PR 6/7. Any action that marks or
+  every card chip leave them out. The Tokens quick chip and the Scan board are PR 6/7; the scan token pick (a scanned token asks which token, one tap adds one copy) shipped with the scanner, see collection-features.md. Any action that marks or
   unmarks a token by hand calls `invalidateCollectionReaders` (`hand-guard.test.ts` pins it); an upload, a precon add
   and the Edit copies path already do.
 
