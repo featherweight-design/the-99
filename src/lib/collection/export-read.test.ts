@@ -13,8 +13,8 @@ const held = (total: number) => [{ tokenOracleId: TOK, total }];
 describe("resolveTokenRows", () => {
   it("writes each held printing at its count, most copies first", () => {
     const { rows } = resolveTokenRows(held(5), names, printings, [
-      { tokenOracleId: TOK, tokenPrintingId: A, quantity: 2 },
-      { tokenOracleId: TOK, tokenPrintingId: B, quantity: 3 },
+      { tokenOracleId: TOK, tokenPrintingId: A, finish: "nonfoil" as const, quantity: 2 },
+      { tokenOracleId: TOK, tokenPrintingId: B, finish: "nonfoil" as const, quantity: 3 },
     ]);
     expect(rows.map((r) => [r.scryfallId, r.quantity]).sort()).toEqual([[A, 2], [B, 3]]);
     expect(rows.every((r) => r.type === "Token" && r.finish === "nonfoil" && r.condition === null)).toBe(true);
@@ -28,9 +28,9 @@ describe("resolveTokenRows", () => {
   });
 
   it("never writes more than the hand total, and adds the remainder when the total is higher", () => {
-    const low = resolveTokenRows(held(1), names, printings, [{ tokenOracleId: TOK, tokenPrintingId: A, quantity: 4 }]);
+    const low = resolveTokenRows(held(1), names, printings, [{ tokenOracleId: TOK, tokenPrintingId: A, finish: "nonfoil" as const, quantity: 4 }]);
     expect(low.rows.reduce((n, r) => n + r.quantity, 0)).toBe(1);
-    const high = resolveTokenRows(held(6), names, printings, [{ tokenOracleId: TOK, tokenPrintingId: A, quantity: 4 }]);
+    const high = resolveTokenRows(held(6), names, printings, [{ tokenOracleId: TOK, tokenPrintingId: A, finish: "nonfoil" as const, quantity: 4 }]);
     expect(high.rows.reduce((n, r) => n + r.quantity, 0)).toBe(6);
   });
 

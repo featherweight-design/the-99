@@ -93,7 +93,7 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LINES) throw new Error("bad token lines");
   const seen = new Set<string>();
   const lines = value.map((v): TokenLine => {
-    const { tokenOracleId, quantity, expected, printings } = (v ?? {}) as Record<string, unknown>;
+    const { tokenOracleId, quantity, expected, printings, foil } = (v ?? {}) as Record<string, unknown>;
     if (!isUuid(tokenOracleId)) throw new Error("bad token line");
     const id = (tokenOracleId as string).toLowerCase();
     if (seen.has(id)) throw new Error("bad token line");
@@ -101,12 +101,13 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
     if (!isCount(quantity, mode === "add" ? 1 : 0, mode === "add" ? MAX_ADDED : MAX_HELD)) throw new Error("bad token line");
     if (mode === "edit" && !isCount(expected, 0, MAX_HELD)) throw new Error("bad token line");
     if (printings !== undefined && (!Array.isArray(printings) || printings.length > MAX_LINES)) throw new Error("bad token line");
+    if (foil !== undefined && !isCount(foil, 0, MAX_HELD)) throw new Error("bad token line");
     const named = ((printings ?? []) as unknown[]).map((p) => {
-      const { tokenPrintingId, quantity: q } = (p ?? {}) as Record<string, unknown>;
-      if (!isUuid(tokenPrintingId) || !isCount(q, 0, MAX_HELD)) throw new Error("bad token line");
-      return { tokenPrintingId: (tokenPrintingId as string).toLowerCase(), quantity: q };
+      const { tokenPrintingId, quantity: q, finish } = (p ?? {}) as Record<string, unknown>;
+      if (!isUuid(tokenPrintingId) || !isCount(q, 0, MAX_HELD) || (finish !== undefined && finish !== "foil")) throw new Error("bad token line");
+      return { tokenPrintingId: (tokenPrintingId as string).toLowerCase(), ...(finish === "foil" ? { finish: "foil" as const } : {}), quantity: q as number };
     });
-    return { tokenOracleId: id, quantity: quantity as number, ...(mode === "edit" ? { expected: expected as number } : {}), ...(named.length > 0 ? { printings: named } : {}) };
+    return { tokenOracleId: id, quantity: quantity as number, ...(mode === "edit" ? { expected: expected as number } : {}), ...(named.length > 0 ? { printings: named } : {}), ...(foil !== undefined ? { foil: foil as number } : {}) };
   });
   const [known, owner] = await Promise.all([
     existingTokens(lines.map((l) => l.tokenOracleId)),

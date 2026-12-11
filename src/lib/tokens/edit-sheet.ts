@@ -16,7 +16,7 @@ const NO_PRINTING = { setCode: "", collectorNumber: "" } as const;
 
 export type TokenSheetRead = { choices: PrintingChoice[]; holdings: CardHolding[]; tokenTotal: number };
 
-export function tokenSheetShapes(data: { choices: TokenPrintingChoice[]; holdings: TokenHolding[]; total: number }): TokenSheetRead {
+export function tokenSheetShapes(data: { choices: TokenPrintingChoice[]; holdings: TokenHolding[]; total: number; foil?: number }): TokenSheetRead {
   const choices: PrintingChoice[] = data.choices.map((p) => ({
     scryfallId: p.scryfallId,
     setCode: p.setCode,

@@ -17,7 +17,19 @@ import { effectivePrintings } from "./hand";
  */
 
 /** One printing the player holds, summed across sources (an upload and a precon both put copies on the shelf). */
-export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number };
+export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number; /** Of `quantity`, the copies held foil; absent for none. */ foil?: number };
+
+/** The held rows of `effectivePrintings` (one per finish) as one entry per printing: copies across finishes, and the foil among them. */
+export function heldOfEffective(rows: readonly { tokenPrintingId: string; finish: "nonfoil" | "foil"; quantity: number }[]): HeldTokenPrinting[] {
+  const by = new Map<string, HeldTokenPrinting>();
+  for (const r of rows) {
+    const h = by.get(r.tokenPrintingId) ?? { tokenPrintingId: r.tokenPrintingId, quantity: 0 };
+    h.quantity += r.quantity;
+    if (r.finish === "foil") h.foil = (h.foil ?? 0) + r.quantity;
+    by.set(r.tokenPrintingId, h);
+  }
+  return [...by.values()];
+}
 
 /** What the rule needs of a printing: the pair the picker keys a tile by, and whether it has art. */
 export type PrintingFacts = { setCode: string; collectorNumber: string; imageUri: string | null };
@@ -39,20 +51,21 @@ export function heldGroups(
   held: readonly HeldTokenPrinting[],
   facts: (tokenPrintingId: string) => PrintingFacts | undefined,
 ): HeldTokenPrinting[] {
-  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number }>();
+  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number; foil: number }>();
   for (const h of orderHeld(held)) {
     const f = facts(h.tokenPrintingId);
     if (!f) continue;
     const pair = `${f.setCode.toLowerCase()}|${f.collectorNumber}`;
     const art = f.imageUri !== null;
     const g = groups.get(pair);
-    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity });
+    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity, foil: h.foil ?? 0 });
     else {
       g.quantity += h.quantity;
+      g.foil += h.foil ?? 0;
       if (!g.repArt && art) { g.rep = h; g.repArt = true; }
     }
   }
-  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity })));
+  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity, ...(g.foil > 0 ? { foil: g.foil } : {}) })));
 }
 
 /**
@@ -85,8 +98,11 @@ export async function loadHeldTokenPrintings(
 ): Promise<Map<string, HeldTokenPrinting[]>> {
   const out = new Map<string, HeldTokenPrinting[]>();
   if (tokenIds.length === 0) return out;
-  for (const r of await effectivePrintings(runner, userId, { tokenIds })) {
-    out.set(r.tokenOracleId, [...(out.get(r.tokenOracleId) ?? []), { tokenPrintingId: r.tokenPrintingId, quantity: r.quantity }]);
+  const rows = await effectivePrintings(runner, userId, { tokenIds });
+  const tokenOf = new Map(rows.map((r) => [r.tokenPrintingId, r.tokenOracleId]));
+  for (const h of heldOfEffective(rows)) {
+    const id = tokenOf.get(h.tokenPrintingId)!;
+    out.set(id, [...(out.get(id) ?? []), h]);
   }
   return out;
 }
@@ -148,7 +164,7 @@ export async function heldPrintingByNumber(
       eq(tokenPrintings.collectorNumber, collectorNumber),
     ));
   if (named.length === 0) return null;
-  const counts = new Map((await effectivePrintings(tx, userId, { printingIds: named.map((n) => n.id) })).map((c) => [c.tokenPrintingId, c.quantity]));
+  const counts = new Map(heldOfEffective(await effectivePrintings(tx, userId, { printingIds: named.map((n) => n.id) })).map((c) => [c.tokenPrintingId, c.quantity]));
   const p = named.filter((n) => counts.has(n.id))
     .sort((a, b) => Number(a.imageUri === null) - Number(b.imageUri === null) || (counts.get(b.id)! - counts.get(a.id)!) || (a.id < b.id ? -1 : 1))[0];
   return p?.id ?? null;

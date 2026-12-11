@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems, tokenPrintings, tokens } from "../../db/schema";
-import { chooseTokenPrinting, orderHeld, type HeldTokenPrinting } from "../tokens/deck-printings";
+import { chooseTokenPrinting, heldOfEffective, orderHeld, type HeldTokenPrinting } from "../tokens/deck-printings";
 import { effectivePrintings, heldTokenTotals, type EffectivePrinting, type HeldTokenTotal } from "../tokens/hand";
 import type { ExportRow } from "./export-csv";
 import type { Finish } from "./key";
@@ -81,7 +81,12 @@ export function resolveTokenRows(
   const byToken = new Map<string, TokenPrintingFacts[]>();
   for (const p of printings) byToken.set(p.tokenOracleId, [...(byToken.get(p.tokenOracleId) ?? []), p]);
   const heldByToken = new Map<string, HeldTokenPrinting[]>();
-  for (const e of effective) heldByToken.set(e.tokenOracleId, [...(heldByToken.get(e.tokenOracleId) ?? []), { tokenPrintingId: e.tokenPrintingId, quantity: e.quantity }]);
+  const tokenOf = new Map(effective.map((e) => [e.tokenPrintingId, e.tokenOracleId]));
+  // A token exports as nonfoil rows (CSV foil is out of scope): a printing's copies across finishes are one row.
+  for (const h of heldOfEffective(effective)) {
+    const id = tokenOf.get(h.tokenPrintingId)!;
+    heldByToken.set(id, [...(heldByToken.get(id) ?? []), h]);
+  }
 
   const rows: ExportRow[] = [];
   let skipped = 0;
