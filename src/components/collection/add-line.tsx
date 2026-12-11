@@ -104,7 +104,7 @@ export function AddLine(props: AddLineProps) {
   // One chip per finish beside nonfoil that the printing exists in. Pressing the lit one goes back
   // to nonfoil, which a foil-only or etched-only printing does not have, so that chip is locked on.
   // Token foil Q2: a token's "No printing recorded" line lists nonfoil and foil (`syntheticPrinting`), so its Foil chip is on
-  // offer; any other printing the catalog does not list offers only the finish it holds.
+  // offer. A token sheet holds no other printing the catalog does not list (`tokenSheetShapes` drops such holdings).
   const specials = p === null ? [] : SPECIAL_FINISHES.filter((f) => p.finishes.includes(f));
   const hasNonfoil = p?.finishes.includes("nonfoil") ?? true;
 

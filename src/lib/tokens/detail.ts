@@ -3,7 +3,7 @@ import { db } from "../../db";
 import { tokenPrintings, tokens } from "../../db/schema";
 import type { BrowseCard } from "../collection/browse";
 import { effectiveTotals, unnamedFoils } from "./hand";
-import { heldGroups, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
+import { boundUnnamedFoil, heldGroups, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
 import { manapoolAddDeckUrl } from "../manapool/links";
 import { loadTokenPrices, type TokenPriceFact } from "./price";
 import { tokenManapoolLine } from "./price-line";
@@ -131,6 +131,7 @@ export function assembleTokenDetail(
       a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, "en", { numeric: true })
       || a.scryfallId.localeCompare(b.scryfallId))[0];
   // `chooseTokenPrinting`'s order: a held printing with art, else the catalog's, else a held one with none.
+  const unnamedFoil = boundUnnamedFoil(unnamed, total, heldRows);
   const chosen = heldRows.find((h) => h.p.imageUri !== null)?.p
     ?? catalog
     ?? heldRows[0]?.p
@@ -162,7 +163,7 @@ export function assembleTokenDetail(
     quantity: total,
     // Foil copies on no printing, held to the room the named printings leave (the writer's own bound): they count in
     // the receipt's tally and draw no film, since no printing carries them.
-    ...(() => { const n = Math.min(unnamed, Math.max(0, total - heldRows.reduce((s, h) => s + h.quantity, 0))); return n > 0 ? { unnamedFoil: n } : {}; })(),
+    ...(unnamedFoil > 0 ? { unnamedFoil } : {}),
     availability: null,
     commanderLegal: false,
     hasDecks: false,

@@ -107,7 +107,7 @@ export async function unnamedFoils(runner: Exec, userId: string, tokenIds: reado
  * One token the player effectively holds: its total (above 0), when that figure was last written, and how many of
  * those copies are foil (the unnamed foil count plus every foil printing row; absent when none).
  */
-export type HeldTokenTotal = { tokenOracleId: string; total: number; updatedAt: Date; foil: number };
+export type HeldTokenTotal = { tokenOracleId: string; total: number; updatedAt: Date; foil: number; unnamedFoil?: number };
 
 /**
  * Every token the player effectively holds (the `/collection` list's token rows): the hand row where there is one,
@@ -115,19 +115,20 @@ export type HeldTokenTotal = { tokenOracleId: string; total: number; updatedAt: 
  * reads a total from one layer and the figure's date from another.
  */
 export async function heldTokenTotals(runner: Exec, userId: string): Promise<HeldTokenTotal[]> {
-  const { rows } = await runner.execute<{ tokenOracleId: string; total: number; updatedAt: string | Date; foil: number }>(sql`
+  const { rows } = await runner.execute<{ tokenOracleId: string; total: number; updatedAt: string | Date; foil: number; unnamedFoil: number }>(sql`
     select hc.token_oracle_id as "tokenOracleId", hc.quantity::int as total, hc.updated_at as "updatedAt",
+      least(hc.foil_quantity, hc.quantity)::int as "unnamedFoil",
       (least(hc.foil_quantity, hc.quantity) + coalesce((
         select sum(hp.quantity) from token_hand_printings hp join token_printings tp on tp.scryfall_id = hp.token_printing_id
         where hp.user_id = ${userId} and hp.finish = 'foil' and tp.token_oracle_id = hc.token_oracle_id), 0))::int as foil
     from token_hand_counts hc where hc.user_id = ${userId} and hc.quantity > 0
     union all
-    select o.token_oracle_id, o.quantity::int, o.updated_at, coalesce((
+    select o.token_oracle_id, o.quantity::int, o.updated_at, 0, coalesce((
         select sum(hp.quantity) from token_hand_printings hp join token_printings tp on tp.scryfall_id = hp.token_printing_id
         where hp.user_id = ${userId} and hp.finish = 'foil' and tp.token_oracle_id = o.token_oracle_id), 0)::int
     from token_ownership o where o.user_id = ${userId} and o.quantity > 0
       and not exists (select 1 from token_hand_counts hc where hc.user_id = ${userId} and hc.token_oracle_id = o.token_oracle_id)`);
-  return rows.map((r) => ({ tokenOracleId: r.tokenOracleId, total: r.total, updatedAt: new Date(r.updatedAt), foil: Math.min(r.foil, r.total) }));
+  return rows.map((r) => ({ tokenOracleId: r.tokenOracleId, total: r.total, updatedAt: new Date(r.updatedAt), foil: Math.min(r.foil, r.total), unnamedFoil: r.unnamedFoil ?? 0 }));
 }
 
 /** The printings of these tokens that carry a hand ZERO: an unmark's mark on each printing it held. */

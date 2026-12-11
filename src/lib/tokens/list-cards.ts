@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { tokenPrintings, tokens } from "../../db/schema";
 import { heldFoilFinish, toListCards, type BrowseListCard } from "../collection/browse";
 import { copiesPriceCode } from "../cards/copy-price";
+import { foilCountsOf } from "../collection/foil-tally";
 import type { Store } from "../stores/rows";
 import { loadHeldTokenPrintings } from "./deck-printings";
 import { assembleTokenDetail, type TokenDetailPrinting, type TokenDetailRow } from "./detail";
@@ -48,12 +49,13 @@ export async function loadTokenListCards(userId: string, store: Store = "manapoo
   return rows.map((token: TokenDetailRow): BrowseListCard => {
     const total = totals.get(token.oracleId)!;
     const price = priced.prices.get(token.oracleId) ?? null;
-    const card = assembleTokenDetail(token, byToken.get(token.oracleId) ?? [], price, priced.newestAsOf, heldPrintings.get(token.oracleId) ?? [], store);
+    const card = assembleTokenDetail(token, byToken.get(token.oracleId) ?? [], price, priced.newestAsOf, heldPrintings.get(token.oracleId) ?? [], store, total.total, total.unnamedFoil ?? 0);
     card.quantity = total.total;
     const [listed] = toListCards([card]);
     delete listed.tokenBuyUrl;
-    // Token foil: the tally counts every foil copy, the unnamed ones too (a printing's finishes cannot name those).
-    if (total.foil > 0) listed.foilCopies = total.foil; else delete listed.foilCopies;
+    // Token foil: the tally counts every foil copy, the unnamed ones too (held to the room, as details counts them).
+    const foilCopies = (foilCountsOf(card.printings).foilCopies ?? 0) + (card.unnamedFoil ?? 0);
+    if (foilCopies > 0) listed.foilCopies = foilCopies; else delete listed.foilCopies;
     // The tile's film (part-foil ruling R6): the Collection rule, any held foil copy of the drawn printing, over its own
     // art (a token printing's picture is its own). Foil on no printing draws none.
     const drawn = card.imageUri ? card.printings.find((x) => x.imageUri === card.imageUri && x.quantity > 0) : undefined;

@@ -28,7 +28,8 @@ import {
   lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { BrowseCard, CardArt, Finish, PreferredPrinting } from "../../lib/collection/browse";
+import type { BrowseCard, CardArt, PreferredPrinting } from "../../lib/collection/browse";
+import { reopenedCard, type FinishSplit } from "../../lib/collection/edit-reopen";
 import { getCardDetail, getComboSheet } from "../../app/card-detail-action";
 import { fetchCardDetail } from "../../lib/cards/fetch-card-detail";
 import type { FitsViewMemory } from "./fits-view";
@@ -1224,27 +1225,14 @@ export function CardDetailProvider({
   const editedId = editing?.card.oracleId ?? null;
   const editedSiblings = editing?.siblings;
   const prepared = useRef(false);
-  const reopenEdited = useCallback((ownedDelta?: number, finishes?: Record<string, Partial<Record<Finish, number>>>) => {
+  const reopenEdited = useCallback((ownedDelta?: number, finishes?: FinishSplit) => {
     if (editedId === null) return;
     if (ownedDelta !== undefined) {
       // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
       // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
       const hit = cache.current.get(editedId);
-      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too. The split is every line
-      // the sheet saved, so a printing missing from it was removed or emptied there: it reopens holding none.
-      const printings = hit && finishes
-        ? hit.printings.map((p) => {
-            const f = finishes[`${p.setCode}|${p.collectorNumber}`.toUpperCase()] ?? {};
-            return { ...p, finishes: f, quantity: Object.values(f).reduce((n, q) => n + (q ?? 0), 0) };
-          })
-        : hit?.printings;
-      // The "No printing recorded" line keys as "|" (no set, no number): its foil copies are the token's unnamed foil.
-      const unnamed = finishes?.["|"]?.foil ?? 0;
-      if (hit) {
-        const { unnamedFoil: _was, ...rest } = hit;
-        void _was;
-        cache.current.set(editedId, { ...(finishes ? rest : hit), quantity: Math.max(0, hit.quantity + ownedDelta), ...(printings ? { printings } : {}), ...(finishes && unnamed > 0 ? { unnamedFoil: unnamed } : {}) });
-      }
+      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too (`reopenedCard`).
+      if (hit) cache.current.set(editedId, reopenedCard(hit, ownedDelta, finishes));
       open(editedId, editedSiblings, undefined, { opener: null });
       return;
     }

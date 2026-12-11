@@ -13,6 +13,7 @@
 // `Remove N copies` (an elevated secondary, never the accent).
 
 import type { Finish } from "../../lib/collection/browse";
+import { finishesByPrinting } from "../../lib/collection/edit-reopen";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
@@ -595,14 +596,3 @@ export function EditCopiesSheet({
   return host ? createPortal(dialog, host) : null;
 }
 
-/** Token foil: what the lines leave per printing and finish, for the optimistic reopen. */
-function finishesByPrinting(lines: EditLineState[]): Record<string, Partial<Record<Finish, number>>> {
-  const out: Record<string, Partial<Record<Finish, number>>> = {};
-  for (const l of lines) {
-    if (!l.printing) continue;
-    const key = `${l.printing.setCode}|${l.printing.collectorNumber}`.toUpperCase();
-    const at = (out[key] ??= {});
-    at[l.finish] = (at[l.finish] ?? 0) + l.quantity;
-  }
-  return out;
-}

@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { chooseTokenPrinting, loadDeckTokenPicks, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
+import { boundUnnamedFoil, chooseTokenPrinting, loadDeckTokenPicks, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
 import { db } from "../../db";
 import { cardTokens, cards, deckCards, decks, tokenPrintings, tokens } from "../../db/schema";
 import { loadTokenPrices, type TokenPriceFact } from "./price";
@@ -162,7 +162,7 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
     const pictured = choice ? held.find((h) => h.tokenPrintingId === choice.tokenPrintingId) : undefined;
     const filmOf = pictured ? soleFoilFinish({ foil: pictured.foil ?? 0, nonfoil: pictured.quantity - (pictured.foil ?? 0) }) : undefined;
     // Every foil copy, the unnamed ones too, as the Collection row and details count them (they draw no film).
-    const unnamedFoil = state === "owned" ? (i.unnamedFoils?.get(t.oracleId) ?? 0) : 0;
+    const unnamedFoil = state === "owned" ? boundUnnamedFoil(i.unnamedFoils?.get(t.oracleId) ?? 0, i.counts?.get(t.oracleId) ?? 1, held) : 0;
     const { foilCopies } = foilCountsOf([...held.map((h) => ({ finishes: { foil: h.foil ?? 0 } })), { finishes: { foil: unnamedFoil } }]);
     rows.push({
       oracleId: t.oracleId,
@@ -230,7 +230,7 @@ export function userTokenStateQuery(deckId: string, userId: string, tokenIds: st
       select coalesce(hc.token_oracle_id, o.token_oracle_id) as id,
         case when hc.token_oracle_id is not null then 'manual' else o.source end as source,
         coalesce(hc.quantity, o.quantity) as quantity,
-        -- Token foil: copies held foil on no printing, held to the total (as heldTokenTotals); none without a hand row.
+        -- Token foil: copies held foil on no printing, stored (a reader holds it to the room, boundUnnamedFoil); none without a hand row.
         least(coalesce(hc.foil_quantity, 0), coalesce(hc.quantity, 0)) as unnamed_foil
       from (select token_oracle_id, quantity, source from token_ownership where user_id = ${userId}) o
       full join (select token_oracle_id, quantity, foil_quantity from token_hand_counts where user_id = ${userId}) hc
