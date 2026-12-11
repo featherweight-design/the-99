@@ -1,0 +1,314 @@
+diff -ruN base/src/components/cards/card-detail-blocks.tsx prop/src/components/cards/card-detail-blocks.tsx
+--- base/src/components/cards/card-detail-blocks.tsx	2026-12-11 15:27:25.754660899 +0000
++++ prop/src/components/cards/card-detail-blocks.tsx	2026-12-11 15:27:26.142762670 +0000
+@@ -282,6 +282,9 @@
+         {owned > 0 ? (
+           <div className="mt-[8px] flex items-center gap-[8px] text-[13px]" style={{ color: "var(--fg-body)" }}>
+             <span className="font-mono" style={{ color: "var(--accent-text)" }}>×{owned}</span>
++            {/* Token foil (2026-12-11): a token's details have no You own field or owned line (both card-only), so its receipt
++                draws the tally beside the count, the Collection tile's own rule. A card keeps its tally where it is. */}
++            {card.kind === "token" && (() => { const t = foilTallyOfHeld({ quantity: owned, printings: card.printings }); return t ? <FoilTally tally={t} /> : null; })()}
+           </div>
+         ) : (
+           // Owned in none, under either link: A4's `none`, so the receipt reads `none → ×1` once a purchase or an Add
+diff -ruN base/src/components/cards/card-detail-provider.tsx prop/src/components/cards/card-detail-provider.tsx
+--- base/src/components/cards/card-detail-provider.tsx	2026-12-11 15:27:25.755841173 +0000
++++ prop/src/components/cards/card-detail-provider.tsx	2026-12-11 15:27:26.135216569 +0000
+@@ -28,7 +28,7 @@
+   lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
+   type ReactNode,
+ } from "react";
+-import type { BrowseCard, CardArt, PreferredPrinting } from "../../lib/collection/browse";
++import type { BrowseCard, CardArt, Finish, PreferredPrinting } from "../../lib/collection/browse";
+ import { getCardDetail, getComboSheet } from "../../app/card-detail-action";
+ import { fetchCardDetail } from "../../lib/cards/fetch-card-detail";
+ import type { FitsViewMemory } from "./fits-view";
+@@ -1224,13 +1224,20 @@
+   const editedId = editing?.card.oracleId ?? null;
+   const editedSiblings = editing?.siblings;
+   const prepared = useRef(false);
+-  const reopenEdited = useCallback((ownedDelta?: number) => {
++  const reopenEdited = useCallback((ownedDelta?: number, finishes?: Record<string, Partial<Record<Finish, number>>>) => {
+     if (editedId === null) return;
+     if (ownedDelta !== undefined) {
+       // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
+       // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
+       const hit = cache.current.get(editedId);
+-      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta) });
++      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too.
++      const printings = hit && finishes
++        ? hit.printings.map((p) => {
++            const f = finishes[`${p.setCode}|${p.collectorNumber}`.toUpperCase()];
++            return f ? { ...p, finishes: f, quantity: Object.values(f).reduce((n, q) => n + (q ?? 0), 0) } : p;
++          })
++        : hit?.printings;
++      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta), ...(printings ? { printings } : {}) });
+       open(editedId, editedSiblings, undefined, { opener: null });
+       return;
+     }
+diff -ruN base/src/components/collection/add-line.tsx prop/src/components/collection/add-line.tsx
+--- base/src/components/collection/add-line.tsx	2026-12-11 15:27:25.763824012 +0000
++++ prop/src/components/collection/add-line.tsx	2026-12-11 15:27:26.142910304 +0000
+@@ -199,7 +199,9 @@
+       {choosing ? null : (
+         <>
+           <div className="flex flex-wrap items-center gap-[8px]">
+-            {(synthetic || line.kind === "token" ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
++            {/* Token foil (Hugh 2026-12-11): a token line takes the card's Foil chip and count dropdown, read off its printing's
++                catalog finishes; the printing chip stays off (a token has no printing step). */}
++            {(synthetic ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
+               const available = specials.length > 0;
+               const on = line.finish === f;
+               // F3: on two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice panel): how many
+diff -ruN base/src/components/collection/edit-copies-host.tsx prop/src/components/collection/edit-copies-host.tsx
+--- base/src/components/collection/edit-copies-host.tsx	2026-12-11 15:27:25.766509702 +0000
++++ prop/src/components/collection/edit-copies-host.tsx	2026-12-11 15:27:26.143594719 +0000
+@@ -35,7 +35,7 @@
+    * The card's details again: Save or Cancel on a card that is still owned, re-read. With `ownedDelta` (an optimistic save) it
+    * reopens at once from what is cached, its owned count moved by the delta, and `onRefresh` reads the truth when the write lands.
+    */
+-  onReopen: (ownedDelta?: number) => void;
++  onReopen: (ownedDelta?: number, finishes?: Record<string, Partial<Record<import("../../lib/collection/browse").Finish, number>>>) => void;
+   /** Reads the open card again, after an optimistic write settled or failed. */
+   onRefresh: () => void;
+   /** Nothing is left to show. */
+@@ -82,7 +82,7 @@
+   async function optimisticSave(o: NonNullable<EditResult["optimistic"]>) {
+     setSheet(false);
+     // A removed token has no details to go back to (the card is gone from the list), as a removed card does.
+-    if (!o.removed) onReopen(o.total - o.held);
++    if (!o.removed) onReopen(o.total - o.held, o.finishes);
+     const out: OptimisticOutcome = await o.send();
+     if (out.k === "applied") {
+       let fresh = false;
+diff -ruN base/src/components/collection/edit-copies-sheet.tsx prop/src/components/collection/edit-copies-sheet.tsx
+--- base/src/components/collection/edit-copies-sheet.tsx	2026-12-11 15:27:25.766654127 +0000
++++ prop/src/components/collection/edit-copies-sheet.tsx	2026-12-11 15:27:26.146444106 +0000
+@@ -12,6 +12,7 @@
+ // Removal is every holding at zero: `Remove from collection` stages it, and Save reads
+ // `Remove N copies` (an elevated secondary, never the accent).
+ 
++import type { Finish } from "../../lib/collection/browse";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+ import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
+@@ -50,7 +51,12 @@
+    * A save that needs no confirmation (it lowers nothing and removes nothing) closes the sheet at once and hands the write to the
+    * host: `send` runs it in the background, and nothing waits on it. `total` and `held` are the card's copies after and before.
+    */
+-  optimistic?: { total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean };
++  optimistic?: {
++    total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean;
++    /** Token foil: each printing's copies by finish as the save leaves them (`SET|number` keys), so the reopened details draw
++     *  the glint and film at once instead of after the re-read. */
++    finishes?: Record<string, Partial<Record<Finish, number>>>;
++  };
+ };
+ 
+ export type OptimisticOutcome = { k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" };
+@@ -254,6 +260,7 @@
+           total: sum.total,
+           held: sum.held,
+           ...(tokenLine && isRemoval ? { removed: true } : {}),
++          ...(tokenLine && !isRemoval ? { finishes: finishesByPrinting(lines) } : {}),
+           send: async () => {
+             try {
+               const out = tokenLine ? await editCollection(id, [], undefined, undefined, undefined, [tokenLine]) : await editCollection(id, rows, undefined, seen);
+@@ -587,3 +594,15 @@
+ 
+   return host ? createPortal(dialog, host) : null;
+ }
++
++/** Token foil: what the lines leave per printing and finish, for the optimistic reopen. */
++function finishesByPrinting(lines: EditLineState[]): Record<string, Partial<Record<Finish, number>>> {
++  const out: Record<string, Partial<Record<Finish, number>>> = {};
++  for (const l of lines) {
++    if (!l.printing) continue;
++    const key = `${l.printing.setCode}|${l.printing.collectorNumber}`.toUpperCase();
++    const at = (out[key] ??= {});
++    at[l.finish] = (at[l.finish] ?? 0) + l.quantity;
++  }
++  return out;
++}
+diff -ruN base/src/lib/tokens/catalog-read.ts prop/src/lib/tokens/catalog-read.ts
+--- base/src/lib/tokens/catalog-read.ts	2026-12-11 15:27:26.072637407 +0000
++++ prop/src/lib/tokens/catalog-read.ts	2026-12-11 15:27:26.437238329 +0000
+@@ -55,10 +55,12 @@
+   finishes: Finish[];
+   /** Copies the player effectively holds of this printing: its hand row, else the upload and precon holdings. */
+   owned: number;
++  /** The same count split by finish (token foil): `{ nonfoil: 2, foil: 1 }`. A key is absent at 0. */
++  ownedByFinish: Partial<Record<Finish, number>>;
+ };
+ 
+ /** One printing the player holds of a token, as the Edit copies sheet's lines start from it. */
+-export type TokenHolding = { tokenPrintingId: string; quantity: number };
++export type TokenHolding = { tokenPrintingId: string; finish: Finish; quantity: number };
+ 
+ /**
+  * The Edit copies sheet's start for one token: every catalog printing with the player's count of it, the holdings (the
+diff -ruN base/src/lib/tokens/deck-printings.ts prop/src/lib/tokens/deck-printings.ts
+--- base/src/lib/tokens/deck-printings.ts	2026-12-11 15:27:26.073038279 +0000
++++ prop/src/lib/tokens/deck-printings.ts	2026-12-11 15:27:26.435679886 +0000
+@@ -17,7 +17,8 @@
+  */
+ 
+ /** One printing the player holds, summed across sources (an upload and a precon both put copies on the shelf). */
+-export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number };
++// `foil`: the copies of it held foil (token_hand_printings.finish, token foil handoff); absent reads 0.
++export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number; foil?: number };
+ 
+ /** What the rule needs of a printing: the pair the picker keys a tile by, and whether it has art. */
+ export type PrintingFacts = { setCode: string; collectorNumber: string; imageUri: string | null };
+@@ -39,20 +40,21 @@
+   held: readonly HeldTokenPrinting[],
+   facts: (tokenPrintingId: string) => PrintingFacts | undefined,
+ ): HeldTokenPrinting[] {
+-  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number }>();
++  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number; foil: number }>();
+   for (const h of orderHeld(held)) {
+     const f = facts(h.tokenPrintingId);
+     if (!f) continue;
+     const pair = `${f.setCode.toLowerCase()}|${f.collectorNumber}`;
+     const art = f.imageUri !== null;
+     const g = groups.get(pair);
+-    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity });
++    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity, foil: h.foil ?? 0 });
+     else {
+       g.quantity += h.quantity;
++      g.foil += h.foil ?? 0;
+       if (!g.repArt && art) { g.rep = h; g.repArt = true; }
+     }
+   }
+-  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity })));
++  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity, foil: g.foil })));
+ }
+ 
+ /**
+diff -ruN base/src/lib/tokens/detail.ts prop/src/lib/tokens/detail.ts
+--- base/src/lib/tokens/detail.ts	2026-12-11 15:27:26.073171296 +0000
++++ prop/src/lib/tokens/detail.ts	2026-12-11 15:27:26.435813077 +0000
+@@ -117,7 +117,7 @@
+ ): BrowseCard {
+   const byId = new Map(printings.map((p) => [p.scryfallId, p]));
+   // The picker's tiles, one per set and number, from the same list the deck's row reads (`heldGroups`).
+-  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity }));
++  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity, foil: h.foil ?? 0 }));
+   const catalog = (price && printings.find((p) => p.scryfallId === price.printing.scryfallId))
+     ?? [...printings].sort((a, b) =>
+       a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, "en", { numeric: true })
+@@ -174,7 +174,7 @@
+     // printing has art): the modal's resolver then finds the same art, and its picker still lists only the
+     // held rows (it offers the printings with copies).
+     printings: [
+-      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity)),
++      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity, h.foil)),
+       ...(chosen && !heldRows.some((h) => h.p.scryfallId === chosen.scryfallId) ? [tokenPrinting(chosen, 0)] : []),
+     ],
+     setCodes: heldRows.length > 0 ? [...new Set(heldRows.map((h) => h.p.setCode.toUpperCase()))] : set ? [set] : [],
+@@ -183,10 +183,16 @@
+   };
+ }
+ 
+-function tokenPrinting(p: TokenDetailPrinting, quantity: number): BrowseCard["printings"][number] {
++function tokenPrinting(p: TokenDetailPrinting, quantity: number, foil = 0): BrowseCard["printings"][number] {
+   return {
+     setCode: p.setCode.toUpperCase(), scryfallId: p.scryfallId, setName: null, collectorNumber: p.collectorNumber,
+-    releasedAt: null, quantity, finishes: {}, imageUri: p.imageUri, backImageUri: p.backImageUri,
++    // By finish, so details reads the card rule off it: the tally (FoilTally) and the film whenever any copy of the
++    // shown printing is foil (`faceFilm` -> `heldFoilFinish`, #3871). The shown printing at no copies keeps {}.
++    releasedAt: null, quantity,
++    finishes: quantity > 0 ? { ...(quantity - foil > 0 ? { nonfoil: quantity - foil } : {}), ...(foil > 0 ? { foil } : {}) } : {},
++    imageUri: p.imageUri, backImageUri: p.backImageUri,
++    // A token printing's art is its own: `faceFilm` lays film only over a printing's own art.
++    hasOwnArt: p.imageUri !== null,
+     flavorName: null,
+     // The back is this printing's own (a double-faced or reversible token), so the modal's turn
+     // and its zoom can show it; the token layouts are not two-faced by layout alone.
+diff -ruN base/src/lib/tokens/edit-sheet.ts prop/src/lib/tokens/edit-sheet.ts
+--- base/src/lib/tokens/edit-sheet.ts	2026-12-11 15:27:26.073233068 +0000
++++ prop/src/lib/tokens/edit-sheet.ts	2026-12-11 15:27:26.435364671 +0000
+@@ -3,11 +3,12 @@
+ import type { EditLineState } from "../collection/edit-lines";
+ import type { TokenHolding, TokenPrintingChoice } from "./catalog-read";
+ import type { TokenLine } from "./edit";
++import type { Finish } from "../collection/browse";
+ 
+ /**
+  * The Edit copies sheet for a token (task 8.12, PR 6). The sheet's line machinery is the card path's, so a token's
+- * printings and holdings are drawn in the card shapes it reads, always in one finish (a token has none to choose), and
+- * a save is read back out of the lines as the one `TokenLine` the server's edit path takes. Pure: the sheet owns the
++ * printings and holdings are drawn in the card shapes it reads, each printing in the finishes the catalog lists for it
++ * (token foil, 2026-12-11: the card's Foil chip and split), and a save is read back out of the lines as the one `TokenLine` the server's edit path takes. Pure: the sheet owns the
+  * effects.
+  */
+ 
+@@ -25,13 +26,13 @@
+     releasedAt: p.releasedAt,
+     imageUri: p.imageUri,
+     flavorName: null,
+-    finishes: ["nonfoil"],
+-    owned: p.owned > 0 ? { nonfoil: p.owned } : {},
++    finishes: p.finishes,
++    owned: p.ownedByFinish,
+   }));
+   const byId = new Map(data.choices.map((p) => [p.scryfallId, p]));
+   const holdings: CardHolding[] = data.holdings.flatMap((h) => {
+     const p = byId.get(h.tokenPrintingId);
+-    return p ? [{ setCode: p.setCode, collectorNumber: p.collectorNumber, finish: "nonfoil" as const, quantity: h.quantity, condition: null }] : [];
++    return p ? [{ setCode: p.setCode, collectorNumber: p.collectorNumber, finish: h.finish, quantity: h.quantity, condition: null }] : [];
+   });
+   const named = holdings.reduce((n, h) => n + h.quantity, 0);
+   if (data.total > named) holdings.push({ ...NO_PRINTING, finish: "nonfoil", quantity: data.total - named, condition: null });
+@@ -51,19 +52,24 @@
+   const done = removeAll ? [] : lines.filter(isComplete);
+   const total = done.reduce((n, l) => n + l.quantity, 0);
+   const idOf = new Map(read.choices.map((p) => [`${p.setCode}|${p.collectorNumber}`, p.scryfallId]));
+-  const before = new Map(read.holdings.map((h) => [`${h.setCode}|${h.collectorNumber}`, h.quantity]));
++  // Keyed by printing AND finish (token foil): a split of 3 into 2 + 1 foil is two counts of one printing.
++  const before = new Map(read.holdings.map((h) => [`${h.setCode}|${h.collectorNumber}|${h.finish}`, h.quantity]));
+   const after = new Map<string, number>();
+   for (const l of done) {
+-    const key = `${l.printing!.setCode}|${l.printing!.collectorNumber}`;
++    const key = `${l.printing!.setCode}|${l.printing!.collectorNumber}|${l.finish}`;
+     after.set(key, (after.get(key) ?? 0) + l.quantity);
+   }
+-  const printings: { tokenPrintingId: string; quantity: number }[] = [];
++  const printings: { tokenPrintingId: string; finish: Finish; quantity: number }[] = [];
+   if (total > 0) {
+     for (const key of new Set([...before.keys(), ...after.keys()])) {
+-      const id = idOf.get(key);
++      const [set, num, finish] = key.split("|");
++      const id = idOf.get(`${set}|${num}`);
+       const quantity = after.get(key) ?? 0;
+-      if (id !== undefined && quantity !== (before.get(key) ?? 0)) printings.push({ tokenPrintingId: id, quantity });
++      if (id !== undefined && quantity !== (before.get(key) ?? 0)) printings.push({ tokenPrintingId: id, finish: finish as Finish, quantity });
+     }
+   }
+-  return { tokenOracleId, quantity: total, expected: read.tokenTotal, ...(printings.length > 0 ? { printings } : {}) };
++  // The token-wide foil count rides beside the total, so a line with no printing named can be foil too and the list's
++  // tally (`foilCopies`) is one read. Unmark and Remove send 0 here as they do for the total.
++  const foil = done.filter((l) => l.finish !== "nonfoil").reduce((n, l) => n + l.quantity, 0);
++  return { tokenOracleId, quantity: total, foil, expected: read.tokenTotal, ...(printings.length > 0 ? { printings } : {}) };
+ }
+diff -ruN base/src/lib/tokens/edit.ts prop/src/lib/tokens/edit.ts
+--- base/src/lib/tokens/edit.ts	2026-12-11 15:27:26.073355435 +0000
++++ prop/src/lib/tokens/edit.ts	2026-12-11 15:27:26.435873237 +0000
+@@ -1,3 +1,4 @@
++import type { Finish } from "../collection/browse";
+ export type { HandRow } from "./hand";
+ import { effectivePrintings, effectiveTotals, handZeroPrintings, readAfterUnmark, setHandRows, type HandRow, type HandSet } from "./hand";
+ import type { db } from "../../db";
+@@ -20,8 +21,10 @@
+   quantity: number;
+   /** The total the sheet showed: a different effective total today refuses with `stale`. Edit only. */
+   expected?: number;
+-  /** Counts the sheet set for named printings of this token. */
+-  printings?: { tokenPrintingId: string; quantity: number }[];
++  /** How many of `quantity` are foil (token foil, 2026-12-11). 0 on unmark and remove. Absent from an Add line: Add stays nonfoil until a scan or Add sheet asks. */
++  foil?: number;
++  /** Counts the sheet set for named printings of this token, per finish. */
++  printings?: { tokenPrintingId: string; finish?: Finish; quantity: number }[];
+ };
+ 
+ export type TokenStale = { tokenOracleId: string; current: number };

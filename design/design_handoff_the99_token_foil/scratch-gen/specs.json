@@ -1,0 +1,553 @@
+[
+{
+"id": "grid-390",
+"w": 390,
+"h": 1000,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+],
+"thp": [
+4,
+4
+],
+"gob": [
+1,
+0
+]
+}
+},
+{
+"id": "rows-390",
+"w": 390,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "rows",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+],
+"thp": [
+4,
+4
+],
+"gob": [
+1,
+0
+]
+}
+},
+{
+"id": "det-none-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+0
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true"
+]
+},
+{
+"id": "det-all-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+3
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true"
+]
+},
+{
+"id": "det-part-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true"
+]
+},
+{
+"id": "sheet-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "ask-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true"
+]
+},
+{
+"id": "split-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^1$/ >> visible=true"
+]
+},
+{
+"id": "allfoil-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^3$/ >> visible=true"
+]
+},
+{
+"id": "reopen-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "one-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Goblin >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "onelit-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Goblin >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true"
+]
+},
+{
+"id": "nofoil-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Elemental >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "saved-390",
+"w": 390,
+"h": 1000,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^1$/ >> visible=true",
+"button:has-text('Save') >> visible=true",
+"[aria-label='Close'] >> visible=true"
+]
+},
+{
+"id": "remove-390",
+"w": 390,
+"h": 844,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"text=All details >> visible=true",
+"[data-testid=edit-copies-link] >> visible=true",
+"text=Remove from collection >> visible=true"
+]
+},
+{
+"id": "grid-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+],
+"thp": [
+4,
+4
+],
+"gob": [
+1,
+0
+]
+}
+},
+{
+"id": "rows-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "rows",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+],
+"thp": [
+4,
+4
+],
+"gob": [
+1,
+0
+]
+}
+},
+{
+"id": "det-none-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+0
+]
+},
+"click": [
+"text=Treasure >> nth=0"
+]
+},
+{
+"id": "det-all-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+3
+]
+},
+"click": [
+"text=Treasure >> nth=0"
+]
+},
+{
+"id": "det-part-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0"
+]
+},
+{
+"id": "sheet-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "ask-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true"
+]
+},
+{
+"id": "split-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^1$/ >> visible=true"
+]
+},
+{
+"id": "allfoil-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^3$/ >> visible=true"
+]
+},
+{
+"id": "reopen-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "one-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Goblin >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "onelit-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Goblin >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true"
+]
+},
+{
+"id": "nofoil-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Elemental >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true"
+]
+},
+{
+"id": "saved-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token"
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"[data-finish-chip=foil] button >> visible=true",
+"text=/^1$/ >> visible=true",
+"button:has-text('Save') >> visible=true",
+"[aria-label='Close'] >> visible=true"
+]
+},
+{
+"id": "remove-1300",
+"w": 1300,
+"h": 900,
+"fix": {
+"tree": "prop",
+"view": "grid",
+"path": "/collection",
+"search": "quick=token",
+"tre": [
+3,
+1
+]
+},
+"click": [
+"text=Treasure >> nth=0",
+"[data-testid=edit-copies-link] >> visible=true",
+"text=Remove from collection >> visible=true"
+]
+}
+]
