@@ -52,18 +52,26 @@ export function vectorLiteral(v: Float32Array): string {
  * what the scanner draws for it: the card's type line and that printing's image (the card's own when the printing
  * has none).
  */
-export type NearRow = { oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; distance: number };
+export type NearRow = {
+  oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; distance: number;
+  /** The row's oracle id is a token's: `tokens` has it and `cards` does not. */
+  isToken: boolean;
+};
 
 /** One printing of a guess's card, scored by its nearest face. */
 export type ScoredPrinting = { scryfallId: string; score: number };
 
 /**
  * A guess: its card, the best row's printing and image, the card's score, and `printings`, the card's printings the
- * index found near the fingerprint, best first, each once, at most `MAX_PRINTINGS`.
+ * index found near the fingerprint, best first, each once, at most `MAX_PRINTINGS`. `kind` says which catalog the oracle id
+ * belongs to: a token's id is a token oracle id, which no card read (printings, the printing step) knows. `owned` is the
+ * reader's copies of a token guess, set by the route (a token's only; absent when the read failed).
  */
 export type Guess = {
   oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; score: number;
   printings: ScoredPrinting[];
+  kind: "card" | "token";
+  owned?: number;
 };
 
 export type MatchAnswer = { guesses: Guess[]; margin: number | null };
@@ -79,7 +87,7 @@ export function poolGuesses(rows: NearRow[], near: ReadonlyMap<string, readonly 
     const score = similarity(r.distance);
     const prev = best.get(r.oracleId);
     if (!prev || score > prev.score) {
-      best.set(r.oracleId, { oracleId: r.oracleId, name: r.name, scryfallId: r.scryfallId, typeLine: r.typeLine, imageUri: r.imageUri, score, printings: [] });
+      best.set(r.oracleId, { oracleId: r.oracleId, name: r.name, scryfallId: r.scryfallId, typeLine: r.typeLine, imageUri: r.imageUri, score, printings: [], kind: r.isToken ? "token" : "card" });
     }
   }
   for (const g of best.values()) g.printings = scorePrintings(g, near.get(g.oracleId) ?? []);

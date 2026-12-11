@@ -8,6 +8,7 @@
 //   - the body is `{ model, embedding }`, the embedding base64 of 256 little-endian float32 at unit length; anything
 //     else is 400 before anything is read;
 //   - a model other than the index's is 409, naming both, and an empty or unreadable index is 503;
+//   - each guess says its `kind` ("card" or "token"), and a token guess carries `owned`, the reader's own copies of it;
 //   - every answer is `private, no-store`, and each request is counted in the enforced `card-scan` bucket: over it is
 //     429 `rate-limited` with `Retry-After`, which the scanner reads as unavailable and never retries.
 // A route rather than a server action because the scanner asks in the background while the camera runs: Next runs a
@@ -20,6 +21,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { readCapped } from "../../../../lib/http/read-capped";
 import { lookupGuesses } from "../../../../lib/card-scan/lookup";
+import { withOwnedTokens } from "../../../../lib/card-scan/owned";
 import { decodeEmbedding } from "../../../../lib/card-scan/match";
 import { enforceHit } from "../../../../lib/rate/observe";
 import { tooManyRequests } from "../../../../lib/rate/refuse";
@@ -73,7 +75,14 @@ export async function POST(req: NextRequest) {
   // The answer's shape only: whether the scanner will call it sure (the client's own gate), and how long the lookup took.
   // The embedder's backend (WebGPU or WASM) is the phone's and is not in the request, so it is not logged here. One lookup
   // in a hundred is logged (a scan asks up to three times per card), carrying `sampled` so counts scale back up.
-  const { guesses, margin } = result.answer;
+  const { margin } = result.answer;
+  // A token guess carries the reader's copies of it (their own rows). A read that fails leaves `owned` off: the scan still answers.
+  let guesses = result.answer.guesses;
+  try {
+    guesses = await withOwnedTokens(userId, guesses);
+  } catch (err) {
+    captureServerError("card-scan", err);
+  }
   if (Math.random() < QUIET_SAMPLE_RATE) {
     logEvent("card_scan.answered", {
       outcome: guesses.length === 0 ? "none" : marginClears(margin) ? "sure" : "unsure",
