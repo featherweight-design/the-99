@@ -13,7 +13,14 @@ const B = "22222222-2222-4222-8222-222222222222";
 const C = "33333333-3333-4333-8333-333333333333";
 const D = "44444444-4444-4444-8444-444444444444";
 const row = (oracleId: string, distance: number, scryfallId = `${oracleId.slice(0, 8)}-p`) => ({
-  oracleId, name: oracleId.slice(0, 1), scryfallId, typeLine: "Artifact", imageUri: `https://img/${scryfallId}`, distance,
+  oracleId, name: oracleId.slice(0, 1), scryfallId, typeLine: "Artifact", imageUri: `https://img/${scryfallId}`, distance, isToken: false,
+});
+
+describe("poolGuesses kind", () => {
+  it("says a token row's guess is a token and a card row's a card", () => {
+    const r = poolGuesses([{ ...row(A, 0.1), isToken: true }, row(B, 0.3)]);
+    expect(r.guesses.map((g) => [g.oracleId, g.kind])).toEqual([[A, "token"], [B, "card"]]);
+  });
 });
 
 describe("decodeEmbedding", () => {

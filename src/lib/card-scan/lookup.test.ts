@@ -37,8 +37,8 @@ describe("lookupGuesses", () => {
   it("reads in one repeatable-read transaction, each guess the nearest row of a card not already guessed", async () => {
     stub.answers = [
       [], [META],
-      [{ oracleId: A, scryfallId: "a1", name: "A", typeLine: "Instant", imageUri: "https://img/a1", distance: 0.1 }],
-      [{ oracleId: B, scryfallId: "b1", name: "B", typeLine: "Sorcery", imageUri: null, distance: 0.3 }],
+      [{ oracleId: A, scryfallId: "a1", name: "A", typeLine: "Instant", imageUri: "https://img/a1", distance: 0.1, isToken: false }],
+      [{ oracleId: B, scryfallId: "b1", name: "B", typeLine: "Sorcery", imageUri: null, distance: 0.3, isToken: false }],
       [],
       // The printings read: A's rows (a2's two faces, a1 again) and B's own.
       [
@@ -48,14 +48,16 @@ describe("lookupGuesses", () => {
     ];
     const r = await lookupGuesses(vec, SCAN_MODEL);
     expect(stub.opts).toEqual({ isolationLevel: "repeatable read" });
+    // A row is a token's when `cards` has no row for its oracle id.
+    expect(text(2).sql).toContain('(c.oracle_id is null) as "isToken"');
     expect(r).toEqual({
       kind: "ok",
       index: "all-20261014",
       answer: {
         guesses: [
-          { oracleId: A, scryfallId: "a1", name: "A", typeLine: "Instant", imageUri: "https://img/a1", score: 0.9,
+          { oracleId: A, scryfallId: "a1", name: "A", typeLine: "Instant", imageUri: "https://img/a1", score: 0.9, kind: "card",
             printings: [{ scryfallId: "a1", score: expect.closeTo(0.9) }, { scryfallId: "a2", score: expect.closeTo(0.85) }] },
-          { oracleId: B, scryfallId: "b1", name: "B", typeLine: "Sorcery", imageUri: null, score: 0.7,
+          { oracleId: B, scryfallId: "b1", name: "B", typeLine: "Sorcery", imageUri: null, score: 0.7, kind: "card",
             printings: [{ scryfallId: "b1", score: expect.closeTo(0.7) }] },
         ],
         margin: expect.closeTo(0.2),

@@ -42,7 +42,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `POST /api/card-scan/match` (signed in, `private, no-store`, counted
   in the enforced `card-scan` rate bucket: over 150 a minute is 429). `scan_index` holds one pgvector `halfvec(256)` row per printing face
   of the every-printing gallery under an HNSW cosine index, and `scan_index_meta` its version and model (a request
-  naming another model is 409). Each guess is the nearest row of a card not already guessed (`lookupGuesses`, one
+  naming another model is 409). Each guess says its `kind` (`token` when `cards` has no row for its oracle id, `c.oracle_id is null` in `lookupGuesses`) and a token guess carries `owned`, the signed-in reader's own copies of it (`withOwnedTokens`, `heldTokenTotals`: hand count, else the upload's; a read that fails leaves it off). Nothing reads either yet: the token pick is PR 2. Each guess is the nearest row of a card not already guessed (`lookupGuesses`, one
   repeatable-read transaction), so a card with hundreds of printings cannot crowd out the second and third
   guesses. `pnpm db:seed:scan-index <dir>` publishes `export_index.py all --server`'s files in ONE transaction on a
   NAMED target (`SCAN_INDEX_TARGET_URL`, `SCAN_INDEX_TARGET_BRANCH`, never defaulted, checked by `neon.branch_id`),
