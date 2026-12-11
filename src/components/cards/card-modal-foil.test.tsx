@@ -80,10 +80,11 @@ const phone = () => screen.getByTestId("modal-art-mobile-tilt");
 // The rule itself, read off the printing a face is drawn from (audit G9).
 describe("faceFilm", () => {
   const own = printing();
-  it("is the sole foil finish over the printing's own front art", () => {
+  it("is the held foil finish (any foil copy) over the printing's own front art", () => {
     expect(faceFilm(own)).toBe("foil");
     expect(faceFilm({ ...own, finishes: { etched: 2 } })).toBe("etched");
-    expect(faceFilm({ ...own, finishes: { foil: 1, nonfoil: 1 } })).toBeUndefined();
+    expect(faceFilm({ ...own, finishes: { foil: 1, nonfoil: 1 } })).toBe("foil");
+    expect(faceFilm({ ...own, finishes: { nonfoil: 2 } })).toBeUndefined();
     expect(faceFilm({ ...own, finishes: {} })).toBeUndefined();
     expect(faceFilm({ ...own, hasOwnArt: false })).toBeUndefined();
     expect(faceFilm({ ...own, imageUri: null })).toBeUndefined();
