@@ -1,6 +1,6 @@
 {
   "feature": "Add cards token Foil (the #3883 regression fix)",
-  "note": "Needs the +clerk_test account and the token catalog (Treasure). Run against the lane's local dev server. Nothing is saved.",
+  "note": "Needs the +clerk_test account and the token catalog (Treasure). Run against the lane's local dev server. Nothing is saved. The Edit copies rows need a Treasure in the collection (the probe's foil leg, or any held Treasure).",
   "out": "contact-sheets/token-add-foil",
   "widths": [
     {
@@ -123,6 +123,71 @@
           "name": "^1( foil)?$",
           "settle": 800
         }
+      ]
+    },
+    {
+      "id": "token-edit-sheet",
+      "label": "Edit copies (add-line.tsx's other caller): Foil chip and count dropdown, unchanged",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "token-edit-sheet-phone",
+      "label": "Edit copies (add-line.tsx's other caller): Foil chip and count dropdown (phone: All details lifts the sheet first), unchanged",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^All details"
+        },
+        {
+          "settle": 1000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "phone"
       ]
     }
   ]

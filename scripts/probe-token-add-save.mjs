@@ -10,7 +10,7 @@
 //  - REFUSED: an aborted action keeps the list, shows the failure line inside the sheet and offers Try again.
 //  - FOIL (token foil, the #3883 regression): the token line's Foil chip is pressable and lights; saved, the hand count
 //    holds one unnamed foil copy (foil_quantity 1, no printing named), and after a reload the Collection's token tile
-//    draws the ✦1 tally and no film (no printing carries it). With the fix reverted the chip is unavailable and this fails.
+//    draws the foil glint (one copy, all foil: F2's glint alone) and no film (no printing carries it). With the fix reverted the chip is unavailable and this fails.
 //
 // Fixture: one token and one printing for the signed-in account, plus any history/hand rows the presses wrote; all
 // deleted in a `finally`. Needs a server on a branch that is not production or staging (it writes only its own rows). Refuses both by branch id.
@@ -149,8 +149,9 @@ async function foilLeg(page, dialog, tag) {
   const tile = page.locator("main button").filter({ hasText: NAME }).locator("visible=true").first();
   await tile.waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1000);
-  const t = { tally: (await tile.locator('[data-testid="foil-tally"]').textContent().catch(() => null))?.trim() ?? null, film: await tile.locator("[data-foil]").count() };
-  report(`${tag} token Foil: after a reload the tile draws the tally (1) and no film`, /1/.test(t.tally ?? "") && t.film === 0, JSON.stringify(t));
+  // One copy, all foil: the F2 mark is the glint alone (a part-foil stack adds its count); no printing, so no film.
+  const t = { glint: await tile.locator('[data-testid="foil-mark"][data-finish="foil"]').count(), film: await tile.locator("[data-foil]").count() };
+  report(`${tag} token Foil: after a reload the tile draws the foil glint and no film`, t.glint === 1 && t.film === 0, JSON.stringify(t));
   await sql`delete from collection_history where user_id = ${userId} and token_rows::text like ${"%" + made.token + "%"}`;
   await sql`delete from token_hand_counts where user_id = ${userId} and token_oracle_id = ${made.token}`;
   await sql`delete from token_ownership where user_id = ${userId} and token_oracle_id = ${made.token}`;
@@ -179,7 +180,7 @@ async function leg(browser, size) {
       await save.click();
       await frame(page);
       const label = (await save.textContent())?.trim();
-      const busy = (await save.getAttribute("aria-busy")) === "true" && (await save.getAttribute("aria-disabled")) === "true" && !(await save.isDisabled());
+      const busy = (await save.getAttribute("aria-busy")) === "true" && (await save.getAttribute("aria-disabled")) === "true" && !(await save.evaluate((e) => e.disabled)); // native `disabled` only: Playwright's isDisabled() counts aria-disabled too
       const open = (await page.getByRole("dialog", { name: "Add cards" }).count()) === 1;
       const receipt = await dialog.getByText(/token added/).count();
       report(`${tag} token Save (${mode}): waiting (aria-busy, label kept) within two frames, sheet open, no receipt`, /^Save/.test(label ?? "") && busy && open && receipt === 0, `label ${label}, busy ${busy}, open ${open}, receipt ${receipt}`);

@@ -76,6 +76,8 @@ export type AddLineProps = {
    * a change (`up` is --success, `down` stays body ink) and a note is plain text otherwise.
    */
   note?: { text: ReactNode; tone: "up" | "down" | "plain" } | null;
+  /** Add cards' whole list, so a token split across finish lines states its holdings once (`ownedNote`). */
+  lines?: readonly AddLineState[];
   /** Edit mode's line for a printing still to choose: `New printing`, in place of the card's name. */
   title?: string;
   /** The printing region's question, when it is not the add mode's (a fixed printing asks which copy). */
@@ -97,7 +99,7 @@ export function AddLine(props: AddLineProps) {
   const choosing = p === null && !isToken;
   // Edit mode names its own note (`props.note`), even when it has none to give: the add mode's
   // `you own ×3 → ×4` would describe the line against a count the sheet already shows.
-  const note = props.note !== undefined ? null : ownedNote(line);
+  const note = props.note !== undefined ? null : ownedNote(line, props.lines);
   const editNote = props.note ?? null;
   // A printing the catalog does not list cannot change finish: a row naming none cannot be made.
   const synthetic = p !== null && isSynthetic(p);
