@@ -99,8 +99,9 @@ describe("What's new on Home", () => {
     render(<WhatsNew feed={feed([view(1), view(2)])} now={NOW} />);
     const first = screen.getByRole("button", { name: plain(d.aria(titleOf(1))) });
     const second = screen.getByRole("button", { name: plain(d.aria(titleOf(2))) });
-    expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-[8px]", "focus-visible:outline-transparent", "focus-visible:shadow-[0_0_0_2px_var(--accent)]"]));
-    // A transparent outline, never none: forced-colors mode drops the shadow and paints the outline in a system color.
+    // A 32px square on the ✕ (focus rule, icon class): 6px inside the phone's 44px box, on the desktop's 32px box. An outline,
+    // never none: forced-colors mode repaints it in a system color.
+    expect(second.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-[8px]", "focus-visible:outline-[color:var(--accent)]", "focus-visible:-outline-offset-[6px]", "md:focus-visible:outline-offset-0"]));
     expect(second.className).not.toContain("focus-visible:outline-none");
     // A keyboard press leaves the pressed ✕ :focus-visible; the ring rides a marker, since a scripted focus does not match it.
     const matches = vi.spyOn(first, "matches").mockImplementation((q: string) => q === ":focus-visible");

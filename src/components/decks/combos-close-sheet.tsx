@@ -349,8 +349,8 @@ function ComboRow({
         if ((e.target as Element).closest("a, button")) return;
         onOpen(combo.variantId);
       }}
-      // `.or.press`: the 2px accent outline, 1px off the row, while the row is pressed or its press has focus.
-      className="relative flex cursor-pointer items-start gap-[10px] rounded-[9px] bg-[color:var(--surface-rail)] py-[10px] pr-[4px] pl-[11px] active:[outline:2px_solid_var(--accent)] active:outline-offset-1 has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-1 lg:min-h-[44px] lg:items-center lg:gap-[12px] lg:py-0 lg:pr-[6px] lg:pl-[14px]"
+      // `.or.press`: the 2px accent outline, 1px off the row, while its press has keyboard focus (a pointer press draws none, focus rule F1).
+      className="relative flex cursor-pointer items-start gap-[10px] rounded-[9px] bg-[color:var(--surface-rail)] py-[10px] pr-[4px] pl-[11px] has-[[data-combo-press]:focus-visible]:[outline:2px_solid_var(--accent)] has-[[data-combo-press]:focus-visible]:outline-offset-1 lg:min-h-[44px] lg:items-center lg:gap-[12px] lg:py-0 lg:pr-[6px] lg:pl-[14px]"
     >
       {/* `.gl`: the lemniscate, and the turn-again mark under it (beside it from md) for a loop of turns. */}
       <span className="flex flex-none flex-col gap-[5px] pt-[2px] lg:w-[38px] lg:flex-row lg:pt-0">

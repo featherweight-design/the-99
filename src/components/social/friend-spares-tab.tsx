@@ -209,7 +209,8 @@ function SparesTabBody({ name, spares, asks, share, deckNeed = NO_NEED, deckName
 const TILE_BOX = "relative block w-full cursor-pointer overflow-hidden p-0 [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
 /** The board's `.ti.lit` (2px accent, 3px off): ringed while its modal is open, and when focus comes back to it. */
 const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]";
-const RING_ON_FOCUS = "focus:outline-solid focus:outline-2 focus:outline-offset-[3px] focus:outline-[color:var(--accent)]";
+/** Keyboard focus only (focus rule F1): a tap that opens the sheet, and the sheet handing focus back after a tap on its ✕, draw no ring. */
+const RING_ON_FOCUS = "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[color:var(--accent)]";
 
 function AskTab({ spares, all, lines, callout, frame, none, asks, onWishlistWrite }: {
   spares: FriendSpareList; asks: FriendSparesAsks; onWishlistWrite: () => void;
