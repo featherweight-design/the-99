@@ -47,7 +47,7 @@ export type DeckToken = {
   count?: number;
   /** The film the tile draws over the picture: foil when every copy held of the pictured printing is (`soleFoilFinish`, as a card's tile). */
   foil?: FoilFinish;
-  /** Copies held foil across every printing of the token (`foilCountsOf`, the card tile's own sum): the chip's tally reads it against `count`. */
+  /** Copies held foil across every printing of the token (`foilCountsOf`), the unnamed foil included, as the Collection row counts them: the chip's tally reads it against `count`. */
   foilCopies?: number;
   /** On THIS deck's Shopping list. An owned token is never drawn as joined, whatever the row says. */
   joined: boolean;
@@ -96,6 +96,8 @@ export type DeckTokenInputs = {
   joined: Set<string>;
   /** The effective total of each held token; a held token missing here counts one. */
   counts?: ReadonlyMap<string, number>;
+  /** Copies of each held token held foil on no printing (token foil); absent reads as none. */
+  unnamedFoils?: ReadonlyMap<string, number>;
   printings: TokenPrintingFacts[];
   prices: Map<string, TokenPriceFact>;
   newestPriceAsOf: Date | null;
@@ -159,7 +161,9 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
     const chosen = choice ? byId.get(choice.tokenPrintingId) : undefined;
     const pictured = choice ? held.find((h) => h.tokenPrintingId === choice.tokenPrintingId) : undefined;
     const filmOf = pictured ? soleFoilFinish({ foil: pictured.foil ?? 0, nonfoil: pictured.quantity - (pictured.foil ?? 0) }) : undefined;
-    const { foilCopies } = foilCountsOf(held.map((h) => ({ finishes: { foil: h.foil ?? 0 } })));
+    // Every foil copy, the unnamed ones too, as the Collection row and details count them (they draw no film).
+    const unnamedFoil = state === "owned" ? (i.unnamedFoils?.get(t.oracleId) ?? 0) : 0;
+    const { foilCopies } = foilCountsOf([...held.map((h) => ({ finishes: { foil: h.foil ?? 0 } })), { finishes: { foil: unnamedFoil } }]);
     rows.push({
       oracleId: t.oracleId,
       name: t.name,
@@ -201,7 +205,7 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
 }
 
 export type UserTokenState = {
-  held: { id: string; source: TokenSource; quantity: number }[];
+  held: { id: string; source: TokenSource; quantity: number; unnamedFoil?: number }[];
   read: boolean;
   joined: string[];
 };
@@ -220,14 +224,16 @@ export function userTokenStateQuery(deckId: string, userId: string, tokenIds: st
   // `ownershipReady` includes `deck_token_joins`, so a database that lags a migration reads none of the three.
   if (!ownershipReady) return sql`select '[]'::jsonb as held, false as read, '[]'::jsonb as joined`;
   return sql`select
-    (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'source', e.source, 'quantity', e.quantity)), '[]'::jsonb) from (
+    (select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'source', e.source, 'quantity', e.quantity, 'unnamedFoil', e.unnamed_foil)), '[]'::jsonb) from (
       -- The EFFECTIVE holdings (hand layer, 'hand.ts'): a hand count replaces its token's ownership row, and a hand
       -- zero (an unmark) hides it; a token held by hand alone reads as a hand mark.
       select coalesce(hc.token_oracle_id, o.token_oracle_id) as id,
         case when hc.token_oracle_id is not null then 'manual' else o.source end as source,
-        coalesce(hc.quantity, o.quantity) as quantity
+        coalesce(hc.quantity, o.quantity) as quantity,
+        -- Token foil: copies held foil on no printing, held to the total (as heldTokenTotals); none without a hand row.
+        least(coalesce(hc.foil_quantity, 0), coalesce(hc.quantity, 0)) as unnamed_foil
       from (select token_oracle_id, quantity, source from token_ownership where user_id = ${userId}) o
-      full join (select token_oracle_id, quantity from token_hand_counts where user_id = ${userId}) hc
+      full join (select token_oracle_id, quantity, foil_quantity from token_hand_counts where user_id = ${userId}) hc
         on hc.token_oracle_id = o.token_oracle_id
       where coalesce(hc.quantity, o.quantity) > 0
         and (coalesce(hc.token_oracle_id, o.token_oracle_id) = any(${ids}::uuid[])
@@ -314,6 +320,7 @@ export async function loadDeckTokens(
       tokens: tokenRows,
       held: new Map(state.held.map((h) => [h.id, h.source])),
       counts: new Map(state.held.map((h) => [h.id, h.quantity])),
+      unnamedFoils: new Map(state.held.map((h) => [h.id, h.unnamedFoil ?? 0])),
       read: state.read,
       joined: new Set(state.joined),
       printings: printingRows,

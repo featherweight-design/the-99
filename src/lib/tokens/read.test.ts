@@ -55,6 +55,14 @@ describe("assembleDeckTokens", () => {
     expect(not).toMatchObject({ state: "not", joined: true });
   });
 
+  it("counts foil copies on no printing in the foil tally, and draws no film for them (token foil)", () => {
+    const t = ok(assembleDeckTokens(base({ held: new Map([[A, "manual"]]), counts: new Map([[A, 2]]), unnamedFoils: new Map([[A, 2]]) }))).tokens[0];
+    expect(t.foilCopies).toBe(2);
+    expect(t.foil).toBeUndefined();
+    const notHeld = ok(assembleDeckTokens(base({ unnamedFoils: new Map([[A, 2]]) }))).tokens[0];
+    expect(notHeld.foilCopies).toBeUndefined();
+  });
+
   it("is unknown, not 'not owned', before the account has been read", () => {
     expect(ok(assembleDeckTokens(base({ read: false }))).tokens[0].state).toBe("unknown");
   });

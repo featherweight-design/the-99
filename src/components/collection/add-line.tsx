@@ -103,10 +103,10 @@ export function AddLine(props: AddLineProps) {
   const synthetic = p !== null && isSynthetic(p);
   // One chip per finish beside nonfoil that the printing exists in. Pressing the lit one goes back
   // to nonfoil, which a foil-only or etched-only printing does not have, so that chip is locked on.
-  // Token foil Q2: a token line naming no printing ("No printing recorded") can still be foil: it counts in the token's
-  // foil total and draws no film, so its Foil chip is always on offer.
-  const specials = p === null ? [] : isToken && synthetic ? (["foil"] as const) : SPECIAL_FINISHES.filter((f) => p.finishes.includes(f));
-  const hasNonfoil = (isToken && synthetic) || (p?.finishes.includes("nonfoil") ?? true);
+  // Token foil Q2: a token's "No printing recorded" line lists nonfoil and foil (`syntheticPrinting`), so its Foil chip is on
+  // offer; any other printing the catalog does not list offers only the finish it holds.
+  const specials = p === null ? [] : SPECIAL_FINISHES.filter((f) => p.finishes.includes(f));
+  const hasNonfoil = p?.finishes.includes("nonfoil") ?? true;
 
   // A pending line (Auto's scan, its printings still being read) is drawn as a collapsed row with no printing yet: it
   // asks nothing, and gets its printing or leaves the list on its own.

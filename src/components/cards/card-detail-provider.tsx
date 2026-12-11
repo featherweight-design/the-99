@@ -1230,14 +1230,21 @@ export function CardDetailProvider({
       // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
       // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
       const hit = cache.current.get(editedId);
-      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too.
+      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too. The split is every line
+      // the sheet saved, so a printing missing from it was removed or emptied there: it reopens holding none.
       const printings = hit && finishes
         ? hit.printings.map((p) => {
-            const f = finishes[`${p.setCode}|${p.collectorNumber}`.toUpperCase()];
-            return f ? { ...p, finishes: f, quantity: Object.values(f).reduce((n, q) => n + (q ?? 0), 0) } : p;
+            const f = finishes[`${p.setCode}|${p.collectorNumber}`.toUpperCase()] ?? {};
+            return { ...p, finishes: f, quantity: Object.values(f).reduce((n, q) => n + (q ?? 0), 0) };
           })
         : hit?.printings;
-      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta), ...(printings ? { printings } : {}) });
+      // The "No printing recorded" line keys as "|" (no set, no number): its foil copies are the token's unnamed foil.
+      const unnamed = finishes?.["|"]?.foil ?? 0;
+      if (hit) {
+        const { unnamedFoil: _was, ...rest } = hit;
+        void _was;
+        cache.current.set(editedId, { ...(finishes ? rest : hit), quantity: Math.max(0, hit.quantity + ownedDelta), ...(printings ? { printings } : {}), ...(finishes && unnamed > 0 ? { unnamedFoil: unnamed } : {}) });
+      }
       open(editedId, editedSiblings, undefined, { opener: null });
       return;
     }
