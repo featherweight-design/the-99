@@ -139,7 +139,7 @@ describe("foil copies", () => {
   });
 
   it("refuses foil above what the total leaves after the named printings", async () => {
-    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, finish: "foil", quantity: 2 }] });
     await expect(applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 3, expected: 3, foil: 2 }])).rejects.toBeInstanceOf(FoilOverflow);
   });
 

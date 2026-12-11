@@ -51,7 +51,9 @@ export function tokenLineOf(
   const done = removeAll ? [] : lines.filter(isComplete);
   const total = done.reduce((n, l) => n + l.quantity, 0);
   const idOf = new Map(read.choices.map((p) => [`${p.setCode}|${p.collectorNumber}`, p.scryfallId]));
-  const before = new Map(read.holdings.map((h) => [`${h.setCode}|${h.collectorNumber}`, h.quantity]));
+  // A printing held in both finishes is two holdings: its count is their sum.
+  const before = new Map<string, number>();
+  for (const h of read.holdings) before.set(`${h.setCode}|${h.collectorNumber}`, (before.get(`${h.setCode}|${h.collectorNumber}`) ?? 0) + h.quantity);
   const after = new Map<string, number>();
   for (const l of done) {
     const key = `${l.printing!.setCode}|${l.printing!.collectorNumber}`;

@@ -95,7 +95,7 @@ export async function loadTokenEditSheetData(
     holdings: held.map((h) => ({ tokenPrintingId: h.tokenPrintingId, finish: h.finish, quantity: h.quantity })),
     total: totals.get(tokenOracleId) ?? 0,
     // Copies held foil that name no printing (a "No printing recorded" line's foil).
-    foil: unnamed.get(tokenOracleId) ?? 0,
+    foil: Math.min(unnamed.get(tokenOracleId) ?? 0, totals.get(tokenOracleId) ?? 0),
   };
 }
 

@@ -93,11 +93,11 @@ export async function effectiveTotals(runner: Exec, userId: string, tokenIds: re
   return new Map(rows.map((r) => [r.id, r.total]));
 }
 
-/** The copies of each token held foil with no printing named (`foil_quantity`, never above the hand total); 0 when no hand row. */
+/** The STORED copies of each token held foil with no printing named (`foil_quantity`, raw: a reader holds it to the total); absent when no hand row. */
 export async function unnamedFoils(runner: Exec, userId: string, tokenIds: readonly string[]): Promise<Map<string, number>> {
   if (tokenIds.length === 0) return new Map();
   const { rows } = await runner.execute<{ id: string; foil: number }>(sql`
-    select hc.token_oracle_id as id, least(hc.foil_quantity, hc.quantity)::int as foil
+    select hc.token_oracle_id as id, hc.foil_quantity::int as foil
     from token_hand_counts hc
     where hc.user_id = ${userId} and hc.token_oracle_id = any(${sql.param([...tokenIds])}::uuid[])`);
   return new Map(rows.map((r) => [r.id, r.foil]));
@@ -122,7 +122,9 @@ export async function heldTokenTotals(runner: Exec, userId: string): Promise<Hel
         where hp.user_id = ${userId} and hp.finish = 'foil' and tp.token_oracle_id = hc.token_oracle_id), 0))::int as foil
     from token_hand_counts hc where hc.user_id = ${userId} and hc.quantity > 0
     union all
-    select o.token_oracle_id, o.quantity::int, o.updated_at, 0
+    select o.token_oracle_id, o.quantity::int, o.updated_at, coalesce((
+        select sum(hp.quantity) from token_hand_printings hp join token_printings tp on tp.scryfall_id = hp.token_printing_id
+        where hp.user_id = ${userId} and hp.finish = 'foil' and tp.token_oracle_id = o.token_oracle_id), 0)::int
     from token_ownership o where o.user_id = ${userId} and o.quantity > 0
       and not exists (select 1 from token_hand_counts hc where hc.user_id = ${userId} and hc.token_oracle_id = o.token_oracle_id)`);
   return rows.map((r) => ({ tokenOracleId: r.tokenOracleId, total: r.total, updatedAt: new Date(r.updatedAt), foil: Math.min(r.foil, r.total) }));
