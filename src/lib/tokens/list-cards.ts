@@ -52,6 +52,8 @@ export async function loadTokenListCards(userId: string, store: Store = "manapoo
     card.quantity = total.total;
     const [listed] = toListCards([card]);
     delete listed.tokenBuyUrl;
+    // Token foil: the tally counts every foil copy, the unnamed ones too (a printing's finishes cannot name those).
+    if (total.foil > 0) listed.foilCopies = total.foil; else delete listed.foilCopies;
     // The Date added sort's figure is the write date of the total; a token never has an `since` bound.
     listed.added = total.updatedAt.getTime() / 60_000;
     // The list's price is one integer, the figure `copiesPriceCode` reads of the token's one nonfoil fact.

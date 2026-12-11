@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { tokenPrintings, tokens } from "../../db/schema";
 import type { BrowseCard } from "../collection/browse";
-import { effectiveTotals } from "./hand";
+import { effectiveTotals, unnamedFoils } from "./hand";
 import { heldGroups, loadHeldTokenPrintings, type HeldTokenPrinting } from "./deck-printings";
 import { manapoolAddDeckUrl } from "../manapool/links";
 import { loadTokenPrices, type TokenPriceFact } from "./price";
@@ -38,7 +38,7 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
     if (!token) return null;
     // Each read fails on its own, as the card's side reads do: a failed printing read costs the art
     // and the set line, a failed price read costs the price and the link, and neither costs the token.
-    const [printings, priced, held, total] = await Promise.all([
+    const [printings, priced, held, total, unnamed] = await Promise.all([
       db
         .select({
           scryfallId: tokenPrintings.scryfallId, setCode: tokenPrintings.setCode,
@@ -70,8 +70,15 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
           console.error("[tokens] token detail total failed", err instanceof Error ? err.message : err);
           return 0;
         }),
+      // The foil copies that name no printing (token foil, Q2): the receipt's tally counts them. A failed read costs the tally's share, never the token.
+      unnamedFoils(db, userId, [oracleId])
+        .then((m) => m.get(oracleId) ?? 0)
+        .catch((err: unknown) => {
+          console.error("[tokens] token detail unnamed foil failed", err instanceof Error ? err.message : err);
+          return 0;
+        }),
     ]);
-    return assembleTokenDetail(token, printings, priced.prices.get(oracleId) ?? null, priced.newestAsOf, held, store, total);
+    return assembleTokenDetail(token, printings, priced.prices.get(oracleId) ?? null, priced.newestAsOf, held, store, total, unnamed);
   } catch (err) {
     console.error("[tokens] loadTokenDetail failed", err instanceof Error ? err.message : err);
     return null;
@@ -114,6 +121,7 @@ export function assembleTokenDetail(
   held: readonly HeldTokenPrinting[] = [],
   store: Store = "manapool",
   total = 0,
+  unnamed = 0,
 ): BrowseCard {
   const byId = new Map(printings.map((p) => [p.scryfallId, p]));
   // The picker's tiles, one per set and number, from the same list the deck's row reads (`heldGroups`).
@@ -152,6 +160,9 @@ export function assembleTokenDetail(
     backImageUri: chosen?.backImageUri ?? null,
     // The copies the player holds: the receipt reads it, and Edit copies opens from it.
     quantity: total,
+    // Foil copies on no printing, held to the room the named printings leave (the writer's own bound): they count in
+    // the receipt's tally and draw no film, since no printing carries them.
+    ...(() => { const n = Math.min(unnamed, Math.max(0, total - heldRows.reduce((s, h) => s + h.quantity, 0))); return n > 0 ? { unnamedFoil: n } : {}; })(),
     availability: null,
     commanderLegal: false,
     hasDecks: false,

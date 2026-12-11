@@ -1,0 +1,134 @@
+{
+  "feature": "Token foil, PR B: foil split in Edit copies, tile/row mark and count, details film, deck token chip",
+  "note": "Needs a database with migration 0298 and the +clerk_test account owning a token. Run against the lane's local dev server.",
+  "out": "contact-sheets/token-foil-ui",
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "foil-tokens-rows",
+      "label": "/collection?quick=token, rows view: token rows with the TOKEN tag (foil mark where a copy is foil)",
+      "view": "src/components/collection/rows-view.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "foil-tokens-grid",
+      "label": "/collection?quick=token, grid view: token tiles with the compact tag (foil mark where a copy is foil)",
+      "view": "src/components/collection/grid-view.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Grid view"
+        },
+        {
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "token-details",
+      "label": "a token's card details: the IN YOUR COLLECTION receipt and Edit copies (foil mark where a copy is foil)",
+      "view": "src/components/cards/card-modal.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        }
+      ]
+    },
+    {
+      "id": "token-edit-sheet",
+      "label": "Edit copies on a token: Foil chip and count dropdown",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "token-edit-sheet-phone",
+      "label": "Edit copies on a token: Foil chip and count dropdown (phone: All details lifts the sheet first)",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^All details"
+        },
+        {
+          "settle": 1000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "phone"
+      ]
+    }
+  ]
+}

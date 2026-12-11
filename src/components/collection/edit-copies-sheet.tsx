@@ -12,6 +12,7 @@
 // Removal is every holding at zero: `Remove from collection` stages it, and Save reads
 // `Remove N copies` (an elevated secondary, never the accent).
 
+import type { Finish } from "../../lib/collection/browse";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
@@ -50,7 +51,12 @@ export type EditResult = {
    * A save that needs no confirmation (it lowers nothing and removes nothing) closes the sheet at once and hands the write to the
    * host: `send` runs it in the background, and nothing waits on it. `total` and `held` are the card's copies after and before.
    */
-  optimistic?: { total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean };
+  optimistic?: {
+    total: number; held: number; send: () => Promise<OptimisticOutcome>; removed?: boolean;
+    /** Token foil: each printing's copies by finish as the save leaves them (`SET|number` keys), so the reopened details draw
+     *  the glint and film at once instead of after the re-read. */
+    finishes?: Record<string, Partial<Record<Finish, number>>>;
+  };
 };
 
 export type OptimisticOutcome = { k: "applied"; entryId: string } | { k: "unchanged" } | { k: "stale" } | { k: "failed" };
@@ -254,6 +260,7 @@ export function EditCopiesSheet({
           total: sum.total,
           held: sum.held,
           ...(tokenLine && isRemoval ? { removed: true } : {}),
+          ...(tokenLine && !isRemoval ? { finishes: finishesByPrinting(lines) } : {}),
           send: async () => {
             try {
               const out = tokenLine ? await editCollection(id, [], undefined, undefined, undefined, [tokenLine]) : await editCollection(id, rows, undefined, seen);
@@ -586,4 +593,16 @@ export function EditCopiesSheet({
   );
 
   return host ? createPortal(dialog, host) : null;
+}
+
+/** Token foil: what the lines leave per printing and finish, for the optimistic reopen. */
+function finishesByPrinting(lines: EditLineState[]): Record<string, Partial<Record<Finish, number>>> {
+  const out: Record<string, Partial<Record<Finish, number>>> = {};
+  for (const l of lines) {
+    if (!l.printing) continue;
+    const key = `${l.printing.setCode}|${l.printing.collectorNumber}`.toUpperCase();
+    const at = (out[key] ??= {});
+    at[l.finish] = (at[l.finish] ?? 0) + l.quantity;
+  }
+  return out;
 }

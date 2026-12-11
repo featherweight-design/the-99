@@ -6,6 +6,8 @@ import { loadTokenPrices, type TokenPriceFact } from "./price";
 import type { Store } from "../stores/rows";
 import { tokenOwnershipTablesExist, type TokenOwnership } from "./ownership";
 import { tokenPriceTablesExist, tokenTablesExist } from "./publish";
+import { foilCountsOf } from "../collection/foil-tally";
+import { soleFoilFinish, type FoilFinish } from "../collection/browse";
 import { collidingTokenIds, sortMakers, tokenState, type TokenSource } from "./rules";
 
 /** A card of the deck that makes the token; its art is what the decklist's hover preview draws. */
@@ -43,6 +45,10 @@ export type DeckToken = {
    * 1 when `state` is owned, else 0.
    */
   count?: number;
+  /** The film the tile draws over the picture: foil when every copy held of the pictured printing is (`soleFoilFinish`, as a card's tile). */
+  foil?: FoilFinish;
+  /** Copies held foil across every printing of the token (`foilCountsOf`, the card tile's own sum): the chip's tally reads it against `count`. */
+  foilCopies?: number;
   /** On THIS deck's Shopping list. An owned token is never drawn as joined, whatever the row says. */
   joined: boolean;
   picture: TokenPictured | null;
@@ -151,6 +157,9 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
     const held = (i.heldPrintings?.get(t.oracleId) ?? []).filter((h) => byId.has(h.tokenPrintingId));
     const choice = chooseTokenPrinting(i.picks?.get(t.oracleId) ?? null, held, catalog?.scryfallId ?? null, (id) => byId.get(id));
     const chosen = choice ? byId.get(choice.tokenPrintingId) : undefined;
+    const pictured = choice ? held.find((h) => h.tokenPrintingId === choice.tokenPrintingId) : undefined;
+    const filmOf = pictured ? soleFoilFinish({ foil: pictured.foil ?? 0, nonfoil: pictured.quantity - (pictured.foil ?? 0) }) : undefined;
+    const { foilCopies } = foilCountsOf(held.map((h) => ({ finishes: { foil: h.foil ?? 0 } })));
     rows.push({
       oracleId: t.oracleId,
       name: t.name,
@@ -164,6 +173,8 @@ export function assembleDeckTokens(i: DeckTokenInputs): DeckTokensRead {
       source,
       count: state === "owned" ? (i.counts?.get(t.oracleId) ?? 1) : 0,
       joined: state !== "owned" && i.joined.has(t.oracleId),
+      ...(state === "owned" && filmOf && chosen?.imageUri ? { foil: filmOf } : {}),
+      ...(state === "owned" && foilCopies ? { foilCopies } : {}),
       picture: chosen
         ? {
           scryfallId: chosen.scryfallId, setCode: chosen.setCode, collectorNumber: chosen.collectorNumber,

@@ -47,7 +47,9 @@ export function printingLabel(p: { setCode: string; collectorNumber: string }): 
  */
 export const isSynthetic = (p: PrintingChoice) => p.scryfallId === "";
 
-function syntheticPrinting(h: CardHolding): PrintingChoice {
+function syntheticPrinting(h: CardHolding, token = false): PrintingChoice {
+  // Token foil: a token's "No printing recorded" line may hold foil copies (they count in the foil total and draw no film).
+  const noPrinting = token && h.setCode === "" && h.collectorNumber === "";
   return {
     scryfallId: "",
     setCode: h.setCode,
@@ -56,7 +58,7 @@ function syntheticPrinting(h: CardHolding): PrintingChoice {
     releasedAt: null,
     imageUri: null,
     flavorName: null,
-    finishes: [h.finish],
+    finishes: noPrinting ? ["nonfoil", "foil"] : [h.finish],
     owned: {},
   };
 }
@@ -71,7 +73,7 @@ export function linesFromHoldings(card: EditCard, choices: PrintingChoice[], hol
   return [...holdings]
     .sort((a, b) => rank(a) - rank(b))
     .map((h) => {
-      const printing = choices.find((c) => c.setCode === h.setCode && c.collectorNumber === h.collectorNumber) ?? syntheticPrinting(h);
+      const printing = choices.find((c) => c.setCode === h.setCode && c.collectorNumber === h.collectorNumber) ?? syntheticPrinting(h, card.kind === "token");
       const key = holdingKey(card.oracleId, h);
       return {
         id: `held:${key}`,

@@ -8,6 +8,8 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckToken } from "../../lib/tokens/read";
 import { cardDetailCopy, useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
+import { FoilTally } from "../cards/foil-mark";
+import { foilTallyOfCounts } from "../../lib/collection/foil-tally";
 import { CostPips } from "../ui/cost-pips";
 import { HydratedImg } from "../ui/hydrated-art";
 import { tokenFaceDescription, tokenPips, useOptimisticToken, useTokenPress } from "./token-row";
@@ -43,6 +45,7 @@ export function TokenTile({
       {addPanelCopy.tile.noArt}
     </span>
   );
+  const tally = token.picture?.imageUri ? foilTallyOfCounts({ quantity: token.count ?? 1, foilCopies: token.foilCopies, foil: token.foil }) : undefined;
   const artClass = `relative block w-full overflow-hidden ${TILE_ART_CLIP_SCALED}`;
   const artStyle = { aspectRatio: TILE_ART_RATIO, background: "var(--surface-sunken)" };
 
@@ -63,7 +66,7 @@ export function TokenTile({
             style={artStyle}
           >
             {art}
-            <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
+            <span aria-hidden data-foil={token.foil} className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.25)]" />
           </button>
         ) : (
           <span className={artClass} style={artStyle}>{art}</span>
@@ -83,6 +86,7 @@ export function TokenTile({
                       : undefined
                 }
               />
+              {tally && <FoilTally tally={tally} />}
               <CostPips cost={tokenPips(token.colors)} size={12} spoken />
             </>
           }

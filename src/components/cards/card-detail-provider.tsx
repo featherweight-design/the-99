@@ -28,7 +28,7 @@ import {
   lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { BrowseCard, CardArt, PreferredPrinting } from "../../lib/collection/browse";
+import type { BrowseCard, CardArt, Finish, PreferredPrinting } from "../../lib/collection/browse";
 import { getCardDetail, getComboSheet } from "../../app/card-detail-action";
 import { fetchCardDetail } from "../../lib/cards/fetch-card-detail";
 import type { FitsViewMemory } from "./fits-view";
@@ -1224,13 +1224,20 @@ export function CardDetailProvider({
   const editedId = editing?.card.oracleId ?? null;
   const editedSiblings = editing?.siblings;
   const prepared = useRef(false);
-  const reopenEdited = useCallback((ownedDelta?: number) => {
+  const reopenEdited = useCallback((ownedDelta?: number, finishes?: Record<string, Partial<Record<Finish, number>>>) => {
     if (editedId === null) return;
     if (ownedDelta !== undefined) {
       // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
       // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
       const hit = cache.current.get(editedId);
-      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta) });
+      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too.
+      const printings = hit && finishes
+        ? hit.printings.map((p) => {
+            const f = finishes[`${p.setCode}|${p.collectorNumber}`.toUpperCase()];
+            return f ? { ...p, finishes: f, quantity: Object.values(f).reduce((n, q) => n + (q ?? 0), 0) } : p;
+          })
+        : hit?.printings;
+      if (hit) cache.current.set(editedId, { ...hit, quantity: Math.max(0, hit.quantity + ownedDelta), ...(printings ? { printings } : {}) });
       open(editedId, editedSiblings, undefined, { opener: null });
       return;
     }

@@ -6,6 +6,9 @@
 //  - CHIP: pressing Tokens lights it (`aria-pressed=true`), mirrors `?quick=token` and shows the token row within two frames.
 //  - SAVE (raise to 4): the sheet closes within two frames, action unanswered; the Undo toast `Saved. <name> ×4.` draws once answered.
 //  - SAVE REFUSED: the sheet still closes within two frames, and the shipped "We couldn't confirm that saved" toast says so once.
+//  - FOIL SPLIT (token foil, PR B): raise to 4, give one copy the foil finish (the count dropdown, choose 1), Save; the sheet closes
+//    within two frames, the split is written once answered (one foil copy of four, in the hand layer), and the Collection row
+//    draws the part-foil tally ("1") beside the name after the re-read.
 //  - REMOVE (to 0): the sheet closes within two frames, action unanswered; the removal toast draws once answered.
 //
 // Fixture: one token, one printing and a hand count of 3 for the signed-in account; deleted in a `finally`. Needs a
@@ -75,7 +78,7 @@ async function seed() {
   made.token = id;
   const [art] = await sql`select image_uri from cards where image_uri is not null limit 1`;
   await sql`insert into tokens (oracle_id, name, type_line, colors, power, toughness, layout) values (${id}, ${NAME}, ${"Token Artifact — Treasure"}, ${[]}, ${null}, ${null}, ${"token"})`;
-  await sql`insert into token_printings (scryfall_id, token_oracle_id, set_code, collector_number, image_uri, image_uri_small, finishes) values (${randomUUID()}, ${id}, ${"tprb"}, ${"1"}, ${art.image_uri}, ${art.image_uri}, ${["nonfoil"]})`;
+  await sql`insert into token_printings (scryfall_id, token_oracle_id, set_code, collector_number, image_uri, image_uri_small, finishes) values (${randomUUID()}, ${id}, ${"tprb"}, ${"1"}, ${art.image_uri}, ${art.image_uri}, ${["nonfoil", "foil"]})`;
   await sql`insert into token_hand_counts (user_id, token_oracle_id, quantity) values (${userId}, ${id}, ${3})`;
 }
 
@@ -110,7 +113,11 @@ const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnim
 
 /** From /collection with the Tokens chip on: open the token's details, then its Edit copies sheet. */
 async function openSheet(page) {
-  await page.getByRole("button", { name: new RegExp(NAME) }).locator("visible=true").first().click();
+  // A reload can land on the details it left open (the URL keeps it): then the tile is behind it, and the details are where we are.
+  const open = page.getByRole("button", { name: /Edit copies|^All details/ }).locator("visible=true").first();
+  if (!(await open.waitFor({ timeout: 1500 }).then(() => true, () => false))) {
+    await page.getByRole("button", { name: new RegExp(NAME) }).locator("visible=true").first().click();
+  }
   // On a phone the details sheet opens at its peek; "All details" lifts it to where Edit copies is.
   const all = page.getByRole("button", { name: /^All details/ }).locator("visible=true").first();
   if (await all.waitFor({ timeout: 4000 }).then(() => true, () => false)) await all.click();
@@ -137,13 +144,21 @@ async function leg(browser, size) {
     report(`${tag} Tokens chip: lit, mirrored and the token listed within two frames`, c.pressed === "true" && c.url === "token" && c.row >= 1, JSON.stringify(c));
     await gate.release();
 
-    for (const mode of ["raise held 2 s", "raise refused", "remove held 2 s"]) {
+    for (const mode of ["raise held 2 s", "raise refused", "foil split held 2 s", "remove held 2 s"]) {
       const edit = await openSheet(page);
       const refused = mode.includes("refused");
       const remove = mode.startsWith("remove");
+      const foil = mode.startsWith("foil");
       const field = edit.locator('button[aria-label="More"]:not([disabled])').first();
       if (remove) {
         await edit.getByRole("button", { name: "Remove from collection" }).click();
+      } else if (foil) {
+        await field.click();
+        const line = edit.getByRole("listitem").filter({ has: page.getByRole("button", { name: "More", exact: true }) }).first();
+        const trigger = line.locator('[aria-label="Foil: How many are foil?"]');
+        await trigger.scrollIntoViewIfNeeded();
+        await trigger.click();
+        await page.getByRole("option", { name: "1 foil", exact: true }).click();
       } else {
         await field.click();
       }
@@ -164,10 +179,35 @@ async function leg(browser, size) {
         const toast = remove ? /removed/i : /Saved\./;
         const up = (await page.getByText(toast).count()) >= 1;
         report(`${tag} token Save (${mode}): the receipt toast draws once answered`, up, `toast ${up}`);
+        if (foil) {
+          const [w] = await sql`select coalesce((select sum(quantity) from token_hand_printings where finish = 'foil' and token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${made.token})), 0)::int
+            + coalesce((select foil_quantity from token_hand_counts where user_id = ${userId} and token_oracle_id = ${made.token}), 0)::int as foil`;
+          report(`${tag} token Save (foil split): one foil copy of four is written`, w.foil === 1, `foil ${w.foil}`);
+          await page.reload({ waitUntil: "domcontentloaded" });
+          const row = page.getByText(NAME).first();
+          await row.waitFor({ timeout: 60_000 });
+          const tally = await page.locator('[data-testid="foil-tally"]').filter({ visible: true }).count();
+          report(`${tag} token Save (foil split): the row draws the part-foil tally`, tally >= 1, `tallies ${tally}`);
+          // Details (R1b, Q2): the fixture's foil copy names no printing, so details draw the row's tally beside the owned
+          // count (the unnamed foil counted) and no film over the art (no printing carries it).
+          // The reload may reopen details from the address bar (the card is mirrored there): click the tile only when it is not.
+          const details = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: NAME }) }).first();
+          const reopened = await details.waitFor({ timeout: 5_000 }).then(() => true, () => false);
+          if (!reopened) await page.getByRole("button", { name: NAME }).locator("visible=true").first().click();
+          await details.waitFor({ timeout: 30_000 });
+          // The phone opens on the peek, which holds no receipt: All details shows it.
+          const all = details.getByRole("button", { name: /^All details/ }).locator("visible=true");
+          if (await all.count()) await all.first().click();
+          await page.waitForTimeout(1500);
+          const film = await details.locator("[data-foil]").count();
+          const held = await details.locator('[data-testid="foil-tally"]').filter({ visible: true }).count();
+          report(`${tag} token Save (foil split): details draw the tally and no film (foil on no printing)`, film === 0 && held >= 1, `film ${film}, tally ${held}`);
+          await page.keyboard.press("Escape");
+        }
       }
       // Put the count back to 3 for the next pass.
       await sql`delete from token_hand_printings where token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${made.token})`;
-      await sql`update token_hand_counts set quantity = 3 where user_id = ${userId} and token_oracle_id = ${made.token}`;
+      await sql`update token_hand_counts set quantity = 3, foil_quantity = 0 where user_id = ${userId} and token_oracle_id = ${made.token}`;
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.getByText(NAME).first().waitFor({ timeout: 60_000 });
     }

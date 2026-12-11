@@ -6,7 +6,7 @@ import type { TokenLine } from "./edit";
 
 /**
  * The Edit copies sheet for a token (task 8.12, PR 6). The sheet's line machinery is the card path's, so a token's
- * printings and holdings are drawn in the card shapes it reads, always in one finish (a token has none to choose), and
+ * printings and holdings are drawn in the card shapes it reads, each in the finishes the catalog lists for it (token foil: the card's Foil chip and split), and
  * a save is read back out of the lines as the one `TokenLine` the server's edit path takes. Pure: the sheet owns the
  * effects.
  */
@@ -25,8 +25,12 @@ export function tokenSheetShapes(data: { choices: TokenPrintingChoice[]; holding
     releasedAt: p.releasedAt,
     imageUri: p.imageUri,
     flavorName: null,
-    finishes: ["nonfoil"],
-    owned: p.owned > 0 ? { nonfoil: p.owned } : {},
+    // Token foil: the finishes the catalog lists for the printing (a token printing with none drawn is nonfoil only).
+    finishes: p.finishes.length > 0 ? p.finishes : ["nonfoil"],
+    owned: {
+      ...(p.owned - p.ownedFoil > 0 ? { nonfoil: p.owned - p.ownedFoil } : {}),
+      ...(p.ownedFoil > 0 ? { foil: p.ownedFoil } : {}),
+    },
   }));
   const byId = new Map(data.choices.map((p) => [p.scryfallId, p]));
   const holdings: CardHolding[] = data.holdings.flatMap((h) => {

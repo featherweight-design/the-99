@@ -35,7 +35,7 @@ export function EditCopiesHost({
    * The card's details again: Save or Cancel on a card that is still owned, re-read. With `ownedDelta` (an optimistic save) it
    * reopens at once from what is cached, its owned count moved by the delta, and `onRefresh` reads the truth when the write lands.
    */
-  onReopen: (ownedDelta?: number) => void;
+  onReopen: (ownedDelta?: number, finishes?: Record<string, Partial<Record<import("../../lib/collection/browse").Finish, number>>>) => void;
   /** Reads the open card again, after an optimistic write settled or failed. */
   onRefresh: () => void;
   /** Nothing is left to show. */
@@ -82,7 +82,7 @@ export function EditCopiesHost({
   async function optimisticSave(o: NonNullable<EditResult["optimistic"]>) {
     setSheet(false);
     // A removed token has no details to go back to (the card is gone from the list), as a removed card does.
-    if (!o.removed) onReopen(o.total - o.held);
+    if (!o.removed) onReopen(o.total - o.held, o.finishes);
     const out: OptimisticOutcome = await o.send();
     if (out.k === "applied") {
       let fresh = false;
