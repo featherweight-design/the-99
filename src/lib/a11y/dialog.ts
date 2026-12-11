@@ -533,7 +533,12 @@ function reArm(entry: BackEntry) {
   selfPops += 1;
   selfPopsUntil = Date.now() + 1_000;
   forwardTo = entry.key;
-  forwardFallback = setTimeout(forwardLanded, 1_000);
+  if (forwardFallback !== null) clearTimeout(forwardFallback);
+  forwardFallback = setTimeout(() => {
+    // The forward never landed: the pop it was owed must not swallow the reader's next Back.
+    if (forwardTo !== null && selfPops > 0) selfPops -= 1;
+    forwardLanded();
+  }, 1_000);
   entry.onHistory = true;
   stand(entry);
   window.history.forward();
@@ -546,11 +551,12 @@ function onPopState(event: PopStateEvent) {
   const landed = currentKey();
   if (selfPops > 0) {
     selfPops -= 1;
-    if (forwardTo !== null && landed === forwardTo) forwardLanded();
     restoreHref(pendingRestore);
     pendingRestore = null;
     pinScrollY(pendingScrollY);
     pendingScrollY = null;
+    // After the restore above: a release that was waiting sets its own for the pop it issues here.
+    if (forwardTo !== null && landed === forwardTo) forwardLanded();
     return;
   }
   // Only with no dialog up: an open dialog's own entry is what this pop belongs to,
