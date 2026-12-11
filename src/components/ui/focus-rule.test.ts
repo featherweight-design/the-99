@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
  * Text-entry fields are the one exception: a field takes its focus look on a tap too, because typing follows.
  */
 
-const ROOT = join(process.cwd(), "src/components");
+const SRC = join(process.cwd(), "src");
+const ROOTS = ["components", "app"].map((d) => join(SRC, d));
 
 /** A ring, by any of the three ways this app draws one: an outline, a Tailwind ring, a 0-blur box-shadow. */
 const RING = String.raw`(?:\[outline:|outline(?:-solid|-[0-9]|-offset|-\[color)|ring-[0-9]|ring-\[color|shadow-\[(?:inset_)?0_0_0_)`;
@@ -18,7 +19,7 @@ export const POINTER_RING = new RegExp(String.raw`(?:^|[\s"'\x60{:])(?:active|fo
 
 /** Text-entry fields, whose focus look a pointer focus draws as well (rule F2). Each says which field. */
 const FIELDS: Record<string, string> = {
-  "copy-editor/fill-field.tsx": "the copy editor's contenteditable field",
+  "components/copy-editor/fill-field.tsx": "the copy editor's contenteditable field",
 };
 
 function files(dir: string): string[] {
@@ -39,8 +40,8 @@ describe("focus rule: a pointer press draws no ring", () => {
 
   it("no control outside a text-entry field rings on active: or a bare focus:", () => {
     const hits: string[] = [];
-    for (const path of files(ROOT)) {
-      const rel = relative(ROOT, path);
+    for (const path of ROOTS.flatMap(files)) {
+      const rel = relative(SRC, path);
       if (FIELDS[rel]) continue;
       const source = readFileSync(path, "utf8");
       source.split("\n").forEach((line, i) => {
@@ -51,6 +52,6 @@ describe("focus rule: a pointer press draws no ring", () => {
   });
 
   it("every field it excuses still exists", () => {
-    for (const rel of Object.keys(FIELDS)) expect(() => statSync(join(ROOT, rel))).not.toThrow();
+    for (const rel of Object.keys(FIELDS)) expect(() => statSync(join(SRC, rel))).not.toThrow();
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import type { ShortDeck } from "../../lib/collection/write";
 import type { GotItWritten } from "./got-it-receipt";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import type { ContestedCard } from "../../lib/collection/summary-read";
 import type { ReceiptFacts } from "../../lib/decks/mark-bought";
 
@@ -593,13 +594,13 @@ describe("where an added copy goes", () => {
     expect(previewRevert).toHaveBeenCalledWith(ENTRY, DECK, { oracleId: ORACLE, deckId: OTHER, createdAt: AT });
   });
 
-  it("draws Change 32 tall, with the phone's 44 hit area through padding the margin takes back", () => {
+  it("draws Change as its words, with the phone's 44 hit area in a pseudo-element, not padding", () => {
     draw(written({ facts: facts() }));
-    const cls = change().className;
-    const classes = cls.split(" ");
-    // Border-box: a min-height counts the padding, so the phone's 44 is the minimum itself.
-    for (const k of ["min-h-[44px]", "md:min-h-[32px]", "py-[6px]", "-my-[6px]", "md:py-0", "md:my-0"]) expect(classes).toContain(k);
-    expect(classes).not.toContain("min-h-[32px]");
+    const classes = change().className.split(" ");
+    // Focus rule F4: the ring hugs the words, so the hit is TOUCH_HIT_INLINE's pointer-coarse `after:`, never padding or a negative margin.
+    for (const k of TOUCH_HIT_INLINE.split(" ")) expect(classes).toContain(k);
+    for (const k of ["p-0", "rounded-[3px]"]) expect(classes).toContain(k);
+    expect(classes.filter((k) => /^(md:)?(py|-my|min-h)-/.test(k))).toEqual([]);
   });
 
   it("drops no pick on an Undo when Change was never pressed", async () => {

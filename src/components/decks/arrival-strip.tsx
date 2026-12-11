@@ -7,6 +7,7 @@
 // confirmation, and this one line is the only thing that says where it came from.
 
 import Link from "next/link";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { PendingReporter } from "../shell/pending-reporter";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import type { ArrivalPrintings } from "../../lib/decks/arrival";
@@ -103,7 +104,7 @@ export function ArrivalBand({ onDismiss, action, ...text }: {
             {text.lines.link ? (
               <>
                 {" "}
-                <Link href={text.lines.link.href} prefetch={false} className="-my-[11px] inline-block py-[11px] text-[color:var(--accent-text)] underline underline-offset-2">
+                <Link href={text.lines.link.href} prefetch={false} className={`${TOUCH_HIT_INLINE} inline rounded-[3px] text-[color:var(--accent-text)] underline underline-offset-2`}>
                   {text.lines.link.label}
                   <PendingReporter href={text.lines.link.href} />
                 </Link>
@@ -133,7 +134,7 @@ export function ArrivalDismiss({ onDismiss, label = copy.dismiss }: { onDismiss:
       type="button"
       onClick={onDismiss}
       aria-label={label}
-      className="flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center bg-transparent border-0 p-0 -my-[12px] -mr-[12px] ml-auto text-[12px] md:h-[32px] md:w-[32px] md:-my-[6px] md:-mr-[8px] md:text-[13px] text-[color:var(--fg-faint)] md:hover:text-[color:var(--accent-text)] transition-colors"
+      className="flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center bg-transparent border-0 p-0 -my-[12px] -mr-[12px] ml-auto text-[12px] md:h-[32px] md:w-[32px] md:-my-[6px] md:-mr-[8px] md:text-[13px] text-[color:var(--fg-faint)] md:hover:text-[color:var(--accent-text)] transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] focus-visible:-outline-offset-[6px] md:focus-visible:outline-offset-0 focus-visible:rounded-[8px]"
     >
       <span aria-hidden>✕</span>
     </button>

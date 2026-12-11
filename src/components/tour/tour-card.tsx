@@ -274,7 +274,7 @@ export function TourCard({
               type="button"
               aria-label={tourCopy.skip}
               onClick={onEnd}
-              className="-my-[10px] -mr-[12px] h-[44px] w-[44px] flex-none rounded-[8px] text-[15px] text-[color:var(--fg-faint)] focus-visible:text-[color:var(--fg)] focus-visible:shadow-[0_0_0_2px_var(--accent)] focus-visible:outline-none md:-my-[6px] md:-mr-[8px] md:h-[32px] md:w-[32px] md:text-[13px]"
+              className="-my-[10px] -mr-[12px] h-[44px] w-[44px] flex-none rounded-[8px] text-[15px] text-[color:var(--fg-faint)] focus-visible:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] focus-visible:-outline-offset-[6px] md:focus-visible:outline-offset-0 md:-my-[6px] md:-mr-[8px] md:h-[32px] md:w-[32px] md:text-[13px]"
             >
               ✕
             </button>

@@ -12,6 +12,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { useRouter } from "next/navigation";
 import { previewRevert, revertCollectionEntry } from "../../app/collection/history-actions";
 import { useDialogA11y } from "../../lib/a11y/dialog";
@@ -412,7 +413,8 @@ export function GotItReceipt({
   const detail = modal ? c.addedDetail(printingLabel, gotItCopy.confirm.finishes[written.finish], written.quantity) : c.detail(printingLabel, written.finish);
   // History opens on this entry, expanded (C1).
   const history = `/collection/history?entry=${written.entryId}`;
-  const btn = "inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px]";
+  const btn = "group/txt inline-flex h-[44px] items-center whitespace-nowrap border-0 bg-transparent px-[10px] text-[13.5px] focus-visible:outline-none";
+const WORDS = "rounded-[3px] group-focus-visible/txt:outline-2 group-focus-visible/txt:outline-solid group-focus-visible/txt:outline-offset-2 group-focus-visible/txt:outline-[color:var(--accent)]";
 
   // 8.14: only the receipt is drawn in the modal. A failed or undone answer has no board of its own, so it takes the deck
   // toast of the page it was opened on, the nearest drawn pattern, rather than a modal that opens with a check on the card.
@@ -430,7 +432,7 @@ export function GotItReceipt({
         body={phase.known ? c.undoFailedBody : undefined}
         actions={
           <Link href={history} className={`${btn} text-[color:var(--accent-text)]`}>
-            {c.openHistory}
+            <span className={WORDS}>{c.openHistory}</span>
             <PendingReporter href={history} />
           </Link>
         }
@@ -474,7 +476,7 @@ export function GotItReceipt({
             // 32 tall, with the phone's 44 hit area reached through 6px of padding top and bottom,
             // taken back by an equal negative margin so the body line does not grow (design table).
             // Border-box: the 44 minimum INCLUDES that padding, so the phone's is 44 and md's 32.
-            className="ml-[6px] -my-[6px] inline-flex min-h-[44px] md:min-h-[32px] cursor-pointer items-center border-0 bg-transparent px-0 py-[6px] text-[12.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2 md:my-0 md:py-0"
+            className={`${TOUCH_HIT_INLINE} ml-[6px] inline-flex cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 text-[12.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2`}
           >
             {c.change}
           </button>
@@ -485,7 +487,7 @@ export function GotItReceipt({
           {/* History steps aside while the undo is checked or written (C3). */}
           {busy ? null : (
             <Link href={history} className={`${btn} text-[color:var(--accent-text)]`}>
-              {c.history}
+              <span className={WORDS}>{c.history}</span>
               <PendingReporter href={history} />
             </Link>
           )}
@@ -501,7 +503,7 @@ export function GotItReceipt({
             // global `aria-busy` strip) says it is waiting; the check and the write are its spoken name, not swapped in.
             className={`${btn} relative font-semibold text-[color:var(--accent-text)] ${held ? "cursor-default" : "cursor-pointer"}`}
           >
-            {c.undo}
+            <span className={WORDS}>{c.undo}</span>
           </button>
         </>
       }

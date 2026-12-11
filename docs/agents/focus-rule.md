@@ -7,7 +7,7 @@ focus keeps its ring: that is an accessibility rule.
 ## The rule (F1–F7)
 
 - **F1** A pointer press draws no ring, on any control. Only `:focus-visible` draws one. Never write a ring on `active:`
-  or on a bare `focus:`. `src/components/ui/focus-rule.test.ts` (added with the build, `design_handoff_the99_focus_rule/proposal.diff`) fails one.
+  or on a bare `focus:`. `src/components/ui/focus-rule.test.ts` (scans `src/components` and `src/app`; added with the build, `design_handoff_the99_focus_rule/proposal.diff`) fails one.
 - **F2** Text fields are the one exception: a tap or click shows the field's own focus look (`AFFIX_FOCUS`: accent
   border + 3px accent halo at 16%), because typing follows. Browsers match `:focus-visible` on every field focus.
 - **F3** One ring: 2px solid `--accent`, 2px off the control's drawn edge, following its radius (`globals.css`

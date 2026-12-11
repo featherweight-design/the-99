@@ -85,9 +85,9 @@ function ClearAllPress({ onPress }: { onPress: () => void }) {
       data-clear-all
       aria-label={c.clearAll.aria}
       onClick={onPress}
-      className="flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] focus-visible:outline-transparent focus-visible:shadow-[0_0_0_2px_var(--accent)] md:min-h-[36px]"
+      className="group/txt flex min-h-[44px] cursor-pointer items-center border-0 bg-transparent px-[10px] font-sans text-[13px] font-medium text-[color:var(--fg-muted)] focus-visible:outline-none md:min-h-[36px]"
     >
-      {c.clearAll.label}
+      <span className="rounded-[3px] group-focus-visible/txt:outline-2 group-focus-visible/txt:outline-solid group-focus-visible/txt:outline-offset-2 group-focus-visible/txt:outline-[color:var(--accent)]">{c.clearAll.label}</span>
     </button>
   );
 }
