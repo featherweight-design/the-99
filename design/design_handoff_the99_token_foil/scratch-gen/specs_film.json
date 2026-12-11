@@ -1,0 +1,56 @@
+[
+ {
+  "id": "det-none-art-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "tree": "prop",
+   "view": "grid",
+   "path": "/collection",
+   "search": "quick=token",
+   "tre": [
+    3,
+    0
+   ]
+  },
+  "click": [
+   "text=Treasure >> nth=0"
+  ]
+ },
+ {
+  "id": "det-all-art-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "tree": "prop",
+   "view": "grid",
+   "path": "/collection",
+   "search": "quick=token",
+   "tre": [
+    3,
+    3
+   ]
+  },
+  "click": [
+   "text=Treasure >> nth=0"
+  ]
+ },
+ {
+  "id": "det-part-art-390",
+  "w": 390,
+  "h": 844,
+  "fix": {
+   "tree": "prop",
+   "view": "grid",
+   "path": "/collection",
+   "search": "quick=token",
+   "tre": [
+    3,
+    1
+   ]
+  },
+  "click": [
+   "text=Treasure >> nth=0"
+  ]
+ }
+]

@@ -1,6 +1,6 @@
 diff -ruN base/src/components/cards/card-detail-blocks.tsx prop/src/components/cards/card-detail-blocks.tsx
---- base/src/components/cards/card-detail-blocks.tsx	2026-12-11 01:29:15.273502577 +0000
-+++ prop/src/components/cards/card-detail-blocks.tsx	2026-12-11 01:37:28.458785276 +0000
+--- base/src/components/cards/card-detail-blocks.tsx	2026-12-11 15:27:25.754660899 +0000
++++ prop/src/components/cards/card-detail-blocks.tsx	2026-12-11 15:27:26.142762670 +0000
 @@ -282,6 +282,9 @@
          {owned > 0 ? (
            <div className="mt-[8px] flex items-center gap-[8px] text-[13px]" style={{ color: "var(--fg-body)" }}>
@@ -12,8 +12,8 @@ diff -ruN base/src/components/cards/card-detail-blocks.tsx prop/src/components/c
          ) : (
            // Owned in none, under either link: A4's `none`, so the receipt reads `none → ×1` once a purchase or an Add
 diff -ruN base/src/components/cards/card-detail-provider.tsx prop/src/components/cards/card-detail-provider.tsx
---- base/src/components/cards/card-detail-provider.tsx	2026-12-11 01:29:15.273778432 +0000
-+++ prop/src/components/cards/card-detail-provider.tsx	2026-12-11 01:35:46.412634457 +0000
+--- base/src/components/cards/card-detail-provider.tsx	2026-12-11 15:27:25.755841173 +0000
++++ prop/src/components/cards/card-detail-provider.tsx	2026-12-11 15:27:26.135216569 +0000
 @@ -28,7 +28,7 @@
    lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
    type ReactNode,
@@ -47,8 +47,8 @@ diff -ruN base/src/components/cards/card-detail-provider.tsx prop/src/components
        return;
      }
 diff -ruN base/src/components/collection/add-line.tsx prop/src/components/collection/add-line.tsx
---- base/src/components/collection/add-line.tsx	2026-12-11 01:29:15.275746054 +0000
-+++ prop/src/components/collection/add-line.tsx	2026-12-11 01:33:11.463280764 +0000
+--- base/src/components/collection/add-line.tsx	2026-12-11 15:27:25.763824012 +0000
++++ prop/src/components/collection/add-line.tsx	2026-12-11 15:27:26.142910304 +0000
 @@ -199,7 +199,9 @@
        {choosing ? null : (
          <>
@@ -61,8 +61,8 @@ diff -ruN base/src/components/collection/add-line.tsx prop/src/components/collec
                const on = line.finish === f;
                // F3: on two or more copies the unlit chip is the app's dropdown (Sort ▾'s single-choice panel): how many
 diff -ruN base/src/components/collection/edit-copies-host.tsx prop/src/components/collection/edit-copies-host.tsx
---- base/src/components/collection/edit-copies-host.tsx	2026-12-11 01:29:15.276205057 +0000
-+++ prop/src/components/collection/edit-copies-host.tsx	2026-12-11 01:35:41.180098803 +0000
+--- base/src/components/collection/edit-copies-host.tsx	2026-12-11 15:27:25.766509702 +0000
++++ prop/src/components/collection/edit-copies-host.tsx	2026-12-11 15:27:26.143594719 +0000
 @@ -35,7 +35,7 @@
     * The card's details again: Save or Cancel on a card that is still owned, re-read. With `ownedDelta` (an optimistic save) it
     * reopens at once from what is cached, its owned count moved by the delta, and `onRefresh` reads the truth when the write lands.
@@ -82,8 +82,8 @@ diff -ruN base/src/components/collection/edit-copies-host.tsx prop/src/component
      if (out.k === "applied") {
        let fresh = false;
 diff -ruN base/src/components/collection/edit-copies-sheet.tsx prop/src/components/collection/edit-copies-sheet.tsx
---- base/src/components/collection/edit-copies-sheet.tsx	2026-12-11 01:29:15.276232327 +0000
-+++ prop/src/components/collection/edit-copies-sheet.tsx	2026-12-11 01:35:46.411572637 +0000
+--- base/src/components/collection/edit-copies-sheet.tsx	2026-12-11 15:27:25.766654127 +0000
++++ prop/src/components/collection/edit-copies-sheet.tsx	2026-12-11 15:27:26.146444106 +0000
 @@ -12,6 +12,7 @@
  // Removal is every holding at zero: `Remove from collection` stages it, and Save reads
  // `Remove N copies` (an elevated secondary, never the accent).
@@ -131,8 +131,8 @@ diff -ruN base/src/components/collection/edit-copies-sheet.tsx prop/src/componen
 +  return out;
 +}
 diff -ruN base/src/lib/tokens/catalog-read.ts prop/src/lib/tokens/catalog-read.ts
---- base/src/lib/tokens/catalog-read.ts	2026-12-11 01:29:15.443502705 +0000
-+++ prop/src/lib/tokens/catalog-read.ts	2026-12-11 01:33:11.465427272 +0000
+--- base/src/lib/tokens/catalog-read.ts	2026-12-11 15:27:26.072637407 +0000
++++ prop/src/lib/tokens/catalog-read.ts	2026-12-11 15:27:26.437238329 +0000
 @@ -55,10 +55,12 @@
    finishes: Finish[];
    /** Copies the player effectively holds of this printing: its hand row, else the upload and precon holdings. */
@@ -147,9 +147,87 @@ diff -ruN base/src/lib/tokens/catalog-read.ts prop/src/lib/tokens/catalog-read.t
  
  /**
   * The Edit copies sheet's start for one token: every catalog printing with the player's count of it, the holdings (the
+diff -ruN base/src/lib/tokens/deck-printings.ts prop/src/lib/tokens/deck-printings.ts
+--- base/src/lib/tokens/deck-printings.ts	2026-12-11 15:27:26.073038279 +0000
++++ prop/src/lib/tokens/deck-printings.ts	2026-12-11 15:27:26.435679886 +0000
+@@ -17,7 +17,8 @@
+  */
+ 
+ /** One printing the player holds, summed across sources (an upload and a precon both put copies on the shelf). */
+-export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number };
++// `foil`: the copies of it held foil (token_hand_printings.finish, token foil handoff); absent reads 0.
++export type HeldTokenPrinting = { tokenPrintingId: string; quantity: number; foil?: number };
+ 
+ /** What the rule needs of a printing: the pair the picker keys a tile by, and whether it has art. */
+ export type PrintingFacts = { setCode: string; collectorNumber: string; imageUri: string | null };
+@@ -39,20 +40,21 @@
+   held: readonly HeldTokenPrinting[],
+   facts: (tokenPrintingId: string) => PrintingFacts | undefined,
+ ): HeldTokenPrinting[] {
+-  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number }>();
++  const groups = new Map<string, { rep: HeldTokenPrinting; repArt: boolean; quantity: number; foil: number }>();
+   for (const h of orderHeld(held)) {
+     const f = facts(h.tokenPrintingId);
+     if (!f) continue;
+     const pair = `${f.setCode.toLowerCase()}|${f.collectorNumber}`;
+     const art = f.imageUri !== null;
+     const g = groups.get(pair);
+-    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity });
++    if (!g) groups.set(pair, { rep: h, repArt: art, quantity: h.quantity, foil: h.foil ?? 0 });
+     else {
+       g.quantity += h.quantity;
++      g.foil += h.foil ?? 0;
+       if (!g.repArt && art) { g.rep = h; g.repArt = true; }
+     }
+   }
+-  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity })));
++  return orderHeld([...groups.values()].map((g) => ({ tokenPrintingId: g.rep.tokenPrintingId, quantity: g.quantity, foil: g.foil })));
+ }
+ 
+ /**
+diff -ruN base/src/lib/tokens/detail.ts prop/src/lib/tokens/detail.ts
+--- base/src/lib/tokens/detail.ts	2026-12-11 15:27:26.073171296 +0000
++++ prop/src/lib/tokens/detail.ts	2026-12-11 15:27:26.435813077 +0000
+@@ -117,7 +117,7 @@
+ ): BrowseCard {
+   const byId = new Map(printings.map((p) => [p.scryfallId, p]));
+   // The picker's tiles, one per set and number, from the same list the deck's row reads (`heldGroups`).
+-  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity }));
++  const heldRows = heldGroups(held, (id) => byId.get(id)).map((h) => ({ p: byId.get(h.tokenPrintingId)!, quantity: h.quantity, foil: h.foil ?? 0 }));
+   const catalog = (price && printings.find((p) => p.scryfallId === price.printing.scryfallId))
+     ?? [...printings].sort((a, b) =>
+       a.setCode.localeCompare(b.setCode) || a.collectorNumber.localeCompare(b.collectorNumber, "en", { numeric: true })
+@@ -174,7 +174,7 @@
+     // printing has art): the modal's resolver then finds the same art, and its picker still lists only the
+     // held rows (it offers the printings with copies).
+     printings: [
+-      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity)),
++      ...heldRows.map((h) => tokenPrinting(h.p, h.quantity, h.foil)),
+       ...(chosen && !heldRows.some((h) => h.p.scryfallId === chosen.scryfallId) ? [tokenPrinting(chosen, 0)] : []),
+     ],
+     setCodes: heldRows.length > 0 ? [...new Set(heldRows.map((h) => h.p.setCode.toUpperCase()))] : set ? [set] : [],
+@@ -183,10 +183,16 @@
+   };
+ }
+ 
+-function tokenPrinting(p: TokenDetailPrinting, quantity: number): BrowseCard["printings"][number] {
++function tokenPrinting(p: TokenDetailPrinting, quantity: number, foil = 0): BrowseCard["printings"][number] {
+   return {
+     setCode: p.setCode.toUpperCase(), scryfallId: p.scryfallId, setName: null, collectorNumber: p.collectorNumber,
+-    releasedAt: null, quantity, finishes: {}, imageUri: p.imageUri, backImageUri: p.backImageUri,
++    // By finish, so details reads the card rule off it: the tally (FoilTally) and the film whenever any copy of the
++    // shown printing is foil (`faceFilm` -> `heldFoilFinish`, #3871). The shown printing at no copies keeps {}.
++    releasedAt: null, quantity,
++    finishes: quantity > 0 ? { ...(quantity - foil > 0 ? { nonfoil: quantity - foil } : {}), ...(foil > 0 ? { foil } : {}) } : {},
++    imageUri: p.imageUri, backImageUri: p.backImageUri,
++    // A token printing's art is its own: `faceFilm` lays film only over a printing's own art.
++    hasOwnArt: p.imageUri !== null,
+     flavorName: null,
+     // The back is this printing's own (a double-faced or reversible token), so the modal's turn
+     // and its zoom can show it; the token layouts are not two-faced by layout alone.
 diff -ruN base/src/lib/tokens/edit-sheet.ts prop/src/lib/tokens/edit-sheet.ts
---- base/src/lib/tokens/edit-sheet.ts	2026-12-11 01:29:15.443946748 +0000
-+++ prop/src/lib/tokens/edit-sheet.ts	2026-12-11 01:33:11.465321722 +0000
+--- base/src/lib/tokens/edit-sheet.ts	2026-12-11 15:27:26.073233068 +0000
++++ prop/src/lib/tokens/edit-sheet.ts	2026-12-11 15:27:26.435364671 +0000
 @@ -3,11 +3,12 @@
  import type { EditLineState } from "../collection/edit-lines";
  import type { TokenHolding, TokenPrintingChoice } from "./catalog-read";
@@ -214,8 +292,8 @@ diff -ruN base/src/lib/tokens/edit-sheet.ts prop/src/lib/tokens/edit-sheet.ts
 +  return { tokenOracleId, quantity: total, foil, expected: read.tokenTotal, ...(printings.length > 0 ? { printings } : {}) };
  }
 diff -ruN base/src/lib/tokens/edit.ts prop/src/lib/tokens/edit.ts
---- base/src/lib/tokens/edit.ts	2026-12-11 01:29:15.444064124 +0000
-+++ prop/src/lib/tokens/edit.ts	2026-12-11 01:33:11.465493434 +0000
+--- base/src/lib/tokens/edit.ts	2026-12-11 15:27:26.073355435 +0000
++++ prop/src/lib/tokens/edit.ts	2026-12-11 15:27:26.435873237 +0000
 @@ -1,3 +1,4 @@
 +import type { Finish } from "../collection/browse";
  export type { HandRow } from "./hand";

@@ -14,5 +14,6 @@ for w in (390,1300):
     crop(f"prop-grid-{w}",f"grid-{w}",(0,245,390,1000) if ph else (0,281,1300,770))
     crop(f"prop-rows-{w}",f"rows-{w}",(0,245,390,760) if ph else (0,281,1300,620))
     crop(f"base-grid-{w}",f"base-grid-{w}",(0,245,390,1000) if ph else (0,281,1300,770))
+for k in ["none","all","part"]: crop(f"prop-det-{k}-art-390",f"det-{k}-art-390",(0,0,390,800))
 json.dump(C,open("art/sizes.json","w"),indent=0)
 print(len(C))

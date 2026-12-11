@@ -37,7 +37,7 @@ body{margin:0}
 </div>
 <div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T5</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A foil token shows as a foil card does.</b> Tile and row: the glint alone when every copy is foil, glint plus count (<i>✦1</i>) when some are, in the meta slot before the token chip. Film over the art when every copy of the drawn printing is foil. Details: the tally sits beside <i>×3</i> on the <i>In your collection</i> line (a token has no You own field), with the card tooltips (<i>1 of your 3 copies is foil.</i>).</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>A foil token shows as a foil card does.</b> Tile and row: the glint alone when every copy is foil, glint plus count (<i>✦1</i>) when some are, in the meta slot before the token chip. Tile and row film: only when every copy of the drawn printing is foil (the grid's card rule, unchanged). Details: film over the art whenever any copy of the shown printing is foil, as card details since #3871 (<i>heldFoilFinish</i>), so part foil and all foil both get it; the tally sits beside <i>×3</i> on the <i>In your collection</i> line (a token has no You own field), with the card tooltips (<i>1 of your 3 copies is foil.</i>).</p>
 </div>
 <div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">T6</span>
@@ -53,18 +53,18 @@ body{margin:0}
 </div>
 </section>
 <section style="width:520px;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
-<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Open questions</h2>
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Settled questions</h2>
 <div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q1</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Part foil on ONE printing (3 Treasures, 1 foil) draws glint + count and no film, the cards' rule today (G8). Your brief says part-foil stacks show both: I read that as mark and count. If you meant the film too, that changes cards as well.</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Settled: part foil gets the film in details, as cards do (#3871).</b> Treasure ×3 with 1 foil opens with the film over the art beside <i>×3 ✦1</i>. Tile and row keep the grid rule: film only when every copy of the drawn printing is foil.</p>
 </div>
 <div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q2</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">Foil on a <i>No printing recorded</i> line (T3): keep, or ask for a printing first?</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Settled: keep Foil on a <i>No printing recorded</i> line.</b> The player knows the copy is foil and no printing can say otherwise; the copy is counted in <i>token_hand_counts.foil_quantity</i>.</p>
 </div>
 <div style="display:flex;gap:14px;align-items:flex-start">
 <span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">Q3</span>
-<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA">A save that only moves the finish still toasts <i>Saved. Treasure ×3.</i> (shipped; cards say the same). Keep?</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Settled: the toast stays <i>Saved. Treasure ×3.</i></b> A save that only moves the finish says the same as any save, as cards already do. Undo puts the finish split back.</p>
 </div><p style="margin:0;font-size:14px;line-height:1.65;color:#C9CDDA;max-width:1400px"><b>Engineering: yes, a migration per token.</b> Foil is per printing and finish in the hand layer: <i>token_hand_printings</i> takes a <i>finish</i> column into its key (default nonfoil), and <i>token_hand_counts</i> takes <i>foil_quantity</i> (default 0, ≤ quantity) for copies with no printing named. Additive, every existing row reads nonfoil, no backfill. Upload and precon rows stay nonfoil (CSV foil import is out of scope). Readers: <i>loadTokenEditSheetData</i> (holdings and owned by finish), <i>assembleTokenDetail</i> (printing finishes, which the list's <i>foilCopies</i> then reads), the edit path and its Undo rows, unmark.</p>
 </section></div><div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #262A35;padding-top:24px"><h2 style="margin:0;font:600 20px 'IBM Plex Sans',sans-serif;color:#E6E8F0">The story at 390</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#959AAD;max-width:1300px">Details › Edit copies › Foil ▾ › 1 › Save › back on the tile.</p></div><div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:250px;flex:none">
 <div style="display:flex;gap:8px;align-items:center"><span style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#0A0B0F;background:#E8A25C;border-radius:5px;padding:2px 7px">T1</span><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">1 · Details</p></div>
