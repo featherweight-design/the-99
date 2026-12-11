@@ -61,7 +61,7 @@ describe("the list's copies figure", () => {
   it("sums wide, since a sum of integer moves need not fit an integer", () => {
     expect(text.match(/\) end\), 0\)::bigint from jsonb_array_elements\(h\.rows\) e \) \+ \(/g)).toHaveLength(2);
     expect(
-      text.match(/::bigint from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null \) as copies_(up|down)/g),
+      text.match(/::bigint from jsonb_array_elements\(h\.token_rows\) tr where tr ->> 'tokenPrintingId' is null and tr ->> 'finish' is null \) as copies_(up|down)/g),
     ).toHaveLength(2);
   });
 
