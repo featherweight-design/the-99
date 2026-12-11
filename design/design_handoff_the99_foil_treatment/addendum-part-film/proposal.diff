@@ -1,0 +1,105 @@
+diff --git a/src/lib/collection/browse.test.ts b/src/lib/collection/browse.test.ts
+index c76b4992..500e2c96 100644
+--- a/src/lib/collection/browse.test.ts
++++ b/src/lib/collection/browse.test.ts
+@@ -4,6 +4,7 @@ import {
+   backImageIsOwn,
+   resolveBackImageUri,
+   aggregateCollection,
++  cardArt,
+   cssUrl,
+   filterCards,
+   formatLastUpdated,
+@@ -742,6 +743,16 @@ describe("the foil film's finish", () => {
+     expect(heldFoilFinish({})).toBeUndefined();
+   });
+ 
++  // Foil ruling 2026-12-11: the Collection draws the film over a part-foil stack, as card details does; a deck keeps sole.
++  it("puts the film on a Collection card once any copy of the drawn printing is foil, only over its own art", () => {
++    const own = { imageUri: "own.png", hasOwnArt: true };
++    expect(cardArt("Sol Ring", printing({ ...own, quantity: 3, finishes: { nonfoil: 2, foil: 1 } })).foil).toBe("foil");
++    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { nonfoil: 1, etched: 1 } })).foil).toBe("etched");
++    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { foil: 2 } })).foil).toBe("foil");
++    expect(cardArt("Sol Ring", printing({ ...own, quantity: 2, finishes: { nonfoil: 2 } })).foil).toBeUndefined();
++    expect(cardArt("Sol Ring", printing({ imageUri: "rep.png", hasOwnArt: false, quantity: 3, finishes: { nonfoil: 2, foil: 1 } })).foil).toBeUndefined();
++  });
++
+   it("counts foil and etched copies across every printing, and ships nothing for a card with none", () => {
+     const [agg] = aggregateCollection([
+       raw({ collectorNumber: "263", finish: "foil", quantity: 1 }),
+diff --git a/src/lib/collection/browse.ts b/src/lib/collection/browse.ts
+index 823ea278..0d534608 100644
+--- a/src/lib/collection/browse.ts
++++ b/src/lib/collection/browse.ts
+@@ -125,9 +125,10 @@ export type Finish = "nonfoil" | "foil" | "etched";
+ export type FoilFinish = Exclude<Finish, "nonfoil">;
+ 
+ /**
+- * The finish the foil film draws for a printing: foil (or etched) when every copy held of it has
+- * that finish, else none. A mixed holding draws nothing on the grid (audit ruling G8); card details
+- * names the split.
++ * The finish a deck's film draws for a printing: foil (or etched) when every copy held of it has
++ * that finish, else none. A deck's slot holds one of your copies and nothing records which, so only
++ * an all-foil holding is sure the slot's copy is foil (foil ruling 2026-12-11); a part-foil line
++ * shows the tally alone. The Collection and card details read `heldFoilFinish`.
+  */
+ export function soleFoilFinish(finishes: Partial<Record<Finish, number>>): FoilFinish | undefined {
+   const held = (Object.keys(finishes) as Finish[]).filter((f) => (finishes[f] ?? 0) > 0);
+@@ -137,7 +138,7 @@ export function soleFoilFinish(finishes: Partial<Record<Finish, number>>): FoilF
+ /**
+  * The finish card details' film takes for a printing the reader holds: foil (or etched, when every foil copy is etched)
+  * once ANY copy of it is foil, so a part-foil stack opens with the film its all-foil twin gets (Hugh, 2026-12-10). The
+- * grid and a deck's tile keep `soleFoilFinish`, where a mixed holding draws nothing (G8). `foilTallyOfCounts` picks the
++ * Collection grid, rows' hover preview and token tiles take it too (2026-12-11); a deck's surfaces keep `soleFoilFinish`. `foilTallyOfCounts` picks the
+  * finish by the same rule over a card's summed counts.
+  */
+ export function heldFoilFinish(finishes: Partial<Record<Finish, number>>): FoilFinish | undefined {
+@@ -920,8 +921,10 @@ export function cardArt(cardName: string, printing: BrowsePrinting): CardArt {
+     imageUri: printing.imageUri,
+     // Always the key, undefined when there is no film, so a pick laid over a foil row clears it.
+     // JSON drops an undefined value, so the wire carries nothing for a plain card.
+-    // Only over the printing's own art: a fallback picture belongs to another printing.
+-    foil: printing.hasOwnArt ? soleFoilFinish(printing.finishes) : undefined,
++    // Only over the printing's own art: a fallback picture belongs to another printing. Any held copy of the printing
++    // foil draws it, as card details does (foil ruling 2026-12-11): the Collection stands for your copies, so a part-foil
++    // stack opens with the film it shows here. A deck's tile keeps `soleFoilFinish` (lib/decks/printings.ts).
++    foil: printing.hasOwnArt ? heldFoilFinish(printing.finishes) : undefined,
+     // Exact equality, verbatim, per spec: a printing whose flavor name IS the
+     // oracle name has not renamed anything, and normalising would silently
+     // change which cards count as renamed.
+diff --git a/src/lib/collection/foil-tally.ts b/src/lib/collection/foil-tally.ts
+index 19f10362..37371de9 100644
+--- a/src/lib/collection/foil-tally.ts
++++ b/src/lib/collection/foil-tally.ts
+@@ -1,7 +1,7 @@
+ // What a Collection tile or row says about foil (foil handoff F1 to F3): the card-wide rule, read off the list payload (card details reads the same rule off `BrowseCard.printings`).
+ // A mark shows when ANY copy, in any printing, is foil or etched (the Foil quick chip's own test). When every copy is
+ // foil the glint stands alone; when only some are, it carries the count. The film over the art is a separate rule
+-// and does not read this: the grid and deck tile read `soleFoilFinish` (F4), card details `heldFoilFinish` (any foil copy).
++// and does not read this: the Collection and card details read `heldFoilFinish` (any foil copy), a deck's surfaces `soleFoilFinish`.
+ import type { BrowseListCard, Finish, FoilFinish } from "./browse";
+ 
+ export type FoilTally = {
+@@ -43,7 +43,8 @@ export function foilTallyOf(c: TallyCard): FoilTally | undefined {
+ export function foilTallyOfCounts(c: Omit<TallyCard, "imageUri">): FoilTally | undefined {
+   const n = c.foilCopies ?? 0;
+   // No count yet (a fields batch has landed the drawn printing's film before the list re-read, or a hand-built card): the
+-  // glint still says what the drawn printing's film says.
++  // glint still says what the drawn printing's film says. On the Collection that film is any-foil, so this lone glint can
++  // stand for a part-foil stack until the counts arrive; the next list read brings the count.
+   if (n === 0) return c.foil ? { finish: c.foil } : undefined;
+   const finish: FoilFinish = (c.foilEtched ?? 0) >= n ? "etched" : "foil";
+   return n >= c.quantity ? { finish } : { finish, part: { n, of: c.quantity } };
+diff --git a/src/lib/collection/quick-filters.ts b/src/lib/collection/quick-filters.ts
+index 70c10e56..e73f0e85 100644
+--- a/src/lib/collection/quick-filters.ts
++++ b/src/lib/collection/quick-filters.ts
+@@ -2,7 +2,7 @@
+ // counts they print. Pure: the browser reads it, so does the server's first window, and both must agree.
+ //
+ // FIVE CHIPS ARE A KEPT COLUMN, NOT A FIELD READ OFF THE CARD. `facts` is a draw field (withheld past the first
+-// window until the fields route fills it) and `foil` is the finish every copy of the DRAWN printing shares, so
++// window until the fields route fills it) and `foil` is the film over the DRAWN printing alone (any foil copy of it), so
+ // neither can decide a filter or a count. `q` is one small int per card, set where the printings are still in hand,
+ // and every predicate below reads it alone. In no deck is not here: it is `availability = ["free"]`, so the chip
+ // and the Availability menu's Free are one state.
