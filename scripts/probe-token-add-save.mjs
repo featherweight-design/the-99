@@ -8,6 +8,9 @@
 //    sends no second action.
 //  - ANSWERED: released, the receipt reads `1 token added` and History holds one entry whose token_rows name the token.
 //  - REFUSED: an aborted action keeps the list, shows the failure line inside the sheet and offers Try again.
+//  - FOIL (token foil, the #3883 regression): the token line's Foil chip is pressable and lights; saved, the hand count
+//    holds one unnamed foil copy (foil_quantity 1, no printing named), and after a reload the Collection's token tile
+//    draws the ✦1 tally and no film (no printing carries it). With the fix reverted the chip is unavailable and this fails.
 //
 // Fixture: one token and one printing for the signed-in account, plus any history/hand rows the presses wrote; all
 // deleted in a `finally`. Needs a server on a branch that is not production or staging (it writes only its own rows). Refuses both by branch id.
@@ -128,17 +131,46 @@ async function pickToken(dialog) {
   return tagged;
 }
 
+/** Foil on the token line, Save, then the write and the Collection tile after a reload. */
+async function foilLeg(page, dialog, tag) {
+  const chip = dialog.locator('[data-finish-chip="foil"] button').first();
+  const enabled = await chip.isEnabled().catch(() => false);
+  if (enabled) await chip.click();
+  await frame(page);
+  const lit = (await chip.getAttribute("aria-pressed").catch(() => null)) === "true";
+  report(`${tag} token Foil: the chip is pressable and lights`, enabled && lit, `enabled ${enabled}, pressed ${lit}`);
+  if (!lit) return;
+  await dialog.getByRole("button", { name: /^Save/ }).click();
+  await dialog.getByText("1 token added", { exact: true }).waitFor({ timeout: 15_000 });
+  const [w] = await sql`select quantity, foil_quantity from token_hand_counts where user_id = ${userId} and token_oracle_id = ${made.token}`;
+  const [{ named }] = await sql`select count(*)::int as named from token_hand_printings where user_id = ${userId} and token_printing_id in (select scryfall_id from token_printings where token_oracle_id = ${made.token})`;
+  report(`${tag} token Foil: saved as one unnamed foil copy of one`, w?.quantity === 1 && w?.foil_quantity === 1 && named === 0, `count ${w?.quantity}, foil ${w?.foil_quantity}, named ${named}`);
+  await page.goto(`${BASE}/collection?quick=token&view=grid`, { waitUntil: "domcontentloaded" });
+  const tile = page.locator("main button").filter({ hasText: NAME }).locator("visible=true").first();
+  await tile.waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(1000);
+  const t = { tally: (await tile.locator('[data-testid="foil-tally"]').textContent().catch(() => null))?.trim() ?? null, film: await tile.locator("[data-foil]").count() };
+  report(`${tag} token Foil: after a reload the tile draws the tally (1) and no film`, /1/.test(t.tally ?? "") && t.film === 0, JSON.stringify(t));
+  await sql`delete from collection_history where user_id = ${userId} and token_rows::text like ${"%" + made.token + "%"}`;
+  await sql`delete from token_hand_counts where user_id = ${userId} and token_oracle_id = ${made.token}`;
+  await sql`delete from token_ownership where user_id = ${userId} and token_oracle_id = ${made.token}`;
+}
+
 async function leg(browser, size) {
   const tag = `@${size.width}`;
   const context = await browser.newContext({ viewport: size });
   const page = await context.newPage();
   try {
     await signIn(page);
-    for (const mode of ["held 2 s", "refused"]) {
+    for (const mode of ["held 2 s", "refused", "foil"]) {
       let dialog = await openAdd(page);
       const tagged = await pickToken(dialog);
       const choosing = await dialog.getByText(/Choose a printing/i).count();
       report(`${tag} token pick (${mode}): tagged result, no printing step`, tagged >= 1 && choosing === 0, `tag ${tagged}, choose ${choosing}`);
+      if (mode === "foil") {
+        await foilLeg(page, dialog, tag);
+        continue;
+      }
       const posts = [];
       page.on("request", (r) => { if (r.method() === "POST" && r.headers()["next-action"]) posts.push(r.url()); });
       const gate = await holdActions(page);
