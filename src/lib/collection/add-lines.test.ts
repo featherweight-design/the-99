@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrintingChoice } from "./catalog-read";
 import {
   canSave, choosePrinting, defaultFinish, openLine, ownedNote, removeLine, setFinish, setQuantity, summarize,
-  swapScannedCard, toPayload, addTokenLine, holdingKeyOf, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
+  swapScannedCard, toPayload, addTokenLine, holdingKeyOf, lineFinishes, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
 } from "./add-lines";
 
 const OID = "11111111-1111-4111-8111-111111111111";
@@ -254,7 +254,9 @@ describe("token lines (task 8.12, 7a-2)", () => {
 
   it("keys a count-only token line by token, and a token line that holds a printing by that printing", () => {
     const line = addTokenLine([], tok()).lines[0];
-    expect(holdingKeyOf(line)).toBe(`token|${TOK}`);
+    // Its finish is part of the key: a token's foil copies are a line of their own (token foil Q2).
+    expect(holdingKeyOf(line)).toBe(`token|${TOK}|nonfoil`);
+    expect(holdingKeyOf({ ...line, finish: "foil" })).toBe(`token|${TOK}|foil`);
     const a = { ...line, printing: choice({ setCode: "tc21", collectorNumber: "1" }) };
     const b = { ...line, printing: choice({ setCode: "tc21", collectorNumber: "2" }) };
     expect(holdingKeyOf(a)).not.toBe(holdingKeyOf(b));
@@ -284,5 +286,64 @@ describe("token lines (task 8.12, 7a-2)", () => {
     const held = addTokenLine([], tok("t1", 3)).lines[0];
     expect(ownedNote(held)).toMatchObject({ kind: "holding" });
     expect(ownedNote(addTokenLine([], tok("t2", 0)).lines[0])).toMatchObject({ kind: "new" });
+  });
+
+  it("takes Foil with no printing: the whole line on one copy, a split on a count under its copies", () => {
+    const one = addTokenLine([], tok()).lines;
+    expect(setFinish(one, "t1", "foil").lines[0]).toMatchObject({ finish: "foil", quantity: 1 });
+    expect(setFinish(one, "t1", "etched").lines[0].finish).toBe("nonfoil");
+    const three = setQuantity(one, "t1", 3);
+    const split = setFinish(three, "t1", "foil", undefined, 2).lines;
+    expect(split.map((l) => [l.id, l.finish, l.quantity])).toEqual([["t1", "nonfoil", 1], ["t1~foil", "foil", 2]]);
+    expect(summarize(split)).toEqual({ lines: 0, copies: 0, tokenLines: 2, tokens: 3 });
+    // The token's holdings are said once, on its first line, with what both lines add.
+    const held = split.map((l) => ({ ...l, tokenOwned: 4 }));
+    expect(ownedNote(held[0], held)).toEqual({ kind: "holding", have: 4, after: 7 });
+    expect(ownedNote(held[1], held)).toBeNull();
+  });
+
+  it("keeps the note on a token whose only line is foil", () => {
+    const foil = setFinish(addTokenLine([], tok("t1", 2)).lines, "t1", "foil").lines;
+    expect(ownedNote(foil[0], foil)).toEqual({ kind: "holding", have: 2, after: 3 });
+  });
+
+  it("caps a token's finish lines together, as its one payload entry is capped", () => {
+    const split = setFinish(setQuantity(addTokenLine([], tok()).lines, "t1", 3), "t1", "foil", undefined, 1).lines;
+    const raised = setQuantity(split, "t1", 10 ** 6);
+    expect(raised.find((l) => l.id === "t1")?.quantity).toBe(MAX_LINE_QUANTITY - 1);
+    expect(tokenPayload(raised)[0].quantity).toBe(MAX_LINE_QUANTITY);
+    const tapped = addTokenLine(raised, tok("t2"));
+    expect(tokenPayload(tapped.lines)[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
+
+  it("adds no nonfoil line when the token's foil line already fills the cap", () => {
+    const allFoil = setQuantity(setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines, "t1", MAX_LINE_QUANTITY);
+    const tapped = addTokenLine(allFoil, tok("t2"));
+    expect(tapped.lines).toHaveLength(1);
+    expect(tapped.merged?.id).toBe("t1");
+    expect(tokenPayload(tapped.lines)[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
+
+  it("offers no finish on a token line that waits on a printing (Edit copies' Add another printing)", () => {
+    const waiting = { ...addTokenLine([], tok()).lines[0], tokenOwned: undefined };
+    expect(lineFinishes(waiting)).toEqual([]);
+    expect(lineFinishes(addTokenLine([], tok()).lines[0])).toEqual(["nonfoil", "foil"]);
+  });
+
+  it("sends a token's foil line as foil copies of its one token entry", () => {
+    const split = setFinish(setQuantity(addTokenLine([], tok()).lines, "t1", 3), "t1", "foil", undefined, 2).lines;
+    expect(tokenPayload(split)).toEqual([{ tokenOracleId: TOK, quantity: 3, foil: 2 }]);
+    const allFoil = setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines;
+    expect(tokenPayload(allFoil)).toEqual([{ tokenOracleId: TOK, quantity: 1, foil: 1 }]);
+  });
+
+  it("puts a repeat tap on the token's nonfoil line, not its foil one, and folds a line turned back to nonfoil", () => {
+    const foil = setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines;
+    const again = addTokenLine(foil, tok("t2"));
+    expect(again.merged).toBeNull();
+    expect(again.lines.map((l) => [l.id, l.finish, l.quantity])).toEqual([["t2", "nonfoil", 1], ["t1", "foil", 1]]);
+    const back = setFinish(again.lines, "t1", "nonfoil");
+    expect(back.merged?.quantity).toBe(2);
+    expect(back.lines).toHaveLength(1);
   });
 });

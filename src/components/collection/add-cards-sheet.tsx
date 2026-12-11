@@ -861,6 +861,7 @@ function AddMode({
                     } : undefined}
                     pulse={pulse?.id === l.id ? pulse.n : null}
                     phone={phone}
+                    lines={lines}
                     disabled={saving || swapping}
                     onOpenPicker={() => setPickerFor(pickerFor === l.id ? null : l.id)}
                     onChoose={(p) => finish(choosePrinting(linesRef.current, l.id, p), l.id, l.name)}

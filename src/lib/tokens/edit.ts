@@ -24,7 +24,8 @@ export type TokenLine = {
   printings?: { tokenPrintingId: string; finish?: "foil"; quantity: number }[];
   /**
    * The copies of the total held foil that name no printing. Absent leaves the stored count as it is (held to what the
-   * total leaves room for); present sets it, and one above the room refuses (`FoilOverflow`).
+   * total leaves room for). On an edit, present sets it; on an add, it is how many of the added copies are foil, on top
+   * of the stored count (an add names no printing: token foil Q2). One above the room refuses (`FoilOverflow`).
    */
   foil?: number;
 };
@@ -94,7 +95,7 @@ export async function applyTokenLines(
     }
   }
   const rows = await setHandRows(runner, userId, dedupe([...sets, ...named]));
-  rows.push(...await settleUnnamedFoil(runner, userId, lines));
+  rows.push(...await settleUnnamedFoil(runner, userId, mode, lines));
   return { rows, stale: [] };
 }
 
@@ -104,7 +105,7 @@ export async function applyTokenLines(
  * stored count, held down to the room (a lowered total or a raised printing never leaves foil over it). A token holding
  * only an ownership row gets its hand count row first, at its total, so the foil count has a row to live on.
  */
-async function settleUnnamedFoil(runner: Exec, userId: string, lines: readonly TokenLine[]): Promise<HandRow[]> {
+async function settleUnnamedFoil(runner: Exec, userId: string, mode: "edit" | "add", lines: readonly TokenLine[]): Promise<HandRow[]> {
   const ids = [...new Set(lines.map((l) => l.tokenOracleId))];
   const totals = await effectiveTotals(runner, userId, ids);
   const held = await effectivePrintings(runner, userId, { tokenIds: ids });
@@ -115,7 +116,9 @@ async function settleUnnamedFoil(runner: Exec, userId: string, lines: readonly T
     const named = held.filter((p) => p.tokenOracleId === l.tokenOracleId).reduce((n, p) => n + p.quantity, 0);
     const room = Math.max(0, total - named);
     if (l.foil !== undefined && l.foil > room) throw new FoilOverflow(l.tokenOracleId, room);
-    const want = Math.min(l.foil ?? stored.get(l.tokenOracleId) ?? 0, room);
+    const kept = stored.get(l.tokenOracleId) ?? 0;
+    // An add's foil copies are added whole: the stored count yields to them where both do not fit.
+    const want = l.foil === undefined ? Math.min(kept, room) : mode === "add" ? Math.min(kept, room - l.foil) + l.foil : l.foil;
     if (want === (stored.get(l.tokenOracleId) ?? 0)) continue;
     if (!stored.has(l.tokenOracleId)) sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, quantity: total });
     sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, finish: "foil", quantity: want });

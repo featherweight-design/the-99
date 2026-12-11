@@ -291,6 +291,13 @@ describe("token lines", () => {
     expect(stub.apply.mock.calls[1][1]).toMatchObject({ kind: "add", items: [], tokenRows: [{ tokenOracleId: TOKEN, quantity: 1 }] });
   });
 
+  it("an add's token foil copies ride the token line, and never outnumber the copies it adds", async () => {
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION, rows: [] } });
+    await addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 3, foil: 2 }]);
+    expect(stub.apply.mock.calls[0][1]).toMatchObject({ kind: "add", tokenRows: [{ tokenOracleId: TOKEN, quantity: 3, foil: 2 }] });
+    await expect(addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 1, foil: 2 }])).rejects.toThrow("bad token line");
+  });
+
   it("refuses a malformed line, a token the catalog lacks, a printing of another token, a repeat, and an edit with no expected", async () => {
     await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ tokenOracleId: TOKEN, quantity: 0 }])).rejects.toThrow("bad token line");
     await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ ...tokenEdit, quantity: -1 }])).rejects.toThrow("bad token line");

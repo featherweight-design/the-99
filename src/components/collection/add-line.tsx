@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { identityGradient } from "../../lib/cards/gradients";
-import { ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
+import { lineFinishes, ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
 import { isSynthetic, printingLabel as labelOf } from "../../lib/collection/edit-lines";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy, finishCountCopy } from "../../lib/copy/collection-edit";
@@ -32,7 +32,7 @@ function Thumb({ uri }: { uri: string | null }) {
 
 /** (scan finish F1) The app's foil glint after a foil or etched line's name, so two lines of one card read apart. */
 function LineGlint({ line }: { line: AddLineState }) {
-  return line.printing !== null && line.finish !== "nonfoil" && !line.pending ? (
+  return (line.printing !== null || line.kind === "token") && line.finish !== "nonfoil" && !line.pending ? (
     <span className="flex-none"><FoilMark finish={line.finish} /></span>
   ) : null;
 }
@@ -76,6 +76,8 @@ export type AddLineProps = {
    * a change (`up` is --success, `down` stays body ink) and a note is plain text otherwise.
    */
   note?: { text: ReactNode; tone: "up" | "down" | "plain" } | null;
+  /** Add cards' whole list, so a token split across finish lines states its holdings once (`ownedNote`). */
+  lines?: readonly AddLineState[];
   /** Edit mode's line for a printing still to choose: `New printing`, in place of the card's name. */
   title?: string;
   /** The printing region's question, when it is not the add mode's (a fixed printing asks which copy). */
@@ -97,7 +99,7 @@ export function AddLine(props: AddLineProps) {
   const choosing = p === null && !isToken;
   // Edit mode names its own note (`props.note`), even when it has none to give: the add mode's
   // `you own ×3 → ×4` would describe the line against a count the sheet already shows.
-  const note = props.note !== undefined ? null : ownedNote(line);
+  const note = props.note !== undefined ? null : ownedNote(line, props.lines);
   const editNote = props.note ?? null;
   // A printing the catalog does not list cannot change finish: a row naming none cannot be made.
   const synthetic = p !== null && isSynthetic(p);
@@ -105,7 +107,8 @@ export function AddLine(props: AddLineProps) {
   // to nonfoil, which a foil-only or etched-only printing does not have, so that chip is locked on.
   // Token foil Q2: a token's "No printing recorded" line lists nonfoil and foil (`syntheticPrinting`), so its Foil chip is on
   // offer. A token sheet holds no other printing the catalog does not list (`tokenSheetShapes` drops such holdings).
-  const specials = p === null ? [] : SPECIAL_FINISHES.filter((f) => p.finishes.includes(f));
+  // An Add cards token line names no printing: its foil copies are the token's unnamed foil (`lineFinishes`).
+  const specials = SPECIAL_FINISHES.filter((f) => lineFinishes(line).includes(f));
   const hasNonfoil = p?.finishes.includes("nonfoil") ?? true;
 
   // A pending line (Auto's scan, its printings still being read) is drawn as a collapsed row with no printing yet: it

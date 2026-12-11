@@ -1,0 +1,194 @@
+{
+  "feature": "Add cards token Foil (the #3883 regression fix)",
+  "note": "Needs the +clerk_test account and the token catalog (Treasure). Run against the lane's local dev server. Nothing is saved. The Edit copies rows need a Treasure in the collection (the probe's foil leg, or any held Treasure).",
+  "out": "contact-sheets/token-add-foil",
+  "widths": [
+    {
+      "label": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "label": "desktop",
+      "width": 1300,
+      "height": 900
+    }
+  ],
+  "rows": [
+    {
+      "id": "token-line",
+      "label": "Add cards: a token line, Foil chip available (unlit)",
+      "view": "src/components/collection/add-line.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 6000
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "wait": "[role=dialog]",
+          "settle": 800
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "wait": "[role=dialog] [role=option]",
+          "settle": 1500
+        },
+        {
+          "click": "[role=dialog] [role=option]:has-text(\"Token\")",
+          "wait": "[role=dialog] [data-finish-chip=\"foil\"]",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "token-foil",
+      "label": "Add cards: the token line with Foil lit and the glint after its name",
+      "view": "src/components/collection/add-line.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 6000
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "wait": "[role=dialog]",
+          "settle": 800
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "wait": "[role=dialog] [role=option]",
+          "settle": 1500
+        },
+        {
+          "click": "[role=dialog] [role=option]:has-text(\"Token\")",
+          "wait": "[role=dialog] [data-finish-chip=\"foil\"]",
+          "settle": 800
+        },
+        {
+          "click": "[role=dialog] [data-finish-chip=\"foil\"] button",
+          "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "token-split",
+      "label": "Add cards: three copies, the Foil count dropdown choosing 1 splits a foil line",
+      "view": "src/components/collection/add-line.tsx",
+      "steps": [
+        {
+          "goto": "/collection",
+          "wait": "main, [role=main], h1",
+          "settle": 6000
+        },
+        {
+          "clickRole": "button",
+          "name": "^(\\+\\s*)?Add( cards)?$",
+          "wait": "[role=dialog]",
+          "settle": 800
+        },
+        {
+          "fill": "[role=dialog] input[role=combobox]",
+          "text": "Treasure",
+          "wait": "[role=dialog] [role=option]",
+          "settle": 1500
+        },
+        {
+          "click": "[role=dialog] [role=option]:has-text(\"Token\")",
+          "wait": "[role=dialog] [data-finish-chip=\"foil\"]",
+          "settle": 800
+        },
+        {
+          "clickRole": "button",
+          "name": "^More$",
+          "settle": 300
+        },
+        {
+          "clickRole": "button",
+          "name": "^More$",
+          "settle": 300
+        },
+        {
+          "click": "[role=dialog] [data-finish-chip=\"foil\"] button",
+          "settle": 600
+        },
+        {
+          "clickRole": "option",
+          "name": "^1( foil)?$",
+          "settle": 800
+        }
+      ]
+    },
+    {
+      "id": "token-edit-sheet",
+      "label": "Edit copies (add-line.tsx's other caller): Foil chip and count dropdown, unchanged",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "token-edit-sheet-phone",
+      "label": "Edit copies (add-line.tsx's other caller): Foil chip and count dropdown (phone: All details lifts the sheet first), unchanged",
+      "view": "src/components/collection/edit-copies-sheet.tsx",
+      "steps": [
+        {
+          "goto": "/collection?quick=token",
+          "wait": "button[aria-label^=\"Tokens\"][aria-pressed=\"true\"]",
+          "settle": 1500
+        },
+        {
+          "clickRole": "button",
+          "name": "Treasure"
+        },
+        {
+          "settle": 2000
+        },
+        {
+          "clickRole": "button",
+          "name": "^All details"
+        },
+        {
+          "settle": 1000
+        },
+        {
+          "clickRole": "button",
+          "name": "^Edit copies"
+        },
+        {
+          "settle": 1500
+        }
+      ],
+      "widths": [
+        "phone"
+      ]
+    }
+  ]
+}

@@ -132,6 +132,11 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   (part-foil ruling R6): any held foil copy of the drawn printing (`heldFoilFinish` in `loadTokenListCards`); foil on no
   printing draws none. A deck's Tokens box keeps the deck rule for its film (`soleFoilFinish` in `read.ts`), and its tally
   counts the unnamed foil too (`unnamed_foil` in `userTokenStateQuery`), so all three surfaces agree on the count.
+  **Add cards:** a token line there names no printing, so it offers nonfoil and foil (`lineFinishes` in `add-lines.ts`): the
+  Foil chip and its count dropdown split it as a card line splits, and `tokenPayload` sends one entry per token with the foil
+  copies as `foil`. On an add, `foil` is how many of the ADDED copies are foil (the action holds it to the line's quantity), and
+  `settleUnnamedFoil` adds it on top of the stored unnamed foil within the same room bound (the stored count yields where both
+  do not fit). A scan or a pick adds to the token's nonfoil line, never its foil one.
 
 ## From AGENTS.md (moved 2026-10-28)
 

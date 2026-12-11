@@ -149,6 +149,26 @@ describe("foil copies", () => {
     expect(ok.rows).toEqual([{ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 0, after: 2 }]);
   });
 
+  it("an add's foil copies land on top of the stored unnamed foil", async () => {
+    // The runner's totals are read before and after the count is written alike: 3 stands for the total after the add.
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, foils: { [T1]: 1 } });
+    const out = await applyTokenLines(r as never, U, "add", [{ tokenOracleId: T1, quantity: 2, foil: 1 }]);
+    expect(out.rows).toContainEqual({ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 1, after: 2 });
+  });
+
+  it("an add's foil copies are added whole when a stale stored count leaves no room for both", async () => {
+    // Stored 2 of a total of 3, and 2 more foil in the add: the add's 2 stay whole, the stored count gives up 1.
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, foils: { [T1]: 2 } });
+    const out = await applyTokenLines(r as never, U, "add", [{ tokenOracleId: T1, quantity: 2, foil: 2 }]);
+    expect(out.rows).toContainEqual({ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 2, after: 3 });
+  });
+
+  it("an add with no foil keeps the stored unnamed foil", async () => {
+    const r = runner({ totals: { [T1]: 3 }, hand: { [`${T1}|`]: 3 }, foils: { [T1]: 1 } });
+    const out = await applyTokenLines(r as never, U, "add", [{ tokenOracleId: T1, quantity: 1 }]);
+    expect(out.rows.some((row) => row.finish === "foil")).toBe(false);
+  });
+
   it("a revert puts the foil row back to its before", async () => {
     const r = runner({ hand: { [`${T1}|`]: 3 }, foils: { [T1]: 0 } });
     const out = await revertTokenRows(r as never, U, [{ tokenOracleId: T1, tokenPrintingId: null, finish: "foil", before: 2, after: 0 }]);

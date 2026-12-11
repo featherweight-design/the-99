@@ -101,7 +101,8 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
     if (!isCount(quantity, mode === "add" ? 1 : 0, mode === "add" ? MAX_ADDED : MAX_HELD)) throw new Error("bad token line");
     if (mode === "edit" && !isCount(expected, 0, MAX_HELD)) throw new Error("bad token line");
     if (printings !== undefined && (!Array.isArray(printings) || printings.length > MAX_LINES)) throw new Error("bad token line");
-    if (foil !== undefined && !isCount(foil, 0, MAX_HELD)) throw new Error("bad token line");
+    // An add's foil copies are some of the copies it adds.
+    if (foil !== undefined && !isCount(foil, 0, mode === "add" ? quantity : MAX_HELD)) throw new Error("bad token line");
     const named = ((printings ?? []) as unknown[]).map((p) => {
       const { tokenPrintingId, quantity: q, finish } = (p ?? {}) as Record<string, unknown>;
       if (!isUuid(tokenPrintingId) || !isCount(q, 0, MAX_HELD) || (finish !== undefined && finish !== "foil")) throw new Error("bad token line");

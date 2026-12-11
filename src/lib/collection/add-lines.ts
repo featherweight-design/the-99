@@ -57,7 +57,30 @@ export function defaultFinish(p: PrintingChoice): Finish {
 export const SPECIAL_FINISHES = ["foil", "etched"] as const;
 
 export const holdingKeyOf = (l: AddLineState): string | null =>
-  l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
+  l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}|${l.finish}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
+
+/**
+ * The finishes a line can take: its printing's, or a token's nonfoil and foil when it names none (token foil Q2: foil
+ * copies added without a printing are the token's unnamed foil, as Edit copies' "No printing recorded" line holds them).
+ */
+export const lineFinishes = (l: AddLineState): readonly Finish[] =>
+  l.printing?.finishes ?? (isAddToken(l) ? TOKEN_FINISHES : []);
+const TOKEN_FINISHES: readonly Finish[] = ["nonfoil", "foil"];
+
+/**
+ * An Add cards token line: `addTokenLine` builds it, and it alone carries `tokenOwned`. Edit copies' token lines name a
+ * printing (a synthetic one for unnamed copies), and its `Add another printing` line waits on one, so neither is this.
+ */
+const isAddToken = (l: AddLineState) => l.kind === "token" && l.tokenOwned !== undefined;
+
+/**
+ * The copies a token line may hold: the add's cap less its other finish lines, since `tokenPayload` sends the token's
+ * lines as one entry and the server bounds that entry by the same cap.
+ */
+function tokenCap(lines: readonly AddLineState[], l: AddLineState, cap: number): number {
+  if (!isAddToken(l)) return cap;
+  return cap - lines.filter((o) => o.id !== l.id && isAddToken(o) && o.oracleId === l.oracleId).reduce((n, o) => n + o.quantity, 0);
+}
 
 /** A token line has no printing step: the count is all it asks (task 8.12). */
 export const isComplete = (l: AddLineState) => l.printing !== null || l.kind === "token";
@@ -89,11 +112,15 @@ function fold<L extends AddLineState>(lines: L[], id: string, cap = MAX_LINE_QUA
 export function addTokenLine(
   lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number },
 ): { lines: AddLineState[]; merged: AddLineState | null } {
-  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId);
+  // A scan or a pick adds a nonfoil copy, so it joins the token's nonfoil line, never its foil one.
+  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId && l.finish === "nonfoil");
   if (twin) {
-    const merged = { ...twin, quantity: Math.min(MAX_LINE_QUANTITY, twin.quantity + 1) };
+    const merged = { ...twin, quantity: Math.min(tokenCap(lines, twin, MAX_LINE_QUANTITY), twin.quantity + 1) };
     return { lines: [merged, ...lines.filter((l) => l.id !== twin.id)], merged };
   }
+  // The token's foil lines already fill the add's cap: no room for a nonfoil copy, so its line is pulsed and nothing added.
+  const full = lines.find((l) => isAddToken(l) && l.oracleId === token.tokenOracleId);
+  if (full && tokenCap(lines, { ...full, id: token.id }, MAX_LINE_QUANTITY) < 1) return { lines, merged: full };
   const line: AddLineState = {
     id: token.id, oracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, choices: [], printing: null,
     finish: "nonfoil", quantity: 1, kind: "token", tokenOwned: token.owned,
@@ -146,7 +173,7 @@ export function swapScannedCard(lines: AddLineState[], id: string, oracleId: str
  */
 export function setFinish<L extends AddLineState>(lines: L[], id: string, finish: Finish, cap = MAX_LINE_QUANTITY, count?: number): { lines: L[]; merged: L | null } {
   const line = lines.find((l) => l.id === id);
-  if (line && count !== undefined && count >= 1 && count < line.quantity && line.printing?.finishes.includes(finish) && line.finish !== finish && finish !== "nonfoil") {
+  if (line && count !== undefined && count >= 1 && count < line.quantity && lineFinishes(line).includes(finish) && line.finish !== finish && finish !== "nonfoil") {
     // A re-chosen printing can leave an earlier split line holding this id with another holding: keep ids unique.
     let movedId = `${line.id}~${finish}`;
     while (lines.some((l) => l.id === movedId)) movedId += "~";
@@ -165,14 +192,13 @@ export function setFinish<L extends AddLineState>(lines: L[], id: string, finish
     const kept = { ...line, quantity: line.quantity - count };
     return { lines: [...lines.slice(0, at), kept, moved, ...lines.slice(at + 1)], merged: null };
   }
-  const next = lines.map((l) => (l.id === id && l.printing?.finishes.includes(finish) ? { ...l, finish } : l));
+  const next = lines.map((l) => (l.id === id && lineFinishes(l).includes(finish) ? { ...l, finish } : l));
   return fold(next, id, cap);
 }
 
 /** `cap` is the add mode's per-line bound by default; edit mode holds counts up to the integer column's. */
 export function setQuantity<L extends AddLineState>(lines: L[], id: string, quantity: number, cap = MAX_LINE_QUANTITY): L[] {
-  const q = Math.max(1, Math.min(cap, Math.trunc(quantity)));
-  return lines.map((l) => (l.id === id ? { ...l, quantity: q } : l));
+  return lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.min(tokenCap(lines, l, cap), Math.trunc(quantity))) } : l));
 }
 
 export const removeLine = <L extends AddLineState>(lines: L[], id: string) => lines.filter((l) => l.id !== id);
@@ -213,15 +239,33 @@ export type OwnedNote =
   | { kind: "elsewhere"; have: number }
   | { kind: "new" };
 
-/** What `addToCollection` takes for its tokens: the amount each adds, with no printing (a token's printings are the Edit sheet's). */
+/**
+ * What `addToCollection` takes for its tokens: the amount each adds, with no printing (a token's printings are the Edit
+ * sheet's), one entry per token. A token's foil line is some of those copies, sent as `foil` (its unnamed foil).
+ */
 export function tokenPayload(lines: AddLineState[]) {
-  return lines.filter((l) => l.kind === "token").map((l) => ({ tokenOracleId: l.oracleId, quantity: l.quantity }));
+  const by = new Map<string, { tokenOracleId: string; quantity: number; foil?: number }>();
+  for (const l of lines) {
+    if (l.kind !== "token") continue;
+    const t = by.get(l.oracleId) ?? { tokenOracleId: l.oracleId, quantity: 0 };
+    t.quantity += l.quantity;
+    if (l.finish === "foil") t.foil = (t.foil ?? 0) + l.quantity;
+    by.set(l.oracleId, t);
+  }
+  return [...by.values()];
 }
 
-export function ownedNote(l: AddLineState): OwnedNote | null {
+/**
+ * `lines` is the sheet's list: a token's note is its total, said once, on the first of its lines (nonfoil or foil), with
+ * what every one of its lines adds.
+ */
+export function ownedNote(l: AddLineState, lines: readonly AddLineState[] = [l]): OwnedNote | null {
   if (l.kind === "token") {
+    const mine = lines.filter((o) => o.kind === "token" && o.oracleId === l.oracleId);
+    if (mine.length > 0 && mine[0].id !== l.id) return null;
     const have = l.tokenOwned ?? 0;
-    return have > 0 ? { kind: "holding", have, after: have + l.quantity } : { kind: "new" };
+    const adds = mine.length > 0 ? mine.reduce((n, o) => n + o.quantity, 0) : l.quantity;
+    return have > 0 ? { kind: "holding", have, after: have + adds } : { kind: "new" };
   }
   if (l.printing === null) return null;
   const have = l.printing.owned[l.finish] ?? 0;
