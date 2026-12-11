@@ -118,6 +118,9 @@ export function addTokenLine(
     const merged = { ...twin, quantity: Math.min(tokenCap(lines, twin, MAX_LINE_QUANTITY), twin.quantity + 1) };
     return { lines: [merged, ...lines.filter((l) => l.id !== twin.id)], merged };
   }
+  // The token's foil lines already fill the add's cap: no room for a nonfoil copy, so its line is pulsed and nothing added.
+  const full = lines.find((l) => isAddToken(l) && l.oracleId === token.tokenOracleId);
+  if (full && tokenCap(lines, { ...full, id: token.id }, MAX_LINE_QUANTITY) < 1) return { lines, merged: full };
   const line: AddLineState = {
     id: token.id, oracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, choices: [], printing: null,
     finish: "nonfoil", quantity: 1, kind: "token", tokenOwned: token.owned,

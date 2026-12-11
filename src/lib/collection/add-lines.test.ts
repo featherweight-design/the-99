@@ -316,6 +316,14 @@ describe("token lines (task 8.12, 7a-2)", () => {
     expect(tokenPayload(tapped.lines)[0].quantity).toBe(MAX_LINE_QUANTITY);
   });
 
+  it("adds no nonfoil line when the token's foil line already fills the cap", () => {
+    const allFoil = setQuantity(setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines, "t1", MAX_LINE_QUANTITY);
+    const tapped = addTokenLine(allFoil, tok("t2"));
+    expect(tapped.lines).toHaveLength(1);
+    expect(tapped.merged?.id).toBe("t1");
+    expect(tokenPayload(tapped.lines)[0].quantity).toBe(MAX_LINE_QUANTITY);
+  });
+
   it("offers no finish on a token line that waits on a printing (Edit copies' Add another printing)", () => {
     const waiting = { ...addTokenLine([], tok()).lines[0], tokenOwned: undefined };
     expect(lineFinishes(waiting)).toEqual([]);
