@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium, type Page } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 import { PRODUCTION_BRANCH, STAGING_BRANCH } from "./lib/scratch-branch.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
@@ -254,7 +255,7 @@ try {
       const edgeMs = Date.now() - t2;
       await page.waitForTimeout(900); // the held request reaches the route a beat after the edge draws; the 2 s hold has not run out
       check(w.name, "Offer draws the busy edge at the press, server still held", edgeMs < FAST_MS && (await offer.locator("[data-busy-edge]").count()) === 1 && (await page.locator('[data-testid="have-offered"]').count()) === 0, `${edgeMs} ms, ${hold.held - before} held`);
-      check(w.name, "Offer is aria-busy, keeps its label and is not disabled", (await offer.getAttribute("aria-busy")) === "true" && ((await offer.textContent()) ?? "").trim() === olabel && !(await offer.isDisabled()), olabel);
+      check(w.name, "Offer is aria-busy, keeps its label and is not disabled", (await offer.getAttribute("aria-busy")) === "true" && ((await offer.textContent()) ?? "").trim() === olabel && !(await nativeDisabled(offer)), olabel);
       await page.locator('[data-testid="have-offered"]').first().waitFor({ timeout: DELAY_MS + 15_000 }).catch(() => {});
       check(w.name, "the Offered mark replaces the button once the server answers", (await page.locator('[data-testid="have-offered"]').count()) === 1);
     }
