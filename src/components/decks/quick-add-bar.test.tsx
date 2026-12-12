@@ -874,7 +874,9 @@ describe("QuickAddBar — availability marker", () => {
     searchCards.mockResolvedValue([{ ...rhystic, availability: claimed(["Atraxa"]) }]);
     mount();
     await search();
-    expect(screen.getByRole("row")).toHaveTextContent("none free, in Atraxa");
+    expect(screen.getByRole("row")).toHaveTextContent(availabilityCopy.marker.hard);
+    // The row says `none free` and no more: the deck name overflowed into the Maybeboard cell at phone width.
+    expect(screen.getByRole("row")).not.toHaveTextContent("Atraxa");
   });
 
   it("stays silent on a card this deck is already running", async () => {
