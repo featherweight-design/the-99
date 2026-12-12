@@ -1,11 +1,11 @@
 // probe:none-free-label: a search result row's `none free` marker carries no deck name, and what it DRAWS stays clear of
-// the row's trailing buttons (Hugh, 2026-12-12), in a real browser at 390 and 1300, on both hosts of `CardSearchRowBody`:
+// the row's trailing buttons (Hugh, 2026-12-12), in a real browser at 1300, 390 and 320, on both hosts of `CardSearchRowBody`:
 // the quick-add bar (Maybeboard cell, Add) and the unresolved line's resolution search (Use).
 //
 // WHAT IT PROVES, per width and per host, on a throwaway deck of the signed-in account (cascade-deleted in a `finally`):
 //  - a search finds a card the account owns whose copies another deck holds (a result row drawing
 //    `[data-availability="hard"]`). Candidates are the cards of the account's other decks, LONGEST TYPE LINE FIRST, so the
-//    row is Hugh's case: at 390 the probe also requires the type line to be truncated (a fixture check, reported);
+//    row is Hugh's case: on a phone the probe also requires the type line to be truncated (a fixture check, reported);
 //  - the marker reads `none free` and no other deck's name appears in the row's text;
 //  - the marker's DRAWN extent (its box united with its text's own rects) intersects no trailing element of the row, and
 //    the marker is not narrower than its text.
@@ -31,7 +31,8 @@ const STAGING = "br-polished-pond-a6e63y0b";
 const [{ branch }] = await sql`select current_setting('neon.branch_id', true) as branch`;
 if (!branch || branch === PRODUCTION || branch === STAGING) throw new Error(`refusing branch ${branch ?? "(unknown)"}`);
 
-const WIDTHS = [{ width: 1300, height: 900 }, { width: 390, height: 844 }];
+// 320 is the narrowest phone the app supports: the marker holds its width, so it must still fit the name cell there.
+const WIDTHS = [{ width: 1300, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 700 }];
 let failures = 0;
 function report(label, ok, detail) {
   console.log(`${ok ? "  ok  " : " FAIL "} ${label} — ${detail}`);
