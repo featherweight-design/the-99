@@ -150,6 +150,14 @@ describe("scrubEvent: what the reducer must leave alone", () => {
     expect(e.tags?.seen).toEqual(["/decks/[id]"]);
     expect(e.contexts?.runtime).toEqual({ name: "node", path: "/usr/bin/node" });
   });
+  it("drops the culture context, so no timezone or locale narrows a reader to a region", () => {
+    const e = scrubEvent({
+      contexts: { culture: { timezone: "America/Denver", locale: "en-US", calendar: "gregory" }, runtime: { name: "node" } },
+    } as unknown as ErrorEvent);
+    expect(e.contexts).not.toHaveProperty("culture");
+    expect(e.contexts?.runtime).toEqual({ name: "node" });
+    expect(JSON.stringify(e)).not.toContain("America/Denver");
+  });
 });
 
 describe("scrubBreadcrumb", () => {

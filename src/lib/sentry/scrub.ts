@@ -145,8 +145,10 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   }
   // Every context string (`onRequestError`'s `request_path` and `router_path`, a trace's data) goes through the same reducer.
   if (next.contexts) {
-    // Only the contexts that carry a request or a path; device, os and runtime strings are not ours to rewrite.
+    // Rewritten: only the contexts that carry a request or a path. Device, os and runtime strings are not ours to rewrite, and none holds a locale or timezone (that is `culture`, dropped below).
     const contexts = { ...next.contexts };
+    // The browser SDK's `culture` context (locale, calendar, and `timezone`, e.g. America/Denver) narrows a reader to a region.
+    delete contexts.culture;
     for (const key of ["nextjs", "trace", "response"] as const) if (contexts[key]) contexts[key] = scrubTree(contexts[key]) as never;
     next.contexts = contexts;
   }

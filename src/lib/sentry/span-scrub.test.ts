@@ -21,6 +21,11 @@ describe("scrubSpan", () => {
     expect(out.attributes).toEqual({ "http.response.status_code": 200, "sentry.op": "http.server" });
   });
 
+  it("drops the SDK's copy of the culture context (timezone, locale) from a span's attributes", () => {
+    const out = scrubSpan(span("GET /collection", { "culture.timezone": "America/Denver", "culture.locale": "en-US", "sentry.op": "http.server" }));
+    expect(out.attributes).toEqual({ "sentry.op": "http.server" });
+  });
+
   it("reduces every URL attribute to its pattern and the segment name with it", () => {
     // A child span: a segment's own `sentry.segment.name` is replaced by its scrubbed name (below).
     const out = scrubSpan({ ...span("GET /decks/abc", {
