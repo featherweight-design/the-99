@@ -4305,6 +4305,15 @@ Mutation: in the provider's 400ms timer, drop the `setShown(route.key)` escalati
 
 Fails with the fix reverted (two foot checks at 390): a hidden dock kept its layout box, so the slot stayed empty and the translated bar drew over the legal line.
 
+## probe:quick-add-dock
+
+`pnpm probe:quick-add-dock` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck, no versions) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. It proves Hugh's 2026-12-12 report fixed: the Add a card dock on Deck details sat one bar-height too low near the end of the deck, its slot above the tab bar empty, until the very bottom.
+
+- At 390x844 and 1300x900 it walks the page from the top to the foot in 60px steps of downward travel, waiting for the dock's transitions at each step, and at every offset the dock is either in its slot (no `translate` offset, its bottom at or above the tab bar's top) or, on the phone only, wholly behind the tab bar (the designed H4 step-away).
+- The walk must cross the stretch where the dock's sticky lets go (its container's bottom above the line it sticks to), must reach the foot, and on the phone must see the dock step away at least once; on desktop it never steps away.
+
+Fails with the fix reverted (390: the release stretch shows the dock slid down by its own height, above the tab bar, with its slot empty). The `useHiddenOnScrollDown` hook now shows the bar once its sticky has let go, which replaced #3739's 8px foot rule; `probe:deck-dock-foot` still covers the foot itself.
+
 ## probe:deck-tabs-versions
 
 `pnpm probe:deck-tabs-versions` (`PROBE_BASE` = a local dev server) writes its own deck (a copy of the template deck with two committed versions, one set of cards in and out) under the signed-in account and deletes it in a `finally`. Local-dev or a scratch branch only, never staging or production. At 390x844 and 1300x900 it checks walkthrough follow-ups 8.1 and 8.9:

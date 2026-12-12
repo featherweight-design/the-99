@@ -44,6 +44,30 @@ describe("useHiddenOnScrollDown", () => {
     expect(result.current[0]).toBe(true);
   });
 
+  it("comes back once its sticky lets go at the end of the deck, even while scrolling down", () => {
+    // A bar stuck 74px over the viewport's foot (the tab bar), inside a container whose bottom the test moves.
+    const box = document.createElement("div");
+    const el = document.createElement("div");
+    el.style.bottom = "74px";
+    box.appendChild(el);
+    document.body.appendChild(box);
+    let boxBottom = 3000;
+    box.getBoundingClientRect = () => ({ bottom: boxBottom }) as DOMRect;
+    const bar = { current: el };
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar));
+    scrollTo(400 + AWAY_AFTER_PX);
+    expect(result.current[0]).toBe(true);
+    // Still stuck: the container ends exactly on the line the bar sticks to (800 - 74).
+    boxBottom = 726;
+    scrollTo(400 + AWAY_AFTER_PX * 2);
+    expect(result.current[0]).toBe(true);
+    // Let go: the container's bottom has risen above that line, so the bar rides with the page in its own slot.
+    boxBottom = 700;
+    scrollTo(400 + AWAY_AFTER_PX * 3);
+    expect(result.current[0]).toBe(false);
+    box.remove();
+  });
+
   it("is always shown near the top of the page", () => {
     const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     scrollTo(400 + AWAY_AFTER_PX);

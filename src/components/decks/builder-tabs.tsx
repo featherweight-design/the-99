@@ -108,12 +108,25 @@ function Tab({
 
 /** Within this many px of the top the phone bar is always shown. */
 const ALWAYS_SHOWN_PX = 120;
-/** Within this many px of the page's foot the bar is always shown, so it never covers what follows it. */
-const FOOT_SHOWN_PX = 8;
+
+/**
+ * True once a sticky bar has let go: its container's bottom has risen above the line the bar sticks to, so the bar now
+ * rides up with the page instead of sitting over the tab bar. A hidden bar keeps its box (a translate moves only the
+ * paint), so from here on its slot showed empty while the bar drew one bar-height lower, over the copy that follows
+ * the deck (#3739 caught only the last 8px of this, Hugh's 2026-12-12 report the whole stretch).
+ */
+function stickyReleased(el: HTMLElement | null): boolean {
+  const box = el?.parentElement;
+  if (!el || !box) return false;
+  const stuckBottom = window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
+  const boxBottom = box.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).paddingBottom) || 0);
+  return boxBottom < stuckBottom - 0.5;
+}
 
 /**
  * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
- * (or at the top, or within FOOT_SHOWN_PX of the page's foot, where hiding it would cover the legal line). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
+ * (or near the top, or once its sticky lets go at the end of the deck, where hiding it would leave its slot empty and
+ * cover the copy below). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
  */
 export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
@@ -123,10 +136,7 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
     const onScroll = () => {
       const y = window.scrollY;
       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
-      // At the page's foot the bar stays in its own slot: a hidden bar keeps its box (a transform moves only the paint),
-      // so it left that slot empty and drew over the legal line that follows it (#3739).
-      const atFoot = y + window.innerHeight >= document.documentElement.scrollHeight - FOOT_SHOWN_PX;
-      if (y < ALWAYS_SHOWN_PX || atFoot || bar.current?.contains(document.activeElement)) {
+      if (y < ALWAYS_SHOWN_PX || stickyReleased(bar.current) || bar.current?.contains(document.activeElement)) {
         hiddenNow = false;
         setHidden(false);
         last = y;

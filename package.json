@@ -652,6 +652,7 @@
     "probe:stats-loading": "node scripts/probe-stats-loading.mjs",
     "probe:among-overlap": "node scripts/probe-among-overlap.mjs",
     "probe:deck-dock-foot": "node scripts/probe-deck-dock-foot.mjs",
+    "probe:quick-add-dock": "node scripts/probe-quick-add-dock.mjs",
     "probe:not-found-fan": "node scripts/probe-not-found-fan.mjs",
     "probe:set-fold-add-undo": "node scripts/probe-set-fold-add-undo.mjs"
   },
