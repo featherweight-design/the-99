@@ -123,12 +123,18 @@ export function CardSearchRowBody({
   //
   // Both widths draw the same marker; only the slot it rides in differs, so it
   // is built once here rather than twice below.
+  //
+  // `nameless` (Hugh, 2026-12-12): this row says `none free` and stops, with no
+  // deck name and no deck count. At phone width `none free, in <deck>` ran into
+  // the Maybeboard button, and the ruling is about the row, so it holds at every
+  // width. The sentence a screen reader hears still names the deck (`markerAria`
+  // at the callers), and card details keep the full clause.
   // The phone meta line's ownership phrase: the short form beside a partner, where the line is tightest.
   const metaOwnership = comboPartner ? (ownershipShort ?? ownership) : ownership;
   const a = result.availability;
   const marker =
     a && availabilityState(a, { selfExcluded }) !== "free" ? (
-      <AvailabilityMarker bareOne availability={a} seam={seam} selfExcluded={selfExcluded} />
+      <AvailabilityMarker bareOne nameless availability={a} seam={seam} selfExcluded={selfExcluded} />
     ) : null;
   // Design 3.2: the separator between the shipped meta and the marker is the
   // border colour, not the text colour — it must not read as another word.
@@ -281,9 +287,11 @@ export function CardSearchRowBody({
 
       {/* Ownership as a word and a figure. Never colour alone.
           `min-w-` rather than `w-`: the marker shares this cell (design 3.1
-          forbids a new column) and `none free — in Atraxa` does not fit 80px. The
-          flex-1 type-line cell above absorbs the difference, so the ownership
-          figures still line up down a list where nothing is marked. */}
+          forbids a new column) and `none free` or `short 2` can be wider than the
+          figure beside it. The marker carries no deck name here, so it cannot
+          outgrow its neighbours. The flex-1 type-line cell above absorbs the
+          difference, so the ownership figures still line up down a list where
+          nothing is marked. */}
       <span
         className="hidden md:flex flex-none min-w-[80px] items-center justify-end gap-0 font-mono text-[11px] text-right"
         style={{ color: ownershipTone ?? (result.owned ? "var(--fg-faint)" : "var(--warning)") }}

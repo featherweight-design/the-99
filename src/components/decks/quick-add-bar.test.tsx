@@ -874,7 +874,11 @@ describe("QuickAddBar — availability marker", () => {
     searchCards.mockResolvedValue([{ ...rhystic, availability: claimed(["Atraxa"]) }]);
     mount();
     await search();
-    expect(screen.getByRole("row")).toHaveTextContent("none free, in Atraxa");
+    // The row draws `none free` and no more: the deck name overflowed into the Maybeboard cell at phone width.
+    // The `hidden` description span keeps naming the deck for a screen reader, so the drawn marker is the subject.
+    const drawn = [...screen.getByRole("row").querySelectorAll('[data-availability="hard"]')].map((m) => m.textContent);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const text of drawn) expect(text).toBe(availabilityCopy.marker.hard);
   });
 
   it("stays silent on a card this deck is already running", async () => {
