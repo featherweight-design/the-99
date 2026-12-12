@@ -44,7 +44,7 @@ export function useCollectionFields(
   /** What the server says the browser's saved copy of the fetched fields is good for (`saved-token.ts`); null keeps none. */
   savedToken: string | null = null,
 ) {
-  const { resolve: under } = useWithheldFields<CollectionRow, BrowseListCard & Pick<CollectionDrawFields, "art">>(
+  const { resolve: under, failed, retry } = useWithheldFields<CollectionRow, BrowseListCard & Pick<CollectionDrawFields, "art">>(
     SOURCE,
     served,
     wanted,
@@ -66,5 +66,5 @@ export function useCollectionFields(
     },
     [under],
   );
-  return { resolve };
+  return { resolve, failed, retry };
 }

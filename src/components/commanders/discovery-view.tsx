@@ -30,6 +30,8 @@ import { inSets as inSetsOf, ordered, searchRows, settleOrder, upper, withThemes
 // the database module never comes with it. `window.ts` holds to the same rule.
 import { decodeDiscovery, isDrawn, type DiscoveryRow, type EncodedDiscovery } from "../../lib/discovery/encode";
 import { useDrawFields } from "./use-draw-fields";
+import { FieldsFailed } from "../ui/fields-failed";
+import { withheldFieldsCopy } from "../../lib/copy/withheld-fields";
 import { filePrintedIn, type LanePrintedIn, type PrintedInSet } from "../../lib/sets/printed-in";
 import { fileThemes, type LaneThemes, type ThemeInfo } from "../../lib/themes/commander-themes";
 import { mergeSets, printedInOptions } from "../../lib/commanders/printed-in-lane";
@@ -456,7 +458,7 @@ export function DiscoveryView({
   // basis of the payload that filed it, which an app-wide flip since may have moved off. Over the
   // payload as served, never the restored list: fields belong to the payload they complete, and the
   // restored list is a new array at every hide and undo.
-  const { resolve } = useDrawFields({ sort: discovery.sort, basis: viewBasis }, discovery.items, fetchWanted, refreshStale);
+  const { resolve, failed: fieldsFailed, retry: retryFields } = useDrawFields({ sort: discovery.sort, basis: viewBasis }, discovery.items, fetchWanted, refreshStale);
   const resolvedWanted: (DiscoveryRow | null)[] = wanted.map((r) => (standing(r.slug) === null ? resolve(r) : r));
   const complete = resolvedWanted.every((r) => r !== null);
   // The last rows drawn WHOLE, kept as drawn: a change of order resolves against another
@@ -1111,6 +1113,14 @@ export function DiscoveryView({
               ) : null}
             </ul>
             </ArrivalOrder>
+            {!complete && fieldsFailed ? (
+              <FieldsFailed
+                message={withheldFieldsCopy.discover.failed}
+                retryLabel={withheldFieldsCopy.retry}
+                onRetry={retryFields}
+                className="pt-[10px]"
+              />
+            ) : null}
 
             {/* Mobile: clear the bottom tab bar so the control isn't half-covered. */}
             {remaining > 0 ? (

@@ -72,6 +72,7 @@
     "probe:matchups-pips": "node scripts/probe-matchups-pips.mjs",
     "probe:export-busy": "node scripts/probe-export-busy.mjs",
     "probe:filter-busy": "node scripts/probe-filter-busy.mjs",
+    "probe:fields-failed": "node scripts/probe-fields-failed.mjs",
     "probe:got-it-busy": "node scripts/probe-got-it-busy.mjs",
     "probe:credits-sheet": "node scripts/probe-credits-sheet.mjs",
     "probe:edit-foil-split": "node scripts/probe-edit-foil-split.mjs",

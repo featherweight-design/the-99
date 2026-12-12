@@ -41,6 +41,61 @@ describe("createFieldsLoop", () => {
     expect(fetch.mock.calls[1][0]).toContain("ids=b");
   });
 
+  it("gives up after the last pause on a batch the reader waits on, says so, and asks again from the top on retry", async () => {
+    vi.useFakeTimers();
+    let down = true;
+    const fetch = vi.fn(async () => {
+      if (down) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200, headers: new Headers(), json: async () => ({ fields: { a: { n: 1 }, b: {}, c: {} } }) };
+    });
+    vi.stubGlobal("fetch", fetch);
+    const landed = vi.fn();
+    const loop = createFieldsLoop<Row, object>(landed);
+    loop.start();
+    loop.update({ source, all: rows, wanted: [rows[0]], wantedKey: "w1" });
+    // The first ask and its three retries (1 s, 3 s, 9 s): the reader is not told until the last one fails.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(loop.failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(loop.failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(loop.failed).toBe(true);
+    // Given up: nothing more is sent until the reader asks.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    down = false;
+    loop.retry();
+    expect(loop.failed).toBe(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(loop.get(rows, "a")).toEqual({ n: 1 });
+    expect(loop.failed).toBe(false);
+  });
+
+  it("tells nobody about a background batch that fails, and clears the failure when the window changes", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    vi.stubGlobal("fetch", fetch);
+    const drawn: FieldsSource<Row> = { ...source, isDrawn: (r) => r.id === "a" };
+    const loop = createFieldsLoop<Row, object>(() => {});
+    loop.start();
+    // Row a is drawn, so nobody is waiting: the batch is background work and a failure of it is not the reader's.
+    loop.update({ source: drawn, all: rows, wanted: [rows[0]], wantedKey: "w1" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fetch).toHaveBeenCalled();
+    expect(loop.failed).toBe(false);
+    // A window the reader waits on fails out, and moving to another window starts clean.
+    loop.update({ source: drawn, all: rows, wanted: [rows[1]], wantedKey: "w2" });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(loop.failed).toBe(true);
+    loop.update({ source: drawn, all: rows, wanted: [rows[0]], wantedKey: "w3" });
+    expect(loop.failed).toBe(false);
+  });
+
   it("sends a batch as a POST carrying the body when the source gives one", async () => {
     vi.useFakeTimers();
     const fetch = vi.fn(async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({ fields: { a: {}, b: {}, c: {} } }) }));
