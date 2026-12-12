@@ -30,6 +30,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3107";
@@ -596,7 +597,7 @@ async function runEditor(browser) {
         return lines.map((d) => d.innerText);
       });
       check(`${L} 2: em dash shows a danger-coloured problem line`, danger.length > 0, JSON.stringify(danger));
-      check(`${L} 2: em dash disables "Add to edits"`, await add.isDisabled());
+      check(`${L} 2: em dash disables "Add to edits"`, await nativeDisabled(add));
       await shot("editor-error");
       await page.keyboard.press("Backspace");
       await page.keyboard.press("Backspace");
@@ -781,7 +782,7 @@ async function runEditor(browser) {
       await page.keyboard.type(" {bogus}", { delay: 10 });
       await page.waitForTimeout(150);
       const msg = (await page.locator(`${DIALOG} [role=status]`).innerText().catch(() => "")).replace(/\s+/g, " ");
-      check(`${L} 3: an unknown fill-in {bogus} is refused (Add disabled, reason shown)`, (await addBtn().isDisabled().catch(() => false)) && /\{bogus\} is not a fill-in/i.test(msg), msg.slice(0, 160));
+      check(`${L} 3: an unknown fill-in {bogus} is refused (Add disabled, reason shown)`, (await nativeDisabled(addBtn()).catch(() => false)) && /\{bogus\} is not a fill-in/i.test(msg), msg.slice(0, 160));
       check(`${L} 3: the unknown name gets no fill-in note`, !/bogus\}? (is filled in|reads)/.test(msg), msg.slice(0, 160));
       await closeDialog(page);
     }

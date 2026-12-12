@@ -16,6 +16,7 @@
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
@@ -106,7 +107,7 @@ async function run(size) {
     const picks = await radios.count();
     for (let i = 0; i < picks; i += 1) {
       const radio = page.getByRole("radio").filter({ visible: true }).nth(i);
-      if (await radio.isDisabled()) continue;
+      if (await nativeDisabled(radio)) continue;
       await radio.click();
       const found = await buy.first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
       if (found) break;

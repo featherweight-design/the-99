@@ -34,6 +34,7 @@ import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, DANA_PUBLIC_ID: DANA, ELI_PUBLIC_ID: ELI, FERN_PUBLIC_ID: FERN, GUS_PUBLIC_ID: GUS } =
   requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DANA_PUBLIC_ID", "ELI_PUBLIC_ID", "FERN_PUBLIC_ID", "GUS_PUBLIC_ID"]);
@@ -161,7 +162,7 @@ async function run(page, touch, tag) {
   if (down) {
     await press(page, touch, page.locator(T("friend-share-ask")).first());
     const asked = await shown(page, `${T("friend-share-empty")}[data-state=asked]`);
-    const held = await page.locator(T("friend-share-asked-press")).first().isDisabled().catch(() => false);
+    const held = await nativeDisabled(page.locator(T("friend-share-asked-press")).first()).catch(() => false);
     const rows = await q`select count(*)::int as n from spare_share_asks where asker_user_id = ${reader} and sharer_user_id = ${dana.user_id} and closed_at is null`;
     report(`${tag}: Ask turns it asked, the press held, one open ask written`, asked && held && rows[0].n === 1, `asked ${asked}, held ${held}, open asks ${rows[0].n}`);
     await visit(page, `${BASE}/friends/${DANA}/spares`);
@@ -172,7 +173,7 @@ async function run(page, touch, tag) {
   // E3 and T3: Eli was asked, and asked back.
   await visit(page, `${BASE}/friends/${ELI}/spares`);
   const eliAsked = await shown(page, `${T("friend-share-empty")}[data-state=asked]`);
-  const eliHeld = await page.locator(T("friend-share-asked-press")).first().isDisabled().catch(() => false);
+  const eliHeld = await nativeDisabled(page.locator(T("friend-share-asked-press")).first()).catch(() => false);
   const theirAsk = await shown(page, T("friend-share-asked"));
   report(`${tag}: Eli: held press, disabled, and Eli's ask in the box`, eliAsked && eliHeld && theirAsk, `asked ${eliAsked}, disabled ${eliHeld}, their ask ${theirAsk}`);
 

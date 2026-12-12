@@ -10,6 +10,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { onPage } from "./lib/surface.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -80,7 +81,7 @@ try {
         report(await radios.nth(last).isChecked() && !(await radios.nth(0).isChecked()), `${at}: choosing Just the commander moves the mark`);
         const press = await onPage(page, "form button[type=submit]").first().innerText();
         report(/Create deck/.test(press), `${at}: the press reads Create deck`, press);
-        const guidedOff = guided && (await radios.nth(1).isDisabled());
+        const guidedOff = guided && (await nativeDisabled(radios.nth(1)));
         if (guidedOff) {
           // Off, never marked: its reason is drawn under it and named by aria-describedby.
           const reason = await onPage(page, "#build-guided-reason").innerText();
