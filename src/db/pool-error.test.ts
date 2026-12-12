@@ -133,4 +133,30 @@ describe("the shared pool in src/db/index.ts", () => {
     vi.unstubAllEnvs();
     vi.doUnmock("@neondatabase/serverless");
   });
+
+  it("keeps an idle connection for the minute between a reader's visits, at five per instance", async () => {
+    vi.resetModules();
+    const options: unknown[] = [];
+    vi.doMock("@neondatabase/serverless", () => ({
+      Pool: class extends EventEmitter {
+        constructor(config: unknown) {
+          super();
+          options.push(config);
+        }
+        query() { return Promise.resolve(); }
+      },
+      neonConfig: {},
+    }));
+    vi.doMock("drizzle-orm/neon-serverless", () => ({ drizzle: () => ({}) }));
+    vi.doMock("ws", () => ({ default: class {} }));
+    vi.doMock("./schema", () => ({}));
+    vi.stubEnv("DATABASE_URL", "postgres://stub:stub@localhost/stub");
+    const shared = globalThis as typeof globalThis & { __the99Pool?: EventEmitter };
+    delete shared.__the99Pool;
+    await import("./index");
+    expect(options).toEqual([expect.objectContaining({ max: 5, idleTimeoutMillis: 60_000 })]);
+    delete shared.__the99Pool;
+    vi.unstubAllEnvs();
+    vi.doUnmock("@neondatabase/serverless");
+  });
 });
