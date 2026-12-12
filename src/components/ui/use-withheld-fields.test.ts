@@ -62,12 +62,15 @@ describe("createFieldsLoop", () => {
     await vi.advanceTimersByTimeAsync(9_000);
     expect(fetch).toHaveBeenCalledTimes(4);
     expect(loop.failed).toBe(true);
+    // The hook renders only when told: giving up is told once, and so is asking again.
+    expect(landed).toHaveBeenCalledTimes(1);
     // Given up: nothing more is sent until the reader asks.
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetch).toHaveBeenCalledTimes(4);
     down = false;
     loop.retry();
     expect(loop.failed).toBe(false);
+    expect(landed).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(0);
     expect(fetch).toHaveBeenCalledTimes(5);
     expect(loop.get(rows, "a")).toEqual({ n: 1 });
@@ -81,7 +84,8 @@ describe("createFieldsLoop", () => {
     });
     vi.stubGlobal("fetch", fetch);
     const drawn: FieldsSource<Row> = { ...source, isDrawn: (r) => r.id === "a" };
-    const loop = createFieldsLoop<Row, object>(() => {});
+    const landed = vi.fn();
+    const loop = createFieldsLoop<Row, object>(landed);
     loop.start();
     // Row a is drawn, so nobody is waiting: the batch is background work and a failure of it is not the reader's.
     loop.update({ source: drawn, all: rows, wanted: [rows[0]], wantedKey: "w1" });
@@ -92,8 +96,29 @@ describe("createFieldsLoop", () => {
     loop.update({ source: drawn, all: rows, wanted: [rows[1]], wantedKey: "w2" });
     await vi.advanceTimersByTimeAsync(20_000);
     expect(loop.failed).toBe(true);
+    expect(landed).toHaveBeenCalledTimes(1);
     loop.update({ source: drawn, all: rows, wanted: [rows[0]], wantedKey: "w3" });
     expect(loop.failed).toBe(false);
+    expect(landed).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears a line the page was restored under, and renders to say so", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }));
+    const landed = vi.fn();
+    const loop = createFieldsLoop<Row, object>(landed);
+    loop.start();
+    loop.update({ source, all: rows, wanted: [rows[0]], wantedKey: "w1" });
+    await vi.advanceTimersByTimeAsync(13_000);
+    expect(loop.failed).toBe(true);
+    landed.mockClear();
+    // pagehide then a back/forward-cache pageshow: the loop starts clean.
+    loop.leave();
+    loop.start();
+    expect(loop.failed).toBe(false);
+    expect(landed).toHaveBeenCalledTimes(1);
   });
 
   it("sends a batch as a POST carrying the body when the source gives one", async () => {

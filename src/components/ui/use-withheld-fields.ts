@@ -350,7 +350,11 @@ export function createFieldsLoop<Row extends object, Fields extends object>(onLa
       left = false;
       retries = 0;
       failedAt = null;
-      gaveUp = false;
+      // A page restored from the back/forward cache shows its old line until this renders.
+      if (gaveUp) {
+        gaveUp = false;
+        onLanded();
+      }
       pump();
     },
     /** True while the reader waits on rows the loop has given up asking for. */
