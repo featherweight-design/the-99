@@ -1,0 +1,47 @@
+{
+  "feature": "Deck details: the Add a card dock stays in its slot near the end of the deck",
+  "clearAbout": true,
+  "note": "Needs GA_DECK: a deck of the signed-in account (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id). The behavior is proved by scripts/probe-quick-add-dock.mjs.",
+  "widths": [
+    { "label": "phone", "width": 390, "height": 844, "touch": true },
+    { "label": "desktop", "width": 1300, "height": 900 }
+  ],
+  "rows": [
+    {
+      "id": "deck-at-rest",
+      "label": "Deck list at rest: the dock in its slot above the tab bar",
+      "view": "src/components/decks/builder-shell.tsx",
+      "steps": [{ "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 }]
+    },
+    {
+      "id": "deck-scrolled-down",
+      "label": "Scrolled down mid-list: on the phone the dock steps away behind the tab bar (H4), desktop keeps it",
+      "view": "src/components/decks/builder-shell.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
+        { "scroll": 900, "settle": 800 },
+        { "scroll": 1300, "settle": 800 }
+      ]
+    },
+    {
+      "id": "deck-near-foot",
+      "label": "Near the end of the deck, the sticky let go: the dock rides in its slot, no gap above it (the reported bug)",
+      "view": "src/components/decks/builder-shell.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
+        { "scroll": 900, "settle": 500 },
+        { "scrollTo": "[data-fan-content-notice]", "settle": 800 }
+      ]
+    },
+    {
+      "id": "deck-foot",
+      "label": "At the very bottom: the dock in its slot above the Fan Content notice",
+      "view": "src/components/decks/builder-shell.tsx",
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
+        { "scroll": 900, "settle": 500 },
+        { "scroll": "bottom", "settle": 800 }
+      ]
+    }
+  ]
+}
