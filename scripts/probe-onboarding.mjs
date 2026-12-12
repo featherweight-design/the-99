@@ -43,6 +43,7 @@ import { requireEnv } from "./lib/env.mjs";
 import { assertDisposableAccount } from "./lib/probe-account.mjs";
 import { clearAboutSheet } from "./lib/about-clear.mjs";
 import { onPage, onPageRole } from "./lib/surface.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { DATABASE_URL } = requireEnv(["DATABASE_URL", "CLERK_SECRET_KEY"]);
 const EMAIL = process.env.PROBE_EMAIL ?? "onboard-probe+clerk_test@the99.app";
@@ -295,7 +296,7 @@ async function firstImport(browser, vp) {
     await cont.click();
     // Waiting, not unavailable (pending pattern K1): the label stays, `aria-busy` + `aria-disabled`, never native disabled.
     const heldSeen = await page.waitForFunction(() => document.querySelector("button[aria-busy='true'][aria-disabled='true']"), null, { timeout: 1000 }).then(() => true, () => false);
-    report(heldSeen && !(await cont.isDisabled()), "5a Continue holds waiting (aria-busy, not disabled) while the import runs");
+    report(heldSeen && !(await nativeDisabled(cont)), "5a Continue holds waiting (aria-busy, not disabled) while the import runs");
     report(!(await onPageRole(page, "dialog").isVisible().catch(() => false)), "5a no Replace modal opens on a first import");
     await page.waitForURL(/\/collection\/replace\/summary\//, { timeout: 60_000 });
     const [{ n }] = await sql`select count(*)::int n from collection_items where user_id = ${userId}`;

@@ -27,6 +27,12 @@ const PROTECTED = new Set(["br-polished-pond-a6e63y0b", "br-noisy-violet-a6vw4es
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const OUT = "contact-sheets/invites-join";
 let failures = 0;
+// Waiting, not unavailable (pending pattern K1): `aria-busy` + `aria-disabled`, never native `disabled`.
+// Playwright's `isDisabled()` would also pass on a plain unavailable control, so read the two attributes.
+async function sendingHeld(button: import("playwright").Locator): Promise<boolean> {
+  return (await button.getAttribute("aria-busy")) === "true" && (await button.getAttribute("aria-disabled")) === "true";
+}
+
 function check(label: string, ok: boolean, detail = "") {
   console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? ` — ${detail}` : ""}`);
   if (!ok) failures += 1;
@@ -110,7 +116,7 @@ async function main() {
         });
         await page.getByRole("button", { name: joinCopy.sendCode }).click();
         await page.getByRole("button", { name: joinCopy.sendingCode }).waitFor({ timeout: 4000 });
-        check(`${w}: N2 sending: the button reads Sending code and is disabled`, await page.getByRole("button", { name: joinCopy.sendingCode }).isDisabled());
+        check(`${w}: N2 sending: the button reads Sending code and is disabled`, await sendingHeld(page.getByRole("button", { name: joinCopy.sendingCode })));
         await page.screenshot({ path: `${OUT}/${w}-n2-sending.png` });
         await page.unroute("**/join/**", undefined).catch(() => {});
         await page.getByText(joinCopy.failed).waitFor({ timeout: 8000 });

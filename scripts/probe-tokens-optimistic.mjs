@@ -24,6 +24,7 @@ import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { onPageRole } from "./lib/surface.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY", "DATABASE_URL"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -180,7 +181,7 @@ async function tileLeg(browser, size, deck) {
       const gate = await holdActions(page);
       await jb.click();
       await frame(page);
-      const j = { pressed: await jb.getAttribute("aria-pressed"), disabled: await jb.isDisabled(), busy: await jb.getAttribute("aria-busy") };
+      const j = { pressed: await jb.getAttribute("aria-pressed"), disabled: await nativeDisabled(jb), busy: await jb.getAttribute("aria-busy") };
       report(`${tag} join (${mode}): pressed within a frame, never disabled or busy`, j.pressed === "true" && !j.disabled && j.busy === null, JSON.stringify(j));
       if (refused) {
         await gate.fail();
@@ -220,7 +221,7 @@ async function leg(browser, size, deck) {
       const jb = join("Probe Soldier");
       await jb.click();
       await frame(page);
-      const j = { pressed: await jb.getAttribute("aria-pressed"), disabled: await jb.isDisabled(), busy: await jb.getAttribute("aria-busy"), label: await jb.textContent() };
+      const j = { pressed: await jb.getAttribute("aria-pressed"), disabled: await nativeDisabled(jb), busy: await jb.getAttribute("aria-busy"), label: await jb.textContent() };
       report(`${tag} join (${mode}): pressed within a frame, never disabled or busy`, j.pressed === "true" && !j.disabled && j.busy === null, JSON.stringify(j));
       if (refused) {
         await gate.fail();
@@ -243,7 +244,7 @@ async function leg(browser, size, deck) {
       await hb.click();
       await frame(page);
       const h = {
-        pressed: await hb.getAttribute("aria-pressed"), disabled: await hb.isDisabled(),
+        pressed: await hb.getAttribute("aria-pressed"), disabled: await nativeDisabled(hb),
         joinGone: (await join("Probe Treasure").count()) === 0,
         receipt: await page.getByText("Probe Treasure token marked as yours.").count(),
       };
@@ -270,7 +271,7 @@ async function leg(browser, size, deck) {
       const before = await ub.getAttribute("aria-pressed");
       await ub.click();
       await frame(page);
-      const u = { before, pressed: await ub.getAttribute("aria-pressed"), disabled: await ub.isDisabled(), busy: await ub.getAttribute("aria-busy") };
+      const u = { before, pressed: await ub.getAttribute("aria-pressed"), disabled: await nativeDisabled(ub), busy: await ub.getAttribute("aria-busy") };
       report(`${tag} unmark upload-held (${mode}): unpressed within a frame, never disabled or busy`, u.before === "true" && u.pressed === "false" && !u.disabled && u.busy === null, JSON.stringify(u));
       if (refused) {
         await gate.fail();

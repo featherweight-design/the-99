@@ -29,6 +29,7 @@ import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { assertScratchBranch } from "./lib/scratch-branch.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -155,7 +156,7 @@ async function reads(page, touch, tag) {
   // Held (Q10).
   await tab(page, "SOL");
   const cap = await shown(page, '[data-testid="trades-cap"]');
-  const propose = await page.locator('[data-testid="trades-propose"]').isDisabled().catch(() => false);
+  const propose = await nativeDisabled(page.locator('[data-testid="trades-propose"]')).catch(() => false);
   report(`${tag}: held, Sol's tab draws the cap line and holds Propose another trade`, cap && propose, `cap ${cap}, Propose disabled ${propose}`);
   await press(page, touch, page.locator('[data-testid="spare-tile-press"]').first());
   const held = await shown(page, '[data-testid="friend-spare-trade-held"]');

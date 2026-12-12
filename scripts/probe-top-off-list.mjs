@@ -8,6 +8,7 @@ import { neon } from "@neondatabase/serverless";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv([
   "E2E_AUDIT_USER_EMAIL",
@@ -201,8 +202,9 @@ async function walk(page, width) {
   await page.getByRole("button", { name: /^Add .* cards to the deck/ }).click();
   await page.waitForTimeout(900);
   const sleeving = await page.locator("text=/Sleeving/").count();
-  const cancelOff = await page.getByRole("button", { name: "Cancel" }).isDisabled();
-  console.log(`[${w}] in-flight label: ${sleeving > 0} · cancel disabled: ${cancelOff}`);
+  const cancelBtn = page.getByRole("button", { name: "Cancel" });
+  const cancelOff = (await cancelBtn.getAttribute("aria-disabled")) === "true" && !(await nativeDisabled(cancelBtn));
+  console.log(`[${w}] in-flight label: ${sleeving > 0} · cancel held (aria-disabled, not native): ${cancelOff}`);
   await shot(page, `${w}-6-inflight`);
   await page.waitForTimeout(6000);
   await page.unroute("**/decks/**");

@@ -11,6 +11,7 @@ import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 import { onPage } from "./lib/surface.mjs";
+import { nativeDisabled } from "./lib/native-disabled.mjs";
 
 const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv(["E2E_AUDIT_USER_EMAIL", "CLERK_SECRET_KEY"]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
@@ -82,8 +83,8 @@ try {
     const group = onPage(page, "[role=radiogroup]");
     await group.waitFor({ timeout: 30_000 });
     const radios = group.locator("input[type=radio]");
-    if ((await radios.count()) !== 3 || (await radios.nth(1).isDisabled())) {
-      report(false, `${tag}: the Guided row is on for the fixture account`, `radios=${await radios.count()} disabled=${(await radios.count()) > 1 && (await radios.nth(1).isDisabled())} ${(await onPage(page, "#build-guided-reason").innerText().catch(() => "")).replace(/\s+/g, " ")}`);
+    if ((await radios.count()) !== 3 || (await nativeDisabled(radios.nth(1)))) {
+      report(false, `${tag}: the Guided row is on for the fixture account`, `radios=${await radios.count()} disabled=${(await radios.count()) > 1 && (await nativeDisabled(radios.nth(1)))} ${(await onPage(page, "#build-guided-reason").innerText().catch(() => "")).replace(/\s+/g, " ")}`);
       await ctx.close();
       continue;
     }
