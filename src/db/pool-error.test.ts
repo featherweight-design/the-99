@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const noteServerError = vi.fn();
 vi.mock("../lib/sentry/capture", () => ({ noteServerError }));
@@ -112,6 +112,14 @@ describe("readOnlyStatement and lostConnection", () => {
 });
 
 describe("the shared pool in src/db/index.ts", () => {
+  // Runs even when an assertion throws, so no stub outlives its test.
+  afterEach(() => {
+    delete (globalThis as { __the99Pool?: unknown }).__the99Pool;
+    vi.unstubAllEnvs();
+    for (const mod of ["@neondatabase/serverless", "drizzle-orm/neon-serverless", "ws", "./schema"]) vi.doUnmock(mod);
+    vi.resetModules();
+  });
+
   it("has the handler attached exactly once, across module reloads", async () => {
     vi.resetModules();
     vi.doMock("@neondatabase/serverless", () => ({ Pool: class extends EventEmitter { query() { return Promise.resolve(); } }, neonConfig: {} }));
@@ -129,11 +137,9 @@ describe("the shared pool in src/db/index.ts", () => {
     vi.resetModules();
     await import("./index");
     expect(listeners()).toBe(1);
-    delete shared.__the99Pool;
-    vi.unstubAllEnvs();
-    vi.doUnmock("@neondatabase/serverless");
   });
 
+  // Pins the chosen values; the handshake measurement behind them is in THE-99-D's PR.
   it("keeps an idle connection for the minute between a reader's visits, at five per instance", async () => {
     vi.resetModules();
     const options: unknown[] = [];
@@ -154,9 +160,6 @@ describe("the shared pool in src/db/index.ts", () => {
     const shared = globalThis as typeof globalThis & { __the99Pool?: EventEmitter };
     delete shared.__the99Pool;
     await import("./index");
-    expect(options).toEqual([expect.objectContaining({ max: 5, idleTimeoutMillis: 60_000 })]);
-    delete shared.__the99Pool;
-    vi.unstubAllEnvs();
-    vi.doUnmock("@neondatabase/serverless");
+    expect(options).toEqual([expect.objectContaining({ max: 5, idleTimeoutMillis: 60_000, allowExitOnIdle: true })]);
   });
 });
