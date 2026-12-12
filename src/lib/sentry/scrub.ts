@@ -147,6 +147,8 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (next.contexts) {
     // Only the contexts that carry a request or a path; device, os and runtime strings are not ours to rewrite.
     const contexts = { ...next.contexts };
+    // The browser SDK's `culture` context (locale, calendar, and `timezone`, e.g. America/Denver) narrows a reader to a region.
+    delete contexts.culture;
     for (const key of ["nextjs", "trace", "response"] as const) if (contexts[key]) contexts[key] = scrubTree(contexts[key]) as never;
     next.contexts = contexts;
   }
