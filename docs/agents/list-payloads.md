@@ -25,6 +25,17 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   API's `navigate`, `pagehide` and unmount abort the batch in flight; a `router.push` away is seen
   only at commit.
 
+  **A batch the reader waits on that fails for good says so** (Sentry THE-99-N, 2026-12-12: a
+  transport `TypeError` "Failed to fetch" on `/collection`, 5 events, not an abort of ours). The loop
+  retries an urgent batch at 1 s, 3 s and 9 s; past the last, `gaveUp` is set and the hook returns
+  `failed` and `retry`. `/collection` (`collection/browser.tsx`) and `/discover` (`commanders/discovery-view.tsx`)
+  then draw `ui/fields-failed.tsx` under the list while it is still incomplete: one MutationError line
+  ("We couldn’t load those cards." / "...commanders.", `lib/copy/withheld-fields.ts`) and Try again, per
+  `error-placement.md` W3 (a failed read stays in its surface, never a toast). The list keeps the rows
+  already drawn, `aria-busy` at full opacity. Try again restarts the pauses and asks at once; a change
+  of window, a new payload or a remount clears the failure. A BACKGROUND batch that fails never draws
+  the line: nobody is waiting on it. `pnpm probe:fields-failed` proves it.
+
   **Measured on the slow profile, the batches cost the next navigation nothing**: pressed at the
   same moment after landing (20s or 30s), `/discover` → `/commanders` reads 1.3s on main and on
   this build, with a batch in flight or with the route blocked. What DID move is WHEN a reader can

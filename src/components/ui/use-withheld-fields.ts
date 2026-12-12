@@ -115,6 +115,9 @@ export function createFieldsLoop<Row extends object, Fields extends object>(onLa
   // reader's next change of window asks again.
   let failedAt: string | null = null;
   let retries = 0;
+  // The reader is waiting on a batch and every pause is spent: the loop has stopped asking, so the surface owes them a
+  // line and a Try again (`retry`). Never set by a background batch, which nobody is waiting on.
+  let gaveUp = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   // A 429 (the route's rate rule) holds EVERY batch, urgent or background, until its window ends: any batch sent
   // inside it would be counted and refused too.
@@ -283,6 +286,9 @@ export function createFieldsLoop<Row extends object, Fields extends object>(onLa
               if (failedAt === key) failedAt = null;
               pump();
             }, RETRY_MS[retries++]);
+          } else if (urgent) {
+            gaveUp = true;
+            onLanded();
           }
         })
         .finally(() => {
@@ -324,6 +330,11 @@ export function createFieldsLoop<Row extends object, Fields extends object>(onLa
         retries = 0;
         failedAt = null;
         unretry();
+        if (gaveUp) {
+          gaveUp = false;
+          // The change of window re-renders on its own; a payload swap with the same window needs this one.
+          onLanded();
+        }
       }
       // A batch for a payload the reader no longer holds gives up its one in-flight slot, so the
       // new payload's rows are asked for at once rather than after it.
@@ -339,6 +350,25 @@ export function createFieldsLoop<Row extends object, Fields extends object>(onLa
       left = false;
       retries = 0;
       failedAt = null;
+      // A page restored from the back/forward cache shows its old line until this renders.
+      if (gaveUp) {
+        gaveUp = false;
+        onLanded();
+      }
+      pump();
+    },
+    /** True while the reader waits on rows the loop has given up asking for. */
+    get failed() {
+      return gaveUp;
+    },
+    /** The reader's Try again: the pauses start over and the batch is asked for at once. */
+    retry() {
+      if (left) return;
+      retries = 0;
+      failedAt = null;
+      gaveUp = false;
+      unretry();
+      onLanded();
       pump();
     },
     leave() {
@@ -425,5 +455,8 @@ export function useWithheldFields<Row extends object, Item>(
     };
   }, [loop]);
 
-  return { resolve };
+  // Read at render: `landed` is bumped whenever the loop gives up or is asked again.
+  const failed = loop.failed;
+  const retry = useCallback(() => loop.retry(), [loop]);
+  return { resolve, failed, retry };
 }

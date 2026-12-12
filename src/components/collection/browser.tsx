@@ -62,6 +62,8 @@ import { PAGE_SIZE, parseBrowseParams } from "../../lib/collection/window";
 import { REVEAL_DONE_MS } from "../ui/reveal-from";
 import type { CollectionRow } from "../../lib/collection/list-wire";
 import { useCollectionFields } from "./use-collection-fields";
+import { FieldsFailed } from "../ui/fields-failed";
+import { withheldFieldsCopy } from "../../lib/copy/withheld-fields";
 import { isFreeAlone } from "../../lib/collection/quick-filters";
 import { FIND_A_DECK_FROM_PLACE, type FindADeckButtons } from "./find-a-deck-button";
 import type { FindADeckState } from "../../lib/collection/find-a-deck";
@@ -703,7 +705,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   // reaches rows whose draw fields have not arrived keeps the rows already drawn on screen, the
   // list `aria-busy`, until they land: about one round trip, with no drawn waiting state.
   const wanted = useMemo(() => (sorted as CollectionRow[]).slice(0, shown), [sorted, shown]);
-  const { resolve } = useCollectionFields(served, wanted, refreshStale, savedToken);
+  const { resolve, failed: fieldsFailed, retry: retryFields } = useCollectionFields(served, wanted, refreshStale, savedToken);
   // Memoized so the rows keep their identity across a render nothing in them moved for: the views are
   // `memo`, so a render of this component that changed no row draws none of them again.
   const resolvedWanted = useMemo(() => wanted.map(resolve), [wanted, resolve]);
@@ -909,6 +911,14 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         <GridView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} findADeck={findADeckButtons} />
       )}
       </HoverPreviewProvider>
+      {!complete && fieldsFailed ? (
+        <FieldsFailed
+          message={withheldFieldsCopy.collection.failed}
+          retryLabel={withheldFieldsCopy.retry}
+          onRetry={retryFields}
+          className="px-[12px] md:px-[34px] pt-[10px] pb-[16px]"
+        />
+      ) : null}
     </>
   );
 });
