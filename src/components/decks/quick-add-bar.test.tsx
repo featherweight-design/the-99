@@ -879,6 +879,9 @@ describe("QuickAddBar — availability marker", () => {
     const drawn = [...screen.getByRole("row").querySelectorAll('[data-availability="hard"]')].map((m) => m.textContent);
     expect(drawn.length).toBeGreaterThan(0);
     for (const text of drawn) expect(text).toBe(availabilityCopy.marker.hard);
+    // And it keeps its full width: a marker free to shrink left its text running out of the box under the
+    // Maybeboard cell at 390 (Indomitable Might, 2026-12-12). The type line is the half that gives way.
+    for (const m of screen.getByRole("row").querySelectorAll('[data-availability="hard"]')) expect(m).toHaveClass("flex-none");
   });
 
   it("stays silent on a card this deck is already running", async () => {

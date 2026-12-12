@@ -1,15 +1,21 @@
-// probe:none-free-label: the quick-add result row's `none free` marker carries no deck name and stays clear of the
-// trailing buttons (Hugh, 2026-12-12), in a real browser at 390 and 1300.
+// probe:none-free-label: a search result row's `none free` marker carries no deck name, and what it DRAWS stays clear of
+// the row's trailing buttons (Hugh, 2026-12-12), in a real browser at 1300, 390 and 320, on both hosts of `CardSearchRowBody`:
+// the quick-add bar (Maybeboard cell, Add) and the unresolved line's resolution search (Use).
 //
-// WHAT IT PROVES, per width, on a throwaway deck of the signed-in account (cascade-deleted in a `finally`):
+// WHAT IT PROVES, per width and per host, on a throwaway deck of the signed-in account (cascade-deleted in a `finally`):
 //  - a search finds a card the account owns whose copies another deck holds (a result row drawing
-//    `[data-availability="hard"]`; the probe tries the cards of the account's other decks until one shows);
+//    `[data-availability="hard"]`). Candidates are the cards of the account's other decks, LONGEST TYPE LINE FIRST, so the
+//    row is Hugh's case: on a phone the probe also requires the type line to be truncated (a fixture check, reported);
 //  - the marker reads `none free` and no other deck's name appears in the row's text;
-//  - the marker cell's rect does not overlap any trailing button's rect (the Maybeboard cell, Add).
-// Fails with the fix reverted (`nameless` removed from the row's AvailabilityMarker): the row reads `none free, in <deck>`.
-// Read-only apart from the throwaway deck row. Refuses staging and production by `neon.branch_id`.
+//  - the marker's DRAWN extent (its box united with its text's own rects) intersects no trailing element of the row, and
+//    the marker is not narrower than its text.
+// The second half is the gap #3887's version left open: it measured the marker's box, which the row shrank to 43px while
+// the text inside it still needed 66px and ran out of the box under the Maybeboard button. A box check passes on that.
+// Fails with the fix reverted (`className="flex-none"` removed from the row's AvailabilityMarker): at 390 the marker's
+// text overlaps the Maybeboard cell (quick-add) and the Use button (resolution), and its box is narrower than its text.
+// Writes only the throwaway deck and its one unresolved line. Refuses staging and production by `neon.branch_id`.
 //
-//   pnpm dev -p 3611      PROBE_BASE=http://localhost:3611 pnpm probe:none-free-label
+//   pnpm dev -p 3611      PROBE_BASE=http://localhost:3611 pnpm probe:none-free-label   (PROBE_SHOTS=<dir> to keep screens)
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { neon } from "@neondatabase/serverless";
 import { chromium } from "playwright";
@@ -25,7 +31,8 @@ const STAGING = "br-polished-pond-a6e63y0b";
 const [{ branch }] = await sql`select current_setting('neon.branch_id', true) as branch`;
 if (!branch || branch === PRODUCTION || branch === STAGING) throw new Error(`refusing branch ${branch ?? "(unknown)"}`);
 
-const WIDTHS = [{ width: 1300, height: 900 }, { width: 390, height: 844 }];
+// 320 is the narrowest phone the app supports: the marker holds its width, so it must still fit the name cell there.
+const WIDTHS = [{ width: 1300, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 700 }];
 let failures = 0;
 function report(label, ok, detail) {
   console.log(`${ok ? "  ok  " : " FAIL "} ${label} — ${detail}`);
@@ -59,14 +66,90 @@ async function signIn(page) {
   return page.evaluate(() => window.Clerk.user?.id ?? null);
 }
 
-const ROW = '[data-testid="quick-add-dock"] [role="row"]';
+const QUICK_ADD_ROW = '[data-testid="quick-add-dock"] [role="row"]';
+const RESOLUTION_ROW = '[role="listbox"] [role="option"]';
+const UNRESOLVED_RAW = "zz probe none free line";
 let deckId = null;
 let userId = null;
 let otherDeckNames = [];
 let candidates = [];
 
+// Types candidate names into `bar` until a row under `rowSelector` draws a hard marker; returns that row or null.
+async function findHardRow(page, bar, rowSelector) {
+  for (const name of candidates) {
+    await bar.fill(name);
+    await page.waitForTimeout(900);
+    const hard = page.locator(`${rowSelector}:has([data-availability="hard"]:visible)`).first();
+    if ((await hard.count()) > 0) return { name, row: hard };
+  }
+  return null;
+}
+
+async function measureRow(tag, row, phone) {
+  // PROBE_SHOTS=<dir> keeps a picture of the row's screen per host and width: the PR's phone and desktop sheet.
+  if (process.env.PROBE_SHOTS) {
+    await row.scrollIntoViewIfNeeded();
+    await row.page().screenshot({ path: `${process.env.PROBE_SHOTS}/none-free-${tag.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.png` });
+  }
+  const measured = await row.evaluate((el) => {
+    const mark = [...el.querySelectorAll('[data-availability="hard"]')].find((m) => m.getBoundingClientRect().width > 0);
+    if (!mark) return null;
+    const box = mark.getBoundingClientRect();
+    // What is drawn, not the box: text that overflows its box still paints, and that is what lands under a button.
+    const range = document.createRange();
+    range.selectNodeContents(mark);
+    const ink = [box, ...range.getClientRects()].filter((r) => r.width > 0);
+    const drawn = {
+      left: Math.min(...ink.map((r) => r.left)), right: Math.max(...ink.map((r) => r.right)),
+      top: Math.min(...ink.map((r) => r.top)), bottom: Math.max(...ink.map((r) => r.bottom)),
+    };
+    // The trailing elements: the row body's own children after the one holding the marker (the name cell on the
+    // phone, the ownership cell on desktop). Quick-add: the Maybeboard cell and Add. Resolution: Use.
+    const body = mark.closest("div.flex.items-center");
+    const cells = [...(body?.children ?? [])];
+    const trailing = cells.slice(cells.findIndex((c) => c.contains(mark)) + 1)
+      .filter((c) => c.getBoundingClientRect().width > 0)
+      .flatMap((c) => (c.querySelector("[role='gridcell'], button") ? [...c.querySelectorAll("[role='gridcell'], button")] : [c]))
+      .filter((c) => c.getBoundingClientRect().width > 0)
+      .map((c) => ({ label: (c.getAttribute("aria-label") ?? c.textContent ?? "").trim(), r: c.getBoundingClientRect() }));
+    const hits = trailing.filter((b) => drawn.left < b.r.right && drawn.right > b.r.left && drawn.top < b.r.bottom && drawn.bottom > b.r.top);
+    // Hugh's case needs a long type line: on the phone the marker rides the meta line, whose first span is the type.
+    const meta = mark.parentElement;
+    const type = meta?.firstElementChild;
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll(".sr-only, [hidden]").forEach((n) => n.remove());
+    return {
+      text: (mark.textContent ?? "").trim(),
+      rowText: clone.textContent ?? "",
+      trailing: trailing.map((b) => b.label),
+      hits: hits.map((b) => `${b.label} [${Math.round(b.r.left)}–${Math.round(b.r.right)}]`),
+      box: [Math.round(box.left), Math.round(box.right)],
+      drawn: [Math.round(drawn.left), Math.round(drawn.right)],
+      boxWidth: Math.round(box.width),
+      textWidth: mark.scrollWidth,
+      typeTruncated: type && type !== mark ? type.scrollWidth > type.clientWidth : null,
+    };
+  });
+  if (!measured) {
+    report(`${tag}: the row draws a visible marker`, false, "no visible [data-availability=hard] in the row");
+    return;
+  }
+  report(`${tag}: the marker reads \`none free\``, /^none free$/.test(measured.text), JSON.stringify(measured.text));
+  const named = otherDeckNames.filter((n) => n && measured.rowText.includes(n));
+  report(`${tag}: the row names no deck`, named.length === 0 && !/none free, /.test(measured.rowText), named.length ? `names ${named.join(", ")}` : "no deck name in the row's text");
+  if (phone) report(`${tag}: fixture: the type line is long enough to truncate`, measured.typeTruncated === true, `typeTruncated=${measured.typeTruncated}`);
+  report(`${tag}: the marker's box holds its text`, measured.textWidth <= measured.boxWidth + 1, `box ${measured.boxWidth}px, text ${measured.textWidth}px`);
+  report(
+    `${tag}: what the marker draws overlaps no trailing button`,
+    measured.hits.length === 0 && measured.trailing.length > 0,
+    `trailing [${measured.trailing.join(" | ")}], marker box ${measured.box.join("–")}, drawn ${measured.drawn.join("–")}, overlaps [${measured.hits.join(", ")}]`,
+  );
+  return measured;
+}
+
 async function leg(browser, size) {
   const tag = `@${size.width}`;
+  const phone = size.width < 768;
   const context = await browser.newContext({ viewport: size });
   const page = await context.newPage();
   try {
@@ -74,44 +157,36 @@ async function leg(browser, size) {
     await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "domcontentloaded" });
     const deckTab = page.locator("#tab-deck:visible").first();
     if ((await deckTab.count()) > 0) { await deckTab.click(); await page.waitForTimeout(800); }
-    const bar = page.locator('input[role="combobox"]:visible').first();
+
+    // Host 1: the quick-add bar.
+    const bar = page.locator('[data-testid="quick-add-dock"] input[role="combobox"]:visible, input[role="combobox"]:visible').first();
     await bar.waitFor({ timeout: 60_000 });
     await bar.focus();
     const owned = page.getByRole("checkbox", { name: /only cards you own/i }).first();
     if ((await owned.count()) > 0 && (await owned.isChecked())) { await owned.evaluate((el) => el.click()); await page.waitForTimeout(400); }
-
-    let found = null;
-    for (const name of candidates) {
-      await bar.fill(name);
-      await page.waitForTimeout(900);
-      const hard = page.locator(`${ROW}:has([data-availability="hard"])`).first();
-      if ((await hard.count()) > 0) { found = { name }; break; }
+    const quick = await findHardRow(page, bar, QUICK_ADD_ROW);
+    report(`${tag} quick-add: a search finds an owned card with no free copy`, !!quick, quick ? quick.name : `none of ${candidates.length} cards of the account's other decks drew a hard marker; seed one (docs/agents/fictional-fixture.md, TAKEN_CARD)`);
+    if (quick) {
+      const m = await measureRow(`${tag} quick-add`, quick.row, phone);
+      if (m) report(`${tag} quick-add: both trailing buttons are there`, m.trailing.some((l) => /maybeboard/i.test(l)) && m.trailing.some((l) => /^add$/i.test(l)), `[${m.trailing.join(" | ")}]`);
     }
-    if (!found) {
-      report(`${tag}: a search finds an owned card with no free copy`, false, `none of ${candidates.length} cards of the account's other decks drew a hard marker; seed one (docs/agents/fictional-fixture.md, TAKEN_CARD)`);
+    await bar.fill("");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+
+    // Host 2: the unresolved line's resolution search.
+    const line = page.locator(`button[aria-expanded][aria-label*="${UNRESOLVED_RAW}"]:visible`).first();
+    if ((await line.count()) === 0) {
+      report(`${tag} resolution: the unresolved line is on the page`, false, `no button labelled with "${UNRESOLVED_RAW}"`);
       return;
     }
-    report(`${tag}: a search finds an owned card with no free copy`, true, found.name);
-
-    const row = page.locator(`${ROW}:has([data-availability="hard"])`).first();
-    const measured = await row.evaluate((el) => {
-      const marks = [...el.querySelectorAll('[data-availability="hard"]')].filter((m) => m.getBoundingClientRect().width > 0);
-      const mark = marks[0];
-      const cell = mark?.closest("span.flex-none, span.md\\:flex") ?? mark;
-      const m = (mark ?? el).getBoundingClientRect();
-      const buttons = [...el.querySelectorAll("button, [role='gridcell']")]
-        .filter((b) => !b.contains(mark) && b.getBoundingClientRect().width > 0)
-        .map((b) => ({ label: b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "", r: b.getBoundingClientRect() }));
-      const overlaps = buttons.filter((b) => m.left < b.r.right && m.right > b.r.left && m.top < b.r.bottom && m.bottom > b.r.top).map((b) => b.label);
-      // The sentence a screen reader hears (`.sr-only`, and the `hidden` description span) keeps naming the deck on purpose; only what is drawn counts.
-      const drawn = el.cloneNode(true);
-      drawn.querySelectorAll(".sr-only, [hidden]").forEach((n) => n.remove());
-      return { text: (mark?.textContent ?? "").trim(), rowText: drawn.textContent ?? "", overlaps, buttons: buttons.length, markWidth: Math.round(m.width), cellWidth: Math.round(cell?.getBoundingClientRect().width ?? 0) };
-    });
-    report(`${tag}: the marker reads \`none free\``, /^none free$/.test(measured.text), JSON.stringify(measured.text));
-    const named = otherDeckNames.filter((n) => n && measured.rowText.includes(n));
-    report(`${tag}: the row names no deck`, named.length === 0 && !/none free, /.test(measured.rowText), named.length ? `names ${named.join(", ")} in ${JSON.stringify(measured.rowText.slice(Math.max(0, measured.rowText.indexOf(named[0]) - 120), measured.rowText.indexOf(named[0]) + 60))}` : "no deck name in the row's text");
-    report(`${tag}: the marker overlaps no trailing button`, measured.overlaps.length === 0 && measured.buttons > 0, `${measured.buttons} buttons, overlaps [${measured.overlaps.join(", ")}], marker ${measured.markWidth}px`);
+    await line.scrollIntoViewIfNeeded();
+    await line.click();
+    const search = page.locator(`input[role="combobox"][aria-label*="${UNRESOLVED_RAW}"]`).first();
+    await search.waitFor({ timeout: 15_000 });
+    const res = await findHardRow(page, search, RESOLUTION_ROW);
+    report(`${tag} resolution: a search finds an owned card with no free copy`, !!res, res ? res.name : "no candidate drew a hard marker in the resolution search");
+    if (res) await measureRow(`${tag} resolution`, res.row, phone);
   } finally {
     await context.close();
   }
@@ -129,7 +204,9 @@ try {
   const [fallback] = lead ? [lead] : await sql`select oracle_id from cards where name = 'Sol Ring' limit 1`;
   const [deck] = await sql`insert into decks (user_id, name, commander_oracle_id) values (${userId}, ${"probe · none free label"}, ${fallback.oracle_id}) returning id`;
   deckId = deck.id;
-  const others = await sql`select d.name as deck_name, c.name as card_name from deck_cards dc join decks d on d.id = dc.deck_id join cards c on c.oracle_id = dc.oracle_id where d.user_id = ${userId} and d.id <> ${deckId} order by d.name, c.name limit 400`;
+  await sql`insert into deck_unresolved_rows (deck_id, raw_name, quantity, source_line) values (${deckId}, ${UNRESOLVED_RAW}, 1, 1)`;
+  // Longest type line first: Hugh's row is a long type line, a none-free marker and both trailing buttons at 390.
+  const others = await sql`select d.name as deck_name, c.name as card_name from deck_cards dc join decks d on d.id = dc.deck_id join cards c on c.oracle_id = dc.oracle_id where d.user_id = ${userId} and d.id <> ${deckId} order by length(c.type_line) desc, c.name limit 400`;
   otherDeckNames = [...new Set((await sql`select name from decks where user_id = ${userId} and id <> ${deckId}`).map((r) => r.name))];
   candidates = [...new Set(others.map((r) => r.card_name))].slice(0, 25);
   for (const size of WIDTHS) await leg(browser, size);
