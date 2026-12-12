@@ -12,7 +12,7 @@
 // Declared outside this module so a server route can read the URL parameter that
 // names a tab without importing a client module to do it.
 export type { BuilderView } from "../../lib/decks/builder-view";
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { BuilderView } from "../../lib/decks/builder-view";
 import { DECK_TABS_BAR_ATTR } from "./deck-pinned-well";
 import type { TargetId } from "../../lib/discovery/targets";
@@ -109,67 +109,131 @@ function Tab({
 /** Within this many px of the top the phone bar is always shown. */
 const ALWAYS_SHOWN_PX = 120;
 
+/** Tailwind's `max-md`: the widths where the bar steps away at all (`md:translate-y-0` pins it above). */
+const PHONE_QUERY = "(width < 48rem)";
+
 /**
- * True once a sticky bar has let go: its container's bottom has risen above the line the bar sticks to, so the bar now
- * rides up with the page instead of sitting over the tab bar. A hidden bar keeps its box (a translate moves only the
- * paint), so from here on its slot showed empty while the bar drew one bar-height lower, over the copy that follows
- * the deck (#3739 caught only the last 8px of this, Hugh's 2026-12-12 report the whole stretch).
+ * The end of the deck, on a phone: how far a sticky bar sits above the slot it holds in the page, while any of that
+ * slot shows above the line the bar sticks to; null anywhere else. A sticky bar that steps away keeps its box, so here
+ * its slot rises into view empty. A bar moved down by exactly this much draws in that slot and rides up with the page
+ * like any other row, already in place, with nothing to slide: one bar-height (its stepped-away place, behind the tab
+ * bar) where the slot first shows, 0 once its sticky has let go. Hugh, 2026-12-12: at the end of the deck the bar is
+ * already in place, it never slides into it (#3886 slid it in once the sticky let go, and the 8px rule before that
+ * only at the foot).
  */
-function stickyReleased(el: HTMLElement | null): boolean {
+function endZoneShift(el: HTMLElement | null): number | null {
   const box = el?.parentElement;
-  if (!el || !box) return false;
+  if (!el || !box || !window.matchMedia?.(PHONE_QUERY).matches) return null;
   const stuckBottom = window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
-  const boxBottom = box.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).paddingBottom) || 0);
-  return boxBottom < stuckBottom - 0.5;
+  // The bar is the box's last row, so the box's content bottom is the bottom of the bar's slot.
+  const slotBottom = box.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).paddingBottom) || 0);
+  const below = slotBottom - stuckBottom;
+  return below < el.offsetHeight ? Math.max(0, below) : null;
 }
 
 /**
  * On a phone the bar steps out of the way while the reader scrolls down the list and comes back on the first scroll up
- * (or near the top, or once its sticky lets go at the end of the deck, where hiding it would leave its slot empty and
- * cover the copy below). Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
+ * (or near the top). At the end of the deck, where its slot shows, nothing slides: a shown bar stays, and one that had
+ * stepped away is drawn in its slot, riding with the page into place and back out behind the tab bar on the way up.
+ * Used by the Add a card dock; the deck tab bar stays pinned and does not use it.
  */
 export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [boolean, () => void] {
   const [hidden, setHidden] = useState(false);
+  // `pinned`: the end of the deck has set the bar's `translate` inline, over the classes. `handBack` clears that.
+  const state = useRef<{ hidden: boolean; pinned: boolean; handBack: () => void }>({
+    hidden: false,
+    pinned: false,
+    handBack: () => {},
+  });
   useEffect(() => {
+    const s = state.current;
     let last = window.scrollY;
-    let hiddenNow = false;
+    const setAway = (away: boolean) => {
+      s.hidden = away;
+      setHidden(away);
+    };
+    const clear = (el: HTMLElement) => {
+      el.style.translate = "";
+      el.style.transition = "";
+    };
+    s.handBack = () => {
+      const el = bar.current;
+      if (!el || !s.pinned) return;
+      s.pinned = false;
+      clear(el);
+    };
+    // Draws a stepped-away bar `shift` px below its stuck place with no transition, or hands it back to its classes.
+    const pin = (shift: number | null) => {
+      const el = bar.current;
+      if (!el) return;
+      if (shift !== null) {
+        el.style.transition = "none";
+        el.style.translate = `0 ${shift}px`;
+        s.pinned = true;
+        return;
+      }
+      // A bar shown again is handed back once its classes have changed (the layout effect below).
+      if (!s.pinned || !s.hidden) return;
+      s.pinned = false;
+      if (!window.matchMedia?.(PHONE_QUERY).matches) return clear(el);
+      // Leaving the end of the deck upward: hold the stepped-away place its classes draw for one frame, then hand it
+      // back, so the classes take over from the place they draw and no transition runs.
+      el.style.translate = "0 100%";
+      requestAnimationFrame(() => {
+        if (!s.pinned) clear(el);
+      });
+    };
     const onScroll = () => {
       const y = window.scrollY;
       // Focus inside the bar keeps it: Tabbing down the page scrolls down to each control, and must not hide the one just reached.
-      if (y < ALWAYS_SHOWN_PX || stickyReleased(bar.current) || bar.current?.contains(document.activeElement)) {
-        hiddenNow = false;
-        setHidden(false);
+      if (y < ALWAYS_SHOWN_PX || bar.current?.contains(document.activeElement)) {
+        setAway(false);
         last = y;
         return;
       }
+      const shift = endZoneShift(bar.current);
+      if (shift !== null) {
+        // The end of the deck: a shown bar never steps away here, and an upward scroll does not slide a stepped-away one
+        // in; it rides into its slot with the page. The travel counts again from wherever the reader leaves this stretch.
+        last = y;
+        pin(s.hidden ? shift : null);
+        return;
+      }
+      pin(null);
       // The header's own travel (H4): 8px down from the highest point reached while shown sends the dock away, 12px up from
       // the lowest point reached while hidden brings it back, so the dock and the header leave and return on the same stretch of scroll. The
       // reference follows the extreme, never the last frame, so a slow drag still adds up.
-      if (hiddenNow) {
+      if (s.hidden) {
         if (y > last) last = y;
         else if (last - y >= BACK_AFTER_PX) {
-          hiddenNow = false;
-          setHidden(false);
+          setAway(false);
           last = y;
         }
       } else if (y < last) last = y;
       else if (y - last >= AWAY_AFTER_PX) {
-        hiddenNow = true;
-        setHidden(true);
+        setAway(true);
         last = y;
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    // A rotation or a resized window moves the line the bar sticks to without a scroll, which can let the sticky go
-    // (or catch it again) while the bar is away: the same check runs then too.
+    // A rotation or a resized window moves the line the bar sticks to without a scroll, which can bring its slot into
+    // view (or take it out) while the bar is away: the same check runs then too.
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
   }, [bar]);
+  // A bar shown again while drawn in its slot (focus, or the top of a short page) goes back to its classes after they
+  // have dropped the stepped-away translate.
+  useLayoutEffect(() => {
+    if (!hidden) state.current.handBack();
+  }, [hidden]);
   // Keyboard focus entering a bar that has slid away brings it back: a focused control must never sit off screen.
-  const reveal = useCallback(() => setHidden(false), []);
+  const reveal = useCallback(() => {
+    state.current.hidden = false;
+    setHidden(false);
+  }, []);
   return [hidden, reveal];
 }
 

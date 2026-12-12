@@ -1,11 +1,13 @@
-// probe:quick-add-dock — Hugh's 2026-12-12 report: on Deck details the Add a card dock sat too low near the end of the
-// deck, with its slot above the tab bar empty, and only moved up at the very bottom.
+// probe:quick-add-dock — Hugh's 2026-12-12 reports: on Deck details the Add a card dock sat too low near the end of the
+// deck, with its slot above the tab bar empty, and only moved up at the very bottom (#3886); then, once fixed, it slid
+// into place at the end of the deck, where it should already be in place.
 //
-// The claim: scrolling Deck details from the top to the very bottom, whenever any part of the dock shows above the app
-// tab bar it sits in its drawn slot (no slide), and it never overlaps the tab bar. On a phone the dock may still step
-// away on scroll down (shell motion H4), but only by hiding wholly behind the tab bar. The defect was the stretch where
-// the dock's sticky lets go at the end of the deck: the dock stayed slid down there, drawn one bar-height below its
-// empty slot, over the copy under the deck.
+// The claims: scrolling Deck details from the top to the very bottom, whenever any part of the dock shows above the app
+// tab bar it sits in its drawn place, stuck above the tab bar or in its own slot in the page, and never over the tab
+// bar. On a phone the dock may still step away on scroll down (shell motion H4), but only by hiding wholly behind the
+// tab bar. And frame by frame, scrolling slowly into the end of the deck, back up out of it and down again: on no frame
+// where the dock's slot shows is the dock anywhere between its stepped-away place and that drawn place, so nothing
+// slides there.
 //
 // Measured at 390x844 and 1300x900, in 60px steps of real downward travel, against a deck this script writes for the
 // signed-in account (a copy of the template, no versions), deleted in a `finally`. Each step waits for the dock's own
@@ -115,7 +117,7 @@ const measure = (page) =>
     const box = d.parentElement.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(d.parentElement).paddingBottom) || 0);
     return {
       y: Math.round(window.scrollY), top: Math.round(r.top), bottom: Math.round(r.bottom), slide: Math.round(slide),
-      navTop: Math.round(navTop), released: box < stuckBottom - 0.5,
+      navTop: Math.round(navTop), released: box < stuckBottom - 0.5, slotBottom: Math.round(box),
       atFoot: Math.round(window.scrollY + vh) >= document.documentElement.scrollHeight - 2,
     };
   });
@@ -149,7 +151,8 @@ try {
       if (m.released) releasedSteps++;
       const hidden = m.top >= m.navTop - 1;
       if (m.slide > 0 && hidden) away++;
-      else if (m.slide !== 0 || m.bottom > m.navTop + 1) out.push(m);
+      // In place: stuck (no slide, above the tab bar), or drawn in its own slot in the page (the end of the deck).
+      else if (!(m.slide === 0 && m.bottom <= m.navTop + 1) && Math.abs(m.bottom - m.slotBottom) > 1) out.push(m);
       if (m.atFoot) break;
       await page.evaluate((px) => window.scrollBy({ top: px, behavior: "instant" }), STEP_PX);
       await page.waitForTimeout(40);
@@ -166,6 +169,65 @@ try {
     if (w.phone) check(w.name, "mid-page scroll down still steps the dock away (H4)", away > 0, `${away} steps`);
     else check(w.name, "desktop dock never steps away", away === 0, `${away} steps`);
     check(w.name, "at the foot the dock is in its slot", foot !== null && foot.slide === 0 && foot.bottom <= foot.navTop + 1, JSON.stringify(foot));
+
+    // Frame by frame (rAF), 4px a frame: down into the end of the deck from 900px above the foot, up 400px, down again.
+    const frames = await page.evaluate(async () => {
+      const d = document.querySelector('[data-testid="quick-add-dock"]');
+      const foot = () => document.documentElement.scrollHeight - window.innerHeight;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const sample = () => {
+        const r = d.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const bars = [...document.querySelectorAll("[data-shell-nav]")]
+          .map((n) => n.getBoundingClientRect())
+          .filter((b) => b.height > 0 && b.top > vh / 2);
+        const navTop = bars.length ? Math.min(...bars.map((b) => b.top)) : vh;
+        const stuck = vh - (parseFloat(getComputedStyle(d).bottom) || 0);
+        const slot = d.parentElement.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(d.parentElement).paddingBottom) || 0);
+        const h = d.offsetHeight;
+        return {
+          y: Math.round(window.scrollY), bottom: +r.bottom.toFixed(1), slot: +slot.toFixed(1), stuck, h, navTop,
+          moving: d.getAnimations().length > 0,
+        };
+      };
+      const out = [];
+      const walk = async (target) => {
+        for (let guard = 0; guard < 2000; guard++) {
+          await frame();
+          out.push(sample());
+          const left = target - window.scrollY;
+          if (Math.abs(left) < 0.5) return;
+          const before = window.scrollY;
+          window.scrollBy({ top: Math.sign(left) * Math.min(4, Math.abs(left)), behavior: "instant" });
+          if (window.scrollY === before) return;
+        }
+      };
+      window.scrollTo({ top: foot() - 900, behavior: "instant" });
+      for (let i = 0; i < 30; i++) await frame();
+      await walk(foot());
+      await walk(foot() - 400);
+      await walk(foot());
+      for (let i = 0; i < 20; i++) { await frame(); out.push(sample()); }
+      return out;
+    });
+    // The slot shows once its top is above the tab bar. Then the dock's bottom is at its stuck place or at its slot's.
+    const inView = frames.filter((f) => f.slot - f.h < f.navTop - 0.5);
+    const between = inView.filter(
+      (f) => Math.abs(f.bottom - Math.min(f.slot, f.stuck)) > 1 && Math.abs(f.bottom - f.slot) > 1,
+    );
+    check(w.name, "the frame walk saw the dock's slot in view", inView.length > 40, `${inView.length} of ${frames.length} frames`);
+    check(
+      w.name,
+      "on no frame with its slot in view is the dock between its stepped-away place and its drawn place",
+      between.length === 0,
+      between.length ? `${between.length} frames: ${JSON.stringify(between.slice(0, 3))}` : `${inView.length} frames in view`,
+    );
+    check(
+      w.name,
+      "no transition runs on the dock while its slot is in view",
+      inView.every((f) => !f.moving),
+      `${inView.filter((f) => f.moving).length} frames moving`,
+    );
     await context.close();
   }
 } finally {
