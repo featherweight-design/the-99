@@ -1,7 +1,7 @@
 {
   "feature": "Deck details: the Add a card dock stays in its slot near the end of the deck",
   "clearAbout": true,
-  "note": "Needs GA_DECK: a deck of the signed-in account (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id). The behavior is proved by scripts/probe-quick-add-dock.mjs.",
+  "note": "Needs GA_DECK: a deck of the signed-in account (PROBE_BUILD_ONLY=1 node scripts/probe-deck-tabs-versions.mjs writes one on local-dev and prints its id). The behavior is proved by scripts/probe-quick-add-dock.mjs. A step's settle runs before its scroll, so each scrolled row ends on a settle-only step: the shot is of the dock after its own transition.",
   "widths": [
     { "label": "phone", "width": 390, "height": 844, "touch": true },
     { "label": "desktop", "width": 1300, "height": 900 }
@@ -20,17 +20,35 @@
       "steps": [
         { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
         { "scroll": 900, "settle": 800 },
-        { "scroll": 1300, "settle": 800 }
+        { "scroll": 1300, "settle": 800 },
+        { "settle": 800 }
       ]
     },
     {
       "id": "deck-near-foot",
-      "label": "Near the end of the deck, the sticky let go: the dock rides in its slot, no gap above it (the reported bug)",
+      "label": "Near the end of the deck, scrolling down, the sticky let go: the dock rides in its slot, no gap above it (the reported bug). Offsets fit the template deck's height at 390",
       "view": "src/components/decks/builder-shell.tsx",
+      "widths": ["phone"],
       "steps": [
         { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
-        { "scroll": 900, "settle": 500 },
-        { "scrollTo": "[data-fan-content-notice]", "settle": 800 }
+        { "scroll": "bottom", "settle": 1500 },
+        { "scroll": 5000, "settle": 600 },
+        { "scroll": 5600, "settle": 600 },
+        { "scroll": 6010, "settle": 800 },
+        { "settle": 800 }
+      ]
+    },
+    {
+      "id": "deck-near-foot-desktop",
+      "label": "Near the end of the deck, the sticky let go: the dock rides in its slot. Offsets fit the template deck's height at 1300",
+      "view": "src/components/decks/builder-shell.tsx",
+      "widths": ["desktop"],
+      "steps": [
+        { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
+        { "scroll": "bottom", "settle": 1500 },
+        { "scroll": 2800, "settle": 600 },
+        { "scroll": 3420, "settle": 800 },
+        { "settle": 800 }
       ]
     },
     {
@@ -40,7 +58,8 @@
       "steps": [
         { "goto": "/decks/${GA_DECK}", "wait": "[data-testid=\"quick-add-dock\"]", "settle": 1500 },
         { "scroll": 900, "settle": 500 },
-        { "scroll": "bottom", "settle": 800 }
+        { "scroll": "bottom", "settle": 800 },
+        { "settle": 800 }
       ]
     }
   ]

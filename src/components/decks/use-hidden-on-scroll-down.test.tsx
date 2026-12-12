@@ -68,6 +68,27 @@ describe("useHiddenOnScrollDown", () => {
     box.remove();
   });
 
+  it("comes back when a resize lets its sticky go, with no scroll", () => {
+    const box = document.createElement("div");
+    const el = document.createElement("div");
+    el.style.bottom = "74px";
+    box.appendChild(el);
+    document.body.appendChild(box);
+    let boxBottom = 3000;
+    box.getBoundingClientRect = () => ({ bottom: boxBottom }) as DOMRect;
+    const bar = { current: el };
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar));
+    scrollTo(400 + AWAY_AFTER_PX);
+    expect(result.current[0]).toBe(true);
+    // A rotation to landscape: the stuck line moves down past the container's bottom, and nothing scrolled.
+    boxBottom = 700;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current[0]).toBe(false);
+    box.remove();
+  });
+
   it("is always shown near the top of the page", () => {
     const { result } = renderHook(() => useHiddenOnScrollDown(BAR));
     scrollTo(400 + AWAY_AFTER_PX);

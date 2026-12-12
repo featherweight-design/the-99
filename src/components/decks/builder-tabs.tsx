@@ -160,7 +160,13 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // A rotation or a resized window moves the line the bar sticks to without a scroll, which can let the sticky go
+    // (or catch it again) while the bar is away: the same check runs then too.
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [bar]);
   // Keyboard focus entering a bar that has slid away brings it back: a focused control must never sit off screen.
   const reveal = useCallback(() => setHidden(false), []);
