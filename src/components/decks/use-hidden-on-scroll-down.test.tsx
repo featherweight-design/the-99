@@ -46,7 +46,12 @@ describe("useHiddenOnScrollDown", () => {
 
   // A phone, a 66px bar stuck 74px over the viewport's foot (the tab bar, so the stuck line is 800 - 74 = 726), inside a
   // container whose bottom the test moves. jsdom has no layout or matchMedia, so both are stood in for.
+  // requestAnimationFrame is held, so a test runs the next frame when it chooses.
+  const frames: FrameRequestCallback[] = [];
+  const realFrame = window.requestAnimationFrame;
   function endOfDeck() {
+    frames.length = 0;
+    window.requestAnimationFrame = ((f: FrameRequestCallback) => frames.push(f)) as typeof window.requestAnimationFrame;
     window.matchMedia = ((q: string) => ({ matches: q === "(width < 48rem)" })) as unknown as typeof window.matchMedia;
     const box = document.createElement("div");
     const el = document.createElement("div");
@@ -61,6 +66,7 @@ describe("useHiddenOnScrollDown", () => {
   afterEach(() => {
     // @ts-expect-error jsdom has none; the end-of-deck tests stand one in.
     delete window.matchMedia;
+    window.requestAnimationFrame = realFrame;
   });
 
   it("at the end of the deck a stepped-away bar rides into its slot with the page, never sliding", () => {
@@ -107,6 +113,30 @@ describe("useHiddenOnScrollDown", () => {
     // Held at the place its class draws (one bar-height) for a frame, still with no transition.
     expect(el.style.translate).toBe("0 100%");
     expect(el.style.transition).toBe("none");
+    // The next frame hands it back to its classes.
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.translate).toBe("");
+    expect(el.style.transition).toBe("");
+    box.remove();
+  });
+
+  it("a bar shown again by focus in the end of the deck steps to its stuck place with no transition", () => {
+    const { box, el, at, bar } = endOfDeck();
+    const { result } = renderHook(() => useHiddenOnScrollDown(bar));
+    scrollTo(400 + AWAY_AFTER_PX);
+    at.bottom = 760;
+    scrollTo(400 + AWAY_AFTER_PX * 2);
+    expect(el.style.translate).toBe("0 34px");
+    act(() => result.current[1]());
+    expect(result.current[0]).toBe(false);
+    expect(el.style.translate).toBe("");
+    expect(el.style.transition).toBe("none");
+    act(() => {
+      frames.splice(0).forEach((f) => f(0));
+    });
+    expect(el.style.transition).toBe("");
     box.remove();
   });
 
@@ -114,7 +144,7 @@ describe("useHiddenOnScrollDown", () => {
     const { box, el, at, bar } = endOfDeck();
     renderHook(() => useHiddenOnScrollDown(bar));
     scrollTo(400 + AWAY_AFTER_PX);
-    // A rotation to landscape: the stuck line moves down past the slot's bottom, and nothing scrolled.
+    // A rotation: the layout moves the slot's bottom above the stuck line, and nothing scrolled.
     at.bottom = 700;
     act(() => {
       window.dispatchEvent(new Event("resize"));

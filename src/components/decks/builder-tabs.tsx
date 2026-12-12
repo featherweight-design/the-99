@@ -156,16 +156,25 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
       el.style.translate = "";
       el.style.transition = "";
     };
+    // A bar shown again while drawn in its slot (focus, or the top of a short page) steps to its stuck place with no
+    // transition: the classes take over once they no longer move it, and nothing slides in the end of the deck.
     s.handBack = () => {
       const el = bar.current;
-      if (!el || !s.pinned) return;
+      if (!s.pinned) return;
       s.pinned = false;
-      clear(el);
+      if (!el) return;
+      el.style.translate = "";
+      requestAnimationFrame(() => {
+        if (!s.pinned) el.style.transition = "";
+      });
     };
     // Draws a stepped-away bar `shift` px below its stuck place with no transition, or hands it back to its classes.
     const pin = (shift: number | null) => {
       const el = bar.current;
-      if (!el) return;
+      if (!el) {
+        s.pinned = false;
+        return;
+      }
       if (shift !== null) {
         el.style.transition = "none";
         el.style.translate = `0 ${shift}px`;
@@ -224,8 +233,7 @@ export function useHiddenOnScrollDown(bar: RefObject<HTMLElement | null>): [bool
       window.removeEventListener("resize", onScroll);
     };
   }, [bar]);
-  // A bar shown again while drawn in its slot (focus, or the top of a short page) goes back to its classes after they
-  // have dropped the stepped-away translate.
+  // Runs once the classes have dropped the stepped-away `max-md:translate-y-full`, before the frame is drawn.
   useLayoutEffect(() => {
     if (!hidden) state.current.handBack();
   }, [hidden]);

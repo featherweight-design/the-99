@@ -228,6 +228,43 @@ try {
       inView.every((f) => !f.moving),
       `${inView.filter((f) => f.moving).length} frames moving`,
     );
+
+    // Phone: focus entering the dock while it is stepped away and drawn in its slot brings it to its stuck place with no
+    // transition (a focused control must never sit off screen, and nothing slides at the end of the deck).
+    if (w.phone) {
+      const focus = await page.evaluate(async () => {
+        const d = document.querySelector('[data-testid="quick-add-dock"]');
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const foot = () => document.documentElement.scrollHeight - window.innerHeight;
+        const slot = () => d.parentElement.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(d.parentElement).paddingBottom) || 0);
+        const stuck = () => window.innerHeight - (parseFloat(getComputedStyle(d).bottom) || 0);
+        window.scrollTo({ top: foot() - 900, behavior: "instant" });
+        for (let i = 0; i < 30; i++) await frame();
+        // Down 4px a frame until the stepped-away dock is drawn in its slot, the slot in view and the sticky not let go.
+        let pinned = false;
+        for (let i = 0; i < 400 && !pinned; i++) {
+          window.scrollBy({ top: 4, behavior: "instant" });
+          await frame();
+          pinned = /px$/.test(d.style.translate) && slot() - d.offsetHeight < stuck() && slot() > stuck() + 1;
+        }
+        if (!pinned) return { pinned };
+        d.querySelector("input").focus({ preventScroll: true });
+        const out = [];
+        for (let i = 0; i < 30; i++) {
+          await frame();
+          out.push({ bottom: +d.getBoundingClientRect().bottom.toFixed(1), slot: +slot().toFixed(1), stuck: stuck(), moving: d.getAnimations().length > 0 });
+        }
+        return { pinned, out };
+      });
+      check(w.name, "the focus walk reached a dock drawn in its slot before the sticky lets go", focus.pinned, JSON.stringify(focus.out?.[0] ?? null));
+      const after = focus.out ?? [];
+      check(
+        w.name,
+        "focus entering the dock there brings it to its stuck place with no transition",
+        after.length > 0 && after.every((f) => !f.moving) && after.slice(1).every((f) => Math.abs(f.bottom - f.stuck) <= 1),
+        `${after.filter((f) => f.moving).length} frames moving; last ${JSON.stringify(after.at(-1) ?? null)}`,
+      );
+    }
     await context.close();
   }
 } finally {
