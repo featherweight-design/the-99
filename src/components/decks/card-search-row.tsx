@@ -129,12 +129,19 @@ export function CardSearchRowBody({
   // the Maybeboard button, and the ruling is about the row, so it holds at every
   // width. The sentence a screen reader hears still names the deck (`markerAria`
   // at the callers), and card details keep the full clause.
+  //
+  // `flex-none`, because a nameless marker has nothing in it that can shrink. The marker's own root is
+  // `min-w-0` so that its deck name can truncate; with no deck name, the only things left are the glyph and the
+  // `none free` prefix, and both are fixed width. On the phone meta line the marker then shrank alongside the
+  // type line, the box ending at 43px while its text still needed 66px, and the text ran out of the box under
+  // the Maybeboard button (Indomitable Might at 390, Hugh, 2026-12-12). Held at its full width, the marker
+  // leaves the type line to give way first, which it does by truncating.
   // The phone meta line's ownership phrase: the short form beside a partner, where the line is tightest.
   const metaOwnership = comboPartner ? (ownershipShort ?? ownership) : ownership;
   const a = result.availability;
   const marker =
     a && availabilityState(a, { selfExcluded }) !== "free" ? (
-      <AvailabilityMarker bareOne nameless availability={a} seam={seam} selfExcluded={selfExcluded} />
+      <AvailabilityMarker bareOne nameless availability={a} seam={seam} selfExcluded={selfExcluded} className="flex-none" />
     ) : null;
   // Design 3.2: the separator between the shipped meta and the marker is the
   // border colour, not the text colour — it must not read as another word.
