@@ -22,7 +22,6 @@ import { FadingImg } from "../ui/hydrated-art";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { PreviewButton } from "../ui/preview-button";
 import { ROW_SHELL } from "../ui/row-shell";
-import { TOUCH_HIT } from "../ui/touch-hit";
 import { UndoShell } from "../ui/undo-row";
 import { MaybeMark } from "./maybe-mark";
 import { useStoredView } from "../ui/use-stored-view";
@@ -150,7 +149,7 @@ const boxItems = (onAdd: () => void, onRemove: () => void): CardMenuItem[] => [
   { key: "remove", label: cardMenuCopy.removeFromBoard, onPress: onRemove, danger: true },
 ];
 
-/** One maybe: the one-line card row with the ⋮ and the ✕ in the ✕'s fixed column. */
+/** One maybe: the one-line card row with the ⋮ in the ✕'s fixed column. */
 export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
@@ -180,16 +179,8 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
         ) : (
           <span aria-hidden className="block w-[72px] flex-none" />
         )}
-{/* The ⋮ in Add's place (Move to Maybeboard R2): the deck row's own menu, so the box asks nothing new of a reader. */}
+        {/* The ⋮ in the ✕'s column (Move to Maybeboard R3): the deck row's own menu; Add to deck and the ✕ are its rows. */}
         <CardMenu name={card.name} typeLine={card.typeLine} place="row" items={boxItems(onAdd, onRemove)} />
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={copy.row.removeAria(card.name)}
-          className={`flex w-[26px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] ${TOUCH_HIT}`}
-        >
-          ✕
-        </button>
       </div>
     </li>
   );

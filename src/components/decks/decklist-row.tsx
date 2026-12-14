@@ -653,24 +653,23 @@ export function DecklistRow({
     </span>
   );
   const removeSlot = locked ? lockedSlot : removeButton;
-  // The ⋮ (Move to Maybeboard R2): where a reader looks for "what else can I do with this card", one column before
-  // the ✕, in its ink. A card that can leave the list by the ✕ can go to the box by it: not a locked card (its lock
-  // holds the ✕'s place), a basic land's stepper row, the commander, a read-only list, or Shopping.
-  const cardMenu = maybe === null || stepperOn ? null : !locked ? (
-    <CardMenu
-      name={displayName}
-      typeLine={card.typeLine}
-      place="row"
-      className={endCol.trim()}
-      items={[
-        { key: "send", label: cardMenuCopy.send, onPress: handleSend },
-        { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
-      ]}
-    />
-  ) : (
-    // A row with no ⋮ (a locked card) keeps its column, so the pips and the ✕ line up down the list.
-    <span aria-hidden className={`flex-none w-[26px]${endCol}`} />
-  );
+  // The ⋮ (Move to Maybeboard R2/R3) in the ✕'s own column: the ✕ is the menu's last row, so a row has one end
+  // control. A locked card keeps its lock there instead (8.3), as it did the ✕; in Lock cards mode the column is the
+  // lock toggle, as before. Not on a basic land's stepper row, the commander, a read-only list, or Shopping (✕ stays).
+  const cardMenu = maybe !== null && !stepperOn && !inShopping ? (
+    locked ? lockedSlot : (
+      <CardMenu
+        name={displayName}
+        typeLine={card.typeLine}
+        place="row"
+        className={`${withAt("remove")}${endCol}`.trim()}
+        items={[
+          { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+          { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+        ]}
+      />
+    )
+  ) : null;
 
   return (
     // Wrapper keeps the row and any error message as a single grid item. A row an undo brought
@@ -959,15 +958,12 @@ export function DecklistRow({
         /* A commander's row has no ✕ (H28): the commander is not a list card, and removing it is
             Change commander's job. The glyph is kept, invisible and out of the accessibility tree,
             so the buy tag stays in the column every other row's ✕ holds it in. */
-        <>
-        {maybe !== null && !inShopping && <span aria-hidden className={`flex-none w-[26px]${endCol}`} />}
         <span
           aria-hidden="true"
           className={`invisible flex-none flex items-center justify-center w-[26px] self-stretch text-[13px] leading-none${withAt("remove")}${endCol}`}
         >
           {addPanelCopy.row.remove}
         </span>
-        </>
         ) : stepperOn ? (
         <CountStepper
           layout="row"
@@ -982,7 +978,7 @@ export function DecklistRow({
           atOne={removeSlot}
         />
         ) : (
-        <>{inShopping ? null : cardMenu}{removeSlot}</>
+        cardMenu ?? removeSlot
         )}
       </div>
       {basic.error && <MutationError message={basic.error} />}
