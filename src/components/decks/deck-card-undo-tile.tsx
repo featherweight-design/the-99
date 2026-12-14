@@ -19,11 +19,16 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { MutationError } from "./mutation-error";
 import { CARD_TILE_CAPTION_H, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { useSpentSlotUndo } from "./spent-slot-undo";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { maybeCopy } from "../../lib/copy/maybe";
 import { waiting } from "../ui/pending-mark";
 
 export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCard }) {
   // Optimistic, and its refusal held by the shell: see `useSpentSlotUndo`.
-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card);
+  const maybe = useDeckMaybe();
+  // Sent by the ⋮: the box holds it, and Undo takes it back off the box (as `UndoRow`).
+  const sent = maybe !== null && maybe.holds(card.oracleId);
+  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => maybe.undo(card.oracleId) : undefined);
 
   return (
     <li className={`flex flex-col ${TILE_FIELD}`}>
@@ -39,7 +44,7 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
           style={{ aspectRatio: TILE_ART_RATIO }}
         >
           <span className="font-mono text-[11px] leading-[1.4] text-fg-locked">
-            {addPanelCopy.undo.removed(deckRowName(card))}
+            {sent ? maybeCopy.undo.sent(deckRowName(card)) : addPanelCopy.undo.removed(deckRowName(card))}
           </span>
         </div>
         {/* Same caption slot as the live tile, so the Undo lands where the ✕ it

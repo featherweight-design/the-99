@@ -23,7 +23,7 @@ import { DECK_VIEW_KEY } from "./group-toggle";
 
 const DECK = "00000000-0000-4000-8000-0000000000d1";
 const card = (n: number, over: Partial<MaybeCard> = {}): MaybeCard => ({
-  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", owned: n % 2 === 0, imageUri: null, ...over,
+  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", typeLine: null, owned: n % 2 === 0, imageUri: null, ...over,
 });
 const draw = (cards: MaybeCard[]) => render(<DeckMaybeProvider deckId={DECK} cards={cards}><MaybeBox /></DeckMaybeProvider>);
 const undoToken: MaybeUndo = { op: "unpark", oracleId: "c1", source: "search", addedAt: null };

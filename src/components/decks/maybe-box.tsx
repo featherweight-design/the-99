@@ -10,7 +10,8 @@
 // the tile's foot as a token tile's Shopping press.
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { maybeCopy } from "../../lib/copy/maybe";
+import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
+import { CardMenu, type CardMenuItem } from "./card-menu";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -143,7 +144,13 @@ type PartProps = {
   onRemove: () => void;
 };
 
-/** One maybe: the one-line card row with Add to deck and the ✕ in the ✕'s fixed column. */
+/** A maybe's ⋮: Add to deck, then Remove from Maybeboard (the ✕'s press, said in words). */
+const boxItems = (onAdd: () => void, onRemove: () => void): CardMenuItem[] => [
+  { key: "add", label: cardMenuCopy.add, onPress: onAdd },
+  { key: "remove", label: cardMenuCopy.removeFromBoard, onPress: onRemove, danger: true },
+];
+
+/** One maybe: the one-line card row with the ⋮ and the ✕ in the ✕'s fixed column. */
 export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
@@ -173,16 +180,8 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
         ) : (
           <span aria-hidden className="block w-[72px] flex-none" />
         )}
-        <button
-          type="button"
-          onClick={onAdd}
-          aria-label={copy.row.addAria(card.name)}
-          className={`-my-[1px] h-[22px] flex-none cursor-pointer whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent px-[9px] text-[11.5px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] ${TOUCH_HIT}`}
-        >
-          {/* A phone row is a tight one: the press says Add, and its name says the rest. */}
-          <span className="md:hidden">{copy.row.addShort}</span>
-          <span className="hidden md:inline">{copy.row.add}</span>
-        </button>
+{/* The ⋮ in Add's place (Move to Maybeboard R2): the deck row's own menu, so the box asks nothing new of a reader. */}
+        <CardMenu name={card.name} typeLine={card.typeLine} place="row" items={boxItems(onAdd, onRemove)} />
         <button
           type="button"
           onClick={onRemove}
@@ -262,7 +261,7 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
   );
 }
 
-/** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
+/** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ⋮ in the ✕'s column). */
 export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
   const detail = useCardDetailIfAny();
   const intent = useCardIntentIfAny(card.oracleId);
@@ -287,27 +286,9 @@ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
         <CardTileCaption
           meta={<OwnershipDot owned={card.owned} className="h-[8px] w-[8px] flex-none" />}
           name={card.name}
-          trailing={
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={copy.row.removeAria(card.name)}
-              className="flex w-[44px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] md:w-[32px] md:opacity-0 md:focus-visible:opacity-100 md:group-hover:text-[color:var(--fg-body)] md:group-hover:opacity-100"
-            >
-              ✕
-            </button>
-          }
+          // The ⋮ in the ✕'s column, as the deck tile's: Add to deck, then Remove from Maybeboard.
+          trailing={<CardMenu name={card.name} typeLine={card.typeLine} place="caption" items={boxItems(onAdd, onRemove)} />}
         />
-        <div className="mt-auto border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] p-[6px_8px] md:p-[3px_8px]">
-          <button
-            type="button"
-            onClick={onAdd}
-            aria-label={copy.row.addAria(card.name)}
-            className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"
-          >
-            {copy.row.add}
-          </button>
-        </div>
       </div>
     </li>
   );

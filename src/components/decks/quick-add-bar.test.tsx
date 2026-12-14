@@ -1547,7 +1547,7 @@ describe("QuickAddBar — a search that never answers", () => {
 describe("QuickAddBar — the Maybeboard cell (C11)", () => {
   function mountOwner(boxed: string[] = []) {
     return render(
-      <DeckMaybeProvider deckId="deck-1" cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, owned: false, imageUri: null }))}>
+      <DeckMaybeProvider deckId="deck-1" cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: null, owned: false, imageUri: null }))}>
         <QuickAddBar
           deckId="deck-1" commanderIdentity={["U"]} deckOracleIds={[]} commanderShortName="Korvold"
           commanderOracleId="cmd-korvold" declaredBracket={null} noteCounts={EMPTY_NOTE_COUNTS}

@@ -31,7 +31,9 @@ export type DeckMaybeValue = {
   /** The row's ✕: the card leaves the box and its slot reads Undo. */
   remove: (card: MaybeCard) => void;
   /** Send a card that is not in the deck to the box (the quick-add row's cell). The lit cell is the answer. */
-  park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
+  park: (card: { oracleId: string; name: string }, source: "search" | "details" | "list") => void;
+  /** A deck card's ⋮ Send to Maybeboard: out of the 99 onto the box. The row's spent slot is the answer; false is a refusal (already said). `undo` reverses it. */
+  out: (card: { oracleId: string; name: string }, source: "list") => Promise<boolean>;
   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
   /** Whether the box holds this card now, as the press has already drawn it: a pressed card reads its anticipated state until the deck answers. */

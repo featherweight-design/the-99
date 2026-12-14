@@ -56,6 +56,9 @@ import { useDeckMutation } from "./use-deck-mutation";
 import { useBasicCount } from "./use-basic-count";
 import { CountStepper } from "../ui/count-stepper";
 import { isBasicLand } from "../../lib/decks/grouping";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { CardMenu } from "./card-menu";
+import { cardMenuCopy } from "../../lib/copy/maybe";
 import { setBasicQuantity } from "../../app/decks/actions";
 import { ProxyTag } from "./proxy-tag";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
@@ -85,6 +88,7 @@ export function DeckCardTile({
   const { isPending, error, run } = useDeckMutation(false, DECK_REMOVE_FALLBACK_MESSAGE);
   const removeOptimisticCard = useRemoveOptimisticCard();
   const markSlotSpent = useMarkSlotSpent();
+  const maybe = useDeckMaybe();
   const reportRemoveFailure = useReportRemoveFailure();
   const shellReportsFailure = reportRemoveFailure !== null && card.quantity <= 1;
 
@@ -234,6 +238,22 @@ export function DeckCardTile({
           if (shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
           throw cause;
         }
+      },
+      () => removeOptimisticCard(card),
+    );
+  }
+
+  // ⋮ Send to Maybeboard, as the row's: the ✕'s spent slot, with the box as where the card went.
+  function handleSend() {
+    if (maybe === null || locked) return;
+    const generation = markSlotSpent(card);
+    // Outside `run` as the slot is: the box's anticipated state is what makes the slot read "on the Maybeboard", and
+    // inside the transition it would land only once the server answered.
+    const answer = maybe.out({ oracleId: card.oracleId, name: card.name }, "list");
+    run(
+      async () => {
+        const ok = await answer;
+        if (!ok && shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
       },
       () => removeOptimisticCard(card),
     );
@@ -607,6 +627,18 @@ export function DeckCardTile({
             /* A locked card has no ✕ (8.3): its lock is the meta line's, so the column stays as wide and empty, and
                nothing here is pressable or says a word. */
             <span aria-hidden="true" className="flex-none self-stretch w-[44px] md:w-[32px]" data-testid="tile-remove-slot" />
+            ) : maybe !== null ? (
+            /* The ⋮ in the ✕'s column (Move to Maybeboard R2): a tile caption has room for one column, so the ✕
+               becomes the menu's last row. Drawn at rest, not on hover: a press nobody can see is one nobody finds. */
+            <CardMenu
+              name={displayName}
+              typeLine={card.typeLine}
+              place="caption"
+              items={[
+                { key: "send", label: cardMenuCopy.send, onPress: handleSend },
+                { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
+              ]}
+            />
             ) : (
             /* A full-height column rather than an item on the name line: this
                is the only way to remove a card in card view, so it takes the

@@ -42,6 +42,8 @@ export const maybeCopy = {
   /** The box's spent slot: the deck list's in-place undo, in its words. No Maybeboard move leaves a toast. */
   undo: {
     removed: (name: string) => `${name} removed`,
+    /** A deck row or tile spent slot once its ⋮ sent the card to the Maybeboard. */
+    sent: (name: string) => `${name} on the Maybeboard`,
     added: (name: string) => `${name} added`,
     action: "Undo",
     actionAria: (name: string) => `Undo moving ${name}`,
@@ -57,4 +59,13 @@ export const maybeCopy = {
     /** The move did not go through; nothing changed. */
     fallback: "We couldn’t move that card. Give it another try in a moment.",
   },
+};
+
+/** A card's ⋮ menu (Move to Maybeboard R2): deck rows and tiles, Maybeboard rows and tiles. */
+export const cardMenuCopy = {
+  trigger: (name: string) => `More for ${name}`,
+  send: "Send to Maybeboard",
+  removeFromDeck: "Remove from deck",
+  add: "Add to deck",
+  removeFromBoard: "Remove from Maybeboard",
 };

@@ -156,9 +156,21 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   const unpark = useCallback((card: Named) => press(card, false, () => unparkCard(deckId, card.oracleId)), [press, deckId]);
   const restore = useCallback((card: Named) => press(card, false, () => promoteMaybeCard(deckId, card.oracleId)), [press, deckId]);
   const park = useCallback(
-    (card: Named, source: "search" | "details") => press(card, true, () => parkCard(deckId, card.oracleId, source)),
+    (card: Named, source: "search" | "details" | "list") => press(card, true, () => parkCard(deckId, card.oracleId, source)),
     [press, deckId],
   );
+  // A deck card's ⋮ Send to Maybeboard: the row's own spent slot is the answer, so this hands the row the answer to
+  // await, and keeps the move so the slot's Undo reverses the whole of it (out of the box, back in the 99).
+  const out = useCallback((card: Named, source: "list") => {
+    moves.current.delete(card.oracleId);
+    setAnticipated((m) => new Map(m).set(card.oracleId, { to: true, from: heldNow(card.oracleId) }));
+    const p = run(() => sendCardOut(deckId, card.oracleId, source), "maybe.move").then((r) => {
+      if (!r) forget(card.oracleId);
+      return r;
+    });
+    moves.current.set(card.oracleId, p);
+    return p.then((r) => r !== null);
+  }, [run, forget, heldNow, deckId]);
   const send = useCallback(
     (card: Named, side: "add" | "cut") =>
       press(card, true, () => (side === "add" ? parkCard(deckId, card.oracleId, "suggested") : sendCardOut(deckId, card.oracleId, "suggested"))),
@@ -173,8 +185,8 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     return a && held.has(oracleId) === a.from ? a.to : held.has(oracleId);
   }, [anticipated, held]);
   const value = useMemo(
-    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, send, holds }),
-    [deckId, cards, spent, add, remove, unpark, restore, undo, park, send, holds],
+    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, out, send, holds }),
+    [deckId, cards, spent, add, remove, unpark, restore, undo, park, out, send, holds],
   );
   return (
     <DeckMaybeCtx.Provider value={value}>

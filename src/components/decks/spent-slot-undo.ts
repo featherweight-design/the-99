@@ -16,7 +16,7 @@ import { useDeckMutation } from "./use-deck-mutation";
  * `relock` (Locked L1, D2): a card that left locked comes back locked. It revives a dormant lock
  * if the removal left one and does nothing otherwise, so it is passed on every undo.
  */
-export function useSpentSlotUndo(deckId: string, card: DeckDetailCard) {
+export function useSpentSlotUndo(deckId: string, card: DeckDetailCard, back?: () => Promise<boolean>) {
   const { isPending, error: ownError, run } = useDeckMutation(false, addPanelCopy.undo.failed);
   const announceUndo = useAnnounceUndo();
   const shell = useUndoSpentSlot();
@@ -30,13 +30,20 @@ export function useSpentSlotUndo(deckId: string, card: DeckDetailCard) {
     announceUndo(card);
     const removal = shell?.removal[card.oracleId] ?? 0;
     if (!shell) {
-      run(() => wiring.addCard(deckId, card.oracleId, { relock: true }));
+      run(async () => (back ? ((await back()) ? { ok: true as const } : { ok: false as const, message: addPanelCopy.undo.failed })
+        : wiring.addCard(deckId, card.oracleId, { relock: true })));
       return;
     }
     run(
       async () => {
         let result;
         try {
+          // A card sent to the Maybeboard (⋮ Send) comes back by the move's own undo, which also takes it off the box.
+          if (back) {
+            const ok = await back();
+            if (!ok) shell.reportFailure(card.oracleId, addPanelCopy.undo.failed, removal);
+            return ok ? { ok: true as const } : { ok: false as const, message: addPanelCopy.undo.failed };
+          }
           result = await wiring.addCard(deckId, card.oracleId, { relock: true });
         } catch (cause) {
           shell.reportFailure(card.oracleId, addPanelCopy.undo.failed, removal);
