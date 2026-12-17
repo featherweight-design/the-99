@@ -144,11 +144,26 @@ export async function pruneOrphanLocks(tx: Runner, deckId: string): Promise<void
         where dc.deck_id = l.deck_id and dc.oracle_id = l.oracle_id
       )
   `);
+  // A CARD'S TAGS RIDE ITS LOCK'S LIFECYCLE (per-deck card tags, READINESS clarification 2): dormant here, revived by
+  // the same discard and Undos, deleted by the same commit, forgotten by the same kind of insert trigger. Done inside
+  // these three functions, so every caller that keeps a lock right keeps the tags right with no second call to forget.
+  await tx.execute(sql`
+    update deck_card_tags t
+    set removed_at = now()
+    where t.deck_id = ${deckId}
+      and t.removed_at is null
+      and not exists (
+        select 1 from deck_cards dc
+        where dc.deck_id = t.deck_id and dc.oracle_id = t.oracle_id
+      )
+  `);
 }
 
 /** Delete this deck's dormant locks: at a commit, the removals stayed, so their locks ended. */
 export async function clearDormantLocks(tx: Runner, deckId: string): Promise<void> {
   await tx.execute(sql`delete from deck_locks where deck_id = ${deckId} and removed_at is not null`);
+  // The removals stayed, so the removed cards' tags ended with them (see `pruneOrphanLocks`).
+  await tx.execute(sql`delete from deck_card_tags where deck_id = ${deckId} and removed_at is not null`);
 }
 
 /**
@@ -165,6 +180,24 @@ export async function reviveDormantLocks(tx: Runner, deckId: string, oracleIds: 
   if (oracleIds.length === 0) return;
   await tx.execute(sql`
     update deck_locks
+    set removed_at = null
+    where deck_id = ${deckId}
+      and removed_at is not null
+      and oracle_id = any(${sql.param([...oracleIds])}::uuid[])
+  `);
+  // The card comes back with its tags too (see `pruneOrphanLocks`).
+  await reviveDormantTags(tx, deckId, oracleIds);
+}
+
+/**
+ * Wake these cards' dormant TAGS alone. `reviveDormantLocks` calls it for every lock revival; the Maybeboard's Add to
+ * deck calls it on its own (`promoteFor`), because a card sent to the box and brought back keeps its tags, but a
+ * locked card can never be sent, so there is no lock to wake there. Before the insert, as `reviveDormantLocks` is.
+ */
+export async function reviveDormantTags(tx: Runner, deckId: string, oracleIds: readonly string[]): Promise<void> {
+  if (oracleIds.length === 0) return;
+  await tx.execute(sql`
+    update deck_card_tags
     set removed_at = null
     where deck_id = ${deckId}
       and removed_at is not null

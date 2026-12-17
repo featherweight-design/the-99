@@ -22,7 +22,7 @@ import { cards, deckCards, deckProxies, decks, type ApplySnapshot } from "../../
 import { validateCardForDeck } from "../decks/add-validation";
 import { isBasicLand } from "../decks/grouping";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
-import { isLiveLocked, pruneOrphanLocks } from "../decks/locks";
+import { isLiveLocked, pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -184,6 +184,8 @@ export async function restoreSwap(
     }
   }
   if (snap.cut && cutOracleId !== null) {
+    // The card comes back with its tags (per-deck card tags): woken before the insert, whose trigger forgets dormant ones.
+    await reviveDormantTags(tx, deckId, [cutOracleId]);
     await tx.insert(deckCards)
       .values({ deckId, oracleId: cutOracleId, quantity: snap.cut.quantity, auto: snap.cut.auto })
       .onConflictDoUpdate({

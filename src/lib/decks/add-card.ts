@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
-import { reviveDormantLocks } from "./locks";
+import { reviveDormantLocks, reviveDormantTags } from "./locks";
 import { isBasicLand } from "./grouping";
 import { deckAddRejectionMessage, type DeckMutationResult } from "./mutation-result";
 import { requireDeck } from "./read";
@@ -70,13 +70,14 @@ export function revalidateAdd(deckId: string, userId: string, outcome: AddOutcom
 /**
  * The add itself, for a reader already signed in: validation, the 99-card cap and the write, with
  * no revalidation. `addCardToDeck` and `addFromFits` both call it. `relock` is trusted here; the
- * public action is what parses it.
+ * public action is what parses it. `retag` wakes the card's dormant tags alone (the Maybeboard's Add to deck: a card
+ * sent to the box comes back tagged); `relock` wakes its tags too.
  */
 export async function addCardToDeckFor(
   userId: string,
   deckId: string,
   oracleId: string,
-  { relock }: { relock: boolean },
+  { relock, retag = false }: { relock: boolean; retag?: boolean },
 ): Promise<AddOutcome> {
   const deck = await requireDeck(deckId, userId);
 
@@ -118,6 +119,7 @@ export async function addCardToDeckFor(
     // that was never locked has no dormant row, so this wakes nothing and the card comes back as it
     // left. Every other add passes nothing and returns the card unlocked.
     if (relock) await reviveDormantLocks(tx, deckId, [oracleId]);
+    else if (retag) await reviveDormantTags(tx, deckId, [oracleId]);
 
     // Commander is singleton apart from the multi-copy exception (see
     // isBasicLand), so a repeat add increments quantity there and stays a

@@ -70,7 +70,7 @@ import { resolveBoxText } from "../../lib/cards/tagged-text";
 import { NOTES_TAGS_MAX } from "../../lib/tuning/limits";
 import { pruneOrphanProxies } from "../../lib/decks/prune-proxies";
 import { lockDecksInOrder, pullClaimants, pullInTx } from "../../lib/decks/pull";
-import { notLiveLocked, pruneOrphanLocks } from "../../lib/decks/locks";
+import { notLiveLocked, pruneOrphanLocks, reviveDormantTags } from "../../lib/decks/locks";
 import { pruneOrphanAssignments } from "../../lib/decks/prune-assignments";
 import { lockPendingClaims } from "../../lib/decks/pending-picks";
 import {
@@ -864,6 +864,9 @@ export async function restoreAutoCards(deckId: string, rows: SweptRow[]): Promis
     const count = [...byId]
       .filter(([oracleId]) => !here.has(oracleId))
       .reduce((n, [, quantity]) => n + quantity, 0);
+    // The swept cards come back with their tags (per-deck card tags): woken before the insert, whose trigger forgets
+    // dormant ones.
+    await reviveDormantTags(tx, deckId, [...byId.keys()]);
     const restoredRows = await tx.insert(deckCards)
       .values([...byId].map(([oracleId, quantity]) => ({ deckId, oracleId, quantity, auto: true })))
       .onConflictDoNothing()

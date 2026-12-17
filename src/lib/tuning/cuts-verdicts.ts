@@ -4,7 +4,7 @@ import { db } from "../../db";
 import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
 import { MAYBE_LIMIT } from "../decks/maybe";
 import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
-import { isLiveLocked, liveLockedIds, pruneOrphanLocks } from "../decks/locks";
+import { isLiveLocked, liveLockedIds, pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
 import { readProfileHead } from "../profile/load";
@@ -185,6 +185,8 @@ export async function undoCutItem(itemId: string, userId: string, mode: VerdictM
     const asCut = left === 0 ? row === undefined : row?.quantity === left && row.auto === snap.auto;
     if (!asCut) return { ok: false, reason: "moved" };
 
+    // The card comes back with its tags (per-deck card tags): woken before the insert, whose trigger forgets dormant ones.
+    await reviveDormantTags(tx, deckId, [oracleId]);
     await tx.insert(deckCards)
       .values({ deckId, oracleId, quantity: snap.quantity, auto: snap.auto })
       .onConflictDoUpdate({ target: [deckCards.deckId, deckCards.oracleId], set: { quantity: snap.quantity, auto: snap.auto } });

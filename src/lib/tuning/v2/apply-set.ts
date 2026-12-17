@@ -6,6 +6,7 @@ import { lockDecksInOrder, pullClaimants, pullInTx, type PulledDraftRow } from "
 import { readPullRelease, undoPullRelease } from "../../decks/pull-release";
 import { touchDeck } from "../../decks/touch";
 import { newestVersion } from "../../decks/versions";
+import { reviveDormantTags } from "../../decks/locks";
 import { isUuid } from "../../uuid";
 import { readProfileHead } from "../../profile/load";
 import { applySwap, planSwap, restoreSwap } from "../../swaps/draft-swap";
@@ -395,6 +396,8 @@ async function undoPull(tx: Tx, p: {
   if (!asLeft) return refused;
   // Now the deck's commander or partner: back in the list too it would sit in the deck twice.
   if (source.commander === p.oracleId || source.partner === p.oracleId) return refused;
+  // The card comes back to its source deck with its tags (per-deck card tags), woken before the insert.
+  await reviveDormantTags(tx, p.sourceDeckId, [p.oracleId]);
   await tx.insert(deckCards)
     .values({ deckId: p.sourceDeckId, oracleId: p.oracleId, quantity: p.draft.quantity, auto: p.draft.auto })
     .onConflictDoUpdate({ target: [deckCards.deckId, deckCards.oracleId], set: { quantity: p.draft.quantity, auto: p.draft.auto } });
