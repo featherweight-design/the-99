@@ -15,9 +15,14 @@ vi.mock("../tokens/publish", () => ({
   tokenPriceTablesExist: vi.fn(async () => false),
   countTokenPrintings: vi.fn(async () => 0),
 }));
+vi.mock("../stores/price-history", () => ({
+  priceHistoryTableExists: vi.fn(async () => false),
+  recordPriceHistory: vi.fn(async () => { stub.order.push("history"); return { store: "manapool", day: "1970-01-01", written: 1 }; }),
+}));
 
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
 import { countTokenPrintings, tokenPriceTablesExist } from "../tokens/publish";
+import { priceHistoryTableExists, recordPriceHistory } from "../stores/price-history";
 import { filterKnownPrintings, partitionFeed, seedPrices } from "./seed-prices";
 
 const row = (scryfallId: string) => ({
@@ -76,6 +81,28 @@ describe("seedPrices", () => {
       stub.order.push("commit");
     };
     await seedPrices();
+    expect(stub.order).toEqual(["commit", "stamp"]);
+  });
+
+  it("records the day's price history inside the price transaction, when its table exists", async () => {
+    vi.mocked(priceHistoryTableExists).mockResolvedValueOnce(true);
+    stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
+      await run({ insert: () => ({ values: () => ({ onConflictDoUpdate: async () => {} }) }) });
+      stub.order.push("commit");
+    };
+    const r = await seedPrices();
+    expect(vi.mocked(recordPriceHistory).mock.calls.at(-1)?.[1]).toBe("manapool");
+    expect(stub.order).toEqual(["history", "commit", "stamp"]);
+    expect(r.history).toEqual({ store: "manapool", day: "1970-01-01", written: 1 });
+  });
+
+  it("skips the history on a database without its table, and still writes the prices", async () => {
+    stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
+      await run({ insert: () => ({ values: () => ({ onConflictDoUpdate: async () => {} }) }) });
+      stub.order.push("commit");
+    };
+    const r = await seedPrices();
+    expect(r.history).toBeNull();
     expect(stub.order).toEqual(["commit", "stamp"]);
   });
 

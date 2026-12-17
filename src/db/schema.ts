@@ -309,6 +309,33 @@ export const printingStorePrices = pgTable("printing_store_prices", {
   index("printing_store_prices_store_as_of_idx").on(t.store, t.asOf),
 ]);
 
+/**
+ * Every card printing's price over time, one row per printing, store and day ON WHICH A FIGURE CHANGED
+ * (`src/lib/stores/price-history.ts`). `printing_prices` and `printing_store_prices` hold only the newest figure, and a
+ * past price can never be fetched again, so this is written from the first run on, ahead of any reader (collection
+ * value over time, price trends: the Dec 2026 feature-gap plan).
+ *
+ * Change-only: a printing whose three figures match its previous row writes nothing that day, so the price on any
+ * day is the newest row on or before it. Written inside each price run's own transaction, from the rows that run left
+ * live (`as_of` at the store's newest); `day` is that `as_of`'s date, never the wall clock. A printing missing from a
+ * run (sold out at Mana Pool) writes nothing: its last price stands, and absence is not a price.
+ *
+ * No foreign key to `printings`, deliberately: a printing leaving the catalog must never take its history with it.
+ * Card printings only; tokens are left out until a reader needs them.
+ */
+export const priceHistory = pgTable("price_history", {
+  scryfallId: uuid("scryfall_id").notNull(),
+  store: text("store").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  priceCents: integer("price_cents"),
+  priceCentsFoil: integer("price_cents_foil"),
+  priceCentsEtched: integer("price_cents_etched"),
+}, (t) => [
+  // Also the index the change-only write walks: a printing's newest row in a store before a day.
+  primaryKey({ columns: [t.scryfallId, t.store, t.day] }),
+  check("price_history_store_check", sql`${t.store} in ('manapool', 'tcgplayer', 'cardkingdom')`),
+]);
+
 /** The same for each TOKEN printing, as `token_printing_prices` is to `printing_prices`. */
 export const tokenStorePrices = pgTable("token_store_prices", {
   scryfallId: uuid("scryfall_id").notNull(),
