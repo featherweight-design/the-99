@@ -5,7 +5,9 @@
 // 10 copies or $10. Then the owned copies no deck in scope needs that your commanders' decks run: a deck
 // select (All decks by default) and two cuts that recount with it and the filter.
 
+import Link from "next/link";
 import { decksStatsCopy } from "../../../lib/copy/decks-stats";
+import { PendingReporter } from "../../shell/pending-reporter";
 import { collectionScope, CUTS, squareUnit, wantedRows, WANTED_ROWS } from "../../../lib/lineup/collection";
 import type { LineupCollection, LineupDeck, LineupFilter } from "../../../lib/lineup/types";
 import { CardDetailTrigger } from "../../cards/card-detail-provider";
@@ -37,6 +39,16 @@ function Field({ k1, v1, k2, v2, on, all, unit }: { k1: string; v1: string; k2: 
 
 /** The wanted list's deck select and cut, held by the view so the folded summary counts what they show. */
 export type WantedPick = { deckId: string | null; cut: (typeof CUTS)[number] };
+
+/** The card's foot band (collection value R2, Q2): the door to the collection's value over time on History. */
+export function CollectionFoot() {
+  return (
+    <Link href="/collection/history#value" data-stats-value-link className="ml-auto inline-flex min-h-[44px] items-center text-[13px] font-medium leading-[normal] text-[color:var(--accent-text)] md:min-h-[28px]">
+      {copy.valueLink}
+      <PendingReporter href="/collection/history" />
+    </Link>
+  );
+}
 
 export function CollectionBody({ c, decks, filter, age, pick, onPick }: {
   c: LineupCollection;

@@ -57,6 +57,11 @@ export type LineupCollection = {
   /** The priced copies' value: with `pricedCopies` under `copies`, a part-total, and the card says so. */
   valueCents: number;
   pricedCopies: number;
+  /**
+   * Whether the figure is the Value box's (a store history day exists and a copy is priced): the card's "Value over
+   * time ›" foot leads to a box only then.
+   */
+  valueTracked?: boolean;
   /** The newest price this card's own read used, ISO, so its caption dates the figures it shows. */
   asOf: string | null;
   all: { inDeckCopies: number; inDeckCents: number };

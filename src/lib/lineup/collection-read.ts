@@ -14,6 +14,8 @@ import { db } from "../../db";
 import { cards, collectionItems, commanderPairSupport, commanderPairSupportCards, commanderSupport, commanderSupportCards } from "../../db/schema";
 import { isBasicLand } from "../decks/grouping";
 import { summarisePrices, type PricedCard } from "../decks/price";
+import { liveOracleValues, shareOf } from "../collection/value-live";
+import { recordSoftFailure } from "../cache/soft-failure";
 import { loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { chainArt } from "../cards/chain-art";
@@ -39,7 +41,7 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
   const ids = owned.map((r) => r.oracleId);
   const singles = heads.filter((h) => !h.partner);
   const pairs = heads.filter((h) => h.partner).map((h) => ({ deckId: h.deckId, ...canonicalPair(h.commander, h.partner!) }));
-  const [read, single, pair] = await Promise.all([
+  const [read, single, pair, values] = await Promise.all([
     loadPrices(ids, [], [], store),
     ids.length === 0 || singles.length === 0 ? [] : db
       .select({ commander: commanderSupportCards.commanderOracleId, oracleId: commanderSupportCards.oracleId, inclusion: commanderSupportCards.inclusion })
@@ -64,6 +66,14 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
         inArray(commanderPairSupportCards.oracleId, ids),
         gte(commanderPairSupportCards.inclusion, WANT_FLOOR_PCT),
       )),
+    // The collection's value by the Value box's rule (Hugh 2026-12-17: one figure on Stats, History and the head): each
+    // copy at its own printing and finish. Before the store has a history day, or when this read fails, the card-level
+    // figure below stands; a failure is logged and keeps this payload out of the list cache.
+    ids.length === 0 ? null : liveOracleValues(userId, store).catch((error: unknown) => {
+      console.error("[stats] collection value read failed; using the card-level figure", error);
+      recordSoftFailure();
+      return null;
+    }),
   ]);
 
   const needAll = new Map<string, number>();
@@ -79,7 +89,9 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
     const inDeck = owned.map((r) => ({ id: r.oracleId, q: Math.min(r.copies, need.get(r.oracleId) ?? 0) }));
     return {
       inDeckCopies: inDeck.reduce((n, r) => n + r.q, 0),
-      inDeckCents: summarisePrices(inDeck.filter((r) => r.q > 0).map((r) => priced(r.id, r.q)), read.newestAsOf).totalCents,
+      inDeckCents: values
+        ? shareOf(values, inDeck)
+        : summarisePrices(inDeck.filter((r) => r.q > 0).map((r) => priced(r.id, r.q)), read.newestAsOf).totalCents,
     };
   };
 
@@ -100,7 +112,10 @@ export async function readCollection(userId: string, needs: readonly Need[], hea
       asOf: read.newestAsOf ? read.newestAsOf.toISOString() : null,
       copies: owned.reduce((n, r) => n + r.copies, 0),
       cards: owned.length,
-      ...(({ totalCents, pricedCopies }) => ({ valueCents: totalCents, pricedCopies }))(summarisePrices(owned.map((r) => priced(r.oracleId, r.copies)), read.newestAsOf)),
+      valueTracked: values !== null && [...values.values()].some((v) => v.priced > 0),
+      ...(values
+        ? [...values.values()].reduce((t, v) => ({ valueCents: t.valueCents + v.cents, pricedCopies: t.pricedCopies + v.priced }), { valueCents: 0, pricedCopies: 0 })
+        : (({ totalCents, pricedCopies }) => ({ valueCents: totalCents, pricedCopies }))(summarisePrices(owned.map((r) => priced(r.oracleId, r.copies)), read.newestAsOf))),
       all: scope(needAll),
       finished: scope(needFinished),
       wanted: wanted.map((r) => ({

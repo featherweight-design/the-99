@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 
-vi.mock("../../db", () => ({ db: {} }));
+vi.mock("../../db", () => ({ db: { execute: vi.fn() } }));
+
+import { db } from "../../db";
 
 import {
-  liveDaysQuery, markKind, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
+  foldMarks, liveDaysQuery, markKind, readRanges, readValueBox, storeAsOfQuery, marksQuery, mergeLive, moversQuery, rangeRead, safeZone, seriesWithLive, valueDaysQuery, type ValueDay,
 } from "./value-read";
 
 const dialect = new PgDialect();
@@ -93,7 +95,99 @@ describe("the reader's queries are their own and qualified", () => {
   it("movers compare the same finish on both days", () => {
     const q = flat(render(moversQuery("u1", "manapool", "2026-11-17", "2026-12-17")).sql);
     expect(q).toContain("case g.finish when 'foil' then ah.price_cents_foil when 'etched' then ah.price_cents_etched else ah.price_cents end");
-    expect(q).toContain("where a.cents is not null and b.cents is not null and a.cents <> b.cents");
+    // More than a dollar across the copies, as the empty line ("No card moved more than a dollar") says.
+    expect(q).toContain("where a.cents is not null and b.cents is not null and abs(g.copies::bigint * (b.cents - a.cents)) > 100");
     expect(q).toContain("order by abs(g.copies::bigint * (b.cents - a.cents)) desc, c.name");
+  });
+});
+
+describe("today's figure for Stats and the head", () => {
+  it("reads the price history's day only, never the value table a cached page cannot see change", async () => {
+    const { historyDayQuery } = await import("./value-live");
+    expect(flat(render(historyDayQuery("cardkingdom")).sql))
+      .toBe(`select max(h.day)::text as day from "price_history" h where h.store = $1`);
+  });
+});
+
+describe("the chart's marks", () => {
+  it("folds a mark after the last point onto it, and drops one before the first", () => {
+    expect(foldMarks([
+      { day: "2026-12-10", kind: "added" },
+      { day: "2026-12-17", kind: "removed" },
+      { day: "2026-12-19", kind: "added" },
+    ], "2026-12-15", "2026-12-18")).toEqual([
+      { day: "2026-12-17", kind: "removed" },
+      { day: "2026-12-18", kind: "added" },
+    ]);
+  });
+});
+
+describe("Stats' card-by-card figure", () => {
+  it("prices each copy at its own printing and finish, grouped by card", async () => {
+    const { oracleValuesQuery } = await import("./value-sql");
+    const q = flat(render(oracleValuesQuery("manapool", "2026-12-18", "u1")).sql);
+    expect(q).toContain("case h.finish when 'foil' then p.c1 when 'etched' then p.c2 else p.c0 end as now_c");
+    expect(q).toMatch(/and curh\.day <= \$\d+::date order by curh\.day desc limit 1/);
+    expect(q).toContain("group by v.oracle_id");
+  });
+
+  it("a deck's share is its copies at the card's own average, never more than the whole", async () => {
+    const { shareOf } = await import("./value-live");
+    const values = new Map([["a", { cents: 4_000, priced: 2, copies: 3 }], ["b", { cents: 0, priced: 0, copies: 1 }]]);
+    expect(shareOf(values, [{ id: "a", q: 1 }, { id: "b", q: 1 }])).toBe(2_000);
+    expect(shareOf(values, [{ id: "a", q: 3 }])).toBe(4_000);
+  });
+});
+
+describe("the box's read", () => {
+  const days = (n: number, priced = 1) => Array.from({ length: n }, (_, i) => ({
+    day: new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10),
+    value_cents: 1000 + i, price_move_cents: 1, priced_copies: priced, copies: 1,
+  }));
+
+  it("offers 30 days once the line reaches back 30, and All with any second day", () => {
+    const series = days(31).map((r) => ({ day: r.day, cents: r.value_cents, moveCents: 1, pricedCopies: 1, copies: 1 }));
+    expect(Object.keys(readRanges(series))).toEqual(["30", "all"]);
+    expect(Object.keys(readRanges(series.slice(0, 2)))).toEqual(["all"]);
+    expect(readRanges(series.slice(0, 1))).toEqual({});
+  });
+
+  it("dates the caption from the store's own newest as_of", () => {
+    expect(flat(render(storeAsOfQuery("manapool")).sql)).toBe(`select max(m.as_of) as as_of from "printing_prices" m`);
+    const q = render(storeAsOfQuery("tcgplayer"));
+    expect(flat(q.sql)).toBe(`select max(m.as_of) as as_of from "printing_store_prices" m where m.store = $1`);
+    expect(q.params).toEqual(["tcgplayer"]);
+  });
+
+  // A fake that answers each statement by what it reads.
+  function fake(recorded: ReturnType<typeof days>, live: { priced: number } | null) {
+    vi.mocked(db.execute).mockImplementation((async (q: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+      const text = flat(render(q).sql);
+      if (text.includes("as live_day")) return { rows: [{ live_day: live ? "2026-12-31" : null, prev_day: null }] };
+      if (text.includes("as as_of")) return { rows: [{ as_of: "2026-12-31T09:00:00Z" }] };
+      if (text.includes("d.price_move_cents")) return { rows: recorded };
+      if (text.includes("as raised")) return { rows: [] };
+      if (text.includes("as from_cents")) return { rows: [] };
+      return { rows: [{ user_id: "u1", value_cents: 5000, price_move_cents: 0, priced_copies: live?.priced ?? 0, copies: 1 }] };
+    }) as never);
+  }
+
+  it("draws no box when nothing is priced today, whatever was recorded (V10)", async () => {
+    fake(days(3), { priced: 0 });
+    expect(await readValueBox("u1", "manapool", "UTC")).toBeNull();
+  });
+
+  it("reads one point and no ranges on day one, and its movers per offered range later", async () => {
+    fake([], { priced: 1 });
+    const one = await readValueBox("u1", "manapool", "UTC");
+    expect(one?.series).toEqual([{ day: "2026-12-31", cents: 5000 }]);
+    expect(one?.ranges).toEqual({});
+    // Dec 28–30 recorded, the live Dec 31 after them: under 30 days, so All alone.
+    fake(days(3), { priced: 1 });
+    const later = await readValueBox("u1", "manapool", "UTC");
+    expect(later?.series).toHaveLength(4);
+    expect(Object.keys(later!.ranges)).toEqual(["all"]);
+    expect(later?.ranges.all?.movers).toEqual([]);
+    expect(later?.asOf).toBe("2026-12-31T09:00:00.000Z");
   });
 });

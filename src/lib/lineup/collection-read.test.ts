@@ -24,6 +24,15 @@ vi.mock("../cards/chain-art", () => ({
   chainArt: async () => new Map([["boots", "owned-boots.jpg"]]),
 }));
 
+type OracleValue = { cents: number; priced: number; copies: number };
+const values = vi.hoisted(() => vi.fn(async (): Promise<Map<string, OracleValue> | null> => null));
+vi.mock("../collection/value-live", async () => ({
+  liveOracleValues: values,
+  shareOf: (await vi.importActual<typeof import("../collection/value-live")>("../collection/value-live")).shareOf,
+}));
+const softFailure = vi.hoisted(() => vi.fn());
+vi.mock("../cache/soft-failure", () => ({ recordSoftFailure: softFailure }));
+
 import { readCollection } from "./collection-read";
 
 describe("readCollection", () => {
@@ -64,5 +73,27 @@ describe("readCollection", () => {
     await readCollection("u", [], [], new Set(), "tcgplayer");
     await readCollection("u", [], [], new Set());
     expect(stores).toEqual(["tcgplayer", "manapool"]);
+  });
+
+  it("takes the collection's value from the Value box's per-printing figure once the store has a history day", async () => {
+    queue.length = 0;
+    queue.push([{ oracleId: "boots", name: "Swiftfoot Boots", typeLine: "Artifact", imageUri: null, copies: "3" }], [], []);
+    // A foil copy at $35 and a non-foil at $7.50 priced, one copy unpriced: the deck's one copy is the average, $21.25.
+    values.mockResolvedValueOnce(new Map([["boots", { cents: 4_250, priced: 2, copies: 3 }]]));
+    const { collection: c } = await readCollection("u", [{ deckId: "g", oracleId: "boots", quantity: 1 }], [], new Set(), "cardkingdom");
+    expect([c.copies, c.pricedCopies, c.valueCents, c.valueTracked]).toEqual([3, 2, 4_250, true]);
+    expect(c.all).toEqual({ inDeckCopies: 1, inDeckCents: 2_125 });
+    expect(values).toHaveBeenLastCalledWith("u", "cardkingdom");
+  });
+
+  it("keeps the card-level figure, and the page, when the value read fails", async () => {
+    queue.length = 0;
+    queue.push([{ oracleId: "boots", name: "Swiftfoot Boots", typeLine: "Artifact", imageUri: null, copies: "3" }], [], []);
+    values.mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { collection: c } = await readCollection("u", [], [], new Set());
+    expect([c.pricedCopies, c.valueCents, c.valueTracked]).toEqual([3, 1_500, false]);
+    // Kept out of the list cache: the next visit reads the value again.
+    expect(softFailure).toHaveBeenCalledTimes(1);
   });
 });

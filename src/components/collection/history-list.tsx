@@ -36,6 +36,7 @@ import { BUSY_HOST, waiting } from "../ui/pending-mark";
 import { DeckBox, DeckBoxBand, DeckBoxFoot, splitBand } from "../decks/deck-box";
 import { ZeroState } from "../ui/zero-state";
 import { HomeSectionHead } from "../home/home-section-head";
+import { ValueBox, type ValueBoxData } from "./value-box";
 
 const c = collectionEditCopy.history;
 
@@ -521,6 +522,7 @@ export function HistoryList({
   ship,
   timeZone,
   focusId,
+  value,
 }: {
   initial: HistoryListEntry[];
   nextBefore: number | null;
@@ -532,6 +534,8 @@ export function HistoryList({
   timeZone: string | null;
   /** An entry to open and bring into view on arrival (`?entry=`, the Add sheet's link). */
   focusId?: string;
+  /** Collection value (`readValueBox`, page `history/page.tsx`): the Value box's read; absent when nothing is priced. */
+  value?: ValueBoxData;
 }) {
   const [entries, setEntries] = useState(initial);
   const [next, setNext] = useState(initialNext);
@@ -644,6 +648,8 @@ export function HistoryList({
       {/* Collection refresh R1: the tab's own head is Home's section head (diamond, display 17px), the lede under it. */}
       <HomeSectionHead as="h1">{c.heading}</HomeSectionHead>
       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">{c.lede}</p>
+      {/* Collection value R1: what the collection is worth, over time, first in the tab (absent with nothing priced). */}
+      {value ? <div className="mt-[18px] md:mt-[22px]"><ValueBox data={value} /></div> : null}
 
       {entries.length === 0 ? (
         // The app's one empty shape (ZeroState), in place of the hand-built dashed circle.
