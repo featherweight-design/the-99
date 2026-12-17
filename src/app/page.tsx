@@ -37,6 +37,7 @@ import { TesterNote } from "../components/about/reference/tester-note";
 import { ensureSenderProfile } from "./friends/sender-profile";
 import { redirect } from "next/navigation";
 import { aboutLine } from "../lib/about/notice";
+import { withRulesLaunch } from "../lib/about/rules-launch";
 import { visibleSections } from "../lib/about/pages-visible";
 import { aboutSeen } from "../lib/about/read";
 import type { SeenState } from "../lib/about/visible";
@@ -303,7 +304,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
 
   // About's lines (About visual PR 6b), decided per request from the cached seen state and THIS request's resolved
   // switches (env and `flag_overrides`), so a unit switched off for the reader never reaches the banner.
-  const about = data.aboutSeen ? aboutLine(data.aboutSeen, visibleSections(env)) : null;
+  // The Commander rules change rides it first (rules history H1), one line per rules version.
+  const about = data.aboutSeen ? withRulesLaunch(aboutLine(data.aboutSeen, visibleSections(env)), data.aboutSeen) : null;
   // The no-collection entry (S1, S12): step 1's ways group, and the dashboard's zero-card header for an account with
   // decks and no cards. Decided per request from the resolved switches, outside the cached payload.
   // Rule 0's `Tonight's table` (plan decision 1): read per request after the cached load, never stored, so a reseat,

@@ -14,7 +14,10 @@
  * banner, since the banner's Re-analyze reads both. A deck never analyzed has no foot; its legality
  * groups carry their own.
  */
+import Link from "next/link";
 import { useId } from "react";
+
+import { rulesPageCopy } from "../../lib/rules-history/entries";
 
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { GhostButton } from "../ui/button";
@@ -101,6 +104,11 @@ export function NoticesBody({
                 ),
               )}
             </ul>
+            {g.group === "rules" && (
+              <Link data-notice-rules-link href="/about/rules" className="mt-[2px] self-start text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
+                {rulesPageCopy.noticeLink} →
+              </Link>
+            )}
             {/* Under the LAST legality group, whatever follows it (NS:123,126; CV:174). */}
             {g.group === lastLegal && (
               <p data-notice-legal-foot className="m-0 mt-[2px] font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--fg-faint)" }}>
