@@ -931,6 +931,8 @@ export type DeckListItem = {
   hiddenFromFriends?: boolean;
   /** The owner left this deck out of the wishlist sync (`decks.off_wishlist`). Optional as above: absent is false. */
   offWishlist?: boolean;
+  /** The deck's public link token (`decks.public_token`), the OWNER's own read only; null or absent is no link. */
+  publicToken?: string | null;
   folderName: string | null;
   built: number;
   ownedCount: number;
@@ -1309,6 +1311,7 @@ export async function listDecksWithStats(
       folderName: deckFolders.name,
       hiddenFromFriends: decks.hiddenFromFriends,
       offWishlist: decks.offWishlist,
+      publicToken: decks.publicToken,
       built: sql<number>`coalesce(sum(${deckCards.quantity}), 0)::int`,
       ownedCount: ownedCountSql,
       unresolvedCount: unresolvedCountSql,
@@ -1506,6 +1509,7 @@ export async function listDecksWithStats(
       folderId: row.folderId,
       hiddenFromFriends: row.hiddenFromFriends,
       offWishlist: row.offWishlist,
+      publicToken: row.publicToken,
       folderName: row.folderName,
       built: row.built,
       ownedCount: row.ownedCount,

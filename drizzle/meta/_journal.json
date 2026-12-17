@@ -2094,6 +2094,13 @@
       "when": 1797523203726,
       "tag": "0301_maybe_source_list",
       "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1797525022405,
+      "tag": "0302_deck_public_token",
+      "breakpoints": true
     }
   ]
 }

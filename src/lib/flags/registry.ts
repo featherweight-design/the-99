@@ -46,6 +46,7 @@ export const FLAGS = [
   { name: "PAYMENTS_ENABLED", kind: "feature" },
   { name: "PRECON_UPGRADE_ENABLED", kind: "model" },
   { name: "PUSH_ENABLED", kind: "feature" },
+  { name: "PUBLIC_DECK_LINKS_ENABLED", kind: "feature" },
   { name: "PUBLIC_LANDING_ENABLED", kind: "plumbing" },
   { name: "PUBLIC_PAGES_ENABLED", kind: "plumbing" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },

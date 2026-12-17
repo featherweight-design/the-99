@@ -11,6 +11,7 @@ import { storePreferenceEnabled } from "../stores/flag";
 import { feedbackEnabled } from "../feedback/flag";
 import { flyerTrialEnabled } from "../flyer/flag";
 import { friendLinksEnabled } from "../friend-links/flag";
+import { publicDeckLinksEnabled } from "../decks/public-link-flag";
 import { suggestedChangesV2Enabled } from "../tuning/flag";
 import type { SwitchName } from "./registry";
 
@@ -28,6 +29,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   MODEL_CALLS_ENABLED: modelCallsEnabled,
   PAYMENTS_ENABLED: paymentsEnabled,
   PRECON_UPGRADE_ENABLED: preconUpgradeEnabled,
+  PUBLIC_DECK_LINKS_ENABLED: publicDeckLinksEnabled,
   PUBLIC_LANDING_ENABLED: publicLandingEnabled,
   PUBLIC_PAGES_ENABLED: publicPagesEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,
